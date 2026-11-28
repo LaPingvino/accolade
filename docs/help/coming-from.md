@@ -52,6 +52,10 @@ Every screenwriting app prints a PDF, so this is the way in that always works: F
 - **Save:** Save As… with the Celtx type, a copy as a new Celtx project of one screenplay. Celtx has no dual dialogue, centred lines, lyrics or outline, so they go as Fountain's markers that read back as they were (`MARY ^`, `> THE END <`, `~la la`), sections and synopses as notes; no scene numbers or page breaks. The breakdown's Cast Members, Props and Sound go with it as Celtx's tags; the other categories' tags stay in Accolade. The Celtx copy is new in this version: it follows what Celtx itself writes, but has not been opened in Celtx yet.
 - Any screenplay PDF goes to Celtx the same way: open the PDF, then Save As… Celtx.
 
+## Keep everything, or clean for the other app
+
+Save As… to Trelby, Celtx or Fade In keeps everything: what that app has no place for goes as Fountain's markers in the text, so that the copy comes back to Accolade whole. **File > Export…** asks, for those formats, **Export for:** *Keep everything (markers where needed)*, the same, or *Clean for the other app*, only what that app shows as its own: emphasis it cannot style dropped, dual dialogue as two speeches one after the other, a centred line as the app's centring or plain action, sections and synopses as plain notes. With clean chosen, a line under it says what that format drops (Lexington's own list, so it stays right when Lexington changes). The choice is remembered per format. On the command line it is `lexington -mode clean film.fountain film.trelby`.
+
 ## WriterDuet
 
 WriterDuet has no file of its own to open outside it, but exports and imports Final Draft and Fountain:

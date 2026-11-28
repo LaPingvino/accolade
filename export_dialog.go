@@ -31,6 +31,12 @@ type ExportDialog struct {
 	versionRadio *widget.RadioGroup
 	versionNote  *widget.Label
 
+	// the mode, for another program's format (export_mode.go): kept
+	// whole or clean, and what clean drops
+	modeRadio *widget.RadioGroup
+	modeNote  *widget.Label
+	modeBox   *fyne.Container
+
 	// Output settings
 	outputDirEntry *widget.Entry
 	filenameEntry  *widget.Entry
@@ -121,6 +127,7 @@ func (ed *ExportDialog) createWidgets() {
 	ed.pageLine.setup = ed.pageSetup
 
 	ed.createFilterWidgets()
+	ed.createModeWidgets()
 
 	// Progress
 	ed.progressBar = widget.NewProgressBar()
@@ -217,6 +224,7 @@ func (ed *ExportDialog) updateFormatSettings() {
 	case "txt":
 		note("The script's text as it is, as a .txt file.")
 	}
+	ed.addModeChoice(f)
 	available := !f.lexington || f.format.Available()
 	if !available {
 		if inBrowser {
@@ -567,10 +575,14 @@ func (ed *ExportDialog) jobFor(content string) exportJob {
 		j.sides = ed.chosenSides()
 		j.cueWords = ed.chosenCueWords()
 	}
+	var j exportJob
 	if ed.version() == versionWriter {
-		return ed.window.writerJob(ed.pageSetup(), ed.format(), content, part)
+		j = ed.window.writerJob(ed.pageSetup(), ed.format(), content, part)
+	} else {
+		j = ed.window.outputJob(ed.pageSetup(), ed.format(), content, part)
 	}
-	return ed.window.outputJob(ed.pageSetup(), ed.format(), content, part)
+	j.mode = ed.mode()
+	return j
 }
 
 func (ed *ExportDialog) performExport(content, outputPath, format string) error {

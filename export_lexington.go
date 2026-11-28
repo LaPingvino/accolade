@@ -20,6 +20,7 @@ import (
 	"github.com/LaPingvino/lexington/pdf"
 	"github.com/LaPingvino/lexington/pdfin"
 	"github.com/LaPingvino/lexington/rules"
+	"github.com/LaPingvino/lexington/writer"
 )
 
 // PDF and HTML export go through the lexington library, which parses
@@ -112,6 +113,11 @@ type exportJob struct {
 	// conf is the script's Lexington configuration (MainWindow.lex), its
 	// formats among the element sets; unset: the machine's files
 	conf lexConf
+
+	// mode is how another program's format gets what it has no place
+	// for (export_mode.go): roundtrip, the zero value and Save As's, or
+	// clean, the Export dialog's choice
+	mode writer.Mode
 }
 
 // fontLanguage is the language the computer's fonts are asked in for
@@ -155,6 +161,7 @@ func (j exportJob) options(to, output string) cli.Options {
 		// (never read by Lexington from beside the script: Accolade's
 		// pictures come from where it keeps them, the browser's too)
 		TitlePictures: j.titlePictures,
+		Mode:          j.mode,
 	}
 	if o.TitlePictures == nil {
 		o.TitlePictures = map[string][]byte{}

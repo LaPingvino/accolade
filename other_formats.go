@@ -119,7 +119,10 @@ func readCeltx(path string, lang rules.Language) (string, breakdownFile, error) 
 // saveOtherCopy is Save As to another program's format: the script
 // written there through Lexington, the window going on with its own file
 // (that program's format holds less than Fountain: writing it on every
-// save would lose what it has no place for).
+// save would lose what it has no place for). It keeps all of it, what the
+// program has no place for as Fountain's markers (writer.Roundtrip, the
+// job's zero mode), so that the copy reads back whole; Export… writes a
+// clean one (export_mode.go).
 func (w *MainWindow) saveOtherCopy(path string, f cli.Format) {
 	content := w.textEditor.Text()
 	j := w.layoutJob()
