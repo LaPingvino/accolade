@@ -52,6 +52,14 @@ import (
 // Each pair also logs what guesses as wide would hit by chance, and how
 // many of the script's words are in the source at all (French: 9%).
 //
+// The German pair (christmas-carol-de, 2026-11-28), the same play against
+// Seybt's Weihnachtsabend, the truth moved the same way: scenes 7 right,
+// 1 wrong, 4 silent, the invented one guessed (chance 0.8). Again every
+// guess is a passage wide, found by names (Fezziwig, the Cratchits, Joe,
+// Ebenezer Scrooge), English forms the German keeps (Mrs., Peter, Sir)
+// and false friends (Scene, was, die). Align 5 right, 7 wrong, no sure
+// pair; words in the source 9%.
+//
 // The numbers are the same from run to run (TestAlignScenesSameEachTime).
 func TestAdaptBench(t *testing.T) {
 	if testing.Short() {

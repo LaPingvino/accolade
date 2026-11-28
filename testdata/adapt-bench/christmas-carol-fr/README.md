@@ -33,6 +33,6 @@ converted to UTF-8. Regenerate `source.md` with
     iconv -f latin1 -t utf-8 16021-8.txt | tr -d '\r' > pg16021.txt
     go run ./testdata/adapt-bench/convert christmas-carol-fr pg16021.txt
 
-Also on Gutenberg, for later pairs: the German translation *Der
-Weihnachtsabend* (#22465), the Dutch *Een Kerstlied in Proza* (#28560) and
-the Finnish *Joulun-aatto* (#24026).
+The German translation *Der Weihnachtsabend* (#22465) is the next pair,
+`../christmas-carol-de`. Also on Gutenberg, for later pairs: the Dutch
+*Een Kerstlied in Proza* (#28560) and the Finnish *Joulun-aatto* (#24026).

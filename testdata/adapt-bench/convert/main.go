@@ -14,6 +14,7 @@
 // the story alone and writes only source.md:
 //
 //	go run ./testdata/adapt-bench/convert <pair> <story.txt>
+//
 // The texts are Gutenberg's, fetched by hand
 // (see each pair's README.md); only the pairs below are known.
 package main
@@ -36,8 +37,10 @@ type pair struct {
 	playEnd                        string         // the play's last line (kept), its last occurrence
 	cue                            *regexp.Regexp // a speech's start: the cue as written, then the speech
 	cues                           map[string]string
-	subtitle                       bool           // a chapter's title on the line after its heading: joined to it
-	joinHyphens                    bool           // a word broken at a line's end after its hyphen (aurait-/il): joined with no space
+	subtitle                       bool // a chapter's title on the line after its heading: joined to it
+	joinHyphens                    bool // a word broken at a line's end after its hyphen (aurait-/il): joined with no space
+	footnotes                      bool // footnote marks ([1]) dropped, and a footnote's own paragraph ([1] Schillinge.)
+	fontMarks                      bool // Gutenberg's marks for a type change (=Antiqua=, +bold+) dropped, the words kept
 }
 
 var pairs = map[string]pair{
@@ -49,6 +52,18 @@ var pairs = map[string]pair{
 		storyEnd:    "[1] Locution proverbiale en Angleterre.",
 		subtitle:    true,
 		joinHyphens: true,
+		footnotes:   true,
+	},
+	// the Christmas Carol in German against Barnett's play (script.ref).
+	// Its one line-end hyphen is a suspended compound (Erd- und
+	// Himmelsgloben), so nothing is joined.
+	"christmas-carol-de": {
+		title: "Der Weihnachtsabend", storyEtext: 22465,
+		chapter:   regexp.MustCompile(`^(Erstes|Zweites|Drittes|Viertes|Fünftes) Kapitel\.$`),
+		storyEnd:  "[Anmerkungen zur Transkription:",
+		subtitle:  true,
+		footnotes: true,
+		fontMarks: true,
 	},
 	"christmas-carol": {
 		title: "A Christmas Carol; or, The Miser's Warning!", author: "C. Z. Barnett",
@@ -183,7 +198,11 @@ func (b block) joined() string {
 	return sb.String()
 }
 
-var footnoteMark = regexp.MustCompile(`\[\d+\]`)
+var (
+	footnoteMark = regexp.MustCompile(`\[\d+\]`)
+	footnote     = regexp.MustCompile(`^\[\d+\] `)
+	fontMark     = regexp.MustCompile(`=([^=]+)=|\+([^+]+)\+`)
+)
 
 var illustration = regexp.MustCompile(`^\[Illustration`)
 
@@ -203,7 +222,7 @@ func storyMarkdown(p pair, lines []string) string {
 			h := strings.Join(strings.Fields(b.text()), " ")
 			if p.subtitle && i+1 < len(bs) {
 				i++
-				h += ": " + strings.Join(strings.Fields(bs[i].text()), " ")
+				h = strings.TrimSuffix(h, ".") + ": " + strings.Join(strings.Fields(bs[i].text()), " ") // Erstes Kapitel.: no stop before the colon
 			}
 			// Jane Eyre: CHAPTER I alone on its line
 			fmt.Fprintf(&sb, "## %s\n\n", h)
@@ -215,12 +234,21 @@ func storyMarkdown(p pair, lines []string) string {
 		if p.storyEnd != "" && first == p.storyEnd {
 			break
 		}
+		if p.footnotes && footnote.MatchString(first) {
+			continue // the footnotes are left out
+		}
 		raw := b.text()
 		if p.joinHyphens {
-			raw = footnoteMark.ReplaceAllString(b.joined(), "") // the footnotes are left out
+			raw = b.joined()
+		}
+		if p.footnotes {
+			raw = footnoteMark.ReplaceAllString(raw, "")
+		}
+		if p.fontMarks {
+			raw = fontMark.ReplaceAllString(raw, "$1$2")
 		}
 		t := strings.Join(strings.Fields(raw), " ")
-		if t == "THE END" || t == "THE END." {
+		if t == "THE END" || t == "THE END." || t == "Ende." {
 			continue
 		}
 		if strings.HasPrefix(t, "#") || strings.HasPrefix(t, "-") && !strings.HasPrefix(t, "-- ") || strings.HasPrefix(t, "*") || startsNumbered(t) {
@@ -243,6 +271,8 @@ func storyTitle(p pair) string {
 		return "Jane Eyre"
 	case 16021:
 		return "Cantique de Noël"
+	case 22465:
+		return "Der Weihnachtsabend"
 	}
 	return p.title
 }
