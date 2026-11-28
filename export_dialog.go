@@ -581,7 +581,9 @@ func (ed *ExportDialog) jobFor(content string) exportJob {
 	} else {
 		j = ed.window.outputJob(ed.pageSetup(), ed.format(), content, part)
 	}
-	j.mode = ed.mode()
+	if m := ed.mode(); m.Clean() { // (roundtrip: the zero mode, as every other job's)
+		j.mode = m
+	}
 	return j
 }
 

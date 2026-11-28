@@ -39,7 +39,7 @@ func TestJapaneseHeadings(t *testing.T) {
 	if kinds[0] != syntax.SceneHeading {
 		t.Errorf("○ heading read as %v", kinds[0])
 	}
-	if in, out, both, _ := placeWords(sceneHeaders("he")); in != "פנים" || out != "חוץ" || both != "פנים/חוץ" {
+	if in, out, both, _ := placeWords(sceneHeaders("he")); in != "פנים." || out != "חוץ." || both != "פנים/חוץ." {
 		t.Errorf("Hebrew: %q %q %q", in, out, both)
 	}
 }

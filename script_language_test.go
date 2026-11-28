@@ -115,17 +115,19 @@ func TestActionLinesKeepAction(t *testing.T) {
 	text := "EXT./INT. CAR - DAY\n\nEne de la aŭto li dormas.\n\nINT. ROOM\n\nEk al la laboro!\nEne de tio, nenio.\n"
 	out, headings, _, actions := machineLex().changedLines(strings.Split(text, "\n"), "en", "eo", translateHeadings,
 		map[string]string{"EXT./INT": "EKST./EN.", "INT": "EN."})
-	want := "EKST./EN. CAR - DAY\n\n!Ene de la aŭto li dormas.\n\nEN. ROOM\n\n!Ek al la laboro!\nEne de tio, nenio.\n"
-	if got := strings.Join(out, "\n"); got != want || headings != 2 || actions != 2 {
+	// (ENE and EK start a heading only with their dot, since Lexington
+	// 1.67.3: these lines need no "!")
+	want := "EKST./EN. CAR - DAY\n\nEne de la aŭto li dormas.\n\nEN. ROOM\n\nEk al la laboro!\nEne de tio, nenio.\n"
+	if got := strings.Join(out, "\n"); got != want || headings != 2 || actions != 0 {
 		t.Errorf("got %d headings, %d actions:\n%s\nwant:\n%s", headings, actions, got, want)
 	}
-	// back to English: the !s are no longer needed, and go
+	// back to English: nothing to take off either
 	// marking changes nothing: the text is read as written
 	if marked, _, _, n := machineLex().changedLines(out, "eo", "en", markLanguage, nil); strings.Join(marked, "\n") != strings.Join(out, "\n") || n != 0 {
 		t.Errorf("marking changed %d lines", n)
 	}
 	back, _, _, actions := machineLex().changedLines(out, "eo", "en", fountainForm, nil)
-	if got := strings.Join(back, "\n"); !strings.Contains(got, "\n\nEne de la aŭto") || !strings.Contains(got, "\n\nEk al la laboro!") || actions != 2 {
+	if got := strings.Join(back, "\n"); !strings.Contains(got, "\n\nEne de la aŭto") || !strings.Contains(got, "\n\nEk al la laboro!") || actions != 0 {
 		t.Errorf("back, %d actions:\n%s", actions, got)
 	}
 	// a ! that is there for another reason stays

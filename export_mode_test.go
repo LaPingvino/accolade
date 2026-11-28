@@ -27,17 +27,18 @@ func TestCleanNote(t *testing.T) {
 			continue
 		}
 		note := cleanNote(f)
-		if !strings.HasPrefix(note, "Clean for "+f.Name+": ") || strings.Contains(note, "`") {
+		if !strings.HasPrefix(note, "Clean for "+f.Name+" drops or changes: ") {
 			t.Errorf("%s: %q", f.Key, note)
 		}
 		for _, d := range f.Clean {
-			if !strings.Contains(note, writer.FeatureNames[d.Feature]) {
+			if !strings.Contains(note, strings.ToLower(writer.FeatureNames[d.Feature])) {
 				t.Errorf("%s: %s not named in %q", f.Key, d.Feature, note)
 			}
 		}
 	}
 	tr, _ := cli.FormatFor("trelby")
-	if n := cleanNote(tr); !strings.Contains(n, "Emphasis — dropped") || strings.Contains(n, "\n") {
+	if n := cleanNote(tr); n != "Clean for Trelby drops or changes: emphasis, dual dialogue, centred text, "+
+		"sections and synopses, notes." {
 		t.Errorf("trelby: %q", n)
 	}
 }
@@ -60,7 +61,7 @@ func TestExportModes(t *testing.T) {
 	if shown(ed) {
 		t.Error("PDF asks for a mode")
 	}
-	if ed.job().mode != writer.Roundtrip {
+	if ed.job().mode.Clean() {
 		t.Error("PDF: not roundtrip")
 	}
 	ed.formatSelect.SetSelected(exportFormatByLabel("trelby").label)
@@ -85,7 +86,7 @@ func TestExportModes(t *testing.T) {
 	}
 	// another format keeps its own; Trelby's is remembered
 	ed.formatSelect.SetSelected(exportFormatByLabel("celtx").label)
-	if ed.modeRadio.Selected != modeKeepLabel || ed.job().mode != writer.Roundtrip {
+	if ed.modeRadio.Selected != modeKeepLabel || ed.job().mode.Clean() {
 		t.Errorf("Celtx: %q", ed.modeRadio.Selected)
 	}
 	if again := NewExportDialog(w); func() bool {

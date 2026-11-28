@@ -86,6 +86,7 @@ Made from Lexington's own list, so none is missing. `-i` and `-o` default to sta
 - `-header string` — The page's header for a script with no {{HEADER: …}} of its own, as Highland writes one: "Title | %p." (%p the page, %pp the last page, %# the section; left | centre | right).
 - `-keeploose` — Write the Fountain input so that it reads under the spec as Lexington before 1.19 read it (blank lines and force marks added), instead of converting it; says how many places changed.
 - `-loose` — Read Fountain as Lexington before 1.19 did: a scene word starts a heading anywhere, capitals after action are a name, any line ending in " TO:" is a transition, a line of spaces ends a speech.
+- `-mode value` — How Trelby, Celtx, Fade In and OSF get what they have no place for: roundtrip (the default), as Fountain's markers (**bold**, BOB ^, > THE END <), which read back as they were; or clean, only what that program shows as its own (emphasis it cannot style dropped, dual dialogue as two speeches, centred text as its centring or action).
 - `-osfversion string` — The Open Screenplay Format version osf and fadein are written in: 5.0 (the default, Fade In 5's), 4.0, 2.0 or 1.2.
 - `-script string` — The script to read of a Celtx project with several (a screenplay and its stage play): its number from 1 or its title (default: the first; -scripts lists them).
 - `-scripts` — List the scripts of the Celtx project IN, for -script.

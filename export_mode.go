@@ -48,7 +48,8 @@ func rememberedMode(s *Settings, format string) writer.Mode {
 }
 
 // cleanNote is the line that says what a clean export to f drops or
-// writes otherwise: Lexington's list of it, feature by feature.
+// writes otherwise: the features of Lexington's list of it (how each
+// goes is in the help, and Lexington's README).
 func cleanNote(f cli.Format) string {
 	var parts []string
 	for _, d := range f.Clean {
@@ -56,9 +57,9 @@ func cleanNote(f cli.Format) string {
 		if name == "" {
 			name = d.Feature
 		}
-		parts = append(parts, name+" — "+strings.ReplaceAll(d.Note, "`", ""))
+		parts = append(parts, strings.ToLower(name))
 	}
-	return "Clean for " + f.Name + ": " + strings.Join(parts, "; ") + "."
+	return "Clean for " + f.Name + " drops or changes: " + strings.Join(parts, ", ") + "."
 }
 
 // createModeWidgets makes the mode's choice and its note.

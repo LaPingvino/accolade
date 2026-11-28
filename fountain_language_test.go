@@ -19,7 +19,7 @@ const esperantoFDX = `<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
 <FinalDraft DocumentType="Script" Template="No" Version="5">
 <Content>
 <Paragraph Type="Scene Heading"><Text>EN. ĈAMBRO - TAGO</Text></Paragraph>
-<Paragraph Type="Action"><Text>EK AL LA PORDO!</Text></Paragraph>
+<Paragraph Type="Action"><Text>EK. AL LA PORDO!</Text></Paragraph>
 <Paragraph Type="Character"><Text>BOB</Text></Paragraph>
 <Paragraph Type="Dialogue"><Text>Saluton.</Text></Paragraph>
 </Content>
@@ -28,7 +28,8 @@ const esperantoFDX = `<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
 
 // An Esperanto script written as Fountain through Lexington keeps the
 // force marks Esperanto needs: imported from Final Draft and exported as
-// Fountain by Lexington, "EK AL LA PORDO!" stays action ("!"), where
+// Fountain by Lexington, "EK. AL LA PORDO!" (EK. a scene word, with its
+// dot, since Lexington 1.67.3) stays action ("!"), where
 // English needs no mark.
 func TestFountainWrittenInScriptLanguage(t *testing.T) {
 	eo := lexSettings.Language("eo")
@@ -43,7 +44,7 @@ func TestFountainWrittenInScriptLanguage(t *testing.T) {
 	}
 	isAction := func(text string) bool {
 		for _, l := range reads(text) {
-			if strings.Contains(l.Contents, "EK AL LA PORDO") {
+			if strings.Contains(l.Contents, "EK. AL LA PORDO") {
 				return l.Type == lex.TypeAction
 			}
 		}
@@ -54,7 +55,7 @@ func TestFountainWrittenInScriptLanguage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(text, "!EK AL LA PORDO!") || !isAction(text) {
+	if !strings.Contains(text, "!EK. AL LA PORDO!") || !isAction(text) {
 		t.Errorf("imported in Esperanto, the action should keep its \"!\":\n%s", text)
 	}
 	if !strings.HasPrefix(text, "EN. ĈAMBRO - TAGO\n") {
@@ -64,7 +65,7 @@ func TestFountainWrittenInScriptLanguage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(en, "!EK AL") {
+	if strings.Contains(en, "!EK. AL") {
 		t.Errorf("in English the action needs no mark:\n%s", en)
 	}
 
