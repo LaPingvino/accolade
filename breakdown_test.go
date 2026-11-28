@@ -507,7 +507,7 @@ func TestBreakdownFDX(t *testing.T) {
 	tagNow(t, w, "dog", 0, "Animals")
 	tagNow(t, w, "dog", 0, "Puppets") // a category of one's own, the same words
 	text := w.textEditor.Text()
-	j := w.withBreakdown(w.layoutJob(), text)
+	j := w.withBreakdown(w.layoutJob(), text, "fdx")
 	out := filepath.Join(t.TempDir(), "shed.fdx")
 	if err := cli.Write(t.Context(), j.script(text), j.options("fdx", out)); err != nil {
 		t.Fatal(err)
@@ -565,7 +565,7 @@ func TestBreakdownFDXMultiLine(t *testing.T) {
 	tagNow(t, w, "dog", 0, "Animals")
 	tagNow(t, w, "umbrella", 0, "Props")
 	text := w.textEditor.Text()
-	j := w.withBreakdown(w.layoutJob(), text)
+	j := w.withBreakdown(w.layoutJob(), text, "fdx")
 	out := filepath.Join(t.TempDir(), "multi.fdx")
 	if err := cli.Write(t.Context(), j.script(text), j.options("fdx", out)); err != nil {
 		t.Fatal(err)

@@ -295,6 +295,7 @@ offsets go stale as soon as Accolade edits the text (§3).
 | Highland `{{HEADER: …}}` | running header, `%p` | Highland's docs (https://highland-kb.quoteunquoteapps.com/kb/fountain-syntax) | Highland | **read** later in Lexington. Writing it puts directives other apps print |
 | Beat's trailing JSON block | revisions, tags, tag definitions, locked, scene numbering start, colour-coded pages (BeatDocumentSettings.m:26-76) | readable source, undocumented | Beat | **read on open** (import its ranges while `Text Length` matches the file, BeatDocumentSettings.m:72) and **keep on save**. Don't write: character offsets break under any other editor, which is why Accolade's anchors are words |
 | FDX `<Revisions>`, `RevisionID`, `<DeletedText>`, `<LockedPages>`, `<SceneNumberOptions>`, `<TagData>`, `<SceneProperties Length Page>`, `<HeaderAndFooter>` "Last Revised" | all production data | undocumented XML, well reverse-engineered | Final Draft, Beat, Fade In, MMS, Gorilla, StudioBinder, Yamdu | **both**, the main exchange (Lexington) |
+| Celtx project (`.celtx`) | breakdown items and the tagged words (project.rdf, the script's spans) | undocumented, read from Celtx's own files | Celtx 2.x | **both** (Lexington): every department in, Cast, Props and Sound out (§13) |
 | OSF 4.0 | the same, in Fade In | **open, published** | Fade In | **both** (Lexington), second after FDX |
 | .sex / .mmsx / .msd | MMS scheduling | closed | Final Draft, Filmustage, MMS | no. Tagged FDX instead |
 | CSV breakdown/stripboard | per-scene rows | no fixed layout | SetHero, Filmustage, StudioBinder (export) | **write** a documented layout, read best effort |
@@ -1224,6 +1225,19 @@ block, `definition`) the places, anchored by their words. Read only while the bl
 is read ("Beat's tags not read: the script was changed since Beat saved them"). Tags already in the breakdown are not
 added again, so opening again adds nothing. Accolade does not write Beat's block (§3). Tested with an emoji before the
 tags (two UTF-16 units).
+
+**Celtx's tags in and out** (2026-11-28). Opening a `.celtx` reads its first script with its tags (Lexington's
+`celtx.ParseTags`: each `<span ref class>` an item of project.rdf, the item's department its category) into the
+breakdown, by their words, as an FDX's (`rowsBreakdown`, shared with the FDX's; a Celtx action with line breaks is
+one row over several lines, its tags found in all of them). The departments become the standard categories by
+Lexington's names and aliases (Cast, Props, Sound, Location, Wardrobe, Makeup, Extras, Vehicles, Animals, Music,
+Stunts, Camera, SetDressing, Greenery, Security, SpecialEquipment, AdditionalLabour, AnimalHandler, MechanicalFX,
+OpticalFX, Misc) and Accolade's `celtxDepartments` (SpecialFX → Special Effects, Livestock → Animals). Any other
+(Actor, the player of a part, Lighting …) stays a category of its own under Celtx's name, with one of the own
+categories' colours. The Oz sample Celtx came with has Cast, Props, Sound, Location and Actor; the other names are
+Celtx 2.x's as far as known, not checked on a file. Attachments (`media` spans) and notes are not tags. Save As…
+Celtx (and Export to Celtx) writes the breakdown back through Lexington's `CeltxWriter`: Cast, Props and Sound only
+(Lexington's `departments`), the other categories' tags left out; no cast from the cues, which Celtx does not tag.
 
 **Rough**
 

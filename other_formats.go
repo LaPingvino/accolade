@@ -5,10 +5,12 @@ package main
 import (
 	"context"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/LaPingvino/lexington/celtx"
 	"github.com/LaPingvino/lexington/cli"
 	"github.com/LaPingvino/lexington/rules"
 )
@@ -67,6 +69,9 @@ func readOtherFormat(path string, lang rules.Language) (string, error) {
 // importOther opens another program's screenplay as a new, unsaved
 // script, as a Final Draft file opens.
 func (w *MainWindow) importOther(path string, f cli.InputFormat) error {
+	if f.Key == "celtx" {
+		return w.importCeltx(path, f)
+	}
 	text, err := readOtherFormat(path, w.lex().Language(w.language))
 	if err != nil {
 		return fmt.Errorf("could not import %s: %v", filepath.Base(path), err)
@@ -75,13 +80,53 @@ func (w *MainWindow) importOther(path string, f cli.InputFormat) error {
 	return nil
 }
 
+// importCeltx opens a Celtx project's first script as importOther does,
+// with its breakdown tags kept in the script's breakdown.
+func (w *MainWindow) importCeltx(path string, f cli.InputFormat) error {
+	text, tags, err := readCeltx(path, w.lex().Language(w.language))
+	if err != nil {
+		return fmt.Errorf("could not import %s: %v", filepath.Base(path), err)
+	}
+	w.showImported(path, text, f.Name)
+	if len(tags.Tags) > 0 {
+		if n := w.keepImportedBreakdown(tags); n > 0 {
+			w.setStatus("Imported from Celtx with its breakdown: " + plural(n, "tag") + ", kept by their words")
+		}
+	}
+	return nil
+}
+
+// readCeltx reads a Celtx project's first script as Fountain text written
+// to be read in lang, with its tags (breakdown_io.go) as Accolade's: what
+// Lexington reads of it (cli's readCeltx: celtx.ParseScript).
+func readCeltx(path string, lang rules.Language) (string, breakdownFile, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", breakdownFile{}, err
+	}
+	s, set, byRow, err := celtx.ParseTags(data, "")
+	if err != nil {
+		return "", breakdownFile{}, fmt.Errorf("could not read the Celtx project: %w", err)
+	}
+	text, err := writeFountain(s, lang)
+	if err != nil {
+		return "", breakdownFile{}, err
+	}
+	tags, _ := celtxBreakdown(s, set, byRow, text, englishScenes)
+	return text, tags, nil
+}
+
 // saveOtherCopy is Save As to another program's format: the script
 // written there through Lexington, the window going on with its own file
 // (that program's format holds less than Fountain: writing it on every
 // save would lose what it has no place for).
 func (w *MainWindow) saveOtherCopy(path string, f cli.Format) {
 	content := w.textEditor.Text()
-	if err := exportAs(content, path, f.Key, w.layoutJob()); err != nil {
+	j := w.layoutJob()
+	if f.Key == "celtx" { // its Cast, Props and Sound as Celtx's tags
+		j = w.withBreakdown(j, content, f.Key)
+	}
+	if err := exportAs(content, path, f.Key, j); err != nil {
 		w.setStatus("Could not save " + filepath.Base(path) + ": " + err.Error())
 		return
 	}

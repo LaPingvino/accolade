@@ -205,8 +205,8 @@ func (w *MainWindow) layersJob(p pageSetup, format, text string, part func(*expo
 	case format == "fdx" && a.revisions && p.revisions:
 		j = w.withAllRevisions(j, text)
 	}
-	if format == "fdx" && layers { // the scenes' lengths, and the breakdown's tags
-		j = w.withBreakdown(j, text)
+	if (format == "fdx" || format == "celtx") && layers { // the scenes' lengths, and the breakdown's tags
+		j = w.withBreakdown(j, text, format)
 	}
 	if format == "pdf" && layers { // in the pages its revision prints against
 		j = w.withIssuedPages(j, text)

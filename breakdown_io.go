@@ -8,6 +8,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf16"
 	"unicode/utf8"
 
@@ -21,8 +22,10 @@ import (
 // (FDX <TagData>, Lexington's fdx.ParseTags and FDXWriter.Tags) and
 // Beat's (the Tags and TagDefinitions of its data block at the script's
 // end: character ranges, read once when the script is opened, while
-// Beat's "Text Length" says the text is as Beat left it). Both become
-// tags anchored by their words, as Accolade's own.
+// Beat's "Text Length" says the text is as Beat left it), and Celtx's
+// (a project's tagged spans, Lexington's celtx.ParseTags, its departments
+// as the standard categories: celtxDepartments). All become tags
+// anchored by their words, as Accolade's own.
 
 // tagElementWords tags words [i, j) of the text as an existing element.
 func (f *breakdownFile) tagElementWords(t *bdText, i, j int, elementID string) bool {
@@ -52,7 +55,11 @@ func (f *breakdownFile) tagRunes(t *bdText, start, end int, elementID string) bo
 func (f *breakdownFile) addSetElements(set *lex.TagSet) {
 	for _, c := range set.Categories {
 		if _, ok := f.category(c.Name); !ok {
-			f.Categories = append(f.Categories, bdCategory{ID: c.ID, Name: c.Name, Color: c.Color})
+			color := c.Color
+			if color == "" { // one of its own without (Celtx's): as tagWords gives
+				color = ownCategoryColours[len(f.Categories)%len(ownCategoryColours)]
+			}
+			f.Categories = append(f.Categories, bdCategory{ID: c.ID, Name: c.Name, Color: color})
 		}
 	}
 	for _, e := range set.Elements {
@@ -67,11 +74,72 @@ func (f *breakdownFile) addSetElements(set *lex.TagSet) {
 }
 
 // fdxBreakdown is an FDX's tags as a breakdown of the Fountain text
-// written from it (lines: each row's line in text, -1 none).
+// written from it.
 func fdxBreakdown(data []byte, text string, starts []string) (breakdownFile, int) {
-	f := breakdownFile{Version: 1}
 	s, set, byRow, err := fdx.ParseTags(bytes.NewReader(data))
-	if err != nil || set == nil || len(byRow) == 0 {
+	if err != nil {
+		return breakdownFile{Version: 1}, 0
+	}
+	return rowsBreakdown(s, set, byRow, text, starts)
+}
+
+// celtxBreakdown is a Celtx project's tags (of its screenplay s, read
+// with them by celtx.ParseTags) as a breakdown of the Fountain text
+// written from it: its departments as the standard categories.
+func celtxBreakdown(s lex.Screenplay, set *lex.TagSet, byRow map[int][]lex.LineTag, text string, starts []string) (breakdownFile, int) {
+	return rowsBreakdown(s, celtxCategories(set), byRow, text, starts)
+}
+
+// celtxDepartments are Celtx's departments (as its project.rdf types
+// them, by lex.TagCategoryOf's key) that Lexington's names and aliases
+// do not already make a standard category. Cast, Props, Sound, Location,
+// Wardrobe, Makeup, Extras, Vehicles, Animals, Music, Stunts, Camera,
+// SetDressing, Greenery, Security, SpecialEquipment, AdditionalLabour,
+// AnimalHandler, MechanicalFX, OpticalFX and Misc are; the rest (Actor,
+// the player of a part, and any other) stay a category of their own
+// under Celtx's name. docs/help/coming-from.md lists them.
+var celtxDepartments = map[string]string{
+	"specialfx": "Special Effects",
+	"livestock": "Animals",
+}
+
+// celtxCategories is a Celtx tag set with its departments as the
+// standard categories where celtxDepartments maps them.
+func celtxCategories(set *lex.TagSet) *lex.TagSet {
+	if set == nil {
+		return nil
+	}
+	out := &lex.TagSet{}
+	to := map[string]string{} // a department's category ID → the standard's
+	for _, c := range set.Categories {
+		key := strings.Map(func(r rune) rune {
+			if unicode.IsLetter(r) || unicode.IsDigit(r) {
+				return unicode.ToLower(r)
+			}
+			return -1
+		}, c.Name)
+		if std, ok := lex.TagCategoryOf(celtxDepartments[key]); ok {
+			to[c.ID] = std.ID
+			continue
+		}
+		out.Categories = append(out.Categories, c)
+	}
+	for _, e := range set.Elements {
+		if id, ok := to[e.Category]; ok {
+			e.Category = id
+		}
+		out.Elements = append(out.Elements, e)
+	}
+	return out
+}
+
+// rowsBreakdown is a screenplay's tags by row (fdx.ParseTags's, or
+// celtx.ParseTags's) as a breakdown of the Fountain text written from it
+// (a row of several lines, a Celtx action with line breaks, is found by
+// its first and its tags in all of them).
+func rowsBreakdown(s lex.Screenplay, set *lex.TagSet, byRow map[int][]lex.LineTag, text string, starts []string) (breakdownFile, int) {
+	f := breakdownFile{Version: 1}
+	if set == nil || len(byRow) == 0 {
 		return f, 0
 	}
 	f.addSetElements(set)
@@ -84,16 +152,17 @@ func fdxBreakdown(data []byte, text string, starts []string) (breakdownFile, int
 			continue
 		}
 		line := lines[row]
-		lineText := string(bt.runes[bt.lineStart[line]:lineEndRune(bt, line)])
+		last := min(line+strings.Count(strings.TrimSpace(s[row].Contents), "\n"), len(bt.lineStart)-1)
+		rowText := string(bt.runes[bt.lineStart[line]:lineEndRune(bt, last)])
 		for _, tag := range tags {
-			b := lex.TagIndex(lineText, tag.Text, tag.At)
+			b := lex.TagIndex(rowText, tag.Text, tag.At)
 			if b < 0 {
-				b = lex.TagIndex(lineText, tag.Text, 0)
+				b = lex.TagIndex(rowText, tag.Text, 0)
 			}
 			if b < 0 {
 				continue
 			}
-			start := bt.lineStart[line] + utf8.RuneCountInString(lineText[:b])
+			start := bt.lineStart[line] + utf8.RuneCountInString(rowText[:b])
 			end := start + utf8.RuneCountInString(tag.Text)
 			for _, id := range tag.Elements {
 				if f.tagRunes(bt, start, end, id) {
@@ -124,6 +193,8 @@ func rowLines(s lex.Screenplay, text string) []int {
 	for r, row := range s {
 		out[r] = -1
 		key := strings.ToUpper(strings.TrimSpace(lex.StripNotes(row.Contents)))
+		key, _, _ = strings.Cut(key, "\n") // a row of several lines: by its first
+		key = strings.TrimSpace(key)
 		if key == "" || row.Type == lex.TypeBoneyard {
 			continue
 		}
@@ -292,10 +363,11 @@ func (w *MainWindow) readBeatTags() {
 	}
 }
 
-// withBreakdown is an FDX export job with the breakdown: the scenes'
-// lengths, and the tags (the cast from the cues among them) when the
-// script has a breakdown.
-func (w *MainWindow) withBreakdown(j exportJob, text string) exportJob {
+// withBreakdown is an FDX or Celtx (format) export job with the
+// breakdown: the scenes' lengths, and the tags when the script has a
+// breakdown; in an FDX the cast from the cues among them, as Final Draft
+// tags them (Celtx tags a part where the action names it, not its cues).
+func (w *MainWindow) withBreakdown(j exportJob, text, format string) exportJob {
 	j.sceneLengths = true
 	if w.markdown {
 		return j
@@ -308,7 +380,7 @@ func (w *MainWindow) withBreakdown(j exportJob, text string) exportJob {
 	if len(f.Elements) == 0 {
 		return j
 	}
-	set, lineTags := exportTags(f, bt, ps, j.scenes, learnedAliases(text))
+	set, lineTags := exportTags(f, bt, ps, j.scenes, learnedAliases(text), format == "fdx")
 	j.breakdown, j.lineTags = set, lineTags
 	return j
 }
@@ -326,8 +398,8 @@ func learnedAliases(text string) map[string]string {
 }
 
 // exportTags are the breakdown as Lexington writes it: the set, and the
-// tags by line (from 1), the cast from the cues added.
-func exportTags(f *breakdownFile, bt *bdText, ps []placed, scenes []string, aliases map[string]string) (*lex.TagSet, map[int][]lex.LineTag) {
+// tags by line (from 1), with cues the cast from the cues added.
+func exportTags(f *breakdownFile, bt *bdText, ps []placed, scenes []string, aliases map[string]string, cues bool) (*lex.TagSet, map[int][]lex.LineTag) {
 	set := &lex.TagSet{}
 	for _, c := range f.Categories {
 		set.Categories = append(set.Categories, lex.TagCategory{ID: c.ID, Name: c.Name, Color: c.Color})
@@ -357,6 +429,9 @@ func exportTags(f *breakdownFile, bt *bdText, ps []placed, scenes []string, alia
 		words := lex.TagPlain(string(bt.runes[p.start:p.end]), false)
 		at := strings.Count(lex.TagPlain(string(lineRunes[:col]), false), words)
 		add(line+1, words, at, p.element.ID)
+	}
+	if !cues {
+		return set, lineTags
 	}
 	// the cast from the cues: who speaks is tagged where they speak
 	cast, _ := lex.TagCategoryOf(lex.CastCategory)
