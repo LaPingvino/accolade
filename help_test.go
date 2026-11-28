@@ -270,8 +270,8 @@ func TestHelpPickerFollowsMode(t *testing.T) {
 }
 
 // Online Help opens the page shown at its address with the version;
-// Send Feedback a new issue with the version, nothing of the script.
-func TestHelpOnlineAndFeedback(t *testing.T) {
+// Report a Problem a new issue with the version, nothing of the script.
+func TestHelpOnlineAndReport(t *testing.T) {
 	var opened []string
 	oldOpen := openWebPage
 	openWebPage = func(u string) { opened = append(opened, u) }
@@ -285,10 +285,10 @@ func TestHelpOnlineAndFeedback(t *testing.T) {
 	if len(opened) != 2 || opened[1] != opened[0] {
 		t.Errorf("the globe opened %q", opened)
 	}
-	menuRun(t, w, "Help", "Send Feedback…")
+	menuRun(t, w, "Help", "Report a Problem…")
 	if len(opened) != 3 || !strings.HasPrefix(opened[2], help.Issues+"?") || strings.Contains(opened[2], "Rain") ||
 		!strings.Contains(opened[2], strings.ReplaceAll(appVersion(), " ", "+")) {
-		t.Errorf("Send Feedback opened %q", opened[len(opened)-1])
+		t.Errorf("Report a Problem opened %q", opened[len(opened)-1])
 	}
 }
 
