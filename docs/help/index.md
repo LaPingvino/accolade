@@ -60,4 +60,4 @@ One screen each, to keep beside the script; Print… makes a one-page card.
 
 - **In the app:** Help > a page opens it in the Help tab. The picker at the top goes to any page or cheat sheet; the search box finds words in all of them. Links go to the page or heading they name.
 - **Online:** Help > Online Help opens the page shown at its web address, for this version of Accolade.
-- **Ideas and bugs:** Help > Send Feedback… opens a new issue on GitHub in your browser, with Accolade's version filled in. Nothing is sent until you send it there.
+- **Problems and ideas:** Help > Report a Problem… (also Edit > Settings' More, and the palette) opens a new issue on GitHub in your browser, with Accolade's and Lexington's versions, your system and how Accolade was installed filled in, and nothing of your script or where it is. Nothing is sent until you send it there.

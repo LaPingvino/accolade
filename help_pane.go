@@ -28,7 +28,7 @@ import (
 // mode's order; Print… makes a cheat sheet a one-page card; the globe
 // opens the page online (help.URL, with Accolade's version). The Help
 // menu (commands.go) has the pages, the cheat sheets, Online Help and
-// Send Feedback….
+// Report a Problem….
 
 // openWebPage opens a web address in the browser (a variable for tests:
 // nothing is opened or sent from them).
@@ -351,19 +351,23 @@ func (w *MainWindow) helpOnline() {
 	w.setStatus("The help opens in your browser: " + help.Site + slug + ".html")
 }
 
-// sendFeedback opens a new GitHub issue in the browser with the version
-// filled in; nothing is sent from Accolade.
-func (w *MainWindow) sendFeedback() {
-	platform := runtime.GOOS
-	if inBrowser {
-		platform = "browser"
-	}
+// reportProblem opens a new GitHub issue in the browser (on the web, a
+// new tab) with the versions, the system and the build filled in, and
+// the two questions to answer; nothing of the script or where it is goes
+// in, and nothing is sent until it is sent there.
+func (w *MainWindow) reportProblem() {
+	openWebPage(help.ProblemURL(w.problemBuild()))
+	w.setStatus("A new issue opens on GitHub in your browser: nothing is sent until you send it there")
+}
+
+// problemBuild is what a problem report says of this copy of Accolade.
+func (w *MainWindow) problemBuild() help.Build {
 	mode := "screenplay"
 	if w.markdown {
 		mode = "Markdown"
 	}
-	openWebPage(help.FeedbackURL(appVersion(), platform, mode))
-	w.setStatus("A new issue opens on GitHub in your browser: nothing is sent until you send it there")
+	return help.Build{Accolade: appVersion(), Lexington: moduleVersion(lexingtonModule),
+		OS: runtime.GOOS, Arch: runtime.GOARCH, Kind: buildKind(), Mode: mode}
 }
 
 // narrowFirst lays its object out over all of its space, asking only for
@@ -386,7 +390,7 @@ func (narrowFirst) MinSize(objs []fyne.CanvasObject) fyne.Size {
 }
 
 // helpCommands are the Help menu's commands: a page each, a cheat sheet
-// each, Online Help and Send Feedback….
+// each, Online Help and Report a Problem….
 func helpCommands() []*command {
 	var out []*command
 	for _, p := range help.Pages() {
@@ -413,7 +417,8 @@ func helpCommands() []*command {
 			return fyne.NewMenu("Cheat Sheets", items...)
 		}},
 		&command{id: "help.online", label: "Online Help", run: (*MainWindow).helpOnline},
-		&command{id: "help.feedback", label: "Send Feedback…", run: (*MainWindow).sendFeedback},
+		&command{id: "help.report", label: "Report a Problem…", run: (*MainWindow).reportProblem,
+			keywords: []string{"bug", "issue", "feedback", "send feedback", "idea", "github"}},
 	)
 	return out
 }
@@ -424,5 +429,5 @@ func helpMenu() []home {
 	for _, p := range help.Pages() {
 		homes = append(homes, at("help.page."+p.Slug))
 	}
-	return append(homes, at("help.cheats"), sep(), at("help.online"), at("help.feedback"), sep(), at("help.about"))
+	return append(homes, at("help.cheats"), sep(), at("help.online"), at("help.report"), sep(), at("help.about"))
 }

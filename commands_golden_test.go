@@ -469,7 +469,7 @@ func adaptationMoves(name, golden string) string {
 }
 
 // helpMoves applies the Help menu's pages, cheat sheets, Online Help and
-// Send Feedback (help_pane.go), and View > Help, to a menu golden.
+// Report a Problem (help_pane.go), and View > Help, to a menu golden.
 func helpMoves(name, golden string) string {
 	if !strings.HasPrefix(name, "menu-") {
 		return golden
@@ -490,7 +490,7 @@ func helpMoves(name, golden string) string {
 	for _, p := range help.CheatsFor(strings.HasPrefix(name, "menu-markdown")) {
 		b.WriteString("    " + p.Title + "\n")
 	}
-	b.WriteString("  ---\n  Online Help\n  Send Feedback…\n  ---\n  About Accolade\n")
+	b.WriteString("  ---\n  Online Help\n  Report a Problem…\n  ---\n  About Accolade\n")
 	golden = strings.Replace(golden, "# Help\n  About Accolade\n", b.String(), 1)
 	return strings.Replace(golden, "  Changes [Primary+Shift+H]\n", "  Help\n  Changes [Primary+Shift+H]\n", 1)
 }

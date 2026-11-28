@@ -226,7 +226,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Lexington Flags | `help.cheat-lexington` |  |  |  |  | :help cheat-lexington |
 | Cheat Sheets | `help.cheats` |  |  |  |  | :cheat-sheet |
 | Online Help | `help.online` |  |  |  |  | :online-help |
-| Send Feedback… | `help.feedback` |  |  |  |  | :send-feedback |
+| Report a Problem… | `help.report` |  |  |  |  | :report-problem |
 | Theme | `set.theme` |  |  |  | V 4 | :theme |
 | Larger Text | `set.textLarger` |  |  |  | V 5 | :larger-text |
 | Smaller Text | `set.textSmaller` |  |  |  | V X | :smaller-text |
@@ -450,6 +450,6 @@ Not opened by the audit:
 - Open (`file.open`): Fyne's file dialog
 - Open Bundle Folder (`file.openFolder`): Fyne's folder dialog
 - Print (`file.print`): the system's print dialog
+- Report a Problem (`help.report`): the web browser
 - Save PDF (`preview.savePDF`): Fyne's file dialog
 - Save Source As (`source.saveAs`): Fyne's file dialog
-- Send Feedback (`help.feedback`): the web browser

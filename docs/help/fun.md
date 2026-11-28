@@ -77,5 +77,6 @@ Made from Accolade's own list of commands, so nothing is left out. In the app ea
 - Take the outline to Workflowy or OmniOutliner (Export Outline (OPML) — for Workflowy, OmniOutliner)
 - Give an editor the storyboard's timing as OTIO (Export Storyboard Timeline (OTIO))
 - Keep a script's Lexington settings as your own (Add to My Settings)
+- Something not right? Report a Problem opens a GitHub issue with the versions filled in, nothing of your script (Report a Problem)
 
 The command palette (**Ctrl+K, F1**) finds every one of these by name, and the [Keyboard Shortcuts](shortcuts.md) list every key.

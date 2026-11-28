@@ -4,6 +4,7 @@ package help
 
 import (
 	"html"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -161,9 +162,23 @@ func TestCard(t *testing.T) {
 	}
 }
 
-func TestFeedbackURL(t *testing.T) {
-	u := FeedbackURL("v1.2", "linux", "screenplay")
-	if !strings.HasPrefix(u, Issues+"?") || !strings.Contains(u, "v1.2") || !strings.Contains(u, "linux") {
-		t.Errorf("%s", u)
+func TestProblemURL(t *testing.T) {
+	raw := ProblemURL(Build{Accolade: "v1.2", Lexington: "v1.67.3", OS: "linux", Arch: "amd64", Kind: "AppImage", Mode: "screenplay"})
+	if !strings.HasPrefix(raw, Issues+"?") {
+		t.Fatalf("%s", raw)
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := u.Query()
+	body := q.Get("body")
+	for _, w := range []string{"What happened?", "What did you expect?", "Accolade v1.2", "Lexington v1.67.3", "linux/amd64", "Build: AppImage", "Document: screenplay"} {
+		if !strings.Contains(body, w) {
+			t.Errorf("no %q in the body:\n%s", w, body)
+		}
+	}
+	if q.Get("title") == "" || u.Host != "github.com" || u.Path != "/LaPingvino/accolade/issues/new" {
+		t.Errorf("%s", raw)
 	}
 }

@@ -124,6 +124,7 @@ var funLines = map[string][]funLine{
 		{run: "file.exportOutline", line: "Take the outline to Workflowy or OmniOutliner"},
 		{run: "file.exportBoards", line: "Give an editor the storyboard's timing as OTIO"},
 		{run: "file.addSettings", line: "Keep a script's Lexington settings as your own"},
+		{run: "help.report", line: "Something not right? Report a Problem opens a GitHub issue with the versions filled in, nothing of your script"},
 	},
 }
 

@@ -38,7 +38,7 @@ var files embed.FS
 // Site is where the help is online: the browser version's /help/.
 const Site = "https://lapingvino.github.io/accolade/help/"
 
-// Issues is where ideas and bugs go (Help > Send Feedback…).
+// Issues is where problems and ideas go (Help > Report a Problem…).
 const Issues = "https://github.com/LaPingvino/accolade/issues/new"
 
 // Page is a help page or a cheat sheet.
@@ -315,13 +315,23 @@ func URL(slug, version, anchor string) string {
 	return u
 }
 
-// FeedbackURL is a new GitHub issue with what helps to answer it filled
-// in (the version, where Accolade runs, the document's mode); nothing of
-// the script goes in, and nothing is sent until the writer sends it.
-func FeedbackURL(version, platform, mode string) string {
-	body := fmt.Sprintf("**What happened, or what would you like?**\n\n\n\n"+
-		"**What did you expect?**\n\n\n\n---\nAccolade %s · %s · %s document\n", version, platform, mode)
-	return Issues + "?" + url.Values{"title": {""}, "body": {body}}.Encode()
+// Build is where a copy of Accolade runs, as a problem report says it:
+// the versions, the system and how it was installed.
+type Build struct {
+	Accolade, Lexington string
+	OS, Arch            string
+	Kind                string // AppImage, AUR, Windows, macOS, web, …
+	Mode                string // the document's: screenplay or Markdown
+}
+
+// ProblemURL is a new GitHub issue for a problem, with what helps to
+// answer it filled in (b) and the two questions to answer; nothing of the
+// script or where it is goes in, and nothing is sent until the writer
+// sends it.
+func ProblemURL(b Build) string {
+	body := fmt.Sprintf("**What happened?**\n\n\n\n**What did you expect?**\n\n\n\n---\n"+
+		"- Accolade %s\n- Lexington %s\n- %s/%s\n- Build: %s\n- Document: %s\n", b.Accolade, b.Lexington, b.OS, b.Arch, b.Kind, b.Mode)
+	return Issues + "?" + url.Values{"title": {"Problem: "}, "body": {body}}.Encode()
 }
 
 // ids gives goldmark's headings the anchors Anchor gives.

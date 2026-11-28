@@ -4,6 +4,8 @@ package main
 
 import (
 	"bytes"
+	"net/url"
+	"runtime"
 	"runtime/debug"
 	"strings"
 	"testing"
@@ -60,5 +62,63 @@ func TestResolveVersionFallbacks(t *testing.T) {
 	}
 	if v := resolveVersion(none, "", nil); v != "dev" {
 		t.Errorf("nothing: %q", v)
+	}
+}
+
+// Help > Report a Problem: the issue says the versions, the system and
+// the build, and nothing of the script or where it is.
+func TestReportProblemURL(t *testing.T) {
+	holdUI(t)
+	w := draftsWindow(t)
+	w.textEditor.SetText("Title: Secret Plans\n\nINT. VAULT - NIGHT\n\nSomething only the writer knows.\n")
+	w.currentFile = "/home/someone/scripts/secret-plans.fountain"
+	var got string
+	old := openWebPage
+	openWebPage = func(a string) { got = a }
+	t.Cleanup(func() { openWebPage = old })
+	w.reportProblem()
+	u, err := url.Parse(got)
+	if err != nil || u.Host != "github.com" || u.Path != "/LaPingvino/accolade/issues/new" {
+		t.Fatalf("%q: %v", got, err)
+	}
+	q := u.Query()
+	body := q.Get("body")
+	for _, want := range []string{"What happened?", "What did you expect?", "Accolade " + appVersion(),
+		"Lexington " + moduleVersion(lexingtonModule), runtime.GOOS + "/" + runtime.GOARCH, "Build: " + buildKind()} {
+		if !strings.Contains(body, want) {
+			t.Errorf("no %q in the body:\n%s", want, body)
+		}
+	}
+	for _, secret := range []string{"Secret", "VAULT", "only the writer", "secret-plans", "/home/someone"} {
+		if strings.Contains(got, secret) || strings.Contains(body, secret) {
+			t.Errorf("the report says %q:\n%s", secret, body)
+		}
+	}
+	if q.Get("title") == "" {
+		t.Errorf("no title: %s", got)
+	}
+}
+
+func TestBuildKind(t *testing.T) {
+	for _, c := range []struct {
+		browser  bool
+		goos     string
+		appImage bool
+		exe      string
+		arch     bool
+		release  bool
+		want     string
+	}{
+		{browser: true, goos: "js", want: "web"},
+		{goos: "linux", appImage: true, exe: "/tmp/.mount_Acc/usr/bin/accolade", want: "AppImage"},
+		{goos: "linux", exe: "/usr/bin/accolade", arch: true, want: "AUR"},
+		{goos: "linux", exe: "/usr/bin/accolade", want: "Linux package"},
+		{goos: "windows", exe: `C:\Program Files\Accolade\Accolade.exe`, release: true, want: "Windows"},
+		{goos: "darwin", exe: "/Applications/Accolade.app/Contents/MacOS/accolade", release: true, want: "macOS"},
+		{goos: "linux", exe: "/home/x/go/bin/accolade", want: "built from source"},
+	} {
+		if got := buildKindOf(c.browser, c.goos, c.appImage, c.exe, c.arch, c.release); got != c.want {
+			t.Errorf("%+v: %q", c, got)
+		}
 	}
 }

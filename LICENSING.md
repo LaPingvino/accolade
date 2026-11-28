@@ -76,7 +76,7 @@ These keep their own licenses and are not offered under MIT by Accolade:
 | testdata/hekaya/ | MIT, Hekaya Project (LICENSE there) |
 | testdata/textbundle/ | MIT, Shinyfrog (LICENSE there) |
 | CODE_OF_CONDUCT.md | Contributor Covenant 1.4 (CC-BY-4.0) |
-| examples/a-chameleon.*, testdata/adapt-bench/*, internal/storyread/testdata/* | public-domain literature (Project Gutenberg), adapted where marked |
+| examples/a-chameleon.*, testdata/upgrade/* (the sample, as each release saved it), testdata/adapt-bench/*, internal/storyread/testdata/* | public-domain literature (Project Gutenberg), adapted where marked |
 
 The Go modules Accolade builds with (go.mod) are under their own permissive
 licenses (BSD, MIT, ISC, Apache-2.0, Unlicense), none copyleft, so a binary

@@ -141,4 +141,4 @@ File > Export… also writes PDF in the usual screenplay layout. [File Formats](
 
 ## Missing something?
 
-If a Final Draft habit does not work here, or works differently from what you expect, Help > Send Feedback… opens a new issue on GitHub with Accolade's version filled in. Nothing is sent until you send it there.
+If a Final Draft habit does not work here, or works differently from what you expect, Help > Report a Problem… opens a new issue on GitHub with Accolade's and Lexington's versions, your system and how Accolade was installed filled in (nothing of your script, nor where it is). Nothing is sent until you send it there.

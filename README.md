@@ -53,6 +53,12 @@ nix develop
 go build -v -o accolade .
 ```
 
+## Contributing and releasing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) has the checks every change passes and the release
+checklist; every release adds its own upgrade file to `testdata/upgrade/`, which the
+tests open with the current build to make sure nothing an earlier release saved is lost.
+
 ## License
 
 Accolade is yours under the MIT License ([LICENSE-MIT](LICENSE-MIT)) or the

@@ -18,3 +18,4 @@ tabs: File Write [Edit] Adaptation Revision Collaboration View
 ## Settings
   S Editor Keys icon=foreground_editor-keys.svg name=Editor Keys
   S Preferences icon=foreground_settings.svg name=Preferences… (Ctrl+,)
+  T More Edit Settings icon=foreground_more-horizontal.svg name=More Edit Settings: the group's other commands and its settings, on a tab

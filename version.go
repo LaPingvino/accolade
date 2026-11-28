@@ -3,6 +3,8 @@
 package main
 
 import (
+	"os"
+	"runtime"
 	"runtime/debug"
 	"strings"
 
@@ -91,4 +93,32 @@ func versionLine() string {
 		line += ")"
 	}
 	return line + "\nLexington " + moduleVersion(lexingtonModule) + " (built in)"
+}
+
+// buildKind is how this copy of Accolade came: the web version, an
+// AppImage, the Arch package (the AUR's), a Windows or macOS release,
+// else built from source; for a problem report (help.ProblemURL).
+func buildKind() string {
+	exe, _ := os.Executable()
+	return buildKindOf(inBrowser, runtime.GOOS, os.Getenv("APPIMAGE") != "", exe, fileExists("/etc/arch-release"), appMetadata().Release)
+}
+
+func buildKindOf(browser bool, goos string, appImage bool, exe string, arch, release bool) string {
+	switch {
+	case browser:
+		return "web"
+	case appImage:
+		return "AppImage"
+	case goos == "linux" && exe == "/usr/bin/accolade" && arch:
+		return "AUR"
+	case goos == "linux" && strings.HasPrefix(exe, "/usr/"):
+		return "Linux package"
+	case goos == "windows" && release:
+		return "Windows"
+	case goos == "darwin" && release:
+		return "macOS"
+	case release:
+		return goos + " release"
+	}
+	return "built from source"
 }

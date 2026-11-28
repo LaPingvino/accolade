@@ -338,7 +338,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:about** — Help > About Accolade
 - **:cheat-sheet** `item` — Help > Cheat Sheets
 - **:online-help** — Help > Online Help
-- **:send-feedback** — Help > Send Feedback
+- **:report-problem** — Help > Report a Problem
 
 ### Preview
 

@@ -1272,7 +1272,7 @@ var menuOnly = func() map[string]string {
 	// the ribbon is for working: help is the Help menu's, on the ribbon's
 	// ☰ (Menus…) at the tab row's end and found by name in the palette (F1)
 	for _, h := range helpMenu() {
-		if h.id != "" && h.id != "app.palette" {
+		if h.id != "" && h.id != "app.palette" && h.id != "help.report" { // Report a Problem: Edit > Settings' More too
 			m[h.id] = "Help: the Help menu, under the ribbon's ☰ (Menus…), and the palette (F1)"
 		}
 	}
@@ -1386,7 +1386,7 @@ func ribbonLayout() []ribbonTab {
 				more: []home{at("format.numberScenes"), at("set.defaultLanguage")}},
 			// the editor's keys (standard, vim, helix), beside the rest of the preferences
 			{title: "Settings", homes: []home{at("set.editorKeys"), at("app.preferences")},
-				more: []home{at("file.addSettings")}},
+				more: []home{at("file.addSettings"), at("help.report")}},
 		}},
 		// a source's, or a story's next step
 		{title: "Adaptation", when: func(e cmdEnv) bool { return e.source || e.markdown }, groups: []ribbonGroup{

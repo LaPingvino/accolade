@@ -123,7 +123,7 @@ var notOwnDialogs = map[string]string{
 	"file.importPDFScreenplay": "Fyne's file dialog",
 	"file.importPDFMarkdown":   "Fyne's file dialog",
 	"file.print":               "the system's print dialog",
-	"help.feedback":            "the web browser",
+	"help.report":              "the web browser",
 	"preview.savePDF":          "Fyne's file dialog",
 	"production.ics":           "Fyne's file dialog",
 	"source.saveAs":            "Fyne's file dialog",
