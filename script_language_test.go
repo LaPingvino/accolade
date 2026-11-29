@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LaPingvino/lexington/fountain"
+	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/rules"
 )
 
@@ -129,6 +131,35 @@ func TestActionLinesKeepAction(t *testing.T) {
 	back, _, _, actions := machineLex().changedLines(out, "eo", "en", fountainForm, nil)
 	if got := strings.Join(back, "\n"); !strings.Contains(got, "\n\nEne de la aŭto") || !strings.Contains(got, "\n\nEk al la laboro!") || actions != 0 {
 		t.Errorf("back, %d actions:\n%s", actions, got)
+	}
+	// read back through the parser, in each language, the action lines
+	// are action and the headings headings: no "!" was needed because
+	// none is read as a heading, not because the lines went unchecked
+	readsAs := func(text, lang string) map[string]string {
+		types := map[string]string{}
+		for _, l := range fountain.ParseLinesIn(lexSettings.Language(lang), strings.NewReader(text)) {
+			if l.Type != lex.TypeEmpty {
+				types[strings.TrimSpace(l.Contents)] = l.Type
+			}
+		}
+		return types
+	}
+	for _, c := range []struct{ text, lang string }{{strings.Join(out, "\n"), "eo"}, {strings.Join(back, "\n"), "en"}} {
+		types := readsAs(c.text, c.lang)
+		for _, line := range []string{"Ene de la aŭto li dormas.", "Ek al la laboro!", "Ene de tio, nenio."} {
+			if types[line] != lex.TypeAction {
+				t.Errorf("%s: %q reads as %q, not action:\n%s", c.lang, line, types[line], c.text)
+			}
+		}
+		headings := 0
+		for _, typ := range types {
+			if typ == lex.TypeScene {
+				headings++
+			}
+		}
+		if headings != 2 {
+			t.Errorf("%s: %d headings read back, want 2:\n%s", c.lang, headings, c.text)
+		}
 	}
 	// a ! that is there for another reason stays
 	if got := machineLex().actionLine("!SHOUTING IN CAPS", "eo", "en"); got != "!SHOUTING IN CAPS" {
