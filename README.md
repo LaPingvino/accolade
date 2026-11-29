@@ -1,8 +1,28 @@
 # Accolade
 
-![](screenshots/main.png)
-
 **Try it in your browser:** [lapingvino.github.io/accolade](https://lapingvino.github.io/accolade/), the same editor, with nothing to install; your scripts stay on your computer.
+
+![The script with the ribbon, its pages beside it](screenshots/main.png)
+*Writing: the ribbon over the script, its pages beside it in the preview, following each edit.*
+
+![The source story beside the script](screenshots/adapting.png)
+*Adapting: the story beside the script, the passages the scene was made from lit.*
+
+![The cards and the outline](screenshots/structure.png)
+*Structure: the scenes on cards with their synopses, grouped in sequences, the outline beside.*
+
+![The Table Read](screenshots/tableread.png)
+*The Table Read: the scene read line by line, each character in a colour of their own.*
+
+<img src="screenshots/phone.png" width="300" alt="Accolade on a phone">
+
+*On a phone: the Quick ribbon and the script, one column.*
+
+![The main window in the dark](screenshots/main-dark.png)
+*And in the dark.*
+
+All of the sample script, Chekhov's "A Chameleon" (File > Open Sample). The screenshots are made by
+`UPDATE_SCREENSHOTS=1 go test -run 'TestReadmeScreenshots$' .`
 
 ## About
 

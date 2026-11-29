@@ -23,10 +23,19 @@ SPDX line (`// SPDX-License-Identifier: MIT OR GPL-3.0-or-later`).
    drafts, source, notes, beats and tags all survive, and that saving the
    file again loses nothing. A file once committed is never made again: it
    is what that release wrote.
-4. Bump the version in `FyneApp.toml` (a "Version <version>" commit).
-5. Tag `v<version>` (annotated, a one-line summary) and push `main` and the
+4. **Make the README's screenshots again**, all of the sample, and look at
+   each before committing them:
+
+   ```sh
+   UPDATE_SCREENSHOTS=1 go test -count=1 -timeout 20m -run 'TestReadmeScreenshots$' .
+   ```
+
+   It writes `screenshots/` (`SHOT_DIR` elsewhere), shrunk by `zopflipng`
+   or `optipng` when either is installed.
+5. Bump the version in `FyneApp.toml` (a "Version <version>" commit).
+6. Tag `v<version>` (annotated, a one-line summary) and push `main` and the
    tag: the release workflow builds the packages (Linux and its AppImage,
    Windows, macOS) and the release.
-6. The AUR package (its own repository): `pkgver`, `pkgrel=1`, the sha256 of
+7. The AUR package (its own repository): `pkgver`, `pkgrel=1`, the sha256 of
    the tag's tarball, `makepkg --printsrcinfo > .SRCINFO`, `makepkg -sf`
    builds and the binary starts, then push it.
