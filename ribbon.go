@@ -1685,7 +1685,12 @@ func (b *ribbonButton) setTip(tip string) {
 // press does what b does: its command as a button does it (a picker
 // opening by it).
 func (b *ribbonButton) press() {
-	if b.disabled {
+	if b.disabled { // a tap (no tooltip on a phone): why it is grey (reach.go)
+		if b.c != nil {
+			if why := b.c.offWhy(b.r.w.cmdEnv()); why != "" {
+				b.r.w.setStatus(why)
+			}
+		}
 		return
 	}
 	b.hover.Out(b.r.w.tooltips, b.hoverTip()) // by a key too: the tip goes with the press

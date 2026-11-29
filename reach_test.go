@@ -134,7 +134,7 @@ func TestReachSectionSynopsis(t *testing.T) {
 func TestReachScriptFormatMenu(t *testing.T) {
 	w, _ := scriptWindow(t, "INT. ROOM - DAY\n\nRain.\n")
 	old := w.scriptFormatKey()
-	t.Cleanup(func() { w.setScriptFormat(old) })
+	t.Cleanup(func() { w.setScriptFormat(old); _ = w.settings.Save() })
 	var play *fyne.MenuItem
 	ticked := 0
 	for _, it := range w.scriptFormatMenu().Items {
@@ -182,8 +182,32 @@ func TestReachOffReasons(t *testing.T) {
 	if len(bs) == 0 {
 		t.Fatal("no Unlock on the Production tab")
 	}
-	if b := bs[0]; !b.disabled || !strings.Contains(b.AccessibilityLabel(), "Lock Scene Numbers first") {
+	b := bs[0]
+	if !b.disabled || !strings.Contains(b.AccessibilityLabel(), "Lock Scene Numbers first") {
 		t.Errorf("Unlock: disabled %v, %q", b.disabled, b.AccessibilityLabel())
+	}
+	b.press() // a tap on a phone, no tooltip: the status line says it
+	if got := w.statusLabel.Text; !strings.Contains(got, "Lock Scene Numbers first") {
+		t.Errorf("a grey Unlock tapped: status %q", got)
+	}
+}
+
+// At a phone's width the Write tab's Scene group still opens on New
+// Character…, Add Section, Add Synopsis and Add Note (its launcher).
+func TestReachPhone(t *testing.T) {
+	w, _ := scriptWindow(t, "INT. ROOM - DAY\n\nRain.\n")
+	r := ribbonOnFor(t, w)
+	toPhone(t, w)
+	r.selectTab("Write")
+	l := launcherOf(r, "More Scene")
+	if l == nil {
+		t.Fatal("no Scene launcher on a phone")
+	}
+	l.press()
+	for _, id := range []string{"write.newCharacter", "write.section", "write.synopsis", "write.note"} {
+		if bs := r.byID[id]; len(bs) == 0 || bs[0].disabled {
+			t.Errorf("%s not on the phone's More Scene tab", id)
+		}
 	}
 }
 
@@ -197,5 +221,39 @@ func TestReachNewCharacterCommand(t *testing.T) {
 	md := mdWindow(t, "# Story\n", 0, 0)
 	if cmd("write.newCharacter").applies(md.cmdEnv()) {
 		t.Error("New Character… in a Markdown document")
+	}
+}
+
+// The right-click's Add Note, pressed, writes a note in the script and in
+// a Markdown document.
+func TestReachRightClickNote(t *testing.T) {
+	press := func(w *MainWindow) {
+		t.Helper()
+		c := w.fyneWindow.Canvas()
+		c.Focus(w.textEditor)
+		w.textEditor.OnSecondaryTapped(fyne.NewPos(10, 10))
+		top := c.Overlays().Top()
+		if top == nil {
+			t.Fatal("no menu on a right-click")
+		}
+		items := w.menuItems(commands().context, w.cmdEnv())
+		c.Overlays().Remove(top) // as a menu item does: the menu dismissed, then its action
+		for _, it := range items {
+			if it.Label == "Add Note" {
+				it.Action()
+				return
+			}
+		}
+		t.Fatal("no Add Note")
+	}
+	w, _ := scriptWindow(t, "INT. ROOM - DAY\n\nRain.\n")
+	press(w)
+	if !strings.Contains(w.textEditor.Text(), "[[") {
+		t.Errorf("the script's right-click Add Note wrote nothing: %q", w.textEditor.Text())
+	}
+	md := mdWindow(t, "# Story\n\nOnce|.\n", -1, -1)
+	press(md)
+	if !strings.Contains(md.textEditor.Text(), "<!--") {
+		t.Errorf("a document's right-click Add Note wrote nothing: %q", md.textEditor.Text())
 	}
 }

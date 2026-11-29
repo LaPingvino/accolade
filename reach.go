@@ -23,12 +23,15 @@ import (
 // reachCommands are the tasks that were only a widget or a typed mark.
 func reachCommands() []*command {
 	return []*command{
-		{id: "write.newCharacter", label: "New Character…", ex: "new-character", icon: theme.ContentAddIcon, when: scriptEditing,
+		{id: "write.newCharacter", label: "New Character…", ex: "new-character", icon: theme.ContentAddIcon, when: screenplayOnly,
 			tip:      "A character written in at the cursor: their cue and a sample line to type over",
 			keywords: []string{"add character", "add a character", "cast"},
 			run: func(w *MainWindow) {
 				if p := w.charsPane; p != nil && w.cmdEnv().characters { // the pane opens them once read
 					p.askNew()
+					return
+				}
+				if w.scriptAway("New Character") { // another middle tab in front: it says where the script is
 					return
 				}
 				w.askNewCharacter(nil)
