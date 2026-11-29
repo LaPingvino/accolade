@@ -15,9 +15,10 @@ import (
 	"fyne.io/fyne/v2/driver/software"
 )
 
-// TestReadmeScreenshots writes the README's screenshots (screenshots/),
-// all of the sample (examples/sample.accolade), with UPDATE_SCREENSHOTS=1;
-// redo them each release:
+// TestReadmeScreenshots writes the README's screenshots (screenshots/)
+// with UPDATE_SCREENSHOTS=1: the sample (examples/sample.accolade), and
+// for variation a first start, the story as Markdown, and the Russian
+// and Arabic samples; redo them each release:
 //
 //	UPDATE_SCREENSHOTS=1 go test -count=1 -run 'TestReadmeScreenshots$' .
 //
@@ -54,14 +55,16 @@ func TestReadmeScreenshots(t *testing.T) {
 		f.Close()
 		written = append(written, p)
 	}
-	open := func(t *testing.T, size fyne.Size) *MainWindow {
-		w := sampleWindow(t, sampleAccolade)
+	fit := func(t *testing.T, w *MainWindow, size fyne.Size) *MainWindow {
 		crisp(w.fyneWindow.Canvas())
 		keepDockSettings(t, w)
 		ribbonOnFor(t, w)
 		w.fyneWindow.Resize(size)
 		w.onWindowWidth(size.Width)
 		return w
+	}
+	open := func(t *testing.T, size fyne.Size) *MainWindow {
+		return fit(t, sampleWindow(t, sampleAccolade), size)
 	}
 
 	// at a scene's dialogue: the last timber-yard scene, the dog's owner in doubt
@@ -133,6 +136,65 @@ func TestReadmeScreenshots(t *testing.T) {
 		atScene(w)
 		shot(w.fyneWindow, "phone.png")
 	})
+
+	// 7: the first start, no document opened: New's script, as a new
+	// user sees it (the Writer role and the ribbon, where the tests start
+	// in Production and Menus: TestMain)
+	t.Run("start", func(t *testing.T) {
+		holdUI(t)
+		w, _ := newDialogTestWindow(t)
+		w = fit(t, w, desktop)
+		role := w.settings.GetString(rolePref)
+		w.workAs(roleWriter)
+		// the settings are the process's: the role put back after
+		t.Cleanup(func() { w.workAs(role) })
+		w.setStatus("") // not the role's "Working as Writer"
+		shot(w.fyneWindow, "start.png")
+	})
+
+	// 8: prose: the story as Markdown, its outline and pages beside it
+	t.Run("markdown", func(t *testing.T) {
+		data, err := os.ReadFile(filepath.Join("examples", "a-chameleon.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		holdUI(t)
+		w, _ := newDialogTestWindow(t)
+		p := filepath.Join(t.TempDir(), "a-chameleon.md")
+		if err := os.WriteFile(p, data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := w.LoadFile(p); err != nil {
+			t.Fatal(err)
+		}
+		w = fit(t, w, desktop)
+		w.togglePane("outline")
+		w.preview() // the Live Preview, as pages
+		shown := make(chan *pageView, 8)
+		pagesInto(t, shown)
+		w.previewPane.mode.SetSelected(previewPages)
+		t.Cleanup(func() { w.settings.SetBoolean(previewPagesPref, false) })
+		v := awaitPages(t, shown)
+		w.ribbon.selectTab("Write")
+		waitFor(t, "the page painted", func() bool { return v.image(0) != nil })
+		shot(w.fyneWindow, "markdown.png")
+	})
+
+	// 9, 10: scripts in other languages, the Russian sample and the
+	// Arabic one right to left, with their pages (the interface itself is
+	// in English: it has no translations)
+	for _, lang := range []string{"ru", "ar"} {
+		t.Run("script-"+lang, func(t *testing.T) {
+			holdUI(t)
+			w := fit(t, langSampleWindow(t, lang), desktop)
+			v := previewAndWait(t, w)
+			v.toAnchor(1, 0) // the script's first page
+			v.showInSight()
+			w.ribbon.selectTab("Write")
+			waitFor(t, "the page painted", func() bool { return v.image(1) != nil })
+			shot(w.fyneWindow, "script-"+lang+".png")
+		})
+	}
 }
 
 // withStructure is the sample's text with two sequences and a synopsis

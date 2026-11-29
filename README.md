@@ -21,7 +21,16 @@
 ![The main window in the dark](screenshots/main-dark.png)
 *And in the dark.*
 
-All of the sample script, Chekhov's "A Chameleon" (File > Open Sample). The screenshots are made by
+| | |
+|---|---|
+| [![A first start](screenshots/start.png)](screenshots/start.png) | [![A Markdown document](screenshots/markdown.png)](screenshots/markdown.png) |
+| *A first start: New's script, ready to be written over.* | *Prose: the story as Markdown, its outline and pages beside it.* |
+| [![A script in Russian](screenshots/script-ru.png)](screenshots/script-ru.png) | [![A script in Arabic](screenshots/script-ar.png)](screenshots/script-ar.png) |
+| *A script in Russian, its scene headings in Russian words.* | *A script in Arabic, right to left, in the editor and on the page.* |
+
+The screenshots above are of the sample script, Chekhov's "A Chameleon" (File > Open Sample),
+the story itself as Markdown, and the Russian and Arabic samples (File > Open Sample in another
+language); the interface itself is in English. They are made by
 `UPDATE_SCREENSHOTS=1 go test -run 'TestReadmeScreenshots$' .`
 
 ## About
