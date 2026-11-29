@@ -4,6 +4,7 @@ package main
 
 import (
 	"image/color"
+	"slices"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -193,6 +194,9 @@ func (c *cardsView) update(text string) {
 	switch {
 	case c.grouped:
 		c.hint.SetText("Grouped " + strings.ToLower(groupLabel(l.group)) + ": a view; Make It the Order puts the script so")
+	case !slices.ContainsFunc(c.items, func(it outlineItem) bool { return it.Scene }):
+		start, words := headingPlaceholder(c.w.sceneStarts())
+		c.hint.SetText("No scenes yet: New scene writes a heading into the script, as " + start + " " + words + " typed there would; each scene is a card.")
 	default:
 		c.hint.SetText("Tap a card to open its scene; drag it to move it; write its synopsis on it.")
 	}

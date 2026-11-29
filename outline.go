@@ -191,6 +191,7 @@ type outlinePanel struct {
 	items    []outlineItem // shown: those the filter lets through
 	filter   *widget.Entry
 	cards    *widget.Button
+	empty    *widget.Label   // how a script's outline starts, with none yet
 	folded   map[string]bool // sections shown without what is in them
 	list     *widget.List
 	box      fyne.CanvasObject
@@ -287,7 +288,13 @@ func newOutlinePanel(w *MainWindow) *outlinePanel {
 	o.cards.Importance = widget.LowImportance
 	fyne.SetAccessibleLabel(o.cards, "Cards: the outline as index cards")
 	// its tab in the dock names it (dock.go)
-	o.box = container.NewStack(width, container.NewBorder(container.NewBorder(nil, nil, nil, o.cards, o.filter), nil, nil, nil, o.list))
+	o.empty = widget.NewLabel("")
+	o.empty.Wrapping = fyne.TextWrapWord
+	o.empty.Importance = widget.LowImportance
+	o.empty.SizeName = theme.SizeNameCaptionText
+	o.empty.Hide()
+	o.box = container.NewStack(width, container.NewBorder(container.NewBorder(nil, nil, nil, o.cards, o.filter), nil, nil, nil,
+		container.NewStack(o.list, container.NewVBox(o.empty))))
 	return o
 }
 
@@ -406,6 +413,28 @@ func (o *outlinePanel) show() {
 		o.list.SetItemHeight(id, o.rowHeight(id))
 	}
 	o.list.Refresh()
+	o.showEmpty()
+}
+
+// showEmpty says, with nothing to list, what would put something there:
+// what a heading, a section and a synopsis look like in the text.
+func (o *outlinePanel) showEmpty() {
+	t := ""
+	switch {
+	case len(o.items) > 0:
+	case len(o.all) > 0:
+		t = "Nothing matches the filter."
+	case !o.ofScript():
+		t = "The source has no chapters or passages yet."
+	case o.w.markdown:
+		t = "No headings yet: a line starting with # is one (## for one under it)."
+	default:
+		start, words := headingPlaceholder(o.w.sceneStarts())
+		t = "No scenes yet: a heading such as " + start + " " + words + " starts one. " +
+			"# Act One on a line of its own makes a section, and = under it a synopsis (neither prints)."
+	}
+	o.empty.SetText(t)
+	setVisible(o.empty, t != "")
 }
 
 // showLoose shows item it's loose synopses in box, a line each ("= …"),

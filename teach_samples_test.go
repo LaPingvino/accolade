@@ -74,3 +74,38 @@ func TestElementSampleNotInVimNormal(t *testing.T) {
 		t.Errorf("a sample in normal mode: %q", got)
 	}
 }
+
+// The outline with nothing to list says what puts something there, in
+// the text's own terms; the filter's empty list says it is the filter.
+func TestOutlineEmptyState(t *testing.T) {
+	w := newTestWindow(t, "Title: X\n\nJust some action.\n")
+	o := w.outlinePane()
+	o.refresh()
+	if !o.empty.Visible() || !strings.Contains(o.empty.Text, "INT. PLACE - DAY") || !strings.Contains(o.empty.Text, "# Act One") {
+		t.Errorf("empty script: shown %v, %q", o.empty.Visible(), o.empty.Text)
+	}
+	w.textEditor.SetText("INT. BARN - DAY\n\nRain.\n")
+	o.refresh()
+	if o.empty.Visible() {
+		t.Errorf("a scene, still the hint %q", o.empty.Text)
+	}
+	o.filter.SetText("zzz")
+	if !o.empty.Visible() || !strings.Contains(o.empty.Text, "filter") {
+		t.Errorf("filtered out: shown %v, %q", o.empty.Visible(), o.empty.Text)
+	}
+}
+
+// The cards with no scene say how one comes: New scene, or a heading typed.
+func TestCardsEmptyHint(t *testing.T) {
+	w, _ := newDialogTestWindow(t)
+	w.textEditor.SetText("# ACT ONE\n\n= Where it starts.\n")
+	w.toggleCards()
+	if h := w.cards.hint.Text; !strings.Contains(h, "No scenes yet") || !strings.Contains(h, "INT. PLACE - DAY") {
+		t.Errorf("no scenes: hint %q", h)
+	}
+	w.textEditor.SetText("INT. BARN - DAY\n\nRain.\n")
+	w.cards.update(w.textEditor.Text())
+	if h := w.cards.hint.Text; strings.Contains(h, "No scenes yet") {
+		t.Errorf("a scene: hint %q", h)
+	}
+}
