@@ -14,7 +14,7 @@ Everything Accolade does can be done without a mouse. This page walks through a 
 ## Writing
 
 - **Tab** on an empty line starts a character cue; **Enter** after it is the dialogue; **Tab** in dialogue a parenthetical; **Enter** on an empty dialogue line is action. [Coming from Final Draft](final-draft.md) has the whole flow.
-- **Ctrl+1** … **Ctrl+8** — the line's element (Scene Heading to Lyrics); Format > New Scene — a new scene, field by field.
+- **Ctrl+1** … **Ctrl+8** — the line's element (Scene Heading to Lyrics); on an empty line a heading, parenthetical, transition, centered line or lyric comes with a sample to type over; Format > New Scene — a new scene, field by field.
 - While “Tab: …” shows on the status line, **Tab** takes the name or heading offered, again for the next; **Esc** puts it away.
 - **Ctrl+F**, **Ctrl+G**, **Ctrl+H** — find, find next, replace.
 - **Ctrl+M** — a marker to come back to (not printed); **Ctrl+Alt+M** and **Ctrl+Shift+Alt+M** — the next and the one before.

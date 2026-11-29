@@ -217,6 +217,9 @@ func (w *MainWindow) markLineElement(element string) {
 	text := e.Text()
 	lines := strings.Split(text, "\n")
 	line, _ := e.Buffer().Position(e.CursorOffset())
+	if line < len(lines) && w.elementSample(line, lines[line], element) {
+		return
+	}
 	if line >= len(lines) || element != elementCharacter && element != elementAction && element != elementTransition {
 		setLineElement(e, element, w.sceneStarts())
 		return
@@ -273,6 +276,55 @@ func (w *MainWindow) markLineElement(element string) {
 	if listEdit != nil {
 		w.setStatus(bare + " is in the character list now, so the script reads it as a character")
 	}
+}
+
+// elementSamples are, for the elements whose marks say little on an
+// empty line (a bare ".", "()", ">  <"), a sample in their shape: the
+// marks around it and its words, in English; elsewhere "…".
+var elementSamples = map[string][3]string{ // before, words, after
+	elementScene:         {"", "", ""}, // headingPlaceholder's
+	elementParenthetical: {"(", "quietly", ")"},
+	elementTransition:    {"> ", "CUT TO:", ""},
+	elementCentered:      {"> ", "THE END", " <"},
+	elementLyrics:        {"~", "A line of the song", ""},
+}
+
+// elementSample writes, on an empty line made one of elementSamples, the
+// element's sample, its words selected to type over (one undo step), so
+// the line shows what the element looks like; it reports whether it did.
+// Not in vim's or helix's normal mode, where typing does not replace a
+// selection.
+func (w *MainWindow) elementSample(line int, text, element string) bool {
+	s, ok := elementSamples[element]
+	if !ok || strings.TrimSpace(strings.TrimLeft(text, directionMarks)) != "" {
+		return false
+	}
+	if w.vim != nil && w.vim.active() && w.vim.mode != vimInsert {
+		return false
+	}
+	start, words := headingPlaceholder(w.sceneStarts())
+	english := start == "INT."
+	before, after := s[0], s[2]
+	if element == elementScene {
+		h := asElement(start+" "+words, elementScene, w.sceneStarts())
+		before = strings.TrimSuffix(h, words)
+	} else if !english {
+		words = "…"
+	} else {
+		words = s[1]
+	}
+	w.textEditor.Edit(func(b *buffer.Buffer) {
+		b.Group(func() {
+			from, to := b.LineStart(line), b.LineEnd(line)
+			old := b.Slice(from, to)
+			mark := old[:len(old)-len(strings.TrimLeft(old, directionMarks))]
+			b.Replace(from, to, mark+before+words+after)
+			at := from + len([]rune(mark+before))
+			b.Select(at, at+len([]rune(words)))
+		})
+	})
+	w.setStatus(element + ": type over the sample")
+	return true
 }
 
 // replaceLine puts to in place of a line (keeping its direction mark),

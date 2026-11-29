@@ -111,7 +111,7 @@ func keyboardOnlyPage() string {
 
 	p("## Writing\n\n")
 	p("- **Tab** on an empty line starts a character cue; **Enter** after it is the dialogue; **Tab** in dialogue a parenthetical; **Enter** on an empty dialogue line is action. [Coming from Final Draft](final-draft.md) has the whole flow.\n")
-	p("- %s … %s — the line's element (Scene Heading to Lyrics); %s — a new scene, field by field.\n", k(elementCommandID("Scene Heading")), k(elementCommandID("Lyrics")), k("write.newScene"))
+	p("- %s … %s — the line's element (Scene Heading to Lyrics); on an empty line a heading, parenthetical, transition, centered line or lyric comes with a sample to type over; %s — a new scene, field by field.\n", k(elementCommandID("Scene Heading")), k(elementCommandID("Lyrics")), k("write.newScene"))
 	p("- While “Tab: …” shows on the status line, **Tab** takes the name or heading offered, again for the next; **Esc** puts it away.\n")
 	p("- %s, %s, %s — find, find next, replace.\n", k("edit.find"), k("edit.findNext"), k("edit.replace"))
 	p("- %s — a marker to come back to (not printed); %s and %s — the next and the one before.\n", k("write.marker"), k("write.nextMarker"), k("write.previousMarker"))

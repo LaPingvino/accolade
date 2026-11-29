@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
+package main
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/LaPingvino/accolade/internal/editor/buffer"
+)
+
+// An element key on an empty line writes the element's shape with a
+// sample selected to type over (Joop: the interface teaches by what it
+// writes), one undo step; a line with text is made the element as before.
+func TestElementSampleOnEmptyLine(t *testing.T) {
+	const script = "INT. BARN - DAY\n\nRain.\n\n"
+	for _, c := range []struct{ el, line, sel string }{
+		{elementScene, "INT. PLACE - DAY", "PLACE - DAY"},
+		{elementParenthetical, "(quietly)", "quietly"},
+		{elementTransition, "> CUT TO:", "CUT TO:"},
+		{elementCentered, "> THE END <", "THE END"},
+		{elementLyrics, "~A line of the song", "A line of the song"},
+	} {
+		w := newTestWindow(t, script)
+		w.textEditor.SetCursorOffset(len([]rune(script)))
+		w.markLineElement(c.el)
+		if got := w.textEditor.Text(); got != script+c.line {
+			t.Errorf("%s: %q, want the line %q", c.el, got, c.line)
+		}
+		if got := w.textEditor.SelectedText(); got != c.sel {
+			t.Errorf("%s: selected %q, want %q", c.el, got, c.sel)
+		}
+		w.textEditor.Undo()
+		if got := w.textEditor.Text(); got != script {
+			t.Errorf("%s: one undo left %q", c.el, got)
+		}
+	}
+	// a line with words: made the element, no sample
+	w := newTestWindow(t, script+"the end")
+	w.textEditor.SetCursorOffset(len([]rune(script)) + 3)
+	w.markLineElement(elementCentered)
+	if got := w.textEditor.Text(); got != script+"> the end <" || w.textEditor.SelectedText() != "" {
+		t.Errorf("a line with text: %q, selected %q", got, w.textEditor.SelectedText())
+	}
+}
+
+// Typing over the heading sample gives a heading, and Enter after it the
+// flow's blank line and action, as a heading typed out.
+func TestElementSampleTypedOver(t *testing.T) {
+	const script = "INT. BARN - DAY\n\nRain.\n\n"
+	w := flowWindow(t, script)
+	w.markLineElement(elementScene)
+	typeKeys(t, w, "KITCHEN - NIGHT\nShe waits.")
+	want := script + "INT. KITCHEN - NIGHT\n\nShe waits."
+	if got := w.textEditor.Text(); got != want {
+		t.Errorf("typed over: %q, want %q", got, want)
+	}
+}
+
+// In vim's normal mode typing does not replace a selection: no sample.
+func TestElementSampleNotInVimNormal(t *testing.T) {
+	const script = "Rain.\n\n"
+	w := newTestWindow(t, script)
+	w.textEditor.Edit(func(b *buffer.Buffer) { b.SetCursor(b.Len(), false) })
+	if w.vim == nil {
+		t.Skip("no vim")
+	}
+	on := w.vim.on
+	w.vim.on = func() bool { return true }
+	defer func() { w.vim.on = on }()
+	w.vim.mode = vimNormal
+	w.markLineElement(elementParenthetical)
+	if got := w.textEditor.Text(); strings.Contains(got, "quietly") {
+		t.Errorf("a sample in normal mode: %q", got)
+	}
+}
