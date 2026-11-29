@@ -1,7 +1,7 @@
 tabs: File Write Edit Revision [Production] Collaboration View
 ## Lock
   L Lock Numbers icon=foreground_lock.svg name=Lock Scene Numbers
-  S Unlock icon=foreground_unlock.svg (disabled) name=Unlock Scene Numbers…
+  S Unlock icon=foreground_unlock.svg (disabled) name=Unlock Scene Numbers… · The scene numbers are not locked: Lock Scene Numbers first
   S Renumber icon=foreground_renumber.svg name=Renumber Scenes…
   L Lock Pages icon=foreground_lock-pages.svg name=Lock Pages
   L Issue icon=foreground_issue.svg name=Issue Draft…
@@ -12,7 +12,7 @@ tabs: File Write Edit Revision [Production] Collaboration View
 ## Scenes
   S Omit icon=foreground_omit.svg name=Omit Scene
   S Restore icon=foreground_restore.svg name=Restore Scene
-  S Unlock Pages icon=foreground_unlock-pages.svg (disabled) name=Unlock Pages…
+  S Unlock Pages icon=foreground_unlock-pages.svg (disabled) name=Unlock Pages… · The pages are not locked: Lock Pages first
 ## Reports
   L Reports icon=foreground_reports.svg name=Reports…
 ## Options

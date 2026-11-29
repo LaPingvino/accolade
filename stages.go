@@ -236,7 +236,7 @@ func (w *MainWindow) canLockSource() string {
 	case w.markdown:
 		return "A Markdown document is a source itself"
 	case w.sourceRef().Origin == sourceNone:
-		return "No source to lock: Adaptation > Choose Source… first"
+		return "No source to lock: " + w.sourceWhere() + " first"
 	case w.shared != nil && (w.shared.followOnly || !w.shared.own):
 		return "The source is locked by the writer who shared the script"
 	}

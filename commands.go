@@ -940,6 +940,7 @@ func newRegistry() *registry {
 	add(tableReadCommands()...)  // the Table Read's (tableread_tab.go)
 	add(quickCommands()...)      // the ribbon's order and the Quick row (quick.go)
 	add(funCommands()...)        // New from a PDF… (fun.go)
+	add(reachCommands()...)      // New Character…, New Section, Script Format (reach.go)
 
 	elements := make([]home, len(toolbarElements))
 	for i, el := range toolbarElements {
@@ -968,10 +969,10 @@ func newRegistry() *registry {
 			sep(), at("app.preferences"),
 		}},
 		{title: "Format", homes: append(append(elements,
-			at("format.rtl"), at("format.color"),
+			at("format.rtl"), at("format.color"), at("format.scriptFormat"),
 			sep(), at("format.bold"), at("format.italic"), at("format.underline"), at("md.strike"), at("md.code"),
 			sep()), append(headings,
-			sep(), at("write.newScene"), at("write.insertStructure"), at("format.numberScenes"), at("write.storyboardFrame"), at("write.newFrame"), at("write.editFrame"), at("write.include"), at("write.marker"), at("write.nextMarker"), at("write.previousMarker"), at("write.note"), at("write.unsortedNote"), at("md.link"), at("md.image"), at("md.footnote"), at("md.noteJump"), at("md.renumberNotes"),
+			sep(), at("write.newScene"), at("write.newCharacter"), at("write.section"), at("write.synopsis"), at("write.insertStructure"), at("format.numberScenes"), at("write.storyboardFrame"), at("write.newFrame"), at("write.editFrame"), at("write.include"), at("write.marker"), at("write.nextMarker"), at("write.previousMarker"), at("write.note"), at("write.unsortedNote"), at("md.link"), at("md.image"), at("md.footnote"), at("md.noteJump"), at("md.renumberNotes"),
 			sep(), at("md.bullets"), at("md.numbers"), at("md.tasks"), at("md.quote"),
 			sep(), at("md.codeBlock"), at("md.rule"), at("md.table"),
 		)...)},
@@ -1032,7 +1033,7 @@ func newRegistry() *registry {
 	r.context = []home{
 		madeFor(productionRole, (*MainWindow).tagAsLastItems), at("production.tag"), madeFor(productionRole, (*MainWindow).untagHereItems),
 		sep(), at("edit.cut"), at("edit.copy"), at("edit.paste"),
-		sep(), at("edit.fixLines"),
+		sep(), at("write.note"), at("edit.fixLines"), // a note where the click was (reach.go)
 	}
 	for id, short := range ribbonLabels {
 		cmd := r.byID[id]
@@ -1040,6 +1041,13 @@ func newRegistry() *registry {
 			panic("ribbonLabels: no command " + id)
 		}
 		cmd.ribbonLabel = short
+	}
+	for id, words := range commandKeywords { // what a writer types for it (reach.go)
+		c := r.byID[id]
+		if c == nil {
+			panic("commandKeywords: no command " + id)
+		}
+		c.keywords = append(c.keywords, words...)
 	}
 	if onMac { // the keys a Mac has instead
 		for _, c := range r.commands {
@@ -1276,6 +1284,8 @@ var menuOnly = func() map[string]string {
 			m[h.id] = "Help: the Help menu, under the ribbon's ☰ (Menus…), and the palette (F1)"
 		}
 	}
+	// the ribbon has the format's list itself, on Write > Script
+	m["format.scriptFormat"] = "the ribbon's Write > Script has the script format's list itself"
 	return m
 }()
 
@@ -1353,7 +1363,7 @@ func ribbonLayout() []ribbonTab {
 			{title: "Scene", homes: []home{at("write.newScene"), at("write.place"), at("write.character")},
 				// a note, the markers to come back to, what goes in a scene
 				// beside its lines (behind the launcher: the tab fits 1000 px)
-				more: []home{at("write.note"), at("write.marker"), at("write.nextMarker"), at("write.previousMarker"), at("write.unsortedNote"),
+				more: []home{at("write.note"), at("write.newCharacter"), at("write.section"), at("write.synopsis"), at("write.marker"), at("write.nextMarker"), at("write.previousMarker"), at("write.unsortedNote"),
 					at("write.insertStructure"), at("write.newFrame"), at("write.editFrame"), at("write.include")}},
 			// a Markdown document's elements: its headings, given by their keys
 			// as a screenplay's elements are (Ctrl+1…6, Ctrl+0)

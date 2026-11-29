@@ -264,11 +264,9 @@ func (w *MainWindow) tagsAt() []placed {
 }
 
 // showTagMenu is the editor's right click (a long press): tag as the
-// category last used, tag as another, untag.
+// category last used, tag as another, untag; the clipboard and a note
+// (a Markdown document's: those alone).
 func (w *MainWindow) showTagMenu(at fyne.Position) {
-	if w.markdown {
-		return
-	}
 	items := w.menuItems(commands().context, w.cmdEnv())
 	widget.ShowPopUpMenuAtPosition(fyne.NewMenu("", items...), w.fyneWindow.Canvas(), at)
 }
@@ -277,7 +275,7 @@ func (w *MainWindow) showTagMenu(at fyne.Position) {
 // last), if one was.
 func (w *MainWindow) tagAsLastItems() []*fyne.MenuItem {
 	c := w.lastTagCategory
-	if c == "" {
+	if c == "" || w.markdown {
 		return nil
 	}
 	return []*fyne.MenuItem{fyne.NewMenuItem("Tag as "+c, func() { w.tagSelectionAs(c) })}
@@ -286,6 +284,9 @@ func (w *MainWindow) tagAsLastItems() []*fyne.MenuItem {
 // untagHereItems are the context menu's Untag, one for each tag at the
 // cursor or in the selection.
 func (w *MainWindow) untagHereItems() []*fyne.MenuItem {
+	if w.markdown {
+		return nil
+	}
 	var items []*fyne.MenuItem
 	for _, p := range w.tagsAt() {
 		items = append(items, fyne.NewMenuItem(fmt.Sprintf("Untag %q (%s)", p.element.Name, p.element.Category), func() {

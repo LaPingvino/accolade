@@ -376,6 +376,10 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Lock Ribbon Order | `view.ribbonLock` |  |  |  |  | :lock-ribbon-order |
 | Quick Row | `set.quickRow` |  |  |  |  | :quick-row |
 | New from a PDF… | `file.newFromPDF` |  |  |  |  | :new-from-pdf |
+| New Character… | `write.newCharacter` |  |  |  |  | :new-character |
+| Add Section | `write.section` |  |  |  |  | :section |
+| Add Synopsis | `write.synopsis` |  |  |  |  | :synopsis |
+| Script Format | `format.scriptFormat` |  |  |  |  | :script-format |
 
 ## The keys each platform keeps
 

@@ -219,6 +219,10 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:structure** `item` — A structure's beats (sections and synopses) put in after the cursor's section (before the next # section), one undo step (Format > Insert Beats / Structure) (screenplay)
 - **:note** — A note at the cursor, never printed: [[…]] (Markdown: <!-- … -->); [[todo: …]] makes it a to-do (Format > Add Note)
 - **:unsorted-note** — A note about the whole script, not tied to a place: kept at its end, listed in the Notes pane (Format > New Unsorted Note)
+- **:new-character** — A character written in at the cursor: their cue and a sample line to type over (Format > New Character) (screenplay)
+- **:section** — A section at the cursor (# Act One), not printed: the outline and the cards group the scenes under it (Format > Add Section) (screenplay)
+- **:synopsis** — A synopsis at the cursor (= …), not printed: under a heading or a section, the cards show it (Format > Add Synopsis) (screenplay)
+- **:script-format** `item` — Format > Script Format (screenplay)
 
 ### Write
 

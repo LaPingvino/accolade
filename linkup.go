@@ -580,7 +580,7 @@ func (w *MainWindow) linkUpScript() {
 	}
 	s.load()
 	if s.ref.Origin == sourceNone {
-		w.setStatus("No source: Adaptation > Choose Source…")
+		w.setStatus("No source: " + w.sourceWhere())
 		return
 	}
 	s.up.then = nil

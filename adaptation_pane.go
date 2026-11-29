@@ -331,7 +331,7 @@ func (s *sourcePane) stepPassage(dir int) {
 	}
 	s.load()
 	if s.ref.Origin == sourceNone {
-		w.setStatus("No source: Adaptation > Choose Source…")
+		w.setStatus("No source: " + w.sourceWhere())
 		return
 	}
 	if s.screenplay { // the scenes that differ from it (screenplay_source.go)

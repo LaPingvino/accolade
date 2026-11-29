@@ -115,7 +115,7 @@ func (w *MainWindow) updateSourceLinks() {
 	s.load()
 	switch {
 	case s.ref.Origin == sourceNone:
-		w.setStatus("No source: Adaptation > Choose Source…")
+		w.setStatus("No source: " + w.sourceWhere())
 		return
 	case s.loading != nil:
 		w.setStatus("The source is being read: Update Source Links again in a moment")

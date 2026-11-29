@@ -1648,6 +1648,9 @@ func (b *ribbonButton) follow(env cmdEnv) {
 	if b.c.nameFor != nil {
 		name = b.c.nameFor(b.r.w) + b.c.keysTip()
 	}
+	if why := b.c.offWhy(env); dis && why != "" { // grey: what to do first (reach.go)
+		name += " · " + why
+	}
 	label := b.label
 	if b.c.ribbonLabelFor != nil {
 		label = b.c.ribbonLabelFor(b.r.w)

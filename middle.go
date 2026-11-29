@@ -197,7 +197,7 @@ func (w *MainWindow) middleBlocked(id string) string {
 		return "That pane is not there for this document"
 	}
 	if id == "source" && w.sourceRef().Origin == sourceNone {
-		return "No source yet: Adaptation > Choose Source… first"
+		return "No source yet: " + w.sourceWhere() + " first"
 	}
 	return ""
 }

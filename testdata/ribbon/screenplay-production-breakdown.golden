@@ -13,7 +13,7 @@ tabs: File Write Edit Revision [Production] Collaboration View
 ## Scenes
   S Omit icon=foreground_omit.svg name=Omit Scene
   S Restore icon=foreground_restore.svg name=Restore Scene
-  S Unlock Pages icon=foreground_unlock-pages.svg (disabled) name=Unlock Pages…
+  S Unlock Pages icon=foreground_unlock-pages.svg (disabled) name=Unlock Pages… · The pages are not locked: Lock Pages first
 ## Reports
   L Reports icon=foreground_reports.svg name=Reports…
 ## Options

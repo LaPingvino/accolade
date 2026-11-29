@@ -365,7 +365,7 @@ func TestCommandsGolden(t *testing.T) {
 		if writer {
 			base += ".golden"
 		}
-		want := funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base)))))))))))))))))))))))))))))))) // the moves write Linux keys too
+		want := reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base))))))))))))))))))))))))))))))))) // the moves write Linux keys too
 		if writer {
 			want = writerMoves(base, want)
 		}
@@ -1234,6 +1234,27 @@ func writerMoves(name, golden string) string {
 	case strings.HasPrefix(name, "context-"):
 		golden = strings.Replace(golden, "Tag as Props\n", "", 1)
 		return strings.Replace(golden, "Tag Selection…\n---\n", "", 1)
+	}
+	return golden
+}
+
+// reachMoves: what a writer looks for found where they look (reach.go):
+// Format's Script Format after the color, New Character…, Add Section
+// and Add Synopsis after New Scene…; the right-click's Add Note, in a
+// Markdown document too (it showed no menu there).
+func reachMoves(name, golden string) string {
+	switch {
+	case strings.HasPrefix(name, "menu-screenplay"):
+		const color = "  Scene or Section Color… [Primary+Shift+L]\n"
+		formats := "  Script Format\n    Screenplay (checked)\n    Bande dessinée (European)\n    Comic script (full script)\n" +
+			"    Inverse (Character: text)\n    Musical (stage and school)\n    Radio drama (BBC, hoorspel)\n" +
+			"    Stage play (UK)\n    Stage play (US)\n    Transcript\n    TV series\n"
+		golden = strings.Replace(golden, color, color+formats, 1)
+		return strings.Replace(golden, "  New Scene…\n", "  New Scene…\n  New Character…\n  Add Section\n  Add Synopsis\n", 1)
+	case name == "context-markdown.golden":
+		return "Cut\nCopy\nPaste\n---\nAdd Note\n"
+	case strings.HasPrefix(name, "context-screenplay"):
+		return strings.Replace(golden, "---\nFix Lines Like This…\n", "---\nAdd Note\nFix Lines Like This…\n", 1)
 	}
 	return golden
 }

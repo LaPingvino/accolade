@@ -74,7 +74,11 @@ func (w *MainWindow) paletteEntries(env cmdEnv) []paletteEntry {
 		e := env
 		e.writer = false
 		ex := commandExName(c)
-		out = append(out, paletteEntry{c: c, label: label, home: home, keys: keys, off: !c.canRun(e), away: away, ex: ex, words: c.keywords})
+		off := !c.canRun(e)
+		if why := c.offWhy(e); off && why != "" { // what to do first, in its home's place (reach.go)
+			home = why
+		}
+		out = append(out, paletteEntry{c: c, label: label, home: home, keys: keys, off: off, away: away, ex: ex, words: c.keywords})
 	}
 	return out
 }

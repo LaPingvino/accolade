@@ -154,7 +154,7 @@ func charactersCommands() []*command {
 // charactersTab is the Characters tab's layout.
 func charactersTab() ribbonTab {
 	return ribbonTab{title: "Characters", when: charactersInSight, contextual: true, forward: true, groups: []ribbonGroup{
-		{title: "Character", homes: []home{big("chars.rename"), at("chars.merge"), at("chars.alias"), at("chars.not")}},
+		{title: "Character", homes: []home{big("chars.rename"), at("chars.merge"), at("chars.alias"), at("chars.not"), at("write.newCharacter")}},
 		{title: "Notes", homes: []home{big("chars.note")}},
 		{title: "Places", homes: []home{at("chars.previousCue"), at("chars.nextCue"), at("chars.scenes")}},
 		{title: "Close", homes: []home{big("chars.close")}},

@@ -1472,7 +1472,7 @@ func (w *MainWindow) showSource() {
 func (w *MainWindow) saveSourceAs() {
 	r := w.sourceRef()
 	if r.Origin == sourceNone {
-		w.setStatus("No source: Adaptation > Choose Source…")
+		w.setStatus("No source: " + w.sourceWhere())
 		return
 	}
 	md, err := w.sourceText(r)
@@ -1609,7 +1609,7 @@ func (w *MainWindow) sectionsFromSourceHere() {
 	s := w.sourcePane()
 	s.load()
 	if s.ref.Origin == sourceNone {
-		w.setStatus("No source: Adaptation > Choose Source…")
+		w.setStatus("No source: " + w.sourceWhere())
 		return
 	}
 	e := w.textEditor
@@ -1649,7 +1649,7 @@ func (w *MainWindow) showLearned() {
 		w.showPane("source", true)
 	}
 	if w.sourceRef().Origin == sourceNone {
-		w.setStatus("No source: Adaptation > Choose Source…")
+		w.setStatus("No source: " + w.sourceWhere())
 		return
 	}
 	s.learned.update(s)

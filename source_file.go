@@ -474,7 +474,7 @@ func (w *MainWindow) keepSourceInside(on bool) error {
 			return nil
 		}
 		if r.Origin == sourceNone {
-			return fmt.Errorf("the script has no source yet: Adaptation > Choose Source… first")
+			return fmt.Errorf("the script has no source yet: %s first", w.sourceWhere())
 		}
 		md, err := w.sourceText(r)
 		if err != nil {
