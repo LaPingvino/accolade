@@ -16,6 +16,9 @@ import (
 func TestCharactersNew(t *testing.T) {
 	w := charsWindow(t, charsScript)
 	p := w.charactersPane()
+	if !p.foot.Visible() {
+		t.Error("New Character… is not under the list")
+	}
 	w.textEditor.Edit(func(b *buffer.Buffer) { b.SetCursor(0, false) })
 	p.addNew("  Clara ")
 	text := w.textEditor.Text()
@@ -31,6 +34,9 @@ func TestCharactersNew(t *testing.T) {
 	}
 	if p.open != charKey("Clara") {
 		t.Errorf("opened %q, want Clara", p.open)
+	}
+	if p.foot.Visible() {
+		t.Error("the list's foot shows over an opened character")
 	}
 	before := w.textEditor.Text()
 	p.closeDetail()

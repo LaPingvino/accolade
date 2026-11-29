@@ -60,9 +60,10 @@ type charactersPane struct {
 	shown               []int // the rows: indexes into model.chars, filtered
 	// rowH, aliasH are a row's height, and with a line of other names
 	rowH, aliasH float32
-	lit          string // the key of the character tapped last
-	open         string // the key of the character opened ("": the list)
-	opening      string // the key of a character just added, opened once read
+	lit          string          // the key of the character tapped last
+	open         string          // the key of the character opened ("": the list)
+	opening      string          // the key of a character just added, opened once read
+	foot         *fyne.Container // New Character…, under the list
 	timer        *uiTimer
 
 	detail struct {
@@ -124,8 +125,11 @@ func newCharactersPane(w *MainWindow) *charactersPane {
 	p.body = container.NewStack(p.list, p.none)
 	add := widget.NewButtonWithIcon("New Character…", theme.ContentAddIcon(), p.askNew)
 	fyne.SetAccessibleLabel(add, "New character")
-	p.top = container.NewVBox(container.NewBorder(nil, nil, nil, add, p.filter), p.count)
-	p.box = container.NewStack(width, container.NewBorder(p.top, nil, nil, nil, p.body))
+	p.top = container.NewVBox(p.filter, p.count)
+	// at the list's foot, where the list runs out: the way to add who is
+	// missing (Joop: where a writer looks for it)
+	p.foot = container.NewVBox(widget.NewSeparator(), add)
+	p.box = container.NewStack(width, container.NewBorder(p.top, p.foot, nil, nil, p.body))
 	return p
 }
 
@@ -602,12 +606,14 @@ func (p *charactersPane) openChar(key string) {
 	p.body.Objects = []fyne.CanvasObject{container.NewVScroll(p.detail.box)}
 	p.body.Refresh()
 	p.top.Hide() // the filter is the list's
+	p.foot.Hide()
 }
 
 // closeDetail goes back to the list.
 func (p *charactersPane) closeDetail() {
 	p.open = ""
 	p.top.Show()
+	p.foot.Show()
 	p.body.Objects = []fyne.CanvasObject{p.list, p.none}
 	p.body.Refresh()
 	p.refilter()
