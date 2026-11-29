@@ -62,6 +62,7 @@ type charactersPane struct {
 	rowH, aliasH float32
 	lit          string // the key of the character tapped last
 	open         string // the key of the character opened ("": the list)
+	opening      string // the key of a character just added, opened once read
 	timer        *uiTimer
 
 	detail struct {
@@ -121,7 +122,9 @@ func newCharactersPane(w *MainWindow) *charactersPane {
 	width := canvas.NewRectangle(color.Transparent)
 	width.SetMinSize(fyne.NewSize(260, 0))
 	p.body = container.NewStack(p.list, p.none)
-	p.top = container.NewVBox(p.filter, p.count)
+	add := widget.NewButtonWithIcon("New Character…", theme.ContentAddIcon(), p.askNew)
+	fyne.SetAccessibleLabel(add, "New character")
+	p.top = container.NewVBox(container.NewBorder(nil, nil, nil, add, p.filter), p.count)
 	p.box = container.NewStack(width, container.NewBorder(p.top, nil, nil, nil, p.body))
 	return p
 }
@@ -161,6 +164,7 @@ func (p *charactersPane) read() {
 	if p.model != nil && sameString(p.modelOf, text) && p.model.markdown == w.markdown {
 		p.refresh()
 		p.readCast(text)
+		p.openAdded()
 		return
 	}
 	markdown, starts, lang := w.markdown, w.sceneStarts(), w.language
@@ -181,7 +185,19 @@ func (p *charactersPane) read() {
 		p.model, p.modelOf = m, text
 		p.refresh()
 		p.readCast(text)
+		p.openAdded()
 	})
+}
+
+// openAdded opens the character New Character… just added, once the
+// pane has read them.
+func (p *charactersPane) openAdded() {
+	if key := p.opening; key != "" {
+		if _, ok := p.charOf(key); ok {
+			p.opening = ""
+			p.openChar(key)
+		}
+	}
 }
 
 // readCast reads the cast numbers (Production's: the script laid out as
@@ -302,7 +318,7 @@ func (p *charactersPane) refilter() {
 	case len(p.model.chars) == 0 && p.model.markdown:
 		p.none.SetText("No names read as someone's yet.")
 	case len(p.model.chars) == 0:
-		p.none.SetText("No one speaks yet. A character cue (a name in capitals before dialogue) puts them here.")
+		p.none.SetText("No one speaks yet. A character cue (a name in capitals before dialogue) puts them here, or New Character… adds one to the list before they speak.")
 	case len(p.shown) == 0:
 		p.none.SetText("No character matches the filter.")
 	}
@@ -814,6 +830,47 @@ func (p *charactersPane) addToList(key string) {
 	}
 	e.Edit(func(b *buffer.Buffer) { replaceLeast(b, start, end, block) })
 	p.w.setStatus(c.Name + " is in the character list now")
+}
+
+// askNew asks for a character's name and puts them in the character list
+// (the block at the script's end), so a character can have notes before
+// they speak; then opens them. A name already there is opened as it is.
+func (p *charactersPane) askNew() {
+	entry := widget.NewEntry()
+	entry.SetPlaceHolder("ANNA")
+	note := widget.NewLabel("Kept in the character list at the end of the script, with room for notes. Their cues find them by this name.")
+	note.Wrapping = fyne.TextWrapWord
+	dialog.ShowForm("New Character", "Add", "Cancel", []*widget.FormItem{
+		widget.NewFormItem("Name", entry), widget.NewFormItem("", note),
+	}, func(ok bool) {
+		if ok {
+			p.addNew(entry.Text)
+		}
+	}, p.w.fyneWindow)
+	p.w.fyneWindow.Canvas().Focus(entry)
+}
+
+// addNew puts name in the character list as one undo step and opens the
+// character once the pane has read the script again.
+func (p *charactersPane) addNew(name string) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return
+	}
+	key := charKey(name)
+	if _, ok := p.charOf(key); ok {
+		p.openChar(key)
+		return
+	}
+	e := p.w.textEditor
+	start, end, block, ok := p.w.charBlock().added(e.Text(), name)
+	if !ok {
+		return
+	}
+	e.Edit(func(b *buffer.Buffer) { replaceLeast(b, start, end, block) })
+	p.opening = key
+	p.read()
+	p.w.setStatus(name + " is in the character list now")
 }
 
 // askRename asks for the new name and renames the character everywhere:
