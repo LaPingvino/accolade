@@ -5,33 +5,38 @@ package main
 import (
 	"strings"
 	"testing"
+
+	"github.com/LaPingvino/accolade/internal/editor/buffer"
 )
 
-// New Character… (a user found no way to add one): the name goes into the
-// character list at the script's end, the character shows in the pane
-// before they speak and opens; a name already there just opens.
+// New Character… (a user found no way to add one): the character goes
+// into the script itself at the cursor, a cue and a sample line selected
+// to type over (Joop: in the document, not hidden in the notes), shows in
+// the pane and opens; a name that speaks already just opens.
 func TestCharactersNew(t *testing.T) {
 	w := charsWindow(t, charsScript)
 	p := w.charactersPane()
+	w.textEditor.Edit(func(b *buffer.Buffer) { b.SetCursor(0, false) })
 	p.addNew("  Clara ")
 	text := w.textEditor.Text()
-	if !strings.Contains(text, "/* Characters") || !strings.Contains(text[strings.LastIndex(text, "/* Characters"):], "Clara") {
-		t.Fatalf("Clara is not in the character list:\n%s", text)
+	sample := "What Clara says (type over this)."
+	if !strings.Contains(text, "CLARA\n"+sample+"\n") {
+		t.Fatalf("no cue block for Clara:\n%s", text)
+	}
+	if strings.Contains(text[strings.LastIndex(text, "/* Characters")+1:], "Clara") {
+		t.Error("Clara went into the character list, not the script")
+	}
+	if got := w.textEditor.SelectedText(); got != sample {
+		t.Errorf("selected %q, want the sample", got)
 	}
 	if p.open != charKey("Clara") {
 		t.Errorf("opened %q, want Clara", p.open)
 	}
-	if _, ok := p.charOf(charKey("CLARA")); !ok {
-		t.Error("Clara is not in the pane")
-	}
 	before := w.textEditor.Text()
 	p.closeDetail()
 	p.addNew("ANNA") // speaks already
-	if w.textEditor.Text() != before {
-		t.Error("an existing character was added again")
-	}
-	if p.open != charKey("ANNA") {
-		t.Errorf("opened %q, want ANNA", p.open)
+	if w.textEditor.Text() != before || p.open != charKey("ANNA") {
+		t.Errorf("ANNA: changed %v, opened %q", w.textEditor.Text() != before, p.open)
 	}
 	p.closeDetail()
 	p.addNew("   ")

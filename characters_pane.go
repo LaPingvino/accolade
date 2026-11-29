@@ -318,7 +318,7 @@ func (p *charactersPane) refilter() {
 	case len(p.model.chars) == 0 && p.model.markdown:
 		p.none.SetText("No names read as someone's yet.")
 	case len(p.model.chars) == 0:
-		p.none.SetText("No one speaks yet. A character cue (a name in capitals before dialogue) puts them here, or New Character… adds one to the list before they speak.")
+		p.none.SetText("No one speaks yet. A character cue (a name in capitals before dialogue) puts them here; New Character… writes one in at the cursor.")
 	case len(p.shown) == 0:
 		p.none.SetText("No character matches the filter.")
 	}
@@ -832,13 +832,18 @@ func (p *charactersPane) addToList(key string) {
 	p.w.setStatus(c.Name + " is in the character list now")
 }
 
-// askNew asks for a character's name and puts them in the character list
-// (the block at the script's end), so a character can have notes before
-// they speak; then opens them. A name already there is opened as it is.
+// askNew asks for a character's name and writes them into the script at
+// the cursor: their cue and a sample line of dialogue, selected to type
+// over, so the new character is where they live (Joop: no hidden notes)
+// and the block shows how a cue works. A name that speaks already opens.
 func (p *charactersPane) askNew() {
+	if p.w.markdown {
+		p.w.setStatus("In a Markdown document a character is whoever the text names: write them in")
+		return
+	}
 	entry := widget.NewEntry()
 	entry.SetPlaceHolder("ANNA")
-	note := widget.NewLabel("Kept in the character list at the end of the script, with room for notes. Their cues find them by this name.")
+	note := widget.NewLabel("Goes in at the cursor as a cue with a sample line of dialogue to type over.")
 	note.Wrapping = fyne.TextWrapWord
 	dialog.ShowForm("New Character", "Add", "Cancel", []*widget.FormItem{
 		widget.NewFormItem("Name", entry), widget.NewFormItem("", note),
@@ -850,27 +855,31 @@ func (p *charactersPane) askNew() {
 	p.w.fyneWindow.Canvas().Focus(entry)
 }
 
-// addNew puts name in the character list as one undo step and opens the
-// character once the pane has read the script again.
+// addNew writes name's cue and a sample line at the cursor as one undo
+// step, the sample selected; the pane opens the character once read.
 func (p *charactersPane) addNew(name string) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return
 	}
 	key := charKey(name)
-	if _, ok := p.charOf(key); ok {
+	if c, ok := p.charOf(key); ok && len(c.Cues) > 0 {
 		p.openChar(key)
 		return
 	}
-	e := p.w.textEditor
-	start, end, block, ok := p.w.charBlock().added(e.Text(), name)
-	if !ok {
-		return
-	}
-	e.Edit(func(b *buffer.Buffer) { replaceLeast(b, start, end, block) })
+	cue := p.w.cueText(strings.ToUpper(name))
+	sample := "What " + name + " says (type over this)."
+	p.w.textEditor.Edit(func(b *buffer.Buffer) {
+		b.Group(func() {
+			insertButton(b, formatButton{Insert: cue + "\n" + sample + "\n"})
+			end := b.Cursor() - 1 // before the closing newline
+			b.Select(end-len([]rune(sample)), end)
+		})
+	})
+	p.w.fyneWindow.Canvas().Focus(p.w.textEditor)
 	p.opening = key
 	p.read()
-	p.w.setStatus(name + " is in the character list now")
+	p.w.setStatus(name + " has a first line now: type over the sample")
 }
 
 // askRename asks for the new name and renames the character everywhere:

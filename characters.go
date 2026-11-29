@@ -85,13 +85,21 @@ func (w *MainWindow) pickCharacter(at fyne.CanvasObject) {
 	widget.ShowPopUpMenuAtPosition(fyne.NewMenu("", items...), c, w.menuBelow(at))
 }
 
-// insertCue puts a character cue in as a paragraph of its own, the cursor
-// on the line after it for the dialogue.
-func (w *MainWindow) insertCue(name string) {
+// cueText is name as a cue: a name in small letters (a script without
+// capitals, a listed name) gets Fountain's forced-cue @, unless the
+// language's list rule reads it.
+func (w *MainWindow) cueText(name string) string {
 	if name != strings.ToUpper(name) && !strings.HasPrefix(name, "@") &&
 		!(w.dialect().Lang.Has(rules.CueList) && isListed(w.textEditor.Text(), name)) {
 		name = "@" + name // a listed name in small letters: Fountain's forced cue (until the language's list rule reads it)
 	}
+	return name
+}
+
+// insertCue puts a character cue in as a paragraph of its own, the cursor
+// on the line after it for the dialogue.
+func (w *MainWindow) insertCue(name string) {
+	name = w.cueText(name)
 	w.textEditor.Edit(func(b *buffer.Buffer) {
 		b.Group(func() { insertButton(b, formatButton{Insert: name + "\n"}) })
 	})
