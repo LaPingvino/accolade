@@ -81,5 +81,13 @@ These keep their own licenses and are not offered under MIT by Accolade:
 The Go modules Accolade builds with (go.mod) are under their own permissive
 licenses (BSD, MIT, ISC, Apache-2.0, Unlicense), none copyleft, so a binary
 built from this tree may be distributed under either of Accolade's licenses
-together with theirs. One indirect module, github.com/danlock/pkg (through
-gogosseract, Lexington's OCR), ships without a license file.
+together with theirs.
+
+One indirect module, github.com/danlock/pkg (through gogosseract, Lexington's
+OCR), ships without a license file. It is accepted, for this reason: what
+Accolade's build takes from it, its `errors` package (74 lines at v0.0.18), is
+thin wrappers over Go's standard library (`errors` and `fmt`) with a
+`runtime.Caller` prefix on the message, below the threshold of originality,
+and it comes from the author of gogosseract, which is Apache-2.0. This is noted so that it can be revisited:
+if the module gets a license, or grows past such wrappers, it is checked
+again.
