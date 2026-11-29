@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
@@ -73,16 +74,82 @@ func (w *MainWindow) pickCharacter(at fyne.CanvasObject) {
 			names = append(names, n)
 		}
 	}
-	if len(names) == 0 {
-		w.setStatus("No characters speak yet")
-		return
-	}
 	var items []*fyne.MenuItem
 	for _, n := range names {
 		items = append(items, fyne.NewMenuItem(n, func() { w.insertCue(n) }))
 	}
+	// at the foot of the list, where a writer looks for who is missing
+	// (Joop): a new character, written in as a cue with a sample line
+	if len(items) > 0 {
+		items = append(items, fyne.NewMenuItemSeparator())
+	}
+	items = append(items, fyne.NewMenuItem("New Character…", func() { w.askNewCharacter(nil) }))
 	c := w.fyneWindow.Canvas()
 	widget.ShowPopUpMenuAtPosition(fyne.NewMenu("", items...), c, w.menuBelow(at))
+}
+
+// askNewCharacter asks for a character's name and writes them into the
+// script at the cursor (writeNewCharacter); a name that speaks already
+// goes in as a plain cue. done, if any, gets the character's key.
+func (w *MainWindow) askNewCharacter(done func(key string)) {
+	if w.markdown {
+		w.setStatus("In a Markdown document a character is whoever the text names: write them in")
+		return
+	}
+	entry := widget.NewEntry()
+	entry.SetPlaceHolder("ANNA")
+	note := widget.NewLabel("Goes in at the cursor as a cue with a sample line of dialogue to type over.")
+	note.Wrapping = fyne.TextWrapWord
+	dialog.ShowForm("New Character", "Add", "Cancel", []*widget.FormItem{
+		widget.NewFormItem("Name", entry), widget.NewFormItem("", note),
+	}, func(ok bool) {
+		name := strings.TrimSpace(entry.Text)
+		if !ok || name == "" {
+			return
+		}
+		if speaks(w.textEditor.Text(), w.sceneStarts(), name) {
+			w.insertCue(strings.ToUpper(name))
+		} else {
+			w.writeNewCharacter(name)
+		}
+		if done != nil {
+			done(charKey(name))
+		}
+	}, w.fyneWindow)
+	w.fyneWindow.Canvas().Focus(entry)
+}
+
+// speaks reports whether name has a cue in the script already.
+func speaks(text string, starts []string, name string) bool {
+	k := charKey(name)
+	for _, n := range scriptCharacters(text, starts) {
+		if charKey(n) == k {
+			return true
+		}
+	}
+	return false
+}
+
+// writeNewCharacter writes name's cue and a sample line of dialogue at the
+// cursor as one undo step, the sample selected to type over, so the
+// script itself shows how a cue works (Joop: not hidden in the notes).
+func (w *MainWindow) writeNewCharacter(name string) bool {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return false
+	}
+	cue := w.cueText(strings.ToUpper(name))
+	sample := "What " + name + " says (type over this)."
+	w.textEditor.Edit(func(b *buffer.Buffer) {
+		b.Group(func() {
+			insertButton(b, formatButton{Insert: cue + "\n" + sample + "\n"})
+			end := b.Cursor() - 1 // before the closing newline
+			b.Select(end-len([]rune(sample)), end)
+		})
+	})
+	w.fyneWindow.Canvas().Focus(w.textEditor)
+	w.setStatus(name + " has a first line now: type over the sample")
+	return true
 }
 
 // cueText is name as a cue: a name in small letters (a script without

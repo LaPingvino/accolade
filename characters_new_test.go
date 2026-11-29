@@ -50,3 +50,19 @@ func TestCharactersNew(t *testing.T) {
 		t.Error("an empty name changed the script")
 	}
 }
+
+// The Character button's list (Ribbon > Write > Scene) ends with New
+// Character…, also when nobody speaks yet; it writes the cue block.
+func TestCharacterMenuNew(t *testing.T) {
+	w, _ := scriptWindow(t, "INT. ROOM - DAY\n\nRain.\n")
+	if speaks(w.textEditor.Text(), w.sceneStarts(), "Clara") {
+		t.Fatal("Clara speaks in an empty script")
+	}
+	w.writeNewCharacter("Clara")
+	if !strings.Contains(w.textEditor.Text(), "CLARA\nWhat Clara says (type over this).\n") {
+		t.Errorf("no cue block:\n%s", w.textEditor.Text())
+	}
+	if !speaks(w.textEditor.Text(), w.sceneStarts(), "clara") {
+		t.Error("Clara does not speak after New Character…")
+	}
+}

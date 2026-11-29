@@ -838,31 +838,20 @@ func (p *charactersPane) addToList(key string) {
 	p.w.setStatus(c.Name + " is in the character list now")
 }
 
-// askNew asks for a character's name and writes them into the script at
-// the cursor: their cue and a sample line of dialogue, selected to type
-// over, so the new character is where they live (Joop: no hidden notes)
-// and the block shows how a cue works. A name that speaks already opens.
+// askNew is New Character… under the pane's list (askNewCharacter): the
+// character opens in the pane once read.
 func (p *charactersPane) askNew() {
-	if p.w.markdown {
-		p.w.setStatus("In a Markdown document a character is whoever the text names: write them in")
-		return
-	}
-	entry := widget.NewEntry()
-	entry.SetPlaceHolder("ANNA")
-	note := widget.NewLabel("Goes in at the cursor as a cue with a sample line of dialogue to type over.")
-	note.Wrapping = fyne.TextWrapWord
-	dialog.ShowForm("New Character", "Add", "Cancel", []*widget.FormItem{
-		widget.NewFormItem("Name", entry), widget.NewFormItem("", note),
-	}, func(ok bool) {
-		if ok {
-			p.addNew(entry.Text)
+	p.w.askNewCharacter(func(key string) {
+		if c, ok := p.charOf(key); ok && len(c.Cues) > 0 && p.w.textEditor.SelectedText() == "" {
+			p.openChar(key) // spoke already: nothing was written
+			return
 		}
-	}, p.w.fyneWindow)
-	p.w.fyneWindow.Canvas().Focus(entry)
+		p.opening = key
+		p.read()
+	})
 }
 
-// addNew writes name's cue and a sample line at the cursor as one undo
-// step, the sample selected; the pane opens the character once read.
+// addNew is askNew's work once the name is given (the tests use it).
 func (p *charactersPane) addNew(name string) {
 	name = strings.TrimSpace(name)
 	if name == "" {
@@ -873,19 +862,10 @@ func (p *charactersPane) addNew(name string) {
 		p.openChar(key)
 		return
 	}
-	cue := p.w.cueText(strings.ToUpper(name))
-	sample := "What " + name + " says (type over this)."
-	p.w.textEditor.Edit(func(b *buffer.Buffer) {
-		b.Group(func() {
-			insertButton(b, formatButton{Insert: cue + "\n" + sample + "\n"})
-			end := b.Cursor() - 1 // before the closing newline
-			b.Select(end-len([]rune(sample)), end)
-		})
-	})
-	p.w.fyneWindow.Canvas().Focus(p.w.textEditor)
-	p.opening = key
-	p.read()
-	p.w.setStatus(name + " has a first line now: type over the sample")
+	if p.w.writeNewCharacter(name) {
+		p.opening = key
+		p.read()
+	}
 }
 
 // askRename asks for the new name and renames the character everywhere:
