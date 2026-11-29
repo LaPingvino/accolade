@@ -524,7 +524,7 @@ func (e *tomlEditor) buttonsPage() fyne.CanvasObject {
 		label.OnChanged = setKeyIn("Label")
 		insert := widget.NewEntry()
 		insert.SetText(escapeLines(b.Insert))
-		insert.SetPlaceHolder(`Insert ({n} numbers it, \n a new line)`)
+		insert.SetPlaceHolder(`Insert ({n} numbers it, {:words} a sample to type over, \n a new line)`)
 		insert.OnChanged = func(v string) { setKeyIn("Insert")(unescapeLines(v)) }
 		restart := widget.NewEntry()
 		restart.SetText(b.Restart)

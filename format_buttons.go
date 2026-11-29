@@ -22,14 +22,15 @@ import (
 //
 //	[[Accolade.Buttons]]
 //	Label = "Panel"
-//	Insert = "Panel {n}. "
+//	Insert = "Panel {n}. {:What the panel shows.}"
 //	Restart = ".PAGE"
 //
 // {n} numbers it ({N} in words: ONE, TWO): one more than the lines up to
 // the cursor that start as Insert does (up to the number) with a number,
 // counting again after a line starting with Restart. A page break (===)
-// starting Insert is left out for number 1. Line = true puts it on the
-// next line, not in a paragraph of its own.
+// starting Insert is left out for number 1. {:words} are a sample, put in
+// selected to type over, so the button shows what goes after its marks.
+// Line = true puts it on the next line, not in a paragraph of its own.
 //
 // Accolade's own formats (formats/) are written to builtinFormatDir; one's
 // own, and changed copies of those, are in userFormatDir, over them.
@@ -144,7 +145,7 @@ func numbered(rest string) bool {
 func insertButton(b *buffer.Buffer, fb formatButton) {
 	line, _ := b.Position(b.Cursor())
 	n := 1
-	if i := strings.IndexAny(fb.Insert, "{"); i >= 0 && (strings.HasPrefix(fb.Insert[i:], "{n}") || strings.HasPrefix(fb.Insert[i:], "{N}")) {
+	if i := numberAt(fb.Insert); i >= 0 {
 		prefix := strings.TrimSpace(strings.TrimPrefix(fb.Insert[:i], "===\n\n"))
 		for l := 0; l <= line; l++ {
 			t := strings.TrimSpace(b.Line(l))
@@ -173,6 +174,38 @@ func insertButton(b *buffer.Buffer, fb formatButton) {
 	default:
 		text = "\n\n" + text
 	}
+	text, from, to := sampleIn(text)
 	b.Replace(at, at, text)
+	if from >= 0 { // its words selected to type over
+		b.Select(at+from, at+to)
+		return
+	}
 	b.SetCursor(at+len([]rune(text)), false)
+}
+
+// numberAt is where {n} or {N} is in an Insert (bytes), -1 if neither.
+func numberAt(insert string) int {
+	i, j := strings.Index(insert, "{n}"), strings.Index(insert, "{N}")
+	if i < 0 || j >= 0 && j < i {
+		return j
+	}
+	return i
+}
+
+// sampleIn takes an Insert's sample, {:words}, out of its marks: the text
+// and where the words are in it (runes; -1 if it has none), to select
+// them to type over, so a button shows what goes after its marks.
+func sampleIn(text string) (string, int, int) {
+	i := strings.Index(text, "{:")
+	if i < 0 {
+		return text, -1, -1
+	}
+	j := strings.Index(text[i:], "}")
+	if j < 0 {
+		return text, -1, -1
+	}
+	words := text[i+2 : i+j]
+	out := text[:i] + words + text[i+j+1:]
+	from := len([]rune(text[:i]))
+	return out, from, from + len([]rune(words))
 }
