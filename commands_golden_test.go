@@ -1247,7 +1247,7 @@ func reachMoves(name, golden string) string {
 	switch {
 	case strings.HasPrefix(name, "menu-screenplay"):
 		const color = "  Scene or Section Color… [Primary+Shift+L]\n"
-		formats := "  Script Format\n    Screenplay (checked)\n    Bande dessinée (European)\n    Comic script (full script)\n" +
+		formats := "  Script Format\n    Screenplay (checked)\n    AV script (two-column)\n    Bande dessinée (European)\n    Comic script (full script)\n" +
 			"    Inverse (Character: text)\n    Musical (stage and school)\n    Radio drama (BBC, hoorspel)\n" +
 			"    Stage play (UK)\n    Stage play (US)\n    Transcript\n    TV series\n"
 		golden = strings.Replace(golden, color, color+formats, 1)
