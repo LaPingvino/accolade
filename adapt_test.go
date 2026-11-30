@@ -585,3 +585,27 @@ func TestGoRoundButtonsShow(t *testing.T) {
 		}
 	}
 }
+
+// Draft a scene from the passage: the narration that says who speaks and
+// more goes in as action, not only the line under its cue ("answered
+// Jonas, tying up the boat."; the sample's last passage).
+func TestDraftKeepsNarration(t *testing.T) {
+	story := "# Harbour\n\nThe boat came in at dawn.\n\n\"The tide was against me,\" answered Jonas, tying up the boat.\n"
+	w, _ := sourceWindow(t, "Title: Harbour\n\n", story)
+	s := w.sourcePane()
+	p := passageNamed(t, s.passages, `"The tide`)
+	draft := s.adaptCtx(p).draft
+	if !strings.Contains(draft, "JONAS\nThe tide was against me.") || !strings.Contains(draft, "\n\nJonas answered, tying up the boat.") {
+		t.Errorf("draft %q", draft)
+	}
+
+	w = sampleWindow(t, sampleAccolade)
+	w.showPane("source", false)
+	s = w.sourcePane()
+	s.load()
+	p = passageNamed(t, s.passages, `"I'll make`)
+	draft = s.adaptCtx(p).draft
+	if !strings.Contains(draft, "I'll make you smart yet!") || !strings.Contains(draft, "goes on his way across the square.") {
+		t.Errorf("the sample's draft %q", draft)
+	}
+}

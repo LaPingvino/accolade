@@ -102,10 +102,13 @@ func offersOf(ps []passage, lang, script string, r *storyread.Reading) *sourceOf
 				done[pc.Line] = true
 				l := pr.Lines[pc.Line]
 				op = offerPiece{Speech: true, Speaker: l.Speaker, Manner: l.Manner, Text: lineText(pr.Pieces, pc.Line, l.Text)}
-			case pc.Speech || pc.Tag:
+			case pc.Speech || pc.Tag && pc.Action == "":
 				continue // who says it: the cue says that
 			default:
 				op = offerPiece{Text: pc.Text}
+				if pc.Tag { // what else it says: "Jonas answered, tying up the boat."
+					op.Text = pc.Action
+				}
 				for _, f := range pr.Flags {
 					if f.Start < pc.End && f.End > pc.Start {
 						op.Unseen = true

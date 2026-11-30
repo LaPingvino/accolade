@@ -22,6 +22,7 @@ import (
 	"sort"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // PassageKind is what a passage is.
@@ -87,6 +88,11 @@ type Piece struct {
 	Start, End int  // bytes
 	Line       int  // the line it is part of (Speech), else -1
 	Tag        bool // narration that only says who speaks a line: "said Tom,"
+	// Action is a tag's sentence as an action line when it says more than
+	// who speaks: "answered Jonas, tying up the boat." is "Jonas answered,
+	// tying up the boat."; "Otchumyelov threatens him, and … goes on his
+	// way." is itself. "" for a tag that only says who speaks ("said Tom,").
+	Action string
 }
 
 // Flag is a sentence of narration that a camera cannot see: a thought,
@@ -163,7 +169,14 @@ type para struct {
 	segs     []segment
 	dash     bool
 	mentions []mention
-	tags     map[int][2]int // a narration segment's start: the bytes of its sentence that says who speaks
+	tags     map[int]tagSpan // a narration segment's start: its sentence that says who speaks
+}
+
+// tagSpan is the sentence of a narration segment that says who speaks:
+// its bytes, and what else it says as an action line (Piece.Action).
+type tagSpan struct {
+	from, to int
+	action   string
 }
 
 // mention is a name in a passage: tokens [from, to).
@@ -884,7 +897,7 @@ func (r *reader) attribute(p *para, s int, taken map[int]bool) (sp speaker, used
 					if end < to {
 						tagEnd = p.toks[end].start
 					}
-					p.tag(s+1, p.segs[s+1].start, tagEnd)
+					p.tag(s+1, p.segs[s+1].start, tagEnd, r.tagAction(p, from, end, v, sp, p.segs[s+1].start, tagEnd))
 					return sp, s + 1, true
 				}
 			}
@@ -905,7 +918,7 @@ func (r *reader) attribute(p *para, s int, taken map[int]bool) (sp speaker, used
 			}
 			if v := r.verbIn(p, start, to); v >= 0 {
 				if sp, ok := r.near(p, v); ok {
-					p.tag(s-1, p.toks[start].start, p.segs[s-1].end)
+					p.tag(s-1, p.toks[start].start, p.segs[s-1].end, r.tagAction(p, start, to, v, sp, p.toks[start].start, p.segs[s-1].end))
 					return sp, s - 1, true
 				}
 			}
@@ -915,12 +928,122 @@ func (r *reader) attribute(p *para, s int, taken map[int]bool) (sp speaker, used
 }
 
 // tag notes the bytes [from, to) of narration segment s as the sentence
-// that says who speaks.
-func (p *para) tag(s, from, to int) {
+// that says who speaks, and what else it says as an action line.
+func (p *para) tag(s, from, to int, action string) {
 	if p.tags == nil {
-		p.tags = map[int][2]int{}
+		p.tags = map[int]tagSpan{}
 	}
-	p.tags[p.segs[s].start] = [2]int{from, to}
+	p.tags[p.segs[s].start] = tagSpan{from, to, action}
+}
+
+// tagAction is what a tag (tokens [from, to), bytes [bFrom, bTo)) says
+// besides who speaks, as an action line; "" if nothing. Who speaks is
+// the speech verb v, the speaker's words next to it, a short "to him"
+// after them and the manner's adverb. The rest is the narration's own
+// words: the whole sentence when the speaker comes first ("Otchumyelov
+// threatens him, and … goes on his way across the square."), the
+// speaker put before the verb when the verb comes first ("answered Jonas,
+// tying up the boat." is "Jonas answered, tying up the boat."). Nothing
+// conjugated: the words are the story's, in any language.
+func (r *reader) tagAction(p *para, from, to, v int, sp speaker, bFrom, bTo int) string {
+	if from < 0 || to > len(p.toks) || v < from || v >= to {
+		return ""
+	}
+	a, b := r.speakerSpan(p, from, to, v, sp)
+	cs, ce := v, v+1 // the core: the verb and the speaker
+	if a >= 0 {
+		cs, ce = min(cs, a), max(ce, b)
+	}
+	l := r.l
+more:
+	for ce < to { // "to him", the manner's adverb: still who speaks and how
+		t := &p.toks[ce]
+		switch {
+		case sp.manner != "" && t.low == sp.manner:
+			ce++
+		case ce+1 < to && l.prepositions[t.low] && !p.toks[ce+1].cap && len([]rune(p.toks[ce+1].text)) <= 3 && !sentenceEnd(t.after):
+			ce += 2
+		default:
+			break more
+		}
+	}
+	before, after := cs > from, ce < to
+	if !after && !before {
+		return ""
+	}
+	text := ""
+	switch {
+	case a >= 0 && a < v || before: // the speaker first, or more before the verb: the sentence itself
+		text = p.Text[bFrom:bTo]
+	case after && a > v: // "answered Jonas, tying up the boat.": "Jonas answered, tying up the boat."
+		verb := p.Text[p.toks[v].start:p.toks[v].end]
+		if p.toks[v].sent {
+			r, n := utf8.DecodeRuneInString(verb)
+			verb = string(unicode.ToLower(r)) + verb[n:]
+		}
+		between := p.Text[p.toks[v].end:p.toks[a].start] // "to him" before the name
+		if strings.TrimSpace(between) == "" {
+			between = ""
+		}
+		text = p.Text[p.toks[a].start:p.toks[b-1].end] + " " + verb + strings.TrimRight(between, " ") + p.Text[p.toks[b-1].end:bTo]
+	default:
+		return ""
+	}
+	return actionLine(text)
+}
+
+// speakerSpan is the tokens [a, b) of a tag that name its speaker, next
+// to the verb v (-1 none: the verb's own pronoun, dit-il).
+func (r *reader) speakerSpan(p *para, from, to, v int, sp speaker) (int, int) {
+	best, bestB, dist := -1, -1, 1<<30
+	if sp.name != "" && sp.name != Narrator {
+		for a := from; a < to; a++ {
+			for b := a + 1; b <= to && b <= a+6; b++ {
+				if b-1 == v || a == v {
+					break
+				}
+				if p.Text[p.toks[a].start:p.toks[b-1].end] == sp.name {
+					d := min(abs(a-v), abs(b-1-v))
+					if d < dist {
+						best, bestB, dist = a, b, d
+					}
+				}
+			}
+		}
+		if best >= 0 {
+			return best, bestB
+		}
+	}
+	for _, k := range []int{v + 1, v - 1} { // a pronoun next to the verb, or a narrator's I
+		if k >= from && k < to && (r.l.pronouns[p.toks[k].low] || r.l.narrator[p.toks[k].low]) {
+			return k, k + 1
+		}
+	}
+	return -1, -1
+}
+
+func abs(n int) int {
+	if n < 0 {
+		return -n
+	}
+	return n
+}
+
+// actionLine is narration made an action line: a capital first, a full
+// stop for the comma or colon the line ran on with.
+func actionLine(s string) string {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return ""
+	}
+	if r, n := utf8.DecodeRuneInString(s); unicode.IsLower(r) {
+		s = string(unicode.ToUpper(r)) + s[n:]
+	}
+	s = strings.TrimRight(s, ",;:—–- ")
+	if last, _ := utf8.DecodeLastRuneInString(s); !strings.ContainsRune(".!?…", last) {
+		s += "."
+	}
+	return s
 }
 
 // splitTags parts the narration pieces at the sentences that say who
@@ -936,9 +1059,13 @@ func splitTags(p *para, pieces []Piece) []Piece {
 			out = append(out, pc)
 			continue
 		}
-		for _, part := range [][3]int{{pc.Start, t[0], 0}, {t[0], t[1], 1}, {t[1], pc.End, 0}} {
+		for _, part := range [][3]int{{pc.Start, t.from, 0}, {t.from, t.to, 1}, {t.to, pc.End, 0}} {
 			if text := strings.TrimSpace(p.Text[part[0]:part[1]]); text != "" {
-				out = append(out, Piece{Text: text, Start: part[0], End: part[1], Line: -1, Tag: part[2] == 1})
+				pc := Piece{Text: text, Start: part[0], End: part[1], Line: -1, Tag: part[2] == 1}
+				if pc.Tag {
+					pc.Action = t.action
+				}
+				out = append(out, pc)
 			}
 		}
 	}
