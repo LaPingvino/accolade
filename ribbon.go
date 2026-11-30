@@ -1996,7 +1996,7 @@ func (b *ribbonButton) CreateRenderer() fyne.WidgetRenderer {
 		} else if b.large || b.r.phone {
 			// the icon and the first line at the same height in every
 			// large button, one line or two: laid out as for two
-			lh := fyne.MeasureText(T("Mg"), ts, fyne.TextStyle{}).Height
+			lh := fyne.MeasureText("Mg", ts, fyne.TextStyle{}).Height
 			th := lh * float32(max(len(ls), 1))
 			if !b.r.phone {
 				th = 2 * lh
@@ -2021,7 +2021,7 @@ func (b *ribbonButton) CreateRenderer() fyne.WidgetRenderer {
 			}
 			if k := keyShown(); k != "" { // right-aligned, on the label's line
 				ks := fyne.MeasureText(k, keySize(), fyne.TextStyle{})
-				ls := fyne.MeasureText(T("Mg"), ts, fyne.TextStyle{})
+				ls := fyne.MeasureText("Mg", ts, fyne.TextStyle{})
 				// the baselines close: the key's text sits low in the label's
 				keyT.Move(fyne.NewPos(size.Width-pad-2-ks.Width, (size.Height-ls.Height)/2+(ls.Height-ks.Height)*0.6))
 			}
