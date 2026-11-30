@@ -3551,3 +3551,6 @@ draft = true
 "The cast is who speaks, who is introduced in capitals in the action (a character the script knows; the Production pane can leave one out), and who is tagged as a cast member." = "השחקנים הם מי שמדבר, מי שמוצג באותיות גדולות בתיאור (דמות שהתסריט מכיר; חלונית ההפקה יכולה להשאיר אחת בחוץ), ומי שמתויג כשחקן."
 "%s. %s" = "%s. %s"
 "%d locked pages" = { one = "עמוד נעול אחד", two = "שני עמודים נעולים", other = "%d עמודים נעולים" }
+"Done: %s" = "בוצע: %s"
+"%s: on" = "%s: פועל"
+"%s: off" = "%s: כבוי"

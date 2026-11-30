@@ -3551,3 +3551,6 @@ draft = true
 "The cast is who speaks, who is introduced in capitals in the action (a character the script knows; the Production pane can leave one out), and who is tagged as a cast member." = "कास्ट वे हैं जो बोलते हैं, जिनका परिचय एक्शन में कैपिटल अक्षरों में होता है (ऐसा किरदार जिसे स्क्रिप्ट जानती है; प्रोडक्शन पैनल किसी को बाहर रख सकता है), और जिन्हें कास्ट सदस्य के रूप में टैग किया गया है।"
 "%s. %s" = "%s। %s"
 "%d locked pages" = { one = "%d लॉक पेज", other = "%d लॉक पेज" }
+"Done: %s" = "हो गया: %s"
+"%s: on" = "%s: चालू"
+"%s: off" = "%s: बंद"

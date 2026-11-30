@@ -3551,3 +3551,6 @@ draft = true
 "The cast is who speaks, who is introduced in capitals in the action (a character the script knows; the Production pane can leave one out), and who is tagged as a cast member." = "La rolantaro estas kiu parolas, kiu estas enkondukita per majuskloj en la agado (rolulo kiun la scenaro konas; la panelo Produktado povas lasi iun ekstere), kaj kiu estas etikedita kiel rolanto."
 "%s. %s" = "%s. %s"
 "%d locked pages" = { one = "%d ŝlosita paĝo", other = "%d ŝlositaj paĝoj" }
+"Done: %s" = "Farite: %s"
+"%s: on" = "%s: ŝaltita"
+"%s: off" = "%s: malŝaltita"

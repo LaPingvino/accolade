@@ -187,3 +187,35 @@ func TestPaletteFindsBeatTemplates(t *testing.T) {
 			at["Insert Beats / Structure > Three Acts"], at["New from Structure > Three Acts"])
 	}
 }
+
+// A click on the entry already chosen (the best match, highlighted as
+// typed) runs it and closes the palette: the list took it as no change
+// of selection, and the palette stayed open over a setting changed
+// (the vim tester's Editor Keys > Vim, typed in the top row's search).
+func TestPaletteClickChosenRuns(t *testing.T) {
+	w := newTestWindow(t, "INT. BARN - DAY\n\nRain falls.\n")
+	w.showPaletteWith("editor keys vim")
+	p := w.palette
+	if p == nil || len(p.shown) == 0 || p.shown[p.chosen].label != "Editor Keys > Vim" {
+		t.Fatalf("not chosen first: %v", p.shown)
+	}
+	var row *paletteRow
+	walk(p.pop.Content, func(o fyne.CanvasObject) {
+		if r, ok := o.(*paletteRow); ok && r.id == p.chosen && row == nil {
+			row = r
+		}
+	})
+	if row == nil {
+		t.Fatal("no row for the chosen entry")
+	}
+	test.Tap(row)
+	if w.editorKeys() != "vim" {
+		t.Errorf("the click ran nothing: keys %q", w.editorKeys())
+	}
+	if p.pop.Visible() {
+		t.Error("the palette stayed open")
+	}
+	if !strings.Contains(w.statusLabel.Text, "Vim") {
+		t.Errorf("status %q: no word of the change", w.statusLabel.Text)
+	}
+}

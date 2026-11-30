@@ -3551,3 +3551,6 @@ draft = true
 "The cast is who speaks, who is introduced in capitals in the action (a character the script knows; the Production pane can leave one out), and who is tagged as a cast member." = "Die Besetzung ist, wer spricht, wer in der Handlung in Großbuchstaben eingeführt wird (eine Figur, die das Drehbuch kennt; der Bereich Produktion kann eine auslassen) und wer als Darsteller getaggt ist."
 "%s. %s" = "%s. %s"
 "%d locked pages" = { one = "%d gesperrte Seite", other = "%d gesperrte Seiten" }
+"Done: %s" = "Erledigt: %s"
+"%s: on" = "%s: an"
+"%s: off" = "%s: aus"

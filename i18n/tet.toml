@@ -3551,3 +3551,6 @@ draft = true
 "The cast is who speaks, who is introduced in capitals in the action (a character the script knows; the Production pane can leave one out), and who is tagged as a cast member." = "Elenku mak sé mak koalia, sé mak hatama ho letra boot iha asaun (personajen ida ne'ebé skript koñese; painel Produsaun bele hasai ida), no sé mak iha etiketa hanesan membru elenku."
 "%s. %s" = "%s. %s"
 "%d locked pages" = { other = "pájina xavi %d" }
+"Done: %s" = "Halo ona: %s"
+"%s: on" = "%s: moris"
+"%s: off" = "%s: mate"

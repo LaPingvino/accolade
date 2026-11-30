@@ -3551,3 +3551,6 @@ draft = true
 "The cast is who speaks, who is introduced in capitals in the action (a character the script knows; the Production pane can leave one out), and who is tagged as a cast member." = "De cast is wie spreekt, wie in hoofdletters in de actie wordt geïntroduceerd (een personage dat het script kent; het paneel Productie kan er een weglaten), en wie als castlid is getagd."
 "%s. %s" = "%s. %s"
 "%d locked pages" = { one = "%d vergrendelde pagina", other = "%d vergrendelde pagina's" }
+"Done: %s" = "Gedaan: %s"
+"%s: on" = "%s: aan"
+"%s: off" = "%s: uit"

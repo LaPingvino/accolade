@@ -3551,3 +3551,6 @@ draft = true
 "The cast is who speaks, who is introduced in capitals in the action (a character the script knows; the Production pane can leave one out), and who is tagged as a cast member." = "출연진은 대사가 있는 인물, 지문에 대문자로 등장하는 인물(대본이 아는 인물; 제작 패널에서 뺄 수 있음), 출연진으로 태그된 인물입니다."
 "%s. %s" = "%s. %s"
 "%d locked pages" = { other = "잠긴 페이지 %d쪽" }
+"Done: %s" = "완료: %s"
+"%s: on" = "%s: 켜짐"
+"%s: off" = "%s: 꺼짐"

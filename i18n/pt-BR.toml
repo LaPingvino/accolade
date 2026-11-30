@@ -3551,3 +3551,6 @@ draft = true
 "The cast is who speaks, who is introduced in capitals in the action (a character the script knows; the Production pane can leave one out), and who is tagged as a cast member." = "O elenco é quem fala, quem é apresentado em maiúsculas na ação (um personagem que o roteiro conhece; o painel Produção pode deixar um de fora) e quem está etiquetado como membro do elenco."
 "%s. %s" = "%s. %s"
 "%d locked pages" = { one = "%d página bloqueada", other = "%d páginas bloqueadas" }
+"Done: %s" = "Feito: %s"
+"%s: on" = "%s: ativado"
+"%s: off" = "%s: desativado"

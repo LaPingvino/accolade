@@ -3551,3 +3551,6 @@ draft = true
 "The cast is who speaks, who is introduced in capitals in the action (a character the script knows; the Production pane can leave one out), and who is tagged as a cast member." = "kulupu musi li jan toki, li jan pi kama kepeken sitelen suli lon toki pali (jan pi lipu ni; lipu pali li ken weka e ona), li jan pi nimi lili \"jan musi\"."
 "%s. %s" = "%s. %s"
 "%d locked pages" = { other = "lipu awen %d" }
+"Done: %s" = "pali li pini: %s"
+"%s: on" = "%s: li open"
+"%s: off" = "%s: li pini"

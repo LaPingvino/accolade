@@ -3551,3 +3551,6 @@ draft = true
 "The cast is who speaks, who is introduced in capitals in the action (a character the script knows; the Production pane can leave one out), and who is tagged as a cast member." = "演员包括有台词的角色、在动作描述中以大写出场的角色（剧本认识的角色；制作面板可以排除）以及被标为演员的人。"
 "%s. %s" = "%s。%s"
 "%d locked pages" = { other = "%d 页已锁定" }
+"Done: %s" = "已完成：%s"
+"%s: on" = "%s：开"
+"%s: off" = "%s：关"

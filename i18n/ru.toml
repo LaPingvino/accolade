@@ -3551,3 +3551,6 @@ draft = true
 "The cast is who speaks, who is introduced in capitals in the action (a character the script knows; the Production pane can leave one out), and who is tagged as a cast member." = "Актёрский состав — это те, кто говорит, кто представлен заглавными буквами в ремарке (персонаж, которого сценарий знает; панель «Производство» может исключить его), и те, кто помечен тегом как актёр."
 "%s. %s" = "%s. %s"
 "%d locked pages" = { one = "%d закреплённая страница", few = "%d закреплённые страницы", many = "%d закреплённых страниц", other = "%d закреплённой страницы" }
+"Done: %s" = "Готово: %s"
+"%s: on" = "%s: вкл."
+"%s: off" = "%s: выкл."

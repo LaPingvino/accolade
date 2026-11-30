@@ -346,7 +346,33 @@ func (p *palette) run() {
 		p.pick(e.c)
 		return
 	}
+	was := ""
+	if p.w.statusLabel != nil {
+		was = p.w.statusLabel.Text
+	}
 	p.w.runByName(e.c, e.action, e.away)
+	p.confirm(e, was)
+}
+
+// confirm says on the status line what a setting's entry did, when the
+// command said nothing and opened nothing: a choice of a submenu's (Editor
+// Keys > Vim) or a toggle changes nothing in sight, and the palette
+// closing alone looked as if nothing had happened.
+func (p *palette) confirm(e paletteEntry, was string) {
+	w := p.w
+	if w.statusLabel == nil || w.statusLabel.Text != was || w.fyneWindow.Canvas().Overlays().Top() != nil {
+		return
+	}
+	switch {
+	case e.action != nil:
+		w.setStatus(T("Done: %s", e.label))
+	case e.c.checked != nil && e.c.submenu == nil:
+		if e.c.checked(w) {
+			w.setStatus(T("%s: on", e.label))
+		} else {
+			w.setStatus(T("%s: off", e.label))
+		}
+	}
 }
 
 // runByName runs c as asked for by name (the palette, the ':' line):
@@ -417,6 +443,17 @@ func newPaletteRow(p *palette, box *fyne.Container) *paletteRow {
 }
 
 func (r *paletteRow) CreateRenderer() fyne.WidgetRenderer { return widget.NewSimpleRenderer(r.box) }
+
+// Tapped runs the row's entry. The list's own tap selects, and selecting
+// the entry already chosen (the best match, chosen as typed) is no
+// change to it: a click on it did nothing, and the palette stayed open.
+func (r *paletteRow) Tapped(*fyne.PointEvent) {
+	if r.id < 0 || r.id >= len(r.p.shown) {
+		return
+	}
+	r.p.chosen = r.id
+	r.p.run()
+}
 
 func (r *paletteRow) TappedSecondary(e *fyne.PointEvent) {
 	if r.id < 0 || r.id >= len(r.p.shown) || r.p.pick != nil {
