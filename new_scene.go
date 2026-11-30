@@ -292,12 +292,12 @@ func (w *MainWindow) newSceneDraft() (sceneDraft, int) {
 
 // showNewScene shows the form.
 func (w *MainWindow) showNewScene() {
-	if w.markdown || w.textEditor == nil || w.scriptAway("New Scene") {
+	if w.markdown || w.textEditor == nil || w.scriptAway(T("New Scene")) {
 		return
 	}
 	var dlg dialog.Dialog
 	content, first := w.newSceneContent(func() { dlg.Hide() })
-	dlg = dialog.NewCustomWithoutButtons("New Scene", content, w.fyneWindow)
+	dlg = dialog.NewCustomWithoutButtons(T("New Scene"), content, w.fyneWindow)
 	dlg.Resize(fitDialog(w.fyneWindow, 520, 640))
 	dlg.Show()
 	if first != nil {
@@ -323,17 +323,17 @@ func (w *MainWindow) newSceneContentWith(hide func(), put func(heading, synopsis
 	preview.Wrapping = fyne.TextWrapWord
 	note := widget.NewLabel("")
 	note.Wrapping = fyne.TextWrapWord
-	insert := widget.NewButtonWithIcon("Insert", theme.ContentAddIcon(), nil)
+	insert := widget.NewButtonWithIcon(T("Insert"), theme.ContentAddIcon(), nil)
 	insert.Importance = widget.HighImportance
 	update := func() {
 		preview.SetText(d.heading())
 		if d.reads() {
 			note.Importance = widget.MediumImportance
-			note.SetText("Reads as a scene heading in " + languageLabel(w.language) + ".")
+			note.SetText(T("Reads as a scene heading in %s.", languageLabel(w.language)))
 			insert.Enable()
 		} else {
 			note.Importance = widget.WarningImportance
-			note.SetText("Not a scene heading in " + languageLabel(w.language) + " yet: fill in more of it.")
+			note.SetText(T("Not a scene heading in %s yet: fill in more of it.", languageLabel(w.language)))
 			insert.Disable()
 		}
 		note.Refresh()
@@ -355,12 +355,16 @@ func (w *MainWindow) newSceneContentWith(hide func(), put func(heading, synopsis
 			if !strings.HasPrefix(d.form, "{"+rules.SlotIO+"}") { // not the word that makes it a heading: may be left out
 				words = append(words, noneChoice)
 			}
-			sel := widget.NewSelect(words, func(v string) { d.values[rules.SlotIO] = noneIs(v); update() })
+			sel := widget.NewSelect(trAll(words), func(v string) {
+				v = fromUI(v)
+				d.values[rules.SlotIO] = noneIs(v)
+				update()
+			})
 			if len(words) > 0 {
-				sel.SetSelected(words[0])
+				sel.SetSelected(T(words[0]))
 			}
-			fyne.SetAccessibleLabel(sel, "Inside or outside")
-			fields.Add(container.NewVBox(label("Inside/Outside"), sel))
+			fyne.SetAccessibleLabel(sel, T("Inside or outside"))
+			fields.Add(container.NewVBox(label(T("Inside/Outside")), sel))
 		case rules.SlotPlace:
 			en := widget.NewEntry()
 			en.SetPlaceHolder(samplePlaceFor(w.language))
@@ -396,16 +400,20 @@ func (w *MainWindow) newSceneContentWith(hide func(), put func(heading, synopsis
 					insert.OnTapped()
 				}
 			}
-			fyne.SetAccessibleLabel(en, "Place")
+			fyne.SetAccessibleLabel(en, T("Place"))
 			fill("")
-			fields.Add(container.NewVBox(label("Place"), en, flow))
+			fields.Add(container.NewVBox(label(T("Place")), en, flow))
 			first = en
 		case rules.SlotTime:
 			var c fyne.CanvasObject
 			if len(d.l.Times) > 0 {
-				sel := widget.NewSelect(append(slices.Clone(d.l.Times), noneChoice), func(v string) { d.values[rules.SlotTime] = noneIs(v); update() })
-				sel.SetSelected(d.values[rules.SlotTime])
-				fyne.SetAccessibleLabel(sel, "Time")
+				sel := widget.NewSelect(trAll(append(slices.Clone(d.l.Times), noneChoice)), func(v string) {
+					v = fromUI(v)
+					d.values[rules.SlotTime] = noneIs(v)
+					update()
+				})
+				sel.SetSelected(T(d.values[rules.SlotTime]))
+				fyne.SetAccessibleLabel(sel, T("Time"))
 				c = sel
 			} else { // free: the script's times to pick from
 				opts := src.timeWords()
@@ -414,18 +422,18 @@ func (w *MainWindow) newSceneContentWith(hide func(), put func(heading, synopsis
 				if len(opts) > 0 {
 					sel.SetText(opts[0])
 				}
-				fyne.SetAccessibleLabel(sel, "Time")
+				fyne.SetAccessibleLabel(sel, T("Time"))
 				c = sel
 			}
-			fields.Add(container.NewVBox(label("Time"), c))
+			fields.Add(container.NewVBox(label(T("Time")), c))
 		case rules.SlotNumber:
 			fields.Add(numberField(&d, label, update))
 		case rules.SlotAny:
 			en := widget.NewEntry()
 			en.SetPlaceHolder(samplePlaceFor(w.language))
 			en.OnChanged = func(v string) { d.values[rules.SlotAny] = v; update() }
-			fyne.SetAccessibleLabel(en, "Free text")
-			fields.Add(container.NewVBox(label("Free text"), en))
+			fyne.SetAccessibleLabel(en, T("Free text"))
+			fields.Add(container.NewVBox(label(T("Free text")), en))
 			if first == nil {
 				first = en
 			}
@@ -438,10 +446,10 @@ func (w *MainWindow) newSceneContentWith(hide func(), put func(heading, synopsis
 	if put != nil {
 		syn = widget.NewMultiLineEntry()
 		syn.Wrapping = fyne.TextWrapWord
-		syn.SetPlaceHolder("What happens")
-		fields.Add(container.NewVBox(label("Synopsis"), syn))
+		syn.SetPlaceHolder(T("What happens"))
+		fields.Add(container.NewVBox(label(T("Synopsis")), syn))
 	}
-	form := pageNote("Written as " + d.form + " (" + languageLabel(w.language) + "; Lexington Settings > Languages > NewHeading changes it).")
+	form := pageNote(T("Written as %s (%s; Lexington Settings > Languages > NewHeading changes it).", d.form, languageLabel(w.language)))
 	insert.OnTapped = func() {
 		if !d.reads() {
 			return
@@ -453,9 +461,9 @@ func (w *MainWindow) newSceneContentWith(hide func(), put func(heading, synopsis
 		}
 		w.insertScene(at, d.heading())
 	}
-	cancel := widget.NewButton("Cancel", hide)
+	cancel := widget.NewButton(T("Cancel"), hide)
 	body := container.NewVBox(fields, form)
-	result := container.NewVBox(widget.NewSeparator(), label("Heading"), preview, note)
+	result := container.NewVBox(widget.NewSeparator(), label(T("Heading")), preview, note)
 	update()
 	return container.NewBorder(nil, container.NewVBox(result, w.dialogButtons(cancel, insert)), nil, nil, container.NewVScroll(body)), first
 }
@@ -475,20 +483,20 @@ func noneIs(v string) string {
 // typed.
 func numberField(d *sceneDraft, label func(string) fyne.CanvasObject, update func()) fyne.CanvasObject {
 	if d.inWords && !d.locked { // the scene's place gives it: none to type
-		return container.NewVBox(label("Number"), pageNote(d.suggested+": kept in step with the scenes' order (Format › Number Scenes in Headings)."))
+		return container.NewVBox(label(T("Number")), pageNote(T("%s: kept in step with the scenes' order (Format › Number Scenes in Headings).", d.suggested)))
 	}
 	en := widget.NewEntry()
-	hint := "Optional"
+	hint := T("Optional")
 	switch {
 	case d.locked:
-		hint = d.suggested + " (the locked numbers' next)"
+		hint = T("%s (the locked numbers' next)", d.suggested)
 	case d.suggested != "":
-		hint = "Optional: " + d.suggested + " is next"
+		hint = T("Optional: %s is next", d.suggested)
 	}
 	en.SetPlaceHolder(hint)
 	en.OnChanged = func(v string) { d.values[rules.SlotNumber] = v; update() }
-	fyne.SetAccessibleLabel(en, "Scene number")
-	return container.NewVBox(label("Number"), en)
+	fyne.SetAccessibleLabel(en, T("Scene number"))
+	return container.NewVBox(label(T("Number")), en)
 }
 
 // samplePlaceFor is a place in lang, as a hint.
@@ -517,6 +525,6 @@ func (w *MainWindow) insertScene(at int, heading string) {
 		})
 	})
 	w.fyneWindow.Canvas().Focus(w.textEditor)
-	w.setStatus("New scene: " + heading)
-	w.keepInStepSaying("New scene: " + heading) // the scenes after it, in the same undo step
+	w.setStatus(T("New scene: %s", heading))
+	w.keepInStepSaying(T("New scene: %s", heading)) // the scenes after it, in the same undo step
 }

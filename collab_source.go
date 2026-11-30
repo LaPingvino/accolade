@@ -227,11 +227,11 @@ func (w *MainWindow) keepSharedSource() {
 // moment (or since), and the last pick wins. The window follows the
 // shared one from now on; the file they picked is left as it is.
 func (w *MainWindow) lostSourcePick() {
-	who := "Another writer"
+	who := T("Another writer")
 	if v := w.shared.session.MetaValue(sourceMeta); v.Replica != "" {
 		if n := w.shared.session.Meta(nameKey(v.Replica)); n != "" {
 			who = n
 		}
 	}
-	w.setStatus(who + " picked a source too: theirs is the shared one now. Choose Source… again to share yours instead")
+	w.setStatus(T("%s picked a source too: theirs is the shared one now. Choose Source… again to share yours instead", who))
 }

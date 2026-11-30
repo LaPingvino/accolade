@@ -96,9 +96,10 @@ func peerRGB(replica string) color.Color {
 // peerTip shows whose bar the pointer is over, or that was tapped.
 func (w *MainWindow) peerTip(names string, at fyne.Position, cell fyne.Size) {
 	if names != "" {
-		names += " is here"
 		if strings.Contains(names, ", ") {
-			names = strings.Replace(names, " is here", " are here", 1)
+			names = T("%s are here", names)
+		} else {
+			names = T("%s is here", names)
 		}
 	}
 	if w.tooltips == nil {

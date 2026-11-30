@@ -120,7 +120,7 @@ func (w *MainWindow) menusMenu() *fyne.Menu {
 	for i, m := range w.buildMainMenu().Items {
 		sub := fyne.NewMenu(m.Label, m.Items...)
 		if i == 0 && !inBrowser {
-			quit := fyne.NewMenuItem("Quit", func() { fyne.CurrentApp().Quit() })
+			quit := fyne.NewMenuItem(T("Quit"), func() { fyne.CurrentApp().Quit() })
 			quit.IsQuit = true
 			sub = fyne.NewMenu(m.Label, append(append([]*fyne.MenuItem{}, m.Items...), fyne.NewMenuItemSeparator(), quit)...)
 		}
@@ -128,7 +128,7 @@ func (w *MainWindow) menusMenu() *fyne.Menu {
 		item.ChildMenu = sub
 		items = append(items, item)
 	}
-	return fyne.NewMenu("Menus", items...)
+	return fyne.NewMenu(T("Menus"), items...)
 }
 
 // ribbonShown reports whether the ribbon is in sight.
@@ -223,7 +223,7 @@ func newRibbon(w *MainWindow) *ribbonBar {
 	}
 	r.switcher = newRibbonTabButton(r, "", func() { r.showTabMenu(false) })
 	r.switcher.switcher, r.switcher.selected = true, true
-	r.title = newScriptTitle("Untitled", w.renameScript)
+	r.title = newScriptTitle(T("Untitled"), w.renameScript)
 	r.title.Alignment = fyne.TextAlignCenter
 	r.title.TextStyle = fyne.TextStyle{Bold: true}
 	r.title.Truncation = fyne.TextTruncateEllipsis
@@ -237,7 +237,7 @@ func newRibbon(w *MainWindow) *ribbonBar {
 	r.order.iconOnly = true
 	r.menus = newRibbonButton(r, cmd(end[2].id), false)
 	r.menus.iconOnly = true
-	r.menus.homeLabel = "Menus"
+	r.menus.homeLabel = T("Menus")
 	r.format = newScriptFormatSelect(w.lex, nil, func(key string) {
 		if !r.showing {
 			w.setScriptFormat(key)
@@ -245,7 +245,7 @@ func newRibbon(w *MainWindow) *ribbonBar {
 			w.app.applySettingsToWindows()
 		}
 	})
-	fyne.SetAccessibleLabel(r.format, "Script format")
+	fyne.SetAccessibleLabel(r.format, T("Script format"))
 	r.groupBox = container.NewHBox()
 	r.groups = container.NewHScroll(r.groupBox)
 	r.quickRow = container.NewHBox()
@@ -332,7 +332,7 @@ func (r *ribbonBar) buildEnd() {
 			b = newRibbonButton(r, c, false)
 			b.compact, b.top = true, true
 			if el, ok := strings.CutPrefix(h.id, "format.element."); ok {
-				b.label, b.mark = el, elementMarks[el]
+				b.label, b.mark = T(el), elementMarks[el]
 			}
 			r.pinned = append(r.pinned, b)
 		}
@@ -345,7 +345,7 @@ func (r *ribbonBar) buildEnd() {
 		ranks = append(ranks, w.topRank(h.id, env)+float64(len(homes)-i)/100)
 	}
 	end := newOverflowRow(w.tooltips, items, r.title, 0)
-	end.more.Tip = "More"
+	end.more.Tip = T("More")
 	end.keepFill = topTitleRoom
 	end.fillMenu = func() []*fyne.MenuItem { return []*fyne.MenuItem{w.renameItem()} }
 	end.rank = func(i int) float64 { return ranks[i] }
@@ -361,7 +361,7 @@ func (r *ribbonBar) buildEnd() {
 func (r *ribbonBar) endItem(b *ribbonButton) overflowItem {
 	return overflowItem{obj: b, menu: func(fyne.CanvasObject) []*fyne.MenuItem {
 		if b == r.menus {
-			item := fyne.NewMenuItem("Menus", nil)
+			item := fyne.NewMenuItem(T("Menus"), nil)
 			item.Icon = theme.MenuIcon()
 			item.ChildMenu = r.w.menusMenu()
 			return []*fyne.MenuItem{item}
@@ -495,7 +495,7 @@ func (r *ribbonBar) refresh() {
 		}
 	}
 	if t, ok := tabOf(r.selected); !ok || !tabShown(t, env) {
-		r.selected = "Write" // the tab gone (Fixed has no Quick tab), or none chosen yet
+		r.selected = T("Write") // the tab gone (Fixed has no Quick tab), or none chosen yet
 		if env.smart {
 			r.selected = quickTab
 		}
@@ -650,12 +650,12 @@ func (r *ribbonBar) build() {
 
 // groupTitle is a group's title, under its buttons.
 func groupTitle(caption string) *widget.Label {
-	title := widget.NewLabel(capsLabel(caption))
+	title := widget.NewLabel(capsLabel(T(caption)))
 	title.SizeName = theme.SizeNameCaptionText
 	title.Importance = widget.LowImportance
 	title.TextStyle.Bold = themeTraits().caps
 	title.Alignment = fyne.TextAlignCenter
-	fyne.SetAccessibleLabel(title, caption+" group")
+	fyne.SetAccessibleLabel(title, T("%s group", T(caption)))
 	return title
 }
 
@@ -724,7 +724,7 @@ func (r *ribbonBar) groupContent(g ribbonGroup) fyne.CanvasObject {
 			for _, el := range toolbarElements {
 				c := cmd(elementCommandID(el))
 				b := newRibbonButton(r, c, false)
-				b.label, b.mark = el, elementMarks[el]
+				b.label, b.mark = T(el), elementMarks[el]
 				b.keys = c.keysShort() // typed all the time: the key shows
 				r.elements[el] = b
 				r.add(b)
@@ -737,7 +737,7 @@ func (r *ribbonBar) groupContent(g ribbonGroup) fyne.CanvasObject {
 			}
 			r.showing = true
 			conf := r.w.lex()
-			r.format.SetOptions(conf.formatNames())
+			r.format.SetOptions(trAll(conf.formatNames()))
 			conf.selectFormat(r.format, r.w.scriptFormatKey())
 			r.showing = false
 			addSmall(r.format)
@@ -755,7 +755,7 @@ func (r *ribbonBar) groupContent(g ribbonGroup) fyne.CanvasObject {
 			if r.pageCount == nil {
 				r.pageCount = widget.NewLabel("")
 				r.pageCount.Alignment = fyne.TextAlignCenter
-				fyne.SetAccessibleLabel(r.pageCount, "Page")
+				fyne.SetAccessibleLabel(r.pageCount, T("Page"))
 			}
 			r.pageCount.SetText("")
 			if v := r.w.previewView(); v != nil {
@@ -798,11 +798,11 @@ func (r *ribbonBar) groupContent(g ribbonGroup) fyne.CanvasObject {
 			b.keys = c.keysShort()
 		}
 		if h.label != "" { // this place's own (Source Pane)
-			b.label, b.homeLabel = h.label, h.label
-			b.name = h.label + c.keysTip()
+			b.label, b.homeLabel = T(h.label), T(h.label)
+			b.name = T(h.label) + c.keysTip()
 		}
 		if h.short != "" {
-			b.label = h.short
+			b.label = T(h.short)
 		}
 		r.add(b)
 		switch {
@@ -839,7 +839,7 @@ func (r *ribbonBar) groupLauncher(t ribbonTab, g ribbonGroup, caption string) *r
 	b := newRibbonButton(r, nil, false)
 	b.compact, b.launcher, b.moreOf = true, true, caption
 	b.icon = theme.MoreHorizontalIcon()
-	b.label, b.name = name, name+": the group's other commands and its settings, on a tab"
+	b.label, b.name = name, T("%s: the group's other commands and its settings, on a tab", name)
 	tab := t.title
 	b.onTap = func() { r.openMore(tab, caption, g) }
 	return b
@@ -1084,7 +1084,7 @@ func (r *ribbonBar) showKeyTips() {
 	r.tipsOn = true
 	r.assignTips(1)
 	r.up()
-	r.w.setStatus("Key tips: a letter chooses; Esc goes back")
+	r.w.setStatus(T("Key tips: a letter chooses; Esc goes back"))
 }
 
 // assignTips puts the key tips of a level on its tabs or buttons (and
@@ -1108,7 +1108,7 @@ func (r *ribbonBar) assignTips(level int) {
 				labels[len(labels)-1] = b.label
 			}
 			if b == r.menus {
-				labels[len(labels)-1] = "Menus"
+				labels[len(labels)-1] = T("Menus")
 			}
 		}
 		for _, b := range r.rowButtons { // the desktop's Quick row
@@ -1468,12 +1468,12 @@ func (t *ribbonTabButton) TypedKey(k *fyne.KeyEvent) {
 
 func (t *ribbonTabButton) AccessibilityLabel() string {
 	if t.switcher {
-		return "Ribbon tab: " + t.r.tabName(t.r.selected)
+		return T("Ribbon tab: %s", t.r.tabName(t.r.selected))
 	}
 	if t.closable() {
-		return t.r.tabName(t.title) + " tab (Esc or ✕ closes it)"
+		return T("%s tab (Esc or ✕ closes it)", t.r.tabName(t.title))
 	}
-	return t.title + " tab"
+	return T("%s tab", T(t.title))
 }
 func (t *ribbonTabButton) AccessibilityRole() fyne.AccessibleRole {
 	if t.switcher {
@@ -1996,7 +1996,7 @@ func (b *ribbonButton) CreateRenderer() fyne.WidgetRenderer {
 		} else if b.large || b.r.phone {
 			// the icon and the first line at the same height in every
 			// large button, one line or two: laid out as for two
-			lh := fyne.MeasureText("Mg", ts, fyne.TextStyle{}).Height
+			lh := fyne.MeasureText(T("Mg"), ts, fyne.TextStyle{}).Height
 			th := lh * float32(max(len(ls), 1))
 			if !b.r.phone {
 				th = 2 * lh
@@ -2021,7 +2021,7 @@ func (b *ribbonButton) CreateRenderer() fyne.WidgetRenderer {
 			}
 			if k := keyShown(); k != "" { // right-aligned, on the label's line
 				ks := fyne.MeasureText(k, keySize(), fyne.TextStyle{})
-				ls := fyne.MeasureText("Mg", ts, fyne.TextStyle{})
+				ls := fyne.MeasureText(T("Mg"), ts, fyne.TextStyle{})
 				// the baselines close: the key's text sits low in the label's
 				keyT.Move(fyne.NewPos(size.Width-pad-2-ks.Width, (size.Height-ls.Height)/2+(ls.Height-ks.Height)*0.6))
 			}

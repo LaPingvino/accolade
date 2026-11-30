@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"hash/fnv"
 	"strings"
 
@@ -119,7 +118,7 @@ func (w *MainWindow) hereChanged() {
 		}
 		switch {
 		case them == nil:
-			w.setStatus(s.followName + " left: not following any more")
+			w.setStatus(T("%s left: not following any more", s.followName))
 			s.follow = ""
 		case them.Line != s.followLine:
 			s.followLine = them.Line
@@ -162,12 +161,12 @@ func (w *MainWindow) follow(replica string) {
 		if p.Replica == replica {
 			s.follow, s.followName, s.followLine = replica, p.Name, p.Line
 			w.followTo(p.Line)
-			w.setStatus("Following " + p.Name + ": typing stops it")
+			w.setStatus(T("Following %s: typing stops it", p.Name))
 			w.ribbonRefresh()
 			return
 		}
 	}
-	w.setStatus("They are not here any more")
+	w.setStatus(T("They are not here any more"))
 }
 
 // stopFollowing is Stop Following.
@@ -176,7 +175,7 @@ func (w *MainWindow) stopFollowing() {
 	if s == nil || s.follow == "" {
 		return
 	}
-	w.setStatus("Not following " + s.followName + " any more")
+	w.setStatus(T("Not following %s any more", s.followName))
 	s.follow = ""
 	w.ribbonRefresh()
 }
@@ -184,7 +183,7 @@ func (w *MainWindow) stopFollowing() {
 // typedWhileFollowing: an edit of this side's own stops following.
 func (w *MainWindow) typedWhileFollowing() {
 	if s := w.shared; s != nil && s.follow != "" {
-		w.setStatus("You typed: not following " + s.followName + " any more")
+		w.setStatus(T("You typed: not following %s any more", s.followName))
 		s.follow = ""
 		w.ribbonFollow()
 	}
@@ -200,11 +199,11 @@ func (w *MainWindow) followMenu() *fyne.Menu {
 		items = append(items, item)
 	}
 	if len(items) == 0 {
-		none := fyne.NewMenuItem("Nobody else is here yet", nil)
+		none := fyne.NewMenuItem(T("Nobody else is here yet"), nil)
 		none.Disabled = true
 		items = append(items, none)
 	}
-	return fyne.NewMenu("Follow", items...)
+	return fyne.NewMenu(T("Follow"), items...)
 }
 
 // copyShareLink is Copy the Link.
@@ -213,7 +212,7 @@ func (w *MainWindow) copyShareLink() {
 		return
 	}
 	fyne.CurrentApp().Clipboard().SetContent(shareLink(w.shared.key))
-	w.setStatus("Link copied: whoever has it can read and edit the script with you")
+	w.setStatus(T("Link copied: whoever has it can read and edit the script with you"))
 }
 
 // leaveSession is Leave: the script stays here, as it is.
@@ -222,7 +221,7 @@ func (w *MainWindow) leaveSession() {
 		return
 	}
 	w.leaveSharing()
-	w.setStatus("You left the shared script: it stays here as it is")
+	w.setStatus(T("You left the shared script: it stays here as it is"))
 }
 
 // peopleHere are the Session tab's people: a button each, in their
@@ -234,9 +233,9 @@ func (r *ribbonBar) peopleHere() []fyne.CanvasObject {
 		b := newRibbonButton(r, nil, false)
 		b.label, b.icon = p.Name, peerDot(p.Replica)
 		followed := w.shared.follow == p.Replica
-		b.name = fmt.Sprintf("%s, on line %d: tap to follow", p.Name, p.Line+1)
+		b.name = T("%s, on line %d: tap to follow", p.Name, p.Line+1)
 		if followed {
-			b.name = p.Name + ", followed: tap to stop"
+			b.name = T("%s, followed: tap to stop", p.Name)
 		}
 		b.onTap = func() { w.follow(p.Replica) }
 		b.setSelected(followed)
@@ -244,7 +243,7 @@ func (r *ribbonBar) peopleHere() []fyne.CanvasObject {
 		out = append(out, b)
 	}
 	if len(out) == 0 {
-		l := widget.NewLabel("Only you so far")
+		l := widget.NewLabel(T("Only you so far"))
 		l.Importance = widget.LowImportance
 		l.SizeName = theme.SizeNameCaptionText
 		out = append(out, l)

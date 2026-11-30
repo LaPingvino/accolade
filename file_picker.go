@@ -35,10 +35,10 @@ var pickKinds = []string{kindScreenplay, kindNovel, kindOutline, ""}
 
 // kindGroup is the name of a kind's "All …" entry in the file type select.
 var kindGroup = map[string]string{
-	kindScreenplay: "All screenplay formats",
-	kindNovel:      "All novel formats",
-	kindOutline:    "All outline formats",
-	"":             "All other formats",
+	kindScreenplay: TL("All screenplay formats"),
+	kindNovel:      TL("All novel formats"),
+	kindOutline:    TL("All outline formats"),
+	"":             TL("All other formats"),
 }
 
 // pickFormat is a format a file dialog offers: its name in the file type
@@ -55,55 +55,55 @@ type pickFormat struct {
 func extFormat(ext string) (name, kind string) {
 	switch ext {
 	case ".fountain", ".spmd":
-		return "Fountain", kindScreenplay
+		return T("Fountain"), kindScreenplay
 	case ".fdx":
-		return "Final Draft (FDX)", kindScreenplay
+		return T("Final Draft (FDX)"), kindScreenplay
 	case ".highland":
-		return "Highland", kindScreenplay
+		return T("Highland"), kindScreenplay
 	case ".accolade":
-		return "Accolade", kindScreenplay
+		return T("Accolade"), kindScreenplay
 	case ".textpack":
-		return "TextPack", kindScreenplay
+		return T("TextPack"), kindScreenplay
 	case ".textbundle":
-		return "TextBundle", kindScreenplay
+		return T("TextBundle"), kindScreenplay
 	case ".pdf":
-		return "Screenplay (PDF)", kindScreenplay
+		return T("Screenplay (PDF)"), kindScreenplay
 	case ".md", ".markdown":
-		return "Markdown", kindNovel
+		return T("Markdown"), kindNovel
 	case ".txt":
-		return "Plain text", kindNovel
+		return T("Plain text"), kindNovel
 	case ".docx":
-		return "Word (DOCX)", kindNovel
+		return T("Word (DOCX)"), kindNovel
 	case ".odt":
-		return "OpenDocument (ODT)", kindNovel
+		return T("OpenDocument (ODT)"), kindNovel
 	case ".html", ".htm", ".xhtml":
-		return "Web page (HTML)", kindNovel
+		return T("Web page (HTML)"), kindNovel
 	case ".epub":
 		return "EPUB", kindNovel
 	case ".rtf":
-		return "Rich Text (RTF)", kindNovel
+		return T("Rich Text (RTF)"), kindNovel
 	case ".tex", ".latex":
-		return "LaTeX", kindNovel
+		return T("LaTeX"), kindNovel
 	case ".org":
-		return "Org", kindNovel
+		return T("Org"), kindNovel
 	case ".rst":
 		return "reStructuredText", kindNovel
 	case ".fb2":
-		return "FictionBook", kindNovel
+		return T("FictionBook"), kindNovel
 	case ".textile":
-		return "Textile", kindNovel
+		return T("Textile"), kindNovel
 	case ".dbk":
-		return "DocBook", kindNovel
+		return T("DocBook"), kindNovel
 	case ".typ":
-		return "Typst", kindNovel
+		return T("Typst"), kindNovel
 	case ".opml":
-		return "Outline (OPML)", kindOutline
+		return T("Outline (OPML)"), kindOutline
 	case ".toml":
-		return "Lexington settings (TOML)", ""
+		return T("Lexington settings (TOML)"), ""
 	}
 	for _, t := range langTypes() { // a language's own extension: its Fountain
 		if t.ext == ext {
-			return t.label + " Fountain", kindScreenplay
+			return T("%s Fountain", t.label), kindScreenplay
 		}
 	}
 	if f, ok := otherFormat("x" + ext); ok { // another program's, as Lexington names it
@@ -139,7 +139,7 @@ func pickFormats(exts []string) []pickFormat {
 		name, kind := extFormat(e)
 		add(name, kind, e)
 		if e == ".pdf" && novels {
-			add("Novel (PDF)", kindNovel, e)
+			add(T("Novel (PDF)"), kindNovel, e)
 		}
 	}
 	return out
@@ -189,7 +189,7 @@ func pickFilters(exts []string, prefer string) (filters []dialog.NamedFilter, ki
 		if len(of) > 1 || len(formats) > 1 {
 			group := kindGroup[kind]
 			if len(of) == len(formats) && kind == "" { // pictures, fonts: nothing else
-				group = "All supported formats"
+				group = T("All supported formats")
 			}
 			filters = append(filters, dialog.NamedFilter{Name: group, Filter: storage.NewExtensionFileFilter(union), Kind: kind})
 			indent = " " // set in under its group: the select has no headers

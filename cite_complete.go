@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"strings"
 	"unicode"
 
@@ -197,11 +196,11 @@ func (p *citePop) show() {
 		objs = append(objs, r)
 	}
 	p.rows.Objects = objs
-	hint := fmt.Sprintf("%d of %d", p.chosen+1, len(p.entries))
+	hint := T("%d of %d", p.chosen+1, len(p.entries))
 	if p.w.narrow {
-		hint += " · tap one"
+		hint += T(" · tap one")
 	} else {
-		hint += " · Tab or Enter puts it in · ↑↓ choose · Esc closes"
+		hint += T(" · Tab or Enter puts it in · ↑↓ choose · Esc closes")
 	}
 	if c := p.entries[p.chosen]; c.Container != "" || c.Publisher != "" {
 		hint = strings.TrimSpace(c.Container+" "+c.Publisher) + " — " + hint

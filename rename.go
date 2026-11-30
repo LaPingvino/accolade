@@ -4,7 +4,7 @@ package main
 
 import (
 	"cmp"
-	"fmt"
+	"errors"
 	"path/filepath"
 	"strings"
 
@@ -26,7 +26,7 @@ func newScriptTitle(text string, onTap func()) *scriptTitle {
 	t := &scriptTitle{onTap: onTap}
 	t.Text = text
 	t.ExtendBaseWidget(t)
-	fyne.SetAccessibleLabel(t, "Script name: click to rename")
+	fyne.SetAccessibleLabel(t, T("Script name: click to rename"))
 	return t
 }
 
@@ -91,15 +91,15 @@ func (w *MainWindow) newPlanPanel(rename bool, onChange func()) *planPanel {
 	labels := make([]string, len(p.hows))
 	for i, c := range p.hows {
 		labels[i] = map[flattenChoice]string{
-			flattenKept: "Kept by Accolade", flattenFolder: "In a folder beside it", flattenDrop: "Left out",
+			flattenKept: T("Kept by Accolade"), flattenFolder: T("In a folder beside it"), flattenDrop: T("Left out"),
 		}[c]
 	}
-	p.how = widget.NewSelect(labels, nil)
+	p.how = widget.NewSelect(trAll(labels), nil)
 	p.how.SetSelectedIndex(0)
 	p.how.OnChanged = func(string) { p.changed() }
-	fyne.SetAccessibleLabel(p.how, "Where the drafts and production files go")
-	p.keepName = widget.NewCheck("Keep the source's own name", func(bool) { p.changed() })
-	p.copy = widget.NewCheck("Keep a plain Fountain copy inside (text.fountain)", nil)
+	fyne.SetAccessibleLabel(p.how, T("Where the drafts and production files go"))
+	p.keepName = widget.NewCheck(T("Keep the source's own name"), func(bool) { p.changed() })
+	p.copy = widget.NewCheck(T("Keep a plain Fountain copy inside (text.fountain)"), nil)
 	p.copy.Checked = !w.noFountainCopy
 	p.copy.OnChanged = func(bool) { p.changed() }
 	p.content = container.NewVBox(p.rows)
@@ -131,7 +131,7 @@ func (p *planPanel) show(r relocation) {
 		what := widget.NewLabel(row.what)
 		what.TextStyle = fyne.TextStyle{Bold: true}
 		if row.fixed {
-			what.SetText(row.what + "  · name fixed by the format")
+			what.SetText(T("%s  · name fixed by the format", row.what))
 			what.TextStyle = fyne.TextStyle{Bold: true, Italic: true}
 		}
 		what.Wrapping = fyne.TextWrapWord
@@ -148,11 +148,11 @@ func (p *planPanel) show(r relocation) {
 		extra = append(extra, p.copy)
 	}
 	if fromKind != notBundle && toKind == notBundle && w.bundle != nil && len(w.bundle.extras) > 0 {
-		extra = append(extra, widget.NewLabel("Its drafts and production files go:"), p.how)
+		extra = append(extra, widget.NewLabel(T("Its drafts and production files go:")), p.how)
 	}
 	if !w.markdown && toKind == notBundle && r.from != "" {
 		if ref := w.sourceRef(); ref.Origin == sourceBeside {
-			p.keepName.Text = "Keep the source's own name (" + filepath.Base(ref.Path) + ")"
+			p.keepName.Text = T("Keep the source's own name (%s)", filepath.Base(ref.Path))
 			p.keepName.Refresh()
 			theirs := strings.TrimSuffix(r.to, filepath.Ext(r.to)) + filepath.Ext(ref.Path)
 			if absPath(theirs) != absPath(ref.Path) {
@@ -192,16 +192,16 @@ func (w *MainWindow) renameScript() {
 
 	base := widget.NewEntry()
 	base.SetText(parts.base)
-	fyne.SetAccessibleLabel(base, "Name")
+	fyne.SetAccessibleLabel(base, T("Name"))
 	langs := w.lex().languages()
 	langLabels := make([]string, len(langs))
 	for i, l := range langs {
 		langLabels[i] = languageLabel(l)
 	}
-	lang := widget.NewSelect(langLabels, nil)
-	fyne.SetAccessibleLabel(lang, "Language")
+	lang := widget.NewSelect(trAll(langLabels), nil)
+	fyne.SetAccessibleLabel(lang, T("Language"))
 	kind := widget.NewSelect(nil, nil)
-	fyne.SetAccessibleLabel(kind, "Type")
+	fyne.SetAccessibleLabel(kind, T("Type"))
 	var types []fileType
 	// the types for a language: its dialect among them; the type picked
 	// stays (a dialect another language's)
@@ -211,7 +211,7 @@ func (w *MainWindow) renameScript() {
 		for i, t := range types {
 			labels[i] = t.label + " (" + t.shownExt() + ")"
 		}
-		kind.Options = labels
+		kind.Options = trAll(labels)
 		if keep.id == "dialect" {
 			keep = dialectType(l)
 			if !w.lex().dialect(l) && languageOf(old) != l {
@@ -233,14 +233,14 @@ func (w *MainWindow) renameScript() {
 	where := widget.NewLabel("")
 	where.Wrapping = fyne.TextWrapWord
 	if w.currentFile == "" {
-		where.SetText("Not saved yet: this is the name it will be saved by.")
+		where.SetText(T("Not saved yet: this is the name it will be saved by."))
 	} else {
-		where.SetText("In " + filepath.Dir(w.currentFile) + ".")
+		where.SetText(T("In %s.", filepath.Dir(w.currentFile)))
 	}
 
 	picked := func() (string, fileType) {
 		l, t := w.language, current
-		if i := indexOf(langLabels, lang.Selected); i >= 0 && !w.markdown {
+		if i := indexOf(langLabels, fromUI(lang.Selected)); i >= 0 && !w.markdown {
 			l = langs[i]
 		}
 		if i := kind.SelectedIndex(); i >= 0 && i < len(types) {
@@ -290,12 +290,12 @@ func (w *MainWindow) renameScript() {
 		keeps.SetText(t.keeps(w.lex(), w.markdown, inBrowser, l))
 		n := renamedName(name(), old)
 		if n == "" {
-			result.SetText("Becomes: (no name yet)")
+			result.SetText(T("Becomes: (no name yet)"))
 			plan.rows.RemoveAll()
 			return
 		}
 		r := target()
-		becomes := "Becomes: " + n
+		becomes := T("Becomes: %s", n)
 		if lang, _ := w.langAfter(r); !w.markdown && !isMarkdownFile(n) && languageOf(n) == "" &&
 			languageHome(w.lex(), n, lang, w.languageSaid || r.lang != "", bundleKindOf(n)) != "" {
 			becomes += "  (" + languageName(lang) + " inside)" // the Language row says where
@@ -323,26 +323,26 @@ func (w *MainWindow) renameScript() {
 	}
 	offerVariants(lang, shownLabels, langLabels)
 
-	form := widget.NewForm(widget.NewFormItem("Name", base))
+	form := widget.NewForm(widget.NewFormItem(T("Name"), base))
 	if !w.markdown { // a document has no script language
-		form.Append("Language", lang)
+		form.Append(T("Language"), lang)
 	}
-	form.Append("Type", kind)
-	files := widget.NewLabel("Its files")
+	form.Append(T("Type"), kind)
+	files := widget.NewLabel(T("Its files"))
 	files.TextStyle = fyne.TextStyle{Bold: true}
 	content := container.NewVBox(form, keeps, result, where, widget.NewSeparator(), files, plan.content)
 	scroll := container.NewVScroll(content)
-	title := "Rename Script"
+	title := T("Rename Script")
 	if w.markdown {
-		title = "Rename Document"
+		title = T("Rename Document")
 	}
-	d = dialog.NewCustomConfirm(title, "Rename", "Cancel", scroll, func(ok bool) {
+	d = dialog.NewCustomConfirm(title, T("Rename"), T("Cancel"), scroll, func(ok bool) {
 		if !ok {
 			return
 		}
 		r := target()
 		if r.to == "" {
-			dialog.ShowError(fmt.Errorf("that is no name for a file"), w.fyneWindow)
+			dialog.ShowError(errors.New(T("that is no name for a file")), w.fyneWindow)
 			return
 		}
 		w.doRename(r)
@@ -397,9 +397,9 @@ func (w *MainWindow) doRename(r relocation) {
 		}
 		switch {
 		case from != "" && r.from != "" && filepath.Base(r.from) == filepath.Base(r.to):
-			w.setStatus("Saved in " + languageName(w.language) + ": " + filepath.Base(r.to))
+			w.setStatus(T("Saved in %s: %s", languageName(w.language), filepath.Base(r.to)))
 		case from != "" && r.from != "":
-			w.setStatus("Renamed " + from + " to " + filepath.Base(r.to) + " — File > Undo Rename takes it back")
+			w.setStatus(T("Renamed %s to %s — File > Undo Rename takes it back", from, filepath.Base(r.to)))
 		}
 	})
 	if err != nil {
@@ -412,7 +412,7 @@ func (w *MainWindow) doRename(r relocation) {
 // bundle as the name says; an unsaved script will be saved by it.
 func (w *MainWindow) renameTo(name string) error {
 	if name == "" {
-		return fmt.Errorf("that is no name for a file")
+		return errors.New(T("that is no name for a file"))
 	}
 	r := relocation{rename: true, from: w.currentFile, to: name, how: w.flattenTo}
 	if w.currentFile != "" {

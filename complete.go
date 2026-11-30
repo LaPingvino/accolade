@@ -372,7 +372,7 @@ func (k *completer) cycleHint() string {
 	for i := 1; i < n && i <= 4; i++ {
 		next = append(next, k.c.labels[(k.index+i)%n])
 	}
-	h := "Tab: " + strings.Join(next, " · ")
+	h := T("Tab: %s", strings.Join(next, " · "))
 	if n-1 > len(next) {
 		h += " …"
 	}
@@ -417,7 +417,7 @@ func hintOf(c *completion) string {
 	if len(shown) > 4 {
 		shown = shown[:4]
 	}
-	h := "Tab: " + strings.Join(shown, " · ")
+	h := T("Tab: %s", strings.Join(shown, " · "))
 	if len(c.labels) > len(shown) {
 		h += " …"
 	}

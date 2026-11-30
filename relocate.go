@@ -6,6 +6,7 @@ import (
 	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -142,7 +143,7 @@ func (j *fileJournal) undoFiles() error {
 	}
 	j.created, j.renamed, j.parked = nil, nil, nil
 	if len(errs) > 0 {
-		return fmt.Errorf("not everything could be put back: %s", strings.Join(errs, "; "))
+		return fmt.Errorf(T("not everything could be put back: %s"), strings.Join(errs, "; "))
 	}
 	return nil
 }
@@ -323,7 +324,7 @@ func (w *MainWindow) relocate(r relocation, done func(error)) error {
 		gen, file := w.bundleGen, w.currentFile
 		w.afterBundleWrites(func() {
 			if w.bundleGen != gen || w.currentFile != file {
-				done(fmt.Errorf("another document was opened meanwhile: nothing was renamed or saved"))
+				done(errors.New(T("another document was opened meanwhile: nothing was renamed or saved")))
 				return
 			}
 			if err := w.relocateNow(r, done); err != nil {
@@ -376,7 +377,7 @@ func (w *MainWindow) relocateNow(r relocation, done func(error)) error {
 		return nil
 	}
 	if _, err := os.Lstat(r.to); err == nil && r.rename && !same {
-		return fmt.Errorf("%s already exists", filepath.Base(r.to))
+		return fmt.Errorf(T("%s already exists"), filepath.Base(r.to))
 	}
 	fromKind, toKind := w.kinds(r)
 	reform := w.reforms(r)
@@ -433,7 +434,7 @@ func (w *MainWindow) relocateNow(r relocation, done func(error)) error {
 			err = j.copy(ref.Path, t)
 		}
 		if err != nil {
-			return fail(fmt.Errorf("could not take %s along: %v", filepath.Base(ref.Path), err))
+			return fail(fmt.Errorf(T("could not take %s along: %v"), filepath.Base(ref.Path), err))
 		}
 	}
 	var after []func() // once the script is written: what the rename leaves behind
@@ -442,7 +443,7 @@ func (w *MainWindow) relocateNow(r relocation, done func(error)) error {
 		// the same kind of file: renamed, the folder beside it too
 		wasPlain := w.isPlainBundle(r.from)
 		if err := j.move(r.from, r.to); err != nil {
-			return fail(fmt.Errorf("could not rename the file: %v", err))
+			return fail(fmt.Errorf(T("could not rename the file: %v"), err))
 		}
 		if w.bundle != nil {
 			w.bundle.Path = r.to
@@ -456,7 +457,7 @@ func (w *MainWindow) relocateNow(r relocation, done func(error)) error {
 		if home.kind == extrasBeside {
 			if to := productionFolderOf(r.to); !exists(to) {
 				if err := j.move(string(home.dir), to); err != nil {
-					return fail(fmt.Errorf("could not rename %s: %v", filepath.Base(string(home.dir)), err))
+					return fail(fmt.Errorf(T("could not rename %s: %v"), filepath.Base(string(home.dir)), err))
 				}
 			}
 		}
@@ -472,7 +473,7 @@ func (w *MainWindow) relocateNow(r relocation, done func(error)) error {
 		if j.carried {
 			md, err := w.sourceText(ref)
 			if err != nil {
-				return fail(fmt.Errorf("could not read the source to carry in: %v", err))
+				return fail(fmt.Errorf(T("could not read the source to carry in: %v"), err))
 			}
 			w.carrySource = []byte(md)
 		}
@@ -542,7 +543,7 @@ func (w *MainWindow) relocateNow(r relocation, done func(error)) error {
 				w.saveFailures = failures
 				err = w.rollback(j)
 			}
-			done(cmp.Or(err, fmt.Errorf("%s could not be written: nothing was changed", filepath.Base(r.to))))
+			done(cmp.Or(err, fmt.Errorf(T("%s could not be written: nothing was changed"), filepath.Base(r.to))))
 			return
 		}
 		for _, f := range after {
@@ -601,7 +602,7 @@ func exists(p string) bool {
 func (w *MainWindow) undoRename() {
 	j := w.renameUndo
 	if j == nil || !w.canUndoRename() {
-		w.setStatus("No rename to take back")
+		w.setStatus(T("No rename to take back"))
 		return
 	}
 	w.afterBundleWrites(func() {
@@ -609,9 +610,8 @@ func (w *MainWindow) undoRename() {
 			return
 		}
 		if j.wrote && j.print != w.extrasPrint() {
-			dialog.ShowInformation("Undo Rename",
-				"Drafts, production files or the source changed since the rename: taking it back would lose that. "+
-					"Rename it back instead (File > Rename…).", w.fyneWindow)
+			dialog.ShowInformation(T("Undo Rename"),
+				T("Drafts, production files or the source changed since the rename: taking it back would lose that. Rename it back instead (File > Rename…)."), w.fyneWindow)
 			return
 		}
 		w.renameUndo = nil
@@ -620,7 +620,7 @@ func (w *MainWindow) undoRename() {
 			dialog.ShowError(err, w.fyneWindow)
 			return
 		}
-		w.setStatus("Rename taken back: " + name + " is " + filepath.Base(cmp.Or(j.from, w.scriptName(), w.untitledName())) + " again")
+		w.setStatus(T("Rename taken back: %s is %s again", name, filepath.Base(cmp.Or(j.from, w.scriptName(), w.untitledName()))))
 	})
 }
 

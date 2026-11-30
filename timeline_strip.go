@@ -78,7 +78,7 @@ func newStoryStrip(w *MainWindow) *storyStrip {
 	s.bar = container.NewWithoutLayout()
 	s.caption = canvas.NewText("", theme.Color(theme.ColorNameForeground))
 	s.caption.TextSize = theme.CaptionTextSize()
-	s.fold = tooltip.NewButton(theme.MenuDropUpIcon(), "Fold the timeline strip to a line", func() {
+	s.fold = tooltip.NewButton(theme.MenuDropUpIcon(), T("Fold the timeline strip to a line"), func() {
 		w.changeSetting(stripCollapsedPref, func(st *Settings) { st.SetBoolean(stripCollapsedPref, !st.GetBoolean(stripCollapsedPref)) })
 		s.relook()
 	}, w.tooltips)
@@ -86,7 +86,7 @@ func newStoryStrip(w *MainWindow) *storyStrip {
 	s.litMark = canvas.NewRectangle(color.Transparent)
 	s.box = container.New(&stripLayout{s: s}, s.fold, s.bar, s.caption)
 	s.ExtendBaseWidget(s)
-	fyne.SetAccessibleLabel(s, "Timeline strip: the story's scenes, the one you are in lit")
+	fyne.SetAccessibleLabel(s, T("Timeline strip: the story's scenes, the one you are in lit"))
 	s.relook()
 	return s
 }
@@ -97,9 +97,9 @@ func (s *storyStrip) CreateRenderer() fyne.WidgetRenderer { return widget.NewSim
 func (s *storyStrip) relook() {
 	s.collapse = s.w.settings != nil && s.w.settings.GetBoolean(stripCollapsedPref)
 	if s.collapse {
-		s.fold.Icon, s.fold.Tip = theme.MenuDropDownIcon(), "Open the timeline strip"
+		s.fold.Icon, s.fold.Tip = theme.MenuDropDownIcon(), T("Open the timeline strip")
 	} else {
-		s.fold.Icon, s.fold.Tip = theme.MenuDropUpIcon(), "Fold the timeline strip to a line"
+		s.fold.Icon, s.fold.Tip = theme.MenuDropUpIcon(), T("Fold the timeline strip to a line")
 	}
 	setVisible(s.caption, !s.collapse)
 	s.fold.Refresh()
@@ -255,31 +255,31 @@ func (s *storyStrip) setCaption(t string) {
 // startCaption is the caption before the first scene.
 func (s *storyStrip) startCaption() string {
 	if len(s.m.scenes) == 0 {
-		return "No scenes yet"
+		return T("No scenes yet")
 	}
-	return countText(len(s.m.scenes)) + " scenes · " + lengthText(lexEighths(s.m.total))
+	return T("%s scenes · %s", countText(len(s.m.scenes)), lengthText(lexEighths(s.m.total)))
 }
 
 // where says where scene k is: its place, length and act, what it still
 // needs, and who has been gone longest.
 func (s *storyStrip) where(k int) string {
 	sc := s.m.scenes[k]
-	parts := []string{"Scene " + countText(k+1) + " of " + countText(len(s.m.scenes)), lengthText(lexEighths(sc.eighths))}
+	parts := []string{T("Scene %s of %s", countText(k+1), countText(len(s.m.scenes))), lengthText(lexEighths(sc.eighths))}
 	if len(sc.sections) > 0 {
 		parts = append(parts, s.m.items[sc.sections[0]].Text)
 	}
 	switch {
 	case sc.synopsisOnly:
-		parts = append(parts, "only its synopsis so far")
+		parts = append(parts, T("only its synopsis so far"))
 	case sc.empty:
-		parts = append(parts, "nothing written yet")
+		parts = append(parts, T("nothing written yet"))
 	}
 	if gone := s.m.goneFor(k, 4); len(gone) > 0 {
 		var g []string
 		for _, x := range gone[:min(3, len(gone))] {
 			g = append(g, x.name+" "+countText(x.scenes))
 		}
-		parts = append(parts, "gone longest (scenes): "+strings.Join(g, ", "))
+		parts = append(parts, T("gone longest (scenes): %s", strings.Join(g, ", ")))
 	}
 	return strings.Join(parts, " · ")
 }

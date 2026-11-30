@@ -20,9 +20,9 @@ import (
 const inBrowser = true
 
 // The File menu says what Open and Save do here.
-const (
-	openLabel = "Open from Your Computer…"
-	saveLabel = "Save (Kept Here, and Downloaded)"
+var (
+	openLabel = TL("Open from Your Computer…")
+	saveLabel = TL("Save (Kept Here, and Downloaded)")
 )
 
 // The script in the window is kept in this browser (the settings folder
@@ -140,9 +140,9 @@ func previewPane() js.Value {
 	}
 	bar := doc.Call("createElement", "div")
 	bar.Get("style").Set("cssText", "display:flex;justify-content:space-between;align-items:center;padding:4px 8px;font:14px sans-serif")
-	bar.Set("textContent", "PDF preview")
+	bar.Set("textContent", T("PDF preview"))
 	closeBtn := doc.Call("createElement", "button")
-	closeBtn.Set("textContent", "Close")
+	closeBtn.Set("textContent", T("Close"))
 	closeBtn.Call("addEventListener", "click", js.FuncOf(func(js.Value, []js.Value) any {
 		pane.Get("style").Set("display", "none")
 		return nil

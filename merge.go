@@ -70,11 +70,11 @@ func (w *MainWindow) readOutside(path string) (*outsideCopy, error) {
 	var text string
 	switch {
 	case ext == ".pdf":
-		return nil, errors.New("a PDF cannot be merged yet: open it as an import and compare with that")
+		return nil, errors.New(T("a PDF cannot be merged yet: open it as an import and compare with that"))
 	case isOtherExt(ext): // Fade In, Trelby, KIT Scenarist… (other_formats.go)
 		t, err := readOtherFormat(oc.path, w.lex().Language(w.language))
 		if err != nil {
-			return nil, fmt.Errorf("could not read %s: %v", oc.name, err)
+			return nil, fmt.Errorf(T("could not read %s: %v"), oc.name, err)
 		}
 		text, oc.lossy = t, true
 	case ext == ".fdx":
@@ -84,7 +84,7 @@ func (w *MainWindow) readOutside(path string) (*outsideCopy, error) {
 		}
 		defer f.Close()
 		if text, err = importFDX(f, w.lex().Language(w.language)); err != nil {
-			return nil, fmt.Errorf("could not read %s: %v", oc.name, err)
+			return nil, fmt.Errorf(T("could not read %s: %v"), oc.name, err)
 		}
 		oc.lossy = true
 	case isBundlePath(path):
@@ -303,23 +303,23 @@ func (w *MainWindow) applyMerge(ms *mergeState, done func(error)) {
 	}
 	text := w.textEditor.Text()
 	if ms.m == nil || text != ms.ours {
-		finish(errors.New("the script changed since it was compared: compare again"))
+		finish(errors.New(T("the script changed since it was compared: compare again")))
 		return
 	}
 	after, lineMap, pos := ms.m.Apply(ms.take, ms.edits)
 	if after == text {
-		finish(errors.New("nothing taken: Take the changes to merge first"))
+		finish(errors.New(T("nothing taken: Take the changes to merge first")))
 		return
 	}
 	n := scriptdiff.Taken(ms.take, ms.edits)
 	name := ms.from
-	w.addDraft("Before merging "+name, true, func(_ savedDraft, _ bool, err error) {
+	w.addDraft(T("Before merging %s", name), true, func(_ savedDraft, _ bool, err error) {
 		if err != nil {
 			finish(err)
 			return
 		}
 		if w.textEditor.Text() != text {
-			finish(errors.New("the script changed since it was compared: compare again"))
+			finish(errors.New(T("the script changed since it was compared: compare again")))
 			return
 		}
 		first := 0
@@ -329,9 +329,9 @@ func (w *MainWindow) applyMerge(ms *mergeState, done func(error)) {
 		lines := strings.Split(after, "\n")
 		first = min(first, len(lines)-1)
 		res := structure.Result{Lines: lines, Map: lineMap, Pos: pos, First: first, Last: first,
-			Msg: "Merged " + plural(n, "change") + " from " + name + ", kept as a new draft"}
+			Msg: T("Merged %s from %s, kept as a new draft", TN(n, "%d change", "%d changes"), name)}
 		w.applyStruct(text, res, false, -1, 0)
-		like := savedDraft{Name: "Merged from " + name, Kind: kindDraft, MergedFrom: name, Base: ms.baseID}
+		like := savedDraft{Name: T("Merged from %s", name), Kind: kindDraft, MergedFrom: name, Base: ms.baseID}
 		w.addDraftLike(like, false, func(_ savedDraft, _ bool, err error) { finish(err) })
 	})
 }

@@ -191,7 +191,7 @@ func (w *MainWindow) writeBeside(keys []string) error {
 		}
 		w.queueBundle(bundleJob{run: func(b *textBundle) (*textBundle, error) {
 			if b == nil {
-				return nil, errors.New("the script's bundle is gone")
+				return nil, errors.New(T("the script's bundle is gone"))
 			}
 			return saveBundleFilesWithout(b, files, gone, false)
 		}})
@@ -296,11 +296,11 @@ func dismissedPlaceCommand() *command {
 			}
 			switch {
 			case failed != nil:
-				w.setStatus("Could not move the dismissed findings: " + failed.Error())
+				w.setStatus(T("Could not move the dismissed findings: %s", failed.Error()))
 			case on:
-				w.setStatus("Dismissed findings are kept in the document's notes block now")
+				w.setStatus(T("Dismissed findings are kept in the document's notes block now"))
 			default:
-				w.setStatus("Dismissed findings are kept beside the document now, the document clean")
+				w.setStatus(T("Dismissed findings are kept beside the document now, the document clean"))
 			}
 		}}
 }

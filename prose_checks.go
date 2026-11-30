@@ -4,7 +4,6 @@ package main
 
 import (
 	"bytes"
-	"fmt"
 	"maps"
 	"regexp"
 	"slices"
@@ -277,7 +276,7 @@ func proseFindings(text string) []proseFinding {
 				(known.common == nil && (utf8.RuneCountInString(w.low) < 4 || function(w.low))) {
 				continue
 			}
-			add(w.start, n.end, checkDouble, fmt.Sprintf("“%s %s”: the word twice in a row, one too many?", text[w.start:w.end], text[n.start:n.end]))
+			add(w.start, n.end, checkDouble, T("“%s %s”: the word twice in a row, one too many?", text[w.start:w.end], text[n.start:n.end]))
 			break
 		}
 		// a content word twice close together (the first such pair; one
@@ -292,7 +291,7 @@ func proseFindings(text string) []proseFinding {
 					continue
 				}
 				if ws[j].low == w.low && !sentenceBetween(text[w.end:ws[j].start]) {
-					add(w.start, ws[j].end, checkRepeat, fmt.Sprintf("“%s” twice in %d words: another word, or one less?", w.low, j-k+1))
+					add(w.start, ws[j].end, checkRepeat, T("“%s” twice in %d words: another word, or one less?", w.low, j-k+1))
 					break
 				}
 			}
@@ -308,7 +307,7 @@ func proseFindings(text string) []proseFinding {
 			}
 		})
 		if longN > proseLong {
-			add(longS, longE, checkSentence, fmt.Sprintf("A sentence of %d words: where could it break in two?", longN))
+			add(longS, longE, checkSentence, T("A sentence of %d words: where could it break in two?", longN))
 		}
 		if english {
 			var fl, pa []int // the words' indexes
@@ -328,11 +327,11 @@ func proseFindings(text string) []proseFinding {
 			}
 			if len(fl) >= 3 {
 				add(ws[fl[0]].start, ws[fl[len(fl)-1]].end, checkFilter,
-					fmt.Sprintf("%d filter words (%s): what if the reader saw it straight, not through someone?", len(fl), wordList(text, ws, fl, 1)))
+					T("%d filter words (%s): what if the reader saw it straight, not through someone?", len(fl), wordList(text, ws, fl, 1)))
 			}
 			if len(pa) >= 6 {
 				add(ws[pa[0]].start, ws[pa[len(pa)-1]].end, checkPassive,
-					fmt.Sprintf("%d passives (%s): who is doing it?", len(pa)/2, wordList(text, ws, pa, 2)))
+					T("%d passives (%s): who is doing it?", len(pa)/2, wordList(text, ws, pa, 2)))
 			}
 		}
 		slices.SortStableFunc(found, func(a, b proseFinding) int { return a.start - b.start })

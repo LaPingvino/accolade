@@ -40,7 +40,7 @@ type exResult struct {
 	quit, keep bool   // keep: :q! (close without saving)
 }
 
-var errNotCommand = errors.New("not an editor command")
+var errNotCommand = errors.New(TL("not an editor command"))
 
 // run runs a command on lines with the cursor on line cur; visual is the
 // last visual selection's lines ('< and '>), -1 if none.
@@ -83,7 +83,7 @@ func (st *exState) run(cmd string, lines []string, cur int, visual [2]int) (exRe
 		from, to = to, from
 	}
 	if from < 0 || to >= len(lines) {
-		return res, fmt.Errorf("invalid range")
+		return res, errors.New(T("invalid range"))
 	}
 	switch name {
 	case "":
@@ -106,11 +106,11 @@ func (st *exState) run(cmd string, lines []string, cur int, visual [2]int) (exRe
 			res.lines = []string{""}
 		}
 		res.line = min(from, len(res.lines)-1)
-		res.msg = fmt.Sprintf("%d fewer lines", to-from+1)
+		res.msg = T("%d fewer lines", to-from+1)
 		return res, nil
 	case "y":
 		res.yank = strings.Join(lines[from:to+1], "\n") + "\n"
-		res.msg = fmt.Sprintf("%d lines yanked", to-from+1)
+		res.msg = T("%d lines yanked", to-from+1)
 		return res, nil
 	case "j":
 		if !given || from == to {
@@ -125,7 +125,7 @@ func (st *exState) run(cmd string, lines []string, cur int, visual [2]int) (exRe
 			return res, err
 		}
 		if dest < -1 || dest >= len(lines) {
-			return res, errors.New("invalid address")
+			return res, errors.New(T("invalid address"))
 		}
 		block := append([]string(nil), lines[from:to+1]...)
 		if name == "t" {
@@ -134,7 +134,7 @@ func (st *exState) run(cmd string, lines []string, cur int, visual [2]int) (exRe
 			return res, nil
 		}
 		if dest >= from && dest < to {
-			return res, errors.New("cannot move a range into itself")
+			return res, errors.New(T("cannot move a range into itself"))
 		}
 		without := append(append([]string(nil), lines[:from]...), lines[to+1:]...)
 		if dest > to {
@@ -230,7 +230,7 @@ func (p *exParser) addr() (line int, ok bool, err error) {
 		line, ok, p.i = max(n-1, 0), true, j
 	case s[p.i] == '\'' && p.i+1 < len(s) && (s[p.i+1] == '<' || s[p.i+1] == '>'):
 		if p.visual[0] < 0 {
-			return 0, false, errors.New("no visual selection")
+			return 0, false, errors.New(T("no visual selection"))
 		}
 		line, ok = p.visual[0], true
 		if s[p.i+1] == '>' {
@@ -263,7 +263,7 @@ func (p *exParser) addr() (line int, ok bool, err error) {
 			}
 		}
 		if !ok {
-			return 0, false, fmt.Errorf("pattern not found: %s", pat)
+			return 0, false, fmt.Errorf(T("pattern not found: %s"), pat)
 		}
 	}
 	for p.i < len(s) && (s[p.i] == '+' || s[p.i] == '-') { // offsets
@@ -296,7 +296,7 @@ func (p *exParser) address(s string) (int, error) {
 	q := &exParser{s: s, lines: p.lines, cur: p.cur, visual: p.visual, st: p.st}
 	l, ok, err := q.addr()
 	if err == nil && (!ok || q.i != len(s)) {
-		err = errors.New("invalid address")
+		err = errors.New(T("invalid address"))
 	}
 	return l, err
 }
@@ -313,11 +313,11 @@ func (p *exParser) command() (name, rest string) {
 func (st *exState) substitute(arg string, lines []string, from, to int) (exResult, error) {
 	res := exResult{lines: lines, line: from}
 	if arg == "" {
-		return res, errors.New("no pattern")
+		return res, errors.New(T("no pattern"))
 	}
 	parts := splitDelimited(arg[1:], arg[0])
 	if len(parts) < 1 {
-		return res, errors.New("no pattern")
+		return res, errors.New(T("no pattern"))
 	}
 	pat, rep, flags := parts[0], "", ""
 	if len(parts) > 1 {
@@ -356,10 +356,10 @@ func (st *exState) substitute(arg string, lines []string, from, to int) (exResul
 	}
 	out = append(out, lines[to+1:]...)
 	if count == 0 {
-		return res, fmt.Errorf("pattern not found: %s", parts[0])
+		return res, fmt.Errorf(T("pattern not found: %s"), parts[0])
 	}
 	res.lines = out
-	res.msg = fmt.Sprintf("%d substitutions", count)
+	res.msg = T("%d substitutions", count)
 	return res, nil
 }
 
@@ -367,7 +367,7 @@ func (st *exState) substitute(arg string, lines []string, from, to int) (exResul
 func (st *exState) global(arg string, invert bool, lines []string, from, to int) (exResult, error) {
 	res := exResult{lines: lines, line: from}
 	if arg == "" {
-		return res, errors.New("no pattern")
+		return res, errors.New(T("no pattern"))
 	}
 	parts := splitDelimited(arg[1:], arg[0])
 	re, err := st.compile(parts[0])
@@ -385,7 +385,7 @@ func (st *exState) global(arg string, invert bool, lines []string, from, to int)
 		}
 	}
 	if len(marked) == 0 {
-		return res, fmt.Errorf("pattern not found: %s", parts[0])
+		return res, fmt.Errorf(T("pattern not found: %s"), parts[0])
 	}
 	// the marked lines, last first: commands on one do not move the
 	// earlier ones
@@ -395,7 +395,7 @@ func (st *exState) global(arg string, invert bool, lines []string, from, to int)
 			continue
 		}
 		r, err := st.run(strconv.Itoa(i+1)+cmd, out, i, [2]int{-1, -1})
-		if err != nil && !strings.Contains(err.Error(), "pattern not found") {
+		if err != nil && !strings.Contains(err.Error(), fmtPrefix(T("pattern not found: %s"))) {
 			return res, err
 		}
 		if err == nil {
@@ -404,7 +404,7 @@ func (st *exState) global(arg string, invert bool, lines []string, from, to int)
 		res.line = min(i, len(out)-1)
 	}
 	res.lines = out
-	res.msg = fmt.Sprintf("%d lines", len(marked))
+	res.msg = T("%d lines", len(marked))
 	return res, nil
 }
 
@@ -440,7 +440,7 @@ func (st *exState) compile(pat string) (*regexp.Regexp, error) {
 		pat = st.lastPattern
 	}
 	if pat == "" {
-		return nil, errors.New("no previous pattern")
+		return nil, errors.New(T("no previous pattern"))
 	}
 	st.lastPattern = pat
 	fold := false
@@ -483,7 +483,7 @@ func (st *exState) compile(pat string) (*regexp.Regexp, error) {
 	}
 	re, err := regexp.Compile(b.String())
 	if err != nil {
-		return nil, fmt.Errorf("pattern %s: %v", pat, err)
+		return nil, fmt.Errorf(T("pattern %s: %v"), pat, err)
 	}
 	return re, nil
 }

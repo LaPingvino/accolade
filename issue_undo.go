@@ -54,7 +54,7 @@ func (w *MainWindow) newIssueRecord(name string) *issueRecord {
 }
 
 // errLaterIssue: an issue was made after the one to take back.
-var errLaterIssue = errors.New("a later issue is built on it")
+var errLaterIssue = errors.New(TL("a later issue is built on it"))
 
 // onTaggedStep is the editor's OnTaggedStep: the drafts store follows an
 // issue's step being undone or redone. Only a store write still under
@@ -67,30 +67,30 @@ func (w *MainWindow) onTaggedStep(tag any, redo bool) bool {
 	}
 	rec := st.rec
 	if rec.pending {
-		w.setStatus(rec.name + " is still being written to the drafts store: try again in a moment")
+		w.setStatus(T("%s is still being written to the drafts store: try again in a moment", rec.name))
 		return false
 	}
 	out := redo == st.withdraw // the store loses it: undo an issue, redo a withdraw
 	switch {
 	case out && rec.inStore:
 		if err := w.checkNewestIssue(rec.id); err != nil {
-			w.setStatus(rec.name + " stays in the drafts store (" + err.Error() + "): only its text is taken back")
+			w.setStatus(T("%s stays in the drafts store (%s): only its text is taken back", rec.name, err.Error()))
 			return true
 		}
 		w.withdrawFromStore(rec, func(err error) {
 			if err != nil {
-				dialog.ShowError(fmt.Errorf("could not take %s out of the drafts store: %v", rec.name, err), w.fyneWindow)
+				dialog.ShowError(fmt.Errorf(T("could not take %s out of the drafts store: %v"), rec.name, err), w.fyneWindow)
 				return
 			}
-			w.setStatus(rec.name + " taken back: no longer issued (Redo issues it again)")
+			w.setStatus(T("%s taken back: no longer issued (Redo issues it again)", rec.name))
 		})
 	case !out && !rec.inStore && rec.kept != nil:
 		w.putBackInStore(rec, func(err error) {
 			if err != nil {
-				dialog.ShowError(fmt.Errorf("could not put %s back in the drafts store: %v", rec.name, err), w.fyneWindow)
+				dialog.ShowError(fmt.Errorf(T("could not put %s back in the drafts store: %v"), rec.name, err), w.fyneWindow)
 				return
 			}
-			w.setStatus(rec.name + " issued again, as it was")
+			w.setStatus(T("%s issued again, as it was", rec.name))
 		})
 	}
 	return true
@@ -110,9 +110,9 @@ func (w *MainWindow) checkNewestIssue(id string) error {
 		if ds[i].ID == id {
 			return nil
 		}
-		return fmt.Errorf("%s was issued after it", ds[i].Name)
+		return fmt.Errorf(T("%s was issued after it"), ds[i].Name)
 	}
-	return errors.New("it is not in the drafts store")
+	return errors.New(T("it is not in the drafts store"))
 }
 
 // withdrawFromStore takes rec's entry out of the drafts store (a bundle
@@ -134,7 +134,7 @@ func (w *MainWindow) withdrawFromStore(rec *issueRecord, done func(error)) {
 		w.queueBundle(bundleJob{
 			run: func(b *textBundle) (*textBundle, error) {
 				if b == nil {
-					return nil, errors.New("the script's bundle is gone")
+					return nil, errors.New(T("the script's bundle is gone"))
 				}
 				files, gone, k, err := withoutDraft(b, rec.id)
 				if err != nil {
@@ -149,7 +149,7 @@ func (w *MainWindow) withdrawFromStore(rec *issueRecord, done func(error)) {
 	}
 	home := w.extrasHome()
 	if home.kind == extrasNone || home.kind == extrasBundle {
-		finish(withdrawnDraft{}, errors.New("the script has no drafts store"))
+		finish(withdrawnDraft{}, errors.New(T("the script has no drafts store")))
 		return
 	}
 	files, gone, kept, err := withoutDraft(home.dir, rec.id)
@@ -182,7 +182,7 @@ func (w *MainWindow) putBackInStore(rec *issueRecord, done func(error)) {
 		w.queueBundle(bundleJob{
 			run: func(b *textBundle) (*textBundle, error) {
 				if b == nil {
-					return nil, errors.New("the script's bundle is gone")
+					return nil, errors.New(T("the script's bundle is gone"))
 				}
 				d0, files, err := draftBack(b, k)
 				if err != nil {
@@ -235,17 +235,17 @@ func (w *MainWindow) planWithdrawal() (*withdrawal, error) {
 		}
 	}
 	if len(issues) == 0 {
-		return nil, errors.New("nothing has been issued")
+		return nil, errors.New(T("nothing has been issued"))
 	}
 	d := issues[len(issues)-1]
 	var imp importedRevisions
 	if data, err := home.readExtra(revisionsName); err == nil && json.Unmarshal(data, &imp) == nil &&
 		imp.Imported != nil && imp.Imported.Draft == d.ID {
-		return nil, fmt.Errorf("%s came in from %s with its revisions: it is the imported script's own record, not an issue made here", d.Name, imp.Imported.From)
+		return nil, fmt.Errorf(T("%s came in from %s with its revisions: it is the imported script's own record, not an issue made here"), d.Name, imp.Imported.From)
 	}
 	data, err := home.readExtra(d.Text)
 	if err != nil {
-		return nil, fmt.Errorf("could not read %s: %v", d.Name, err)
+		return nil, fmt.Errorf(T("could not read %s: %v"), d.Name, err)
 	}
 	issued, _ := decodeScript(data)
 	text := w.textEditor.Text()
@@ -269,13 +269,13 @@ func (w *MainWindow) planWithdrawal() (*withdrawal, error) {
 		}
 		if before == "" {
 			inside = withoutBlockLine(inside, revisionLineKey)
-			wd.takes = append(wd.takes, "the revision line ("+cur+") goes")
+			wd.takes = append(wd.takes, T("the revision line (%s) goes", cur))
 		} else {
 			inside = withBlockLine(inside, revisionLineKey, before)
-			wd.takes = append(wd.takes, "the revision line goes back to "+before)
+			wd.takes = append(wd.takes, T("the revision line goes back to %s", before))
 		}
 	} else if cur != "" {
-		wd.stays = append(wd.stays, "the revision line ("+cur+") was changed since: it stays")
+		wd.stays = append(wd.stays, T("the revision line (%s) was changed since: it stays", cur))
 	}
 
 	// the pages and the scene numbers: what the issue made, as it noted it
@@ -283,16 +283,16 @@ func (w *MainWindow) planWithdrawal() (*withdrawal, error) {
 	pagesBack := false
 	switch {
 	case d.Made == nil:
-		wd.stays = append(wd.stays, d.Name+" was issued before Accolade noted what an issue locks: the scene numbers and the pages stay as they are (Unlock Scene Numbers… and Unlock Pages… take them back)")
+		wd.stays = append(wd.stays, T("%s was issued before Accolade noted what an issue locks: the scene numbers and the pages stay as they are (Unlock Scene Numbers… and Unlock Pages… take them back)", d.Name))
 	case d.Made.PageLock && curLock != nil && issLock != nil && curLock.text() == issLock.text():
 		pagesBack = true
 		if d.Made.PagesBefore == "" {
-			wd.takes = append(wd.takes, "the page lock "+d.Name+" made is taken out")
+			wd.takes = append(wd.takes, T("the page lock %s made is taken out", d.Name))
 		} else {
-			wd.takes = append(wd.takes, "the pages are locked again as they were before "+d.Name)
+			wd.takes = append(wd.takes, T("the pages are locked again as they were before %s", d.Name))
 		}
 	case d.Made.PageLock && curLock != nil:
-		wd.stays = append(wd.stays, "the locked pages changed since "+d.Name+": they stay (Unlock Pages… takes them out)")
+		wd.stays = append(wd.stays, T("the locked pages changed since %s: they stay (Unlock Pages… takes them out)", d.Name))
 	}
 	wd.heads = sceneHeads(text[:bodyEndByte(text)], w.sceneStarts())
 	wd.plan = numberPlan{nums: make([]string, len(wd.heads)), drop: make([]bool, len(wd.heads))}
@@ -309,7 +309,7 @@ func (w *MainWindow) planWithdrawal() (*withdrawal, error) {
 				gone++
 			}
 		}
-		wd.takes = append(wd.takes, "the scene numbers are unlocked, and the "+plural(gone, "number")+" the lock gave go")
+		wd.takes = append(wd.takes, T("the scene numbers are unlocked, and the %s the lock gave go", TN(gone, "%d number", "%d numbers")))
 	}
 	if pagesBack {
 		inside = withPageLock(inside, pageLockIn(d.Made.PagesBefore))
@@ -327,7 +327,7 @@ func (w *MainWindow) withdrawLastIssue() {
 	w.afterBundleWrites(func() {
 		wd, err := w.planWithdrawal()
 		if err != nil {
-			w.setStatus("No issue to withdraw: " + err.Error())
+			w.setStatus(T("No issue to withdraw: %s", err.Error()))
 			return
 		}
 		w.withdrawDialog(wd).Show()
@@ -342,29 +342,29 @@ func (w *MainWindow) withdrawDialog(wd *withdrawal) dialog.Dialog {
 		when = t.Format("2 Jan 2006")
 	}
 	var msg strings.Builder
-	fmt.Fprintf(&msg, "%s, issued %s, is taken back as if it had not been issued: it leaves the drafts store", d.Name, when)
+	fmt.Fprintf(&msg, T("%s, issued %s, is taken back as if it had not been issued: it leaves the drafts store"), d.Name, when)
 	for _, t := range wd.takes {
 		msg.WriteString("; " + t)
 	}
 	msg.WriteString(".")
 	if wd.previous != "" {
-		fmt.Fprintf(&msg, " The changes since %s are the open set again, marked %s; the next issue is %s.", wd.previous, d.Name, d.Name)
+		fmt.Fprintf(&msg, T(" The changes since %s are the open set again, marked %s; the next issue is %s."), wd.previous, d.Name, d.Name)
 	} else {
-		msg.WriteString(" Nothing is issued then, and the script has no revision marks.")
+		msg.WriteString(T(" Nothing is issued then, and the script has no revision marks."))
 	}
 	for _, s := range wd.stays {
 		msg.WriteString("\n\n" + strings.ToUpper(s[:1]) + s[1:] + ".")
 	}
-	fmt.Fprintf(&msg, "\n\nIf %s's PDF or FDX has already gone out, withdrawing it here does not call those back: the pages and files people have still say %s, and the next issue will be %s too, with other changes.", d.Name, d.Name, d.Name)
-	msg.WriteString("\n\nUndo puts it back.")
+	fmt.Fprintf(&msg, T("\n\nIf %s's PDF or FDX has already gone out, withdrawing it here does not call those back: the pages and files people have still say %s, and the next issue will be %s too, with other changes."), d.Name, d.Name, d.Name)
+	msg.WriteString(T("\n\nUndo puts it back."))
 	label := widget.NewLabel(msg.String())
 	label.Wrapping = fyne.TextWrapWord
 	var dl dialog.Dialog
-	withdraw := widget.NewButton("Withdraw "+d.Name, func() { dl.Hide(); w.withdrawNow(wd) })
+	withdraw := widget.NewButton(T("Withdraw %s", d.Name), func() { dl.Hide(); w.withdrawNow(wd) })
 	withdraw.Importance = widget.DangerImportance
-	cancel := widget.NewButton("Cancel", func() { dl.Hide() })
+	cancel := widget.NewButton(T("Cancel"), func() { dl.Hide() })
 	body := container.NewVScroll(label)
-	dl = dialog.NewCustomWithoutButtons("Withdraw "+d.Name, container.NewBorder(nil, w.dialogButtons(cancel, withdraw), nil, nil, body), w.fyneWindow)
+	dl = dialog.NewCustomWithoutButtons(T("Withdraw %s", d.Name), container.NewBorder(nil, w.dialogButtons(cancel, withdraw), nil, nil, body), w.fyneWindow)
 	dl.Resize(fitDialog(w.fyneWindow, 540, 500))
 	return dl
 }
@@ -382,9 +382,9 @@ func (w *MainWindow) withdrawNow(wd *withdrawal) {
 	}
 	w.withdrawFromStore(rec, func(err error) {
 		if err != nil {
-			dialog.ShowError(fmt.Errorf("could not withdraw %s: %v", wd.d.Name, err), w.fyneWindow)
+			dialog.ShowError(fmt.Errorf(T("could not withdraw %s: %v"), wd.d.Name, err), w.fyneWindow)
 			return
 		}
-		w.setStatus(wd.d.Name + " withdrawn: no longer issued (Undo puts it back)")
+		w.setStatus(T("%s withdrawn: no longer issued (Undo puts it back)", wd.d.Name))
 	})
 }

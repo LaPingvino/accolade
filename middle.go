@@ -89,7 +89,7 @@ func makeMiddleViews() map[string]*midView {
 	return map[string]*midView{
 		// the stripboard (stripboard.go): Production > Stripboard, View >
 		// Stripboard, the Schedule stage's Open Stripboard and its rows
-		"strips": {title: "Stripboard", why: "The stripboard is a screenplay's scenes, in the Production role",
+		"strips": {title: T("Stripboard"), why: T("The stripboard is a screenplay's scenes, in the Production role"),
 			applies: func(w *MainWindow) bool { return !w.markdown && !w.writerView() },
 			box:     func(w *MainWindow) fyne.CanvasObject { return w.stripsBoard().box },
 			shown: func(w *MainWindow) {
@@ -101,8 +101,8 @@ func makeMiddleViews() map[string]*midView {
 			closed: func(w *MainWindow) { w.productionFollow() }},
 		// Compare (drafts_view.go): two drafts, or one and the script now;
 		// the ribbon's Compare tab while in front (compare_tab.go)
-		"compare": {title: "Compare", applies: func(w *MainWindow) bool { return w.compare != nil },
-			why: "Nothing to compare: Collaboration > Compare…",
+		"compare": {title: T("Compare"), applies: func(w *MainWindow) bool { return w.compare != nil },
+			why: T("Nothing to compare: Collaboration > Compare…"),
 			box: func(w *MainWindow) fyne.CanvasObject {
 				if w.compare == nil {
 					return layout.NewSpacer()
@@ -115,7 +115,7 @@ func makeMiddleViews() map[string]*midView {
 		// tab, so the way back to the script is a tap
 		// the Table Read, in the browser and on a phone (tableread_view.go)
 		"tableread": tableReadMidView(),
-		"pages": {title: "Pages", applies: func(*MainWindow) bool { return true },
+		"pages": {title: T("Pages"), applies: func(*MainWindow) bool { return true },
 			box: func(w *MainWindow) fyne.CanvasObject {
 				if w.pages == nil {
 					return layout.NewSpacer()
@@ -147,12 +147,12 @@ func (m *middle) ids() []string { return append([]string{""}, m.tabs...) }
 // title is tab id's title.
 func (m *middle) title(id string) string {
 	if p := m.w.dock.pane(id); p != nil {
-		return p.cmd.label
+		return T(p.cmd.label)
 	}
 	if v := middleView(id); v != nil {
 		return v.title
 	}
-	return "Script"
+	return T("Script")
 }
 
 // main is the document in the main editor: the script, or the source or
@@ -194,10 +194,10 @@ func (w *MainWindow) middleBlocked(id string) string {
 	}
 	p := w.dock.pane(id)
 	if p == nil || !w.dock.applies(p) {
-		return "That pane is not there for this document"
+		return T("That pane is not there for this document")
 	}
 	if id == "source" && w.sourceRef().Origin == sourceNone {
-		return "No source yet: " + w.sourceWhere() + " first"
+		return T("No source yet: %s first", w.sourceWhere())
 	}
 	return ""
 }
@@ -226,7 +226,7 @@ func (w *MainWindow) openMiddle(id string) {
 	if p.doc != nil {
 		d := p.doc(w)
 		if d == nil {
-			w.setStatus(p.cmd.label + " has no document to open")
+			w.setStatus(T("%s has no document to open", T(p.cmd.label)))
 			return
 		}
 		if m.docs == nil {
@@ -251,16 +251,16 @@ func (m *middle) status() string {
 	w := m.w
 	what := m.title(m.shown)
 	if middleView(m.shown) != nil {
-		return what + " in the middle: the × on its tab row closes it"
+		return T("%s in the middle: the × on its tab row closes it", what)
 	}
 	if d := m.docs[m.shown]; d != nil {
-		msg := what + " in the middle (" + d.where() + "): its tab's menu puts it back to the side"
+		msg := T("%s in the middle (%s): its tab's menu puts it back to the side", what, d.where())
 		if w.shared != nil && d.sharedAs() == "" {
-			msg += ". Editing together: the source is yours only, the others do not see its changes (it is not shared)"
+			msg += T(". Editing together: the source is yours only, the others do not see its changes (it is not shared)")
 		}
 		return msg
 	}
-	return what + " in the middle: its tab's menu puts it back to the side"
+	return T("%s in the middle: its tab's menu puts it back to the side", what)
 }
 
 // showMiddle puts middle tab id in front ("" the script).
@@ -401,13 +401,13 @@ func (w *MainWindow) backToSide(id string) {
 		return
 	}
 	if v := middleView(id); v != nil {
-		w.setStatus(v.title + " has no place in the side panes: the × on the tab row closes it")
+		w.setStatus(T("%s has no place in the side panes: the × on the tab row closes it", v.title))
 		return
 	}
 	w.closeMiddle(id)
 	w.showPane(id, true)
 	if p := w.dock.pane(id); p != nil {
-		w.setStatus(p.cmd.label + " back in the side panes")
+		w.setStatus(T("%s back in the side panes", T(p.cmd.label)))
 	}
 }
 
@@ -456,7 +456,7 @@ func (m *middle) docTab(d *document) string {
 func (m *middle) step(step int) {
 	ids := m.ids()
 	if len(ids) < 2 {
-		m.w.setStatus("The script is the only middle tab: View > Cards, or a pane's Open in the Middle, adds one")
+		m.w.setStatus(T("The script is the only middle tab: View > Cards, or a pane's Open in the Middle, adds one"))
 		return
 	}
 	i := slices.Index(ids, m.shown)
@@ -504,15 +504,15 @@ func (m *middle) center(script fyne.CanvasObject) fyne.CanvasObject {
 	// a phone's row is one line: the tabs that fit, the one in front
 	// among them, the others in the More menu at its end
 	m.row = newOverflowRow(w.tooltips, items, nil, 0)
-	m.row.more.Tip = "More middle tabs"
-	fyne.SetAccessibleLabel(m.row.more, "More middle tabs")
+	m.row.more.Tip = T("More middle tabs")
+	fyne.SetAccessibleLabel(m.row.more, T("More middle tabs"))
 	m.shut = tooltip.NewButton(theme.CancelIcon(), "", func() { w.closeMiddle(m.shown) }, w.tooltips)
 	m.shut.Importance = widget.LowImportance
 	if m.shown == "" {
 		m.shut.Disable() // the script stays: it is the document
-		m.shut.Tip = "The script's tab stays"
+		m.shut.Tip = T("The script's tab stays")
 	} else {
-		m.shut.Tip = "Close " + m.title(m.shown)
+		m.shut.Tip = T("Close %s", m.title(m.shown))
 	}
 	fyne.SetAccessibleLabel(m.shut, m.shut.Tip)
 	row := container.NewBorder(nil, nil, nil, m.shut, m.row.Container)
@@ -534,15 +534,15 @@ func (m *middle) pick(id string) {
 func (m *middle) menu(id string) *fyne.Menu {
 	w := m.w
 	if id == "" { // the script stays in the middle; its name's editor
-		return fyne.NewMenu("Script", w.renameItem())
+		return fyne.NewMenu(T("Script"), w.renameItem())
 	}
 	title := m.title(id)
 	if middleView(id) != nil { // no place in the side panes
-		return fyne.NewMenu(title, fyne.NewMenuItem("Close "+title, func() { w.closeMiddle(id) }))
+		return fyne.NewMenu(title, fyne.NewMenuItem(T("Close %s", title), func() { w.closeMiddle(id) }))
 	}
 	return fyne.NewMenu(title,
-		fyne.NewMenuItem("Back to the Side", func() { w.backToSide(id) }),
-		fyne.NewMenuItem("Close "+title, func() { w.closeMiddle(id) }))
+		fyne.NewMenuItem(T("Back to the Side"), func() { w.backToSide(id) }),
+		fyne.NewMenuItem(T("Close %s", title), func() { w.closeMiddle(id) }))
 }
 
 func (m *middle) tabsIn(*dockTab) []*dockTab {
@@ -687,7 +687,7 @@ func (w *MainWindow) scriptAway(what string) bool {
 	if w.scriptInMain() {
 		return false
 	}
-	w.setStatus(what + " works in the script: its middle tab first (tap Script)")
+	w.setStatus(T("%s works in the script: its middle tab first (tap Script)", what))
 	return true
 }
 

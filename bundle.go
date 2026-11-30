@@ -278,7 +278,7 @@ func fillBundle(lbb *lb.Bundle) (*textBundle, []byte, error) {
 		}
 	}
 	if b.textName == "" && len(natives) == 0 {
-		return nil, nil, fmt.Errorf("%s holds no text file (text.fountain, text.md…)", filepath.Base(p))
+		return nil, nil, fmt.Errorf(T("%s holds no text file (text.fountain, text.md…)"), filepath.Base(p))
 	}
 	var text []byte
 	var err error

@@ -195,9 +195,9 @@ func storyboarderChips(body string, p *sbProject, pics *images.Loader) []editor.
 			if s := p.scenes[id]; s != nil && len(s.boards) > 0 {
 				start := off + utf8.RuneCountInString(line[:m[0]])
 				end := start + utf8.RuneCountInString(strings.TrimRight(line[m[0]:], " \t"))
-				label := fmt.Sprintf("#%s · %s", line[m[2]:m[3]], plural(len(s.boards), "board"))
+				label := fmt.Sprintf("#%s · %s", line[m[2]:m[3]], TN(len(s.boards), "%d board", "%d boards"))
 				c := editor.Chip{Start: start, End: end, Label: label,
-					Tip: fmt.Sprintf("Storyboarder: %s in %s (tap to see them; Storyboarder's, read only)", plural(len(s.boards), "board"), s.folder)}
+					Tip: T("Storyboarder: %s in %s (tap to see them; Storyboarder's, read only)", TN(len(s.boards), "%d board", "%d boards"), s.folder)}
 				if thumb := pics.Thumbnail(s.picture[0], 160, 90); thumb != nil {
 					c.Image, c.ImageCols, c.Label = thumb, frameThumbCols, strings.Repeat(" ", frameThumbCols)+" "+label
 				}
@@ -221,7 +221,7 @@ func (w *MainWindow) showStoryboarderScene(s *sbScene) {
 			img.SetMinSize(fyne.NewSize(240, 135))
 			pic = img
 		} else {
-			pic = picturePlaceholder("Board "+b.Shot, s.picture[i], p.Err)
+			pic = picturePlaceholder(T("Board %s", b.Shot), s.picture[i], p.Err)
 		}
 		about := fmt.Sprintf("%s · %.1f s", cmpOr(b.Shot, fmt.Sprint(b.Number)), s.boardSecs(i))
 		for _, t := range []string{b.Action, b.Dialogue, b.Notes} {
@@ -234,7 +234,7 @@ func (w *MainWindow) showStoryboarderScene(s *sbScene) {
 		cells = append(cells, container.NewBorder(nil, l, nil, nil, pic))
 	}
 	grid := container.New(layout.NewGridWrapLayout(fyne.NewSize(250, 230)), cells...)
-	d := dialog.NewCustom("Storyboarder: "+s.folder, "Close", container.NewVScroll(grid), w.fyneWindow)
+	d := dialog.NewCustom(T("Storyboarder: %s", s.folder), T("Close"), container.NewVScroll(grid), w.fyneWindow)
 	d.Resize(fitDialog(w.fyneWindow, 800, 600))
 	d.Show()
 }

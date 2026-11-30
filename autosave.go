@@ -39,19 +39,19 @@ func (w *MainWindow) autoSaveNow() {
 		return
 	}
 	if err := w.storeDocs(); err != nil { // the source in the main editor (document.go)
-		w.setStatus("Auto-save failed: " + err.Error())
+		w.setStatus(T("Auto-save failed: %s", err.Error()))
 		return
 	}
 	if !w.hasChanges {
-		w.setStatus("Auto-saved " + time.Now().Format("15:04"))
+		w.setStatus(T("Auto-saved %s", time.Now().Format("15:04")))
 		return
 	}
 	if err := w.saveToFile(w.currentFile); err != nil {
 		log.Printf("Auto-save failed: %v", err)
-		w.setStatus("Auto-save failed: " + err.Error())
+		w.setStatus(T("Auto-save failed: %s", err.Error()))
 		return
 	}
-	w.setStatus("Auto-saved " + time.Now().Format("15:04"))
+	w.setStatus(T("Auto-saved %s", time.Now().Format("15:04")))
 }
 
 func (w *MainWindow) cancelAutoSave() {

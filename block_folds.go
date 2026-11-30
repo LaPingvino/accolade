@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 
@@ -125,14 +124,14 @@ func findBlockFolds(text string) []blockFold {
 		t    tailBlock
 		kind blockKind
 		name string
-	}{{ts.chars, blockCharacters, "Characters"}, {ts.src, blockSource, "Source"}, {ts.adapt, blockAdaptation, "Adaptation"}, {ts.prod, blockProduction, "Production"}}
+	}{{ts.chars, blockCharacters, T("Characters")}, {ts.src, blockSource, T("Source")}, {ts.adapt, blockAdaptation, T("Adaptation")}, {ts.prod, blockProduction, T("Production")}}
 	for _, k := range kinds {
 		if k.t.ok {
 			add(k.kind, k.name, k.t.bstart, k.t.bend)
 		}
 	}
 	if ts.notes < len(text) {
-		add(blockNotes, "Notes", ts.notes, len(text))
+		add(blockNotes, T("Notes"), ts.notes, len(text))
 	}
 	return out
 }
@@ -167,7 +166,7 @@ func (f *folds) openBlock(b *blockFold, open bool) {
 			f.opened = map[string]bool{}
 		}
 		f.opened[b.key] = true
-		f.w.setStatus(blockName(b.kind) + " shown: Fold or Unfold Here (vim zc) folds it again")
+		f.w.setStatus(T("%s shown: Fold or Unfold Here (vim zc) folds it again", blockName(b.kind)))
 	} else {
 		delete(f.opened, b.key)
 		f.cursorOutOf(b)
@@ -224,7 +223,7 @@ func (f *folds) label(line int) string {
 
 // blockName is how a block is called on its line.
 func blockName(k blockKind) string {
-	return [...]string{"Notes", "Source", "Adaptation", "Production", "Characters", "Omitted scene"}[k]
+	return [...]string{T("Notes"), T("Source"), T("Adaptation"), T("Production"), T("Characters"), T("Omitted scene")}[k]
 }
 
 // blockSummary is what a block's folded line says after its name.
@@ -257,21 +256,21 @@ func (w *MainWindow) blockSummary(b *blockFold, text, inside string) string {
 		for _, p := range []struct {
 			n    int
 			what string
-		}{{names, "other name"}, {len(l.Not), "not a character"}, {len(l.Places), "place"},
-			{len(parseCuts(inside)), "cut"}, {len(l.Skipped), "link skipped"}} {
+		}{{names, T("other name")}, {len(l.Not), T("not a character")}, {len(l.Places), "place"},
+			{len(parseCuts(inside)), "cut"}, {len(l.Skipped), T("link skipped")}} {
 			if p.n > 0 {
 				parts = append(parts, nCount(p.n, p.what))
 			}
 		}
 		if len(parts) == 0 {
-			parts = append(parts, "what Accolade learned")
+			parts = append(parts, T("what Accolade learned"))
 		}
 	case blockProduction:
 		if sceneLockOf(text).locked {
-			parts = append(parts, "scene numbers locked")
+			parts = append(parts, T("scene numbers locked"))
 		}
 		if pageLockOf(text) != nil {
-			parts = append(parts, "pages locked")
+			parts = append(parts, T("pages locked"))
 		}
 		if r := currentRevisionOf(text); r != "" {
 			set, _, _ := strings.Cut(r, ",")
@@ -288,7 +287,7 @@ func (w *MainWindow) blockSummary(b *blockFold, text, inside string) string {
 				with++
 			}
 		}
-		parts = append(parts, fmt.Sprintf("%s, %d with notes", groupDigits(len(l.entries)), with))
+		parts = append(parts, T("%s, %d with notes", groupDigits(len(l.entries)), with))
 	case blockOmitted:
 		lines := nonEmptyLines(inside)
 		head := ""
@@ -334,7 +333,7 @@ func nCount(n int, what string) string {
 	if n != 1 {
 		switch {
 		case strings.HasSuffix(what, " skipped"):
-			what = strings.TrimSuffix(what, " skipped") + "s skipped"
+			what = T("%ss skipped", strings.TrimSuffix(what, " skipped"))
 		case strings.HasPrefix(what, "not a "):
 			what = "not " + strings.TrimPrefix(what, "not a ") + "s"
 		default:

@@ -209,42 +209,42 @@ func (w *MainWindow) showStatistics() {
 		v.Alignment = fyne.TextAlignTrailing
 		return container.NewBorder(nil, nil, widget.NewLabel(label), v)
 	}
-	length := widget.NewCard("Length", "", container.NewVBox(
-		row("Pages", fmt.Sprint(d.Pages)),
-		row("Words", fmt.Sprint(d.Words)),
-		row("Characters", fmt.Sprint(d.Characters)),
+	length := widget.NewCard(T("Length"), "", container.NewVBox(
+		row(T("Pages"), fmt.Sprint(d.Pages)),
+		row(T("Words"), fmt.Sprint(d.Words)),
+		row(T("Characters"), fmt.Sprint(d.Characters)),
 	))
-	duration := widget.NewCard("Duration", "A page a minute", container.NewVBox(
-		row("In all (with headings)", minutes(d.Lines)),
-		row("Action", minutes(d.ActionLines)),
-		row("Dialogue", minutes(d.DialogueLines)),
+	duration := widget.NewCard(T("Duration"), T("A page a minute"), container.NewVBox(
+		row(T("In all (with headings)"), minutes(d.Lines)),
+		row(T("Action"), minutes(d.ActionLines)),
+		row(T("Dialogue"), minutes(d.DialogueLines)),
 	))
-	scenes := widget.NewCard("Scenes", "", container.NewVBox(
-		row("Scenes", fmt.Sprint(d.Scenes)),
-		row("Interior", fmt.Sprint(d.Interior)),
-		row("Exterior", fmt.Sprint(d.Exterior)),
+	scenes := widget.NewCard(T("Scenes"), "", container.NewVBox(
+		row(T("Scenes"), fmt.Sprint(d.Scenes)),
+		row(T("Interior"), fmt.Sprint(d.Interior)),
+		row(T("Exterior"), fmt.Sprint(d.Exterior)),
 	))
 	if len(d.Tags) > 0 { // each heading start as written, folded away
 		byTag := container.NewVBox()
 		for _, t := range d.Tags {
 			byTag.Add(row(t.Tag, fmt.Sprint(t.Scenes)))
 		}
-		scenes.Content.(*fyne.Container).Add(widget.NewAccordion(widget.NewAccordionItem("By heading", byTag)))
+		scenes.Content.(*fyne.Container).Add(widget.NewAccordion(widget.NewAccordionItem(T("By heading"), byTag)))
 	}
 	cast := container.NewVBox()
 	for _, r := range d.Roles {
-		speeches := fmt.Sprintf("%d speeches", r.Speeches)
+		speeches := T("%d speeches", r.Speeches)
 		if r.Speeches == 1 {
-			speeches = "1 speech"
+			speeches = T("1 speech")
 		}
-		cast.Add(row(r.Name, speeches+", "+plural(r.Words, "word")))
+		cast.Add(row(r.Name, speeches+", "+TN(r.Words, "%d word", "%d words")))
 	}
 	if len(d.Roles) == 0 {
-		cast.Add(widget.NewLabel("No one speaks yet."))
+		cast.Add(widget.NewLabel(T("No one speaks yet.")))
 	}
-	roles := widget.NewCard("Characters", "", cast)
+	roles := widget.NewCard(T("Characters"), "", cast)
 	content := container.NewVScroll(container.NewVBox(
 		container.NewGridWithColumns(3, length, duration, scenes), roles))
 	content.SetMinSize(fyne.NewSize(620, 460))
-	dialog.ShowCustom("Statistics", "Close", content, w.fyneWindow)
+	dialog.ShowCustom(T("Statistics"), T("Close"), content, w.fyneWindow)
 }

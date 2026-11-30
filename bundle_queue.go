@@ -67,7 +67,7 @@ func (w *MainWindow) queueBundle(job bundleJob) {
 }
 
 // errStillSaving: a rename waits for the save under way.
-var errStillSaving = errors.New("the script is still being saved: try again in a moment")
+var errStillSaving = errors.New(TL("the script is still being saved: try again in a moment"))
 
 // bundleBusy tells whether a write into the bundle is pending.
 func (w *MainWindow) bundleBusy() bool { return w.bundleQ.busy }
@@ -171,6 +171,6 @@ func (w *MainWindow) saveFailed(p string, err error) {
 	w.hasChanges = true
 	w.updateTitle()
 	if w.fyneWindow != nil {
-		dialog.ShowError(fmt.Errorf("could not save %s: %v", filepath.Base(p), err), w.fyneWindow)
+		dialog.ShowError(fmt.Errorf(T("could not save %s: %v"), filepath.Base(p), err), w.fyneWindow)
 	}
 }

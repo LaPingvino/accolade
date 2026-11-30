@@ -26,9 +26,9 @@ import (
 // so here by itself.
 
 // The choices' labels.
-const (
-	modeKeepLabel  = "Keep everything (markers where needed)"
-	modeCleanLabel = "Clean for the other app"
+var (
+	modeKeepLabel  = TL("Keep everything (markers where needed)")
+	modeCleanLabel = TL("Clean for the other app")
 )
 
 // modeSetting is the setting a format's mode is remembered in.
@@ -59,7 +59,7 @@ func cleanNote(f cli.Format) string {
 		}
 		parts = append(parts, strings.ToLower(name))
 	}
-	return "Clean for " + f.Name + " drops or changes: " + strings.Join(parts, ", ") + "."
+	return T("Clean for %s drops or changes: %s.", f.Name, strings.Join(parts, ", "))
 }
 
 // createModeWidgets makes the mode's choice and its note.
@@ -68,8 +68,8 @@ func (ed *ExportDialog) createModeWidgets() {
 	ed.modeNote.Wrapping = fyne.TextWrapWord
 	ed.modeNote.SizeName = theme.SizeNameCaptionText
 	ed.modeNote.Importance = widget.LowImportance
-	ed.modeRadio = widget.NewRadioGroup([]string{modeKeepLabel, modeCleanLabel}, func(string) {
-		f := exportFormatByLabel(ed.formatSelect.Selected)
+	ed.modeRadio = widget.NewRadioGroup(trAll([]string{modeKeepLabel, modeCleanLabel}), func(string) {
+		f := exportFormatByLabel(fromUI(ed.formatSelect.Selected))
 		if !hasModes(f) {
 			return
 		}
@@ -77,7 +77,7 @@ func (ed *ExportDialog) createModeWidgets() {
 		ed.showModeNote(f)
 	})
 	ed.modeRadio.Required = true
-	ed.modeBox = container.NewVBox(labelled("Export for:", ed.modeRadio), ed.modeNote)
+	ed.modeBox = container.NewVBox(labelled(T("Export for:"), ed.modeRadio), ed.modeNote)
 }
 
 // showModeNote shows what clean drops, with clean chosen.
@@ -100,15 +100,15 @@ func (ed *ExportDialog) addModeChoice(f exportFormat) {
 	if rememberedMode(ed.settings, f.id) == writer.Clean {
 		label = modeCleanLabel
 	}
-	ed.modeRadio.SetSelected(label)
+	ed.modeRadio.SetSelected(T(label))
 	ed.showModeNote(f)
 	ed.formatSettingsContainer.Add(ed.modeBox)
 }
 
 // mode is the mode chosen: roundtrip for a format without modes.
 func (ed *ExportDialog) mode() writer.Mode {
-	if ed.modeRadio == nil || !hasModes(exportFormatByLabel(ed.formatSelect.Selected)) ||
-		ed.modeRadio.Selected != modeCleanLabel {
+	if ed.modeRadio == nil || !hasModes(exportFormatByLabel(fromUI(ed.formatSelect.Selected))) ||
+		fromUI(ed.modeRadio.Selected) != modeCleanLabel {
 		return writer.Roundtrip
 	}
 	return writer.Clean

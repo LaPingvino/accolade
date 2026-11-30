@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"image/color"
 	"strings"
 
@@ -65,7 +64,7 @@ func (p contrastPair) String() string {
 	if !p.ok() {
 		mark = "LOW"
 	}
-	return fmt.Sprintf("%-52s %s on %s  %5.2f:1 (min %.1f) %s", p.What, hexOf(p.FG), hexOf(p.BG), p.Ratio, p.Min, mark)
+	return T("%-52s %s on %s  %5.2f:1 (min %.1f) %s", p.What, hexOf(p.FG), hexOf(p.BG), p.Ratio, p.Min, mark)
 }
 
 // contrastPairs are a theme's pairs in variant v.
@@ -81,15 +80,15 @@ func contrastPairs(th fyne.Theme, v fyne.ThemeVariant) []contrastPair {
 	}
 	on := func(n fyne.ThemeColorName) color.NRGBA { return over(c(n), window) }
 	surfaces := []surface{
-		{"the window", "background", window},
-		{"an entry", "surface", on(theme.ColorNameInputBackground)},
-		{"a menu", "surface", on(theme.ColorNameMenuBackground)},
-		{"a dialog", "surface", on(theme.ColorNameOverlayBackground)},
-		{"a button", "raised", on(theme.ColorNameButton)},
-		{"a header", "surface", on(theme.ColorNameHeaderBackground)},
+		{T("the window"), "background", window},
+		{T("an entry"), "surface", on(theme.ColorNameInputBackground)},
+		{T("a menu"), "surface", on(theme.ColorNameMenuBackground)},
+		{T("a dialog"), "surface", on(theme.ColorNameOverlayBackground)},
+		{T("a button"), "raised", on(theme.ColorNameButton)},
+		{T("a header"), "surface", on(theme.ColorNameHeaderBackground)},
 	}
 	if r := editor.Themed(th, colorNameRaised, v, nil); r != nil {
-		surfaces = append(surfaces, surface{"a card", "raised", on(colorNameRaised)})
+		surfaces = append(surfaces, surface{T("a card"), "raised", on(colorNameRaised)})
 	}
 	dialog := on(theme.ColorNameOverlayBackground)
 	tinted := func(n fyne.ThemeColorName, a uint8) color.NRGBA {
@@ -106,76 +105,76 @@ func contrastPairs(th fyne.Theme, v fyne.ThemeVariant) []contrastPair {
 	fg := c(theme.ColorNameForeground)
 	// body text, everywhere it is
 	for _, s := range surfaces {
-		add("body text on "+s.name, "text,"+s.keys, fg, s.c, contrastText)
+		add(T("body text on %s", s.name), "text,"+s.keys, fg, s.c, contrastText)
 	}
-	add("body text, selected", "text,accent", fg, over(c(theme.ColorNameSelection), window), contrastText)
-	add("body text, hovered", "text,background", fg, over(c(theme.ColorNameHover), window), contrastText)
-	add("body text, pressed", "text,background", fg, over(c(theme.ColorNamePressed), window), contrastText)
-	add("a tab's label, focused", "text,accent", fg, over(c(theme.ColorNameFocus), window), contrastText)
-	add("the status bar's hint", "text,accent", fg, tinted(theme.ColorNamePrimary, 0x40), contrastText)
-	add("search highlight", "text,warning", fg, tinted(theme.ColorNameWarning, 0x48), contrastText)
+	add(T("body text, selected"), "text,accent", fg, over(c(theme.ColorNameSelection), window), contrastText)
+	add(T("body text, hovered"), "text,background", fg, over(c(theme.ColorNameHover), window), contrastText)
+	add(T("body text, pressed"), "text,background", fg, over(c(theme.ColorNamePressed), window), contrastText)
+	add(T("a tab's label, focused"), "text,accent", fg, over(c(theme.ColorNameFocus), window), contrastText)
+	add(T("the status bar's hint"), "text,accent", fg, tinted(theme.ColorNamePrimary, 0x40), contrastText)
+	add(T("search highlight"), "text,warning", fg, tinted(theme.ColorNameWarning, 0x48), contrastText)
 	// secondary text: low-importance labels (hints, the notes pane's kinds), placeholders
 	muted := c(theme.ColorNameDisabled)
 	// (one colour, Fyne's disabled one, for hints, captions and kind
 	// labels at caption size: small text, held to 7:1 wherever it is)
 	for _, s := range surfaces {
-		add("secondary text on "+s.name, "muted,"+s.keys, muted, s.c, contrastSmall)
+		add(T("secondary text on %s", s.name), "muted,"+s.keys, muted, s.c, contrastSmall)
 	}
 	panel := over(editor.Themed(th, colorNamePanel, v, window), window) // the side panes
 	card := over(editor.Themed(th, colorNameRaised, v, window), panel)  // a Notes item over them
-	add("secondary text on a side pane", "muted,surface", muted, panel, contrastSmall)
-	add("a note's kind label (on its card)", "muted,raised", muted, card, contrastSmall)
-	add("a note's text (on its card)", "text,raised", fg, card, contrastText)
-	add("a Notes heading (on the side pane)", "text,surface", fg, panel, contrastSmall)
-	add("a Notes heading, hovered", "text,surface", fg, over(c(theme.ColorNameHover), panel), contrastSmall)
-	add("a note's kind label, hovered", "muted,raised", muted, over(c(theme.ColorNameHover), card), contrastSmall)
-	add("a ribbon group's caption", "muted,background", muted, window, contrastSmall)
-	add("a ribbon button's shortcut", "muted,background", keyHintColor(th, v), window, min(contrastHint, contrastRatio(opaque(fg), window)))
-	add("the status bar", "muted,background", muted, window, contrastSmall)
-	add("the status bar's open count", "warning,background", c(theme.ColorNameWarning), window, contrastSmall)
-	add("secondary text at body size (hints)", "muted,background", muted, window, contrastText)
-	add("placeholder in an entry", "muted,surface", c(theme.ColorNamePlaceHolder), on(theme.ColorNameInputBackground), contrastSmall)
-	add("line numbers", "muted,background", c(theme.ColorNamePlaceHolder), window, contrastSmall)
+	add(T("secondary text on a side pane"), "muted,surface", muted, panel, contrastSmall)
+	add(T("a note's kind label (on its card)"), "muted,raised", muted, card, contrastSmall)
+	add(T("a note's text (on its card)"), "text,raised", fg, card, contrastText)
+	add(T("a Notes heading (on the side pane)"), "text,surface", fg, panel, contrastSmall)
+	add(T("a Notes heading, hovered"), "text,surface", fg, over(c(theme.ColorNameHover), panel), contrastSmall)
+	add(T("a note's kind label, hovered"), "muted,raised", muted, over(c(theme.ColorNameHover), card), contrastSmall)
+	add(T("a ribbon group's caption"), "muted,background", muted, window, contrastSmall)
+	add(T("a ribbon button's shortcut"), "muted,background", keyHintColor(th, v), window, min(contrastHint, contrastRatio(opaque(fg), window)))
+	add(T("the status bar"), "muted,background", muted, window, contrastSmall)
+	add(T("the status bar's open count"), "warning,background", c(theme.ColorNameWarning), window, contrastSmall)
+	add(T("secondary text at body size (hints)"), "muted,background", muted, window, contrastText)
+	add(T("placeholder in an entry"), "muted,surface", c(theme.ColorNamePlaceHolder), on(theme.ColorNameInputBackground), contrastSmall)
+	add(T("line numbers"), "muted,background", c(theme.ColorNamePlaceHolder), window, contrastSmall)
 	// the ribbon and the tabs
-	add("a ribbon key tip", "text,background", window, opaque(fg), contrastText)
+	add(T("a ribbon key tip"), "text,background", window, opaque(fg), contrastText)
 	if a := editor.Themed(th, colorNameActive, v, nil); a != nil {
-		add("the active tab's label", "active", c(colorNameOnActive), over(a, window), contrastText)
+		add(T("the active tab's label"), "active", c(colorNameOnActive), over(a, window), contrastText)
 	}
-	add("an important button's label", "accent", c(theme.ColorNameForegroundOnPrimary), on(theme.ColorNamePrimary), contrastText)
-	add("an important button's label, focused", "accent", c(theme.ColorNameForegroundOnPrimary), over(c(theme.ColorNameFocus), on(theme.ColorNamePrimary)), contrastText)
-	add("an important button, focused, against unfocused", "accent", over(c(theme.ColorNameFocus), on(theme.ColorNamePrimary)), on(theme.ColorNamePrimary), 1.1)
-	add("an error button's label", "error", c(theme.ColorNameForegroundOnError), on(theme.ColorNameError), contrastText)
-	add("a success button's label", "success", c(theme.ColorNameForegroundOnSuccess), on(theme.ColorNameSuccess), contrastText)
-	add("a warning button's label", "warning", c(theme.ColorNameForegroundOnWarning), on(theme.ColorNameWarning), contrastText)
-	add("accent text (important labels)", "accent,background", c(theme.ColorNamePrimary), window, contrastText)
-	add("accent text in a dialog", "accent,surface", c(theme.ColorNamePrimary), dialog, contrastText)
-	add("a link", "link,background", c(theme.ColorNameHyperlink), window, contrastText)
-	add("a link in a dialog", "link,surface", c(theme.ColorNameHyperlink), dialog, contrastText)
+	add(T("an important button's label"), "accent", c(theme.ColorNameForegroundOnPrimary), on(theme.ColorNamePrimary), contrastText)
+	add(T("an important button's label, focused"), "accent", c(theme.ColorNameForegroundOnPrimary), over(c(theme.ColorNameFocus), on(theme.ColorNamePrimary)), contrastText)
+	add(T("an important button, focused, against unfocused"), "accent", over(c(theme.ColorNameFocus), on(theme.ColorNamePrimary)), on(theme.ColorNamePrimary), 1.1)
+	add(T("an error button's label"), "error", c(theme.ColorNameForegroundOnError), on(theme.ColorNameError), contrastText)
+	add(T("a success button's label"), "success", c(theme.ColorNameForegroundOnSuccess), on(theme.ColorNameSuccess), contrastText)
+	add(T("a warning button's label"), "warning", c(theme.ColorNameForegroundOnWarning), on(theme.ColorNameWarning), contrastText)
+	add(T("accent text (important labels)"), "accent,background", c(theme.ColorNamePrimary), window, contrastText)
+	add(T("accent text in a dialog"), "accent,surface", c(theme.ColorNamePrimary), dialog, contrastText)
+	add(T("a link"), "link,background", c(theme.ColorNameHyperlink), window, contrastText)
+	add(T("a link in a dialog"), "link,surface", c(theme.ColorNameHyperlink), dialog, contrastText)
 	// the editor
 	heading, note, dim := editor.ElementColors(th, v) // as the editor draws them
-	add("scene headings", "scene,background", heading, window, contrastText)
-	add("scene headings, selected", "scene,accent", heading, over(c(theme.ColorNameSelection), window), contrastText)
-	add("notes in the script (italic)", "note,background", note, window, contrastSmall)
-	add("dimmed script text (parentheticals, transitions, title page)", "muted,background", dim, window, contrastSmall)
-	add("dimmed script text, selected", "muted,accent", dim, over(c(theme.ColorNameSelection), window), contrastText)
-	add("text on a disabled button", "muted,surface", muted, on(theme.ColorNameDisabledButton), contrastText)
-	add("a folded block's summary", "muted,background", editor.Themed(th, editor.ColorNameFold, v, c(theme.ColorNamePlaceHolder)), window, contrastSmall)
-	add("a chip's label", "accent,background", c(theme.ColorNamePrimary), tinted(theme.ColorNamePrimary, 0x28), contrastText)
-	add("a warning chip's label", "warning,background", c(theme.ColorNameWarning), tinted(theme.ColorNameWarning, 0x28), contrastText)
-	add("cut text (drafts, merge)", "error,background", c(theme.ColorNameError), window, contrastText)
-	add("added text (drafts, merge)", "success,background", c(theme.ColorNameSuccess), window, contrastText)
-	add("a citation", "success,text", blend(opaque(c(theme.ColorNameSuccess)), opaque(fg), 0.35), window, contrastText)
-	add("a source warning (small italic)", "warning,background", c(theme.ColorNameWarning), window, contrastSmall)
+	add(T("scene headings"), "scene,background", heading, window, contrastText)
+	add(T("scene headings, selected"), "scene,accent", heading, over(c(theme.ColorNameSelection), window), contrastText)
+	add(T("notes in the script (italic)"), "note,background", note, window, contrastSmall)
+	add(T("dimmed script text (parentheticals, transitions, title page)"), "muted,background", dim, window, contrastSmall)
+	add(T("dimmed script text, selected"), "muted,accent", dim, over(c(theme.ColorNameSelection), window), contrastText)
+	add(T("text on a disabled button"), "muted,surface", muted, on(theme.ColorNameDisabledButton), contrastText)
+	add(T("a folded block's summary"), "muted,background", editor.Themed(th, editor.ColorNameFold, v, c(theme.ColorNamePlaceHolder)), window, contrastSmall)
+	add(T("a chip's label"), "accent,background", c(theme.ColorNamePrimary), tinted(theme.ColorNamePrimary, 0x28), contrastText)
+	add(T("a warning chip's label"), "warning,background", c(theme.ColorNameWarning), tinted(theme.ColorNameWarning, 0x28), contrastText)
+	add(T("cut text (drafts, merge)"), "error,background", c(theme.ColorNameError), window, contrastText)
+	add(T("added text (drafts, merge)"), "success,background", c(theme.ColorNameSuccess), window, contrastText)
+	add(T("a citation"), "success,text", blend(opaque(c(theme.ColorNameSuccess)), opaque(fg), 0.35), window, contrastText)
+	add(T("a source warning (small italic)"), "warning,background", c(theme.ColorNameWarning), window, contrastSmall)
 	// marks and edges
-	add("focus ring (accent)", "accent,background", c(theme.ColorNamePrimary), window, contrastUI)
-	add("focus ring in an entry", "accent,surface", c(theme.ColorNamePrimary), on(theme.ColorNameInputBackground), contrastUI)
+	add(T("focus ring (accent)"), "accent,background", c(theme.ColorNamePrimary), window, contrastUI)
+	add(T("focus ring in an entry"), "accent,surface", c(theme.ColorNamePrimary), on(theme.ColorNameInputBackground), contrastUI)
 	for _, k := range []openKind{openTodo, openCut, openBeat, openNote, openRevision, openCheck} {
-		add(k.String()+"'s card edge", kindKeys(k), kindColorOf(th, v, k), window, contrastUI)
-		add(k.String()+"'s margin mark", kindKeys(k), marginColorOf(th, v, k), window, contrastUI)
+		add(T("%s's card edge", k.String()), kindKeys(k), kindColorOf(th, v, k), window, contrastUI)
+		add(T("%s's margin mark", k.String()), kindKeys(k), marginColorOf(th, v, k), window, contrastUI)
 	}
-	add("fold marks", "muted,background", editor.Themed(th, editor.ColorNameFold, v, c(theme.ColorNamePlaceHolder)), window, contrastUI)
-	for _, set := range []string{"White", "Blue", "Pink", "Yellow", "Green", "Goldenrod"} {
-		add(set+" revision mark", "background", fitInk(revisionInk(set), window), window, contrastUI)
+	add(T("fold marks"), "muted,background", editor.Themed(th, editor.ColorNameFold, v, c(theme.ColorNamePlaceHolder)), window, contrastUI)
+	for _, set := range []string{TL("White"), TL("Blue"), TL("Pink"), TL("Yellow"), TL("Green"), TL("Goldenrod")} {
+		add(T("%s revision mark", T(set)), "background", fitInk(revisionInk(set), window), window, contrastUI)
 	}
 	return out
 }
@@ -225,7 +224,7 @@ func lowKeys(ps []contrastPair, changed map[string]string) map[string][]string {
 			keys = set
 		}
 		for _, k := range keys {
-			out[k] = append(out[k], fmt.Sprintf("%s %.1f:1 (needs %.1f)", p.What, p.Ratio, p.Min))
+			out[k] = append(out[k], T("%s %.1f:1 (needs %.1f)", p.What, p.Ratio, p.Min))
 		}
 	}
 	return out

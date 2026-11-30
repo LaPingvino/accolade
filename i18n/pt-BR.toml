@@ -1,0 +1,8 @@
+# Accolade's interface in Brazilian Portuguese.
+# DRAFT: machine-drafted, waiting for a native speaker's check.
+[meta]
+name = "Português (Brasil)"
+english = "Portuguese (Brazil)"
+draft = true
+
+[messages]

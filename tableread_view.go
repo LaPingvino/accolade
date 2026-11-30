@@ -141,7 +141,7 @@ func (w *MainWindow) trInWindow() bool { return !inBrowser && !w.narrow }
 // or its middle tab.
 func (w *MainWindow) openTableRead() {
 	if w.markdown {
-		w.setStatus("The Table Read reads a screenplay")
+		w.setStatus(T("The Table Read reads a screenplay"))
 		return
 	}
 	fresh := !w.tableReadOpen() // it opens where the cursor is
@@ -202,7 +202,7 @@ func newTableReadView(w *MainWindow) *tableReadView {
 	v.title.TextStyle.Bold = true
 	v.title.Truncation = fyne.TextTruncateEllipsis
 	v.estimate = widget.NewLabel("")
-	pickBtn := widget.NewButtonWithIcon("Pick", theme.MenuIcon(), v.togglePanel)
+	pickBtn := widget.NewButtonWithIcon(T("Pick"), theme.MenuIcon(), v.togglePanel)
 	full := widget.NewButtonWithIcon("", theme.ViewFullScreenIcon(), v.fullScreen)
 	closeBtn := widget.NewButtonWithIcon("", theme.CancelIcon(), w.closeTableRead)
 	for _, b := range []*widget.Button{pickBtn, full, closeBtn} {
@@ -215,12 +215,15 @@ func newTableReadView(w *MainWindow) *tableReadView {
 	v.from = widget.NewSelect(nil, func(string) { v.picked() })
 	v.to = widget.NewSelect(nil, func(string) { v.picked() })
 	v.tagSel = widget.NewSelect(nil, func(string) { v.picked() })
-	v.follower = widget.NewSelect(nil, func(s string) { v.followPicked(s) })
+	v.follower = widget.NewSelect(nil, func(s string) {
+		s = fromUI(s)
+		v.followPicked(s)
+	})
 	v.castRow = container.NewHBox()
-	v.checks.narrator = widget.NewCheck("Narrator", func(on bool) { v.setNarrator(on) })
-	v.checks.boards = widget.NewCheck("Storyboard", func(on bool) { v.setBoards(on) })
-	v.checks.beside = widget.NewCheck("Beside", func(on bool) { v.setBeside(on) })
-	v.checks.tint = widget.NewCheck("Actor tints", func(on bool) { v.setTint(on) })
+	v.checks.narrator = widget.NewCheck(T("Narrator"), func(on bool) { v.setNarrator(on) })
+	v.checks.boards = widget.NewCheck(T("Storyboard"), func(on bool) { v.setBoards(on) })
+	v.checks.beside = widget.NewCheck(T("Beside"), func(on bool) { v.setBeside(on) })
+	v.checks.tint = widget.NewCheck(T("Actor tints"), func(on bool) { v.setTint(on) })
 	v.checks.narrator.SetChecked(v.narrator)
 	v.checks.tint.SetChecked(v.tint)
 	// a row each on a phone, two to a row on a wider window
@@ -237,8 +240,8 @@ func newTableReadView(w *MainWindow) *tableReadView {
 		checks = container.NewGridWithColumns(2, v.checks.narrator, v.checks.tint, v.checks.boards, v.checks.beside)
 	}
 	v.panel = container.NewVBox(
-		container.NewGridWithColumns(cols, labelled("From", v.from), labelled("To", v.to)),
-		container.NewGridWithColumns(cols, labelled("Tag", v.tagSel), labelled("Follow", v.follower)),
+		container.NewGridWithColumns(cols, labelled(T("From"), v.from), labelled(T("To"), v.to)),
+		container.NewGridWithColumns(cols, labelled(T("Tag"), v.tagSel), labelled(T("Follow"), v.follower)),
 		container.NewHScroll(v.castRow), checks, widget.NewSeparator())
 	v.panel.Hide()
 
@@ -256,7 +259,7 @@ func (v *tableReadView) openWindow() {
 		v.win.RequestFocus()
 		return
 	}
-	win := fyne.CurrentApp().NewWindow("Table Read — " + v.w.pdfTitle())
+	win := fyne.CurrentApp().NewWindow(T("Table Read — %s", v.w.pdfTitle()))
 	win.SetContent(v.box)
 	win.Resize(fyne.NewSize(1100, 760))
 	win.Canvas().SetOnTypedKey(func(e *fyne.KeyEvent) { v.key(e) })
@@ -369,7 +372,7 @@ func (w *MainWindow) tableReadTags(s *trScript) *trTags {
 			for d := range p.days {
 				for _, sc := range p.scenesOf(d) {
 					if i, ok := sceneOf(sc); ok {
-						tags.add(fmt.Sprintf("day:%d", d), fmt.Sprintf("Shoot day %d", d+1), i)
+						tags.add(fmt.Sprintf("day:%d", d), T("Shoot day %d", d+1), i)
 					}
 				}
 			}
@@ -392,7 +395,7 @@ func (w *MainWindow) tableReadTags(s *trScript) *trTags {
 	}
 	for i, sc := range s.Scenes {
 		if sc.Color != "" {
-			tags.add("color:"+strings.ToLower(sc.Color), "Colour: "+colorName(sc.Color), i)
+			tags.add("color:"+strings.ToLower(sc.Color), T("Colour: %s", colorName(sc.Color)), i)
 		}
 	}
 	return tags
@@ -416,10 +419,10 @@ func (v *tableReadView) fillPanel() {
 		}
 		v.to.SetSelectedIndex(to)
 	}
-	v.tagSel.Options = []string{"Every scene"}
+	v.tagSel.Options = trAll([]string{T("Every scene")})
 	sel := 0
 	for i, k := range v.tags.keys {
-		v.tagSel.Options = append(v.tagSel.Options, v.tags.labels[k])
+		v.tagSel.Options = trAll(append(v.tagSel.Options, v.tags.labels[k]))
 		if k == v.pick.Tag {
 			sel = i + 1
 		}
@@ -432,7 +435,7 @@ func (v *tableReadView) fillPanel() {
 // trSceneLabel is a scene as the panel names it: "3 INT. KITCHEN - NIGHT".
 func trSceneLabel(sc trScene) string {
 	if sc.Heading == "" {
-		return "Opening"
+		return T("Opening")
 	}
 	return sc.Number + "  " + sc.Heading
 }
@@ -441,7 +444,7 @@ func trSceneLabel(sc trScene) string {
 // with their photo and their tint.
 func (v *tableReadView) fillCast() {
 	var objs []fyne.CanvasObject
-	every := widget.NewButton("Everyone", func() { v.pickCharacter("") })
+	every := widget.NewButton(T("Everyone"), func() { v.pickCharacter("") })
 	if v.pick.Character == "" {
 		every.Importance = widget.HighImportance
 	}
@@ -561,9 +564,9 @@ func (v *tableReadView) step(by int) {
 	}
 	if at < 0 {
 		if by > 0 {
-			v.w.setStatus("The last scene picked")
+			v.w.setStatus(T("The last scene picked"))
 		} else {
-			v.w.setStatus("The first scene picked")
+			v.w.setStatus(T("The first scene picked"))
 		}
 		return
 	}
@@ -638,17 +641,17 @@ func (v *tableReadView) togglePanel() {
 // position is where the view is, as its title says: "Scene 3 · 2 of 5 picked".
 func (v *tableReadView) position() string {
 	if v.script == nil || v.scene < 0 {
-		return "Nothing picked"
+		return T("Nothing picked")
 	}
 	sc := v.script.Scenes[v.scene]
-	where := "Opening"
+	where := T("Opening")
 	if sc.Heading != "" {
-		where = "Scene " + sc.Number + " · " + sc.Heading
+		where = T("Scene %s · %s", sc.Number, sc.Heading)
 	}
 	if i := slices.Index(v.order, v.scene); i >= 0 {
-		return fmt.Sprintf("%s  (%d of %d)", where, i+1, len(v.order))
+		return T("%s  (%d of %d)", where, i+1, len(v.order))
 	}
-	return where + "  (not in the pick)"
+	return T("%s  (not in the pick)", where)
 }
 
 // estimateText is the scene's and the pick's length.
@@ -658,15 +661,15 @@ func (v *tableReadView) estimateText() string {
 	}
 	sc := v.script.Scenes[v.scene]
 	secs, byBoards := sc.secs()
-	s := "This scene " + trEstimate(sc.Rows, secs)
+	s := T("This scene %s", trEstimate(sc.Rows, secs))
 	if byBoards {
-		s += " by its boards"
+		s += T(" by its boards")
 	}
 	if len(v.order) > 1 {
-		s += " · picked " + plural(len(v.order), "scene") + ", " + trEstimate(v.script.rowsOf(v.order))
+		s += T(" · picked %s, %s", TN(len(v.order), "%d scene", "%d scenes"), trEstimate(v.script.rowsOf(v.order)))
 	}
 	if v.follow != "" {
-		s += " · following " + v.followName
+		s += T(" · following %s", v.followName)
 	}
 	return s
 }
@@ -695,7 +698,7 @@ func (v *tableReadView) show() {
 			}
 		}
 	} else {
-		objs = append(objs, widget.NewLabel("No scene is picked: Pick chooses which are read."))
+		objs = append(objs, widget.NewLabel(T("No scene is picked: Pick chooses which are read.")))
 	}
 	v.rows.Objects = objs
 	v.reading.Refresh() // the rows take its theme,
@@ -992,7 +995,7 @@ func (w *MainWindow) tableReadEdited() {
 
 // tableReadMidView is the Table Read's middle tab (middle.go).
 func tableReadMidView() *midView {
-	return &midView{title: "Table Read", why: "The Table Read reads a screenplay",
+	return &midView{title: T("Table Read"), why: T("The Table Read reads a screenplay"),
 		applies: func(w *MainWindow) bool { return !w.markdown },
 		box:     func(w *MainWindow) fyne.CanvasObject { return w.tableReadView().box },
 		focus:   func(w *MainWindow) fyne.Focusable { return w.tableReadView().area },

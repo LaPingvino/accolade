@@ -267,9 +267,9 @@ func (c *command) canRun(e cmdEnv) bool {
 // labelIn is c's label in env.
 func (c *command) labelIn(e cmdEnv) string {
 	if c.mdIn(e) && c.mdLabel != "" {
-		return c.mdLabel
+		return T(c.mdLabel)
 	}
-	return c.label
+	return T(c.label)
 }
 
 // mdIn reports whether c is labelled as for Markdown in env.
@@ -284,9 +284,9 @@ func (c *command) mdIn(e cmdEnv) bool {
 // else its text button's, else its label (without the "…": the tooltip
 // says it asks).
 func (c *command) ribbonLabelIn(e cmdEnv) string {
-	l := c.ribbonLabel
+	l := T(c.ribbonLabel)
 	if l == "" {
-		l = c.text
+		l = T(c.text)
 	}
 	if l == "" {
 		l = c.labelIn(e)
@@ -299,9 +299,9 @@ func (c *command) tipIn(e cmdEnv) string {
 	if c.tipFor != nil {
 		return c.tipFor(e)
 	}
-	tip := c.tip
+	tip := T(c.tip)
 	if c.mdIn(e) && c.mdTip != "" {
-		tip = c.mdTip
+		tip = T(c.mdTip)
 	}
 	if tip == "" {
 		tip = c.labelIn(e)
@@ -367,7 +367,7 @@ func (w *MainWindow) doOutsideCards(c *command) func() {
 	return func() {
 		e := w.mainEditor()
 		if e == nil {
-			w.setStatus("Nothing to write in here: the Script tab of the middle has the script")
+			w.setStatus(T("Nothing to write in here: the Script tab of the middle has the script"))
 			return
 		}
 		if f := w.fyneWindow.Canvas().Focused(); f != nil && f != fyne.Focusable(e) {
@@ -404,7 +404,7 @@ func (w *MainWindow) tappedOutsideCards(c *command, anchor fyne.CanvasObject) fu
 	case c.editing:
 		return func() {
 			if w.mainEditor() == nil {
-				w.setStatus("Nothing to write in here: the Script tab of the middle has the script")
+				w.setStatus(T("Nothing to write in here: the Script tab of the middle has the script"))
 				return
 			}
 			w.noteUse(c)
@@ -483,7 +483,7 @@ var (
 
 // commands is the registry, made the first time it is asked for.
 func commands() *registry {
-	regOnce.Do(func() { reg = newRegistry() })
+	regOnce.Do(func() { inEnglish(func() { reg = newRegistry() }) }) // its strings English: translated where shown (i18n.go)
 	return reg
 }
 
@@ -529,16 +529,16 @@ func newRegistry() *registry {
 			webKeys: []fyne.Shortcut{shortcut(fyne.KeyN, fyne.KeyModifierAlt)}, // Ctrl+N is the browser's new window
 			run:     (*MainWindow).NewFile,
 			tipFor: func(e cmdEnv) string {
-				n, empty := "N", "Alt+N"
+				n, empty := "N", T("Alt+N")
 				if e.browser {
-					n, empty = "Alt+N", "Shift+Alt+N"
+					n, empty = T("Alt+N"), T("Shift+Alt+N")
 				}
-				tip := "New" + keys(n) + "; with Alt, empty" + keys(empty)
+				tip := T("New%s; with Alt, empty%s", keys(n), keys(empty))
 				if e.markdown { // a screenplay, not another Markdown document
-					tip = "New screenplay" + keys(n) + "; with Alt, empty" + keys(empty)
+					tip = T("New screenplay%s; with Alt, empty%s", keys(n), keys(empty))
 				}
 				if !e.browser {
-					tip += "; with Shift, a new window" + keys("Shift+N")
+					tip += "; with Shift, a new window" + keys(T("Shift+N"))
 				}
 				return tip
 			},
@@ -747,24 +747,24 @@ func newRegistry() *registry {
 			run: func(w *MainWindow) { w.mdEdit(run) }}
 	}
 	for level := 0; level <= 6; level++ {
-		label, text := "Normal Text", "Normal"
+		label, text := T("Normal Text"), T("Normal")
 		if level > 0 {
-			label, text = "Heading "+string(rune('0'+level)), "H"+string(rune('0'+level))
+			label, text = T("Heading %s", string(rune('0'+level))), "H"+string(rune('0'+level))
 		}
 		c := md("md.heading"+string(rune('0'+level)), label, headingIcon, func(b *buffer.Buffer) { setMarkdownHeading(b, level) })
 		c.text = text
 		c.keys = []fyne.Shortcut{shortcut(fyne.KeyName(rune('0'+level)), 0)}
 		add(c)
 	}
-	strike := md("md.strike", "Strikethrough", strikeIcon, nil)
+	strike := md("md.strike", T("Strikethrough"), strikeIcon, nil)
 	strike.run = emphasis("~~")
-	code := md("md.code", "Inline Code", codeIcon, nil)
+	code := md("md.code", T("Inline Code"), codeIcon, nil)
 	code.run = emphasis("`")
-	link := md("md.link", "Link…", linkIcon, nil)
+	link := md("md.link", T("Link…"), linkIcon, nil)
 	link.run, link.keys = func(w *MainWindow) { w.askLink(false) }, []fyne.Shortcut{shortcut(fyne.KeyL, 0)}
-	image := md("md.image", "Image…", imageIcon, nil)
+	image := md("md.image", T("Image…"), imageIcon, nil)
 	image.run = func(w *MainWindow) { w.askLink(true) }
-	table := md("md.table", "Table…", tableIcon, nil)
+	table := md("md.table", T("Table…"), tableIcon, nil)
 	table.run = (*MainWindow).askTable
 	// a note's mark and its text (markdown_notes.go)
 	noteJump := &command{id: "md.noteJump", label: "Go to Note or Reference", text: "Go to Note", ribbonLabel: "To Note", tip: "From a [^1] to its note, from a note back to its mark",
@@ -773,7 +773,7 @@ func newRegistry() *registry {
 			w.writeEditor().Navigate(func(b *buffer.Buffer) { said = jumpNote(b) })
 			w.setStatus(said)
 		}}
-	renumberNotes := md("md.renumberNotes", "Renumber Notes", nil, nil)
+	renumberNotes := md("md.renumberNotes", T("Renumber Notes"), nil, nil)
 	renumberNotes.icon, renumberNotes.ribbonLabel = res(renumberIcon), "Renumber"
 	renumberNotes.tip = "Number the notes 1, 2, 3… in the order the text refers to them"
 	renumberNotes.run = func(w *MainWindow) {
@@ -786,15 +786,15 @@ func newRegistry() *registry {
 		&command{id: "md.headings", label: "Heading…", text: "Heading", tip: "Heading level, or normal text", icon: func() fyne.Resource { return headingIcon },
 			when: markdownEditing, pick: func(w *MainWindow, anchor fyne.CanvasObject) { w.pickHeading(anchor) }},
 		strike, code,
-		md("md.codeBlock", "Code Block", codeBlockIcon, toggleCodeBlock),
+		md("md.codeBlock", T("Code Block"), codeBlockIcon, toggleCodeBlock),
 		link, image,
-		md("md.bullets", "Bulleted List", bulletsIcon, func(b *buffer.Buffer) { toggleMarkdownBlock(b, mdBullets) }),
-		md("md.numbers", "Numbered List", numbersIcon, func(b *buffer.Buffer) { toggleMarkdownBlock(b, mdNumbers) }),
-		md("md.tasks", "Task List", tasksIcon, func(b *buffer.Buffer) { toggleMarkdownBlock(b, mdTasks) }),
-		md("md.quote", "Quote", quoteIcon, func(b *buffer.Buffer) { toggleMarkdownBlock(b, mdQuote) }),
-		md("md.rule", "Horizontal Rule", ruleIcon, insertRule),
+		md("md.bullets", T("Bulleted List"), bulletsIcon, func(b *buffer.Buffer) { toggleMarkdownBlock(b, mdBullets) }),
+		md("md.numbers", T("Numbered List"), numbersIcon, func(b *buffer.Buffer) { toggleMarkdownBlock(b, mdNumbers) }),
+		md("md.tasks", T("Task List"), tasksIcon, func(b *buffer.Buffer) { toggleMarkdownBlock(b, mdTasks) }),
+		md("md.quote", T("Quote"), quoteIcon, func(b *buffer.Buffer) { toggleMarkdownBlock(b, mdQuote) }),
+		md("md.rule", T("Horizontal Rule"), ruleIcon, insertRule),
 		table,
-		md("md.footnote", "Footnote", footnoteIcon, insertFootnote),
+		md("md.footnote", T("Footnote"), footnoteIcon, insertFootnote),
 		noteJump, renumberNotes,
 	)
 
@@ -833,51 +833,51 @@ func newRegistry() *registry {
 	prod := func(id, label string, ic func() fyne.Resource, run func(*MainWindow)) *command {
 		return &command{id: id, label: label, icon: ic, when: screenplayOnly, run: run, role: productionRole}
 	}
-	stripboard := prod("production.stripboard", "Stripboard", func() fyne.Resource { return stripboardIcon }, (*MainWindow).toggleStripboard)
+	stripboard := prod("production.stripboard", T("Stripboard"), func() fyne.Resource { return stripboardIcon }, (*MainWindow).toggleStripboard)
 	stripboard.tip = "The stripboard as a middle tab: the scenes on their shoot days"
 	stripboard.checked = func(w *MainWindow) bool { return w.mid.has("strips") }
-	unlock := prod("production.unlockNumbers", "Unlock Scene Numbers…", res(unlockIcon), (*MainWindow).unlockSceneNumbers)
+	unlock := prod("production.unlockNumbers", T("Unlock Scene Numbers…"), res(unlockIcon), (*MainWindow).unlockSceneNumbers)
 	unlock.enabled, unlock.text = numbersLocked, "Unlock…"
-	renumber := prod("production.renumber", "Renumber Scenes…", res(renumberIcon), (*MainWindow).renumberScenes)
+	renumber := prod("production.renumber", T("Renumber Scenes…"), res(renumberIcon), (*MainWindow).renumberScenes)
 	renumber.text = "Renumber"
-	unlockPages := prod("production.unlockPages", "Unlock Pages…", res(unlockPagesIcon), (*MainWindow).unlockPages)
+	unlockPages := prod("production.unlockPages", T("Unlock Pages…"), res(unlockPagesIcon), (*MainWindow).unlockPages)
 	unlockPages.enabled = pagesLocked
-	withdraw := prod("production.withdraw", "Withdraw Last Issue…", theme.ContentUndoIcon, (*MainWindow).withdrawLastIssue)
+	withdraw := prod("production.withdraw", T("Withdraw Last Issue…"), theme.ContentUndoIcon, (*MainWindow).withdrawLastIssue)
 	withdraw.enabled, withdraw.text = hasIssue, "Withdraw…"
-	tag := prod("production.tag", "Tag Selection…", res(tagIcon), (*MainWindow).showTagPicker)
+	tag := prod("production.tag", T("Tag Selection…"), res(tagIcon), (*MainWindow).showTagPicker)
 	tag.keys = []fyne.Shortcut{shortcut(fyne.KeyB, fyne.KeyModifierShift)}
-	showTags := prod("production.showTags", "Show Tagged Words", theme.VisibilityIcon, (*MainWindow).toggleBreakdownTags)
+	showTags := prod("production.showTags", T("Show Tagged Words"), theme.VisibilityIcon, (*MainWindow).toggleBreakdownTags)
 	showTags.checked = func(w *MainWindow) bool { return w.settings == nil || !w.settings.GetBoolean(breakdownHiddenPref) }
-	nextScene := prod("production.nextScene", "Next Scene to Break Down", theme.NavigateNextIcon, (*MainWindow).nextBreakdownScene)
+	nextScene := prod("production.nextScene", T("Next Scene to Break Down"), theme.NavigateNextIcon, (*MainWindow).nextBreakdownScene)
 	nextScene.text = "Next Scene"
 	add(
-		prod("production.lockNumbers", "Lock Scene Numbers", res(lockIcon), (*MainWindow).lockSceneNumbers),
+		prod("production.lockNumbers", T("Lock Scene Numbers"), res(lockIcon), (*MainWindow).lockSceneNumbers),
 		unlock, renumber,
-		prod("production.omit", "Omit Scene", res(omitIcon), (*MainWindow).omitScene),
-		prod("production.restore", "Restore Scene", res(restoreIcon), (*MainWindow).restoreScene),
-		prod("production.issue", "Issue Draft…", res(issueIcon), (*MainWindow).showIssueDraft),
+		prod("production.omit", T("Omit Scene"), res(omitIcon), (*MainWindow).omitScene),
+		prod("production.restore", T("Restore Scene"), res(restoreIcon), (*MainWindow).restoreScene),
+		prod("production.issue", T("Issue Draft…"), res(issueIcon), (*MainWindow).showIssueDraft),
 		withdraw,
-		prod("production.lockPages", "Lock Pages", res(lockPagesIcon), (*MainWindow).lockPages),
+		prod("production.lockPages", T("Lock Pages"), res(lockPagesIcon), (*MainWindow).lockPages),
 		unlockPages,
 		// the Revise stage's
-		prod("production.revisedPages", "Revised Pages PDF…", res(pdfIcon), (*MainWindow).revisedPagesNow),
-		prod("production.compare", "Compare with the Last Issue", res(compareIcon), (*MainWindow).compareWithLastIssue),
+		prod("production.revisedPages", T("Revised Pages PDF…"), res(pdfIcon), (*MainWindow).revisedPagesNow),
+		prod("production.compare", T("Compare with the Last Issue"), res(compareIcon), (*MainWindow).compareWithLastIssue),
 		tag,
-		prod("production.untag", "Untag", theme.ContentClearIcon, (*MainWindow).untagSelection),
+		prod("production.untag", T("Untag"), theme.ContentClearIcon, (*MainWindow).untagSelection),
 		showTags,
-		prod("production.breakdown", "Break Down…", theme.ListIcon, (*MainWindow).showBreakdownStage),
+		prod("production.breakdown", T("Break Down…"), theme.ListIcon, (*MainWindow).showBreakdownStage),
 		// the Break down stage's
 		nextScene,
-		prod("production.sceneDone", "Mark Scene Done", res(doneIcon), (*MainWindow).markSceneDoneHere),
-		prod("production.sheets", "Breakdown Sheets…", res(sheetsIcon), func(w *MainWindow) { w.showReportsOf(lexreport.KindSheets) }),
+		prod("production.sceneDone", T("Mark Scene Done"), res(doneIcon), (*MainWindow).markSceneDoneHere),
+		prod("production.sheets", T("Breakdown Sheets…"), res(sheetsIcon), func(w *MainWindow) { w.showReportsOf(lexreport.KindSheets) }),
 		stripboard,
-		prod("production.schedule", "Schedule…", theme.CalendarIcon, (*MainWindow).showScheduleStage),
+		prod("production.schedule", T("Schedule…"), theme.CalendarIcon, (*MainWindow).showScheduleStage),
 		// the Schedule stage's
-		prod("production.addDay", "Add Day", res(addDayIcon), (*MainWindow).addShootDay),
-		prod("production.oneLiner", "One-Liner…", res(oneLinerIcon), func(w *MainWindow) { w.showReportsOf(lexreport.KindOneLiner) }),
-		prod("production.dood", "Day Out of Days…", theme.GridIcon, func(w *MainWindow) { w.showReportsOf(lexreport.KindDOOD) }),
-		prod("production.ics", "Export Shoot Days (.ics)…", theme.DownloadIcon, (*MainWindow).exportICS),
-		prod("production.reports", "Reports…", res(reportsIcon), (*MainWindow).showReports),
+		prod("production.addDay", T("Add Day"), res(addDayIcon), (*MainWindow).addShootDay),
+		prod("production.oneLiner", T("One-Liner…"), res(oneLinerIcon), func(w *MainWindow) { w.showReportsOf(lexreport.KindOneLiner) }),
+		prod("production.dood", T("Day Out of Days…"), theme.GridIcon, func(w *MainWindow) { w.showReportsOf(lexreport.KindDOOD) }),
+		prod("production.ics", T("Export Shoot Days (.ics)…"), theme.DownloadIcon, (*MainWindow).exportICS),
+		prod("production.reports", T("Reports…"), res(reportsIcon), (*MainWindow).showReports),
 	)
 	r.byID["production.ics"].text = "Export .ics…"
 
@@ -1099,8 +1099,8 @@ func (w *MainWindow) menuItems(homes []home, env cmdEnv) []*fyne.MenuItem {
 			got = h.items(w)
 		case h.sub != nil:
 			if sub := w.menuItems(h.sub, env); len(sub) > 0 {
-				item := fyne.NewMenuItem(h.label, nil)
-				item.ChildMenu = fyne.NewMenu(h.label, sub...)
+				item := fyne.NewMenuItem(T(h.label), nil)
+				item.ChildMenu = fyne.NewMenu(T(h.label), sub...)
 				got = []*fyne.MenuItem{item}
 			}
 		default:
@@ -1126,6 +1126,8 @@ func (w *MainWindow) menuItems(homes []home, env cmdEnv) []*fyne.MenuItem {
 func (w *MainWindow) menuItem(c *command, label string, env cmdEnv) *fyne.MenuItem {
 	if label == "" {
 		label = c.labelIn(env)
+	} else {
+		label = T(label)
 	}
 	if c.submenu != nil {
 		item := fyne.NewMenuItem(label, nil)
@@ -1149,7 +1151,7 @@ func (w *MainWindow) menuBar(env cmdEnv) *fyne.MainMenu {
 		if m.when != nil && !m.when(env) || !m.role.in(env) {
 			continue
 		}
-		menus = append(menus, fyne.NewMenu(m.title, w.menuItems(m.homes, env)...))
+		menus = append(menus, fyne.NewMenu(T(m.title), w.menuItems(m.homes, env)...))
 	}
 	return fyne.NewMainMenu(menus...)
 }
@@ -1221,14 +1223,14 @@ func homesOf(id string) []string {
 				if sh.id != id {
 					continue
 				}
-				label := sh.label
+				label := T(sh.label)
 				if label == "" {
-					label = cmd(id).label
+					label = T(cmd(id).label)
 				}
 				if sh.id != h.id {
-					label = h.label + " > " + label
+					label = T(h.label) + " > " + label
 				}
-				out = append(out, m.title+" > "+label)
+				out = append(out, T(m.title)+" > "+label)
 			}
 		}
 	}
@@ -1239,12 +1241,12 @@ func homesOf(id string) []string {
 		for _, g := range t.groups {
 			for _, h := range g.homes {
 				if h.id == id {
-					return []string{t.title + " > " + g.title + " > " + cmd(id).label}
+					return []string{T(t.title) + " > " + T(g.title) + " > " + T(cmd(id).label)}
 				}
 			}
 			for _, h := range g.more {
 				if h.id == id {
-					return []string{t.title + " > " + g.title + " > More… > " + cmd(id).label}
+					return []string{T(t.title) + " > " + T(g.title) + " > " + T("More…") + " > " + T(cmd(id).label)}
 				}
 			}
 		}
@@ -1293,11 +1295,11 @@ var menuOnly = func() map[string]string {
 	// ☰ (Menus…) at the tab row's end and found by name in the palette (F1)
 	for _, h := range helpMenu() {
 		if h.id != "" && h.id != "app.palette" && h.id != "help.report" { // Report a Problem: Edit > Settings' More too
-			m[h.id] = "Help: the Help menu, under the ribbon's ☰ (Menus…), and the palette (F1)"
+			m[h.id] = T("Help: the Help menu, under the ribbon's ☰ (Menus…), and the palette (F1)")
 		}
 	}
 	// the ribbon has the format's list itself, on Write > Script
-	m["format.scriptFormat"] = "the ribbon's Write > Script has the script format's list itself"
+	m["format.scriptFormat"] = T("the ribbon's Write > Script has the script format's list itself")
 	return m
 }()
 
@@ -1308,36 +1310,36 @@ var menuOnly = func() map[string]string {
 // the ribbon: ribbonLabelIn.)
 var ribbonLabels = map[string]string{
 	// File (the browser's Open and Save say more in their menu items)
-	"file.open": "Open", "file.save": "Save",
-	"file.newEmpty": "Empty", "file.newMarkdown": "Markdown", "file.newWindow": "Window", "file.newEmptyWindow": "Empty Window",
-	"file.recent": "Recent", "file.openSample": "Sample", "file.import": "Import", "file.importPDFScreenplay": "PDF as Screenplay", "file.importPDFMarkdown": "PDF as Markdown", "file.importPandoc": "With pandoc",
-	"file.exportClean": "Clean Fountain", "file.exportWriter": "Writer's Version", "file.exportShooting": "Shooting", "file.pageSetup": "Page Setup",
-	"source.choose": "Choose Source", "file.startScreenplay": "Start Screenplay", "file.startProduction": "Start Production", "file.backToWriting": "Back to Writing",
+	"file.open": TL("Open"), "file.save": TL("Save"),
+	"file.newEmpty": TL("Empty"), "file.newMarkdown": TL("Markdown"), "file.newWindow": TL("Window"), "file.newEmptyWindow": TL("Empty Window"),
+	"file.recent": TL("Recent"), "file.openSample": TL("Sample"), "file.import": TL("Import"), "file.importPDFScreenplay": TL("PDF as Screenplay"), "file.importPDFMarkdown": TL("PDF as Markdown"), "file.importPandoc": TL("With pandoc"),
+	"file.exportClean": TL("Clean Fountain"), "file.exportWriter": TL("Writer's Version"), "file.exportShooting": TL("Shooting"), "file.pageSetup": TL("Page Setup"),
+	"source.choose": TL("Choose Source"), "file.startScreenplay": TL("Start Screenplay"), "file.startProduction": TL("Start Production"), "file.backToWriting": TL("Back to Writing"),
 	// Write
-	"format.rtl": "Right to Left", "md.rule": "Rule", "md.bullets": "Bullets", "md.numbers": "Numbered", "md.tasks": "Tasks",
-	"md.code": "Code", "md.strike": "Strike",
+	"format.rtl": TL("Right to Left"), "md.rule": TL("Rule"), "md.bullets": TL("Bullets"), "md.numbers": TL("Numbered"), "md.tasks": TL("Tasks"),
+	"md.code": TL("Code"), "md.strike": TL("Strike"),
 	// Edit
-	"edit.findNext": "Next", "edit.findPrevious": "Previous",
-	"format.language": "Language",
+	"edit.findNext": TL("Next"), "edit.findPrevious": TL("Previous"),
+	"format.language": TL("Language"),
 	// Adaptation
-	"source.saveAs": "Save As", "source.keepInside": "Keep in Script", "source.next": "Next", "source.previous": "Previous",
-	"source.adapt": "Adapt", "source.goScene": "To Its Scene", "source.link": "Link",
-	"source.cut": "Mark as Cut", "source.linkUp": "Link Up", "source.update": "Update",
-	"source.sections": "Headings as Sections", "source.learned": "Learned Notes",
+	"source.saveAs": TL("Save As"), "source.keepInside": TL("Keep in Script"), "source.next": TL("Next"), "source.previous": TL("Previous"),
+	"source.adapt": TL("Adapt"), "source.goScene": TL("To Its Scene"), "source.link": TL("Link"),
+	"source.cut": TL("Mark as Cut"), "source.linkUp": TL("Link Up"), "source.update": TL("Update"),
+	"source.sections": TL("Headings as Sections"), "source.learned": TL("Learned Notes"),
 	// Production
-	"production.lockNumbers": "Lock Numbers", "production.unlockNumbers": "Unlock", "production.issue": "Issue",
-	"production.revisedPages": "Revised PDF", "production.compare": "Compare", "production.withdraw": "Withdraw",
-	"production.sceneDone": "Scene Done", "production.tag": "Tag", "production.showTags": "Show Tags",
-	"production.sheets": "Sheets", "production.ics": "Export .ics", "production.omit": "Omit", "production.restore": "Restore",
+	"production.lockNumbers": TL("Lock Numbers"), "production.unlockNumbers": TL("Unlock"), "production.issue": TL("Issue"),
+	"production.revisedPages": TL("Revised PDF"), "production.compare": TL("Compare"), "production.withdraw": TL("Withdraw"),
+	"production.sceneDone": TL("Scene Done"), "production.tag": TL("Tag"), "production.showTags": TL("Show Tags"),
+	"production.sheets": TL("Sheets"), "production.ics": TL("Export .ics"), "production.omit": TL("Omit"), "production.restore": TL("Restore"),
 	// Collaboration
-	"file.join": "Join",
+	"file.join": TL("Join"),
 	// View
-	"view.preview": "Preview", "view.foldHere": "Fold Here", "view.foldSections": "Fold Sections",
-	"app.palette": "Commands",
+	"view.preview": TL("Preview"), "view.foldHere": TL("Fold Here"), "view.foldSections": TL("Fold Sections"),
+	"app.palette": TL("Commands"),
 	// the settings (ribbon_settings.go)
-	"set.suggest":       "Suggest While Writing",
-	"set.revisionMarks": "Revision Marks", "set.lettering": "Scene Lettering", "set.continueds": "CONTINUEDs",
-	"set.sceneNumbers": "Scene Numbers", "set.draftsSide": "Side by Side",
+	"set.suggest":       TL("Suggest While Writing"),
+	"set.revisionMarks": TL("Revision Marks"), "set.lettering": TL("Scene Lettering"), "set.continueds": TL("CONTINUEDs"),
+	"set.sceneNumbers": TL("Scene Numbers"), "set.draftsSide": TL("Side by Side"),
 }
 
 // ribbonLayout is the ribbon: the tabs follow the menus (File, Write for
@@ -1413,7 +1415,7 @@ func ribbonLayout() []ribbonTab {
 		// a source's, or a story's next step
 		{title: "Adaptation", when: func(e cmdEnv) bool { return e.source || e.markdown }, groups: []ribbonGroup{
 			{title: "Source", homes: []home{{id: "view.source", label: "Source Pane", short: "Source", large: true},
-				atShort("source.choose", "Choose"), at("source.saveAs"), at("source.keepInside"), at("source.middle")},
+				atShort("source.choose", T("Choose")), at("source.saveAs"), at("source.keepInside"), at("source.middle")},
 				more: []home{at("source.lock"), at("source.unlock")}},
 			// Adapt… is the adapting's step, Next and Previous find what to
 			// adapt; Link is the verb by hand, Suggest and Update its variants

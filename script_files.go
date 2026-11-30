@@ -4,7 +4,6 @@ package main
 
 import (
 	"cmp"
-	"fmt"
 	"maps"
 	"os"
 	"path"
@@ -32,28 +31,28 @@ type fileType struct {
 }
 
 var (
-	typeFountain   = fileType{id: "fountain", label: "Fountain", ext: ".fountain"}
-	typeMarkdown   = fileType{id: "markdown", label: "Markdown", ext: ".md"}
-	typeAccolade   = fileType{id: "accolade", label: "Accolade", ext: ".accolade", kind: bundleZip}
-	typeHighland   = fileType{id: "highland", label: "Highland", ext: ".highland", kind: bundleZip}
-	typeTextPack   = fileType{id: "textpack", label: "TextPack", ext: ".textpack", kind: bundleZip}
-	typeTextBundle = fileType{id: "textbundle", label: "TextBundle folder", ext: ".textbundle", kind: bundleFolder, desktopOnly: true}
+	typeFountain   = fileType{id: "fountain", label: TL("Fountain"), ext: ".fountain"}
+	typeMarkdown   = fileType{id: "markdown", label: TL("Markdown"), ext: ".md"}
+	typeAccolade   = fileType{id: "accolade", label: TL("Accolade"), ext: ".accolade", kind: bundleZip}
+	typeHighland   = fileType{id: "highland", label: TL("Highland"), ext: ".highland", kind: bundleZip}
+	typeTextPack   = fileType{id: "textpack", label: TL("TextPack"), ext: ".textpack", kind: bundleZip}
+	typeTextBundle = fileType{id: "textbundle", label: TL("TextBundle folder"), ext: ".textbundle", kind: bundleFolder, desktopOnly: true}
 	// typeAccoladeFolder is an .accolade unzipped: the same files in a
 	// folder named Name.accolade
-	typeAccoladeFolder = fileType{id: "accoladefolder", label: "Accolade folder", ext: ".accolade", kind: bundleFolder, desktopOnly: true}
+	typeAccoladeFolder = fileType{id: "accoladefolder", label: TL("Accolade folder"), ext: ".accolade", kind: bundleFolder, desktopOnly: true}
 )
 
 // asItIs is the type of a plain file named otherwise (.txt, .spmd,
 // .markdown): its extension kept.
 func asItIs(ext string) fileType {
-	return fileType{id: "asis", label: "As it is", ext: ext}
+	return fileType{id: "asis", label: T("As it is"), ext: ext}
 }
 
 // dialectType is plain Fountain in a language's own words, named for it
 // (film.eo.fountain): Lexington's convention; to other Fountain apps its
 // scene headings are action (fountain_dialect.go).
 func dialectType(lang string) fileType {
-	return fileType{id: "dialect", label: languageName(lang) + " Fountain", ext: ".fountain", lang: lang}
+	return fileType{id: "dialect", label: T("%s Fountain", languageName(lang)), ext: ".fountain", lang: lang}
 }
 
 // languageName is a language's name in itself, without its code.
@@ -78,7 +77,7 @@ func (t fileType) shownExt() string {
 func langType(ext, lang string) fileType {
 	label := languageName(lang)
 	if lang == rules.Hekaya {
-		label = "Hekaya"
+		label = T("Hekaya")
 	}
 	return fileType{id: "langext", label: label, ext: ext, lang: lang}
 }
@@ -179,53 +178,50 @@ func scriptTypes(c lexConf, markdown, browser bool, current, lang string) []file
 // keeps is the one line saying what a type keeps, for a script in
 // language lang.
 func (t fileType) keeps(c lexConf, markdown, browser bool, lang string) string {
-	doc := "the script"
+	doc := T("the script")
 	if markdown {
-		doc = "the document"
+		doc = T("the document")
 	}
-	extras := "drafts and production files kept by Accolade, or in a Name.production folder beside it"
+	extras := T("drafts and production files kept by Accolade, or in a Name.production folder beside it")
 	if browser {
-		extras = "drafts and production files kept by Accolade"
+		extras = T("drafts and production files kept by Accolade")
 	}
 	switch t.id {
 	case "fountain":
 		if markdown {
-			return "Makes the document a screenplay, as plain Fountain."
+			return T("Makes the document a screenplay, as plain Fountain.")
 		}
 		if c.dialect(lang) {
-			return "Standard Fountain, for any Fountain app: a line only " + languageName(lang) + "'s words make a scene heading " +
-				"gets Fountain's force mark (.), the language kept in a last /* Language: " + lang + " */ line; " + extras + "."
+			return T("Standard Fountain, for any Fountain app: a line only %s's words make a scene heading gets Fountain's force mark (.), the language kept in a last /* Language: %s */ line; %s.", languageName(lang), lang, extras)
 		}
-		return "Plain Fountain, for any Fountain app: the script with Accolade's blocks inside; " + extras + "."
+		return T("Plain Fountain, for any Fountain app: the script with Accolade's blocks inside; %s.", extras)
 	case "dialect":
-		return "Accolade and Lexington's " + languageName(lang) + " keywords, as written: other Fountain apps won't see its " +
-			"scene headings; " + extras + "."
+		return T("Accolade and Lexington's %s keywords, as written: other Fountain apps won't see its scene headings; %s.", languageName(lang), extras)
 	case "markdown":
 		if !markdown {
-			return "Makes the script a Markdown document, as plain Markdown."
+			return T("Makes the script a Markdown document, as plain Markdown.")
 		}
-		return "Plain Markdown, for any editor: the document; " + extras + "."
+		return T("Plain Markdown, for any editor: the document; %s.", extras)
 	case "accolade":
 		if !markdown && c.dialect(lang) {
-			doc = "the script (text." + lang + ".fountain, and a standard text.fountain if kept)"
+			doc = T("the script (text.%s.fountain, and a standard text.fountain if kept)", lang)
 		}
-		return "Accolade's own: everything in one file — " + doc + ", its source, drafts and production files."
+		return T("Accolade's own: everything in one file — %s, its source, drafts and production files.", doc)
 	case "highland":
-		return "For Highland 2: one file Highland opens. Highland may drop Accolade's drafts and source when it saves." + inside(c, markdown, lang)
+		return T("For Highland 2: one file Highland opens. Highland may drop Accolade's drafts and source when it saves.%s", inside(c, markdown, lang))
 	case "textpack":
-		return "A zipped TextBundle, for other TextBundle apps: " + doc + ", with Accolade's files under assets/." + inside(c, markdown, lang)
+		return T("A zipped TextBundle, for other TextBundle apps: %s, with Accolade's files under assets/.%s", doc, inside(c, markdown, lang))
 	case "accoladefolder":
-		return "An .accolade unzipped (desktop only): the same files in a folder named " + t.ext + ", to read, recover or keep in version control. Accolade and Lexington open it as the zip."
+		return T("An .accolade unzipped (desktop only): the same files in a folder named %s, to read, recover or keep in version control. Accolade and Lexington open it as the zip.", t.ext)
 	case "textbundle":
-		return "A TextBundle folder (desktop only): the same as a TextPack, unzipped, for version control."
+		return T("A TextBundle folder (desktop only): the same as a TextPack, unzipped, for version control.")
 	case "langext":
 		if t.lang == rules.Hekaya {
-			return "Hekaya's Arabic Fountain, as written, for Hekaya's own tools (read with Hekaya's rules: its keywords, " +
-				"@ names, - قطع -); " + extras + "."
+			return T("Hekaya's Arabic Fountain, as written, for Hekaya's own tools (read with Hekaya's rules: its keywords, @ names, - قطع -); %s.", extras)
 		}
-		return languageName(t.lang) + " Fountain under its own extension (" + t.ext + "), as written; " + extras + "."
+		return T("%s Fountain under its own extension (%s), as written; %s.", languageName(t.lang), t.ext, extras)
 	case "asis":
-		return "Plain text under its own name (" + t.ext + "), as it is now."
+		return T("Plain text under its own name (%s), as it is now.", t.ext)
 	}
 	return ""
 }
@@ -236,7 +232,7 @@ func inside(c lexConf, markdown bool, lang string) string {
 	if markdown || !c.dialect(lang) {
 		return ""
 	}
-	return " Its text.fountain is standard Fountain; Accolade reads text." + lang + ".fountain beside it."
+	return T(" Its text.fountain is standard Fountain; Accolade reads text.%s.fountain beside it.", lang)
 }
 
 // recommendedType is the type a script is best kept in: Markdown for a
@@ -339,7 +335,7 @@ func (w *MainWindow) diskForm(path, lang string, noCopy, said bool, kind bundleK
 			return "bundle"
 		}
 		copied := !noCopy || !strings.EqualFold(filepath.Ext(path), typeAccolade.ext)
-		return fmt.Sprintf("bundle %s %v", lang, copied)
+		return T("bundle %s %v", lang, copied)
 	case languageOf(path) != "":
 		return "dialect"
 	case w.lex().dialect(lang) && said:
@@ -371,11 +367,11 @@ func languageHome(c lexConf, path, lang string, said bool, kind bundleKind) stri
 	case !c.dialect(lang) || (!said && kind == notBundle && languageOf(path) == ""):
 		return ""
 	case kind != notBundle:
-		return "in info.json, its text as text." + lang + ".fountain"
+		return T("in info.json, its text as text.%s.fountain", lang)
 	case languageOf(path) != "":
-		return "in the name"
+		return T("in the name")
 	}
-	return "in a last /* Language: " + lang + " */ line"
+	return T("in a last /* Language: %s */ line", lang)
 }
 
 // kinds are what the script is now and will be: a plain .highland stays
@@ -478,44 +474,44 @@ func (b *textBundle) otherFiles() []string {
 // planRows are the script's files and where each goes in r.
 func (w *MainWindow) planRows(r relocation) []planRow {
 	fromKind, toKind := w.kinds(r)
-	old := "not saved yet"
+	old := T("not saved yet")
 	if r.from != "" {
 		old = filepath.Base(r.from)
 	}
 	newName := filepath.Base(r.to)
-	what := "Script"
+	what := T("Script")
 	if w.markdown || isMarkdownFile(r.to) {
-		what = "Document"
+		what = T("Document")
 	}
 	verb := ""
 	if !r.rename && r.from != "" {
-		verb = "a copy: "
+		verb = T("a copy: ")
 	}
 	rows := []planRow{{what: what, now: old, after: newName}}
 	if r.rename && r.from != "" && exists(r.to) && absPath(r.from) != absPath(r.to) && !sameFile(r.from, r.to) {
-		rows[0].after, rows[0].warn = newName+": a file by that name is there already", true
+		rows[0].after, rows[0].warn = T("%s: a file by that name is there already", newName), true
 	}
 	inside := func(name string) string { return "inside " + name }
-	beside := func(name string) string { return name + " beside it" }
+	beside := func(name string) string { return T("%s beside it", name) }
 
 	lang, noCopy := w.langAfter(r)
 	// the language: where it is kept now and after
 	if !w.markdown && !isMarkdownFile(r.to) && (w.lex().dialect(w.language) || w.lex().dialect(lang)) {
-		row := planRow{what: "Language: " + languageName(lang)}
+		row := planRow{what: T("Language: %s", languageName(lang))}
 		if lang != w.language {
-			row.what = "Language: " + languageName(w.language) + " → " + languageName(lang)
+			row.what = T("Language: %s → %s", languageName(w.language), languageName(lang))
 		}
-		std := languageName(w.lex().standard()) + ": nowhere"
+		std := T("%s: nowhere", languageName(w.lex().standard()))
 		row.now = cmp.Or(languageHome(w.lex(), r.from, w.language, true, fromKind), std)
 		switch {
 		case r.from == "":
-			row.now = "not saved yet"
+			row.now = T("not saved yet")
 		case !w.languageSaid && fromKind == notBundle:
-			row.now = "nowhere (the Preferences' language, assumed)"
+			row.now = T("nowhere (the Preferences' language, assumed)")
 		}
 		row.after = languageHome(w.lex(), r.to, lang, w.languageSaid || r.lang != "", toKind)
 		if row.after == "" && w.lex().dialect(lang) {
-			row.after = "nowhere (the Preferences' language, assumed): the text as it is"
+			row.after = T("nowhere (the Preferences' language, assumed): the text as it is")
 		}
 		row.after = cmp.Or(row.after, std)
 		rows = append(rows, row)
@@ -534,14 +530,14 @@ func (w *MainWindow) planRows(r relocation) []planRow {
 			copied := !noCopy || !strings.EqualFold(filepath.Ext(r.to), typeAccolade.ext)
 			text = "text." + lang + ".fountain"
 			if copied {
-				text += ", text.fountain (standard Fountain)"
+				text += T(", text.fountain (standard Fountain)")
 			}
 		}
-		now := "the file itself"
+		now := T("the file itself")
 		if fromKind != notBundle && w.bundle != nil {
 			now = inside(old)
 		}
-		rows = append(rows, planRow{what: text + ", info.json", now: now, after: inside(newName), fixed: true})
+		rows = append(rows, planRow{what: T("%s, info.json", text), now: now, after: inside(newName), fixed: true})
 	}
 
 	// the source
@@ -549,35 +545,35 @@ func (w *MainWindow) planRows(r relocation) []planRow {
 		ref := w.sourceRef()
 		switch ref.Origin {
 		case sourceInside:
-			rows = append(rows, planRow{what: "Source", now: "in the script (/* Source */)", after: "in the script"})
+			rows = append(rows, planRow{what: T("Source"), now: T("in the script (/* Source */)"), after: T("in the script")})
 		case sourceBundle:
-			row := planRow{what: "Source", now: path.Base(ref.Entry) + " " + inside(old)}
+			row := planRow{what: T("Source"), now: path.Base(ref.Entry) + " " + inside(old)}
 			switch {
 			case toKind != notBundle:
 				row.what, row.after, row.fixed = ref.Entry, inside(newName), true
 			case sourceOutBeside(r) != "":
 				row.after = beside(filepath.Base(sourceOutBeside(r)))
 			default:
-				row.after = "kept by Accolade"
+				row.after = T("kept by Accolade")
 			}
 			rows = append(rows, row)
 		case sourceKept:
 			carried := carries(fromKind, toKind, ref)
-			row := planRow{what: "Source", now: filepath.Base(ref.Path) + ", kept by Accolade"}
+			row := planRow{what: T("Source"), now: T("%s, kept by Accolade", filepath.Base(ref.Path))}
 			if !strings.HasPrefix(ref.Path, keptSourcesDir()+string(filepath.Separator)) {
-				row.now = filepath.Base(ref.Path) + ", chosen"
+				row.now = T("%s, chosen", filepath.Base(ref.Path))
 			}
 			switch {
 			case carried:
 				row.what, row.after, row.fixed = bundleSourceName, inside(newName), true
 			case r.rename:
-				row.after = "kept by Accolade, as now"
+				row.after = T("kept by Accolade, as now")
 			default:
-				row.after = verb + "kept by Accolade"
+				row.after = T("%skept by Accolade", verb)
 			}
 			rows = append(rows, row)
 		case sourceBeside:
-			row := planRow{what: "Source", now: beside(filepath.Base(ref.Path))}
+			row := planRow{what: T("Source"), now: beside(filepath.Base(ref.Path))}
 			t := w.besideTarget(r, ref)
 			theirs := strings.TrimSuffix(r.to, filepath.Ext(r.to)) + filepath.Ext(ref.Path)
 			switch {
@@ -586,9 +582,9 @@ func (w *MainWindow) planRows(r relocation) []planRow {
 			case t != "":
 				row.after = verb + beside(filepath.Base(t))
 			case r.keepBesideName || absPath(theirs) == absPath(ref.Path):
-				row.after = beside(filepath.Base(ref.Path)) + ", as now"
+				row.after = T("%s, as now", beside(filepath.Base(ref.Path)))
 			default:
-				row.after = filepath.Base(theirs) + " is there already: that one is used"
+				row.after = T("%s is there already: that one is used", filepath.Base(theirs))
 				row.warn = true
 			}
 			rows = append(rows, row)
@@ -603,9 +599,9 @@ func (w *MainWindow) planRows(r relocation) []planRow {
 		type group struct{ what, dir string }
 		var groups []group
 		if drafts > 0 {
-			label := fmt.Sprintf("%d drafts", drafts)
+			label := T("%d drafts", drafts)
 			if drafts == 1 {
-				label = "1 draft"
+				label = T("1 draft")
 			}
 			groups = append(groups, group{label, draftsDir})
 		}
@@ -618,9 +614,9 @@ func (w *MainWindow) planRows(r relocation) []planRow {
 			case extrasBundle:
 				row.now = g.dir + " " + inside(old)
 			case extrasKept:
-				row.now = "kept by Accolade"
+				row.now = T("kept by Accolade")
 			case extrasBeside:
-				row.now = filepath.Base(string(home.dir)) + "/ beside it"
+				row.now = T("%s/ beside it", filepath.Base(string(home.dir)))
 			}
 			switch {
 			case toKind != notBundle:
@@ -628,16 +624,16 @@ func (w *MainWindow) planRows(r relocation) []planRow {
 			case fromKind != notBundle:
 				switch r.how {
 				case flattenFolder:
-					row.after = filepath.Base(productionFolderOf(r.to)) + "/ beside it"
+					row.after = T("%s/ beside it", filepath.Base(productionFolderOf(r.to)))
 				case flattenDrop:
-					row.after, row.warn = "left out ("+old+" keeps them)", true
+					row.after, row.warn = T("left out (%s keeps them)", old), true
 				default:
-					row.after = "kept by Accolade"
+					row.after = T("kept by Accolade")
 				}
 			case home.kind == extrasKept:
-				row.after = map[bool]string{true: "kept by Accolade, as now", false: verb + "kept by Accolade"}[r.rename]
+				row.after = map[bool]string{true: T("kept by Accolade, as now"), false: T("%skept by Accolade", verb)}[r.rename]
 			case home.kind == extrasBeside:
-				row.after = verb + filepath.Base(productionFolderOf(r.to)) + "/ beside it"
+				row.after = T("%s%s/ beside it", verb, filepath.Base(productionFolderOf(r.to)))
 			}
 			rows = append(rows, row)
 		}
@@ -646,14 +642,14 @@ func (w *MainWindow) planRows(r relocation) []planRow {
 	// the Lexington settings the script uses that are not the defaults:
 	// only an .accolade carries them (lexington_carried.go)
 	if lang, _ := w.langAfter(r); !w.markdown && carryFor(w.lex(), lang, w.scriptFormatKey(), w.titleTemplate()) != nil {
-		row := planRow{what: "Lexington settings it uses (" + bundleLexDir + ")", now: "your settings"}
+		row := planRow{what: T("Lexington settings it uses (%s)", bundleLexDir), now: T("your settings")}
 		if w.bundle != nil && len(w.bundle.carriedNames) > 0 && carriesConf(r.from) {
 			row.now = inside(old)
 		}
 		if carriesConf(r.to) {
 			row.after, row.fixed = inside(newName), true
 		} else {
-			row.after, row.warn = "left out: only an .accolade takes them along", true
+			row.after, row.warn = T("left out: only an .accolade takes them along"), true
 		}
 		rows = append(rows, row)
 	}
@@ -661,17 +657,17 @@ func (w *MainWindow) planRows(r relocation) []planRow {
 	// another app's files in the bundle
 	if fromKind != notBundle && w.bundle != nil {
 		if others := w.bundle.otherFiles(); len(others) > 0 {
-			row := planRow{what: fmt.Sprintf("%d other files (%s)", len(others), strings.Join(firstN(others, 3), ", ")), now: inside(old)}
+			row := planRow{what: T("%d other files (%s)", len(others), strings.Join(firstN(others, 3), ", ")), now: inside(old)}
 			if len(others) == 1 {
-				row.what = "1 other file (" + others[0] + ")"
+				row.what = T("1 other file (%s)", others[0])
 			}
 			switch {
 			case toKind != notBundle:
 				row.after, row.fixed = inside(newName), true
 			case r.rename:
-				row.after, row.warn = "left out: a plain file cannot hold them", true
+				row.after, row.warn = T("left out: a plain file cannot hold them"), true
 			default:
-				row.after, row.warn = "left out ("+old+" keeps them)", true
+				row.after, row.warn = T("left out (%s keeps them)", old), true
 			}
 			rows = append(rows, row)
 		}

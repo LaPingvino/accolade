@@ -3,8 +3,6 @@
 package main
 
 import (
-	"fmt"
-
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
@@ -53,7 +51,7 @@ func stripMovable(e cmdEnv) bool  { return e.board.selected && (e.board.day >= 0
 func onBoard(f func(sb *stripboardView)) func(w *MainWindow) {
 	return func(w *MainWindow) {
 		if !w.stripsShown() {
-			w.setStatus("The stripboard is not in front: Production > Stripboard")
+			w.setStatus(T("The stripboard is not in front: Production > Stripboard"))
 			return
 		}
 		f(w.stripboard)
@@ -64,7 +62,7 @@ func onBoard(f func(sb *stripboardView)) func(w *MainWindow) {
 func onStrip(f func(sb *stripboardView, sc int)) func(w *MainWindow) {
 	return onBoard(func(sb *stripboardView) {
 		if sb.selected < 0 {
-			sb.w.setStatus("No strip selected: tap one (or Tab to it) first")
+			sb.w.setStatus(T("No strip selected: tap one (or Tab to it) first"))
 			return
 		}
 		f(sb, sb.selected)
@@ -75,9 +73,9 @@ func onStrip(f func(sb *stripboardView, sc int)) func(w *MainWindow) {
 // unscheduled.
 func (w *MainWindow) groupScope() string {
 	if w.stripsShown() && w.stripboard.state.day >= 0 {
-		return fmt.Sprintf("Day %d", w.stripboard.state.day+1)
+		return T("Day %d", w.stripboard.state.day+1)
 	}
-	return "the Unscheduled"
+	return T("the Unscheduled")
 }
 
 // stripsCommands are the Stripboard tab's (Add Day is Production's).
@@ -90,9 +88,9 @@ func stripsCommands() []*command {
 		return c
 	}
 	group := func(by, label string, icon fyne.Resource) *command {
-		return strip(&command{id: "strips.by" + label, label: "Group by " + label, ribbonLabel: "By " + label, icon: res(icon),
+		return strip(&command{id: "strips.by" + label, label: T("Group by %s", label), ribbonLabel: T("By %s", label), icon: res(icon),
 			enabled: stripsGroup,
-			nameFor: func(w *MainWindow) string { return "Group " + w.groupScope() + " by " + label },
+			nameFor: func(w *MainWindow) string { return T("Group %s by %s", w.groupScope(), label) },
 			run:     onBoard(func(sb *stripboardView) { sb.group(by) })})
 	}
 	return []*command{
@@ -115,8 +113,8 @@ func stripsCommands() []*command {
 			icon: res(foldIcon), enabled: stripsDays, run: onBoard(func(sb *stripboardView) { sb.foldAll(true) })}),
 		strip(&command{id: "strips.unfold", label: "Unfold All Days", ribbonLabel: "Unfold Days", tip: "Every day's strips shown",
 			icon: res(unfoldIcon), enabled: stripsDays, run: onBoard(func(sb *stripboardView) { sb.foldAll(false) })}),
-		group("location", "Location", theme.ListIcon()),
-		group("cast", "Cast", theme.AccountIcon()),
+		group("location", T("Location"), theme.ListIcon()),
+		group("cast", T("Cast"), theme.AccountIcon()),
 		strip(&command{id: "strips.open", ex: "open-strip-scene", label: "Open Strip's Scene", ribbonLabel: "Open Scene", tip: "The selected strip's scene in the script (the board's tab kept)",
 			icon: res(theme.DocumentIcon()), enabled: stripPicked, run: onStrip(func(sb *stripboardView, sc int) { sb.openScene(sc) })}),
 		strip(&command{id: "strips.checked", ex: "strip-checked", label: "Strip Checked", ribbonLabel: "Checked", tip: "The selected strip's scene changed since it was scheduled: checked, its flag taken away",
@@ -150,7 +148,7 @@ func stripsMenuHomes() []home {
 func (sb *stripboardView) showMoveMenu(sc int, anchor fyne.CanvasObject) {
 	items := sb.moveItems(sc)
 	if len(items) == 0 {
-		sb.w.setStatus("No day to move it to: Add Day makes one")
+		sb.w.setStatus(T("No day to move it to: Add Day makes one"))
 		return
 	}
 	if anchor == nil {
@@ -172,7 +170,7 @@ func (r *ribbonBar) followStrips() {
 		return
 	}
 	r.w.stripsEnv(&r.env)
-	t, _ := tabOf("Stripboard")
+	t, _ := tabOf(T("Stripboard"))
 	for _, g := range t.groups {
 		for _, h := range g.homes {
 			for _, b := range r.byID[h.id] {

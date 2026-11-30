@@ -22,18 +22,18 @@ import (
 // by the same plan Apply writes (renumber_strategy.go).
 
 // The presets.
-const (
-	presetClean = "Clean 1…n (before anything went out)"
-	presetSent  = "After an issue: keep sent scenes"
-	presetLast  = "Last used"
+var (
+	presetClean = TL("Clean 1…n (before anything went out)")
+	presetSent  = TL("After an issue: keep sent scenes")
+	presetLast  = TL("Last used")
 )
 
 // The radio groups' options, in the order of their constants.
 var (
-	scopeOptions   = []string{"All scenes", "Selected scenes", "From scene … to …", "From the cursor on"}
-	listOptions    = []string{"No list", "Keep these numbers", "Only these numbers"}
-	letterOptions  = []string{"Fold A-scenes into whole numbers", "Keep the letters"}
-	omittedOptions = []string{"Drop them, close the gaps", "Keep them with their numbers", "Keep them, print runs as one: 12-14 OMITTED"}
+	scopeOptions   = []string{TL("All scenes"), TL("Selected scenes"), TL("From scene … to …"), TL("From the cursor on")}
+	listOptions    = []string{TL("No list"), TL("Keep these numbers"), TL("Only these numbers")}
+	letterOptions  = []string{TL("Fold A-scenes into whole numbers"), TL("Keep the letters")}
+	omittedOptions = []string{TL("Drop them, close the gaps"), TL("Keep them with their numbers"), TL("Keep them, print runs as one: 12-14 OMITTED")}
 )
 
 // renumberDlg is the dialog and its controls.
@@ -89,18 +89,18 @@ func (w *MainWindow) newRenumberDialog() *renumberDlg {
 	if _, ok := w.lastChoice(); ok {
 		presets = append(presets, presetLast)
 	}
-	r.preset = widget.NewSelect(presets, r.choosePreset)
-	r.preset.PlaceHolder = "Your own"
+	r.preset = widget.NewSelect(trAll(presets), func(s string) { (r.choosePreset)(fromUI(s)) })
+	r.preset.PlaceHolder = T("Your own")
 	labels := make([]string, len(r.heads))
 	for i, h := range r.heads {
 		labels[i] = sceneLabel(i, h)
 	}
-	r.from = widget.NewSelect(labels, func(string) { r.changed() })
-	r.to = widget.NewSelect(labels, func(string) { r.changed() })
-	r.scope = widget.NewRadioGroup(scopeOptions, func(string) { r.changed() })
-	r.list = widget.NewRadioGroup(listOptions, func(string) { r.changed() })
+	r.from = widget.NewSelect(trAll(labels), func(string) { r.changed() })
+	r.to = widget.NewSelect(trAll(labels), func(string) { r.changed() })
+	r.scope = widget.NewRadioGroup(trAll(scopeOptions), func(string) { r.changed() })
+	r.list = widget.NewRadioGroup(trAll(listOptions), func(string) { r.changed() })
 	r.numbers = widget.NewEntry()
-	r.numbers.SetPlaceHolder("5, 12A, 20-24 (a range: as the script has them)")
+	r.numbers.SetPlaceHolder(T("5, 12A, 20-24 (a range: as the script has them)"))
 	r.numbers.OnChanged = func(string) { r.changed() }
 	r.read = widget.NewLabel("")
 	r.read.Wrapping = fyne.TextWrapWord
@@ -110,8 +110,8 @@ func (w *MainWindow) newRenumberDialog() *renumberDlg {
 	r.bad.Wrapping = fyne.TextWrapWord
 	r.bad.Importance = widget.DangerImportance
 	r.bad.Hide()
-	r.letters = widget.NewRadioGroup(letterOptions, func(string) { r.changed() })
-	r.omitted = widget.NewRadioGroup(omittedOptions, func(string) { r.changed() })
+	r.letters = widget.NewRadioGroup(trAll(letterOptions), func(string) { r.changed() })
+	r.omitted = widget.NewRadioGroup(trAll(omittedOptions), func(string) { r.changed() })
 	for _, g := range []*widget.RadioGroup{r.scope, r.list, r.letters, r.omitted} {
 		g.Required = true
 	}
@@ -132,7 +132,7 @@ func (w *MainWindow) newRenumberDialog() *renumberDlg {
 			heading.Truncation = fyne.TextTruncateEllipsis
 			nums := container.NewHBox(
 				container.New(layout.NewGridWrapLayout(col("12A-14B")), old),
-				container.New(layout.NewGridWrapLayout(col("→ stays · 12A")), nw))
+				container.New(layout.NewGridWrapLayout(col(T("→ stays · 12A"))), nw))
 			return container.NewBorder(nil, nil, nums, nil, heading)
 		},
 		func(id widget.ListItemID, o fyne.CanvasObject) {
@@ -156,24 +156,22 @@ func (w *MainWindow) newRenumberDialog() *renumberDlg {
 	}
 	var top []fyne.CanvasObject
 	if r.issued {
-		warn := widget.NewLabel("The script was issued: " + what + ". Sides, schedules and printed pages that went out use the old numbers. " +
-			"Accolade's breakdown, schedule and locked pages follow the scenes, but nothing printed or sent does: " +
-			"save a draft first, so the script as numbered now can be found again (Collaboration > Drafts…).")
+		warn := widget.NewLabel(T("The script was issued: %s. Sides, schedules and printed pages that went out use the old numbers. Accolade's breakdown, schedule and locked pages follow the scenes, but nothing printed or sent does: save a draft first, so the script as numbered now can be found again (Collaboration > Drafts…).", what))
 		warn.Wrapping = fyne.TextWrapWord
 		top = append(top, warn)
 	}
 	controls := container.NewVBox(append(top,
-		section("Preset"), r.preset,
-		section("Scenes"), r.scope, container.NewGridWithColumns(2, r.from, r.to),
-		section("Numbers"), r.list, r.numbers, r.read, r.bad,
-		section("A-scenes"), r.letters,
-		section("OMITTED"), r.omitted,
+		section(T("Preset")), r.preset,
+		section(T("Scenes")), r.scope, container.NewGridWithColumns(2, r.from, r.to),
+		section(T("Numbers")), r.list, r.numbers, r.read, r.bad,
+		section(T("A-scenes")), r.letters,
+		section(T("OMITTED")), r.omitted,
 	)...)
 	preview := container.NewBorder(r.summary, nil, nil, nil, r.preview)
 	r.boxes = []*fyne.Container{controls, preview}
 
-	cancel := widget.NewButton("Cancel", func() { r.d.Hide() })
-	r.apply = widget.NewButton("Renumber", func() {
+	cancel := widget.NewButton(T("Cancel"), func() { r.d.Hide() })
+	r.apply = widget.NewButton(T("Renumber"), func() {
 		if r.fresh() {
 			r.d.Hide()
 			r.applyNow()
@@ -181,7 +179,7 @@ func (w *MainWindow) newRenumberDialog() *renumberDlg {
 	})
 	buttons := []*widget.Button{r.apply}
 	if r.issued {
-		r.draft = widget.NewButton("Save a Draft, Then Renumber", func() {
+		r.draft = widget.NewButton(T("Save a Draft, Then Renumber"), func() {
 			if r.fresh() {
 				r.d.Hide()
 				r.draftThenApply()
@@ -199,13 +197,13 @@ func (w *MainWindow) newRenumberDialog() *renumberDlg {
 		body = container.NewHSplit(container.NewVScroll(controls), preview)
 	}
 	body.Offset = 0.55
-	r.d = dialog.NewCustomWithoutButtons("Renumber Scenes", container.NewBorder(nil, w.dialogButtons(cancel, buttons...), nil, nil, body), w.fyneWindow)
+	r.d = dialog.NewCustomWithoutButtons(T("Renumber Scenes"), container.NewBorder(nil, w.dialogButtons(cancel, buttons...), nil, nil, body), w.fyneWindow)
 	r.d.Resize(fitDialog(w.fyneWindow, 900, 640))
 
 	if r.issued {
-		r.preset.SetSelected(presetSent)
+		r.preset.SetSelected(T(presetSent))
 	} else {
-		r.preset.SetSelected(presetClean)
+		r.preset.SetSelected(T(presetClean))
 	}
 	return r
 }
@@ -237,7 +235,7 @@ func (r *renumberDlg) set(c renumberChoice) {
 	if c.Scope == scopeRange && (c.From >= len(r.heads) || c.To >= len(r.heads)) {
 		c.Scope = scopeAll // a range of another script
 	}
-	r.scope.SetSelected(scopeOptions[c.Scope])
+	r.scope.SetSelected(T(scopeOptions[c.Scope]))
 	from, to := c.From, c.To
 	if c.Scope != scopeRange {
 		from, to = r.ctx.selFrom, r.ctx.selTo
@@ -246,10 +244,10 @@ func (r *renumberDlg) set(c renumberChoice) {
 		r.from.SetSelectedIndex(min(max(from, 0), len(r.heads)-1))
 		r.to.SetSelectedIndex(min(max(to, 0), len(r.heads)-1))
 	}
-	r.list.SetSelected(listOptions[c.List])
+	r.list.SetSelected(T(listOptions[c.List]))
 	r.numbers.SetText(c.Numbers)
-	r.letters.SetSelected(letterOptions[map[bool]int{false: 0, true: 1}[c.KeepLetters]])
-	r.omitted.SetSelected(omittedOptions[c.Omitted])
+	r.letters.SetSelected(T(letterOptions[map[bool]int{false: 0, true: 1}[c.KeepLetters]]))
+	r.omitted.SetSelected(T(omittedOptions[c.Omitted]))
 }
 
 // indexIn is s's place in options (0 if none).
@@ -265,13 +263,13 @@ func indexIn(options []string, s string) int {
 // choice is the controls' choice.
 func (r *renumberDlg) choice() renumberChoice {
 	return renumberChoice{
-		Scope:       renumberScope(indexIn(scopeOptions, r.scope.Selected)),
+		Scope:       renumberScope(indexIn(scopeOptions, fromUI(r.scope.Selected))),
 		From:        max(r.from.SelectedIndex(), 0),
 		To:          max(r.to.SelectedIndex(), 0),
-		List:        renumberList(indexIn(listOptions, r.list.Selected)),
+		List:        renumberList(indexIn(listOptions, fromUI(r.list.Selected))),
 		Numbers:     r.numbers.Text,
-		KeepLetters: r.letters.Selected == letterOptions[1],
-		Omitted:     omittedChoice(indexIn(omittedOptions, r.omitted.Selected)),
+		KeepLetters: fromUI(r.letters.Selected) == letterOptions[1],
+		Omitted:     omittedChoice(indexIn(omittedOptions, fromUI(r.omitted.Selected))),
 	}
 }
 
@@ -280,7 +278,7 @@ func (r *renumberDlg) changed() {
 	if r.filling || r.preset == nil {
 		return
 	}
-	if r.preset.Selected != "" {
+	if fromUI(r.preset.Selected) != "" {
 		r.filling = true
 		r.preset.ClearSelected()
 		r.filling = false
@@ -314,14 +312,14 @@ func (r *renumberDlg) refresh() {
 	if c.List != listNone && strings.TrimSpace(c.Numbers) != "" {
 		set := numbersOf(c, r.heads)
 		if s := set.Read(sceneLabelsOf(r.heads)); s != "" {
-			read = append(read, "Read as: "+s)
+			read = append(read, T("Read as: %s", s))
 		}
 		if len(set.Unknown) > 0 {
-			what := "never given to a scene"
+			what := T("never given to a scene")
 			if c.List == listOnly {
-				what = "nothing to renumber"
+				what = T("nothing to renumber")
 			}
-			read = append(read, "No scene has "+strings.Join(set.Unknown, ", ")+" ("+what+")")
+			read = append(read, T("No scene has %s (%s)", strings.Join(set.Unknown, ", "), what))
 		}
 	}
 	setLabel := func(l *widget.Label, lines []string) {
@@ -346,21 +344,21 @@ func (r *renumberDlg) refresh() {
 	var summary string
 	switch {
 	case len(problems) > 0:
-		summary = "Fix the choice first (in red at the left); the preview is of the rest."
+		summary = T("Fix the choice first (in red at the left); the preview is of the rest.")
 	case n == 0:
-		summary = "No number changes."
+		summary = T("No number changes.")
 	default:
-		summary = fmt.Sprintf("%s of %d change:", plural(n, "heading"), len(r.heads))
+		summary = T("%s of %d change:", TN(n, "%d heading", "%d headings"), len(r.heads))
 	}
 	if settingChanges {
 		if c.Omitted == omitPrintRuns {
-			summary += " OMITTED runs will print as one."
+			summary += T(" OMITTED runs will print as one.")
 		} else {
-			summary += " OMITTED runs will print one heading a scene again."
+			summary += T(" OMITTED runs will print one heading a scene again.")
 		}
 	}
 	if labels := runLabels(runs); len(labels) > 0 {
-		summary += " Printed as one: " + strings.Join(labels, ", ") + " OMITTED (the text keeps one heading a scene)."
+		summary += T(" Printed as one: %s OMITTED (the text keeps one heading a scene).", strings.Join(labels, ", "))
 	}
 	r.summary.SetText(summary)
 	for _, b := range []*widget.Button{r.apply, r.draft} {
@@ -400,15 +398,15 @@ func (r *renumberDlg) fresh() bool {
 		labels[i] = sceneLabel(i, h)
 	}
 	r.filling = true
-	r.from.SetOptions(labels)
-	r.to.SetOptions(labels)
+	r.from.SetOptions(trAll(labels))
+	r.to.SetOptions(trAll(labels))
 	if len(heads) > 0 {
 		r.from.SetSelectedIndex(min(max(from, 0), len(heads)-1))
 		r.to.SetSelectedIndex(min(max(to, 0), len(heads)-1))
 	}
 	r.filling = false
 	r.refresh()
-	r.summary.SetText("The script changed meanwhile: this is the preview now. " + r.summary.Text)
+	r.summary.SetText(T("The script changed meanwhile: this is the preview now. %s", r.summary.Text))
 	return false
 }
 
@@ -423,12 +421,12 @@ func (r *renumberDlg) applyNow() string {
 // draftThenApply saves a draft, then renumbers.
 func (r *renumberDlg) draftThenApply() {
 	w := r.w
-	w.addDraft("Before renumbering", false, func(sd savedDraft, _ bool, err error) {
+	w.addDraft(T("Before renumbering"), false, func(sd savedDraft, _ bool, err error) {
 		if err != nil {
-			dialog.ShowError(fmt.Errorf("could not save the draft, so the scenes are not renumbered: %v", err), w.fyneWindow)
+			dialog.ShowError(fmt.Errorf(T("could not save the draft, so the scenes are not renumbered: %v"), err), w.fyneWindow)
 			return
 		}
-		w.setStatus("Draft “" + sd.Name + "” saved; " + r.applyNow())
+		w.setStatus(T("Draft “%s” saved; %s", sd.Name, r.applyNow()))
 	})
 }
 

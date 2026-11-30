@@ -47,20 +47,20 @@ const (
 )
 
 func (s storyStage) String() string {
-	return [...]string{"", "Source", "Writing", "Locked", "Shooting"}[s]
+	return [...]string{"", T("Source"), T("Writing"), T("Locked"), T("Shooting")}[s]
 }
 
 // about is what the stage means, for View > Stages.
 func (s storyStage) about() string {
 	switch s {
 	case stageAtSource:
-		return "The source, nothing adapted yet: linking the first passage locks it."
+		return T("The source, nothing adapted yet: linking the first passage locks it.")
 	case stageWriting:
-		return "The writer's draft, open: Production's Lock (Issue White) locks it."
+		return T("The writer's draft, open: Production's Lock (Issue White) locks it.")
 	case stageLocked:
-		return "The writer's draft is locked as White: changes from now on are revisions."
+		return T("The writer's draft is locked as White: changes from now on are revisions.")
 	case stageShooting:
-		return "The shooting script: the writer's draft and production's revisions and layers on top."
+		return T("The shooting script: the writer's draft and production's revisions and layers on top.")
 	}
 	return ""
 }
@@ -234,11 +234,11 @@ func (w *MainWindow) stageAfterStore() {
 func (w *MainWindow) canLockSource() string {
 	switch {
 	case w.markdown:
-		return "A Markdown document is a source itself"
+		return T("A Markdown document is a source itself")
 	case w.sourceRef().Origin == sourceNone:
-		return "No source to lock: " + w.sourceWhere() + " first"
+		return T("No source to lock: %s first", w.sourceWhere())
 	case w.shared != nil && (w.shared.followOnly || !w.shared.own):
-		return "The source is locked by the writer who shared the script"
+		return T("The source is locked by the writer who shared the script")
 	}
 	return ""
 }
@@ -264,7 +264,7 @@ func (w *MainWindow) lockSource(auto bool, done func(bool)) {
 	}
 	src, err := w.sourceText(w.sourceRef())
 	if err != nil {
-		w.setStatus("The source could not be read: " + err.Error())
+		w.setStatus(T("The source could not be read: %s", err.Error()))
 		finish(false)
 		return
 	}
@@ -275,14 +275,13 @@ func (w *MainWindow) lockSource(auto bool, done func(bool)) {
 	}
 	if len(locks) > 0 && sameString(lockSrc, src) {
 		if !auto {
-			w.setStatus("The source is locked as it is already: " + locks[len(locks)-1].Name)
+			w.setStatus(T("The source is locked as it is already: %s", locks[len(locks)-1].Name))
 		}
 		finish(false)
 		return
 	}
 	if auto && w.bundle != nil && w.warnsHighland(w.bundle.Path, []bundleFile{{draftsIndexName, nil}}) {
-		w.setStatus("The source is not locked: Highland may drop Accolade's files from a .highland. " +
-			"Adaptation > Lock Source keeps it (or save as .accolade first)")
+		w.setStatus(T("The source is not locked: Highland may drop Accolade's files from a .highland. Adaptation > Lock Source keeps it (or save as .accolade first)"))
 		finish(false)
 		return
 	}
@@ -291,32 +290,32 @@ func (w *MainWindow) lockSource(auto bool, done func(bool)) {
 		if was, err := readSourceLock(keptFiles(rec.kept.files), rec.kept.d); err == nil && sameString(was, src) {
 			w.putBackInStore(rec, func(err error) {
 				if err != nil {
-					dialog.ShowError(fmt.Errorf("could not lock the source: %v", err), w.fyneWindow)
+					dialog.ShowError(fmt.Errorf(T("could not lock the source: %v"), err), w.fyneWindow)
 					finish(false)
 					return
 				}
 				st.unlocked = nil
 				w.stageAfterStore()
-				w.setStatus("The source is locked again: " + rec.name + " (Adaptation > Unlock Source takes it back)")
+				w.setStatus(T("The source is locked again: %s (Adaptation > Unlock Source takes it back)", rec.name))
 				finish(true)
 			})
 			return
 		}
 	}
-	name := fmt.Sprintf("Source %d", len(locks)+1)
+	name := T("Source %d", len(locks)+1)
 	w.addDraftLike(savedDraft{Name: name, Kind: kindSource}, false, func(d savedDraft, ok bool, err error) {
 		if err != nil {
-			dialog.ShowError(fmt.Errorf("could not lock the source: %v", err), w.fyneWindow)
+			dialog.ShowError(fmt.Errorf(T("could not lock the source: %v"), err), w.fyneWindow)
 			finish(false)
 			return
 		}
 		st.unlocked = nil
 		w.stageAfterStore()
-		say := "The source is locked as " + d.Name
+		say := T("The source is locked as %s", d.Name)
 		if auto {
-			say = "Adapting: the source is locked as adapted (" + d.Name + ")"
+			say = T("Adapting: the source is locked as adapted (%s)", d.Name)
 		}
-		w.setStatus(say + ": editing it makes the next source draft; Adaptation > Unlock Source takes it back")
+		w.setStatus(T("%s: editing it makes the next source draft; Adaptation > Unlock Source takes it back", say))
 		finish(ok)
 	})
 }
@@ -330,7 +329,7 @@ func (k keptFiles) readExtra(rel string) ([]byte, error) {
 			return f.data, nil
 		}
 	}
-	return nil, errors.New(rel + " is not in the draft")
+	return nil, errors.New(T("%s is not in the draft", rel))
 }
 
 // unlockSource takes the newest source lock out of the store, kept for
@@ -338,19 +337,19 @@ func (k keptFiles) readExtra(rel string) ([]byte, error) {
 func (w *MainWindow) unlockSource() {
 	lock, _ := w.sourceLock()
 	if lock == nil {
-		w.setStatus("The source is not locked")
+		w.setStatus(T("The source is not locked"))
 		return
 	}
 	rec := &issueRecord{name: lock.Name, id: lock.ID, inStore: true}
 	key := w.storeOf()
 	w.withdrawFromStore(rec, func(err error) {
 		if err != nil {
-			dialog.ShowError(fmt.Errorf("could not unlock the source: %v", err), w.fyneWindow)
+			dialog.ShowError(fmt.Errorf(T("could not unlock the source: %v"), err), w.fyneWindow)
 			return
 		}
 		w.stages.unlocked, w.stages.unlockedKey = rec, key
 		w.stageAfterStore()
-		w.setStatus(rec.name + " unlocked: no longer in the drafts store (Adaptation > Lock Source puts it back)")
+		w.setStatus(T("%s unlocked: no longer in the drafts store (Adaptation > Lock Source puts it back)", rec.name))
 	})
 }
 
@@ -370,18 +369,18 @@ func (w *MainWindow) relinkFromHere() {
 		return
 	}
 	if sameString(lockSrc, s.src) {
-		w.setStatus("The source is as " + lock.Name + " has it: nothing to relink")
+		w.setStatus(T("The source is as %s has it: nothing to relink", lock.Name))
 		return
 	}
-	msg := fmt.Sprintf("The source changed since the script was linked (%s): %s changed. "+
+	msg := T("The source changed since the script was linked (%s): %s changed. "+
 		"Relink From Here looks at the links again from %s to the source as it is now (written only where that is certain) "+
 		"and locks the source as it is now as Source %d. %s stays in the drafts store, to compare.",
-		lock.Name, plural(n, "linked passage"), lock.Name, len(w.stages.locks)+1, lock.Name)
+		lock.Name, TN(n, "%d linked passage", "%d linked passages"), lock.Name, len(w.stages.locks)+1, lock.Name)
 	label := widget.NewLabel(msg)
 	label.Wrapping = fyne.TextWrapWord
-	compare := widget.NewButtonWithIcon("Compare the Source", res(compareIcon)(), func() { w.compareStage(*lock) })
+	compare := widget.NewButtonWithIcon(T("Compare the Source"), res(compareIcon)(), func() { w.compareStage(*lock) })
 	content := container.NewVBox(label, container.NewHBox(compare))
-	d := dialog.NewCustomConfirm("Relink From Here", "Relink From Here", "Cancel", content, func(ok bool) {
+	d := dialog.NewCustomConfirm(T("Relink From Here"), T("Relink From Here"), T("Cancel"), content, func(ok bool) {
 		if !ok {
 			return
 		}
@@ -412,7 +411,7 @@ func (w *MainWindow) compareStage(d savedDraft) {
 		}
 		cv := showCompare(w, ds, d.ID, nowID)
 		if d.Kind == kindSource && cv != nil && cv.what != nil {
-			cv.what.SetSelected("Source")
+			cv.what.SetSelected(T("Source"))
 		}
 	})
 }
@@ -421,11 +420,11 @@ func (w *MainWindow) compareStage(d savedDraft) {
 func stageLabel(d savedDraft, first bool) string {
 	switch {
 	case d.Kind == kindSource:
-		return "Source locked: " + d.Name
+		return T("Source locked: %s", d.Name)
 	case first:
-		return "Writer's draft locked: " + d.Name
+		return T("Writer's draft locked: %s", d.Name)
 	}
-	return "Revision issued: " + d.Name
+	return T("Revision issued: %s", d.Name)
 }
 
 // lockedStages are the drafts that are locked stages, oldest first: the
@@ -444,7 +443,7 @@ func lockedStages(ds []savedDraft) []savedDraft {
 // Compare, and what can be done next.
 func (w *MainWindow) showStages() {
 	if w.markdown {
-		w.setStatus("A Markdown document has no stages: it is a source")
+		w.setStatus(T("A Markdown document has no stages: it is a source"))
 		return
 	}
 	w.afterBundleWrites(func() {
@@ -460,7 +459,7 @@ func (w *MainWindow) showStages() {
 // stagesDialog is View > Stages' dialog for the store's drafts ds.
 func (w *MainWindow) stagesDialog(ds []savedDraft) dialog.Dialog {
 	st := w.stageNow()
-	head := widget.NewLabelWithStyle("Stage: "+st.String(), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+	head := widget.NewLabelWithStyle(T("Stage: %s", st.String()), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	about := widget.NewLabel(st.about())
 	about.Wrapping = fyne.TextWrapWord
 	rows := container.NewVBox()
@@ -476,15 +475,15 @@ func (w *MainWindow) stagesDialog(ds []savedDraft) dialog.Dialog {
 		when := widget.NewLabel(s.Date.Local().Format("2 Jan 2006 15:04"))
 		when.SizeName = theme.SizeNameCaptionText
 		when.Importance = widget.LowImportance
-		cmp := widget.NewButtonWithIcon("Compare", res(compareIcon)(), func() {
+		cmp := widget.NewButtonWithIcon(T("Compare"), res(compareIcon)(), func() {
 			d.Hide()
 			w.compareStage(s)
 		})
-		fyne.SetAccessibleLabel(cmp, "Compare "+s.Name+" with the script now")
+		fyne.SetAccessibleLabel(cmp, T("Compare %s with the script now", s.Name))
 		rows.Add(container.NewBorder(nil, nil, nil, cmp, container.NewVBox(name, when)))
 	}
 	if len(stages) == 0 {
-		none := widget.NewLabel("Nothing is locked yet.")
+		none := widget.NewLabel(T("Nothing is locked yet."))
 		none.Importance = widget.LowImportance
 		rows.Add(none)
 	}
@@ -506,15 +505,15 @@ func (w *MainWindow) stagesDialog(ds []savedDraft) dialog.Dialog {
 	}
 	if !issued && !w.writerView() {
 		b := act("production.issue").(*widget.Button)
-		b.SetText("Lock the Writer's Draft (Issue White)…")
+		b.SetText(T("Lock the Writer's Draft (Issue White)…"))
 		acts.Add(b)
 	}
 	acts.Add(act("file.exportWriter"))
 	acts.Add(act("file.exportShooting"))
 	body := container.NewVBox(head, about, widget.NewSeparator(),
-		caption("Locked, oldest first"), rows, widget.NewSeparator(), caption("Next"), acts)
+		caption(T("Locked, oldest first")), rows, widget.NewSeparator(), caption(T("Next")), acts)
 	scroll := container.NewVScroll(body)
-	d = dialog.NewCustom("Stages", "Close", container.NewBorder(nil, nil, nil, nil, scroll), w.fyneWindow)
+	d = dialog.NewCustom(T("Stages"), T("Close"), container.NewBorder(nil, nil, nil, nil, scroll), w.fyneWindow)
 	d.Resize(fitDialog(w.fyneWindow, 520, 520))
 	return d
 }

@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"image/color"
 	"slices"
 	"time"
@@ -149,11 +148,11 @@ func newStatusPrompt(s *sourcePane) *statusPrompt {
 		}
 	})
 	p.skip.Hide()
-	p.no = widget.NewButton("Not Now", func() {
+	p.no = widget.NewButton(T("Not Now"), func() {
 		p.hide()
 		s.w.fyneWindow.Canvas().Focus(s.w.textEditor)
 	})
-	fyne.SetAccessibleLabel(p.no, "Not now: close the question")
+	fyne.SetAccessibleLabel(p.no, T("Not now: close the question"))
 	bg := canvas.NewRectangle(tint(theme.ColorNamePrimary, 0x20))
 	bg.CornerRadius = 4
 	p.box = container.NewStack(bg, container.NewPadded(container.NewVBox(p.label, container.NewHBox(p.yes, p.skip, p.no))))
@@ -242,7 +241,7 @@ func (s *sourcePane) showStatuses(m *sourceModel) {
 	}
 	count := countOf(s.statuses).String()
 	if n := len(s.changed); n > 0 {
-		count += fmt.Sprintf(" · %d changed since linked", n)
+		count += T(" · %d changed since linked", n)
 	}
 	s.count.SetText(count)
 }
@@ -266,7 +265,7 @@ func sameLinks(a, b map[int][]int) bool {
 func (s *sourcePane) toggleCut() {
 	s.load()
 	if s.selected < 0 || s.selected >= len(s.passages) {
-		s.w.setStatus("Pick the passage in the source first")
+		s.w.setStatus(T("Pick the passage in the source first"))
 		return
 	}
 	s.setCut(s.selected, s.statusOf(s.selected) != statusCut)
@@ -277,10 +276,10 @@ func (s *sourcePane) setCut(p int, on bool) {
 	m := s.current()
 	switch m.status[p] {
 	case statusNone:
-		s.w.setStatus("A heading is not cut or adapted, only its passages")
+		s.w.setStatus(T("A heading is not cut or adapted, only its passages"))
 		return
 	case statusAdapted:
-		s.w.setStatus("This passage is adapted: a scene links to it")
+		s.w.setStatus(T("This passage is adapted: a scene links to it"))
 		return
 	}
 	if on == (m.status[p] == statusCut) {
@@ -302,9 +301,9 @@ func (s *sourcePane) setCut(p int, on bool) {
 		b.SetCursor(cursor, false)
 	})
 	if on {
-		s.w.setStatus("Cut on purpose: “" + shortQuote(s.passages[p].Plain) + "”")
+		s.w.setStatus(T("Cut on purpose: “%s”", shortQuote(s.passages[p].Plain)))
 	} else {
-		s.w.setStatus("Not cut any more: “" + shortQuote(s.passages[p].Plain) + "”")
+		s.w.setStatus(T("Not cut any more: “%s”", shortQuote(s.passages[p].Plain)))
 	}
 	s.follow()
 }
@@ -331,7 +330,7 @@ func (s *sourcePane) stepPassage(dir int) {
 	}
 	s.load()
 	if s.ref.Origin == sourceNone {
-		w.setStatus("No source: " + w.sourceWhere())
+		w.setStatus(T("No source: %s", w.sourceWhere()))
 		return
 	}
 	if s.screenplay { // the scenes that differ from it (screenplay_source.go)
@@ -351,27 +350,27 @@ func (s *sourcePane) stepPassage(dir int) {
 		switch {
 		case round < 0:
 			s.prompt.hide()
-			w.setStatus("Every passage is adapted or cut; what is added to the source later, Next finds")
+			w.setStatus(T("Every passage is adapted or cut; what is added to the source later, Next finds"))
 		case round == a.passage && a.kind == anchorPicked:
 			s.prompt.hide()
-			w.setStatus("No other passage is left to adapt")
+			w.setStatus(T("No other passage is left to adapt"))
 		default:
-			end, button := "after", "From the Start"
+			end, button := "after", T("From the Start")
 			if dir < 0 {
-				end, button = "before", "From the End"
+				end, button = "before", T("From the End")
 			}
-			text := "No passage to adapt " + end + " " + s.anchorText(a) + ". Go round to “" + shortQuote(s.passages[round].Plain) + "”?"
+			text := T("No passage to adapt %s %s. Go round to “%s”?", end, s.anchorText(a), shortQuote(s.passages[round].Plain))
 			d := dir
 			s.prompt.ask(text, button, func() { s.wrapPassage(d) })
 			s.prompt.wrap = dir
-			w.setStatus("None left that way: " + button + " in the source pane (or " + map[int]string{1: "Next", -1: "Previous"}[dir] + " again) goes round")
+			w.setStatus(T("None left that way: %s in the source pane (or %s again) goes round", button, map[int]string{1: "Next", -1: "Previous"}[dir]))
 		}
 		s.follow()
 		return
 	}
 	s.prompt.hide()
 	s.offer(next)
-	w.setStatus("To adapt: “" + shortQuote(s.passages[next].Plain) + "”. Adapt… writes it into the script")
+	w.setStatus(T("To adapt: “%s”. Adapt… writes it into the script", shortQuote(s.passages[next].Plain)))
 	s.follow()
 }
 
@@ -387,7 +386,7 @@ func (s *sourcePane) wrapPassage(dir int) {
 	if dir < 0 {
 		from = "end"
 	}
-	s.w.setStatus("From the " + from + " of the source: “" + shortQuote(s.passages[p].Plain) + "”")
+	s.w.setStatus(T("From the %s of the source: “%s”", from, shortQuote(s.passages[p].Plain)))
 	s.follow()
 }
 
@@ -411,7 +410,7 @@ func (s *sourcePane) anchorNow(m *sourceModel) anchor {
 // anchorText is the anchor in words: “…”, the passage.
 func (s *sourcePane) anchorText(a anchor) string {
 	if a.passage < 0 || a.passage >= len(s.passages) {
-		return "the start of the source"
+		return T("the start of the source")
 	}
 	return "“" + shortQuote(s.passages[a.passage].Plain) + "”"
 }
@@ -423,19 +422,19 @@ func (s *sourcePane) showAnchor(m *sourceModel) {
 	var t string
 	switch a.kind {
 	case anchorStart:
-		t = "Next goes from the start of the source"
+		t = T("Next goes from the start of the source")
 	case anchorView: // not quoted: a scroll changes it
-		t = "Next goes from the top of the list"
+		t = T("Next goes from the top of the list")
 	case anchorPicked:
-		t = "after: " + s.anchorText(a) + " · picked"
+		t = T("after: %s · picked", s.anchorText(a))
 	case anchorScene:
-		t = "after: " + s.anchorText(a) + " · the cursor's scene"
+		t = T("after: %s · the cursor's scene", s.anchorText(a))
 	case anchorBefore:
 		label := spanLabelsFor(s)[a.span]
-		t = "after: " + s.anchorText(a) + " · " + label + ", above the cursor"
+		t = T("after: %s · %s, above the cursor", s.anchorText(a), label)
 	}
 	if a.guessed {
-		t += " (by its words)"
+		t += T(" (by its words)")
 	}
 	if s.anchorLine.Text != t {
 		s.anchorLine.SetText(t)
@@ -468,10 +467,10 @@ func (s *sourcePane) offeredPassage() int {
 // The window's side.
 
 // nextSourcePassage is Adaptation > Next Source Passage.
-func (w *MainWindow) nextSourcePassage() { w.stepSourcePassage(1, "Next Source Passage") }
+func (w *MainWindow) nextSourcePassage() { w.stepSourcePassage(1, T("Next Source Passage")) }
 
 // previousSourcePassage is Adaptation > Previous Source Passage.
-func (w *MainWindow) previousSourcePassage() { w.stepSourcePassage(-1, "Previous Source Passage") }
+func (w *MainWindow) previousSourcePassage() { w.stepSourcePassage(-1, T("Previous Source Passage")) }
 
 func (w *MainWindow) stepSourcePassage(dir int, what string) {
 	if w.scriptAway(what) { // another middle tab in front (middle.go)
@@ -486,7 +485,7 @@ func (w *MainWindow) stepSourcePassage(dir int, what string) {
 // adaptSourcePassage is Adaptation > Adapt Source Passage…: Adapt… for
 // the passage picked in the source pane.
 func (w *MainWindow) adaptSourcePassage() {
-	if w.scriptAway("Adapt Source Passage") {
+	if w.scriptAway(T("Adapt Source Passage")) {
 		return
 	}
 	if w.markdown {
@@ -510,12 +509,12 @@ func (w *MainWindow) goToPassageScene() {
 	s := w.sourcePane()
 	s.load()
 	if s.selected < 0 || s.selected >= len(s.passages) {
-		w.setStatus("Pick the passage in the source first")
+		w.setStatus(T("Pick the passage in the source first"))
 		return
 	}
 	scenes := s.current().linked(s.selected)
 	if len(scenes) == 0 {
-		w.setStatus("No scene links to “" + shortQuote(s.passages[s.selected].Plain) + "” yet: Adapt… writes it into the script")
+		w.setStatus(T("No scene links to “%s” yet: Adapt… writes it into the script", shortQuote(s.passages[s.selected].Plain)))
 		return
 	}
 	if s.cycleFor != s.selected {
@@ -559,7 +558,7 @@ func (w *MainWindow) flashScene(line int) {
 // toggleCutHere is Adaptation > Mark Source Passage as Cut: the passage
 // picked in the source pane cut on purpose, or not any more.
 func (w *MainWindow) toggleCutHere() {
-	if w.scriptAway("Mark Source Passage as Cut") { // another middle tab in front (middle.go)
+	if w.scriptAway(T("Mark Source Passage as Cut")) { // another middle tab in front (middle.go)
 		return
 	}
 	if w.markdown {
@@ -568,7 +567,7 @@ func (w *MainWindow) toggleCutHere() {
 	s := w.sourcePane()
 	if !s.shown() {
 		w.showPane("source", true)
-		w.setStatus("Pick the passage in the source, then Mark Source Passage as Cut again")
+		w.setStatus(T("Pick the passage in the source, then Mark Source Passage as Cut again"))
 		return
 	}
 	s.toggleCut()

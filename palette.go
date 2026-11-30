@@ -62,14 +62,14 @@ func (w *MainWindow) paletteEntries(env cmdEnv) []paletteEntry {
 				if it.IsSeparator || it.Action == nil {
 					continue
 				}
-				out = append(out, paletteEntry{c: c, label: c.labelIn(env) + " > " + it.Label, home: home, action: it.Action, away: away, words: c.keywords})
+				out = append(out, paletteEntry{c: c, label: c.labelIn(env) + " > " + it.Label, home: home, action: it.Action, away: away, words: paletteWords(c)})
 			}
 			continue
 		}
 		keys := strings.Join(commandKeys(c), ", ")
 		label := c.labelIn(env)
 		if away {
-			label += " (Production)"
+			label += T(" (Production)")
 		}
 		e := env
 		e.writer = false
@@ -78,7 +78,7 @@ func (w *MainWindow) paletteEntries(env cmdEnv) []paletteEntry {
 		if why := c.offWhy(e); off && why != "" { // what to do first, in its home's place (reach.go)
 			home = why
 		}
-		out = append(out, paletteEntry{c: c, label: label, home: home, keys: keys, off: off, away: away, ex: ex, words: c.keywords})
+		out = append(out, paletteEntry{c: c, label: label, home: home, keys: keys, off: off, away: away, ex: ex, words: paletteWords(c)})
 	}
 	return out
 }
@@ -210,7 +210,7 @@ func (w *MainWindow) showPalette() {
 		w.fyneWindow.Canvas().Focus(w.palette.entry)
 		return
 	}
-	w.openPalette(w.paletteEntries(w.cmdEnv()), "Type a command", "Command palette: type to find a command")
+	w.openPalette(w.paletteEntries(w.cmdEnv()), T("Type a command"), T("Command palette: type to find a command"))
 }
 
 // openPalette opens the palette over entries: placeholder in its field,
@@ -257,7 +257,7 @@ func (w *MainWindow) openPalette(entries []paletteEntry, placeholder, name strin
 				name += ", " + e.keys
 			}
 			if e.home != "" {
-				name += ", in " + e.home
+				name += T(", in %s", e.home)
 			}
 			fyne.SetAccessibleLabel(row.box, name)
 		})
@@ -276,7 +276,7 @@ func (w *MainWindow) openPalette(entries []paletteEntry, placeholder, name strin
 	if w.narrow {
 		width, height = size.Width-2*theme.Padding(), size.Height*0.55
 	}
-	hint := widget.NewLabel("Enter runs it · ↑↓ choose · Esc closes · right-click: the top row")
+	hint := widget.NewLabel(T("Enter runs it · ↑↓ choose · Esc closes · right-click: the top row"))
 	p.hint = hint
 	hint.SizeName = theme.SizeNameCaptionText
 	hint.Importance = widget.LowImportance
@@ -357,7 +357,7 @@ func (w *MainWindow) runByName(c *command, action func(), away bool) {
 	said := ""
 	if away { // asked for by name: this script works as Production now
 		w.setOwnRole(roleProduction)
-		said = "Working as Production for this script (" + c.label + " is production's): View > Working As goes back"
+		said = T("Working as Production for this script (%s is production's): View > Working As goes back", c.labelIn(w.cmdEnv()))
 		w.setStatus(said)
 	}
 	if action != nil {
@@ -366,7 +366,7 @@ func (w *MainWindow) runByName(c *command, action func(), away bool) {
 		w.tapped(c, nil)()
 	}
 	if said != "" && w.statusLabel != nil && w.statusLabel.Text != said && w.statusLabel.Text != "" {
-		w.setStatus(w.statusLabel.Text + " · working as Production for this script now")
+		w.setStatus(T("%s · working as Production for this script now", w.statusLabel.Text))
 	}
 	w.ribbonRefresh()
 }
@@ -445,4 +445,15 @@ func commandExName(c *command) string {
 		return ec.name
 	}
 	return ""
+}
+
+// paletteWords are what the palette finds c by beside its label: its
+// keywords, in the interface's language and in English, and its English
+// label (a command is found by the words of either).
+func paletteWords(c *command) []string {
+	if uiLanguage() == "en" {
+		return c.keywords
+	}
+	out := append(trAll(c.keywords), c.keywords...)
+	return append(out, c.label)
 }

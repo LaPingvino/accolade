@@ -86,12 +86,12 @@ func newReferencesPanel(w *MainWindow) *referencesPanel {
 			what.Importance = widget.MediumImportance
 			switch {
 			case it.key == "*":
-				what.SetText("Every entry of the library.")
+				what.SetText(T("Every entry of the library."))
 			case it.entry != nil:
 				what.SetText(it.entry.Line())
 			default:
 				what.Importance = widget.WarningImportance
-				what.SetText("Not in the library.")
+				what.SetText(T("Not in the library."))
 			}
 			p.list.SetItemHeight(id, box.MinSize().Height)
 		},
@@ -104,7 +104,9 @@ func newReferencesPanel(w *MainWindow) *referencesPanel {
 	}
 	width := canvas.NewRectangle(color.Transparent) // as wide as the outline and notes
 	width.SetMinSize(fyne.NewSize(240, 0))
-	p.style = widget.NewSelect(citeStyleNames(""), func(name string) {
+	p.style = widget.NewSelect(trAll(citeStyleNames("")), func(name string) {
+		name = fromUI(name)
+
 		if name == "" || citeStyleValue(name) == cite.FrontOf(w.textEditor.Text()).CSL {
 			return
 		}
@@ -116,7 +118,7 @@ func newReferencesPanel(w *MainWindow) *referencesPanel {
 			w.applyTextEdit(e, max(cur, 0))
 		}
 	})
-	p.style.PlaceHolder = "Citation style"
+	p.style.PlaceHolder = T("Citation style")
 	p.box = container.NewStack(width, container.NewBorder(container.NewVBox(p.style, p.note), nil, nil, nil, p.list))
 	return p
 }
@@ -148,23 +150,23 @@ func (p *referencesPanel) refresh() {
 	p.items = refItems(p.w.textEditor.Text(), lib)
 	note := p.w.libraryNote()
 	if len(p.items) == 0 {
-		note = "Nothing cited yet: [@key] or @key, @ lists the library's entries. " + note
+		note = T("Nothing cited yet: [@key] or @key, @ lists the library's entries. %s", note)
 	}
 	p.note.SetText(note)
 	p.list.Refresh()
 	csl := cite.FrontOf(p.w.textEditor.Text()).CSL
-	p.style.Options = citeStyleNames(csl)
-	p.style.SetSelected(citeStyleLabel(csl))
+	p.style.Options = trAll(citeStyleNames(csl))
+	p.style.SetSelected(T(citeStyleLabel(csl)))
 }
 
 // citeStyles are the styles the References pane offers, by their
 // labels: Accolade's own (no csl:) and the CSL ones it has.
 var citeStyles = []struct{ label, csl string }{
-	{"Author-date (Accolade's)", ""},
+	{TL("Author-date (Accolade's)"), ""},
 	{"APA", "apa"},
-	{"Chicago author-date", "chicago-author-date"},
-	{"IEEE (numbered)", "ieee"},
-	{"Vancouver (numbered)", "vancouver"},
+	{TL("Chicago author-date"), "chicago-author-date"},
+	{TL("IEEE (numbered)"), "ieee"},
+	{TL("Vancouver (numbered)"), "vancouver"},
 }
 
 // citeStyleLabel is the label of a csl: value (a file: its name).

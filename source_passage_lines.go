@@ -24,12 +24,12 @@ func (w *MainWindow) litScenes(items []outlineItem, seen *linesSeen) (lit map[in
 		s := w.sourcePane()
 		s.loadSource(true)
 		if s.loading != nil {
-			return nil, "Reading the source…", false
+			return nil, T("Reading the source…"), false
 		}
 		m := s.current()
 		p := passageAt(d.Text(), m.passages, d.ed.Buffer(), seen)
 		if p < 0 {
-			info = "Before the source's first passage"
+			info = T("Before the source's first passage")
 		} else {
 			lines := m.linked(p)
 			for i, it := range items {
@@ -42,13 +42,13 @@ func (w *MainWindow) litScenes(items []outlineItem, seen *linesSeen) (lit map[in
 			q := "“" + shortQuote(m.passages[p].Plain) + "”"
 			switch st := statusOf(m, p); {
 			case len(lines) > 0:
-				info = q + ": " + plural(len(lines), "scene") + " from it"
+				info = T("%s: %s from it", q, TN(len(lines), "%d scene", "%d scenes"))
 			case st == statusCut:
-				info = q + ": cut on purpose"
+				info = T("%s: cut on purpose", q)
 			case st == statusNone:
 				info = q
 			default:
-				info = q + ": not adapted yet"
+				info = T("%s: not adapted yet", q)
 			}
 		}
 	} else {
@@ -61,7 +61,7 @@ func (w *MainWindow) litScenes(items []outlineItem, seen *linesSeen) (lit map[in
 		}
 		if at >= 0 {
 			lit[at] = true
-			info = "The cursor's scene: " + items[at].Text
+			info = T("The cursor's scene: %s", items[at].Text)
 		}
 	}
 	return lit, info, true

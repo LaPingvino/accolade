@@ -149,11 +149,11 @@ func languageSample(lang string) string {
 // sampleMenu is File > Open Sample: the sample to try everything on,
 // then each language's ("Esperanto: La unua kongreso").
 func (w *MainWindow) sampleMenu() *fyne.Menu {
-	items := []*fyne.MenuItem{fyne.NewMenuItem("A Chameleon (English)", w.openSample), fyne.NewMenuItemSeparator()}
+	items := []*fyne.MenuItem{fyne.NewMenuItem(T("A Chameleon (English)"), w.openSample), fyne.NewMenuItemSeparator()}
 	for _, lang := range sampleLanguages() {
 		items = append(items, fyne.NewMenuItem(languageName(lang)+": "+langSamples()[lang].title, func() { w.openLanguageSample(lang) }))
 	}
-	return fyne.NewMenu("Open Sample", items...)
+	return fyne.NewMenu(T("Open Sample"), items...)
 }
 
 // openLanguageSample opens lang's sample: a copy as for Open Sample,

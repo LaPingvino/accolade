@@ -63,7 +63,7 @@ func (w *MainWindow) sayHereNow() { w.sayHere(false) }
 // is not, the viewer's link copied.
 func (w *MainWindow) copyFollowLink() {
 	if w.followsOnly() {
-		w.setStatus("This window follows only: the follow link is the leader's to give")
+		w.setStatus(T("This window follows only: the follow link is the leader's to give"))
 		return
 	}
 	key := w.sharedKey()
@@ -71,7 +71,7 @@ func (w *MainWindow) copyFollowLink() {
 		return
 	}
 	fyne.CurrentApp().Clipboard().SetContent(followLink(key))
-	w.setStatus("Follow link copied: open it on the TV's browser (or in Accolade) — it shows your Table Read, and edits nothing")
+	w.setStatus(T("Follow link copied: open it on the TV's browser (or in Accolade) — it shows your Table Read, and edits nothing"))
 }
 
 // startFollowOnly makes a joined window the follow-only viewer: its
@@ -83,7 +83,7 @@ func (w *MainWindow) startFollowOnly() {
 	w.sayHere(true)
 	w.openTableRead()
 	w.tableReadFollowHere()
-	w.setStatus("Following only: the Table Read follows whoever leads; nothing here is sent to the others")
+	w.setStatus(T("Following only: the Table Read follows whoever leads; nothing here is sent to the others"))
 }
 
 // putBackFollowerEdit takes an edit typed in a follow-only window back:
@@ -106,7 +106,7 @@ func (w *MainWindow) putBackFollowerEdit() {
 				b.Remote(e.Pos, e.Pos+e.Del, e.Text)
 			}
 		})
-		w.setStatus("Following only: this window does not edit the script")
+		w.setStatus(T("Following only: this window does not edit the script"))
 	})
 }
 
@@ -140,7 +140,7 @@ func (w *MainWindow) tableReadFollowHere() {
 		}
 		switch {
 		case them == nil:
-			w.setStatus(v.followName + " left: the Table Read follows nobody now")
+			w.setStatus(T("%s left: the Table Read follows nobody now", v.followName))
 			v.stopFollow()
 			if w.followsOnly() {
 				w.tableReadFollowHere() // another one leading, if any
@@ -161,7 +161,7 @@ func (v *tableReadView) followReplica(replica string) {
 		return
 	}
 	if w.shared == nil {
-		w.setStatus("The script is not shared: Collaboration > Edit Together… first")
+		w.setStatus(T("The script is not shared: Collaboration > Edit Together… first"))
 		return
 	}
 	for _, p := range w.shared.session.Here() {
@@ -169,12 +169,12 @@ func (v *tableReadView) followReplica(replica string) {
 			v.follow, v.followName, v.followLine = p.Replica, p.Name, p.Line
 			v.goLine(p.Line)
 			v.fillFollow()
-			w.setStatus("The Table Read follows " + p.Name)
+			w.setStatus(T("The Table Read follows %s", p.Name))
 			w.ribbonRefresh()
 			return
 		}
 	}
-	w.setStatus("They are not here any more")
+	w.setStatus(T("They are not here any more"))
 }
 
 // stopFollow: the Table Read follows nobody.
@@ -192,7 +192,7 @@ func (v *tableReadView) fillFollow() {
 	v.building = true
 	defer func() { v.building = was }()
 	v.followIDs = []string{""}
-	opts := []string{"Nobody"}
+	opts := []string{T("Nobody")}
 	sel := 0
 	for _, p := range v.w.hereNow() {
 		if p.View {
@@ -209,7 +209,7 @@ func (v *tableReadView) fillFollow() {
 		opts = append(opts, v.followName)
 		sel = len(opts) - 1
 	}
-	v.follower.Options = opts
+	v.follower.Options = trAll(opts)
 	v.follower.SetSelectedIndex(sel)
 	if v.estimate != nil {
 		v.estimate.SetText(v.estimateText())
@@ -230,7 +230,7 @@ func (v *tableReadView) followPicked(string) {
 // here who leads, the one followed checked.
 func (w *MainWindow) tableReadFollowMenu() *fyne.Menu {
 	v := w.tableReadView()
-	nobody := fyne.NewMenuItem("Nobody", func() { v.followReplica("") })
+	nobody := fyne.NewMenuItem(T("Nobody"), func() { v.followReplica("") })
 	nobody.Checked = v.follow == ""
 	items := []*fyne.MenuItem{nobody}
 	for _, p := range w.hereNow() {
@@ -242,5 +242,5 @@ func (w *MainWindow) tableReadFollowMenu() *fyne.Menu {
 		item.Checked = v.follow == p.Replica
 		items = append(items, item)
 	}
-	return fyne.NewMenu("Follow", items...)
+	return fyne.NewMenu(T("Follow"), items...)
 }

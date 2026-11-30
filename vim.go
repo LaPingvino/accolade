@@ -49,14 +49,14 @@ func (m vimMode) String() string {
 
 type vim struct {
 	e       *editor.ScriptEditor
-	on      func() bool                           // whether vim mode is on (the setting)
-	status  func(string)                          // shows the mode
-	search  func()                                // "/": the search bar
-	ex      func(visual [2]int)                   // ":": the command line ('<,'> the lines given, -1 none)
+	on      func() bool                                           // whether vim mode is on (the setting)
+	status  func(string)                                          // shows the mode
+	search  func()                                                // "/": the search bar
+	ex      func(visual [2]int)                                   // ":": the command line ('<,'> the lines given, -1 none)
 	prompt  func(label string, names []string, done func(string)) // asks for a line (helix s and S), completing names
-	fold    func(cmd rune)                        // z a, c, o, R, M: folds
-	org     func(cmd string) bool                 // evil-org keys: tab, stab, gj gk gh gl, M-j M-k M-h M-l
-	z       bool                                  // a pending z
+	fold    func(cmd rune)                                        // z a, c, o, R, M: folds
+	org     func(cmd string) bool                                 // evil-org keys: tab, stab, gj gk gh gl, M-j M-k M-h M-l
+	z       bool                                                  // a pending z
 	mode    vimMode
 	count   int  // the count typed so far
 	op      rune // a pending operator: d, c or y
@@ -106,7 +106,7 @@ func (v *vim) setMode(m vimMode) {
 	v.bracket, v.obj, v.match = 0, 0, false
 	if v.helix != nil && v.helix() && m != vimInsert {
 		if v.status != nil {
-			v.status("-- HELIX NORMAL --")
+			v.status(T("-- HELIX NORMAL --"))
 		}
 		return // helix keeps its selection
 	}

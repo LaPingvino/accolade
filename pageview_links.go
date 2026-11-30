@@ -5,7 +5,6 @@ package main
 import (
 	"image/color"
 	"net/url"
-	"strconv"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -98,7 +97,7 @@ func (v *pageView) linkTip(l drawnLink) string {
 		return l.URL
 	}
 	if l.Page > 0 {
-		return "Page " + strconv.Itoa(l.Page) + " of " + strconv.Itoa(len(v.d.Pages))
+		return T("Page %d of %d", l.Page, len(v.d.Pages))
 	}
 	return ""
 }
@@ -112,10 +111,10 @@ func (v *pageView) followLink(i int) {
 	if l.URL != "" {
 		u, err := url.Parse(l.URL)
 		if err != nil || !mailOrWeb(u) {
-			v.status("Not opened (only web and mail addresses open): " + l.URL)
+			v.status(T("Not opened (only web and mail addresses open): %s", l.URL))
 			return
 		}
-		v.status("Opening " + l.URL)
+		v.status(T("Opening %s", l.URL))
 		openLink(u)
 		return
 	}

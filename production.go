@@ -249,12 +249,12 @@ func (w *MainWindow) lockSceneNumbers() {
 	e := w.textEditor
 	text := e.Text()
 	if l := sceneLockOf(text); l.locked {
-		w.setStatus("The scene numbers are locked already (" + l.style.String() + ")")
+		w.setStatus(T("The scene numbers are locked already (%s)", l.style.String()))
 		return
 	}
 	heads := sceneHeads(text, w.sceneStarts())
 	if len(heads) == 0 {
-		w.setStatus("No scenes to number: lock the numbers once the script has scene headings")
+		w.setStatus(T("No scenes to number: lock the numbers once the script has scene headings"))
 		return
 	}
 	w.followSceneNumbers() // the extras in line with the text before
@@ -280,7 +280,7 @@ func (w *MainWindow) lockSceneNumbers() {
 			n++
 		}
 	}
-	w.setStatus("Scene numbers locked: " + plural(len(heads), "scene") + ", " + plural(n, "number") + " written. A new scene gets a letter (" + lock.style.String() + ")")
+	w.setStatus(T("Scene numbers locked: %s, %s written. A new scene gets a letter (%s)", TN(len(heads), "%d scene", "%d scenes"), TN(n, "%d number", "%d numbers"), lock.style.String()))
 	w.followSceneNumbers()
 }
 
@@ -432,7 +432,7 @@ func (w *MainWindow) sceneAtCursor() (start, end int, ok bool) {
 // omitScene makes the cursor's scene OMITTED, keeping its number, the
 // scene in a boneyard under it: one undo step.
 func (w *MainWindow) omitScene() {
-	if w.scriptAway("Omit Scene") { // another middle tab in front (middle.go)
+	if w.scriptAway(T("Omit Scene")) { // another middle tab in front (middle.go)
 		return
 	}
 	if w.markdown || w.textEditor == nil {
@@ -440,18 +440,18 @@ func (w *MainWindow) omitScene() {
 	}
 	start, end, ok := w.sceneAtCursor()
 	if !ok {
-		w.setStatus("Put the cursor in the scene to omit")
+		w.setStatus(T("Put the cursor in the scene to omit"))
 		return
 	}
 	scene := string([]rune(w.textEditor.Text())[start:end])
 	heading, _, _ := strings.Cut(scene, "\n")
 	if _, omitted := lex.OmittedNumber(heading); omitted {
-		w.setStatus("This scene is omitted already: Restore Scene brings it back")
+		w.setStatus(T("This scene is omitted already: Restore Scene brings it back"))
 		return
 	}
 	out, ok := fountain.OmitScene(scene)
 	if !ok {
-		w.setStatus("An omitted scene keeps its number: lock the scene numbers first (Production > Lock Scene Numbers)")
+		w.setStatus(T("An omitted scene keeps its number: lock the scene numbers first (Production > Lock Scene Numbers)"))
 		return
 	}
 	w.textEditor.Edit(func(b *buffer.Buffer) {
@@ -461,13 +461,13 @@ func (w *MainWindow) omitScene() {
 		})
 	})
 	_, n := lex.SceneNumber(heading)
-	w.setStatus("Scene " + n + " omitted: its number is kept, the scene below it in boneyard (Restore Scene brings it back)")
+	w.setStatus(T("Scene %s omitted: its number is kept, the scene below it in boneyard (Restore Scene brings it back)", n))
 }
 
 // restoreScene brings the cursor's omitted scene back as it was: one
 // undo step.
 func (w *MainWindow) restoreScene() {
-	if w.scriptAway("Restore Scene") { // another middle tab in front (middle.go)
+	if w.scriptAway(T("Restore Scene")) { // another middle tab in front (middle.go)
 		return
 	}
 	if w.markdown || w.textEditor == nil {
@@ -475,19 +475,19 @@ func (w *MainWindow) restoreScene() {
 	}
 	start, end, ok := w.sceneAtCursor()
 	if !ok {
-		w.setStatus("Put the cursor on the OMITTED heading to restore")
+		w.setStatus(T("Put the cursor on the OMITTED heading to restore"))
 		return
 	}
 	scene := string([]rune(w.textEditor.Text())[start:end])
 	heading, _, _ := strings.Cut(scene, "\n")
 	n, omitted := lex.OmittedNumber(heading)
 	if !omitted {
-		w.setStatus("This scene is not omitted")
+		w.setStatus(T("This scene is not omitted"))
 		return
 	}
 	out, ok := fountain.RestoreScene(scene)
 	if !ok {
-		w.setStatus("Scene " + n + "'s text is not under its heading (no /* Omitted " + n + " … */ block): write it again over OMITTED")
+		w.setStatus(T("Scene %s's text is not under its heading (no /* Omitted %s … */ block): write it again over OMITTED", n, n))
 		return
 	}
 	w.textEditor.Edit(func(b *buffer.Buffer) {
@@ -496,5 +496,5 @@ func (w *MainWindow) restoreScene() {
 			b.SetCursor(start, false)
 		})
 	})
-	w.setStatus("Scene " + n + " restored")
+	w.setStatus(T("Scene %s restored", n))
 }

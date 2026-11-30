@@ -29,10 +29,10 @@ func (w *MainWindow) guessOCRLanguage(fromName string, langs []string) string {
 }
 
 // selfNames are languages' own names that the display tables lack.
-var selfNames = map[string]string{"tok": "toki pona", "hekaya": "Hekaya, العربية",
+var selfNames = map[string]string{"tok": TL("toki pona"), "hekaya": TL("Hekaya, العربية"),
 	// Hindi (Lexington's hi: English Fountain's words first, reading all)
 	// and its variants per script, hi-Latn and hi-Deva
-	"hi-Latn": "Hindi (Latin)", "hi-Deva": "Hindi (Devanagari)", "hi": "Hindi"}
+	"hi-Latn": TL("Hindi (Latin)"), "hi-Deva": TL("Hindi (Devanagari)"), "hi": TL("Hindi")}
 
 // languageLabel names a language in itself, with its code: "עברית (he)".
 // A name that ends in brackets takes the code inside them: "Hindi
@@ -105,36 +105,36 @@ func (w *MainWindow) askOCRLanguage(n pdfPages, guess string, langs []string, te
 	for i, l := range langs {
 		labels[i] = languageLabel(l)
 	}
-	pick := widget.NewSelect(labels, nil)
+	pick := widget.NewSelect(trAll(labels), nil)
 	pick.SetSelectedIndex(slices.Index(langs, guess))
-	fyne.SetAccessibleLabel(pick, "The script's language")
-	title, yes, no := "Read the Scanned Pages", "Read", "Cancel"
-	what := fmt.Sprintf("%d of the %d pages are scans: text recognition (OCR) reads them, a page at a time, which takes a while.", n.scanned, n.pages)
+	fyne.SetAccessibleLabel(pick, T("The script's language"))
+	title, yes, no := T("Read the Scanned Pages"), T("Read"), T("Cancel")
+	what := T("%d of the %d pages are scans: text recognition (OCR) reads them, a page at a time, which takes a while.", n.scanned, n.pages)
 	if n.scanned == n.pages {
-		what = fmt.Sprintf("This PDF is scanned: text recognition (OCR) reads its %d pages, a page at a time, which takes a while.", n.pages)
+		what = T("This PDF is scanned: text recognition (OCR) reads its %d pages, a page at a time, which takes a while.", n.pages)
 	}
 	if n.scanned == 0 {
-		title, yes, no = "The PDF's Text Looks Garbled", "Read with OCR", "Keep the Text"
-		what = fmt.Sprintf("This PDF's text looks garbled — read it with OCR instead? It is a scan with text of its own "+
+		title, yes, no = T("The PDF's Text Looks Garbled"), T("Read with OCR"), T("Keep the Text")
+		what = T("This PDF's text looks garbled — read it with OCR instead? It is a scan with text of its own "+
 			"(made by the scanner), and on %d of its %d pages that text has stray marks and broken lines. Text recognition (OCR) "+
 			"reads the scanned pages again, a page at a time, which takes a while. Keep the Text reads the text as it is.", n.garbled, n.pages)
 	}
 	intro := widget.NewLabel(what)
 	intro.Wrapping = fyne.TextWrapWord
 	items := []fyne.CanvasObject{intro}
-	also := widget.NewCheck(fmt.Sprintf("Read the scanned pages with text again too (on %d of them it looks garbled)", n.garbled), nil)
+	also := widget.NewCheck(T("Read the scanned pages with text again too (on %d of them it looks garbled)", n.garbled), nil)
 	also.SetChecked(true)
 	if n.scanned > 0 && n.garbled > 0 {
 		items = append(items, also)
 	}
-	more := "Only the languages whose data Tesseract has are listed: install more (tesseract-data-heb, …) to read others."
+	more := T("Only the languages whose data Tesseract has are listed: install more (tesseract-data-heb, …) to read others.")
 	if !tesseract {
-		more = "Without Tesseract installed, the built-in OCR reads English only: install Tesseract and its languages' data to read others."
+		more = T("Without Tesseract installed, the built-in OCR reads English only: install Tesseract and its languages' data to read others.")
 	}
 	note := widget.NewLabel(more)
 	note.Wrapping = fyne.TextWrapWord
 	note.Importance = widget.LowImportance
-	items = append(items, widget.NewForm(widget.NewFormItem("The script's language", pick)), note)
+	items = append(items, widget.NewForm(widget.NewFormItem(T("The script's language"), pick)), note)
 	d := dialog.NewCustomConfirm(title, yes, no, container.NewVBox(items...), func(ok bool) {
 		switch {
 		case ok && pick.SelectedIndex() >= 0:

@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"slices"
 )
 
@@ -115,10 +114,10 @@ func (w *MainWindow) updateSourceLinks() {
 	s.load()
 	switch {
 	case s.ref.Origin == sourceNone:
-		w.setStatus("No source: " + w.sourceWhere())
+		w.setStatus(T("No source: %s", w.sourceWhere()))
 		return
 	case s.loading != nil:
-		w.setStatus("The source is being read: Update Source Links again in a moment")
+		w.setStatus(T("The source is being read: Update Source Links again in a moment"))
 		return
 	}
 	e := w.textEditor
@@ -128,12 +127,11 @@ func (w *MainWindow) updateSourceLinks() {
 	}
 	switch {
 	case updated == 0 && left == 0:
-		w.setStatus("The source links are all in the new form already")
+		w.setStatus(T("The source links are all in the new form already"))
 	case left == 0:
-		w.setStatus(fmt.Sprintf("Updated %s to the new form", plural(updated, "source link")))
+		w.setStatus(T("Updated %s to the new form", TN(updated, "%d source link", "%d source links")))
 	default:
-		w.setStatus(fmt.Sprintf("Updated %s to the new form; %d left as they were (ambiguous or not found)",
-			plural(updated, "source link"), left))
+		w.setStatus(T("Updated %s to the new form; %d left as they were (ambiguous or not found)", TN(updated, "%d source link", "%d source links"), left))
 	}
 	s.follow()
 }

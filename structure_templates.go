@@ -640,13 +640,13 @@ func (w *MainWindow) newFromStructure(t structureTemplate) {
 		w.textEditor.SetCursorOffset(0)
 		w.hasChanges = false
 		w.updateTitle()
-		w.setStatus("A new script from " + t.name + ": write over its synopses (Help > Structure)")
+		w.setStatus(T("A new script from %s: write over its synopses (Help > Structure)", t.name))
 	}
 	if !w.hasChanges {
 		start()
 		return
 	}
-	dialog.ShowConfirm("Unsaved Changes", "You have unsaved changes. Create a new file anyway?", func(ok bool) {
+	dialog.ShowConfirm(T("Unsaved Changes"), T("You have unsaved changes. Create a new file anyway?"), func(ok bool) {
 		if ok {
 			start()
 		}
@@ -692,7 +692,7 @@ func (w *MainWindow) insertStructureText(ins, what string) {
 		})
 	})
 	w.fyneWindow.Canvas().Focus(w.textEditor)
-	w.setStatus(fmt.Sprintf("%s put in %s: write over its synopses", what, where))
+	w.setStatus(T("%s put in %s: write over its synopses", what, where))
 }
 
 // structureInsertAt is where a structure goes in, in runes, with the

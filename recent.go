@@ -39,7 +39,7 @@ func (w *MainWindow) rememberRecent(path string) {
 
 // recentMenu is File > Open Recent: the recent files that still exist.
 func (w *MainWindow) recentMenu() *fyne.MenuItem {
-	item := fyne.NewMenuItem("Open Recent", nil)
+	item := fyne.NewMenuItem(T("Open Recent"), nil)
 	var items []*fyne.MenuItem
 	if w.settings != nil {
 		for _, p := range w.settings.GetStringSlice("recent-files") {
@@ -55,11 +55,11 @@ func (w *MainWindow) recentMenu() *fyne.MenuItem {
 		}
 	}
 	if len(items) == 0 {
-		none := fyne.NewMenuItem("No recent scripts", nil)
+		none := fyne.NewMenuItem(T("No recent scripts"), nil)
 		none.Disabled = true
 		items = append(items, none)
 	} else {
-		items = append(items, fyne.NewMenuItemSeparator(), fyne.NewMenuItem("Clear List", func() {
+		items = append(items, fyne.NewMenuItemSeparator(), fyne.NewMenuItem(T("Clear List"), func() {
 			w.settings.SetStringSlice("recent-files", nil)
 			w.settings.Save()
 			for _, win := range w.app.windows {

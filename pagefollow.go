@@ -125,7 +125,7 @@ func drawer(text string, job exportJob) func(*pdf.Resume) (pdf.Drawing, error) {
 	return func(r *pdf.Resume) (d pdf.Drawing, err error) {
 		defer func() { // as exportAs: a fault of Lexington's is an error, not the window gone
 			if p := recover(); p != nil {
-				err = fmt.Errorf("the pages could not be made: %v", p)
+				err = fmt.Errorf(T("the pages could not be made: %v"), p)
 			}
 		}()
 		once.Do(func() {
@@ -278,7 +278,7 @@ func (f *pageFollow) freshPDF(then func()) {
 		return
 	}
 	out := filepath.Join(dir, v.name)
-	w.setStatus("Preparing the PDF...")
+	w.setStatus(T("Preparing the PDF..."))
 	gen := f.gen
 	type got struct {
 		d   pdf.Drawing

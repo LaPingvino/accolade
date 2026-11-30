@@ -94,8 +94,8 @@ func (w *MainWindow) charactersPane() *charactersPane {
 func newCharactersPane(w *MainWindow) *charactersPane {
 	p := &charactersPane{w: w}
 	p.filter = widget.NewEntry()
-	p.filter.SetPlaceHolder("Filter characters")
-	fyne.SetAccessibleLabel(p.filter, "Filter characters")
+	p.filter.SetPlaceHolder(T("Filter characters"))
+	fyne.SetAccessibleLabel(p.filter, T("Filter characters"))
 	p.filter.OnChanged = func(string) { p.refilter() }
 	p.count = widget.NewLabel("")
 	p.count.SizeName = theme.SizeNameCaptionText
@@ -123,8 +123,8 @@ func newCharactersPane(w *MainWindow) *charactersPane {
 	width := canvas.NewRectangle(color.Transparent)
 	width.SetMinSize(fyne.NewSize(260, 0))
 	p.body = container.NewStack(p.list, p.none)
-	add := widget.NewButtonWithIcon("New Character…", theme.ContentAddIcon(), p.askNew)
-	fyne.SetAccessibleLabel(add, "New character")
+	add := widget.NewButtonWithIcon(T("New Character…"), theme.ContentAddIcon(), p.askNew)
+	fyne.SetAccessibleLabel(add, T("New character"))
 	p.top = container.NewVBox(p.filter, p.count)
 	// at the list's foot, where the list runs out: the way to add who is
 	// missing (Joop: where a writer looks for it)
@@ -312,19 +312,19 @@ func (p *charactersPane) refilter() {
 	}
 	switch {
 	case p.model.markdown:
-		p.count.SetText(plural(n, "name") + " in this document")
+		p.count.SetText(T("%s in this document", TN(n, "%d name", "%d names")))
 	case listed > 0:
-		p.count.SetText(plural(n, "character") + " · " + fmt.Sprint(listed) + " in the list only")
+		p.count.SetText(T("%s · %s in the list only", TN(n, "%d character", "%d characters"), fmt.Sprint(listed)))
 	default:
-		p.count.SetText(plural(n, "character"))
+		p.count.SetText(TN(n, "%d character", "%d characters"))
 	}
 	switch {
 	case len(p.model.chars) == 0 && p.model.markdown:
-		p.none.SetText("No names read as someone's yet.")
+		p.none.SetText(T("No names read as someone's yet."))
 	case len(p.model.chars) == 0:
-		p.none.SetText("No one speaks yet. A character cue (a name in capitals before dialogue) puts them here; New Character… writes one in at the cursor.")
+		p.none.SetText(T("No one speaks yet. A character cue (a name in capitals before dialogue) puts them here; New Character… writes one in at the cursor."))
 	case len(p.shown) == 0:
-		p.none.SetText("No character matches the filter.")
+		p.none.SetText(T("No character matches the filter."))
 	}
 	if len(p.shown) == 0 {
 		p.none.Show()
@@ -350,24 +350,24 @@ func (p *charactersPane) charStats(c charInfo) string {
 	var parts []string
 	if p.model.markdown {
 		if len(c.Mentions) == 0 && c.Entry >= 0 {
-			return "in the list, not named yet"
+			return T("in the list, not named yet")
 		}
-		parts = append(parts, plural(len(c.Mentions), "mention"))
+		parts = append(parts, TN(len(c.Mentions), "%d mention", "%d mentions"))
 		if c.Speeches > 0 {
-			parts = append(parts, plural(c.Speeches, "line"))
+			parts = append(parts, TN(c.Speeches, "%d line", "%d lines"))
 		}
 		return strings.Join(parts, " · ")
 	}
 	if c.Speeches == 0 {
-		parts = append(parts, "in the list, no lines yet")
+		parts = append(parts, T("in the list, no lines yet"))
 	} else {
-		parts = append(parts, plural(len(c.Scenes), "scene"), nOf(c.Speeches, "speech", "speeches"), plural(c.Words, "word"))
+		parts = append(parts, TN(len(c.Scenes), "%d scene", "%d scenes"), nOf(c.Speeches, "speech", "speeches"), TN(c.Words, "%d word", "%d words"))
 		if len(c.Scenes) > 0 {
-			parts = append(parts, "from scene "+p.model.scenes[c.Scenes[0]].label)
+			parts = append(parts, T("from scene %s", p.model.scenes[c.Scenes[0]].label))
 		}
 	}
 	if c.Not {
-		parts = append([]string{"not a character"}, parts...)
+		parts = append([]string{T("not a character")}, parts...)
 	}
 	return strings.Join(parts, " · ")
 }
@@ -387,7 +387,7 @@ func (p *charactersPane) next(key string, step int) {
 	p.list.Refresh()
 	w.ribbonFollow() // the Characters tab's current character (characters_tab.go)
 	if len(places) == 0 {
-		w.setStatus(c.Name + " has no lines yet")
+		w.setStatus(T("%s has no lines yet", c.Name))
 		return
 	}
 	e := w.textEditor
@@ -434,7 +434,7 @@ func (p *charactersPane) next(key string, step int) {
 	if m.markdown {
 		what = "mention"
 	}
-	w.setStatus(fmt.Sprintf("%s: %s %d of %d", c.Name, what, idx, len(places)))
+	w.setStatus(T("%s: %s %d of %d", c.Name, what, idx, len(places)))
 }
 
 // charRow is a row of the list: the name (and cast number), the line
@@ -486,7 +486,7 @@ func (r *charRow) show(p *charactersPane, i int) {
 	r.name.SetText(c.Name)
 	r.stats.SetText(p.charStats(c))
 	if aliases := len(c.Aliases) > 0; aliases != r.aliases.Visible() || aliases {
-		r.aliases.SetText("also " + strings.Join(c.Aliases, ", "))
+		r.aliases.SetText(T("also %s", strings.Join(c.Aliases, ", ")))
 		showIf(r.aliases, aliases)
 		if r.texts != nil {
 			r.texts.Refresh() // laid out again: the line in or out
@@ -521,7 +521,7 @@ func (r *charRow) show(p *charactersPane, i int) {
 		r.bg.FillColor = theme.Color(theme.ColorNameSelection)
 	}
 	r.bg.Refresh()
-	fyne.SetAccessibleLabel(r.open, "Open "+c.Name)
+	fyne.SetAccessibleLabel(r.open, T("Open %s", c.Name))
 }
 
 func (r *charRow) CreateRenderer() fyne.WidgetRenderer {
@@ -539,7 +539,7 @@ func (p *charactersPane) makeDetail() {
 	d := &p.detail
 	back := widget.NewButtonWithIcon("", theme.NavigateBackIcon(), p.closeDetail)
 	back.Importance = widget.LowImportance
-	fyne.SetAccessibleLabel(back, "Back to the characters")
+	fyne.SetAccessibleLabel(back, T("Back to the characters"))
 	d.name = widget.NewLabel("")
 	d.name.TextStyle = fyne.TextStyle{Bold: true}
 	d.name.Truncation = fyne.TextTruncateEllipsis
@@ -550,8 +550,8 @@ func (p *charactersPane) makeDetail() {
 	d.aliases.Wrapping = fyne.TextWrapWord
 	d.aliases.SizeName = theme.SizeNameCaptionText
 	prev := widget.NewButtonWithIcon("", theme.NavigateBackIcon(), func() { p.next(p.open, -1) })
-	nextB := widget.NewButtonWithIcon("Next Cue", theme.NavigateNextIcon(), func() { p.next(p.open, 1) })
-	fyne.SetAccessibleLabel(prev, "Previous cue")
+	nextB := widget.NewButtonWithIcon(T("Next Cue"), theme.NavigateNextIcon(), func() { p.next(p.open, 1) })
+	fyne.SetAccessibleLabel(prev, T("Previous cue"))
 	d.actions = container.New(layout.NewRowWrapLayout())
 	nav := container.NewHBox(prev, nextB)
 	d.listed = widget.NewLabel("")
@@ -561,14 +561,14 @@ func (p *charactersPane) makeDetail() {
 	d.note = widget.NewMultiLineEntry()
 	d.note.Wrapping = fyne.TextWrapWord
 	d.note.SetMinRowsVisible(3)
-	d.note.SetPlaceHolder("Who they are, what they want")
-	fyne.SetAccessibleLabel(d.note, "Note")
+	d.note.SetPlaceHolder(T("Who they are, what they want"))
+	fyne.SetAccessibleLabel(d.note, T("Note"))
 	d.note.OnChanged = func(s string) {
 		if !d.updating {
 			p.writeEntry(p.open, -1, func(e *charEntry) { e.Note = s })
 		}
 	}
-	d.noteRow = widget.NewFormItem("Note", d.note)
+	d.noteRow = widget.NewFormItem(T("Note"), d.note)
 	items := []*widget.FormItem{d.noteRow}
 	for f := range d.fields {
 		en := widget.NewEntry()
@@ -582,16 +582,16 @@ func (p *charactersPane) makeDetail() {
 		d.fieldRow[f] = widget.NewFormItem(fieldLabels[f], en)
 		items = append(items, d.fieldRow[f])
 	}
-	d.fields[fieldLook].SetPlaceHolder("What we see")
-	d.fields[fieldPhoto].SetPlaceHolder("A picture: Choose Photo…")
+	d.fields[fieldLook].SetPlaceHolder(T("What we see"))
+	d.fields[fieldPhoto].SetPlaceHolder(T("A picture: Choose Photo…"))
 	d.photo = canvas.NewImageFromImage(nil)
 	d.photo.FillMode = canvas.ImageFillContain
 	d.photo.SetMinSize(fyne.NewSize(120, 120))
 	d.photo.Hide()
-	d.fields[fieldArc].SetPlaceHolder("How they change")
+	d.fields[fieldArc].SetPlaceHolder(T("How they change"))
 	d.form = widget.NewForm(items...)
 	d.form.Orientation = widget.Adaptive
-	scenesTitle := widget.NewLabel("Scenes")
+	scenesTitle := widget.NewLabel(T("Scenes"))
 	scenesTitle.TextStyle = fyne.TextStyle{Bold: true}
 	d.scenes = container.NewVBox()
 	d.box = container.NewVBox(container.NewBorder(nil, nil, back, nil, d.name), container.NewHBox(d.photo), d.stats, d.aliases, nav, d.actions, widget.NewSeparator(),
@@ -643,7 +643,7 @@ func (p *charactersPane) showDetail() {
 	}
 	d.stats.SetText(p.charStats(c))
 	if len(c.Aliases) > 0 {
-		d.aliases.SetText("Also called (the learned notes): " + strings.Join(c.Aliases, ", "))
+		d.aliases.SetText(T("Also called (the learned notes): %s", strings.Join(c.Aliases, ", ")))
 		d.aliases.Show()
 	} else {
 		d.aliases.Hide()
@@ -678,11 +678,11 @@ func (p *charactersPane) showDetail() {
 	}
 	switch {
 	case c.Entry < 0:
-		d.listed.SetText("Not in the character list yet: a note or a field puts them there")
+		d.listed.SetText(T("Not in the character list yet: a note or a field puts them there"))
 	case m.markdown:
-		d.listed.SetText("Kept in the document's character list (<!-- Characters --> before its notes)")
+		d.listed.SetText(T("Kept in the document's character list (<!-- Characters --> before its notes)"))
 	default:
-		d.listed.SetText("Kept in the script's character list (/* Characters */ at its end)")
+		d.listed.SetText(T("Kept in the script's character list (/* Characters */ at its end)"))
 	}
 	// the scenes
 	var rows []fyne.CanvasObject
@@ -694,7 +694,7 @@ func (p *charactersPane) showDetail() {
 		rows = append(rows, b)
 	}
 	if len(rows) == 0 {
-		none := widget.NewLabel("None yet")
+		none := widget.NewLabel(T("None yet"))
 		none.Importance = widget.LowImportance
 		rows = append(rows, none)
 	}
@@ -709,23 +709,23 @@ func (p *charactersPane) actionButtons(c charInfo) []fyne.CanvasObject {
 		b := widget.NewButton(label, f)
 		return b
 	}
-	out := []fyne.CanvasObject{btn("Rename Everywhere…", func() { p.askRename(c.Key) })}
+	out := []fyne.CanvasObject{btn(T("Rename Everywhere…"), func() { p.askRename(c.Key) })}
 	if p.model.markdown {
 		if c.Entry < 0 {
-			out = append(out, btn("Add to the List", func() { p.addToList(c.Key) }))
+			out = append(out, btn(T("Add to the List"), func() { p.addToList(c.Key) }))
 		}
-		return append(out, btn("Choose Photo…", func() { p.choosePhoto(c.Key) }))
+		return append(out, btn(T("Choose Photo…"), func() { p.choosePhoto(c.Key) }))
 	}
-	out = append(out, btn("Merge Into…", func() { p.askMerge(c.Key) }), btn("Add Alias…", func() { p.askAlias(c.Key) }))
+	out = append(out, btn(T("Merge Into…"), func() { p.askMerge(c.Key) }), btn(T("Add Alias…"), func() { p.askAlias(c.Key) }))
 	if c.Not {
-		out = append(out, btn("A Character After All", func() { p.setNot(c.Key, false) }))
+		out = append(out, btn(T("A Character After All"), func() { p.setNot(c.Key, false) }))
 	} else if c.Speeches > 0 && c.Entry < 0 {
-		out = append(out, btn("Not a Character", func() { p.setNot(c.Key, true) }))
+		out = append(out, btn(T("Not a Character"), func() { p.setNot(c.Key, true) }))
 	}
 	if c.Entry < 0 {
-		out = append(out, btn("Add to the List", func() { p.addToList(c.Key) }))
+		out = append(out, btn(T("Add to the List"), func() { p.addToList(c.Key) }))
 	}
-	out = append(out, btn("Choose Photo…", func() { p.choosePhoto(c.Key) }))
+	out = append(out, btn(T("Choose Photo…"), func() { p.choosePhoto(c.Key) }))
 	return out
 }
 
@@ -754,7 +754,7 @@ func (p *charactersPane) choosePhoto(key string) {
 	chooseFileIn(w.fyneWindow, pictureExtensions, func(picked string) {
 		w.keepPicture(picked, w.pictureFolder(""), func(rel string, err error) {
 			if err != nil {
-				dialog.ShowError(fmt.Errorf("could not keep the photo: %v", err), w.fyneWindow)
+				dialog.ShowError(fmt.Errorf(T("could not keep the photo: %v"), err), w.fyneWindow)
 				return
 			}
 			p.writeEntry(key, fieldPhoto, func(e *charEntry) { e.Fields[fieldPhoto] = rel })
@@ -835,7 +835,7 @@ func (p *charactersPane) addToList(key string) {
 		return
 	}
 	e.Edit(func(b *buffer.Buffer) { replaceLeast(b, start, end, block) })
-	p.w.setStatus(c.Name + " is in the character list now")
+	p.w.setStatus(T("%s is in the character list now", c.Name))
 }
 
 // askNew is New Character… under the pane's list (askNewCharacter): the
@@ -881,26 +881,26 @@ func (p *charactersPane) askRename(key string) {
 	w := p.w
 	places := renamePlacesIn(w.textEditor.Text(), w.markdown, w.sceneStarts(), key, c.Name, renameEverywhere, p.spellings(c))
 	n := len(places.body)
-	what := fmt.Sprintf("%s stands in %s (cues, action, dialogue, headings): each is renamed in its own case, in one undo step. "+
-		"The title page and the source links are left as they are.", c.Name, plural(n, "place"))
+	what := T("%s stands in %s (cues, action, dialogue, headings): each is renamed in its own case, in one undo step. "+
+		"The title page and the source links are left as they are.", c.Name, TN(n, "%d place", "%d places"))
 	if p.model.markdown {
-		what = fmt.Sprintf("%s stands in %s: each is renamed in its own case, in one undo step.", c.Name, plural(n, "place"))
+		what = T("%s stands in %s: each is renamed in its own case, in one undo step.", c.Name, TN(n, "%d place", "%d places"))
 	}
 	note := widget.NewLabel(what)
 	note.Wrapping = fyne.TextWrapWord
-	items := []*widget.FormItem{widget.NewFormItem("New name", entry), widget.NewFormItem("", note)}
+	items := []*widget.FormItem{widget.NewFormItem(T("New name"), entry), widget.NewFormItem("", note)}
 	inNotes, inSource := renameChecks(places)
-	label := "Also in"
+	label := T("Also in")
 	if inNotes != nil {
 		items = append(items, widget.NewFormItem(label, inNotes))
 		label = ""
 	}
 	if inSource != nil {
 		it := widget.NewFormItem(label, inSource)
-		it.HintText = "Its links and cut entries follow"
+		it.HintText = T("Its links and cut entries follow")
 		items = append(items, it)
 	}
-	dialog.ShowForm("Rename "+c.Name, "Rename", "Cancel", items, func(ok bool) {
+	dialog.ShowForm(T("Rename %s", c.Name), T("Rename"), T("Cancel"), items, func(ok bool) {
 		if ok {
 			also := renameAlso{notes: inNotes != nil && inNotes.Checked, source: inSource != nil && inSource.Checked}
 			p.renameIn(key, entry.Text, renameEverywhere, also)
@@ -914,10 +914,10 @@ func (p *charactersPane) askRename(key string) {
 // off.
 func renameChecks(places renamePlaces) (notes, source *widget.Check) {
 	if n := len(places.notes); n > 0 {
-		notes = widget.NewCheck(fmt.Sprintf("the notes (%s)", plural(n, "place")), nil)
+		notes = widget.NewCheck(T("the notes (%s)", TN(n, "%d place", "%d places")), nil)
 	}
 	if n := len(places.source); n > 0 {
-		source = widget.NewCheck(fmt.Sprintf("the source (%s)", plural(n, "place")), nil)
+		source = widget.NewCheck(T("the source (%s)", TN(n, "%d place", "%d places")), nil)
 	}
 	return notes, source
 }
@@ -937,18 +937,18 @@ func (p *charactersPane) askMerge(key string) {
 		}
 	}
 	if len(names) == 0 {
-		p.w.setStatus("No other character to merge " + c.Name + " into")
+		p.w.setStatus(T("No other character to merge %s into", c.Name))
 		return
 	}
-	pick := widget.NewSelect(names, nil)
-	pick.SetSelected(names[0])
-	note := widget.NewLabel(c.Name + "'s cues take the other name, and their notes go together. Action and dialogue stay as written.")
+	pick := widget.NewSelect(trAll(names), nil)
+	pick.SetSelected(T(names[0]))
+	note := widget.NewLabel(T("%s's cues take the other name, and their notes go together. Action and dialogue stay as written.", c.Name))
 	note.Wrapping = fyne.TextWrapWord
-	dialog.ShowForm("Merge "+c.Name+" Into…", "Merge", "Cancel", []*widget.FormItem{
-		widget.NewFormItem("Into", pick), widget.NewFormItem("", note),
+	dialog.ShowForm(T("Merge %s Into…", c.Name), T("Merge"), T("Cancel"), []*widget.FormItem{
+		widget.NewFormItem(T("Into"), pick), widget.NewFormItem("", note),
 	}, func(ok bool) {
-		if ok && pick.Selected != "" {
-			p.rename(key, byName[pick.Selected], renameCues)
+		if ok && fromUI(pick.Selected) != "" {
+			p.rename(key, byName[fromUI(pick.Selected)], renameCues)
 		}
 	}, p.w.fyneWindow)
 }
@@ -968,7 +968,7 @@ func (p *charactersPane) renameIn(key, name string, scope renameScope, also rena
 		scope = renameEverywhere
 	}
 	if o, ok := p.charOf(charKey(name)); ok && scope == renameEverywhere && o.Key != key {
-		p.w.setStatus(o.Name + " is a character already: Merge Into… makes one of the two")
+		p.w.setStatus(T("%s is a character already: Merge Into… makes one of the two", o.Name))
 		return
 	}
 	n := p.w.renameCharacter(key, name, scope, p.spellings(c), also)
@@ -1005,11 +1005,11 @@ func (p *charactersPane) askAlias(key string) {
 		return
 	}
 	entry := widget.NewEntry()
-	entry.SetPlaceHolder("Annie, Miss Kovač")
-	note := widget.NewLabel("Another name the story or a cue has for " + c.Name + ": kept in the learned notes, read by the source pane and the reports.")
+	entry.SetPlaceHolder(T("Annie, Miss Kovač"))
+	note := widget.NewLabel(T("Another name the story or a cue has for %s: kept in the learned notes, read by the source pane and the reports.", c.Name))
 	note.Wrapping = fyne.TextWrapWord
-	dialog.ShowForm("Add an Alias of "+c.Name, "Add", "Cancel", []*widget.FormItem{
-		widget.NewFormItem("Also called", entry), widget.NewFormItem("", note),
+	dialog.ShowForm(T("Add an Alias of %s", c.Name), T("Add"), T("Cancel"), []*widget.FormItem{
+		widget.NewFormItem(T("Also called"), entry), widget.NewFormItem("", note),
 	}, func(ok bool) {
 		if ok {
 			p.addAlias(key, entry.Text)
@@ -1040,7 +1040,7 @@ func (p *charactersPane) addAlias(key, names string) {
 		}
 	}
 	if added > 0 && p.w.writeLearned(l, false) {
-		p.w.setStatus(fmt.Sprintf("%s: %s added", c.Name, nOf(added, "alias", "aliases")))
+		p.w.setStatus(T("%s: %s added", c.Name, nOf(added, "alias", "aliases")))
 		p.read()
 	}
 }
@@ -1061,9 +1061,9 @@ func (p *charactersPane) setNot(key string, on bool) {
 	}
 	if p.w.writeLearned(l, false) {
 		if on {
-			p.w.setStatus(c.Name + " is not a character now (the learned notes' not characters)")
+			p.w.setStatus(T("%s is not a character now (the learned notes' not characters)", c.Name))
 		} else {
-			p.w.setStatus(c.Name + " is a character again")
+			p.w.setStatus(T("%s is a character again", c.Name))
 		}
 		p.read()
 	}

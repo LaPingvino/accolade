@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"image"
 	"image/color"
 	"math"
@@ -168,28 +167,28 @@ func newPageView(w *MainWindow) *pageView {
 	zoomOut.Importance = widget.LowImportance
 	zoomIn := widget.NewButtonWithIcon("", theme.ZoomInIcon(), func() { v.zoomBy(1) })
 	zoomIn.Importance = widget.LowImportance
-	fit := widget.NewButtonWithIcon("Fit", theme.ViewFullScreenIcon(), func() { v.setFit() })
+	fit := widget.NewButtonWithIcon(T("Fit"), theme.ViewFullScreenIcon(), func() { v.setFit() })
 	fit.Importance = widget.LowImportance
 	actual := widget.NewButton("100%", func() { v.setZoom(1) })
 	actual.Importance = widget.LowImportance
-	fyne.SetAccessibleLabel(zoomOut, "Zoom out")
-	fyne.SetAccessibleLabel(zoomIn, "Zoom in")
-	fyne.SetAccessibleLabel(fit, "Fit the page's width")
-	fyne.SetAccessibleLabel(actual, "Actual size")
+	fyne.SetAccessibleLabel(zoomOut, T("Zoom out"))
+	fyne.SetAccessibleLabel(zoomIn, T("Zoom in"))
+	fyne.SetAccessibleLabel(fit, T("Fit the page's width"))
+	fyne.SetAccessibleLabel(actual, T("Actual size"))
 	if inBrowser {
-		v.save = widget.NewButtonWithIcon("Download PDF", theme.DownloadIcon(), v.download)
+		v.save = widget.NewButtonWithIcon(T("Download PDF"), theme.DownloadIcon(), v.download)
 	} else {
-		v.save = widget.NewButtonWithIcon("Save PDF…", theme.DocumentSaveIcon(), v.savePDF)
-		v.open = widget.NewButtonWithIcon("Open in Viewer", theme.FileApplicationIcon(), v.openInViewer)
+		v.save = widget.NewButtonWithIcon(T("Save PDF…"), theme.DocumentSaveIcon(), v.savePDF)
+		v.open = widget.NewButtonWithIcon(T("Open in Viewer"), theme.FileApplicationIcon(), v.openInViewer)
 	}
-	v.closeB = widget.NewButtonWithIcon("Close", theme.CancelIcon(), func() {
+	v.closeB = widget.NewButtonWithIcon(T("Close"), theme.CancelIcon(), func() {
 		if v.onClose != nil {
 			v.onClose()
 		}
 	})
-	v.refreshB = widget.NewButtonWithIcon("Refresh", theme.ViewRefreshIcon(), v.refresh)
+	v.refreshB = widget.NewButtonWithIcon(T("Refresh"), theme.ViewRefreshIcon(), v.refresh)
 	v.refreshB.Importance = widget.LowImportance
-	v.followC = widget.NewCheck("Follow Edits", func(on bool) {
+	v.followC = widget.NewCheck(T("Follow Edits"), func(on bool) {
 		if w != nil && on != w.followEdits() {
 			w.setFollowEdits(on)
 		}
@@ -214,14 +213,14 @@ func newPageView(w *MainWindow) *pageView {
 		fyne.SetAccessibleLabel(v.refreshB, v.refreshB.Text)
 		fyne.SetAccessibleLabel(v.followC, v.followC.Text)
 		v.refreshB.SetText("")
-		v.followC.Text = "Follow"
+		v.followC.Text = T("Follow")
 		right = container.NewHBox(v.followC, v.count, v.closeB)
 		v.tools = container.NewHBox(zoomOut, fit, actual, zoomIn, v.refreshB, layout.NewSpacer(), files)
 	}
 	v.head = container.NewBorder(nil, nil, nil, right, v.title)
 	v.top = container.NewVBox(v.head, v.tools, v.extra, v.note, v.noteActs)
 	v.box = container.NewBorder(v.top, nil, nil, nil, v.area)
-	fyne.SetAccessibleLabel(v.area, "Pages")
+	fyne.SetAccessibleLabel(v.area, T("Pages"))
 	return v
 }
 
@@ -562,7 +561,7 @@ func (v *pageView) showInSight() {
 			v.paint(i, px)
 		}
 	}
-	if c := fmt.Sprintf("Page %d of %d", current+1, len(v.d.Pages)); c != v.count.Text {
+	if c := T("Page %d of %d", current+1, len(v.d.Pages)); c != v.count.Text {
 		v.count.SetText(c)
 		v.head.Refresh() // its width
 		if v.w != nil && v.w.ribbon != nil {
@@ -632,7 +631,7 @@ func (v *pageView) savePDF() {
 			err = writeFileAtomic(p, data)
 		}
 		if err == nil {
-			v.w.setStatus("PDF saved as " + filepath.Base(p))
+			v.w.setStatus(T("PDF saved as %s", filepath.Base(p)))
 		}
 		return err
 	})

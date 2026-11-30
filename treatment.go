@@ -80,7 +80,7 @@ func treatmentMarkdown(text string, starts []string) (md, title string, titlePag
 	}
 	walk(d.Nodes, 0)
 	if title == "" {
-		title = "Treatment"
+		title = T("Treatment")
 	}
 	if len(titlePage) == 0 {
 		titlePage = []string{title, "", "A treatment"}

@@ -137,7 +137,7 @@ func (w *MainWindow) NewMarkdownFile() {
 		w.forgetUnsavedSource()
 		w.setMarkdown(true)
 		w.format = fileFormat{}
-		w.textEditor.SetText("# Untitled\n\n")
+		w.textEditor.SetText(T("# Untitled\n\n"))
 		w.textEditor.SetCursorOffset(len([]rune(w.textEditor.Text())))
 		w.currentFile, w.suggestedName, w.suggestedForm = "", "", notBundle
 		w.plainBundle = ""
@@ -149,7 +149,7 @@ func (w *MainWindow) NewMarkdownFile() {
 		create()
 		return
 	}
-	dialog.ShowConfirm("Unsaved Changes", "You have unsaved changes. Create a new file anyway?",
+	dialog.ShowConfirm(T("Unsaved Changes"), T("You have unsaved changes. Create a new file anyway?"),
 		func(ok bool) {
 			if ok {
 				create()
@@ -229,19 +229,19 @@ func markdownStats(text string) string {
 			words += countWordsIn(lines[i])
 		}
 	}
-	s := plural(words, "word")
+	s := TN(words, "%d word", "%d words")
 	if words > 0 {
-		s += " · ~" + plural((words+249)/250, "page")
+		s += " · ~" + TN((words+249)/250, "%d page", "%d pages")
 	}
 	return s
 }
 
 // markdownNames are Markdown's kinds of line in the status bar.
 var markdownNames = map[syntax.Kind]string{
-	syntax.Action: "Text", syntax.Empty: "Empty", syntax.MdHeading: "Heading",
-	syntax.MdQuote: "Quote", syntax.MdListItem: "List", syntax.MdCode: "Code",
-	syntax.MdCodeFence: "Code", syntax.MdRule: "Break", syntax.MdFrontMatter: "Front Matter",
-	syntax.MdComment: "Comment",
+	syntax.Action: TL("Text"), syntax.Empty: TL("Empty"), syntax.MdHeading: TL("Heading"),
+	syntax.MdQuote: TL("Quote"), syntax.MdListItem: TL("List"), syntax.MdCode: TL("Code"),
+	syntax.MdCodeFence: TL("Code"), syntax.MdRule: TL("Break"), syntax.MdFrontMatter: TL("Front Matter"),
+	syntax.MdComment: TL("Comment"),
 }
 
 // listMarker is a list item's or quote's mark, with the spaces around it:
@@ -315,7 +315,7 @@ const (
 func newPreviewPanel() *previewPanel {
 	p := &previewPanel{text: widget.NewRichText()}
 	p.text.Wrapping = fyne.TextWrapWord
-	fyne.SetAccessibleLabel(p.text, "Live Preview")
+	fyne.SetAccessibleLabel(p.text, T("Live Preview"))
 	width := canvas.NewRectangle(color.Transparent) // a nil colour crashes the painter
 	width.SetMinSize(fyne.NewSize(320, 0))
 	p.width = width
@@ -324,20 +324,22 @@ func newPreviewPanel() *previewPanel {
 }
 
 // showsPages tells whether the preview shows the PDF's pages.
-func (p *previewPanel) showsPages() bool { return p.mode != nil && p.mode.Selected == previewPages }
+func (p *previewPanel) showsPages() bool {
+	return p.mode != nil && fromUI(p.mode.Selected) == previewPages
+}
 
 // layout is the pane: its heading (Text or Pages beside it), the page
 // setup's line, the text or the pages.
 func (p *previewPanel) layout() fyne.CanvasObject {
-	var top fyne.CanvasObject = widget.NewLabelWithStyle("Live Preview", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+	var top fyne.CanvasObject = widget.NewLabelWithStyle(T("Live Preview"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	if p.w != nil {
 		if p.mode == nil {
-			p.mode = widget.NewRadioGroup([]string{previewText, previewPages}, nil)
+			p.mode = widget.NewRadioGroup(trAll([]string{previewText, previewPages}), nil)
 			p.mode.Horizontal = true
 			p.mode.Required = true
-			p.mode.Selected = previewText
+			p.mode.Selected = T(previewText)
 			if p.w.settings != nil && p.w.settings.GetBoolean(previewPagesPref) {
-				p.mode.Selected = previewPages
+				p.mode.Selected = T(previewPages)
 			}
 			p.mode.OnChanged = func(string) { p.modeChanged() }
 		}
@@ -474,11 +476,11 @@ func (w *MainWindow) printMarkdown() {
 			page = inlinePictures(page, p.pics)
 			out := filepath.Join(dir, "document.html")
 			if err = os.WriteFile(out, page, 0o644); err == nil {
-				w.setStatus("Print: choose a printer, or Save as PDF")
+				w.setStatus(T("Print: choose a printer, or Save as PDF"))
 				printFile(out)
 				return
 			}
 		}
 	}
-	dialog.ShowError(fmt.Errorf("could not prepare the document to print: %v", err), w.fyneWindow)
+	dialog.ShowError(fmt.Errorf(T("could not prepare the document to print: %v"), err), w.fyneWindow)
 }

@@ -3,6 +3,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"sort"
@@ -113,7 +114,7 @@ func filterSuffix(tags []string, character string) string {
 }
 
 // noSides is the character choice for no sides: the whole script.
-const noSides = "Everyone (no sides)"
+var noSides = TL("Everyone (no sides)")
 
 // sidesModes are the ways to make sides, as the dialog offers them; one
 // must be chosen, none is the default.
@@ -121,14 +122,14 @@ var sidesModes = []struct {
 	label string
 	mode  lex.SidesMode
 }{
-	{"Full scenes", lex.SidesFull},
-	{"Cue lines", lex.SidesCue},
-	{"Lines only", lex.SidesIsolated},
+	{TL("Full scenes"), lex.SidesFull},
+	{TL("Cue lines"), lex.SidesCue},
+	{TL("Lines only"), lex.SidesIsolated},
 }
 
 // cueLengths are how long a cue is: the whole speech before, or its last
 // words (as many as the entry after it says).
-var cueLengths = []string{"Whole speech", "Last words:"}
+var cueLengths = []string{TL("Whole speech"), TL("Last words:")}
 
 // createFilterWidgets makes the filters' widgets: a check for each of
 // the script's tags, the characters for sides and how to make them.
@@ -137,33 +138,33 @@ func (ed *ExportDialog) createFilterWidgets() {
 	changed := func() { ed.updateDefaultFilename() }
 	for _, tag := range scriptTags(text, ed.window.sceneStarts()) {
 		c := widget.NewCheck(tag, func(bool) { changed() })
-		fyne.SetAccessibleLabel(c, "Only scenes and sections tagged "+tag)
+		fyne.SetAccessibleLabel(c, T("Only scenes and sections tagged %s", tag))
 		ed.tagChecks = append(ed.tagChecks, c)
 	}
-	ed.characterSelect = widget.NewSelect(append([]string{noSides}, scriptSpeakers(text, ed.window.sceneHeaders())...), func(string) {
+	ed.characterSelect = widget.NewSelect(trAll(append([]string{noSides}, scriptSpeakers(text, ed.window.sceneHeaders())...)), func(string) {
 		ed.showSides()
 		changed()
 	})
-	ed.characterSelect.SetSelected(noSides)
+	ed.characterSelect.SetSelected(T(noSides))
 	var labels []string
 	for _, m := range sidesModes {
 		labels = append(labels, m.label)
 	}
-	ed.sidesRadio = widget.NewRadioGroup(labels, func(string) { ed.showSides() })
+	ed.sidesRadio = widget.NewRadioGroup(trAll(labels), func(string) { ed.showSides() })
 	// side by side, but on a phone one under the other (the dialog scrolls down only)
 	c := ed.window.fyneWindow.Canvas().Size()
 	wide := c.Width == 0 || c.Width >= 600
 	ed.sidesRadio.Horizontal = wide
-	fyne.SetAccessibleLabel(ed.sidesRadio, "Sides: what of their scenes")
-	ed.cueRadio = widget.NewRadioGroup(cueLengths, nil)
+	fyne.SetAccessibleLabel(ed.sidesRadio, T("Sides: what of their scenes"))
+	ed.cueRadio = widget.NewRadioGroup(trAll(cueLengths), nil)
 	ed.cueRadio.Horizontal = wide
 	ed.cueRadio.Required = true
-	ed.cueRadio.SetSelected(cueLengths[0])
-	fyne.SetAccessibleLabel(ed.cueRadio, "Cue length")
+	ed.cueRadio.SetSelected(T(cueLengths[0]))
+	fyne.SetAccessibleLabel(ed.cueRadio, T("Cue length"))
 	ed.cueWordsEntry = widget.NewEntry()
 	ed.cueWordsEntry.SetText("8")
-	ed.cueWordsEntry.OnChanged = func(string) { ed.cueRadio.SetSelected(cueLengths[1]) }
-	fyne.SetAccessibleLabel(ed.cueWordsEntry, "Cue length in words")
+	ed.cueWordsEntry.OnChanged = func(string) { ed.cueRadio.SetSelected(T(cueLengths[1])) }
+	fyne.SetAccessibleLabel(ed.cueWordsEntry, T("Cue length in words"))
 }
 
 // filterContent lays the filters out.
@@ -180,17 +181,17 @@ func (ed *ExportDialog) filterContent() fyne.CanvasObject {
 	}
 	var tagPart fyne.CanvasObject = tags
 	if len(ed.tagChecks) == 0 {
-		tagPart = hint("No tags yet: a note on a scene heading or section, such as [[London]] or a color, is one.")
+		tagPart = hint(T("No tags yet: a note on a scene heading or section, such as [[London]] or a color, is one."))
 	}
-	ed.cueBox = container.NewHBox(widget.NewLabel("Cue:"), ed.cueRadio, container.NewGridWrap(fyne.NewSize(60, ed.cueWordsEntry.MinSize().Height), ed.cueWordsEntry))
-	ed.sidesBox = container.NewVBox(labelled("Sides:", ed.sidesRadio), ed.cueBox)
+	ed.cueBox = container.NewHBox(widget.NewLabel(T("Cue:")), ed.cueRadio, container.NewGridWrap(fyne.NewSize(60, ed.cueWordsEntry.MinSize().Height), ed.cueWordsEntry))
+	ed.sidesBox = container.NewVBox(labelled(T("Sides:"), ed.sidesRadio), ed.cueBox)
 	ed.showSides()
-	tagged := widget.NewLabel("Only scenes and sections tagged (none: all of them):")
+	tagged := widget.NewLabel(T("Only scenes and sections tagged (none: all of them):"))
 	tagged.Wrapping = fyne.TextWrapWord
 	return container.NewVBox(
 		tagged,
 		tagPart,
-		labelled("Sides for character:", ed.characterSelect),
+		labelled(T("Sides for character:"), ed.characterSelect),
 		ed.sidesBox,
 	)
 }
@@ -236,7 +237,7 @@ func (ed *ExportDialog) chosenTags() []string {
 
 // chosenCharacter is whose sides, "" for none.
 func (ed *ExportDialog) chosenCharacter() string {
-	if s := ed.characterSelect.Selected; s != noSides {
+	if s := fromUI(ed.characterSelect.Selected); s != noSides {
 		return s
 	}
 	return ""
@@ -245,7 +246,7 @@ func (ed *ExportDialog) chosenCharacter() string {
 // chosenSides is the mode chosen, "" for none yet.
 func (ed *ExportDialog) chosenSides() lex.SidesMode {
 	for _, m := range sidesModes {
-		if m.label == ed.sidesRadio.Selected {
+		if m.label == fromUI(ed.sidesRadio.Selected) {
 			return m.mode
 		}
 	}
@@ -254,7 +255,7 @@ func (ed *ExportDialog) chosenSides() lex.SidesMode {
 
 // chosenCueWords is the cue's length in words, 0 for the whole speech.
 func (ed *ExportDialog) chosenCueWords() int {
-	if ed.cueRadio.Selected != cueLengths[1] {
+	if fromUI(ed.cueRadio.Selected) != cueLengths[1] {
 		return 0
 	}
 	n, err := strconv.Atoi(strings.TrimSpace(ed.cueWordsEntry.Text))
@@ -272,10 +273,10 @@ func (ed *ExportDialog) validateFilters() error {
 		return nil
 	}
 	if ed.chosenSides() == "" {
-		return fmt.Errorf("choose how to make %s's sides: full scenes, cue lines or lines only", who)
+		return fmt.Errorf(T("choose how to make %s's sides: full scenes, cue lines or lines only"), who)
 	}
 	if ed.chosenSides() == lex.SidesCue && ed.chosenCueWords() < 0 {
-		return fmt.Errorf("a cue's last words: give how many, as a number from 1")
+		return errors.New(T("a cue's last words: give how many, as a number from 1"))
 	}
 	return nil
 }

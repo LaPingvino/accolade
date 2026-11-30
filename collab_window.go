@@ -6,7 +6,6 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -331,7 +330,7 @@ func (w *MainWindow) newDocument() {
 	w.closeCompare()                    // its drafts are the script's going
 	if w.shared != nil {
 		w.leaveSharing()
-		w.setStatus("Left the shared script: it goes on with the others")
+		w.setStatus(T("Left the shared script: it goes on with the others"))
 	}
 }
 
@@ -450,17 +449,17 @@ func (w *MainWindow) shareDialog() {
 	key := w.sharedKey()
 	link := widget.NewEntry()
 	link.SetText(shareLink(key))
-	copyBtn := widget.NewButton("Copy the link", func() {
+	copyBtn := widget.NewButton(T("Copy the link"), func() {
 		fyne.CurrentApp().Clipboard().SetContent(link.Text)
-		w.setStatus("Link copied")
+		w.setStatus(T("Link copied"))
 	})
-	msg := widget.NewLabel("Whoever has this link can read and edit the script with you, in the web version or in Accolade (Collaboration > Join a Shared Script…).\nThe peers connect directly; trackers only help them find each other and see nothing of the script.")
+	msg := widget.NewLabel(T("Whoever has this link can read and edit the script with you, in the web version or in Accolade (Collaboration > Join a Shared Script…).\nThe peers connect directly; trackers only help them find each other and see nothing of the script."))
 	msg.Wrapping = fyne.TextWrapWord
-	stop := widget.NewButton("Stop sharing", func() { w.leaveSharing() })
+	stop := widget.NewButton(T("Stop sharing"), func() { w.leaveSharing() })
 	if w.shared == nil {
 		stop.Disable()
 	}
-	d := dialog.NewCustom("Edit Together", "Close", container.NewVBox(msg, link, container.NewHBox(copyBtn, stop)), w.fyneWindow)
+	d := dialog.NewCustom(T("Edit Together"), T("Close"), container.NewVBox(msg, link, container.NewHBox(copyBtn, stop)), w.fyneWindow)
 	d.Resize(fyne.NewSize(560, 0))
 	d.Show()
 }
@@ -482,9 +481,9 @@ func (w *MainWindow) sharedKey() collab.Key {
 // joinDialog joins a shared script by its link or key.
 func (w *MainWindow) joinDialog() {
 	entry := widget.NewEntry()
-	entry.SetPlaceHolder("https://lapingvino.github.io/accolade/#k=…")
-	dialog.ShowForm("Join a Shared Script", "Join", "Cancel",
-		[]*widget.FormItem{widget.NewFormItem("Link or key", entry)}, func(ok bool) {
+	entry.SetPlaceHolder(T("https://lapingvino.github.io/accolade/#k=…"))
+	dialog.ShowForm(T("Join a Shared Script"), T("Join"), T("Cancel"),
+		[]*widget.FormItem{widget.NewFormItem(T("Link or key"), entry)}, func(ok bool) {
 			if ok {
 				w.join(entry.Text)
 			}
@@ -500,7 +499,7 @@ func (w *MainWindow) join(linkOrKey string) {
 		return
 	}
 	if w.shared != nil && w.shared.key == key {
-		w.setStatus("You are editing this script together already")
+		w.setStatus(T("You are editing this script together already"))
 		return
 	}
 	if w.shared != nil { // the address shows this one's until the other is joined
@@ -511,7 +510,7 @@ func (w *MainWindow) join(linkOrKey string) {
 		target.joinAsFollower = follow
 		target.startSharing(key, true)
 		if !follow {
-			target.setStatus("Joining the shared script…")
+			target.setStatus(T("Joining the shared script…"))
 		}
 	})
 }
@@ -522,26 +521,26 @@ func (w *MainWindow) sharingStatus() string {
 		return ""
 	}
 	if w.shared.paused {
-		return "Shared · paused while away"
+		return T("Shared · paused while away")
 	}
 	if s := w.shared; s.other {
-		who := "another peer's Accolade"
+		who := T("another peer's Accolade")
 		if s.otherApp != "" {
-			who = "another peer's Accolade (" + s.otherApp + ")"
+			who = T("another peer's Accolade (%s)", s.otherApp)
 		}
 		if s.otherOlder {
-			return "Shared · " + who + " is older than yours: it needs updating"
+			return T("Shared · %s is older than yours: it needs updating", who)
 		}
-		return "Shared · " + who + " is newer than yours: update yours"
+		return T("Shared · %s is newer than yours: update yours", who)
 	}
 	// connected, or here through one connected (a chain: session_tab.go)
 	switch n := max(w.shared.peers, len(w.shared.session.Here())); n {
 	case 0:
-		return "Shared · looking for others"
+		return T("Shared · looking for others")
 	case 1:
-		return "Shared · 1 other"
+		return T("Shared · 1 other")
 	default:
-		return fmt.Sprintf("Shared · %d others", n)
+		return T("Shared · %d others", n)
 	}
 }
 

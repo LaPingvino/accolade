@@ -365,7 +365,7 @@ func (s *trScript) rowsOf(scenes []int) (rows int, secs float64) {
 // them) and secs as a time: "1 3/8 pg · ~1 min".
 func trEstimate(rows int, secs float64) string {
 	if rows == 0 {
-		return "0 pg"
+		return T("0 pg")
 	}
 	eighths := max(1, (rows*8+linesPerPage/2)/linesPerPage)
 	pages := ""
@@ -378,9 +378,9 @@ func trEstimate(rows int, secs float64) string {
 		pages = fmt.Sprintf("%d %d/8", whole, part)
 	}
 	n := int(secs + 0.5)
-	t := "~" + plural(max(1, (n+30)/60), "min")
+	t := "~" + TN(max(1, (n+30)/60), "%d min", "%d mins")
 	if n < 45 {
 		t = fmt.Sprintf("~%d s", max(5, (n+4)/5*5))
 	}
-	return pages + " pg · " + t
+	return T("%s pg · %s", pages, t)
 }

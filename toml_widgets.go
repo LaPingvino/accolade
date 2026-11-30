@@ -61,11 +61,11 @@ func pageNote(text string) *widget.Label {
 // of the file).
 func overridable(isSet bool, defaultText string, control func() fyne.CanvasObject, override, reset func()) fyne.CanvasObject {
 	if !isSet {
-		b := widget.NewButtonWithIcon("Override", theme.ContentAddIcon(), override)
+		b := widget.NewButtonWithIcon(T("Override"), theme.ContentAddIcon(), override)
 		b.Importance = widget.LowImportance
-		return container.NewBorder(nil, nil, nil, b, container.NewHBox(widget.NewLabel("Default:"), greyed(defaultText)))
+		return container.NewBorder(nil, nil, nil, b, container.NewHBox(widget.NewLabel(T("Default:")), greyed(defaultText)))
 	}
-	b := widget.NewButtonWithIcon("Use the Default", theme.ContentUndoIcon(), reset)
+	b := widget.NewButtonWithIcon(T("Use the Default"), theme.ContentUndoIcon(), reset)
 	b.Importance = widget.LowImportance
 	return container.NewVBox(control(), container.NewHBox(b))
 }
@@ -76,7 +76,7 @@ func listText(list []string) string {
 		return ""
 	}
 	if len(list) == 0 {
-		return "(an empty list)"
+		return T("(an empty list)")
 	}
 	q := make([]string, len(list))
 	for i, s := range list {
@@ -105,10 +105,10 @@ func listEditor(list []string, placeholder string, change func([]string), redraw
 			change(list)
 			redraw()
 		})
-		fyne.SetAccessibleLabel(rm, "Remove "+list[i])
+		fyne.SetAccessibleLabel(rm, T("Remove %s", list[i]))
 		box.Add(container.NewBorder(nil, nil, nil, rm, en))
 	}
-	add := widget.NewButtonWithIcon("Add", theme.ContentAddIcon(), func() {
+	add := widget.NewButtonWithIcon(T("Add"), theme.ContentAddIcon(), func() {
 		list = append(list, "")
 		change(list)
 		redraw()
@@ -146,10 +146,10 @@ func tableEditor(keys []string, value func(string) string, keyHint, valueHint st
 			val = en
 		}
 		rm := widget.NewButtonWithIcon("", theme.ContentRemoveIcon(), func() { remove(cur) })
-		fyne.SetAccessibleLabel(rm, "Remove "+k)
+		fyne.SetAccessibleLabel(rm, T("Remove %s", k))
 		box.Add(container.NewBorder(nil, nil, nil, rm, container.NewGridWithColumns(2, key, val)))
 	}
-	b := widget.NewButtonWithIcon("Add", theme.ContentAddIcon(), add)
+	b := widget.NewButtonWithIcon(T("Add"), theme.ContentAddIcon(), add)
 	b.Importance = widget.LowImportance
 	box.Add(container.NewHBox(b))
 	return box
@@ -183,7 +183,7 @@ func parseNumber(s string, min, max float64) (float64, error) {
 	}
 	n, err := strconv.ParseFloat(s, 64)
 	if err != nil {
-		return 0, errors.New("a number, like 1.5")
+		return 0, errors.New(T("a number, like 1.5"))
 	}
 	if n < min || n > max {
 		return 0, errors.New("from " + strconv.FormatFloat(min, 'f', -1, 64) + " to " + strconv.FormatFloat(max, 'f', -1, 64))
@@ -199,7 +199,7 @@ func intEntry(v int, max int, placeholder string, change func(int)) *widget.Entr
 	en.Validator = func(s string) error {
 		n, err := strconv.Atoi(strings.TrimSpace(s))
 		if err != nil || n < 0 || n > max {
-			return errors.New("a whole number from 0 to " + strconv.Itoa(max))
+			return errors.New(T("a whole number from 0 to %d", max))
 		}
 		return nil
 	}

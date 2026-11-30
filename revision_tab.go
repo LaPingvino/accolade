@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -107,13 +106,13 @@ func currentOpen(items []openItem, cur int) int {
 // stepOpen goes to the next (dir 1) or previous (-1) item shown from the
 // cursor's, round at the ends, and says what it is.
 func (w *MainWindow) stepOpen(dir int) {
-	ed, src := w.revAway("Next Open Item")
+	ed, src := w.revAway(T("Next Open Item"))
 	if ed == nil {
 		return
 	}
 	items := w.shownOpenItems()
 	if len(items) == 0 {
-		w.setStatus("Nothing open of the kinds shown: no to-dos, cuts, notes, beats without a scene, revision notes or findings")
+		w.setStatus(T("Nothing open of the kinds shown: no to-dos, cuts, notes, beats without a scene, revision notes or findings"))
 		return
 	}
 	cur := ed.CursorOffset()
@@ -161,9 +160,9 @@ func (w *MainWindow) stepOpen(dir int) {
 			}
 		}
 	}
-	say := fmt.Sprintf("%s %d of %d: %s", it.Kind, k+1, len(items), firstLine(itemWords(it)))
+	say := T("%s %d of %d: %s", it.Kind, k+1, len(items), firstLine(itemWords(it)))
 	if round {
-		say = "Round again · " + say
+		say = T("Round again · %s", say)
 	}
 	w.setStatus(say)
 	w.ribbonRefresh()
@@ -200,7 +199,7 @@ func (w *MainWindow) currentItem(what string) (openItem, bool) {
 	items := w.shownOpenItems()
 	i := currentOpen(items, ed.CursorOffset())
 	if i < 0 {
-		w.setStatus(what + ": the cursor is on no open item (Next Open Item, F8, goes to one)")
+		w.setStatus(T("%s: the cursor is on no open item (Next Open Item, F8, goes to one)", what))
 		return openItem{}, false
 	}
 	return items[i], true
@@ -227,7 +226,7 @@ func (w *MainWindow) revAway(what string) (*editor.ScriptEditor, bool) {
 // own notes, not the source's: true when the Revision tab is in the source.
 func (w *MainWindow) inSource(what string) bool {
 	if _, src := w.revEditor(); src {
-		w.setStatus(what + " works on the script's notes: in the source, Next steps through its findings and Dismiss puts one away")
+		w.setStatus(T("%s works on the script's notes: in the source, Next steps through its findings and Dismiss puts one away", what))
 		return true
 	}
 	return false
@@ -247,25 +246,25 @@ func (w *MainWindow) openChanged() {
 // end of its line: kept with the script, listed as a revision note.
 func (w *MainWindow) keepFinding(it openItem) {
 	if it.Kind != openCheck {
-		w.setStatus("Keep is for a check's finding: a note is in the script already")
+		w.setStatus(T("Keep is for a check's finding: a note is in the script already"))
 		return
 	}
 	if !it.keepable() {
-		w.setStatus("This one is fixed in the text, not kept: a note on its line would change it")
+		w.setStatus(T("This one is fixed in the text, not kept: a note on its line would change it"))
 		return
 	}
-	if w.inSource("Keep") { // a note in the source would be read as its passages' text
+	if w.inSource(T("Keep")) { // a note in the source would be read as its passages' text
 		return
 	}
 	text := w.textEditor.Text()
 	if !it.still(text) {
-		w.setStatus("That line has changed since: nothing written")
+		w.setStatus(T("That line has changed since: nothing written"))
 		w.openChanged()
 		return
 	}
 	e := it.keepEdit()
 	w.applyTextEdit(e, e.Start+len([]rune(e.Text)))
-	w.setStatus("Kept as a revision note: " + firstLine(it.Text))
+	w.setStatus(T("Kept as a revision note: %s", firstLine(it.Text)))
 	w.openChanged()
 }
 
@@ -309,11 +308,11 @@ func (w *MainWindow) dismissFinding(it openItem) {
 	}
 	switch err := w.storeDismissed(keys); {
 	case err != nil:
-		w.setStatus("Could not keep the dismissal beside the document: " + err.Error())
+		w.setStatus(T("Could not keep the dismissal beside the document: %s", err.Error()))
 	case w.dismissInDocument():
-		w.setStatus("Dismissed (kept in the notes at the end, where deleting its line brings it back): " + firstLine(it.Text))
+		w.setStatus(T("Dismissed (kept in the notes at the end, where deleting its line brings it back): %s", firstLine(it.Text)))
 	default:
-		w.setStatus("Dismissed (kept beside the document, where deleting its line brings it back): " + firstLine(it.Text))
+		w.setStatus(T("Dismissed (kept beside the document, where deleting its line brings it back): %s", firstLine(it.Text)))
 	}
 	if w.notes != nil {
 		w.notes.close()
@@ -334,7 +333,7 @@ func (w *MainWindow) srcEditor() *editor.ScriptEditor {
 // (nothing written), a note, a to-do or a revision note taken out of the
 // text (one undo step: Undo brings it back).
 func (w *MainWindow) dismissCurrent() {
-	it, ok := w.currentItem("Dismiss")
+	it, ok := w.currentItem(T("Dismiss"))
 	if !ok {
 		return
 	}
@@ -342,16 +341,16 @@ func (w *MainWindow) dismissCurrent() {
 		w.dismissFinding(it)
 		return
 	}
-	if w.inSource("Dismiss of a note") {
+	if w.inSource(T("Dismiss of a note")) {
 		return
 	}
 	if !it.noteLike() { // a cut has Restore, a beat New Scene: the Notes pane's bin takes them out
-		w.setStatus("Dismiss takes out a [[note]], a to-do or a revision note; a cut or a beat goes with the Notes pane's bin")
+		w.setStatus(T("Dismiss takes out a [[note]], a to-do or a revision note; a cut or a beat goes with the Notes pane's bin"))
 		return
 	}
 	e := it.removal(w.textEditor.Text())
 	w.applyTextEdit(e, -1)
-	w.setStatus(it.Kind.String() + " taken out (Undo brings it back)")
+	w.setStatus(T("%s taken out (Undo brings it back)", it.Kind.String()))
 	w.openChanged()
 }
 
@@ -372,61 +371,61 @@ func (it openItem) doneEdit(markdown bool) textEdit {
 
 // markDone marks the to-do at the cursor done, or a done one to do again.
 func (w *MainWindow) markDone() {
-	if w.inSource("Done") {
+	if w.inSource(T("Done")) {
 		return
 	}
-	it, ok := w.currentItem("Done")
+	it, ok := w.currentItem(T("Done"))
 	if !ok {
 		return
 	}
 	if it.Kind != openTodo {
-		w.setStatus("Done is for a to-do: [[todo: …]]")
+		w.setStatus(T("Done is for a to-do: [[todo: …]]"))
 		return
 	}
 	e := it.doneEdit(w.markdown)
 	w.applyTextEdit(e, keptCursor(w.textEditor.CursorOffset(), e, w.textEditor.Text()))
 	if it.Done {
-		w.setStatus("To do again: " + firstLine(it.Text))
+		w.setStatus(T("To do again: %s", firstLine(it.Text)))
 	} else {
-		w.setStatus("Done: " + firstLine(it.Text) + " (Remove Done To-dos takes the done ones out)")
+		w.setStatus(T("Done: %s (Remove Done To-dos takes the done ones out)", firstLine(it.Text)))
 	}
 	w.openChanged()
 }
 
 // restoreCurrent restores the cut (any boneyard) at the cursor.
 func (w *MainWindow) restoreCurrent() {
-	if w.inSource("Restore") {
+	if w.inSource(T("Restore")) {
 		return
 	}
-	it, ok := w.currentItem("Restore")
+	it, ok := w.currentItem(T("Restore"))
 	if !ok {
 		return
 	}
 	if !it.restorable() {
-		w.setStatus("Restore is for a cut, or any /* … */ boneyard")
+		w.setStatus(T("Restore is for a cut, or any /* … */ boneyard"))
 		return
 	}
 	e, ok := it.restore(w.textEditor.Text(), w.markdown)
 	if !ok {
-		w.setStatus("Scene " + it.Omitted + "'s text is not as Omit Scene kept it: Restore Scene cannot bring it back")
+		w.setStatus(T("Scene %s's text is not as Omit Scene kept it: Restore Scene cannot bring it back", it.Omitted))
 		return
 	}
 	w.applyTextEdit(e, -1)
-	w.setStatus("Restored: " + firstLine(itemWords(it)))
+	w.setStatus(T("Restored: %s", firstLine(itemWords(it))))
 	w.openChanged()
 }
 
 // sceneOfBeat grows the beat at the cursor into a scene: New Scene there.
 func (w *MainWindow) sceneOfBeat() {
-	if w.inSource("New Scene") {
+	if w.inSource(T("New Scene")) {
 		return
 	}
-	it, ok := w.currentItem("New Scene")
+	it, ok := w.currentItem(T("New Scene"))
 	if !ok {
 		return
 	}
 	if it.Kind != openBeat {
-		w.setStatus("New Scene from a beat: the cursor on a synopsis no scene grew from")
+		w.setStatus(T("New Scene from a beat: the cursor on a synopsis no scene grew from"))
 		return
 	}
 	w.goToOffset(it.Start)
@@ -436,15 +435,15 @@ func (w *MainWindow) sceneOfBeat() {
 // editCurrent opens the item at the cursor in the Notes pane, its text
 // to type in.
 func (w *MainWindow) editCurrent() {
-	if w.inSource("Edit") {
+	if w.inSource(T("Edit")) {
 		return
 	}
-	it, ok := w.currentItem("Edit")
+	it, ok := w.currentItem(T("Edit"))
 	if !ok {
 		return
 	}
 	if it.Kind == openCheck {
-		w.setStatus("A finding is the checks', not the script's: Keep makes it a revision note to edit")
+		w.setStatus(T("A finding is the checks', not the script's: Keep makes it a revision note to edit"))
 		return
 	}
 	w.showNotes()
@@ -499,7 +498,7 @@ func (w *MainWindow) confirmCount(title, question string, yes func()) {
 
 // removeDoneTodos takes every done to-do out of the script, one undo step.
 func (w *MainWindow) removeDoneTodos() {
-	if w.textEditor == nil || w.scriptAway("Remove Done To-dos") {
+	if w.textEditor == nil || w.scriptAway(T("Remove Done To-dos")) {
 		return
 	}
 	var done []openItem
@@ -509,10 +508,10 @@ func (w *MainWindow) removeDoneTodos() {
 		}
 	}
 	if len(done) == 0 {
-		w.setStatus("No done to-dos: Done marks one ([[done: …]])")
+		w.setStatus(T("No done to-dos: Done marks one ([[done: …]])"))
 		return
 	}
-	w.confirmCount("Remove Done To-dos", fmt.Sprintf("Take the %s out of the script? (One undo step brings them back.)", plural(len(done), "done to-do")), func() {
+	w.confirmCount(T("Remove Done To-dos"), T("Take the %s out of the script? (One undo step brings them back.)", TN(len(done), "%d done to-do", "%d done to-dos")), func() {
 		text := w.textEditor.Text()
 		var edits []textEdit
 		for _, it := range done {
@@ -521,7 +520,7 @@ func (w *MainWindow) removeDoneTodos() {
 			}
 		}
 		w.applyTextEdits(edits)
-		w.setStatus(plural(len(edits), "done to-do") + " taken out (Undo brings them back)")
+		w.setStatus(T("%s taken out (Undo brings them back)", TN(len(edits), "%d done to-do", "%d done to-dos")))
 		w.openChanged()
 	})
 }
@@ -551,20 +550,20 @@ func sceneCuts(items []openItem, text string, cur int, starts []string, markdown
 
 // restoreSceneCuts restores every cut in the cursor's scene, one undo step.
 func (w *MainWindow) restoreSceneCuts() {
-	if w.textEditor == nil || w.scriptAway("Restore Cuts in This Scene") {
+	if w.textEditor == nil || w.scriptAway(T("Restore Cuts in This Scene")) {
 		return
 	}
 	text := w.textEditor.Text()
 	cuts := sceneCuts(w.openItems(), text, w.textEditor.CursorOffset(), w.sceneStarts(), w.markdown)
 	if len(cuts) == 0 {
-		w.setStatus("No cuts in this scene: a cut is a /* boneyard */ that reads as script")
+		w.setStatus(T("No cuts in this scene: a cut is a /* boneyard */ that reads as script"))
 		return
 	}
 	where := cuts[0].Ctx
 	if where == "" {
-		where = "before the first scene"
+		where = T("before the first scene")
 	}
-	w.confirmCount("Restore Cuts", fmt.Sprintf("Restore the %s in %s? (One undo step takes them out again.)", plural(len(cuts), "cut"), where), func() {
+	w.confirmCount(T("Restore Cuts"), T("Restore the %s in %s? (One undo step takes them out again.)", TN(len(cuts), "%d cut", "%d cuts"), where), func() {
 		text := w.textEditor.Text()
 		var edits []textEdit
 		for _, it := range cuts {
@@ -576,7 +575,7 @@ func (w *MainWindow) restoreSceneCuts() {
 			}
 		}
 		w.applyTextEdits(edits)
-		w.setStatus(plural(len(edits), "cut") + " restored (Undo takes them out again)")
+		w.setStatus(T("%s restored (Undo takes them out again)", TN(len(edits), "%d cut", "%d cuts")))
 		w.openChanged()
 	})
 }
@@ -586,29 +585,29 @@ func (w *MainWindow) restoreSceneCuts() {
 func (w *MainWindow) revisionReadout() string {
 	ed, _ := w.revEditor()
 	if ed == nil {
-		return "Open Items"
+		return T("Open Items")
 	}
 	items := w.shownOpenItems()
 	if len(items) == 0 {
-		return "None Open"
+		return T("None Open")
 	}
 	if i := currentOpen(items, ed.CursorOffset()); i >= 0 {
-		return fmt.Sprintf("%s %d of %d", items[i].Kind, i+1, len(items))
+		return T("%s %d of %d", items[i].Kind, i+1, len(items))
 	}
-	return plural(len(items), "Item")
+	return TN(len(items), "%d Item", "%d Items")
 }
 
 // revisionNamed is the readout's tooltip: what the item at the cursor says.
 func (w *MainWindow) revisionNamed() string {
 	ed, _ := w.revEditor()
 	if ed == nil {
-		return "Open items"
+		return T("Open items")
 	}
 	items := w.shownOpenItems()
 	if i := currentOpen(items, ed.CursorOffset()); i >= 0 {
-		return "Open Items: " + items[i].Kind.String() + ", " + firstLine(itemWords(items[i])) + " (the Notes pane lists them all)"
+		return T("Open Items: %s, %s (the Notes pane lists them all)", items[i].Kind.String(), firstLine(itemWords(items[i])))
 	}
-	return "Open Items: " + plural(len(items), "item") + " of the kinds shown (the Notes pane lists them)"
+	return T("Open Items: %s of the kinds shown (the Notes pane lists them)", TN(len(items), "%d item", "%d items"))
 }
 
 // revisionCommands are the Revision tab's.
@@ -628,7 +627,7 @@ func revisionCommands() []*command {
 			tip:  "The finding at the cursor written into the text as a revision note ([[revision: …]] at its line's end; in Markdown <!-- revision: … --> under its paragraph): saved with it, picked up later",
 			when: script, enabled: func(e cmdEnv) bool { return e.rev.keepable },
 			run: func(w *MainWindow) {
-				if it, ok := w.currentItem("Keep"); ok {
+				if it, ok := w.currentItem(T("Keep")); ok {
 					w.keepFinding(it)
 				}
 			}},
@@ -657,9 +656,9 @@ func revisionCommands() []*command {
 	cmds = append(cmds, dismissedPlaceCommand())
 	for k := range noteFilters {
 		name, what := noteFilterNames[k], noteFilterLabels[k]
-		cmds = append(cmds, &command{id: "revision.show." + strings.ToLower(strings.ReplaceAll(name, " ", "")), label: "Show " + what,
+		cmds = append(cmds, &command{id: "revision.show." + strings.ToLower(strings.ReplaceAll(name, " ", "")), label: T("Show %s", what),
 			ribbonLabel: name, ex: "show-" + strings.ToLower(strings.ReplaceAll(what, " ", "-")),
-			tip:     "Step through " + strings.ToLower(what) + " too: the Notes pane's filter, the same",
+			tip:     T("Step through %s too: the Notes pane's filter, the same", strings.ToLower(what)),
 			checked: func(w *MainWindow) bool { return !w.openHide[noteFilters[k][0]] },
 			run:     func(w *MainWindow) { w.toggleOpenKind(k) }})
 	}
@@ -667,7 +666,7 @@ func revisionCommands() []*command {
 }
 
 // noteFilterLabels are the filters' commands' words: Show To-dos …
-var noteFilterLabels = [len(noteFilters)]string{"To-dos", "Cuts", "Notes", "Beats", "Revision Notes", "Findings"}
+var noteFilterLabels = [len(noteFilters)]string{TL("To-dos"), TL("Cuts"), TL("Notes"), TL("Beats"), TL("Revision Notes"), TL("Findings")}
 
 // revisionTab is the Revision tab: stepping through what is open, the
 // kinds shown, the current item's actions, those on many, and where the

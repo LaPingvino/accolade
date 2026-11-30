@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -50,7 +49,7 @@ func outsideLabel(oc *outsideCopy) string { return oc.name + " (file)" }
 func showMerge(w *MainWindow, drafts []savedDraft, baseID string, oc *outsideCopy) *compareView {
 	cv := showCompareWith(w, drafts, baseID, outsideID, oc, true)
 	if baseID == nowID && len(drafts) == 0 {
-		w.setStatus("No drafts to find its base in: compared with the script now, so every difference is theirs")
+		w.setStatus(T("No drafts to find its base in: compared with the script now, so every difference is theirs"))
 	}
 	return cv
 }
@@ -72,35 +71,34 @@ func (cv *compareView) chooseOutside() {
 		} else {
 			cv.labels, cv.ids = append([]string{cv.labels[0], label}, cv.labels[1:]...), append([]string{cv.ids[0], outsideID}, cv.ids[1:]...)
 		}
-		from := cv.idOf(cv.from.Selected)
+		from := cv.idOf(fromUI(cv.from.Selected))
 		cv.from.Options, cv.to.Options = cv.labels, cv.labels
 		if cv.merge != nil {
 			from = w.mergeBase(cv.drafts, oc.text, w.mergeOptions(oc.text, oc.lossy))
 		}
-		cv.from.Selected = cv.labelOf(from)
+		cv.from.Selected = T(cv.labelOf(from))
 		cv.from.Refresh()
-		cv.to.SetSelected(label)
+		cv.to.SetSelected(T(label))
 	})
 }
 
 // newMergeBar is the Menus look's Take, Leave and Take Scene, beside
 // Previous and Next (the ribbon's Compare tab has them otherwise).
 func (cv *compareView) newMergeBar() *fyne.Container {
-	take := widget.NewButtonWithIcon("Take", theme.ConfirmIcon(), cv.takeCurrent)
-	leave := widget.NewButtonWithIcon("Leave", theme.ContentClearIcon(), cv.leaveCurrent)
-	scene := widget.NewButtonWithIcon("Take Scene", theme.ContentAddIcon(), cv.takeCurrentScene)
-	fyne.SetAccessibleLabel(scene, "Take all from this scene")
+	take := widget.NewButtonWithIcon(T("Take"), theme.ConfirmIcon(), cv.takeCurrent)
+	leave := widget.NewButtonWithIcon(T("Leave"), theme.ContentClearIcon(), cv.leaveCurrent)
+	scene := widget.NewButtonWithIcon(T("Take Scene"), theme.ContentAddIcon(), cv.takeCurrentScene)
+	fyne.SetAccessibleLabel(scene, T("Take all from this scene"))
 	return container.NewHBox(take, leave, scene)
 }
 
 // newMergeRow is what merging adds over the compare: what it does, and
 // Merge Taken.
 func (cv *compareView) newMergeRow() *fyne.Container {
-	cv.mergeBtn = widget.NewButtonWithIcon("Merge Taken Changes", res(draftIcon)(), cv.doMerge)
+	cv.mergeBtn = widget.NewButtonWithIcon(T("Merge Taken Changes"), res(draftIcon)(), cv.doMerge)
 	cv.mergeBtn.Importance = widget.HighImportance
 	cv.mergeBtn.Disable()
-	note := widget.NewLabel("Into the script now: nothing is written until you take a change and merge. " +
-		"The script as it is is kept as a draft first; what is merged is a new draft.")
+	note := widget.NewLabel(T("Into the script now: nothing is written until you take a change and merge. The script as it is is kept as a draft first; what is merged is a new draft."))
 	note.Wrapping = fyne.TextWrapWord
 	note.Importance = widget.LowImportance
 	if cv.narrow {
@@ -114,14 +112,14 @@ func (cv *compareView) newMergeRow() *fyne.Container {
 // while the three are the same (Side by side shows it again).
 func (cv *compareView) showMerged() {
 	w := cv.w
-	baseID, theirsID := cv.idOf(cv.from.Selected), cv.idOf(cv.to.Selected)
+	baseID, theirsID := cv.idOf(fromUI(cv.from.Selected)), cv.idOf(fromUI(cv.to.Selected))
 	base, err := cv.version(baseID, false)
 	var theirs string
 	if err == nil {
 		theirs, err = cv.version(theirsID, false)
 	}
 	if err != nil {
-		cv.summary.SetText("Could not read it: " + err.Error())
+		cv.summary.SetText(T("Could not read it: %s", err.Error()))
 		cv.body.RemoveAll()
 		return
 	}
@@ -133,13 +131,13 @@ func (cv *compareView) showMerged() {
 	if ms.key != key || ms.ours != ours || ms.base != base || ms.theirs != theirs {
 		*ms = mergeState{key: key, ours: ours, base: base, theirs: theirs, baseID: baseID, take: map[int]bool{}, edits: map[int]string{}}
 	}
-	ms.from = cv.to.Selected
+	ms.from = fromUI(cv.to.Selected)
 	if theirsID == outsideID && cv.outside != nil {
 		ms.from = cv.outside.name
 	}
 	cv.gen++
 	gen := cv.gen
-	cv.summary.SetText("Comparing...")
+	cv.summary.SetText(T("Comparing..."))
 	inBackground(func() *scriptdiff.Merge {
 		return scriptdiff.NewMerge(base, ours, theirs, opts)
 	}, func(m *scriptdiff.Merge) {
@@ -160,9 +158,9 @@ func (cv *compareView) renderMerge() {
 	cv.scroll.Offset.Y = 0
 	cv.rows = nil
 	if len(m.Changes) == 0 {
-		s := "Nothing of theirs to take: the copy has no changes of its own since the base."
+		s := T("Nothing of theirs to take: the copy has no changes of its own since the base.")
 		if m.Kept > 0 {
-			s += " " + plural(m.Kept, "change") + " of yours since then stay as they are."
+			s += T(" %s of yours since then stay as they are.", TN(m.Kept, "%d change", "%d changes"))
 		}
 		cv.summary.SetText(s)
 		cv.updateMerge()
@@ -172,16 +170,16 @@ func (cv *compareView) renderMerge() {
 	shown := 0
 	for si, sc := range m.Scenes {
 		if shown >= maxCompareRows {
-			cv.body.Add(muted("⋯ " + plural(len(m.Changes)-shown, "more change") + " not shown: merge these first, then Merge Changes… again"))
+			cv.body.Add(muted(T("⋯ %s not shown: merge these first, then Merge Changes… again", TN(len(m.Changes)-shown, "%d more change", "%d more changes"))))
 			break
 		}
 		title := sc.Heading
 		if title == "" {
-			title = "Before the first scene"
+			title = T("Before the first scene")
 		}
 		if sc.New {
 			if len(sc.Changes) > 0 && m.Changes[sc.Changes[0]].Conflict {
-				title += "  (you cut it)"
+				title += T("  (you cut it)")
 			} else {
 				title += "  (new)"
 			}
@@ -189,7 +187,7 @@ func (cv *compareView) renderMerge() {
 		h := widget.NewLabel(title)
 		h.TextStyle.Bold = true
 		h.Wrapping = fyne.TextWrapWord
-		all := widget.NewButtonWithIcon("Take All From This Scene", theme.ContentAddIcon(), func() { cv.takeScene(si) })
+		all := widget.NewButtonWithIcon(T("Take All From This Scene"), theme.ContentAddIcon(), func() { cv.takeScene(si) })
 		var head fyne.CanvasObject = container.NewBorder(nil, nil, nil, all, h)
 		if cv.narrow {
 			head = container.NewVBox(h, all)
@@ -214,33 +212,33 @@ func changeWhat(c scriptdiff.Change) string {
 	switch c.Kind {
 	case scriptdiff.SceneCut:
 		if c.Conflict {
-			return "They cut this scene; you changed it since:"
+			return T("They cut this scene; you changed it since:")
 		}
-		return "They cut this scene:"
+		return T("They cut this scene:")
 	case scriptdiff.SceneAdded:
 		if c.Conflict {
-			return "You cut this scene; they changed it:"
+			return T("You cut this scene; they changed it:")
 		}
-		return "They added this scene:"
+		return T("They added this scene:")
 	case scriptdiff.SceneMoved:
-		return "They moved this scene"
+		return T("They moved this scene")
 	}
 	if c.Conflict {
 		switch c.Row {
 		case scriptdiff.Removed:
-			return "You changed this; they cut it:"
+			return T("You changed this; they cut it:")
 		case scriptdiff.Added:
-			return "You cut this; they changed it:"
+			return T("You cut this; they changed it:")
 		}
-		return "Both changed this: yours, then theirs:"
+		return T("Both changed this: yours, then theirs:")
 	}
 	switch c.Row {
 	case scriptdiff.Removed:
-		return "They cut:"
+		return T("They cut:")
 	case scriptdiff.Added:
-		return "They added:"
+		return T("They added:")
 	}
-	return "They changed:"
+	return T("They changed:")
 }
 
 // changeRow is a change as shown: what it is, the text, Take or Leave.
@@ -279,19 +277,21 @@ func (cv *compareView) changeRow(c scriptdiff.Change, side bool) fyne.CanvasObje
 		}
 		edit.SetMinRowsVisible(3)
 	}
-	radio := widget.NewRadioGroup(options, nil)
+	radio := widget.NewRadioGroup(trAll(options), nil)
 	radio.Horizontal = true
 	radio.Required = true
 	fyne.SetAccessibleLabel(radio, strings.TrimSuffix(changeWhat(c), ":"))
 	switch _, edited := ms.edits[c.ID]; {
 	case edited:
-		radio.Selected = choiceEdit
+		radio.Selected = T(choiceEdit)
 	case ms.take[c.ID]:
-		radio.Selected = choiceTake
+		radio.Selected = T(choiceTake)
 	default:
-		radio.Selected = choiceLeave
+		radio.Selected = T(choiceLeave)
 	}
 	radio.OnChanged = func(s string) {
+		s = fromUI(s)
+
 		delete(ms.edits, c.ID)
 		ms.take[c.ID] = s == choiceTake
 		if s == choiceEdit && edit != nil {
@@ -309,7 +309,7 @@ func (cv *compareView) changeRow(c scriptdiff.Change, side bool) fyne.CanvasObje
 	}
 	box.Add(radio)
 	if edit != nil {
-		setVisible(edit, radio.Selected == choiceEdit)
+		setVisible(edit, fromUI(radio.Selected) == choiceEdit)
 		box.Add(edit)
 	}
 	return box
@@ -345,7 +345,7 @@ func bothWays(c scriptdiff.Change, side bool) fyne.CanvasObject {
 		l.TextStyle.Italic = true
 		return container.NewVBox(l, rt)
 	}
-	yours, theirs := text("Yours", old), text("Theirs", nu)
+	yours, theirs := text(T("Yours"), old), text(T("Theirs"), nu)
 	if side {
 		return container.NewGridWithColumns(2, yours, theirs)
 	}
@@ -360,10 +360,10 @@ func (cv *compareView) updateMerge() {
 	}
 	n := scriptdiff.Taken(ms.take, ms.edits)
 	if n == 0 {
-		cv.mergeBtn.SetText("Merge Taken Changes")
+		cv.mergeBtn.SetText(T("Merge Taken Changes"))
 		cv.mergeBtn.Disable()
 	} else {
-		cv.mergeBtn.SetText("Merge " + plural(n, "Taken Change"))
+		cv.mergeBtn.SetText(T("Merge %s", TN(n, "%d Taken Change", "%d Taken Changes")))
 		cv.mergeBtn.Enable()
 	}
 	m := ms.m
@@ -374,18 +374,18 @@ func (cv *compareView) updateMerge() {
 				conflicts++
 			}
 		}
-		s := fmt.Sprintf("%s from %s in %s", plural(len(m.Changes), "change"), ms.from, plural(len(m.Scenes), "scene"))
+		s := T("%s from %s in %s", TN(len(m.Changes), "%d change", "%d changes"), ms.from, TN(len(m.Scenes), "%d scene", "%d scenes"))
 		if conflicts > 0 {
-			s += fmt.Sprintf(", %s (you changed it too)", plural(conflicts, "conflict"))
+			s += T(", %s (you changed it too)", TN(conflicts, "%d conflict", "%d conflicts"))
 		}
 		if m.Kept > 0 {
 			verb := "stay"
 			if m.Kept == 1 {
 				verb = "stays"
 			}
-			s += fmt.Sprintf("; %s of yours %s", plural(m.Kept, "change"), verb)
+			s += T("; %s of yours %s", TN(m.Kept, "%d change", "%d changes"), verb)
 		}
-		cv.summary.SetText(fmt.Sprintf("%s. %d taken.", s, n))
+		cv.summary.SetText(T("%s. %d taken.", s, n))
 	}
 	cv.w.ribbonRefresh()
 }
@@ -404,7 +404,7 @@ func (cv *compareView) current() int {
 // choose sets a change's choice, as its row's buttons do.
 func (cv *compareView) choose(id int, choice string) {
 	if r := cv.choices[id]; r != nil {
-		r.SetSelected(choice)
+		r.SetSelected(T(choice))
 	}
 }
 
@@ -417,14 +417,14 @@ func (cv *compareView) leaveCurrent() { cv.decideCurrent(choiceLeave) }
 func (cv *compareView) decideCurrent(choice string) {
 	id := cv.current()
 	if id < 0 {
-		cv.w.setStatus("No changes to take")
+		cv.w.setStatus(T("No changes to take"))
 		return
 	}
 	cv.choose(id, choice)
 	if cv.at < len(cv.changeIDs)-1 {
 		cv.step(1)
 	} else {
-		cv.w.setStatus(fmt.Sprintf("%s the last change: Merge Taken writes what is taken", map[string]string{choiceTake: "Took", choiceLeave: "Left"}[choice]))
+		cv.w.setStatus(T("%s the last change: Merge Taken writes what is taken", map[string]string{choiceTake: T("Took"), choiceLeave: T("Left")}[choice]))
 	}
 }
 
@@ -438,12 +438,12 @@ func (cv *compareView) takeScene(si int) {
 			cv.choose(id, choiceTake)
 		}
 	}
-	cv.w.setStatus("Took all from " + cmpTitle(cv.merge.m.Scenes[si].Heading))
+	cv.w.setStatus(T("Took all from %s", cmpTitle(cv.merge.m.Scenes[si].Heading)))
 }
 
 func cmpTitle(h string) string {
 	if h == "" {
-		return "before the first scene"
+		return T("before the first scene")
 	}
 	return h
 }

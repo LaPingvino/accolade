@@ -3,7 +3,7 @@
 package main
 
 import (
-	"fmt"
+	"errors"
 	"image/color"
 	"sort"
 	"strings"
@@ -28,7 +28,7 @@ func (pd *PreferencesDialog) showThemeModes() {
 	if pd.themeModes == nil || pd.variantSelect == nil {
 		return
 	}
-	id := themeIDOf(pd.themeSelect.Selected)
+	id := themeIDOf(fromUI(pd.themeSelect.Selected))
 	d := themeDefByID(id)
 	if id == customThemeID {
 		base := "slate"
@@ -44,10 +44,10 @@ func (pd *PreferencesDialog) showThemeModes() {
 	switch d.modes() {
 	case "light and dark":
 		pd.variantSelect.Enable()
-		pd.themeModes.SetText(d.label + " has a light and a dark variant: it follows the system's preference unless you choose one.")
+		pd.themeModes.SetText(T("%s has a light and a dark variant: it follows the system's preference unless you choose one.", d.label))
 	default:
 		pd.variantSelect.Disable()
-		pd.themeModes.SetText(d.label + " is " + d.modes() + ".")
+		pd.themeModes.SetText(T("%s is %s.", d.label, d.modes()))
 	}
 }
 
@@ -69,7 +69,7 @@ type themeEditor struct {
 func (pd *PreferencesDialog) customizeTheme() {
 	c := loadCustomTheme(pd.settings)
 	if c == nil {
-		base := themeIDOf(pd.themeSelect.Selected)
+		base := themeIDOf(fromUI(pd.themeSelect.Selected))
 		if base == customThemeID {
 			base = "slate"
 		}
@@ -128,7 +128,9 @@ func (te *themeEditor) show() {
 	for _, d := range themeDefs {
 		baseLabels = append(baseLabels, d.label)
 	}
-	te.base = widget.NewSelect(baseLabels, func(label string) {
+	te.base = widget.NewSelect(trAll(baseLabels), func(label string) {
+		label = fromUI(label)
+
 		id := themeIDOf(label)
 		if id == te.custom.Base {
 			return
@@ -137,7 +139,9 @@ func (te *themeEditor) show() {
 		te.dark = te.shownDark()
 		te.refresh()
 	})
-	te.variant = widget.NewRadioGroup([]string{"Light", "Dark"}, func(s string) {
+	te.variant = widget.NewRadioGroup(trAll([]string{T("Light"), T("Dark")}), func(s string) {
+		s = fromUI(s)
+
 		if s == "" {
 			return
 		}
@@ -152,14 +156,14 @@ func (te *themeEditor) show() {
 	te.summary = widget.NewLabel("")
 	te.summary.Wrapping = fyne.TextWrapWord
 
-	reset := widget.NewButtonWithIcon("Reset to Base", theme.ContentUndoIcon(), func() {
+	reset := widget.NewButtonWithIcon(T("Reset to Base"), theme.ContentUndoIcon(), func() {
 		te.custom = &customTheme{Base: te.custom.Base}
 		te.refresh()
 	})
 	controls := container.NewVBox(
-		labelled("Start from:", te.base),
-		labelled("Variant:", te.variant),
-		hint("Change a colour by its swatch or its #rrggbb. A ⚠ marks a colour that reads too faintly somewhere (WCAG AA: 4.5:1 for text, 3:1 for marks and edges)."),
+		labelled(T("Start from:"), te.base),
+		labelled(T("Variant:"), te.variant),
+		hint(T("Change a colour by its swatch or its #rrggbb. A ⚠ marks a colour that reads too faintly somewhere (WCAG AA: 4.5:1 for text, 3:1 for marks and edges).")),
 	)
 	parent := te.pd.win
 	narrow := parent.Canvas().Size().Width < 640 // a phone: the preview over the list
@@ -179,14 +183,14 @@ func (te *themeEditor) show() {
 		body = split
 	}
 
-	d := dialog.NewCustomConfirm("Customize Colours", "Apply", "Close", body, func(ok bool) {
+	d := dialog.NewCustomConfirm(T("Customize Colours"), T("Apply"), T("Close"), body, func(ok bool) {
 		if !ok {
 			return
 		}
 		s := te.pd.settings
 		saveCustomTheme(s, te.custom)
 		s.SetString("theme", customThemeID)
-		te.pd.themeSelect.SetSelected(themeLabel(customThemeID))
+		te.pd.themeSelect.SetSelected(T(themeLabel(customThemeID)))
 		te.pd.app.setColorScheme(customThemeID)
 		s.Save()
 	}, parent)
@@ -203,11 +207,11 @@ func (te *themeEditor) refresh() {
 		te.custom = &customTheme{Base: "slate"}
 		d = themeDefByID("slate")
 	}
-	te.base.Selected = d.label
+	te.base.Selected = T(d.label)
 	te.base.Refresh()
-	te.variant.Selected = "Light"
+	te.variant.Selected = T("Light")
 	if te.dark {
-		te.variant.Selected = "Dark"
+		te.variant.Selected = T("Dark")
 	}
 	if d.light == nil || d.dark == nil {
 		te.variant.Disable()
@@ -224,9 +228,9 @@ func (te *themeEditor) refresh() {
 		te.rows.Add(te.row(k, keyColor(p, k.id), low[k.id]))
 	}
 	if n := len(lowPairs(pairs)); n > 0 {
-		te.summary.SetText(fmt.Sprintf("⚠ %d pairs read too faintly; the marked colours are in them.", n))
+		te.summary.SetText(T("⚠ %d pairs read too faintly; the marked colours are in them.", n))
 	} else {
-		te.summary.SetText(fmt.Sprintf("Every pair of colours reads at WCAG AA or better (%d checked).", len(pairs)))
+		te.summary.SetText(T("Every pair of colours reads at WCAG AA or better (%d checked).", len(pairs)))
 	}
 	te.preview.Objects = []fyne.CanvasObject{themePreview(at, v, te.narrow)}
 	te.preview.Refresh()
@@ -249,7 +253,7 @@ func (te *themeEditor) row(k customKey, c color.NRGBA, low []string) fyne.Canvas
 		cp.SetColor(c)
 		cp.Show()
 	})
-	fyne.SetAccessibleLabel(pick, "Pick "+k.label)
+	fyne.SetAccessibleLabel(pick, T("Pick %s", k.label))
 	entry := widget.NewEntry()
 	entry.SetText(hexOf(c))
 	entry.OnSubmitted = func(s string) {
@@ -259,11 +263,11 @@ func (te *themeEditor) row(k customKey, c color.NRGBA, low []string) fyne.Canvas
 	}
 	entry.Validator = func(s string) error {
 		if !validHex(s) {
-			return fmt.Errorf("a colour as #rrggbb")
+			return errors.New(T("a colour as #rrggbb"))
 		}
 		return nil
 	}
-	fyne.SetAccessibleLabel(entry, k.label+" as #rrggbb")
+	fyne.SetAccessibleLabel(entry, T("%s as #rrggbb", k.label))
 	name := widget.NewLabel(k.label)
 	if _, changed := te.changes()[k.id]; changed {
 		name.TextStyle.Bold = true
@@ -276,7 +280,7 @@ func (te *themeEditor) row(k customKey, c color.NRGBA, low []string) fyne.Canvas
 	}
 	sort.Strings(low)
 	if len(low) > 3 {
-		low = append(low[:3], fmt.Sprintf("and %d more", len(low)-3))
+		low = append(low[:3], T("and %d more", len(low)-3))
 	}
 	warn := widget.NewLabel("⚠ " + strings.Join(low, "; "))
 	warn.Importance = widget.WarningImportance
@@ -340,11 +344,11 @@ func themePreview(th fyne.Theme, v fyne.ThemeVariant, narrow bool) fyne.CanvasOb
 		line.SetMinSize(fyne.NewSize(0, 2))
 		return container.NewBorder(nil, line, nil, nil, container.NewPadded(t))
 	}
-	ribbon := box(c(theme.ColorNameHeaderBackground), 0, container.NewHBox(tab("Home", true), tab("Script", false), tab("View", false),
-		layout.NewSpacer(), text(caps("Elements"), theme.ColorNameDisabled, true, false, false, 10)))
+	ribbon := box(c(theme.ColorNameHeaderBackground), 0, container.NewHBox(tab(T("Home"), true), tab(T("Script"), false), tab(T("View"), false),
+		layout.NewSpacer(), text(caps(T("Elements")), theme.ColorNameDisabled, true, false, false, 10)))
 
 	// the script
-	revision := fitInk(revisionInk("Blue"), c(theme.ColorNameBackground))
+	revision := fitInk(revisionInk(T("Blue")), c(theme.ColorNameBackground))
 	mark := func(col color.Color) fyne.CanvasObject {
 		r := canvas.NewRectangle(col)
 		r.SetMinSize(fyne.NewSize(3, 14))
@@ -370,12 +374,12 @@ func themePreview(th fyne.Theme, v fyne.ThemeVariant, narrow bool) fyne.CanvasOb
 	}
 	script := container.NewVBox(
 		container.NewHBox(gutter("▾", nil), scene),
-		container.NewHBox(gutter(" ", mark(revision)), text("Mara drags the door open.", theme.ColorNameForeground, false, false, true, 12)),
+		container.NewHBox(gutter(" ", mark(revision)), text(T("Mara drags the door open."), theme.ColorNameForeground, false, false, true, 12)),
 		container.NewHBox(gutter(" ", mark(todo)), note),
 		container.NewHBox(gutter(" ", nil), text("                MARA", theme.ColorNameForeground, true, false, true, 12)),
 		container.NewHBox(gutter(" ", nil), text("          It was always ours.", theme.ColorNameForeground, false, false, true, 12)),
-		container.NewHBox(gutter("▸", nil), text("EXT. FIELD - NIGHT  · 3 lines", "accolade-fold", false, false, true, 12)),
-		text("12 lines · 1 open", theme.ColorNamePlaceHolder, false, false, false, 10),
+		container.NewHBox(gutter("▸", nil), text(T("EXT. FIELD - NIGHT  · 3 lines"), "accolade-fold", false, false, true, 12)),
+		text(T("12 lines · 1 open"), theme.ColorNamePlaceHolder, false, false, false, 10),
 	)
 
 	// the Notes pane
@@ -385,19 +389,19 @@ func themePreview(th fyne.Theme, v fyne.ThemeVariant, narrow bool) fyne.CanvasOb
 			text(body, theme.ColorNameForeground, false, false, false, 12)))
 	}
 	notes := box(c(theme.ColorNameMenuBackground), 3, container.NewVBox(
-		text(caps("Notes"), theme.ColorNameForeground, true, false, false, 12),
-		card("To do · line 3", openTodo, "Is the barn hers yet?"),
-		card("Beat", openBeat, "She claims the farm"),
-		card("Note", openNote, "Mother's letter"),
+		text(caps(T("Notes")), theme.ColorNameForeground, true, false, false, 12),
+		card(T("To do · line 3"), openTodo, T("Is the barn hers yet?")),
+		card(T("Beat"), openBeat, T("She claims the farm")),
+		card(T("Note"), openNote, T("Mother's letter")),
 	))
 
 	// a dialog
-	btn := box(c(theme.ColorNamePrimary), 3, text("Save", theme.ColorNameForegroundOnPrimary, true, false, false, 12))
+	btn := box(c(theme.ColorNamePrimary), 3, text(T("Save"), theme.ColorNameForegroundOnPrimary, true, false, false, 12))
 	dlg := box(c(theme.ColorNameOverlayBackground), 4, container.NewVBox(
-		text("Save changes?", theme.ColorNameForeground, true, false, false, 13),
-		text("Your script has unsaved changes.", theme.ColorNameDisabled, false, false, false, 11),
-		text("What is kept", theme.ColorNameHyperlink, false, false, false, 11),
-		container.NewHBox(layout.NewSpacer(), box(c(theme.ColorNameButton), 3, text("Cancel", theme.ColorNameForeground, false, false, false, 12)), btn),
+		text(T("Save changes?"), theme.ColorNameForeground, true, false, false, 13),
+		text(T("Your script has unsaved changes."), theme.ColorNameDisabled, false, false, false, 11),
+		text(T("What is kept"), theme.ColorNameHyperlink, false, false, false, 11),
+		container.NewHBox(layout.NewSpacer(), box(c(theme.ColorNameButton), 3, text(T("Cancel"), theme.ColorNameForeground, false, false, false, 12)), btn),
 	))
 
 	sep := canvas.NewRectangle(c(theme.ColorNameSeparator))

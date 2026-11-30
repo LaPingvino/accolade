@@ -274,10 +274,10 @@ func newOutlinePanel(w *MainWindow) *outlinePanel {
 	}
 	width := canvas.NewRectangle(color.Transparent) // a nil colour crashes the painter
 	width.SetMinSize(fyne.NewSize(240, 0))
-	fyne.SetAccessibleLabel(o.list, "Outline")
+	fyne.SetAccessibleLabel(o.list, T("Outline"))
 	o.filter = widget.NewEntry()
-	o.filter.SetPlaceHolder("Filter scenes and sections")
-	fyne.SetAccessibleLabel(o.filter, "Filter the outline")
+	o.filter.SetPlaceHolder(T("Filter scenes and sections"))
+	fyne.SetAccessibleLabel(o.filter, T("Filter the outline"))
 	o.filter.OnChanged = func(string) { o.show() }
 	o.filter.OnSubmitted = func(string) { // Enter: to the first one shown
 		if len(o.items) > 0 {
@@ -286,7 +286,7 @@ func newOutlinePanel(w *MainWindow) *outlinePanel {
 	}
 	o.cards = widget.NewButtonWithIcon("", theme.GridIcon(), w.toggleCards)
 	o.cards.Importance = widget.LowImportance
-	fyne.SetAccessibleLabel(o.cards, "Cards: the outline as index cards")
+	fyne.SetAccessibleLabel(o.cards, T("Cards: the outline as index cards"))
 	// its tab in the dock names it (dock.go)
 	o.empty = widget.NewLabel("")
 	o.empty.Wrapping = fyne.TextWrapWord
@@ -312,13 +312,13 @@ func (o *outlinePanel) refresh() {
 	}
 	switch {
 	case d.kind == docSource:
-		o.filter.SetPlaceHolder("Filter chapters and passages")
+		o.filter.SetPlaceHolder(T("Filter chapters and passages"))
 		o.cards.Hide()
 	case w.markdown: // headings only: no scenes, no cards
-		o.filter.SetPlaceHolder("Filter headings")
+		o.filter.SetPlaceHolder(T("Filter headings"))
 		o.cards.Hide()
 	default:
-		o.filter.SetPlaceHolder("Filter scenes and sections")
+		o.filter.SetPlaceHolder(T("Filter scenes and sections"))
 		o.cards.Show()
 	}
 	o.show()
@@ -423,15 +423,14 @@ func (o *outlinePanel) showEmpty() {
 	switch {
 	case len(o.items) > 0:
 	case len(o.all) > 0:
-		t = "Nothing matches the filter."
+		t = T("Nothing matches the filter.")
 	case !o.ofScript():
-		t = "The source has no chapters or passages yet."
+		t = T("The source has no chapters or passages yet.")
 	case o.w.markdown:
-		t = "No headings yet: a line starting with # is one (## for one under it)."
+		t = T("No headings yet: a line starting with # is one (## for one under it).")
 	default:
 		start, words := headingPlaceholder(o.w.sceneStarts())
-		t = "No scenes yet: a heading such as " + start + " " + words + " starts one. " +
-			"# Act One on a line of its own makes a section, and = under it a synopsis (neither prints)."
+		t = T("No scenes yet: a heading such as %s %s starts one. # Act One on a line of its own makes a section, and = under it a synopsis (neither prints).", start, words)
 	}
 	o.empty.SetText(t)
 	setVisible(o.empty, t != "")
@@ -476,10 +475,10 @@ func (o *outlinePanel) showFold(b *widget.Button, id int) {
 	key := foldKey(it)
 	if o.folded[key] {
 		b.SetIcon(theme.MenuExpandIcon())
-		fyne.SetAccessibleLabel(b, "Unfold "+it.Text)
+		fyne.SetAccessibleLabel(b, T("Unfold %s", it.Text))
 	} else {
 		b.SetIcon(theme.MenuDropDownIcon())
-		fyne.SetAccessibleLabel(b, "Fold "+it.Text)
+		fyne.SetAccessibleLabel(b, T("Fold %s", it.Text))
 	}
 	b.OnTapped = func() {
 		o.folded[key] = !o.folded[key]
@@ -548,9 +547,9 @@ func (r *dragRow) Dragged(e *fyne.DragEvent) {
 	r.dy += e.Dragged.DY
 	items := r.o.rowItems()
 	if to := dropIndex(r.o, r.id, r.dy); to >= 0 && to < len(items) {
-		r.o.listWindow().setStatus("Move before " + items[to].Text)
+		r.o.listWindow().setStatus(T("Move before %s", items[to].Text))
 	} else if to >= 0 {
-		r.o.listWindow().setStatus("Move to the end")
+		r.o.listWindow().setStatus(T("Move to the end"))
 	}
 }
 
@@ -625,7 +624,7 @@ func (o *outlinePanel) showBeats(l *linkLabel, it outlineItem) {
 func (o *outlinePanel) tapRow(id int) { o.list.Select(id) }
 func (o *outlinePanel) moveRow(from, to int) {
 	if !o.ofScript() {
-		o.w.setStatus("Rows move in the script's outline only")
+		o.w.setStatus(T("Rows move in the script's outline only"))
 		return
 	}
 	o.move(from, to)

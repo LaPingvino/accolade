@@ -279,7 +279,7 @@ func (w *MainWindow) unlockSceneNumbers() {
 		return
 	}
 	if !sceneLockOf(w.textEditor.Text()).locked {
-		w.setStatus("The scene numbers are not locked")
+		w.setStatus(T("The scene numbers are not locked"))
 		return
 	}
 	w.afterBundleWrites(func() { w.unlockDialog().Show() })
@@ -308,31 +308,31 @@ func (w *MainWindow) unlockDialog() dialog.Dialog {
 
 	var msg strings.Builder
 	if issued {
-		fmt.Fprintf(&msg, "The script was issued: %s. Its numbers have gone out with it, on sides, schedules and printed pages, so keeping them is safest.", what)
+		fmt.Fprintf(&msg, T("The script was issued: %s. Its numbers have gone out with it, on sides, schedules and printed pages, so keeping them is safest."), what)
 	} else {
-		msg.WriteString("Nothing has been issued since the lock: the numbers have not gone out yet.")
+		msg.WriteString(T("Nothing has been issued since the lock: the numbers have not gone out yet."))
 	}
-	msg.WriteString("\n\nKeep the numbers: every number stays as it is.\nRemove the numbers: ")
+	msg.WriteString(T("\n\nKeep the numbers: every number stays as it is.\nRemove the numbers: "))
 	switch {
 	case !known:
-		fmt.Fprintf(&msg, "every number goes (%s): this lock was made before Accolade noted which numbers were typed before it.", plural(gone, "number"))
+		fmt.Fprintf(&msg, T("every number goes (%s): this lock was made before Accolade noted which numbers were typed before it."), TN(gone, "%d number", "%d numbers"))
 	case len(kept) > 0:
-		fmt.Fprintf(&msg, "the %s the lock gave go; the ones you typed before locking stay (%s).", plural(gone, "number"), strings.Join(kept, ", "))
+		fmt.Fprintf(&msg, T("the %s the lock gave go; the ones you typed before locking stay (%s)."), TN(gone, "%d number", "%d numbers"), strings.Join(kept, ", "))
 	default:
-		fmt.Fprintf(&msg, "the %s the lock gave go, and the script is as it was before the lock.", plural(gone, "number"))
+		fmt.Fprintf(&msg, T("the %s the lock gave go, and the script is as it was before the lock."), TN(gone, "%d number", "%d numbers"))
 	}
 	if omitted > 0 {
-		fmt.Fprintf(&msg, " %s lose their number too; their text stays as boneyard.",
-			map[bool]string{true: "The OMITTED scene", false: fmt.Sprintf("The %d OMITTED scenes", omitted)}[omitted == 1])
+		fmt.Fprintf(&msg, T(" %s lose their number too; their text stays as boneyard."),
+			map[bool]string{true: T("The OMITTED scene"), false: T("The %d OMITTED scenes", omitted)}[omitted == 1])
 	}
-	msg.WriteString("\n\nEither way, new scenes get no number until you lock again, and Undo takes it back.")
+	msg.WriteString(T("\n\nEither way, new scenes get no number until you lock again, and Undo takes it back."))
 
 	label := widget.NewLabel(msg.String())
 	label.Wrapping = fyne.TextWrapWord
 	var d dialog.Dialog
-	keepBtn := widget.NewButton("Keep the Numbers", func() { d.Hide(); w.unlockNow(false) })
-	removeBtn := widget.NewButton("Remove the Numbers", func() { d.Hide(); w.unlockNow(true) })
-	cancel := widget.NewButton("Cancel", func() { d.Hide() })
+	keepBtn := widget.NewButton(T("Keep the Numbers"), func() { d.Hide(); w.unlockNow(false) })
+	removeBtn := widget.NewButton(T("Remove the Numbers"), func() { d.Hide(); w.unlockNow(true) })
+	cancel := widget.NewButton(T("Cancel"), func() { d.Hide() })
 	if issued {
 		keepBtn.Importance = widget.HighImportance
 	} else {
@@ -341,7 +341,7 @@ func (w *MainWindow) unlockDialog() dialog.Dialog {
 	if gone == 0 {
 		removeBtn.Disable()
 	}
-	d = dialog.NewCustomWithoutButtons("Unlock Scene Numbers", container.NewBorder(nil, w.dialogButtons(cancel, keepBtn, removeBtn), nil, nil, label), w.fyneWindow)
+	d = dialog.NewCustomWithoutButtons(T("Unlock Scene Numbers"), container.NewBorder(nil, w.dialogButtons(cancel, keepBtn, removeBtn), nil, nil, label), w.fyneWindow)
 	d.Resize(fitDialog(w.fyneWindow, 520, 330))
 	return d
 }
@@ -387,7 +387,7 @@ func (w *MainWindow) unlockNow(remove bool) {
 	}
 	w.applyNumberPlan(heads, p, inside)
 	if !remove {
-		w.setStatus("Scene numbers unlocked; the numbers stay in the script")
+		w.setStatus(T("Scene numbers unlocked; the numbers stay in the script"))
 		return
 	}
 	n := 0
@@ -396,7 +396,7 @@ func (w *MainWindow) unlockNow(remove bool) {
 			n++
 		}
 	}
-	w.setStatus("Scene numbers unlocked: " + plural(n, "number") + " taken out (Undo puts them back)")
+	w.setStatus(T("Scene numbers unlocked: %s taken out (Undo puts them back)", TN(n, "%d number", "%d numbers")))
 }
 
 // renumberScenes is Production > Renumber Scenes…: the dialog of
@@ -412,7 +412,7 @@ func (w *MainWindow) renumberScenes() {
 		numbered = numbered || h.num != ""
 	}
 	if !numbered {
-		w.setStatus("No scene numbers to renumber: Lock Scene Numbers numbers the scenes")
+		w.setStatus(T("No scene numbers to renumber: Lock Scene Numbers numbers the scenes"))
 		return
 	}
 	w.afterBundleWrites(func() {
@@ -437,7 +437,7 @@ func (w *MainWindow) renumberWith(c renumberChoice, ctx renumberContext) string 
 	text := w.textEditor.Text()
 	heads := sceneHeads(text[:bodyEndByte(text)], w.sceneStarts())
 	if bad := c.problems(heads); len(bad) > 0 {
-		msg := "Not renumbered: " + strings.Join(bad, "; ")
+		msg := T("Not renumbered: %s", strings.Join(bad, "; "))
 		w.setStatus(msg)
 		return msg
 	}
@@ -459,14 +459,14 @@ func (w *MainWindow) renumberWith(c renumberChoice, ctx renumberContext) string 
 			dropped++
 		}
 	}
-	msg := "Scenes renumbered: " + plural(changed, "heading") + " changed"
+	msg := T("Scenes renumbered: %s changed", TN(changed, "%d heading", "%d headings"))
 	if dropped > 0 {
-		msg += "; " + plural(dropped, "OMITTED scene") + " kept as boneyard"
+		msg += T("; %s kept as boneyard", TN(dropped, "%d OMITTED scene", "%d OMITTED scenes"))
 	}
 	if now := omittedRunsPrinted(w.textEditor.Text()); now != printRunsWas {
-		msg += map[bool]string{true: "; OMITTED runs now print as one (12-14 OMITTED)", false: "; OMITTED runs now print one heading a scene"}[now]
+		msg += map[bool]string{true: T("; OMITTED runs now print as one (12-14 OMITTED)"), false: T("; OMITTED runs now print one heading a scene")}[now]
 	}
-	msg += " (Undo takes it back)"
+	msg += T(" (Undo takes it back)")
 	w.setStatus(msg)
 	return msg
 }

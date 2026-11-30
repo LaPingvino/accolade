@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"slices"
 	"sort"
 	"strings"
@@ -104,7 +103,7 @@ func preLockChecks(text string, starts []string) []prodCheck {
 	if strings.TrimSpace(body) != "" {
 		kinds := syntax.ClassifyIn(lines[:min(len(lines), 40)], starts, dialectForStarts(starts))
 		if len(kinds) == 0 || kinds[0] != syntax.TitlePage {
-			out = append(out, prodCheck{line: 0, kind: checkTitle, text: "No title page: Edit > Title Page… writes one (the issued sets are listed there later)"})
+			out = append(out, prodCheck{line: 0, kind: checkTitle, text: T("No title page: Edit > Title Page… writes one (the issued sets are listed there later)")})
 		}
 	}
 
@@ -116,11 +115,11 @@ func preLockChecks(text string, starts []string) []prodCheck {
 		tag, time := headingParts(h.text, starts)
 		switch {
 		case tag == "" && time == "":
-			out = append(out, prodCheck{line: h.line, kind: checkPlace, text: "No INT./EXT. and no time of day: " + headLabel(h)})
+			out = append(out, prodCheck{line: h.line, kind: checkPlace, text: T("No INT./EXT. and no time of day: %s", headLabel(h))})
 		case tag == "":
-			out = append(out, prodCheck{line: h.line, kind: checkPlace, text: "No INT./EXT.: " + headLabel(h)})
+			out = append(out, prodCheck{line: h.line, kind: checkPlace, text: T("No INT./EXT.: %s", headLabel(h))})
 		case time == "":
-			out = append(out, prodCheck{line: h.line, kind: checkTime, text: "No time of day (DAY, NIGHT…): " + headLabel(h)})
+			out = append(out, prodCheck{line: h.line, kind: checkTime, text: T("No time of day (DAY, NIGHT…): %s", headLabel(h))})
 		}
 	}
 
@@ -134,14 +133,14 @@ func preLockChecks(text string, starts []string) []prodCheck {
 	}
 	if numbered == 0 && len(heads) > 0 {
 		out = append(out, prodCheck{line: heads[0].line, kind: checkNumber, info: true,
-			text: "No scene numbers yet: Lock Scene Numbers writes them all"})
+			text: T("No scene numbers yet: Lock Scene Numbers writes them all")})
 	}
 	for _, h := range heads {
 		switch {
 		case h.num == "" && numbered > 0:
-			out = append(out, prodCheck{line: h.line, kind: checkNumber, text: "No number (Lock Scene Numbers gives it one): " + headLabel(h)})
+			out = append(out, prodCheck{line: h.line, kind: checkNumber, text: T("No number (Lock Scene Numbers gives it one): %s", headLabel(h))})
 		case h.stray:
-			out = append(out, prodCheck{line: h.line, kind: checkNumber, text: "Number " + h.num + " inside the heading, not at its end: " + headLabel(h)})
+			out = append(out, prodCheck{line: h.line, kind: checkNumber, text: T("Number %s inside the heading, not at its end: %s", h.num, headLabel(h))})
 		}
 		if h.num == "" {
 			continue
@@ -149,7 +148,7 @@ func preLockChecks(text string, starts []string) []prodCheck {
 		key := strings.ToUpper(h.num)
 		if at, ok := first[key]; ok {
 			out = append(out, prodCheck{line: h.line, kind: checkNumber,
-				text: fmt.Sprintf("Number %s twice (also line %d): %s", h.num, at+1, headLabel(h))})
+				text: T("Number %s twice (also line %d): %s", h.num, at+1, headLabel(h))})
 		} else {
 			first[key] = h.line
 		}
@@ -180,7 +179,7 @@ func balanceChecks(lines []string) []prodCheck {
 					j++
 				case "/*":
 					out = append(out, prodCheck{line: bone, kind: checkBoneyard,
-						text: fmt.Sprintf("/* not closed before the next /* (line %d): the script between is hidden", i+1)})
+						text: T("/* not closed before the next /* (line %d): the script between is hidden", i+1)})
 					bone = i
 					j++
 				}
@@ -188,18 +187,18 @@ func balanceChecks(lines []string) []prodCheck {
 				bone = i
 				j++
 			case two == "*/":
-				out = append(out, prodCheck{line: i, kind: checkBoneyard, text: "*/ without a /* before it"})
+				out = append(out, prodCheck{line: i, kind: checkBoneyard, text: T("*/ without a /* before it")})
 				j++
 			case two == "[[":
 				if note >= 0 {
 					out = append(out, prodCheck{line: note, kind: checkNote,
-						text: fmt.Sprintf("[[ not closed before the next [[ (line %d)", i+1)})
+						text: T("[[ not closed before the next [[ (line %d)", i+1)})
 				}
 				note = i
 				j++
 			case two == "]]":
 				if note < 0 {
-					out = append(out, prodCheck{line: i, kind: checkNote, text: "]] without a [[ before it"})
+					out = append(out, prodCheck{line: i, kind: checkNote, text: T("]] without a [[ before it")})
 				}
 				note = -1
 				j++
@@ -207,15 +206,15 @@ func balanceChecks(lines []string) []prodCheck {
 		}
 		// a note ends at an empty line (one of two spaces is kept in it)
 		if note >= 0 && note < i && strings.TrimRight(l, "\r") == "" {
-			out = append(out, prodCheck{line: note, kind: checkNote, text: "[[ not closed: the note runs on into the script"})
+			out = append(out, prodCheck{line: note, kind: checkNote, text: T("[[ not closed: the note runs on into the script")})
 			note = -1
 		}
 	}
 	if bone >= 0 {
-		out = append(out, prodCheck{line: bone, kind: checkBoneyard, text: "/* not closed: everything after it is hidden"})
+		out = append(out, prodCheck{line: bone, kind: checkBoneyard, text: T("/* not closed: everything after it is hidden")})
 	}
 	if note >= 0 {
-		out = append(out, prodCheck{line: note, kind: checkNote, text: "[[ not closed"})
+		out = append(out, prodCheck{line: note, kind: checkNote, text: T("[[ not closed")})
 	}
 	return out
 }
@@ -269,7 +268,7 @@ func cueChecks(text string, lines []string, starts []string) []prodCheck {
 			}
 			flagged[other] = true
 			out = append(out, prodCheck{line: c.line, kind: checkCue,
-				text: fmt.Sprintf("%s (%s) is %s's other name, as learned: one cue for both?", other, plural(c.count, "cue"), cue)})
+				text: T("%s (%s) is %s's other name, as learned: one cue for both?", other, TN(c.count, "%d cue", "%d cues"), cue)})
 		}
 	}
 	byKey := map[string][]*cueInfo{}
@@ -297,7 +296,7 @@ func cueChecks(text string, lines []string, starts []string) []prodCheck {
 			}
 			flagged[c.name] = true
 			out = append(out, prodCheck{line: c.line, kind: checkCue,
-				text: fmt.Sprintf("%s (%s) and %s (%s): one character?", c.name, plural(c.count, "cue"), cs[0].name, plural(cs[0].count, "cue"))})
+				text: T("%s (%s) and %s (%s): one character?", c.name, TN(c.count, "%d cue", "%d cues"), cs[0].name, TN(cs[0].count, "%d cue", "%d cues"))})
 		}
 	}
 	return out
@@ -343,7 +342,7 @@ func longScenes(lines []string, heads []sceneHead, starts []string) []prodCheck 
 		if rows > longScenePages*linesPerPage {
 			e := lex.EighthsOf(float64(rows) / linesPerPage)
 			out = append(out, prodCheck{line: h.line, kind: checkLong,
-				text: "Very long, about " + e.String() + " pages: " + headLabel(h)})
+				text: T("Very long, about %s pages: %s", e.String(), headLabel(h))})
 		}
 	}
 	return out
@@ -391,7 +390,7 @@ func changedScenes(text string, starts []string, marks []string, set string) []c
 		}
 		seen[at] = true
 		if at < 0 {
-			out = append(out, changedScene{line: 0, label: "Title page", heading: "before the first scene"})
+			out = append(out, changedScene{line: 0, label: T("Title page"), heading: T("before the first scene")})
 			continue
 		}
 		h := heads[at]
@@ -411,13 +410,13 @@ func changedScenes(text string, starts []string, marks []string, set string) []c
 // "scenes 4, 12A, 17", the first few and "and n more".
 func sceneList(cs []changedScene) string {
 	if len(cs) == 0 {
-		return "no scene changed"
+		return T("no scene changed")
 	}
 	const shown = 8
 	var labels []string
 	for i, c := range cs {
 		if i == shown {
-			labels = append(labels, fmt.Sprintf("and %d more", len(cs)-shown))
+			labels = append(labels, T("and %d more", len(cs)-shown))
 			break
 		}
 		labels = append(labels, c.label)

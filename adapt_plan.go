@@ -128,13 +128,13 @@ func spanLabels(text string, starts []string) map[int]string {
 		o = lex.NumberOptions{Locked: true, Style: l.style}
 	}
 	nums := sceneNumbersFor(heads, o)
-	out := map[int]string{0: "the title page"}
+	out := map[int]string{0: T("the title page")}
 	for i, h := range heads {
 		n := nums[i]
 		if n == "" {
 			n = fmt.Sprint(i + 1)
 		}
-		out[h.line] = "Scene " + n
+		out[h.line] = T("Scene %s", n)
 	}
 	for _, it := range outlineOf(body, starts) {
 		if !it.Scene {
@@ -255,37 +255,37 @@ func planAdapt(c adaptCtx, p int) adaptPlan {
 
 	// how: in the cursor's scene when the story's scene goes on from what
 	// it adapts, or it adapts nothing yet; else a scene of its own
-	add := howOption{How: howAddHere, Label: "Add to the current scene", Note: "the link at the cursor"}
-	newScene := howOption{How: howNewScene, Label: "Start a new scene", Note: "a heading and the link"}
-	draft := howOption{How: howDraft, Label: "Draft a scene from the passage", Note: "its lines as cues and dialogue, the rest as action, to edit"}
+	add := howOption{How: howAddHere, Label: T("Add to the current scene"), Note: T("the link at the cursor")}
+	newScene := howOption{How: howNewScene, Label: T("Start a new scene"), Note: T("a heading and the link")}
+	draft := howOption{How: howDraft, Label: T("Draft a scene from the passage"), Note: T("its lines as cues and dialogue, the rest as action, to edit")}
 	if inScene {
-		add.Note = "the link at the cursor, in " + c.labels[cur.Line]
+		add.Note = T("the link at the cursor, in %s", c.labels[cur.Line])
 	} else {
-		add.Off, add.Note = true, "the cursor is not in a scene"
+		add.Off, add.Note = true, T("the cursor is not in a scene")
 	}
 	if c.draft == "" {
-		draft.Off, draft.Note = true, "the story is still being read"
+		draft.Off, draft.Note = true, T("the story is still being read")
 	}
 	likelyAdd := false
 	switch {
 	case !inScene:
 	case prev >= 0 && curLinks[prev] && c.opens == "":
-		likelyAdd, add.Reason = true, "the story's scene goes on from “"+shortQuote(c.ps[prev].Plain)+"”, which this scene adapts"
+		likelyAdd, add.Reason = true, T("the story's scene goes on from “%s”, which this scene adapts", shortQuote(c.ps[prev].Plain))
 	case len(curLinks) == 0:
-		likelyAdd, add.Reason = true, c.labels[cur.Line]+" adapts no passage yet"
+		likelyAdd, add.Reason = true, T("%s adapts no passage yet", c.labels[cur.Line])
 	}
 	switch {
 	case likelyAdd:
 	case c.opens != "":
-		newScene.Reason = "a scene starts here in the story: " + c.opens
+		newScene.Reason = T("a scene starts here in the story: %s", c.opens)
 	case inScene:
-		newScene.Reason = c.labels[cur.Line] + " adapts other passages"
+		newScene.Reason = T("%s adapts other passages", c.labels[cur.Line])
 	default:
-		newScene.Reason = "the cursor is not in a scene"
+		newScene.Reason = T("the cursor is not in a scene")
 	}
 	pl.Hows = []howOption{newScene, draft, add,
-		{How: howCut, Label: "Mark as cut", Note: "left out of the script on purpose"},
-		{How: howSkip, Label: "Skip for now", Note: "it stays to do; on to the next"}}
+		{How: howCut, Label: T("Mark as cut"), Note: T("left out of the script on purpose")},
+		{How: howSkip, Label: T("Skip for now"), Note: T("it stays to do; on to the next")}}
 	if likelyAdd {
 		pl.How = 2
 	}
@@ -294,14 +294,14 @@ func planAdapt(c adaptCtx, p int) adaptPlan {
 	lines := scriptBodyLines(c.text)
 	pl.Wheres = append(pl.Wheres, storyPlace(c, p))
 	if line < lines && cur.Heading != "" { // not in the title page
-		pl.Wheres = append(pl.Wheres, placeOption{Where: whereCursor, Line: afterParagraph(c.text, line), Label: "At the cursor",
-			Note: "after the cursor's paragraph, line " + fmt.Sprint(line+1)})
+		pl.Wheres = append(pl.Wheres, placeOption{Where: whereCursor, Line: afterParagraph(c.text, line), Label: T("At the cursor"),
+			Note: T("after the cursor's paragraph, line %s", fmt.Sprint(line+1))})
 		if cur.End < lines {
-			pl.Wheres = append(pl.Wheres, placeOption{Where: whereAfter, Line: cur.End, Label: "After the cursor's scene",
+			pl.Wheres = append(pl.Wheres, placeOption{Where: whereAfter, Line: cur.End, Label: T("After the cursor's scene"),
 				Note: c.labels[cur.Line] + spanHeading(cur)})
 		}
 	}
-	pl.Wheres = append(pl.Wheres, placeOption{Where: whereEnd, Line: lines, Label: "At the end", Note: "after the last scene"})
+	pl.Wheres = append(pl.Wheres, placeOption{Where: whereEnd, Line: lines, Label: T("At the end"), Note: T("after the last scene")})
 	// one option a place: the first that names it
 	var seen []int
 	pl.Wheres = slices.DeleteFunc(pl.Wheres, func(o placeOption) bool {
@@ -354,16 +354,16 @@ func prevCounted(ps []passage, p int) int {
 func storyPlace(c adaptCtx, p int) placeOption {
 	m := c.m
 	lines := scriptBodyLines(c.text)
-	o := placeOption{Where: whereStory, Line: lines, Label: "In the story's order"}
+	o := placeOption{Where: whereStory, Line: lines, Label: T("In the story's order")}
 	found := false
 	for q := p - 1; q >= 0 && !found; q-- {
 		if sc := m.scenesLinking(q); len(sc) > 0 {
 			last := sc[len(sc)-1]
 			o.Line, found = min(last.End, lines), true
 			o.Note = "after " + c.labels[last.Line] + spanHeading(last)
-			o.Reason = "it adapts “" + shortQuote(c.ps[q].Plain) + "”, the passage before this one in the story"
+			o.Reason = T("it adapts “%s”, the passage before this one in the story", shortQuote(c.ps[q].Plain))
 			if len(sc) > 1 {
-				o.Reason += " (the last of the " + fmt.Sprint(len(sc)) + " scenes that do)"
+				o.Reason += T(" (the last of the %s scenes that do)", fmt.Sprint(len(sc)))
 			}
 		}
 	}
@@ -372,7 +372,7 @@ func storyPlace(c adaptCtx, p int) placeOption {
 			first := sc[0]
 			o.Line, found = first.Line, true
 			o.Note = "before " + c.labels[first.Line] + spanHeading(first)
-			o.Reason = "it adapts “" + shortQuote(c.ps[q].Plain) + "”, later in the story"
+			o.Reason = T("it adapts “%s”, later in the story", shortQuote(c.ps[q].Plain))
 		}
 	}
 	// in its chapter's section, if the script has it: at its start when
@@ -385,11 +385,11 @@ func storyPlace(c adaptCtx, p int) placeOption {
 				o.Line = spanAt(m.spans, sec).End // after the section's heading (and its synopsis)
 			}
 			o.Note = "in " + c.labels[sec]
-			o.Reason = "the passage is in the story's " + c.ps[ch].Plain
+			o.Reason = T("the passage is in the story's %s", c.ps[ch].Plain)
 		}
 	}
 	if !found && o.Note == "" {
-		o.Note = "at the end: no scene adapts a passage near it"
+		o.Note = T("at the end: no scene adapts a passage near it")
 	}
 	return o
 }

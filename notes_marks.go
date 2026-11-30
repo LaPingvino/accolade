@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"image/color"
 	"maps"
 	"strings"
@@ -80,18 +79,18 @@ func (w *MainWindow) updateOpen() {
 		}
 	}
 	if n := todos + beats + revisions; n > 0 {
-		w.openLabel.SetText(fmt.Sprintf("%d open", n))
+		w.openLabel.SetText(T("%d open", n))
 		var parts []string
 		if todos > 0 {
-			parts = append(parts, plural(todos, "to-do"))
+			parts = append(parts, TN(todos, "%d to-do", "%d to-dos"))
 		}
 		if beats > 0 {
-			parts = append(parts, plural(beats, "beat")+" without a scene")
+			parts = append(parts, T("%s without a scene", TN(beats, "%d beat", "%d beats")))
 		}
 		if revisions > 0 {
-			parts = append(parts, plural(revisions, "revision note"))
+			parts = append(parts, TN(revisions, "%d revision note", "%d revision notes"))
 		}
-		fyne.SetAccessibleLabel(w.openLabel, strings.Join(parts, ", ")+": the Notes pane")
+		fyne.SetAccessibleLabel(w.openLabel, T("%s: the Notes pane", strings.Join(parts, ", ")))
 		w.openLabel.Show()
 	} else {
 		w.openLabel.Hide()
@@ -178,7 +177,7 @@ func beatsMark(n int) string {
 	if n == 0 {
 		return ""
 	}
-	return "⚑ " + plural(n, "beat") + " without a scene"
+	return T("⚑ %s without a scene", TN(n, "%d beat", "%d beats"))
 }
 
 // stepToBeat goes to the next beat without a scene of those (lines)
@@ -196,5 +195,5 @@ func (w *MainWindow) stepToBeat(lines []int) {
 		}
 	}
 	w.goToScript(lines[k])
-	w.setStatus(fmt.Sprintf("Beat %d of %d without a scene: New Scene grows it into one", k+1, len(lines)))
+	w.setStatus(T("Beat %d of %d without a scene: New Scene grows it into one", k+1, len(lines)))
 }

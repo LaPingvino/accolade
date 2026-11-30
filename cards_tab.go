@@ -188,7 +188,7 @@ func (w *MainWindow) cardsStruct(op structure.Op) {
 	items := w.outlineItems(text)
 	i := w.cardsCurrent(items)
 	if i < 0 {
-		w.setStatus("No card to move: tap one to make it the current one (its scene opens), or come back to the cards")
+		w.setStatus(T("No card to move: tap one to make it the current one (its scene opens), or come back to the cards"))
 		return
 	}
 	focus := cv.Focused()
@@ -253,7 +253,7 @@ func (w *MainWindow) newSceneAfterCurrent() {
 }
 
 // cardsGroups are the Group choices: the look's group, and their labels.
-var cardsGroups = [][2]string{{"", "By Section"}, {"color", "By Color"}, {"character", "By Character"}, {"tag", "By Tag"}}
+var cardsGroups = [][2]string{{"", TL("By Section")}, {"color", TL("By Color")}, {"character", TL("By Character")}, {"tag", TL("By Tag")}}
 
 // cardsCommands are the Cards tab's.
 func cardsCommands() []*command {
@@ -307,7 +307,7 @@ func cardsCommands() []*command {
 			name = "section"
 		}
 		id := "cards.group" + strings.ToUpper(name[:1]) + name[1:]
-		cs = append(cs, &command{id: id, label: "Group " + g[1], ribbonLabel: strings.TrimPrefix(g[1], "By "),
+		cs = append(cs, &command{id: id, label: T("Group %s", g[1]), ribbonLabel: strings.TrimPrefix(g[1], "By "),
 			ex: "group-" + name, icon: groupIcon(value), when: cardsGrid,
 			checked: func(w *MainWindow) bool { return w.cardsLook().group == value },
 			run:     look(func(l *cardsLook) { l.group = value })})
@@ -404,12 +404,12 @@ func cardGroups(m storyModel, group string) []cardGroup {
 			}
 			add(strings.ToUpper(c[:1])+c[1:], c, ks)
 		}
-		none = "No color"
+		none = T("No color")
 	case "character":
 		for _, c := range m.chars {
 			add(c.name, "", c.scenes)
 		}
-		none = "Nobody speaks"
+		none = T("Nobody speaks")
 	case "tag":
 		for _, t := range m.tags {
 			var ks []int
@@ -420,7 +420,7 @@ func cardGroups(m storyModel, group string) []cardGroup {
 			}
 			add(t, "", ks)
 		}
-		none = "No tag"
+		none = T("No tag")
 	}
 	var rest []int
 	for k := range m.scenes {
@@ -448,7 +448,7 @@ func colorRank(c string) int {
 func (w *MainWindow) makeCardsTheOrder() {
 	l := w.cardsLook()
 	if l.timeline || l.group == "" {
-		w.setStatus("The cards are in the script's order already: group them first (by color, character or tag)")
+		w.setStatus(T("The cards are in the script's order already: group them first (by color, character or tag)"))
 		return
 	}
 	e := w.textEditor
@@ -467,7 +467,7 @@ func (w *MainWindow) makeCardsTheOrder() {
 	tr, read := w.structTree(text)
 	res, err := tr.Reorder(rank, read)
 	if err == structure.InPlace {
-		w.setStatus("The scenes are in that order already")
+		w.setStatus(T("The scenes are in that order already"))
 		return
 	}
 	if err != nil {
@@ -480,8 +480,8 @@ func (w *MainWindow) makeCardsTheOrder() {
 	}
 	w.applyStruct(text, res, false, cur, col)
 	if len(m.bands) > 0 {
-		w.setStatus(res.Msg + ", inside each section (the sections stay where they are) · Undo takes it back")
+		w.setStatus(T("%s, inside each section (the sections stay where they are) · Undo takes it back", res.Msg))
 	} else {
-		w.setStatus(res.Msg + " · Undo takes it back")
+		w.setStatus(T("%s · Undo takes it back", res.Msg))
 	}
 }

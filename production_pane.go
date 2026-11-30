@@ -96,10 +96,10 @@ type changedPages struct {
 
 func newProductionPane(w *MainWindow) *productionPane {
 	p := &productionPane{w: w, picked: -1, listView: -1}
-	for i, name := range []string{"1 Lock", "2 Revise", "3 Break down", "4 Schedule"} {
+	for i, name := range []string{T("1 Lock"), T("2 Revise"), T("3 Break down"), T("4 Schedule")} {
 		p.stages[i] = widget.NewButton(name, func() { p.pick(i) })
 	}
-	p.later = widget.NewLabel("5 Day pack: coming")
+	p.later = widget.NewLabel(T("5 Day pack: coming"))
 	p.later.Wrapping = fyne.TextWrapWord
 	p.later.SizeName = theme.SizeNameCaptionText
 	p.later.Importance = widget.LowImportance
@@ -119,10 +119,10 @@ func newProductionPane(w *MainWindow) *productionPane {
 	p.numbersRow = container.NewBorder(nil, nil, nil, container.NewHBox(p.unlockNumbers, p.renumber), p.lockNumbers)
 	p.lockPages = paneButton(w, "production.lockPages")
 	p.issueWhite = paneButton(w, "production.issue")
-	p.issueWhite.SetText("Issue White…")
+	p.issueWhite.SetText(T("Issue White…"))
 	p.issueWhite.Importance = widget.HighImportance
 	p.issueNext = paneButton(w, "production.issue")
-	p.issueNext.SetText("Issue Blue…")
+	p.issueNext.SetText(T("Issue Blue…"))
 	p.issueNext.Importance = widget.HighImportance
 	p.revisedPDF = paneButton(w, "production.revisedPages")
 	p.compare = paneButton(w, "production.compare")
@@ -182,7 +182,7 @@ func (w *MainWindow) scriptStage() (stage int, chain *revisionChain, issued bool
 func (w *MainWindow) revisedPagesNow() {
 	chain, err := w.revisionChainNow()
 	if err != nil || chain == nil || len(chain.issues) == 0 {
-		w.setStatus("Nothing issued yet: Issue White first")
+		w.setStatus(T("Nothing issued yet: Issue White first"))
 		return
 	}
 	set := w.revisions.current.Name
@@ -276,7 +276,7 @@ func (p *productionPane) refresh() {
 // showStrip shows the stages: the one looked at stands out, a done one
 // has a tick.
 func (p *productionPane) showStrip(issued bool) {
-	names := []string{"Lock", "Revise", "Break down", "Schedule"}
+	names := []string{T("Lock"), T("Revise"), T("Break down"), T("Schedule")}
 	for i, b := range p.stages {
 		imp := widget.LowImportance
 		switch {
@@ -291,7 +291,7 @@ func (p *productionPane) showStrip(issued bool) {
 		}
 		what := names[i] + " stage"
 		if i == p.stage {
-			what += " (the script's)"
+			what += T(" (the script's)")
 		}
 		if b.Importance != imp || b.Icon != icon {
 			b.Importance, b.Icon = imp, icon
@@ -344,22 +344,22 @@ func (p *productionPane) showLock(text string, chain *revisionChain, issued bool
 	var parts []string
 	if issued {
 		first := chain.issues[0]
-		parts = append(parts, "Locked "+first.set.Date.Format("2 Jan 2006"))
+		parts = append(parts, T("Locked %s", first.set.Date.Format("2 Jan 2006")))
 		if l := pageLockOf(text); l != nil {
-			parts = append(parts, plural(len(l.lock.Pages), "page"))
+			parts = append(parts, TN(len(l.lock.Pages), "%d page", "%d pages"))
 		} else {
-			parts = append(parts, "~"+plural(computeStats(text, 0, starts).Pages, "page"))
+			parts = append(parts, "~"+TN(computeStats(text, 0, starts).Pages, "%d page", "%d pages"))
 		}
-		parts = append(parts, plural(scenes, "scene"))
+		parts = append(parts, TN(scenes, "%d scene", "%d scenes"))
 	} else if sceneLockOf(text).locked {
-		parts = append(parts, "Numbers locked, not issued", plural(scenes, "scene"))
+		parts = append(parts, T("Numbers locked, not issued"), TN(scenes, "%d scene", "%d scenes"))
 	} else {
-		parts = append(parts, "Not locked yet", plural(scenes, "scene"))
+		parts = append(parts, T("Not locked yet"), TN(scenes, "%d scene", "%d scenes"))
 	}
 	if n := problems(p.checks); n > 0 {
-		parts = append(parts, fmt.Sprintf("%d to check", n))
+		parts = append(parts, T("%d to check", n))
 	} else {
-		parts = append(parts, "nothing to check")
+		parts = append(parts, T("nothing to check"))
 	}
 	p.count.SetText(strings.Join(parts, " · "))
 
@@ -369,10 +369,9 @@ func (p *productionPane) showLock(text string, chain *revisionChain, issued bool
 		fmt.Fprintf(&key, "%d\x00%s\x00", c.line, c.text)
 	}
 	p.setRows(key.String(), func() []fyne.CanvasObject {
-		out := []fyne.CanvasObject{caption("Before the lock")}
+		out := []fyne.CanvasObject{caption(T("Before the lock"))}
 		if len(p.checks) == 0 {
-			out = append(out, note("Nothing to check: every scene has INT./EXT. and a time, the numbers are unique, "+
-				"every /* and [[ is closed, and no character has two cues."))
+			out = append(out, note(T("Nothing to check: every scene has INT./EXT. and a time, the numbers are unique, every /* and [[ is closed, and no character has two cues.")))
 		}
 		for _, c := range p.checks {
 			c := c
@@ -388,28 +387,28 @@ func (p *productionPane) showLock(text string, chain *revisionChain, issued bool
 	locked := sceneLockOf(text).locked
 	numbers := fyne.CanvasObject(p.lockNumbers)
 	if locked {
-		p.lockNumbers.SetText("Scene Numbers Locked")
+		p.lockNumbers.SetText(T("Scene Numbers Locked"))
 		if p.narrow {
-			p.lockNumbers.SetText("Locked")
+			p.lockNumbers.SetText(T("Locked"))
 		}
-		fyne.SetAccessibleLabel(p.lockNumbers, "Scene Numbers Locked")
+		fyne.SetAccessibleLabel(p.lockNumbers, T("Scene Numbers Locked"))
 		p.lockNumbers.Disable()
 		numbers = p.numbersRow // Unlock and Renumber beside it
 	} else {
-		p.lockNumbers.SetText("Lock Scene Numbers")
-		fyne.SetAccessibleLabel(p.lockNumbers, "Lock Scene Numbers")
+		p.lockNumbers.SetText(T("Lock Scene Numbers"))
+		fyne.SetAccessibleLabel(p.lockNumbers, T("Lock Scene Numbers"))
 		p.lockNumbers.Enable()
 	}
 	if pageLockOf(text) != nil {
-		p.lockPages.SetText("Lock Pages Again")
+		p.lockPages.SetText(T("Lock Pages Again"))
 	} else {
-		p.lockPages.SetText("Lock Pages")
+		p.lockPages.SetText(T("Lock Pages"))
 	}
 	if issued {
-		p.issueWhite.SetText("White Issued")
+		p.issueWhite.SetText(T("White Issued"))
 		p.issueWhite.Disable()
 	} else {
-		p.issueWhite.SetText("Issue White…")
+		p.issueWhite.SetText(T("Issue White…"))
 		p.issueWhite.Enable()
 	}
 	p.setButtons(numbers, p.lockPages, p.issueWhite)
@@ -420,11 +419,10 @@ func (p *productionPane) showLock(text string, chain *revisionChain, issued bool
 func (p *productionPane) showRevise(text string, chain *revisionChain, issued bool) {
 	w := p.w
 	if !issued {
-		p.count.SetText("Nothing to revise yet: issuing White (the Lock stage) starts the revisions")
+		p.count.SetText(T("Nothing to revise yet: issuing White (the Lock stage) starts the revisions"))
 		p.set, p.changed = "", nil
 		p.setRows("revise-none", func() []fyne.CanvasObject {
-			return []fyne.CanvasObject{note("Once White is issued, writing goes on as usual: each change is marked in the margin " +
-				"in the next colour (Blue), and listed here by scene until it is issued too.")}
+			return []fyne.CanvasObject{note(T("Once White is issued, writing goes on as usual: each change is marked in the margin in the next colour (Blue), and listed here by scene until it is issued too."))}
 		})
 		p.setButtons()
 		return
@@ -456,20 +454,20 @@ func (p *productionPane) showRevise(text string, chain *revisionChain, issued bo
 	}
 	switch {
 	case len(p.changed) == 0:
-		line += " · no changes since"
+		line += T(" · no changes since")
 		if len(chain.issues) >= 2 && !open {
-			line = last.set.Name + " issued " + last.set.Date.Format("2 Jan 2006") + " · no changes in it"
+			line = T("%s issued %s · no changes in it", last.set.Name, last.set.Date.Format("2 Jan 2006"))
 		}
 	default:
 		counted := func() bool { return p.pages.ok && sameString(p.pages.text, text) && p.pages.set == set }
 		if !counted() {
 			p.countPages(text, set) // the tests' is done at once
 		}
-		pages := "counting pages…"
+		pages := T("counting pages…")
 		if counted() {
-			pages = plural(p.pages.n, "page") + " changed"
+			pages = TN(p.pages.n, "%d page", "%d pages") + " changed"
 			if p.pages.err != nil {
-				pages = "pages not counted"
+				pages = T("pages not counted")
 			}
 		}
 		line += " · " + pages + " · " + sceneList(p.changed)
@@ -483,10 +481,9 @@ func (p *productionPane) showRevise(text string, chain *revisionChain, issued bo
 		fmt.Fprintf(&key, "%d\x00%s\x00", c.line, c.label)
 	}
 	p.setRows(key.String(), func() []fyne.CanvasObject {
-		out := []fyne.CanvasObject{caption("Changed in " + set)}
+		out := []fyne.CanvasObject{caption(T("Changed in %s", set))}
 		if len(p.changed) == 0 {
-			out = append(out, note("No changes since "+last.set.Name+". Writing goes on as usual: each change is marked "+
-				chain.nextSet(time.Now()).Name+" in the margin, and its scene listed here."))
+			out = append(out, note(T("No changes since %s. Writing goes on as usual: each change is marked %s in the margin, and its scene listed here.", last.set.Name, chain.nextSet(time.Now()).Name)))
 		}
 		for _, c := range p.changed {
 			c := c
@@ -500,7 +497,7 @@ func (p *productionPane) showRevise(text string, chain *revisionChain, issued bo
 	})
 
 	next := chain.nextSet(time.Now()).Name
-	p.issueNext.SetText("Issue " + next + "…")
+	p.issueNext.SetText(T("Issue %s…", next))
 	if open {
 		p.issueNext.Enable()
 	} else {
@@ -511,7 +508,7 @@ func (p *productionPane) showRevise(text string, chain *revisionChain, issued bo
 	} else {
 		p.revisedPDF.Disable()
 	}
-	p.compare.SetText("Compare with " + last.set.Name)
+	p.compare.SetText(T("Compare with %s", last.set.Name))
 	p.setButtons(p.issueNext, p.revisedPDF, p.compare)
 }
 
@@ -544,7 +541,7 @@ func revisedPageCount(text, set string, job exportJob) (r changedPages) {
 	r = changedPages{text: text, set: set, ok: true}
 	defer func() { // Lexington failing is a count not made, not the app's end
 		if e := recover(); e != nil {
-			r.err = fmt.Errorf("the pages could not be laid out: %v", e)
+			r.err = fmt.Errorf(T("the pages could not be laid out: %v"), e)
 		}
 	}()
 	job = withLockedPages(text, "pdf", job)
@@ -588,10 +585,10 @@ func (w *MainWindow) showRevisedPagesExport(set string) *ExportDialog {
 	}
 	ed := NewExportDialog(w)
 	ed.revisedPages = true // this export's, not the page setup's
-	ed.formatSelect.SetSelected(exportFormatLabel("pdf"))
+	ed.formatSelect.SetSelected(T(exportFormatLabel("pdf")))
 	if set != "" {
 		name := strings.TrimSuffix(ed.filenameEntry.Text, ".pdf")
-		ed.filenameEntry.SetText(name + "-" + strings.ToLower(strings.ReplaceAll(set, " ", "-")) + "-pages.pdf")
+		ed.filenameEntry.SetText(T("%s-%s-pages.pdf", name, strings.ToLower(strings.ReplaceAll(set, " ", "-"))))
 	}
 	ed.Show()
 	return ed
@@ -616,7 +613,7 @@ func (w *MainWindow) compareWithLastIssue() {
 			}
 		}
 		if last == "" {
-			w.setStatus("Nothing issued yet: Issue White first")
+			w.setStatus(T("Nothing issued yet: Issue White first"))
 			return
 		}
 		showCompare(w, ds, last, nowID)
@@ -652,7 +649,7 @@ func (p *productionPane) newRow(text string, ink color.Color, tap func()) fyne.C
 	b.Icon, b.OnTapped, b.Importance = theme.NavigateNextIcon(), tap, widget.LowImportance
 	b.ExtendBaseWidget(b)
 	b.onFocus = func() { p.scrollTo(row) }
-	fyne.SetAccessibleLabel(b, "Go to: "+text)
+	fyne.SetAccessibleLabel(b, T("Go to: %s", text))
 	var left fyne.CanvasObject
 	if ink != nil {
 		bar := canvas.NewRectangle(ink)

@@ -60,7 +60,7 @@ func NewTitlePageDialog(window *MainWindow) *TitlePageDialog {
 
 	// its own buttons (NewCustom would add an empty dismiss button)
 	d := dialog.NewCustomWithoutButtons(
-		"Title Page Configuration",
+		T("Title Page Configuration"),
 		content,
 		window.fyneWindow,
 	)
@@ -75,50 +75,50 @@ func NewTitlePageDialog(window *MainWindow) *TitlePageDialog {
 func (tpd *TitlePageDialog) createWidgets() {
 	// Main title page fields
 	tpd.titleEntry = widget.NewEntry()
-	tpd.titleEntry.SetPlaceHolder("Your Screenplay Title")
+	tpd.titleEntry.SetPlaceHolder(T("Your Screenplay Title"))
 
 	tpd.creditEntry = widget.NewEntry()
-	tpd.creditEntry.SetText("Written by")
+	tpd.creditEntry.SetText(T("Written by"))
 
 	tpd.authorEntry = widget.NewEntry()
-	tpd.authorEntry.SetPlaceHolder("Your Name")
+	tpd.authorEntry.SetPlaceHolder(T("Your Name"))
 
 	tpd.basedOnEntry = widget.NewEntry()
-	tpd.basedOnEntry.SetPlaceHolder("Based on... (optional)")
+	tpd.basedOnEntry.SetPlaceHolder(T("Based on... (optional)"))
 
 	tpd.draftDateEntry = widget.NewEntry()
 	tpd.draftDateEntry.SetText(time.Now().Format("January 2, 2006"))
 
 	// Contact information
 	tpd.nameEntry = widget.NewEntry()
-	tpd.nameEntry.SetPlaceHolder("Your Name")
+	tpd.nameEntry.SetPlaceHolder(T("Your Name"))
 
 	tpd.addressEntry = widget.NewEntry()
-	tpd.addressEntry.SetPlaceHolder("Your Address\nCity, State ZIP")
+	tpd.addressEntry.SetPlaceHolder(T("Your Address\nCity, State ZIP"))
 
 	tpd.phoneEntry = widget.NewEntry()
 	tpd.phoneEntry.SetPlaceHolder("(555) 123-4567")
 
 	tpd.emailEntry = widget.NewEntry()
-	tpd.emailEntry.SetPlaceHolder("your.email@example.com")
+	tpd.emailEntry.SetPlaceHolder(T("your.email@example.com"))
 
 	// Options
-	tpd.includeTitlePage = widget.NewCheck("Include title page", nil)
+	tpd.includeTitlePage = widget.NewCheck(T("Include title page"), nil)
 	tpd.includeTitlePage.SetChecked(true)
 
-	tpd.includeContact = widget.NewCheck("Include contact information", nil)
+	tpd.includeContact = widget.NewCheck(T("Include contact information"), nil)
 	tpd.includeContact.SetChecked(true)
 
-	tpd.includeDate = widget.NewCheck("Include draft date", nil)
+	tpd.includeDate = widget.NewCheck(T("Include draft date"), nil)
 	tpd.includeDate.SetChecked(true)
 
 	tpd.template = tpd.window.newTitleTemplateSelect(nil)
 	tpd.window.selectTitleTemplate(tpd.template, tpd.window.titleTemplate())
 
 	// Buttons
-	tpd.insertButton = widget.NewButton("Insert Title Page", tpd.insertTitlePage)
-	tpd.previewButton = widget.NewButton("Preview", tpd.previewTitlePage)
-	tpd.cancelButton = widget.NewButton("Cancel", func() {
+	tpd.insertButton = widget.NewButton(T("Insert Title Page"), tpd.insertTitlePage)
+	tpd.previewButton = widget.NewButton(T("Preview"), tpd.previewTitlePage)
+	tpd.cancelButton = widget.NewButton(T("Cancel"), func() {
 		tpd.dialog.Hide()
 	})
 }
@@ -141,36 +141,36 @@ func (tpd *TitlePageDialog) loadDefaults() {
 
 	// Set default title if empty
 	if tpd.titleEntry.Text == "" {
-		tpd.titleEntry.SetText("UNTITLED SCREENPLAY")
+		tpd.titleEntry.SetText(T("UNTITLED SCREENPLAY"))
 	}
 }
 
 func (tpd *TitlePageDialog) createContent() fyne.CanvasObject {
 	// Title information section
-	titleSection := widget.NewCard("Title Information", "",
+	titleSection := widget.NewCard(T("Title Information"), "",
 		container.NewVBox(
-			labelled("Title:", tpd.titleEntry),
-			labelled("Credit:", tpd.creditEntry),
-			labelled("Author:", tpd.authorEntry),
-			labelled("Based on:", tpd.basedOnEntry),
-			labelled("Draft date:", tpd.draftDateEntry),
+			labelled(T("Title:"), tpd.titleEntry),
+			labelled(T("Credit:"), tpd.creditEntry),
+			labelled(T("Author:"), tpd.authorEntry),
+			labelled(T("Based on:"), tpd.basedOnEntry),
+			labelled(T("Draft date:"), tpd.draftDateEntry),
 		),
 	)
 
 	// Contact information section
-	contactSection := widget.NewCard("Contact Information", "",
+	contactSection := widget.NewCard(T("Contact Information"), "",
 		container.NewVBox(
-			labelled("Name:", tpd.nameEntry),
-			labelled("Address:", tpd.addressEntry),
-			labelled("Phone:", tpd.phoneEntry),
-			labelled("Email:", tpd.emailEntry),
+			labelled(T("Name:"), tpd.nameEntry),
+			labelled(T("Address:"), tpd.addressEntry),
+			labelled(T("Phone:"), tpd.phoneEntry),
+			labelled(T("Email:"), tpd.emailEntry),
 		),
 	)
 
 	// Options section
-	optionsSection := widget.NewCard("Options", "",
+	optionsSection := widget.NewCard(T("Options"), "",
 		container.NewVBox(
-			labelled("Template:", tpd.template),
+			labelled(T("Template:"), tpd.template),
 			tpd.includeTitlePage,
 			tpd.includeContact,
 			tpd.includeDate,
@@ -238,7 +238,7 @@ func (tpd *TitlePageDialog) previewTitlePage() {
 	pic := canvas.NewImageFromImage(img)
 	pic.FillMode = canvas.ImageFillContain
 	pic.SetMinSize(fyne.NewSize(306, 396))
-	previewDialog := dialog.NewCustom("Title Page Preview", "Close", container.NewPadded(pic), w.fyneWindow)
+	previewDialog := dialog.NewCustom(T("Title Page Preview"), T("Close"), container.NewPadded(pic), w.fyneWindow)
 	previewDialog.Resize(fitDialog(w.fyneWindow, 420, 560))
 	previewDialog.Show()
 }

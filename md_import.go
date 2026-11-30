@@ -71,18 +71,18 @@ func toMarkdownSaving(path string, save func(name string, data []byte) (string, 
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".docx":
 		d, err = prose.ReadDOCX(bytes.NewReader(data), int64(len(data)))
-		from = "a Word document"
+		from = T("a Word document")
 	case ".odt":
 		d, err = prose.ReadODT(bytes.NewReader(data), int64(len(data)))
-		from = "an OpenDocument text"
+		from = T("an OpenDocument text")
 	case ".html", ".htm", ".xhtml":
 		d, err = prose.ReadHTML(bytes.NewReader(data))
-		from = "a web page"
+		from = T("a web page")
 	case ".txt", ".md", ".markdown":
 		text, _ := decodeScript(data)
-		return text, 0, "a text file", nil
+		return text, 0, T("a text file"), nil
 	default:
-		return "", 0, "", fmt.Errorf("Accolade does not read %s files itself", filepath.Ext(path))
+		return "", 0, "", fmt.Errorf(T("Accolade does not read %s files itself"), filepath.Ext(path))
 	}
 	if err != nil {
 		return "", 0, "", err
@@ -145,7 +145,7 @@ func uniqueName(dir, name string, data []byte) string {
 func pandocToMarkdown(path string) (string, error) {
 	format, ok := pandocFormats[strings.ToLower(filepath.Ext(path))]
 	if !ok {
-		return "", fmt.Errorf("pandoc is not asked to read %s files", filepath.Ext(path))
+		return "", fmt.Errorf(T("pandoc is not asked to read %s files"), filepath.Ext(path))
 	}
 	dir, err := os.MkdirTemp("", "accolade-pandoc-")
 	if err != nil {
@@ -165,7 +165,7 @@ func pandocToMarkdown(path string) (string, error) {
 // ocrText. skipped are the pages that could not be read.
 func importProsePDF(ctx context.Context, path, ocrLang string, ocrText bool, progress func(done, pages int)) (md string, skipped []string, err error) {
 	opts := pdfin.Options{Context: ctx, Progress: progress, Skipped: func(page int, err error) {
-		skipped = append(skipped, fmt.Sprintf("page %d: %v", page, err))
+		skipped = append(skipped, T("page %d: %v", page, err))
 	}}
 	if ocr, done := pdfOCR(ocrLang); ocr != nil {
 		defer done()
@@ -212,7 +212,7 @@ func (w *MainWindow) ImportDocument() {
 func (w *MainWindow) ImportWithPandoc() {
 	w.chooseFile(pandocExtensions(), func(p string) {
 		w.withTarget(func(t *MainWindow) {
-			t.setStatus("Importing " + filepath.Base(p) + " with pandoc...")
+			t.setStatus(T("Importing %s with pandoc...", filepath.Base(p)))
 			type read struct {
 				md  string
 				err error
@@ -222,7 +222,7 @@ func (w *MainWindow) ImportWithPandoc() {
 				return read{md, err}
 			}, func(r read) {
 				if r.err != nil {
-					dialog.ShowError(fmt.Errorf("could not import %s: %v", filepath.Base(p), r.err), t.fyneWindow)
+					dialog.ShowError(fmt.Errorf(T("could not import %s: %v"), filepath.Base(p), r.err), t.fyneWindow)
 					return
 				}
 				t.showImportedMarkdown(p, r.md, "pandoc", 0)
@@ -245,7 +245,7 @@ func (w *MainWindow) importDocument(path string) {
 	}
 	w.importGen++
 	gen := w.importGen
-	w.setStatus("Reading " + filepath.Base(path) + "…")
+	w.setStatus(T("Reading %s…", filepath.Base(path)))
 	inBackground(func() read { // converting a novel took seconds in the browser
 		var r read
 		r.md, r.dropped, r.from, r.err = toMarkdownSaving(path, importedPictures(path))
@@ -255,7 +255,7 @@ func (w *MainWindow) importDocument(path string) {
 			return // another import since
 		}
 		if r.err != nil {
-			dialog.ShowError(fmt.Errorf("could not import %s: %v", filepath.Base(path), r.err), w.fyneWindow)
+			dialog.ShowError(fmt.Errorf(T("could not import %s: %v"), filepath.Base(path), r.err), w.fyneWindow)
 			return
 		}
 		w.showImportedMarkdown(path, r.md, r.from, r.dropped)
@@ -266,10 +266,10 @@ func (w *MainWindow) importDocument(path string) {
 // first what language scanned pages are in.
 func (w *MainWindow) importProsePDFAsync(path string) {
 	read := func(lang string, ocrText bool) {
-		w.readPDFInBackground(path, "the text", func(ctx context.Context, progress func(done, pages int)) (string, []string, error) {
+		w.readPDFInBackground(path, T("the text"), func(ctx context.Context, progress func(done, pages int)) (string, []string, error) {
 			return importProsePDF(ctx, path, lang, ocrText, progress)
 		}, func(md string) {
-			w.showImportedMarkdown(path, md, "a PDF: check the result, a PDF only shows how the text looked", 0)
+			w.showImportedMarkdown(path, md, T("a PDF: check the result, a PDF only shows how the text looked"), 0)
 		})
 	}
 	w.readPDFAsking(path, languageOf(path), read, func() { read("", false) })
@@ -294,9 +294,9 @@ func (w *MainWindow) showImportedMarkdown(path, md, from string, dropped int) {
 	w.suggestedName = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)) + ".md"
 	w.unsavedDir = filepath.Dir(path) // its pictures are beside it (importedPictures)
 	w.hasChanges = true
-	status := "Imported from " + from + ". To adapt it: Start a Screenplay, on the toolbar"
+	status := T("Imported from %s. To adapt it: Start a Screenplay, on the toolbar", from)
 	if dropped > 0 {
-		status += fmt.Sprintf("; %s left out, marked <!-- image left out --> in the text", plural(dropped, "object"))
+		status += T("; %s left out, marked <!-- image left out --> in the text", TN(dropped, "%d object", "%d objects"))
 	}
 	w.setStatus(status)
 }

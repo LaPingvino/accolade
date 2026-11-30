@@ -4,7 +4,6 @@ package main
 
 import (
 	"encoding/json"
-	"fmt"
 	"math"
 	"net/url"
 	"path"
@@ -125,14 +124,14 @@ func (w *MainWindow) exportBoardTimeline() {
 	title := cmpOr(strings.TrimSuffix(filepath.Base(w.currentFile), filepath.Ext(w.currentFile)), "Storyboard")
 	data, n := boardTimeline(s, title, w.frameURL)
 	if n == 0 {
-		dialog.ShowInformation("No Storyboard Frames", "The script has no frames to put on a timeline: add one with Insert › Storyboard Frame… or New Frame.", w.fyneWindow)
+		dialog.ShowInformation(T("No Storyboard Frames"), T("The script has no frames to put on a timeline: add one with Insert › Storyboard Frame… or New Frame."), w.fyneWindow)
 		return
 	}
 	w.saveNamedFile(title+" - storyboard.otio", func(p string) error {
 		if err := writeFileAtomic(p, data); err != nil {
 			return err
 		}
-		w.setStatus(fmt.Sprintf("Storyboard timeline saved as %s: %s", filepath.Base(p), plural(n, "frame")))
+		w.setStatus(T("Storyboard timeline saved as %s: %s", filepath.Base(p), TN(n, "%d frame", "%d frames")))
 		return nil
 	})
 }

@@ -90,7 +90,7 @@ func (e *tomlEditor) page(title string, build func() fyne.CanvasObject) {
 func (e *tomlEditor) kindName() string {
 	switch e.doc.kind {
 	case tomlSettings:
-		return "Lexington Settings"
+		return T("Lexington Settings")
 	case tomlFormat:
 		return "Format"
 	}
@@ -102,9 +102,9 @@ func (e *tomlEditor) title() string {
 	t := e.kindName() + ": " + displayPath(e.doc.path)
 	if e.doc.kind == tomlSettings {
 		if absPath(e.doc.path) == absPath(lexingtonConfig()) {
-			t += " (Accolade's; the lexington command reads it with -config)"
+			t += T(" (Accolade's; the lexington command reads it with -config)")
 		} else {
-			t += " (the lexington command reads it)"
+			t += T(" (the lexington command reads it)")
 		}
 	}
 	if e.doc.dirty() {
@@ -127,20 +127,19 @@ func (e *tomlEditor) about() string {
 	switch e.doc.kind {
 	case tomlSettings:
 		if absPath(p) == absPath(lexingtonConfig()) {
-			return "Accolade's Lexington settings: its exports and its scene headings read them. The lexington command reads them too with -config " + displayPath(p) + "."
+			return T("Accolade's Lexington settings: its exports and its scene headings read them. The lexington command reads them too with -config %s.", displayPath(p))
 		}
-		return "The lexington command reads this file when run in " + displayPath(filepath.Dir(p)) + " (or with -config " + displayPath(p) +
-			"). Accolade reads its own: Preferences > Script > Edit Lexington Settings…."
+		return T("The lexington command reads this file when run in %s (or with -config %s). Accolade reads its own: Preferences > Script > Edit Lexington Settings….", displayPath(filepath.Dir(p)), displayPath(p))
 	case tomlFormat:
 		switch {
 		case absPath(filepath.Dir(p)) == absPath(builtinFormatDir()):
-			return "One of Accolade's formats. Saving keeps a changed copy in your formats folder (" + displayPath(userFormatDir()) + "), over it."
+			return T("One of Accolade's formats. Saving keeps a changed copy in your formats folder (%s), over it.", displayPath(userFormatDir()))
 		case inFormatFolder(p):
-			return "A format in your formats folder: every script can use it once saved. The lexington command reads it with -formats " + displayPath(filepath.Dir(p)) + "."
+			return T("A format in your formats folder: every script can use it once saved. The lexington command reads it with -formats %s.", displayPath(filepath.Dir(p)))
 		}
-		return "A format file. The lexington command reads it with -formats " + displayPath(filepath.Dir(p)) + "; Add to My Formats lets Accolade's scripts use it."
+		return T("A format file. The lexington command reads it with -formats %s; Add to My Formats lets Accolade's scripts use it.", displayPath(filepath.Dir(p)))
 	}
-	return "This file is no Lexington settings or format file Accolade knows: it is edited as text."
+	return T("This file is no Lexington settings or format file Accolade knows: it is edited as text.")
 }
 
 // content is the editor: the line saying what it is, the tabs, the
@@ -150,20 +149,20 @@ func (e *tomlEditor) content() fyne.CanvasObject {
 	for _, p := range e.pages {
 		items = append(items, p.item)
 	}
-	e.rawTab = container.NewTabItem("TOML", e.raw)
+	e.rawTab = container.NewTabItem(T("TOML"), e.raw)
 	items = append(items, e.rawTab)
 	if e.doc.kind != tomlPlain {
-		items = append(items, container.NewTabItem("Help", e.helpPage()))
+		items = append(items, container.NewTabItem(T("Help"), e.helpPage()))
 	}
 	e.tabs = container.NewAppTabs(items...)
 	e.tabs.OnSelected = func(*container.TabItem) { e.shown() }
 	about := widget.NewLabel(e.about())
 	about.Wrapping = fyne.TextWrapWord
-	saveBtn := widget.NewButtonWithIcon("Save", theme.DocumentSaveIcon(), e.saveNow)
+	saveBtn := widget.NewButtonWithIcon(T("Save"), theme.DocumentSaveIcon(), e.saveNow)
 	saveBtn.Importance = widget.HighImportance
-	buttons := container.NewHBox(layout.NewSpacer(), widget.NewButton("Close", e.close), saveBtn)
+	buttons := container.NewHBox(layout.NewSpacer(), widget.NewButton(T("Close"), e.close), saveBtn)
 	if e.doc.kind == tomlFormat && !inFormatFolder(e.doc.path) {
-		buttons.Objects = append([]fyne.CanvasObject{widget.NewButton("Add to My Formats", e.addToMyFormats)}, buttons.Objects...)
+		buttons.Objects = append([]fyne.CanvasObject{widget.NewButton(T("Add to My Formats"), e.addToMyFormats)}, buttons.Objects...)
 	}
 	err := e.doc.check(e.doc.text)
 	if err != nil { // to be mended in the TOML tab first
@@ -275,7 +274,7 @@ func (e *tomlEditor) changed(err error) {
 		e.status.Importance = widget.MediumImportance
 		notes := e.doc.notes()
 		if e.doc.dirty() {
-			notes = append([]string{"Changed, not saved yet."}, notes...)
+			notes = append([]string{T("Changed, not saved yet.")}, notes...)
 		}
 		e.status.SetText(strings.Join(notes, "\n"))
 	}
@@ -312,7 +311,7 @@ func (e *tomlEditor) rawChanged(text string) {
 func (e *tomlEditor) saveNow() {
 	if err := e.doc.check(e.doc.text); err != nil {
 		e.changed(err)
-		dialog.ShowError(fmt.Errorf("not saved: %w", err), e.host)
+		dialog.ShowError(fmt.Errorf(T("not saved: %w"), err), e.host)
 		return
 	}
 	if err := e.writeFile(e.doc.text); err != nil {
@@ -322,7 +321,7 @@ func (e *tomlEditor) saveNow() {
 	e.doc.saved = e.doc.text
 	e.afterSave()
 	e.changed(nil)
-	e.status.SetText("Saved.")
+	e.status.SetText(T("Saved."))
 }
 
 // writeFile writes the text to the file, and where the file is one
@@ -388,10 +387,10 @@ func (e *tomlEditor) addToMyFormats() {
 				e.app.prefs.settingsFilesChanged()
 			}
 		}
-		e.status.SetText("Added to your formats as " + key + ".toml: every script can use it now.")
+		e.status.SetText(T("Added to your formats as %s.toml: every script can use it now.", key))
 	}
 	if userFormat(key) {
-		dialog.ShowConfirm("Replace Your Format?", "You have a format "+key+" already. Replace it with this file?", func(ok bool) {
+		dialog.ShowConfirm(T("Replace Your Format?"), T("You have a format %s already. Replace it with this file?", key), func(ok bool) {
 			if ok {
 				add()
 			}
@@ -417,7 +416,7 @@ func (e *tomlEditor) close() {
 		shut()
 		return
 	}
-	dialog.ShowConfirm("Close Without Saving?", "The changes to "+filepath.Base(e.doc.path)+" are not saved. Close anyway?", func(ok bool) {
+	dialog.ShowConfirm(T("Close Without Saving?"), T("The changes to %s are not saved. Close anyway?", filepath.Base(e.doc.path)), func(ok bool) {
 		if ok {
 			shut()
 		}

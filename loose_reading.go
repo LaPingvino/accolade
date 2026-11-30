@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -42,9 +41,9 @@ type looseNotice struct {
 func (w *MainWindow) newLooseNotice() *fyne.Container {
 	n := &looseNotice{text: widget.NewLabel("")}
 	n.text.Wrapping = fyne.TextWrapWord
-	n.keep = widget.NewButtonWithIcon("Keep It As It Was", theme.HistoryIcon(), w.keepLooseReading)
+	n.keep = widget.NewButtonWithIcon(T("Keep It As It Was"), theme.HistoryIcon(), w.keepLooseReading)
 	n.keep.Importance = widget.HighImportance
-	n.new = widget.NewButton("Read It the New Way", w.readTheNewWay)
+	n.new = widget.NewButton(T("Read It the New Way"), w.readTheNewWay)
 	n.box = container.NewVBox(
 		widget.NewSeparator(),
 		n.text,
@@ -71,16 +70,16 @@ func (w *MainWindow) showLooseNotice(places int) {
 	if w.loose == nil {
 		return
 	}
-	w.loose.text.SetText("This script relied on Lexington's old, looser reading in " + placesText(places) + ".")
+	w.loose.text.SetText(T("This script relied on Lexington's old, looser reading in %s.", placesText(places)))
 	w.loose.box.Show()
 }
 
 // placesText is "1 place", "2 places".
 func placesText(n int) string {
 	if n == 1 {
-		return "1 place"
+		return T("1 place")
 	}
-	return fmt.Sprintf("%d places", n)
+	return T("%d places", n)
 }
 
 func (w *MainWindow) hideLooseNotice() {
@@ -97,18 +96,18 @@ func (w *MainWindow) keepLooseReading() {
 	kept, places := fountain.KeepLoose(old, w.sceneHeaders())
 	w.rememberLooseAnswer(w.currentFile, "keep")
 	if places == 0 {
-		w.setStatus("The script reads the same either way: nothing to change")
+		w.setStatus(T("The script reads the same either way: nothing to change"))
 		return
 	}
 	w.replaceText(old, kept)
-	w.setStatus("Kept as it was: blank lines and force marks in " + placesText(places) + " (Undo takes them back)")
+	w.setStatus(T("Kept as it was: blank lines and force marks in %s (Undo takes them back)", placesText(places)))
 }
 
 // readTheNewWay leaves the script as it is, read as the spec has it.
 func (w *MainWindow) readTheNewWay() {
 	w.hideLooseNotice()
 	w.rememberLooseAnswer(w.currentFile, "new")
-	w.setStatus("Read the new way, as the Fountain spec has it")
+	w.setStatus(T("Read the new way, as the Fountain spec has it"))
 }
 
 // looseAnswer is what was answered for a script: "keep", "new" or "".

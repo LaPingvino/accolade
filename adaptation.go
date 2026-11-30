@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -526,11 +525,11 @@ const (
 func (st passageStatus) String() string {
 	switch st {
 	case statusToDo:
-		return "not started"
+		return T("not started")
 	case statusAdapted:
 		return "adapted"
 	case statusCut:
-		return "cut on purpose"
+		return T("cut on purpose")
 	}
 	return ""
 }
@@ -596,7 +595,7 @@ func (c adaptCount) String() string {
 	if n := c.Adapted + c.ToDo; n > 0 {
 		pct = c.Adapted * 100 / n
 	}
-	return fmt.Sprintf("%d%% adapted · %d cut · %d to go", pct, c.Cut, c.ToDo)
+	return T("%d%% adapted · %d cut · %d to go", pct, c.Cut, c.ToDo)
 }
 
 // position is where the script is in the source at a line: the last

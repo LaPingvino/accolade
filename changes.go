@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"image/color"
 	"os"
 	"strings"
@@ -44,7 +43,7 @@ func (w *MainWindow) yourName() string {
 	if n := os.Getenv("USER"); n != "" {
 		return n
 	}
-	return "Someone"
+	return T("Someone")
 }
 
 // recordChange puts replica by's edit at line in the history: removed
@@ -54,7 +53,7 @@ func (w *MainWindow) recordChange(by, removed, added string, line int) {
 	if by == "" || removed == added {
 		return
 	}
-	who := "Someone"
+	who := T("Someone")
 	if w.shared != nil {
 		if n := w.shared.session.Meta(nameKey(by)); n != "" {
 			who = n
@@ -75,7 +74,7 @@ func (w *MainWindow) recordChange(by, removed, added string, line int) {
 	if len(w.changes) > maxChanges {
 		w.changes = w.changes[len(w.changes)-maxChanges:]
 	}
-	w.setStatus(fmt.Sprintf("%s changed line %d", who, line+1))
+	w.setStatus(T("%s changed line %d", who, line+1))
 	w.refreshChanges()
 }
 
@@ -86,11 +85,11 @@ func ago(t, now time.Time) string {
 	d := now.Sub(t)
 	switch {
 	case d < time.Minute:
-		return "just now"
+		return T("just now")
 	case d < time.Hour:
-		return fmt.Sprintf("%d min ago", int(d.Minutes()))
+		return T("%d min ago", int(d.Minutes()))
 	case d < 24*time.Hour:
-		return fmt.Sprintf("%d h ago", int(d.Hours()))
+		return T("%d h ago", int(d.Hours()))
 	}
 	return t.Format("Jan 2, 15:04")
 }
@@ -114,7 +113,7 @@ type changesPanel struct {
 
 func newChangesPanel(w *MainWindow) *changesPanel {
 	p := &changesPanel{w: w}
-	p.none = widget.NewLabel("No changes from others yet. Share the script (Collaboration > Edit Together…) to write it together.")
+	p.none = widget.NewLabel(T("No changes from others yet. Share the script (Collaboration > Edit Together…) to write it together."))
 	p.none.Wrapping = fyne.TextWrapWord
 	p.none.Importance = widget.LowImportance
 	p.list = widget.NewList(
@@ -131,7 +130,7 @@ func newChangesPanel(w *MainWindow) *changesPanel {
 		func(id widget.ListItemID, o fyne.CanvasObject) {
 			c := w.changes[len(w.changes)-1-id] // newest first
 			box := o.(*fyne.Container)
-			box.Objects[0].(*widget.Label).SetText(fmt.Sprintf("%s · %s · line %d", c.Who, ago(c.When, time.Now()), c.Line+1))
+			box.Objects[0].(*widget.Label).SetText(T("%s · %s · line %d", c.Who, ago(c.When, time.Now()), c.Line+1))
 			var what []string
 			if a := shortened(c.Added, 60); a != "" {
 				what = append(what, "+ "+a)

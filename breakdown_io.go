@@ -359,7 +359,7 @@ func (w *MainWindow) readBeatTags() {
 		return
 	}
 	if n := w.keepImportedBreakdown(o); n > 0 {
-		w.setStatus("Read " + plural(n, "tag") + " from Beat's data: the breakdown keeps them by their words")
+		w.setStatus(T("Read %s from Beat's data: the breakdown keeps them by their words", TN(n, "%d tag", "%d tags")))
 	}
 }
 

@@ -4,7 +4,6 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -35,16 +34,16 @@ func cleanPref(key string) string { return "clean-fountain-" + key }
 // cleanLabels are the boxes' labels, by fountain.StripKeys' keys: short,
 // for a phone; cleanHint says the rest under them.
 var cleanLabels = map[string]string{
-	"notes":     "All notes [[…]]",
-	"boneyard":  "All boneyard /* … */",
-	"numbers":   "Scene numbers #12#",
-	"omitted":   "OMITTED headings",
-	"titlepage": "The title page",
-	"outline":   "Sections and synopses",
+	"notes":     TL("All notes [[…]]"),
+	"boneyard":  TL("All boneyard /* … */"),
+	"numbers":   TL("Scene numbers #12#"),
+	"omitted":   TL("OMITTED headings"),
+	"titlepage": TL("The title page"),
+	"outline":   TL("Sections and synopses"),
 }
 
-const cleanHint = "The boneyard takes an omitted scene's kept text too; an OMITTED heading goes with the scene kept under it; " +
-	"sections (# Act One) and synopses (= …) are the writer's outline."
+var cleanHint = TL("The boneyard takes an omitted scene's kept text too; an OMITTED heading goes with the scene kept under it; " +
+	"sections (# Act One) and synopses (= …) are the writer's outline.")
 
 // presetLabel is a preset's name as the list shows it: before its
 // parenthesis, which presetAbout says under the list.
@@ -93,9 +92,9 @@ func (w *MainWindow) newCleanFountain() *cleanFountainDlg {
 	for _, p := range fountain.StripPresets {
 		names = append(names, presetLabel(p.Name))
 	}
-	c.preset = widget.NewSelect(names, c.choosePreset)
-	c.preset.PlaceHolder = "Your own"
-	fyne.SetAccessibleLabel(c.preset, "Preset")
+	c.preset = widget.NewSelect(trAll(names), func(s string) { (c.choosePreset)(fromUI(s)) })
+	c.preset.PlaceHolder = T("Your own")
+	fyne.SetAccessibleLabel(c.preset, T("Preset"))
 	boxes := container.NewVBox()
 	for _, k := range fountain.StripKeys {
 		ch := widget.NewCheck(cleanLabels[k.Key], func(bool) { c.changed() })
@@ -103,14 +102,11 @@ func (w *MainWindow) newCleanFountain() *cleanFountainDlg {
 		c.checks = append(c.checks, ch)
 		boxes.Add(ch)
 	}
-	intro := widget.NewLabel("A copy of the script for other apps and other people. Accolade's own data always goes: " +
-		"the blocks at the end (Notes, Source, Adaptation, Production, Characters, Fix-Up) and the links to the source, [[from: …]]. " +
-		"The script itself is not changed.")
+	intro := widget.NewLabel(T("A copy of the script for other apps and other people. Accolade's own data always goes: the blocks at the end (Notes, Source, Adaptation, Production, Characters, Fix-Up) and the links to the source, [[from: …]]. The script itself is not changed."))
 	intro.Wrapping = fyne.TextWrapWord
 	parts := []fyne.CanvasObject{intro}
 	if lang := w.cleanLanguage(); lang != "" {
-		note := widget.NewLabel("Written as standard Fountain, as other apps read it: " + languageName(lang) +
-			" lines that would read otherwise get their force marks.")
+		note := widget.NewLabel(T("Written as standard Fountain, as other apps read it: %s lines that would read otherwise get their force marks.", languageName(lang)))
 		note.Wrapping = fyne.TextWrapWord
 		note.Importance = widget.LowImportance
 		parts = append(parts, note)
@@ -123,15 +119,15 @@ func (w *MainWindow) newCleanFountain() *cleanFountainDlg {
 	c.about = widget.NewLabel("")
 	c.about.Wrapping = fyne.TextWrapWord
 	c.about.Importance = widget.LowImportance
-	hint := widget.NewLabel(cleanHint)
+	hint := widget.NewLabel(T(cleanHint))
 	hint.Wrapping = fyne.TextWrapWord
 	hint.Importance = widget.LowImportance
-	parts = append(parts, bold("Preset"), c.preset, c.about, bold("Also take out"), boxes, hint, c.summary)
-	cancel := widget.NewButton("Cancel", func() { c.d.Hide() })
-	c.export = widget.NewButton("Export…", c.save)
+	parts = append(parts, bold(T("Preset")), c.preset, c.about, bold(T("Also take out")), boxes, hint, c.summary)
+	cancel := widget.NewButton(T("Cancel"), func() { c.d.Hide() })
+	c.export = widget.NewButton(T("Export…"), c.save)
 	c.export.Importance = widget.HighImportance
 	body := container.NewVScroll(container.NewVBox(parts...))
-	c.d = dialog.NewCustomWithoutButtons("Export Clean Fountain", container.NewBorder(nil, w.dialogButtons(cancel, c.export), nil, nil, body), w.fyneWindow)
+	c.d = dialog.NewCustomWithoutButtons(T("Export Clean Fountain"), container.NewBorder(nil, w.dialogButtons(cancel, c.export), nil, nil, body), w.fyneWindow)
 	c.d.Resize(fitDialog(w.fyneWindow, 560, 700))
 	c.changed()
 	return c
@@ -171,7 +167,7 @@ func (c *cleanFountainDlg) changed() {
 	for i, k := range fountain.StripKeys {
 		c.w.settings.SetBoolean(cleanPref(k.Key), c.checks[i].Checked)
 	}
-	name, about := "", "Your own choice of what goes."
+	name, about := "", T("Your own choice of what goes.")
 	for _, p := range fountain.StripPresets {
 		if p.Options == o {
 			name, about = presetLabel(p.Name), presetAbout(p.Name)
@@ -182,14 +178,14 @@ func (c *cleanFountainDlg) changed() {
 	if name == "" {
 		c.preset.ClearSelected()
 	} else {
-		c.preset.SetSelected(name)
+		c.preset.SetSelected(T(name))
 	}
 	c.filling = false
 	was, now := lineCount(c.text), lineCount(c.w.cleanText(c.text, o))
 	if was == now {
-		c.summary.SetText("Nothing to take out: the copy is the script as it is.")
+		c.summary.SetText(T("Nothing to take out: the copy is the script as it is."))
 	} else {
-		c.summary.SetText(fmt.Sprintf("The copy: %s of the script's %d.", plural(now, "line"), was))
+		c.summary.SetText(T("The copy: %s of the script's %d.", TN(now, "%d line", "%d lines"), was))
 	}
 }
 
@@ -226,9 +222,9 @@ func (w *MainWindow) cleanFileName() string {
 		base = strings.TrimSuffix(base, filepath.Ext(base))
 	}
 	if base == "" {
-		base = "Untitled"
+		base = T("Untitled")
 	}
-	return base + " - clean.fountain"
+	return T("%s - clean.fountain", base)
 }
 
 // save asks where to write the copy (the browser downloads it) and
@@ -242,11 +238,11 @@ func (c *cleanFountainDlg) save() {
 func (c *cleanFountainDlg) writeTo(p string) error {
 	w := c.w
 	if w.currentFile != "" && sameFile(p, w.currentFile) {
-		return errors.New("that is the script itself: the clean copy needs a name of its own")
+		return errors.New(T("that is the script itself: the clean copy needs a name of its own"))
 	}
 	if err := writeFileAtomic(p, []byte(w.cleanText(c.text, c.options()))); err != nil {
 		return err
 	}
-	w.setStatus("Clean Fountain saved as " + filepath.Base(p))
+	w.setStatus(T("Clean Fountain saved as %s", filepath.Base(p)))
 	return nil
 }

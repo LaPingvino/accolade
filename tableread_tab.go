@@ -27,7 +27,7 @@ func tableReadShown(e cmdEnv) bool   { return e.tableReadOpen }
 func onTableRead(f func(v *tableReadView)) func(w *MainWindow) {
 	return func(w *MainWindow) {
 		if !w.tableReadOpen() {
-			w.setStatus("The Table Read is not open: View > Table Read")
+			w.setStatus(T("The Table Read is not open: View > Table Read"))
 			return
 		}
 		f(w.tableRead)
@@ -46,8 +46,7 @@ func tableReadCommands() []*command {
 		return c
 	}
 	return []*command{
-		{id: "view.tableRead", ex: "table-read", label: "Table Read", tip: "The script read aloud: large type on dark, a scene at a time, " +
-			"each actor's lines in a tint of their own (a window for a TV or projector; in the browser, a page to cast)",
+		{id: "view.tableRead", ex: "table-read", label: "Table Read", tip: "The script read aloud: large type on dark, a scene at a time, each actor's lines in a tint of their own (a window for a TV or projector; in the browser, a page to cast)",
 			icon: theme.MediaPlayIcon, when: screenplayOnly, run: (*MainWindow).openTableRead},
 		open(&command{id: "tableread.previous", ex: "table-read-previous", label: "Previous Scene Read", ribbonLabel: "Previous",
 			tip: "The scene picked before this one (←, Page Up)", icon: theme.MediaSkipPreviousIcon,

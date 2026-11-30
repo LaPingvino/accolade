@@ -188,8 +188,7 @@ func numbersOf(c renumberChoice, heads []sceneHead) lex.NumberSet {
 func (c renumberChoice) problems(heads []sceneHead) []string {
 	var out []string
 	if c.Scope == scopeRange && c.To < c.From && c.From < len(heads) {
-		out = append(out, fmt.Sprintf("From %s to %s: scene %s comes before scene %s in the script",
-			pickerName(c.From, heads[c.From]), pickerName(c.To, heads[c.To]), pickerName(c.To, heads[c.To]), pickerName(c.From, heads[c.From])))
+		out = append(out, T("From %s to %s: scene %s comes before scene %s in the script", pickerName(c.From, heads[c.From]), pickerName(c.To, heads[c.To]), pickerName(c.To, heads[c.To]), pickerName(c.From, heads[c.From])))
 	}
 	if c.List != listNone {
 		out = append(out, numbersOf(c, heads).Errors...)
@@ -294,7 +293,7 @@ func previewRows(heads []sceneHead, p numberPlan, runs map[int]string) (rows []p
 			r.new = "none"
 		}
 		if run, ok := runs[i]; ok {
-			r.heading += " · prints as " + run
+			r.heading += T(" · prints as %s", run)
 		}
 		if r.changed {
 			changed++

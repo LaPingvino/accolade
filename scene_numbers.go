@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -233,7 +232,7 @@ func stepEdits(b *buffer.Buffer, lines []string, heads []sceneHead, nw numberWri
 
 // renumberedNote is what the status says of scenes numbered in step.
 func renumberedNote(n int) string {
-	return fmt.Sprintf("Scenes renumbered (%d changed)", n)
+	return T("Scenes renumbered (%d changed)", n)
 }
 
 // keepInStep keeps the script's numbers in step after an edit of its
@@ -298,7 +297,7 @@ func (w *MainWindow) keepInStepSaying(said string) string {
 // script's choice turned the other way, the headings following, one
 // undo step.
 func (w *MainWindow) toggleNumbersInHeadings() {
-	if w.markdown || w.textEditor == nil || w.scriptAway("Number Scenes in Headings") {
+	if w.markdown || w.textEditor == nil || w.scriptAway(T("Number Scenes in Headings")) {
 		return
 	}
 	e := w.textEditor
@@ -329,18 +328,18 @@ func (w *MainWindow) toggleNumbersInHeadings() {
 	value := map[bool]string{true: "on", false: "off"}[on]
 	inside = withBlockLine(inside, numbersInHeadingsKey, value)
 	n := w.applyNumberPlanWith(heads, p, inside, nw)
-	msg := "Scene numbers in the headings: " + value
+	msg := T("Scene numbers in the headings: %s", value)
 	switch {
 	case on && n > 0:
-		msg += ", kept in step with the scenes' order · " + renumberedNote(n)
+		msg += T(", kept in step with the scenes' order · %s", renumberedNote(n))
 	case on:
-		msg += ", kept in step with the scenes' order"
+		msg += T(", kept in step with the scenes' order")
 	case lock.locked:
-		msg += "; the locked numbers stay, as #12#: " + plural(n, "heading") + " changed"
+		msg += T("; the locked numbers stay, as #12#: %s changed", TN(n, "%d heading", "%d headings"))
 	default:
-		msg += "; " + plural(n, "number") + " taken out, Renumber Scenes… numbers them on demand"
+		msg += T("; %s taken out, Renumber Scenes… numbers them on demand", TN(n, "%d number", "%d numbers"))
 	}
-	w.setStatus(msg + " (Undo takes it back)")
+	w.setStatus(T("%s (Undo takes it back)", msg))
 	w.refreshMenu()
 }
 

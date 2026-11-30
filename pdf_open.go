@@ -33,7 +33,7 @@ func (w *MainWindow) newOpenedAsBar() *fyne.Container {
 	b.other.Importance = widget.LowImportance
 	closeBar := widget.NewButtonWithIcon("", theme.CancelIcon(), w.hideOpenedAs)
 	closeBar.Importance = widget.LowImportance
-	fyne.SetAccessibleLabel(closeBar, "Close")
+	fyne.SetAccessibleLabel(closeBar, T("Close"))
 	b.box = container.NewBorder(nil, nil, nil, container.NewHBox(b.other, closeBar), b.text)
 	b.box.Hide()
 	w.openedAs = b
@@ -44,7 +44,7 @@ func (w *MainWindow) newOpenedAsBar() *fyne.Container {
 // any other (a screenplay's, a scan, one not told in time) as a
 // screenplay; the line offers the other way.
 func (w *MainWindow) openPDF(path string) {
-	w.setStatus("Reading " + filepath.Base(path) + "…")
+	w.setStatus(T("Reading %s…", filepath.Base(path)))
 	inBackground(func() string { return fileKindOf(path) }, func(kind string) {
 		w.openPDFAs(path, kind == kindNovel)
 		w.showOpenedAs(path, kind == kindNovel)
@@ -66,11 +66,11 @@ func (w *MainWindow) showOpenedAs(path string, asMarkdown bool) {
 	}
 	b.path, b.asMD = path, asMarkdown
 	if asMarkdown {
-		b.text.SetText("Opened as Markdown: it reads as a novel")
-		b.other.SetText("Open as a Screenplay Instead")
+		b.text.SetText(T("Opened as Markdown: it reads as a novel"))
+		b.other.SetText(T("Open as a Screenplay Instead"))
 	} else {
-		b.text.SetText("Opened as a screenplay")
-		b.other.SetText("Open as Markdown Instead")
+		b.text.SetText(T("Opened as a screenplay"))
+		b.other.SetText(T("Open as Markdown Instead"))
 	}
 	b.box.Show()
 }
@@ -119,8 +119,8 @@ func (w *MainWindow) choosePDF(kind string, then func(path string)) {
 	}, w.fyneWindow)
 	pdf := storage.NewExtensionFileFilter([]string{".pdf"})
 	d.SetFilters([]dialog.NamedFilter{
-		{Name: "Screenplay (PDF)", Filter: pdf, Kind: kindScreenplay},
-		{Name: "Novel (PDF)", Filter: pdf, Kind: kindNovel},
+		{Name: T("Screenplay (PDF)"), Filter: pdf, Kind: kindScreenplay},
+		{Name: T("Novel (PDF)"), Filter: pdf, Kind: kindNovel},
 	})
 	if pickerKinds {
 		d.SetFileKinds([]string{kindScreenplay, kindNovel}, func(u fyne.URI) string { return fileKindOf(u.Path()) })

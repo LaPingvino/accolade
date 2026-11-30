@@ -179,14 +179,14 @@ func (w *MainWindow) saveBreakdown() {
 func (w *MainWindow) storeBreakdown() {
 	f := w.breakdownNow()
 	if err := w.breakdown.err; err != nil { // never written over what could not be read
-		dialog.ShowError(fmt.Errorf("the breakdown could not be read, so it is not written over (%v): "+
-			"mend or move %s first", err, breakdownName), w.fyneWindow)
+		dialog.ShowError(fmt.Errorf(T("the breakdown could not be read, so it is not written over (%v): "+
+			"mend or move %s first"), err, breakdownName), w.fyneWindow)
 		w.breakdown.key = "" // read again next time
 		return
 	}
 	f.Version = 1
 	if err := w.writeExtra(breakdownName, f); err != nil {
-		dialog.ShowError(fmt.Errorf("could not keep the breakdown: %v", err), w.fyneWindow)
+		dialog.ShowError(fmt.Errorf(T("could not keep the breakdown: %v"), err), w.fyneWindow)
 	}
 	w.breakdown.key = w.breakdownKey() // a kept copy made for it: the same breakdown
 	w.breakdown.bt = nil
@@ -205,19 +205,19 @@ func (w *MainWindow) tagSelectionAs(category string) {
 	start, end := w.textEditor.Buffer().Selection()
 	i, j := bt.wordRange(start, end)
 	if i == j && bt.inNote(start, end) {
-		w.setStatus("Tags go on the script's words, not a note's or a source link's")
+		w.setStatus(T("Tags go on the script's words, not a note's or a source link's"))
 		return
 	}
 	if i == j {
-		w.setStatus("Select the words to tag (or put the cursor in a word)")
+		w.setStatus(T("Select the words to tag (or put the cursor in a word)"))
 		return
 	}
 	if bt.sceneOf[i] < 0 {
-		w.setStatus("Tags go in a scene: these words are before the first")
+		w.setStatus(T("Tags go in a scene: these words are before the first"))
 		return
 	}
 	if l1, _ := bt.lineCol(bt.words[i].start); func() bool { l2, _ := bt.lineCol(bt.words[j-1].start); return l1 != l2 }() {
-		w.setStatus("Tag words on one line")
+		w.setStatus(T("Tag words on one line"))
 		return
 	}
 	e, added := f.tagWords(bt, i, j, category)
@@ -225,16 +225,16 @@ func (w *MainWindow) tagSelectionAs(category string) {
 	w.saveBreakdown()
 	scene := bt.scenes[bt.sceneOf[i]].label
 	if added {
-		w.setStatus(fmt.Sprintf("Tagged %q as %s in scene %s", e.Name, e.Category, scene))
+		w.setStatus(T("Tagged %q as %s in scene %s", e.Name, e.Category, scene))
 	} else {
-		w.setStatus(fmt.Sprintf("%q is tagged as %s here already", e.Name, e.Category))
+		w.setStatus(T("%q is tagged as %s here already", e.Name, e.Category))
 	}
 }
 
 // untagSelection takes away the tags on the words selected (or at the
 // cursor).
 func (w *MainWindow) untagSelection() {
-	if w.scriptAway("Untag") { // another middle tab in front (middle.go)
+	if w.scriptAway(T("Untag")) { // another middle tab in front (middle.go)
 		return
 	}
 	if w.markdown || w.textEditor == nil {
@@ -244,10 +244,10 @@ func (w *MainWindow) untagSelection() {
 	start, end := w.textEditor.Buffer().Selection()
 	if n := f.untag(bt, start, end); n > 0 {
 		w.saveBreakdown()
-		w.setStatus("Untagged " + plural(n, "tag"))
+		w.setStatus(T("Untagged %s", TN(n, "%d tag", "%d tags")))
 		return
 	}
-	w.setStatus("No tag here")
+	w.setStatus(T("No tag here"))
 }
 
 // tagsAt are the tags placed over the cursor or selection.
@@ -278,7 +278,7 @@ func (w *MainWindow) tagAsLastItems() []*fyne.MenuItem {
 	if c == "" || w.markdown {
 		return nil
 	}
-	return []*fyne.MenuItem{fyne.NewMenuItem("Tag as "+c, func() { w.tagSelectionAs(c) })}
+	return []*fyne.MenuItem{fyne.NewMenuItem(T("Tag as %s", c), func() { w.tagSelectionAs(c) })}
 }
 
 // untagHereItems are the context menu's Untag, one for each tag at the
@@ -289,7 +289,7 @@ func (w *MainWindow) untagHereItems() []*fyne.MenuItem {
 	}
 	var items []*fyne.MenuItem
 	for _, p := range w.tagsAt() {
-		items = append(items, fyne.NewMenuItem(fmt.Sprintf("Untag %q (%s)", p.element.Name, p.element.Category), func() {
+		items = append(items, fyne.NewMenuItem(T("Untag %q (%s)", p.element.Name, p.element.Category), func() {
 			f := w.breakdownNow()
 			if f.untag(w.breakdown.bt, p.start, p.end) > 0 {
 				w.saveBreakdown()
@@ -322,7 +322,7 @@ type tagPicker struct {
 
 // showTagPicker is Production > Tag Selection….
 func (w *MainWindow) showTagPicker() {
-	if w.scriptAway("Tag Selection") { // another middle tab in front (middle.go)
+	if w.scriptAway(T("Tag Selection")) { // another middle tab in front (middle.go)
 		return
 	}
 	if w.markdown || w.textEditor == nil {
@@ -332,20 +332,20 @@ func (w *MainWindow) showTagPicker() {
 	start, end := w.textEditor.Buffer().Selection()
 	i, j := bt.wordRange(start, end)
 	if i == j {
-		w.setStatus("Select the words to tag (or put the cursor in a word)")
+		w.setStatus(T("Select the words to tag (or put the cursor in a word)"))
 		return
 	}
 	tp := &tagPicker{w: w, words: string(bt.runes[bt.words[i].start:bt.words[j-1].end])}
 	tp.filter = widget.NewEntry()
-	tp.filter.SetPlaceHolder("Filter, or a new category's name")
+	tp.filter.SetPlaceHolder(T("Filter, or a new category's name"))
 	tp.filter.OnChanged = func(string) { tp.fill() }
 	tp.filter.OnSubmitted = func(string) { tp.pickFirst() }
 	tp.list = container.NewVBox()
 	tp.fill()
-	head := widget.NewLabel(fmt.Sprintf("Tag %q as", strings.Join(strings.Fields(tp.words), " ")))
+	head := widget.NewLabel(T("Tag %q as", strings.Join(strings.Fields(tp.words), " ")))
 	head.Wrapping = fyne.TextWrapWord
 	content := container.NewBorder(container.NewVBox(head, tp.filter), nil, nil, nil, container.NewVScroll(tp.list))
-	tp.d = dialog.NewCustom("Tag Selection", "Cancel", content, w.fyneWindow)
+	tp.d = dialog.NewCustom(T("Tag Selection"), T("Cancel"), content, w.fyneWindow)
 	tp.d.Resize(fitDialog(w.fyneWindow, 380+dialogMargin, 560+dialogMargin))
 	tp.d.Show()
 	w.lastPicker = tp
@@ -379,7 +379,7 @@ func (tp *tagPicker) fill() {
 	}
 	if q != "" && !exact {
 		name := strings.TrimSpace(tp.filter.Text)
-		objs = append(objs, tp.button("New category “"+name+"”", "", func() { tp.pick(name) })) // made by tagWords
+		objs = append(objs, tp.button(T("New category “%s”", name), "", func() { tp.pick(name) })) // made by tagWords
 	}
 	tp.list.Objects = objs
 	tp.list.Refresh()

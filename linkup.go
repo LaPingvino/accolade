@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"maps"
 	"slices"
 	"strconv"
@@ -215,7 +214,7 @@ func (sec sourceSection) label() string {
 		}
 		return mark + " (" + sceneNumbers(sec.scenes) + ")"
 	case sec.notYet:
-		return "not adapted yet"
+		return T("not adapted yet")
 	}
 	return ""
 }
@@ -369,7 +368,7 @@ func (w *MainWindow) guessTags() map[int]editor.Tag {
 		if out == nil {
 			out = map[int]editor.Tag{}
 		}
-		out[line] = editor.Tag{Label: "↗ link?", Short: "↗?", Tip: s.guessTip(g)}
+		out[line] = editor.Tag{Label: T("↗ link?"), Short: "↗?", Tip: s.guessTip(g)}
 	}
 	return out
 }
@@ -384,7 +383,7 @@ func (s *sourcePane) guessTip(g sceneGuess) string {
 	if ch := chapterOf(s.passages, g.First); ch >= 0 {
 		where = " (" + shortQuote(s.passages[ch].Plain) + ")"
 	}
-	return "Reads like " + q + where + ": a guess, nothing is linked yet. Tap: Accept, Adjust or Not This"
+	return T("Reads like %s%s: a guess, nothing is linked yet. Tap: Accept, Adjust or Not This", q, where)
 }
 
 // guessTagTapped opens a tag's menu: Accept, Adjust, Not This.
@@ -398,9 +397,9 @@ func (w *MainWindow) guessTagTapped(line int, t editor.Tag, at fyne.Position, ce
 	}
 	s := w.source
 	menu := fyne.NewMenu("",
-		fyne.NewMenuItem("Accept", func() { s.acceptGuess(line, g) }),
-		fyne.NewMenuItem("Adjust…", func() { s.adjustGuess(line, g) }),
-		fyne.NewMenuItem("Not This", func() { s.notThisGuess(g) }))
+		fyne.NewMenuItem(T("Accept"), func() { s.acceptGuess(line, g) }),
+		fyne.NewMenuItem(T("Adjust…"), func() { s.adjustGuess(line, g) }),
+		fyne.NewMenuItem(T("Not This"), func() { s.notThisGuess(g) }))
 	pos := fyne.CurrentApp().Driver().AbsolutePositionForObject(w.textEditor).Add(at).AddXY(0, cell.Height)
 	widget.ShowPopUpMenuAtPosition(menu, w.fyneWindow.Canvas(), pos)
 	w.showEditorTip(t.Tip, at, cell)
@@ -410,7 +409,7 @@ func (w *MainWindow) guessTagTapped(line int, t editor.Tag, at fyne.Position, ce
 // vim's gs): the tag's menu of the cursor's scene, from the keyboard.
 func (w *MainWindow) linkGuessHere() {
 	if w.markdown || w.source == nil {
-		w.setStatus("No guess here: the source pane guesses once it has the source")
+		w.setStatus(T("No guess here: the source pane guesses once it has the source"))
 		return
 	}
 	e := w.textEditor
@@ -424,14 +423,14 @@ func (w *MainWindow) linkGuessHere() {
 	}
 	g, ok := w.source.guessesByLine()[line]
 	if line < 0 || !ok || !g.guessed() {
-		w.setStatus("No guess for this scene")
+		w.setStatus(T("No guess for this scene"))
 		return
 	}
 	at, cell, shown := e.TagRect(line)
 	if !shown { // folded away, or no room: the menu at the heading's start
 		at, cell = fyne.Position{}, fyne.NewSize(0, 0)
 	}
-	w.guessTagTapped(line, editor.Tag{Label: "↗ link?", Short: "↗?", Tip: w.source.guessTip(g)}, at, cell)
+	w.guessTagTapped(line, editor.Tag{Label: T("↗ link?"), Short: "↗?", Tip: w.source.guessTip(g)}, at, cell)
 }
 
 // acceptGuess links the scene at line to its guess: the link on a line
@@ -449,7 +448,7 @@ func (s *sourcePane) acceptGuess(line int, g sceneGuess) {
 	e.Edit(func(b *buffer.Buffer) {
 		b.Group(func() { b.Replace(at, at, insert) })
 	})
-	s.w.setStatus("Linked " + g.Heading + " (Undo takes it back)")
+	s.w.setStatus(T("Linked %s (Undo takes it back)", g.Heading))
 	s.follow()
 }
 
@@ -467,7 +466,7 @@ func (s *sourcePane) adjustGuess(line int, g sceneGuess) {
 	s.setPicked(g.First)
 	s.scrollToTop(max(g.First-1, 0))
 	s.follow()
-	w.setStatus("The guess is picked in the source: pick the passage this scene adapts, then Link to Source Passage")
+	w.setStatus(T("The guess is picked in the source: pick the passage this scene adapts, then Link to Source Passage"))
 }
 
 // notThisGuess remembers a guess turned down (the adaptation block's
@@ -480,7 +479,7 @@ func (s *sourcePane) notThisGuess(g sceneGuess) {
 	l := learnedOf(s.w.textEditor.Text())
 	l.addSkip(g.Heading, cutOf(linkRef{Dir: d}))
 	s.w.writeLearned(l, false)
-	s.w.setStatus("Not offered for " + g.Heading + " again (Undo takes it back)")
+	s.w.setStatus(T("Not offered for %s again (Undo takes it back)", g.Heading))
 	s.follow()
 }
 
@@ -516,9 +515,9 @@ func (s *sourcePane) offerCut() {
 			s.up.asked = map[string]bool{}
 		}
 		s.up.asked[key] = true
-		text := fmt.Sprintf("%s (%s) isn't in the script. Mark as Cut?", sec.name, plural(sec.toDo, "paragraph"))
+		text := T("%s (%s) isn't in the script. Mark as Cut?", sec.name, TN(sec.toDo, "%d paragraph", "%d paragraphs"))
 		sec := sec
-		s.prompt.askSkip(text, "Mark as Cut", func() { s.cutSection(sec) }, "Next", func() {
+		s.prompt.askSkip(text, T("Mark as Cut"), func() { s.cutSection(sec) }, T("Next"), func() {
 			s.prompt.hide()
 			s.offerCut()
 		})
@@ -562,7 +561,7 @@ func (s *sourcePane) cutSection(sec sourceSection) {
 		}
 		b.SetCursor(cursor, false)
 	})
-	s.w.setStatus(sec.name + ": cut on purpose (Undo takes it back)")
+	s.w.setStatus(T("%s: cut on purpose (Undo takes it back)", sec.name))
 	s.follow()
 }
 
@@ -580,13 +579,13 @@ func (w *MainWindow) linkUpScript() {
 	}
 	s.load()
 	if s.ref.Origin == sourceNone {
-		w.setStatus("No source: " + w.sourceWhere())
+		w.setStatus(T("No source: %s", w.sourceWhere()))
 		return
 	}
 	s.up.then = nil
 	s.updateGuesses()
 	if s.up.working {
-		w.setStatus("Reading the script against the source…")
+		w.setStatus(T("Reading the script against the source…"))
 		s.up.then = s.showLinkUp
 		return
 	}
@@ -627,15 +626,15 @@ func (s *sourcePane) showLinkUp() {
 		if !sec.skipped {
 			continue
 		}
-		c := widget.NewCheck("Mark as cut: "+sec.name+" ("+plural(sec.toDo, "paragraph")+")", nil)
+		c := widget.NewCheck(T("Mark as cut: %s (%s)", sec.name, TN(sec.toDo, "%d paragraph", "%d paragraphs")), nil)
 		items = append(items, item{check: c, sec: sec})
 		rows.Add(c)
 	}
 	if len(items) == 0 {
-		w.setStatus("Link Up: no scene without a link reads surely enough like a part of the source")
+		w.setStatus(T("Link Up: no scene without a link reads surely enough like a part of the source"))
 		return
 	}
-	intro := widget.NewLabel("Guesses from the words and the scenes' order: rough. Nothing is written until Link Up; Undo takes it all back at once.")
+	intro := widget.NewLabel(T("Guesses from the words and the scenes' order: rough. Nothing is written until Link Up; Undo takes it all back at once."))
 	intro.Wrapping = fyne.TextWrapWord
 	content := container.NewBorder(intro, nil, nil, nil, container.NewVScroll(rows))
 	apply := func(ok bool) {
@@ -661,7 +660,7 @@ func (s *sourcePane) showLinkUp() {
 		}
 		s.linkUpWrite(ls, gs, cuts)
 	}
-	d := dialog.NewCustomConfirm("Link Up the Script", "Link Up", "Cancel", content, apply, w.fyneWindow)
+	d := dialog.NewCustomConfirm(T("Link Up the Script"), T("Link Up"), T("Cancel"), content, apply, w.fyneWindow)
 	s.linkUpDialog = d
 	s.up.checks, s.up.apply = nil, func() { d.Hide(); apply(true) }
 	for _, it := range items {
@@ -721,10 +720,10 @@ func (s *sourcePane) linkUpWrite(lines []int, gs []sceneGuess, cuts []sourceSect
 			}
 		})
 	})
-	say := "Linked up: " + plural(len(lines), "scene")
+	say := T("Linked up: %s", TN(len(lines), "%d scene", "%d scenes"))
 	if len(cuts) > 0 {
-		say += ", " + plural(len(cuts), "section") + " cut"
+		say += ", " + TN(len(cuts), "%d section", "%d sections") + " cut"
 	}
-	s.w.setStatus(say + " (Undo takes it back)")
+	s.w.setStatus(T("%s (Undo takes it back)", say))
 	s.follow()
 }

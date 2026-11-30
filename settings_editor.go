@@ -3,6 +3,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -30,10 +31,10 @@ import (
 // openSettingsEditor opens the editor of the settings file doc.
 func openSettingsEditor(app *Application, parent fyne.Window, doc *tomlDoc) *tomlEditor {
 	e := newTOMLEditor(app, doc)
-	e.page("General", e.generalPage)
-	e.page("Languages", e.languagesPage)
-	e.page("Element Sets", e.setsPage)
-	e.page("Title Pages", e.titlePagesPage)
+	e.page(T("General"), e.generalPage)
+	e.page(T("Languages"), e.languagesPage)
+	e.page(T("Element Sets"), e.setsPage)
+	e.page(T("Title Pages"), e.titlePagesPage)
 	e.show(parent)
 	return e
 }
@@ -78,7 +79,7 @@ func (e *tomlEditor) generalPage() fyne.CanvasObject {
 		s.SetText(conf.Standard)
 		s.Validator = func(v string) error {
 			if strings.TrimSpace(v) == "" {
-				return fmt.Errorf("a language")
+				return errors.New(T("a language"))
 			}
 			return nil
 		}
@@ -92,7 +93,7 @@ func (e *tomlEditor) generalPage() fyne.CanvasObject {
 
 	own := slices.Sorted(maps.Keys(conf.Extensions))
 	langChoice := append(slices.Clone(langs), rules.Hekaya)
-	exts := tableEditor(own, func(k string) string { return conf.Extensions[k] }, "extension (no dot)", "language",
+	exts := tableEditor(own, func(k string) string { return conf.Extensions[k] }, T("extension (no dot)"), "language",
 		func(k, v string) { e.do(set(v, "Extensions", k)) },
 		func(old, now string) bool {
 			now = strings.TrimPrefix(now, ".")
@@ -125,13 +126,13 @@ func (e *tomlEditor) generalPage() fyne.CanvasObject {
 			continue
 		}
 		k, v := k, rules.DefaultExtensions()[k]
-		b := widget.NewButtonWithIcon("Override", theme.ContentAddIcon(), func() { e.doAndRedraw(set(v, "Extensions", k)) })
+		b := widget.NewButtonWithIcon(T("Override"), theme.ContentAddIcon(), func() { e.doAndRedraw(set(v, "Extensions", k)) })
 		b.Importance = widget.LowImportance
 		defaults.Add(container.NewBorder(nil, nil, nil, b, greyed("."+k+" → "+v+" (Lexington's)")))
 	}
 	return pagePane(nil,
-		fieldBox("Standard", docOf(fields, "Standard"), std),
-		fieldBox("Extensions", docOf(fields, "Extensions"), container.NewVBox(defaults, exts)),
+		fieldBox(T("Standard"), docOf(fields, "Standard"), std),
+		fieldBox(T("Extensions"), docOf(fields, "Extensions"), container.NewVBox(defaults, exts)),
 	)
 }
 
@@ -181,22 +182,24 @@ func (e *tomlEditor) languagesPage() fyne.CanvasObject {
 	for i, l := range langs {
 		labels[i] = l
 		if e.inFile(l) {
-			labels[i] += " (in this file)"
+			labels[i] += T(" (in this file)")
 		} else {
 			labels[i] += " (Lexington's)"
 		}
 	}
-	pick := widget.NewSelect(labels, nil)
-	pick.SetSelected(labels[slices.Index(langs, cur)])
+	pick := widget.NewSelect(trAll(labels), nil)
+	pick.SetSelected(T(labels[slices.Index(langs, cur)]))
 	pick.OnChanged = func(v string) {
+		v = fromUI(v)
+
 		e.sel["language"] = langs[slices.Index(labels, v)]
 		e.redraw()
 	}
-	fyne.SetAccessibleLabel(pick, "Language")
-	add := widget.NewButtonWithIcon("Add…", theme.ContentAddIcon(), func() {
-		askName(e.host, "Add a Language", "Code", "eo, de, zh-Hant…", func(code string) {
+	fyne.SetAccessibleLabel(pick, T("Language"))
+	add := widget.NewButtonWithIcon(T("Add…"), theme.ContentAddIcon(), func() {
+		askName(e.host, T("Add a Language"), "Code", T("eo, de, zh-Hant…"), func(code string) {
 			if strings.ContainsAny(code, " .\"'[]=#") {
-				e.changed(fmt.Errorf("%q cannot be a language's code", code))
+				e.changed(fmt.Errorf(T("%q cannot be a language's code"), code))
 				return
 			}
 			if e.doc.has("Languages", code) {
@@ -216,8 +219,8 @@ func (e *tomlEditor) languagesPage() fyne.CanvasObject {
 			e.redraw()
 		})
 	})
-	remove := widget.NewButtonWithIcon("Remove", theme.DeleteIcon(), func() {
-		dialog.ShowConfirm("Remove "+cur+"?", "Take "+cur+" out of this file? What Lexington knows of it is its default again.", func(ok bool) {
+	remove := widget.NewButtonWithIcon(T("Remove"), theme.DeleteIcon(), func() {
+		dialog.ShowConfirm(T("Remove %s?", cur), T("Take %s out of this file? What Lexington knows of it is its default again.", cur), func(ok bool) {
 			if ok {
 				e.doAndRedraw(drop("Languages", cur), drop("Scenes", cur), drop("Matchups", cur), drop("Directions", cur))
 			}
@@ -228,12 +231,12 @@ func (e *tomlEditor) languagesPage() fyne.CanvasObject {
 	}
 	var items []fyne.CanvasObject
 	if cur == "ar" {
-		items = append(items, pageNote("Hekaya files (.hekaya) are read with Hekaya's own rules, fixed; Arabic starts as the same and is yours to change."))
+		items = append(items, pageNote(T("Hekaya files (.hekaya) are read with Hekaya's own rules, fixed; Arabic starts as the same and is yours to change.")))
 	}
 	for _, f := range rules.LanguageFields() {
 		items = append(items, fieldBox(f.Key, f.Doc, e.languageField(cur, f)))
 	}
-	return pagePane(pickRow("Language:", pick, add, remove), items...)
+	return pagePane(pickRow(T("Language:"), pick, add, remove), items...)
 }
 
 // languageField is one field of a language: its default greyed, or its
@@ -265,14 +268,14 @@ func (e *tomlEditor) languageField(lang string, f rules.Field) fyne.CanvasObject
 		var shown []string
 		if len(now.Scenes) > 0 {
 			ex, _ := exampleOf(lang, now, rules.SceneForm)
-			shown = append(shown, "Fountain's own "+rules.SceneForm+" → "+ex)
+			shown = append(shown, T("Fountain's own %s → %s", rules.SceneForm, ex))
 		}
 		for _, p := range def.Headings {
 			ex, _ := exampleOf(lang, now, p)
 			shown = append(shown, p+" → "+ex)
 		}
 		if len(def.Headings) == 0 {
-			shown = append(shown, "no patterns of its own")
+			shown = append(shown, T("no patterns of its own"))
 		}
 		return overridable(isSet, strings.Join(shown, "\n"), func() fyne.CanvasObject {
 			return headingBuilder(lang, now, now.Headings, setList, e.redraw, writeSo)
@@ -310,7 +313,7 @@ func (e *tomlEditor) languageField(lang string, f rules.Field) fyne.CanvasObject
 					example.SetText(exampleText(lang, e.doc.conf().Language(lang), v))
 				}
 			}
-			fyne.SetAccessibleLabel(pick, "New scenes are written by")
+			fyne.SetAccessibleLabel(pick, T("New scenes are written by"))
 			return container.NewVBox(pick, example)
 		}, func() { e.langDo(lang, true, set(form, path...)) }, reset)
 	case "Settings":
@@ -350,13 +353,15 @@ func (e *tomlEditor) languageField(lang string, f rules.Field) fyne.CanvasObject
 		}, reset)
 	case "Direction":
 		return overridable(isSet, def.Direction, func() fyne.CanvasObject {
-			r := widget.NewRadioGroup([]string{"ltr", "rtl"}, func(v string) {
+			r := widget.NewRadioGroup(trAll([]string{"ltr", "rtl"}), func(v string) {
+				v = fromUI(v)
+
 				if v != "" {
 					do(set(v, path...))
 				}
 			})
 			r.Horizontal = true
-			r.Selected = strings.ToLower(now.Direction)
+			r.Selected = T(strings.ToLower(now.Direction))
 			return r
 		}, func() { e.langDo(lang, true, set(def.Direction, path...)) }, reset)
 	case "Cues":
@@ -388,14 +393,14 @@ func (e *tomlEditor) languageField(lang string, f rules.Field) fyne.CanvasObject
 		}, func() { e.langDo(lang, true, set(def.Cues, path...)) }, reset)
 	case "Shape":
 		d := def.Shape
-		return overridable(isSet, fmt.Sprintf("at most %d words, %d characters (0: any), none of %q", d.Words, d.Chars, d.Ends), func() fyne.CanvasObject {
+		return overridable(isSet, T("at most %d words, %d characters (0: any), none of %q", d.Words, d.Chars, d.Ends), func() fyne.CanvasObject {
 			words := intEntry(now.Shape.Words, 99, "0", func(n int) { do(set(int64(n), append(path, "Words")...)) })
 			chars := intEntry(now.Shape.Chars, 999, "0", func(n int) { do(set(int64(n), append(path, "Chars")...)) })
 			ends := widget.NewEntry()
 			ends.SetText(now.Shape.Ends)
 			ends.OnChanged = func(v string) { do(set(v, append(path, "Ends")...)) }
 			return container.NewGridWithColumns(2,
-				widget.NewLabel("Words"), words, widget.NewLabel("Characters"), chars, widget.NewLabel("Sentence ends"), ends)
+				widget.NewLabel(T("Words")), words, widget.NewLabel(T("Characters")), chars, widget.NewLabel(T("Sentence ends")), ends)
 		}, func() {
 			e.langDo(lang, true, set(map[string]any{"Words": int64(d.Words), "Chars": int64(d.Chars), "Ends": d.Ends}, path...))
 		}, reset)
@@ -422,7 +427,7 @@ func (e *tomlEditor) languageField(lang string, f rules.Field) fyne.CanvasObject
 			shown = append(shown, k+" = "+def.TitleKeys[k])
 		}
 		return overridable(isSet, strings.Join(shown, ", "), func() fyne.CanvasObject {
-			return tableEditor(keys, func(k string) string { return now.TitleKeys[k] }, "the language's key", "Title, Author, Credit…",
+			return tableEditor(keys, func(k string) string { return now.TitleKeys[k] }, T("the language's key"), T("Title, Author, Credit…"),
 				func(k, v string) { do(set(v, append(path, k)...)) },
 				func(old, nw string) bool {
 					if _, taken := now.TitleKeys[nw]; taken {
@@ -463,7 +468,7 @@ func (e *tomlEditor) setsPage() fyne.CanvasObject {
 	mine := slices.Sorted(maps.Keys(raw))
 	var keys, labels []string
 	for _, k := range mine {
-		keys, labels = append(keys, k), append(labels, k+" (in this file)")
+		keys, labels = append(keys, k), append(labels, T("%s (in this file)", k))
 	}
 	for _, p := range rules.Presets() {
 		if !slices.Contains(keys, p.Key) {
@@ -474,13 +479,15 @@ func (e *tomlEditor) setsPage() fyne.CanvasObject {
 	if !slices.Contains(keys, cur) {
 		cur = keys[0]
 	}
-	pick := widget.NewSelect(labels, nil)
-	pick.SetSelected(labels[slices.Index(keys, cur)])
+	pick := widget.NewSelect(trAll(labels), nil)
+	pick.SetSelected(T(labels[slices.Index(keys, cur)]))
 	pick.OnChanged = func(v string) {
+		v = fromUI(v)
+
 		e.sel["set"] = keys[slices.Index(labels, v)]
 		e.redraw()
 	}
-	fyne.SetAccessibleLabel(pick, "Element set")
+	fyne.SetAccessibleLabel(pick, T("Element set"))
 	setOf := func(k string) rules.Set {
 		if s, ok := conf.Elements[k]; ok && slices.Contains(mine, k) {
 			return s
@@ -503,42 +510,41 @@ func (e *tomlEditor) setsPage() fyne.CanvasObject {
 		}
 		e.redraw()
 	}
-	add := widget.NewButtonWithIcon("Add…", theme.ContentAddIcon(), func() {
+	add := widget.NewButtonWithIcon(T("Add…"), theme.ContentAddIcon(), func() {
 		name := widget.NewEntry()
-		name.SetPlaceHolder("mine")
-		from := widget.NewSelect(labels, nil)
-		from.SetSelected(labels[slices.Index(keys, cur)])
-		dialog.ShowForm("Add an Element Set", "Add", "Cancel", []*widget.FormItem{
-			widget.NewFormItem("Name", name), widget.NewFormItem("Start from", from)}, func(ok bool) {
+		name.SetPlaceHolder(T("mine"))
+		from := widget.NewSelect(trAll(labels), nil)
+		from.SetSelected(T(labels[slices.Index(keys, cur)]))
+		dialog.ShowForm(T("Add an Element Set"), T("Add"), T("Cancel"), []*widget.FormItem{
+			widget.NewFormItem(T("Name"), name), widget.NewFormItem(T("Start from"), from)}, func(ok bool) {
 			n := strings.TrimSpace(name.Text)
 			if !ok || n == "" {
 				return
 			}
 			if strings.ContainsAny(n, " .\"'[]=#") || slices.Contains(mine, n) {
-				e.changed(fmt.Errorf("%q cannot be the new set's name", n))
+				e.changed(fmt.Errorf(T("%q cannot be the new set's name"), n))
 				return
 			}
-			copySet(n, setOf(keys[slices.Index(labels, from.Selected)]))
+			copySet(n, setOf(keys[slices.Index(labels, fromUI(from.Selected))]))
 		}, e.host)
 	})
-	remove := widget.NewButtonWithIcon("Remove", theme.DeleteIcon(), func() {
-		dialog.ShowConfirm("Remove "+cur+"?", "Take the set "+cur+" out of this file?", func(ok bool) {
+	remove := widget.NewButtonWithIcon(T("Remove"), theme.DeleteIcon(), func() {
+		dialog.ShowConfirm(T("Remove %s?", cur), T("Take the set %s out of this file?", cur), func(ok bool) {
 			if ok {
 				e.doAndRedraw(drop("Elements", cur))
 			}
 		}, e.host)
 	})
-	top := pickRow("Set:", pick, add, remove)
-	about := pageNote("A set here is whole: an element it has no rule for is not printed. A set named like a preset takes its place. " +
-		"A format of your own is easier as a format file (Preferences > Script > New Format from This…), which changes only what differs.")
+	top := pickRow(T("Set:"), pick, add, remove)
+	about := pageNote(T("A set here is whole: an element it has no rule for is not printed. A set named like a preset takes its place. A format of your own is easier as a format file (Preferences > Script > New Format from This…), which changes only what differs."))
 	if !slices.Contains(mine, cur) {
 		remove.Disable()
 		p, _ := rules.GetPreset(cur)
-		over := widget.NewButtonWithIcon("Override", theme.DocumentCreateIcon(), func() { copySet(cur, p.Elements) })
+		over := widget.NewButtonWithIcon(T("Override"), theme.DocumentCreateIcon(), func() { copySet(cur, p.Elements) })
 		sample := newFormatSample(func() (rules.Set, bool) { return p.Elements, true }, p.Page)
 		e.sample = sample
 		form := container.NewVScroll(container.NewPadded(container.NewVBox(about,
-			fieldBox(p.Name, p.Description+" Lexington's own: Override copies it into this file, to change; it then takes the place of Lexington's.", container.NewHBox(over)))))
+			fieldBox(p.Name, T("%s Lexington's own: Override copies it into this file, to change; it then takes the place of Lexington's.", p.Description), container.NewHBox(over)))))
 		return container.NewBorder(container.NewPadded(top), nil, nil, nil,
 			container.New(&besideOrUnder{side: 400, under: 280}, form, sample.object()))
 	}

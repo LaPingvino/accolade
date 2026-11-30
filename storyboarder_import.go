@@ -75,7 +75,7 @@ func readStoryboarderProject(file, sceneID string) (sbImported, error) {
 		Boards             []sbImportBoard `json:"boards"`
 	}
 	if err := json.Unmarshal(data, &f); err != nil {
-		return out, fmt.Errorf("%s: not a Storyboarder project (%v)", filepath.Base(file), err)
+		return out, fmt.Errorf(T("%s: not a Storyboarder project (%v)"), filepath.Base(file), err)
 	}
 	if f.DefaultBoardTiming <= 0 {
 		f.DefaultBoardTiming = 2000
@@ -169,7 +169,7 @@ func flattenBoard(dir string, b sbImportBoard) image.Image {
 // in storyboards/ under their headings, else a .storyboarder chosen.
 func (w *MainWindow) importStoryboarder() {
 	if inBrowser {
-		dialog.ShowInformation("Desktop Only", "Importing Storyboarder's boards reads its project folder, so it needs Accolade on the desktop.", w.fyneWindow)
+		dialog.ShowInformation(T("Desktop Only"), T("Importing Storyboarder's boards reads its project folder, so it needs Accolade on the desktop."), w.fyneWindow)
 		return
 	}
 	if w.bundle == nil && w.currentFile == "" {
@@ -201,7 +201,7 @@ func (w *MainWindow) importStoryboarder() {
 			return
 		}
 		if len(imp.boards) == 0 {
-			dialog.ShowInformation("No Boards", filepath.Base(picked)+" has no boards with a picture.", w.fyneWindow)
+			dialog.ShowInformation(T("No Boards"), T("%s has no boards with a picture.", filepath.Base(picked)), w.fyneWindow)
 			return
 		}
 		w.adoptBoards([]sbImported{imp})
@@ -219,7 +219,7 @@ func (w *MainWindow) adoptBoards(all []sbImported) {
 	dataPath := boardDataPath(w.textEditor.Text())
 	w.keepFiles(w.pictureFolder(dataPath), files, func(rels []string, err error) {
 		if err != nil {
-			dialog.ShowError(fmt.Errorf("could not import the boards: %v", err), w.fyneWindow)
+			dialog.ShowError(fmt.Errorf(T("could not import the boards: %v"), err), w.fyneWindow)
 			return
 		}
 		k := 0
@@ -234,7 +234,7 @@ func (w *MainWindow) adoptBoards(all []sbImported) {
 			}
 		}
 		w.textEditor.Edit(func(b *buffer.Buffer) { insertBoards(b, all) })
-		w.setStatus(fmt.Sprintf("Storyboarder's boards imported: %s, as frames", plural(len(files), "board")))
+		w.setStatus(T("Storyboarder's boards imported: %s, as frames", TN(len(files), "%d board", "%d boards")))
 		w.focusMain()
 	})
 }

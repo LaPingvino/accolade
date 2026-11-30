@@ -4,7 +4,6 @@ package main
 
 import (
 	"slices"
-	"strconv"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -29,8 +28,8 @@ import (
 
 // slotNames are the slots as the builder and New Scene name them.
 var slotNames = map[string]string{
-	rules.SlotNumber: "Number", rules.SlotIO: "Inside/Outside", rules.SlotPlace: "Place",
-	rules.SlotTime: "Time", rules.SlotAny: "Free text",
+	rules.SlotNumber: TL("Number"), rules.SlotIO: TL("Inside/Outside"), rules.SlotPlace: TL("Place"),
+	rules.SlotTime: TL("Time"), rules.SlotAny: TL("Free text"),
 }
 
 // patternModel is a pattern as the builder edits it: its slots and the
@@ -145,9 +144,9 @@ func exampleOf(lang string, l rules.Language, p string) (string, bool) {
 func exampleText(lang string, l rules.Language, p string) string {
 	h, ok := exampleOf(lang, l, p)
 	if ok {
-		return "Example: " + h + "   ✓ reads as a scene heading"
+		return T("Example: %s   ✓ reads as a scene heading", h)
 	}
-	return "Example: " + h + "   ✗ does not read as a scene heading"
+	return T("Example: %s   ✗ does not read as a scene heading", h)
 }
 
 // flowLayout lays its objects out in rows, as many as fit, each its
@@ -255,7 +254,7 @@ func headingBuilder(lang string, l rules.Language, list []string, change func([]
 		ex.Wrapping = fyne.TextWrapWord
 		items := []fyne.CanvasObject{chipRow(modelOf(rules.SceneForm), nil, nil), ex}
 		items = append(items, writtenSoRow(isForm(rules.SceneForm), func() { writeSo(rules.SceneForm) }))
-		box.Add(widget.NewCard("", "Fountain's own: a scene word first, always read", container.NewVBox(items...)))
+		box.Add(widget.NewCard("", T("Fountain's own: a scene word first, always read"), container.NewVBox(items...)))
 	}
 	for i := range list {
 		i := i
@@ -273,7 +272,7 @@ func headingBuilder(lang string, l rules.Language, list []string, change func([]
 			ex.SetText(exampleText(lang, l, list[i]))
 		}
 		chips := chipRow(m, func() patternModel { return m }, edit)
-		slotMenu := widget.NewButtonWithIcon("Slot", theme.ContentAddIcon(), nil)
+		slotMenu := widget.NewButtonWithIcon(T("Slot"), theme.ContentAddIcon(), nil)
 		slotMenu.OnTapped = func() {
 			var items []*fyne.MenuItem
 			for _, s := range rules.Slots {
@@ -287,19 +286,19 @@ func headingBuilder(lang string, l rules.Language, list []string, change func([]
 			change(list)
 			redraw()
 		})
-		fyne.SetAccessibleLabel(up, "Move the pattern up")
+		fyne.SetAccessibleLabel(up, T("Move the pattern up"))
 		down := widget.NewButtonWithIcon("", theme.MoveDownIcon(), func() {
 			list[i+1], list[i] = list[i], list[i+1]
 			change(list)
 			redraw()
 		})
-		fyne.SetAccessibleLabel(down, "Move the pattern down")
+		fyne.SetAccessibleLabel(down, T("Move the pattern down"))
 		rm := widget.NewButtonWithIcon("", theme.DeleteIcon(), func() {
 			list = slices.Delete(list, i, i+1)
 			change(list)
 			redraw()
 		})
-		fyne.SetAccessibleLabel(rm, "Remove the pattern")
+		fyne.SetAccessibleLabel(rm, T("Remove the pattern"))
 		if i == 0 {
 			up.Disable()
 		}
@@ -307,14 +306,14 @@ func headingBuilder(lang string, l rules.Language, list []string, change func([]
 			down.Disable()
 		}
 		tools := container.NewHBox(slotMenu, up, down, rm)
-		title := "Pattern " + strconv.Itoa(i+1)
+		title := T("Pattern %d", i+1)
 		if i == 0 && len(l.Scenes) == 0 {
-			title += ": the language's first"
+			title += T(": the language's first")
 		}
 		box.Add(widget.NewCard("", title, container.NewVBox(chips, ex,
 			writtenSoRow(isForm(list[i]), func() { writeSo(list[i]) }), tools)))
 	}
-	add := widget.NewButtonWithIcon("Add Pattern", theme.ContentAddIcon(), func() {
+	add := widget.NewButtonWithIcon(T("Add Pattern"), theme.ContentAddIcon(), func() {
 		list = append(list, "{n}. {io} {place} - {time}")
 		change(list)
 		redraw()
@@ -328,11 +327,11 @@ func headingBuilder(lang string, l rules.Language, list []string, change func([]
 // or offers to make it so.
 func writtenSoRow(is bool, make func()) fyne.CanvasObject {
 	if is {
-		l := widget.NewLabelWithStyle("✎ New scenes are written so (Insert > New Scene…)", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+		l := widget.NewLabelWithStyle(T("✎ New scenes are written so (Insert > New Scene…)"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 		l.Importance = widget.SuccessImportance
 		return l
 	}
-	b := widget.NewButtonWithIcon("Write New Scenes So", theme.DocumentCreateIcon(), make)
+	b := widget.NewButtonWithIcon(T("Write New Scenes So"), theme.DocumentCreateIcon(), make)
 	b.Importance = widget.LowImportance
 	return container.NewHBox(b)
 }
@@ -358,7 +357,7 @@ func chipRow(m patternModel, cur func() patternModel, edit func(patternModel, bo
 			n.seps[k] = s
 			edit(n, false)
 		}
-		fyne.SetAccessibleLabel(en, "Text between the slots")
+		fyne.SetAccessibleLabel(en, T("Text between the slots"))
 		objs = append(objs, container.NewGridWrap(fyne.NewSize(64, en.MinSize().Height), en))
 	}
 	for i, s := range m.slots {
@@ -374,21 +373,21 @@ func chipRow(m patternModel, cur func() patternModel, edit func(patternModel, bo
 				n := cur()
 				var items []*fyne.MenuItem
 				if i > 0 {
-					items = append(items, fyne.NewMenuItem("Move Left", func() { edit(n.swap(i, i-1), true) }))
+					items = append(items, fyne.NewMenuItem(T("Move Left"), func() { edit(n.swap(i, i-1), true) }))
 				}
 				if i < len(n.slots)-1 {
-					items = append(items, fyne.NewMenuItem("Move Right", func() { edit(n.swap(i, i+1), true) }))
+					items = append(items, fyne.NewMenuItem(T("Move Right"), func() { edit(n.swap(i, i+1), true) }))
 				}
 				for _, other := range rules.Slots {
 					if other != n.slots[i] {
-						items = append(items, fyne.NewMenuItem("Make It "+slotNames[other], func() {
+						items = append(items, fyne.NewMenuItem(T("Make It %s", slotNames[other]), func() {
 							c := n.clone()
 							c.slots[i] = other
 							edit(c, true)
 						}))
 					}
 				}
-				items = append(items, fyne.NewMenuItemSeparator(), fyne.NewMenuItem("Remove", func() { edit(n.remove(i), true) }))
+				items = append(items, fyne.NewMenuItemSeparator(), fyne.NewMenuItem(T("Remove"), func() { edit(n.remove(i), true) }))
 				showMenuUnder(chip, items)
 			}
 		}

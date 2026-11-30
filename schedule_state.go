@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"cmp"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -69,8 +70,8 @@ func (w *MainWindow) scheduleFound() (*scheduleFile, *bdText, schedPlaced) {
 func (w *MainWindow) changeSchedule(change func(f *scheduleFile, bt *bdText, p schedPlaced) bool) bool {
 	f, bt, p := w.scheduleFound()
 	if err := w.schedule.err; err != nil { // never written over what could not be read
-		dialog.ShowError(fmt.Errorf("the schedule could not be read, so it is not written over (%v): "+
-			"mend or move %s first", err, scheduleName), w.fyneWindow)
+		dialog.ShowError(fmt.Errorf(T("the schedule could not be read, so it is not written over (%v): "+
+			"mend or move %s first"), err, scheduleName), w.fyneWindow)
 		w.schedule.key = ""
 		return false
 	}
@@ -91,7 +92,7 @@ func (w *MainWindow) undoSchedule() {
 	}
 	w.schedule.file, w.schedule.undo = *w.schedule.undo, nil
 	w.writeSchedule()
-	w.setStatus("Schedule: the last change undone")
+	w.setStatus(T("Schedule: the last change undone"))
 }
 
 // writeSchedule writes the schedule where the script's extras are, and
@@ -111,7 +112,7 @@ func (w *MainWindow) storeSchedule() {
 		f.Days = []schedDay{}
 	}
 	if err := w.writeExtra(scheduleName, f); err != nil {
-		dialog.ShowError(fmt.Errorf("could not keep the schedule: %v", err), w.fyneWindow)
+		dialog.ShowError(fmt.Errorf(T("could not keep the schedule: %v"), err), w.fyneWindow)
 	}
 	w.schedule.key = w.breakdownKey() // a kept copy made for it: the same schedule
 	w.scheduleFollow()
@@ -263,9 +264,9 @@ func (w *MainWindow) flagOf(f *scheduleFile, bt *bdText, p schedPlaced, sc int) 
 // text is the flag as the strip says it.
 func (s stripFlag) text() string {
 	if s.in != "" {
-		return "Changed in " + s.in + ": check"
+		return T("Changed in %s: check", s.in)
 	}
-	return "Changed since scheduled: check"
+	return T("Changed since scheduled: check")
 }
 
 // The schedule's exports: the one-liner and the DOOD (Production >
@@ -290,7 +291,7 @@ func (w *MainWindow) exportICS() {
 		return
 	}
 	content, job := w.textEditor.Text(), w.layoutJob()
-	w.setStatus("Making the calendar...")
+	w.setStatus(T("Making the calendar..."))
 	inBackground(func() *lexreport.Report {
 		r, err := scriptReport(content, job)
 		if err != nil {
@@ -299,7 +300,7 @@ func (w *MainWindow) exportICS() {
 		return &r
 	}, func(r *lexreport.Report) {
 		if r == nil {
-			dialog.ShowError(fmt.Errorf("could not measure the script for the calendar"), w.fyneWindow)
+			dialog.ShowError(errors.New(T("could not measure the script for the calendar")), w.fyneWindow)
 			return
 		}
 		data, skipped, err := w.icsOf(r)
@@ -309,18 +310,17 @@ func (w *MainWindow) exportICS() {
 		}
 		dated := len(w.scheduleNow().Days) - skipped
 		if dated == 0 {
-			dialog.ShowInformation("No Dated Shoot Days", "Give the shoot days their dates (the stripboard's day header) "+
-				"to put them in a calendar.", w.fyneWindow)
+			dialog.ShowInformation(T("No Dated Shoot Days"), T("Give the shoot days their dates (the stripboard's day header) to put them in a calendar."), w.fyneWindow)
 			return
 		}
-		name := w.scheduleTitle() + " - shoot days.ics"
+		name := T("%s - shoot days.ics", w.scheduleTitle())
 		w.saveNamedFile(name, func(p string) error {
 			if err := writeFileAtomic(p, data); err != nil {
 				return err
 			}
-			msg := fmt.Sprintf("Shoot days saved as %s: %s", filepath.Base(p), plural(dated, "day"))
+			msg := T("Shoot days saved as %s: %s", filepath.Base(p), TN(dated, "%d day", "%d days"))
 			if skipped > 0 {
-				msg += fmt.Sprintf(" (%s without a date left out)", plural(skipped, "day"))
+				msg += T(" (%s without a date left out)", TN(skipped, "%d day", "%d days"))
 			}
 			w.setStatus(msg)
 			return nil
@@ -339,12 +339,12 @@ func (w *MainWindow) icsOf(r *lexreport.Report) ([]byte, int, error) {
 
 // dayLabel is a day's head: "Day 2 · Tue 1 Dec · Call 07:00".
 func dayLabel(i int, d schedDay) string {
-	parts := []string{fmt.Sprintf("Day %d", i+1)}
+	parts := []string{T("Day %d", i+1)}
 	if t := d.date(); !t.IsZero() {
 		parts = append(parts, t.Format("Mon 2 Jan 2006"))
 	}
 	if d.Call != "" {
-		parts = append(parts, "Call "+d.Call)
+		parts = append(parts, T("Call %s", d.Call))
 	}
 	return strings.Join(parts, " · ")
 }
@@ -361,15 +361,15 @@ func lengthText(e lex.Eighths) string {
 // scheduleCountLine is the Schedule stage's count: "18 of 87 scenes on a
 // day · 3 days".
 func scheduleCountLine(c schedCount, flagged, lost int) string {
-	parts := []string{fmt.Sprintf("%d of %s on a day", c.scheduled, plural(c.total, "scene")), plural(c.days, "day")}
+	parts := []string{T("%d of %s on a day", c.scheduled, TN(c.total, "%d scene", "%d scenes")), TN(c.days, "%d day", "%d days")}
 	if c.total == 0 {
-		parts[0] = "No scenes to schedule yet"
+		parts[0] = T("No scenes to schedule yet")
 	}
 	if flagged > 0 {
-		parts = append(parts, plural(flagged, "changed scene")+" to check")
+		parts = append(parts, T("%s to check", TN(flagged, "%d changed scene", "%d changed scenes")))
 	}
 	if lost > 0 {
-		parts = append(parts, plural(lost, "lost strip"))
+		parts = append(parts, TN(lost, "%d lost strip", "%d lost strips"))
 	}
 	return strings.Join(parts, " · ")
 }

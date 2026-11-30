@@ -34,14 +34,14 @@ import (
 
 // reportKinds are the reports offered, with their names on screen.
 var reportKinds = []struct{ kind, label string }{
-	{lexreport.KindScenes, "Scenes"},
-	{lexreport.KindLocations, "Locations"},
-	{lexreport.KindCharacters, "Characters"},
-	{lexreport.KindCast, "Cast"},
-	{lexreport.KindSheets, "Breakdown sheets"},
-	{lexreport.KindElements, "Elements"},
-	{lexreport.KindOneLiner, "One-liner"},
-	{lexreport.KindDOOD, "Day out of days"},
+	{lexreport.KindScenes, TL("Scenes")},
+	{lexreport.KindLocations, TL("Locations")},
+	{lexreport.KindCharacters, TL("Characters")},
+	{lexreport.KindCast, TL("Cast")},
+	{lexreport.KindSheets, TL("Breakdown sheets")},
+	{lexreport.KindElements, TL("Elements")},
+	{lexreport.KindOneLiner, TL("One-liner")},
+	{lexreport.KindDOOD, TL("Day out of days")},
 }
 
 // scriptReport makes the reports of a script as the export would print
@@ -52,7 +52,7 @@ var reportKinds = []struct{ kind, label string }{
 func scriptReport(content string, job exportJob) (r lexreport.Report, err error) {
 	defer func() { // as exportAs: Lexington failing is an error, not the app's end
 		if p := recover(); p != nil {
-			err = fmt.Errorf("the reports failed: %v", p)
+			err = fmt.Errorf(T("the reports failed: %v"), p)
 		}
 	}()
 	job.mergeOmitted = omittedRunsPrinted(content)
@@ -107,7 +107,7 @@ func (w *MainWindow) showReports() {
 			lost++
 		}
 	}
-	w.setStatus("Making the reports...")
+	w.setStatus(T("Making the reports..."))
 	type made struct {
 		r   lexreport.Report
 		err error
@@ -117,7 +117,7 @@ func (w *MainWindow) showReports() {
 		return made{r, err}
 	}, func(m made) {
 		if m.err != nil {
-			dialog.ShowError(fmt.Errorf("could not make the reports: %v", m.err), w.fyneWindow)
+			dialog.ShowError(fmt.Errorf(T("could not make the reports: %v"), m.err), w.fyneWindow)
 			return
 		}
 		w.setStatus("")
@@ -194,26 +194,26 @@ func newReportsDialogWith(w *MainWindow, r lexreport.Report, bd lexreport.Breakd
 		rd.desc = !rd.desc
 		rd.show()
 	})
-	fyne.SetAccessibleLabel(rd.reverse, "Reverse the order")
-	rd.kind = widget.NewSelect(labels, func(string) { rd.kindChanged() })
-	csvButton := widget.NewButtonWithIcon("CSV…", theme.DocumentSaveIcon(), rd.saveCSV)
-	pdfButton := widget.NewButtonWithIcon("PDF…", theme.DocumentPrintIcon(), rd.savePDF)
+	fyne.SetAccessibleLabel(rd.reverse, T("Reverse the order"))
+	rd.kind = widget.NewSelect(trAll(labels), func(string) { rd.kindChanged() })
+	csvButton := widget.NewButtonWithIcon(T("CSV…"), theme.DocumentSaveIcon(), rd.saveCSV)
+	pdfButton := widget.NewButtonWithIcon(T("PDF…"), theme.DocumentPrintIcon(), rd.savePDF)
 	rd.pdfB = pdfButton
-	closeButton := widget.NewButtonWithIcon("Close", theme.CancelIcon(), func() { rd.dialog.Hide() })
+	closeButton := widget.NewButtonWithIcon(T("Close"), theme.CancelIcon(), func() { rd.dialog.Hide() })
 	closeButton.Importance = widget.HighImportance
 
 	var top fyne.CanvasObject
-	sortRow := labelledWith("Sort by:", rd.sortBy, rd.reverse)
+	sortRow := labelledWith(T("Sort by:"), rd.sortBy, rd.reverse)
 	if rd.narrow {
-		top = container.NewVBox(labelled("Report:", rd.kind), sortRow)
+		top = container.NewVBox(labelled(T("Report:"), rd.kind), sortRow)
 	} else {
-		top = container.NewGridWithColumns(2, labelled("Report:", rd.kind), sortRow)
+		top = container.NewGridWithColumns(2, labelled(T("Report:"), rd.kind), sortRow)
 	}
 	buttons := container.NewHBox(csvButton, pdfButton, layout.NewSpacer(), closeButton)
 	content := container.NewBorder(container.NewVBox(top, rd.summary),
 		container.NewVBox(widget.NewSeparator(), buttons), nil, nil, rd.body)
 	sized := container.NewStack(content)
-	rd.dialog = dialog.NewCustomWithoutButtons("Reports", sized, w.fyneWindow)
+	rd.dialog = dialog.NewCustomWithoutButtons(T("Reports"), sized, w.fyneWindow)
 	rd.dialog.SetOnEscape(func() { rd.dialog.Hide() })
 	rd.dialog.Resize(size.AddWidthHeight(dialogMargin, dialogMargin))
 	kind := w.settings.GetString("report-kind")
@@ -223,14 +223,14 @@ func newReportsDialogWith(w *MainWindow, r lexreport.Report, bd lexreport.Breakd
 			label = k.label
 		}
 	}
-	rd.kind.SetSelected(label)
+	rd.kind.SetSelected(T(label))
 	return rd
 }
 
 // kindOf is the selected report's kind.
 func (rd *reportsDialog) kindOf() string {
 	for _, k := range reportKinds {
-		if k.label == rd.kind.Selected {
+		if k.label == fromUI(rd.kind.Selected) {
 			return k.kind
 		}
 	}
@@ -247,7 +247,7 @@ func (rd *reportsDialog) kindChanged() {
 			rd.pdfB.SetText(label)
 		default:
 			if pdfByPrinting() {
-				label = "Print…"
+				label = T("Print…")
 			}
 			rd.pdfB.SetText(label)
 		}
@@ -262,23 +262,23 @@ func (rd *reportsDialog) kindChanged() {
 		options = append(options, t.Columns[i].Title)
 	}
 	rd.desc = false
-	rd.sortBy.Options = options
-	rd.sortBy.SetSelected(options[0]) // shows it
+	rd.sortBy.Options = trAll(options)
+	rd.sortBy.SetSelected(T(options[0])) // shows it
 }
 
 // ownOrder is a report's own order, the first way to sort it.
 func ownOrder(kind string) string {
 	switch kind {
 	case lexreport.KindCast:
-		return "Cast number"
+		return T("Cast number")
 	case lexreport.KindElements:
-		return "Category order"
+		return T("Category order")
 	case lexreport.KindOneLiner:
-		return "Shooting order"
+		return T("Shooting order")
 	case lexreport.KindDOOD:
-		return "Cast number"
+		return T("Cast number")
 	}
-	return "Script order"
+	return T("Script order")
 }
 
 // sortedTable is the report sorted by the column titled by (its own
@@ -311,7 +311,7 @@ func (rd *reportsDialog) show() {
 	if err != nil {
 		return
 	}
-	rd.table = sortedTable(t, rd.sortBy.Selected, rd.desc)
+	rd.table = sortedTable(t, fromUI(rd.sortBy.Selected), rd.desc)
 	if rd.desc {
 		rd.reverse.SetIcon(theme.MoveUpIcon())
 	} else {
@@ -342,30 +342,29 @@ func reportSummary(r lexreport.Report, kind, page string) string {
 			omitted++
 		}
 	}
-	scenes := plural(len(r.Scenes)-omitted, "scene")
+	scenes := TN(len(r.Scenes)-omitted, "%d scene", "%d scenes")
 	if omitted > 0 {
-		scenes += fmt.Sprintf(" (and %d omitted)", omitted)
+		scenes += T(" (and %d omitted)", omitted)
 	}
 	var parts []string
 	switch kind {
 	case lexreport.KindScenes:
-		parts = append(parts, scenes, "in all "+r.Length().String()+" pages")
+		parts = append(parts, scenes, T("in all %s pages", r.Length().String()))
 	case lexreport.KindLocations:
-		parts = append(parts, plural(len(r.Locations), "location"), scenes)
+		parts = append(parts, TN(len(r.Locations), "%d location", "%d locations"), scenes)
 	default:
-		parts = append(parts, plural(len(r.Characters), "speaking character"), scenes)
+		parts = append(parts, TN(len(r.Characters), "%d speaking character", "%d speaking characters"), scenes)
 	}
-	paper := "the script format's paper"
+	paper := T("the script format's paper")
 	switch strings.ToLower(page) {
 	case "letter":
-		paper = "Letter"
+		paper = T("Letter")
 	case "a4":
 		paper = "A4"
 	case "a5":
 		paper = "A5"
 	}
-	return strings.Join(parts, " · ") + ". Pages and lengths (in eighths of a page) as Export prints the PDF, on " +
-		paper + "; a character is in the scenes they speak in."
+	return T("%s. Pages and lengths (in eighths of a page) as Export prints the PDF, on %s; a character is in the scenes they speak in.", strings.Join(parts, " · "), paper)
 }
 
 // tableView is the report as a table: a header to sort by (tapped again,
@@ -404,20 +403,20 @@ func (rd *reportsDialog) tableView() fyne.CanvasObject {
 		title := t.Columns[shown[id.Col]].Title
 		b.SetText(title)
 		b.SetIcon(nil)
-		if rd.sortBy.Selected == title {
+		if fromUI(rd.sortBy.Selected) == title {
 			b.SetIcon(theme.MoveDownIcon())
 			if rd.desc {
 				b.SetIcon(theme.MoveUpIcon())
 			}
 		}
 		b.OnTapped = func() {
-			if rd.sortBy.Selected == title {
+			if fromUI(rd.sortBy.Selected) == title {
 				rd.desc = !rd.desc
 				rd.show()
 				return
 			}
 			rd.desc = false
-			rd.sortBy.SetSelected(title)
+			rd.sortBy.SetSelected(T(title))
 		}
 	}
 	cellPad := theme.InnerPadding()*2 + theme.Padding()*2 // a label's, and the table's between cells
@@ -461,7 +460,7 @@ func stackedRows(t lexreport.Table) fyne.CanvasObject {
 		box.Add(widget.NewSeparator())
 	}
 	if len(t.Rows) == 0 {
-		box.Add(widget.NewLabel("Nothing to report yet."))
+		box.Add(widget.NewLabel(T("Nothing to report yet.")))
 	}
 	return container.NewVScroll(box)
 }
@@ -469,7 +468,7 @@ func stackedRows(t lexreport.Table) fyne.CanvasObject {
 // reportFileName is a report's file name: the script's, then the report.
 func (rd *reportsDialog) reportFileName(ext string) string {
 	base := strings.TrimSuffix(rd.w.scriptName(), filepath.Ext(rd.w.scriptName()))
-	return fmt.Sprintf("%s - %s.%s", base, rd.kind.Selected, ext)
+	return fmt.Sprintf("%s - %s.%s", base, fromUI(rd.kind.Selected), ext)
 }
 
 // saveCSV saves the report shown, in the order shown, as CSV (its layout
@@ -491,7 +490,7 @@ func (rd *reportsDialog) saveFile(name string, write func(p string) error) {
 			return err
 		}
 		if !inBrowser && !strings.HasSuffix(p, ".pdf") {
-			rd.w.setStatus("Report saved as " + filepath.Base(p))
+			rd.w.setStatus(T("Report saved as %s", filepath.Base(p)))
 		}
 		return nil
 	})
@@ -520,7 +519,7 @@ func (w *MainWindow) saveNamedFile(name string, write func(p string) error) {
 		p := c.URI().Path()
 		c.Close()
 		if err := write(p); err != nil {
-			dialog.ShowError(fmt.Errorf("could not save %s: %v", filepath.Base(p), err), w.fyneWindow)
+			dialog.ShowError(fmt.Errorf(T("could not save %s: %v"), filepath.Base(p), err), w.fyneWindow)
 		}
 	}, w.fyneWindow)
 	d.SetFileName(name)
@@ -537,7 +536,7 @@ func (w *MainWindow) saveNamedFile(name string, write func(p string) error) {
 func (rd *reportsDialog) reportPage() ([]byte, error) {
 	var b bytes.Buffer
 	name := strings.TrimSuffix(rd.w.scriptName(), filepath.Ext(rd.w.scriptName()))
-	err := lexreport.WriteHTML(&b, name+" – "+rd.kind.Selected, rd.summary.Text, rd.table)
+	err := lexreport.WriteHTML(&b, name+" – "+fromUI(rd.kind.Selected), rd.summary.Text, rd.table)
 	return b.Bytes(), err
 }
 
@@ -565,22 +564,22 @@ func (rd *reportsDialog) savePDF() {
 		return
 	}
 	if pdfByPrinting() {
-		rd.w.setStatus("Print: choose a printer, or Save as PDF")
+		rd.w.setStatus(T("Print: choose a printer, or Save as PDF"))
 		printFile(htmlPath)
 		return
 	}
 	browser, w := localBrowser(), rd.w
 	rd.saveFile(rd.reportFileName("pdf"), func(p string) error {
-		w.setStatus("Making the PDF...")
+		w.setStatus(T("Making the PDF..."))
 		inBackground(func() error { // Chromium takes a moment: not on the window's thread
 			defer os.RemoveAll(dir)
 			return writeViaTemp(p, func(tmp string) error { return browserPDF(browser, htmlPath, tmp) })
 		}, func(err error) {
 			if err != nil {
-				dialog.ShowError(fmt.Errorf("could not make the PDF: %v", err), w.fyneWindow)
+				dialog.ShowError(fmt.Errorf(T("could not make the PDF: %v"), err), w.fyneWindow)
 				return
 			}
-			w.setStatus("Report saved as " + filepath.Base(p))
+			w.setStatus(T("Report saved as %s", filepath.Base(p)))
 		})
 		return nil
 	})
@@ -622,7 +621,7 @@ func (rd *reportsDialog) showReportPDF(kind string) {
 		return
 	}
 	rd.dialog.Hide()
-	v := w.showPages(d, rd.kind.Selected, out, name, backButton("Back to Reports", func() {
+	v := w.showPages(d, fromUI(rd.kind.Selected), out, name, backButton(T("Back to Reports"), func() {
 		w.hidePages()
 		rd.dialog.Show()
 	}))
@@ -636,11 +635,11 @@ func breakdownSummary(bd lexreport.Breakdown, lost int) string {
 	for _, es := range bd.Elements {
 		n += len(es)
 	}
-	s := "Breakdown: " + plural(n, "tag") + " in " + plural(len(bd.Elements), "scene")
+	s := T("Breakdown: %s in %s", TN(n, "%d tag", "%d tags"), TN(len(bd.Elements), "%d scene", "%d scenes"))
 	if lost > 0 {
-		s += ", " + plural(lost, "lost tag") + " left out (the Production pane lists them)"
+		s += T(", %s left out (the Production pane lists them)", TN(lost, "%d lost tag", "%d lost tags"))
 	}
-	return s + ". The cast is who speaks, and who is tagged as a cast member."
+	return T("%s. The cast is who speaks, and who is tagged as a cast member.", s)
 }
 
 // scheduleSummary is the line above the schedule's reports.
@@ -650,11 +649,11 @@ func scheduleSummary(r lexreport.Report, s lexreport.Schedule, kind string) stri
 		n += len(d.Scenes)
 	}
 	if len(s.Days) == 0 {
-		return "No shoot days yet: the stripboard (Production > Stripboard) puts scenes on days."
+		return T("No shoot days yet: the stripboard (Production > Stripboard) puts scenes on days.")
 	}
-	sum := fmt.Sprintf("%s, %s on them.", plural(len(s.Days), "shoot day"), plural(n, "scene"))
+	sum := T("%s, %s on them.", TN(len(s.Days), "%d shoot day", "%d shoot days"), TN(n, "%d scene", "%d scenes"))
 	if kind == lexreport.KindDOOD {
-		sum += " SW start work, W work, WF work finish, SWF start-work-finish, H hold (Movie Magic Scheduling's codes)."
+		sum += T(" SW start work, W work, WF work finish, SWF start-work-finish, H hold (Movie Magic Scheduling's codes).")
 	}
 	return sum
 }

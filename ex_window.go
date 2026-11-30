@@ -64,7 +64,7 @@ func newExLine(w *MainWindow) *exLine {
 		l.back = 0
 		l.typed(text)
 	}
-	fyne.SetAccessibleLabel(l, "Command")
+	fyne.SetAccessibleLabel(l, T("Command"))
 	return l
 }
 
@@ -381,17 +381,17 @@ func (p *exPop) show(l *exLine) {
 		objs = append(objs, r)
 	}
 	p.rows.Objects = objs
-	hint := fmt.Sprintf("%d of %d", min(max(l.chosen+1, 1), len(cs)), len(cs))
+	hint := T("%d of %d", min(max(l.chosen+1, 1), len(cs)), len(cs))
 	if l.chosen < 0 {
 		hint = strconv.Itoa(len(cs)) + " commands"
 		if l.comp.arg {
-			hint = strconv.Itoa(len(cs)) + " to choose from"
+			hint = T("%d to choose from", len(cs))
 		}
 	}
 	if p.w.narrow {
-		hint += " · tap one"
+		hint += T(" · tap one")
 	} else {
-		hint += " · Tab completes · ↑↓ choose · Enter runs · Esc closes · :help lists them all"
+		hint += T(" · Tab completes · ↑↓ choose · Enter runs · Esc closes · :help lists them all")
 	}
 	p.hint.SetText(hint)
 	p.bg.FillColor = theme.Color(theme.ColorNameMenuBackground) // the theme now (:theme light)
@@ -458,7 +458,7 @@ func newExRow(narrow bool, col *float32) *exRow {
 
 func (r *exRow) set(c exChoice, chosen bool, tap func()) {
 	r.name.SetText(c.label)
-	r.desc.SetText(c.desc)
+	r.desc.SetText(T(c.desc))
 	r.name.Importance = widget.MediumImportance
 	if c.off {
 		r.name.Importance = widget.LowImportance
@@ -472,7 +472,7 @@ func (r *exRow) set(c exChoice, chosen bool, tap func()) {
 	} else {
 		r.bg.Hide()
 	}
-	fyne.SetAccessibleLabel(r, c.label+": "+c.desc)
+	fyne.SetAccessibleLabel(r, c.label+": "+T(c.desc))
 }
 
 func (r *exRow) Tapped(*fyne.PointEvent) {
@@ -681,7 +681,7 @@ func (w *MainWindow) runEx(cmd string) {
 			w.setStatus(err.Error())
 			return
 		}
-		w.setStatus("Written: " + filepath.Base(w.currentFile))
+		w.setStatus(T("Written: %s", filepath.Base(w.currentFile)))
 	}
 	if res.quit {
 		if res.keep {
@@ -701,30 +701,30 @@ func (w *MainWindow) runExCommand(name, arg string) error {
 			if len(amb) > 6 {
 				amb = append(amb[:6], "…")
 			}
-			return fmt.Errorf("E464: :%s is more than one command: %s (Tab lists them)", name, strings.Join(amb, ", "))
+			return fmt.Errorf(T("E464: :%s is more than one command: %s (Tab lists them)"), name, strings.Join(amb, ", "))
 		}
-		return fmt.Errorf("E492: not an editor command: %s (:help lists them)", name)
+		return fmt.Errorf(T("E492: not an editor command: %s (:help lists them)"), name)
 	}
 	if c.argReq && arg == "" {
-		return fmt.Errorf(":%s wants %s (Tab lists them)", c.name, c.usage)
+		return fmt.Errorf(T(":%s wants %s (Tab lists them)"), c.name, c.usage)
 	}
 	if c.run != nil {
 		return c.run(w, arg)
 	}
 	rc := commands().byID[c.id]
 	if rc == nil || c.line() {
-		return fmt.Errorf("E492: not an editor command: %s", name)
+		return fmt.Errorf(T("E492: not an editor command: %s"), name)
 	}
 	env := w.cmdEnv()
 	if !rc.appliesForRole(env) {
-		return fmt.Errorf(":%s is not for this document (%s)", c.name, strings.TrimSuffix(rc.label, "…"))
+		return fmt.Errorf(T(":%s is not for this document (%s)"), c.name, strings.TrimSuffix(rc.label, "…"))
 	}
 	away := !rc.applies(env)
 	switch {
 	case c.arg == argItems:
 		it := w.exItem(c.id, arg)
 		if it == nil {
-			return fmt.Errorf(":%s has no %q (Tab lists them)", c.name, arg)
+			return fmt.Errorf(T(":%s has no %q (Tab lists them)"), c.name, arg)
 		}
 		w.runByName(rc, it.Action, away)
 	case c.arg == argExport && arg != "":
@@ -760,7 +760,7 @@ func (w *MainWindow) exItem(id, arg string) *fyne.MenuItem {
 func exOrg(key string) func(w *MainWindow, arg string) error {
 	return func(w *MainWindow, _ string) error {
 		if !w.scriptInMain() {
-			return errors.New("The script's tab is not in front: its headings move there")
+			return errors.New(T("The script's tab is not in front: its headings move there"))
 		}
 		w.org(key)
 		return nil
@@ -771,7 +771,7 @@ func exOrg(key string) func(w *MainWindow, arg string) error {
 // heading, or the best heading it matches.
 func (w *MainWindow) exScene(arg string) error {
 	if !w.scriptInMain() {
-		return errors.New("The script's tab is not in front")
+		return errors.New(T("The script's tab is not in front"))
 	}
 	e := w.textEditor
 	items := w.outlineItems(e.Text())
@@ -788,7 +788,7 @@ func (w *MainWindow) exScene(arg string) error {
 			}
 		}
 		if line < 0 {
-			return fmt.Errorf("There is no scene %d", n)
+			return fmt.Errorf(T("There is no scene %d"), n)
 		}
 	} else {
 		var choices []exChoice
@@ -802,7 +802,7 @@ func (w *MainWindow) exScene(arg string) error {
 		if line < 0 {
 			m := exFilter(choices, arg)
 			if len(m) == 0 {
-				return fmt.Errorf("No scene or section like %q", arg)
+				return fmt.Errorf(T("No scene or section like %q"), arg)
 			}
 			i, _ := strconv.Atoi(m[0].label)
 			line = items[i].Line
@@ -820,11 +820,11 @@ func (w *MainWindow) exElement(arg string) error {
 	}
 	m := exFilter(choices, arg)
 	if len(m) == 0 {
-		return fmt.Errorf("No element %q (Tab lists them)", arg)
+		return fmt.Errorf(T("No element %q (Tab lists them)"), arg)
 	}
 	c := cmd(elementCommandID(m[0].label))
 	if !c.applies(w.cmdEnv()) {
-		return errors.New("Elements are a screenplay's, in the script")
+		return errors.New(T("Elements are a screenplay's, in the script"))
 	}
 	w.runByName(c, nil, false)
 	return nil
@@ -836,13 +836,13 @@ func (w *MainWindow) exHeading(arg string) error {
 	id := "md.headings"
 	if arg != "" {
 		if n, err := strconv.Atoi(arg); err != nil || n < 0 || n > 6 {
-			return errors.New(":heading takes a level, 0 to 6")
+			return errors.New(T(":heading takes a level, 0 to 6"))
 		}
 		id = "md.heading" + arg
 	}
 	c := cmd(id)
 	if !c.applies(w.cmdEnv()) {
-		return errors.New("Headings are a Markdown document's")
+		return errors.New(T("Headings are a Markdown document's"))
 	}
 	w.runByName(c, nil, false)
 	return nil
@@ -864,7 +864,7 @@ func (w *MainWindow) exEdit(path string) error {
 		path = filepath.Join(filepath.Dir(w.currentFile), path)
 	}
 	if _, err := os.Stat(path); err != nil {
-		return fmt.Errorf("No file %s", path)
+		return fmt.Errorf(T("No file %s"), path)
 	}
 	w.openPath(path)
 	return nil
@@ -887,10 +887,10 @@ func (w *MainWindow) exHelp(arg string) error {
 			w.showHelp("ex", "")
 			return nil
 		}
-		return fmt.Errorf("No help for %q", arg)
+		return fmt.Errorf(T("No help for %q"), arg)
 	}
 	w.showHelp("ex", help.Anchor(exHelpSection(c)))
-	w.setStatus(":" + c.name + " — " + c.desc)
+	w.setStatus(":" + c.name + " — " + T(c.desc))
 	return nil
 }
 
@@ -901,7 +901,7 @@ func (w *MainWindow) exExport(id string) error {
 		for _, f := range markdownExports() {
 			if f.id == id {
 				ed := newMarkdownExportDialog(w)
-				ed.format.SetSelected(f.label)
+				ed.format.SetSelected(T(f.label))
 				ed.Show()
 				return nil
 			}
@@ -910,13 +910,13 @@ func (w *MainWindow) exExport(id string) error {
 		for _, f := range exportFormatList() {
 			if f.id == id {
 				ed := NewExportDialog(w)
-				ed.formatSelect.SetSelected(f.label)
+				ed.formatSelect.SetSelected(T(f.label))
 				ed.Show()
 				return nil
 			}
 		}
 	}
-	return fmt.Errorf("No export format %q (Tab lists them)", id)
+	return fmt.Errorf(T("No export format %q (Tab lists them)"), id)
 }
 
 // replaceText changes the script's text from old to nw as one edit: the

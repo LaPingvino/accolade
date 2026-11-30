@@ -51,20 +51,20 @@ func withPlace(line, word string, scenes []string) string {
 // start the cursor's line, a scene heading, with; and the script's
 // language itself, to change (script_language.go).
 func (w *MainWindow) pickPlace(at fyne.CanvasObject) {
-	if w.scriptAway("Inside or Outside") { // another middle tab in front (middle.go)
+	if w.scriptAway(T("Inside or Outside")) { // another middle tab in front (middle.go)
 		return
 	}
 	scenes := w.sceneHeaders()
 	// a whole heading, field by field (new_scene.go)
-	items := []*fyne.MenuItem{fyne.NewMenuItem("New Scene…", w.showNewScene), fyne.NewMenuItemSeparator()}
+	items := []*fyne.MenuItem{fyne.NewMenuItem(T("New Scene…"), w.showNewScene), fyne.NewMenuItemSeparator()}
 	if in, out, both, ok := placeWords(scenes); ok {
 		for _, word := range []string{in, out, both} {
 			items = append(items, fyne.NewMenuItem(word, func() { w.setPlace(word) }))
 		}
 		items = append(items, fyne.NewMenuItemSeparator())
 	}
-	items = append(items, fyne.NewMenuItem("Script language: "+languageLabel(w.language)+"…", w.pickLanguage))
-	def := fyne.NewMenuItem(useByDefault, func() { w.toggleDefaultLanguage(w.language) })
+	items = append(items, fyne.NewMenuItem(T("Script language: %s…", languageLabel(w.language)), w.pickLanguage))
+	def := fyne.NewMenuItem(T(useByDefault), func() { w.toggleDefaultLanguage(w.language) })
 	def.Checked = w.language == w.preferredLanguage()
 	items = append(items, def)
 	widget.ShowPopUpMenuAtPosition(fyne.NewMenu("", items...), w.fyneWindow.Canvas(), w.menuBelow(at))

@@ -91,7 +91,7 @@ func (in citeInputs) read(s cite.Source) ([]byte, error) {
 		return in.bundle.readExtra(s.Name)
 	}
 	if inBrowser || !filepath.IsAbs(s.Name) {
-		return nil, fmt.Errorf("%s: not found (the document is not saved yet)", s.Name)
+		return nil, fmt.Errorf(T("%s: not found (the document is not saved yet)"), s.Name)
 	}
 	return os.ReadFile(s.Name)
 }
@@ -211,12 +211,12 @@ func (in citeInputs) readStyle(lib *cite.Library) {
 	case data != nil:
 		st, err := cite.ParseStyle(data)
 		if err != nil {
-			lib.StyleNote = fmt.Sprintf("The style %s cannot be used (%v): cited in Accolade's own.", in.csl, err)
+			lib.StyleNote = T("The style %s cannot be used (%v): cited in Accolade's own.", in.csl, err)
 			return
 		}
 		lib.Style, lib.StyleFor = st, in.csl
 	case cite.BuiltinCSL(in.csl) == nil:
-		lib.StyleNote = "No style " + in.csl + " here: cited in Accolade's own (Pandoc's export looks for it itself)."
+		lib.StyleNote = T("No style %s here: cited in Accolade's own (Pandoc's export looks for it itself).", in.csl)
 	}
 }
 
@@ -292,16 +292,16 @@ func (w *MainWindow) libraryNote() string {
 	st := w.citations()
 	switch {
 	case st.err != nil:
-		return "The library cannot be read: " + st.err.Error()
+		return T("The library cannot be read: %s", st.err.Error())
 	case st.lib == nil && st.loading:
-		return "Reading the library…"
+		return T("Reading the library…")
 	case st.lib == nil:
-		return "No library: name one in the front matter (bibliography: refs.bib), put a .bib or CSL-JSON .json beside the document, or choose a main library in Preferences > Editor."
+		return T("No library: name one in the front matter (bibliography: refs.bib), put a .bib or CSL-JSON .json beside the document, or choose a main library in Preferences > Editor.")
 	}
 	n := len(st.lib.Entries)
-	s := fmt.Sprintf("%d entries in %s.", n, st.src)
+	s := T("%d entries in %s.", n, st.src)
 	if n == 1 {
-		s = fmt.Sprintf("1 entry in %s.", st.src)
+		s = T("1 entry in %s.", st.src)
 	}
 	if st.lib.Warning != "" {
 		s += " " + st.lib.Warning
@@ -336,7 +336,7 @@ func (w *MainWindow) citeTipAt(text string, offset int) string {
 			case lib == nil:
 				parts = append(parts, "@"+k.Key+": "+w.libraryNote())
 			default:
-				parts = append(parts, "@"+k.Key+" is not in "+w.citations().src.Base()+".")
+				parts = append(parts, T("@%s is not in %s.", k.Key, w.citations().src.Base()))
 			}
 		}
 		return strings.Join(parts, "\n\n")

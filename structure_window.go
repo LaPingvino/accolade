@@ -89,7 +89,7 @@ func (w *MainWindow) structEditor() *editor.ScriptEditor {
 		return nil
 	}
 	if w.markdown || !w.scriptInMain() {
-		w.setStatus("Structure moves work in a screenplay's editor")
+		w.setStatus(T("Structure moves work in a screenplay's editor"))
 		return nil
 	}
 	return w.textEditor
@@ -202,7 +202,7 @@ func lockedNote(before, after string, starts []string) string {
 	if len(shown) > 12 {
 		shown = append(shown[:12], "…")
 	}
-	return " · the locked numbers stay with their scenes: " + strings.Join(shown, ", ")
+	return T(" · the locked numbers stay with their scenes: %s", strings.Join(shown, ", "))
 }
 
 // invertResult is the way back: each new line's old one.
@@ -326,7 +326,7 @@ func (w *MainWindow) expandSelection() {
 	if sel && s == bf.LineStart(a) && t == bf.LineEnd(b) {
 		f, l, ok := tr.Expand(a, b)
 		if !ok {
-			w.setStatus("All of the script's body is selected")
+			w.setStatus(T("All of the script's body is selected"))
 			return
 		}
 		first, last = f, l
@@ -463,9 +463,9 @@ func (w *MainWindow) raiseLower(raise bool) {
 	speech, ok := tr.InSpeech(a)
 	switch {
 	case raise && !(ok && speech):
-		w.setStatus("Put the cursor on a line of a speech to make it action")
+		w.setStatus(T("Put the cursor on a line of a speech to make it action"))
 	case !raise && (!ok || speech):
-		w.setStatus("Put the cursor in action to make it a speech's lines")
+		w.setStatus(T("Put the cursor in action to make it a speech's lines"))
 	case raise:
 		w.structDo(structure.Promote)
 	default:

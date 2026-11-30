@@ -76,7 +76,7 @@ const (
 )
 
 // revisionMarkChoices are the setting's choices, "last" and "all".
-var revisionMarkChoices = []string{"The last issue (the current revision)", "All issues, each in its colour"}
+var revisionMarkChoices = []string{TL("The last issue (the current revision)"), TL("All issues, each in its colour")}
 
 // revisionDates are the date layouts offered, by an example of each.
 var revisionDates = []struct{ label, layout string }{
@@ -298,7 +298,7 @@ func readRevisionChain(r extrasReader) (*revisionChain, error) {
 	var imp importedRevisions
 	if data, err := r.readExtra(revisionsName); err == nil {
 		if err := json.Unmarshal(data, &imp); err != nil {
-			return nil, fmt.Errorf("the revisions' file cannot be read: %v", err)
+			return nil, fmt.Errorf(T("the revisions' file cannot be read: %v"), err)
 		}
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
@@ -310,7 +310,7 @@ func readRevisionChain(r extrasReader) (*revisionChain, error) {
 		}
 		data, err := r.readExtra(d.Text)
 		if err != nil {
-			return nil, fmt.Errorf("could not read the issue %s: %v", d.Name, err)
+			return nil, fmt.Errorf(T("could not read the issue %s: %v"), d.Name, err)
 		}
 		text, _ := decodeScript(data)
 		is := issue{set: lex.RevisionSet{Name: d.Colour, Date: issueDate(d)}, lines: bodyLines(text), lock: pageLockOf(text)}
@@ -532,11 +532,11 @@ func (w *MainWindow) keepImportedRevisions(from string, sets []lex.RevisionSet, 
 			err = w.writeExtra(revisionsName, imp)
 		}
 		if err != nil {
-			dialog.ShowError(fmt.Errorf("could not keep the script's revisions: %v", err), w.fyneWindow)
+			dialog.ShowError(fmt.Errorf(T("could not keep the script's revisions: %v"), err), w.fyneWindow)
 		}
 		w.revisionGen++
 		w.updateRevisionMarks()
-		w.setStatus("Imported from Final Draft with its revisions (" + plural(len(sets), "set") + ", up to " + last.Name + "): changes from now on are " + (&revisionChain{issues: []issue{{set: last}}}).nextSet(time.Now()).Name)
+		w.setStatus(T("Imported from Final Draft with its revisions (%s, up to %s): changes from now on are %s", TN(len(sets), "%d set", "%d sets"), last.Name, (&revisionChain{issues: []issue{{set: last}}}).nextSet(time.Now()).Name))
 	})
 }
 
@@ -550,7 +550,7 @@ func (w *MainWindow) writeExtra(rel string, v any) error {
 	if w.bundle != nil {
 		w.queueBundle(bundleJob{run: func(b *textBundle) (*textBundle, error) {
 			if b == nil {
-				return nil, errors.New("the script's bundle is gone")
+				return nil, errors.New(T("the script's bundle is gone"))
 			}
 			return saveBundleFiles(b, files, false)
 		}})
@@ -621,7 +621,7 @@ func (w *MainWindow) issueDraft(s lex.RevisionSet, lockFrom string, lockNow bool
 	if !sceneLockOf(e.Text()).locked {
 		w.lockSceneNumbers()
 		if !sceneLockOf(e.Text()).locked {
-			finish(errors.New("the scene numbers could not be locked: the script needs scene headings"))
+			finish(errors.New(T("the scene numbers could not be locked: the script needs scene headings")))
 			return
 		}
 		made.SceneLock = true
@@ -630,8 +630,7 @@ func (w *MainWindow) issueDraft(s lex.RevisionSet, lockFrom string, lockNow bool
 	revision := func(inside string) string { return withBlockLine(inside, revisionLineKey, revisionLine(s, "")) }
 	issue := func(l *pageLock) {
 		if e.Text() != text { // typed while the pages were laid out: that is not in the lock
-			finish(errors.New("the script changed while its pages were laid out: issue it again" +
-				map[bool]string{true: " (the scene numbers are locked; Undo takes that back)", false: ""}[made.SceneLock]))
+			finish(errors.New(map[bool]string{true: T("the script changed while its pages were laid out: issue it again (the scene numbers are locked; Undo takes that back)"), false: T("the script changed while its pages were laid out: issue it again")}[made.SceneLock]))
 			return
 		}
 		if l != nil {
@@ -675,7 +674,7 @@ func (w *MainWindow) issueDraft(s lex.RevisionSet, lockFrom string, lockNow bool
 	again := func(job exportJob) {
 		lockedPagesOf(text, job, func(l *pageLock, err error) {
 			if err != nil {
-				finish(fmt.Errorf("the pages could not be locked: %v", err))
+				finish(fmt.Errorf(T("the pages could not be locked: %v"), err))
 				return
 			}
 			issue(l)
@@ -688,7 +687,7 @@ func (w *MainWindow) issueDraft(s lex.RevisionSet, lockFrom string, lockNow bool
 		job := w.lockJob(text)
 		lockedPagesOf(lockFrom, job, func(l *pageLock, err error) {
 			if err != nil {
-				finish(fmt.Errorf("the pages could not be locked: %v", err))
+				finish(fmt.Errorf(T("the pages could not be locked: %v"), err))
 				return
 			}
 			again(l.applyTo(job))

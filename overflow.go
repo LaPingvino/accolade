@@ -71,7 +71,7 @@ type overflowRow struct {
 
 func newOverflowRow(tips *tooltip.Layer, items []overflowItem, fill fyne.CanvasObject, at int) *overflowRow {
 	r := &overflowRow{items: items, fill: fill, at: at, first: len(items)}
-	r.more = tooltip.NewButton(theme.MoreHorizontalIcon(), "More", nil, tips)
+	r.more = tooltip.NewButton(theme.MoreHorizontalIcon(), T("More"), nil, tips)
 	r.more.Importance = widget.LowImportance
 	r.more.OnTapped = func() {
 		menu := r.menuItems(r.more)

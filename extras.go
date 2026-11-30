@@ -177,11 +177,11 @@ func (h extrasHome) describe() string {
 	case extrasBundle:
 		return "in " + filepath.Base(h.b.Path)
 	case extrasKept:
-		return "kept by Accolade"
+		return T("kept by Accolade")
 	case extrasBeside:
-		return "in " + filepath.Base(string(h.dir)) + " beside the script"
+		return T("in %s beside the script", filepath.Base(string(h.dir)))
 	}
-	return "none yet"
+	return T("none yet")
 }
 
 // keptExtrasDir is the folder of the extras Accolade keeps for plain

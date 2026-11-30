@@ -63,7 +63,7 @@ func newCardsPane(w *MainWindow) *cardsPane {
 			title.Truncation = fyne.TextTruncateEllipsis
 			syn := &paneSynopsis{}
 			syn.ExtendBaseWidget(syn)
-			syn.SetPlaceHolder("Synopsis…")
+			syn.SetPlaceHolder(T("Synopsis…"))
 			syn.OnChanged = func(s string) { c.setSynopsis(syn.id, s) }
 			swatch := container.NewCenter(newSwatch())
 			dots := container.NewCenter(newPeerDots()) // the co-writers in it (collab_cursors.go)
@@ -82,7 +82,7 @@ func newCardsPane(w *MainWindow) *cardsPane {
 			c.show(o.(*dragRow), id)
 		},
 	)
-	fyne.SetAccessibleLabel(c.list, "Cards")
+	fyne.SetAccessibleLabel(c.list, T("Cards"))
 	c.list.OnSelected = func(id widget.ListItemID) {
 		c.list.UnselectAll()
 		c.tapRow(id)
@@ -91,8 +91,8 @@ func newCardsPane(w *MainWindow) *cardsPane {
 	width.SetMinSize(fyne.NewSize(260, 0))
 	full := widget.NewButtonWithIcon("", theme.ViewFullScreenIcon(), func() { w.openMiddle("cards") })
 	full.Importance = widget.LowImportance
-	fyne.SetAccessibleLabel(full, "The cards in the middle")
-	hint := widget.NewLabel("Drag a card to move its scene")
+	fyne.SetAccessibleLabel(full, T("The cards in the middle"))
+	hint := widget.NewLabel(T("Drag a card to move its scene"))
 	hint.SizeName = theme.SizeNameCaptionText
 	hint.Importance = widget.LowImportance
 	hint.Truncation = fyne.TextTruncateEllipsis
@@ -142,7 +142,7 @@ func (c *cardsPane) show(r *dragRow, id int) {
 	if !typing && syn.Text != it.Synopsis { // being typed: as it is (the script keeps one line)
 		syn.SetText(it.Synopsis)
 	}
-	fyne.SetAccessibleLabel(syn, "Synopsis of "+it.Text)
+	fyne.SetAccessibleLabel(syn, T("Synopsis of %s", it.Text))
 	bg.FillColor = theme.Color(theme.ColorNameInputBackground)
 	if c.lit[id] {
 		bg.FillColor = tint(theme.ColorNamePrimary, 0x40)
@@ -181,7 +181,7 @@ func (c *cardsPane) showUnplaced(u []looseSynopsis) {
 		c.unplaced.Hide()
 		return
 	}
-	title := widget.NewLabel("Unplaced")
+	title := widget.NewLabel(T("Unplaced"))
 	title.TextStyle = fyne.TextStyle{Bold: true}
 	title.Importance = widget.HighImportance
 	c.unplaced.Add(title)
@@ -193,7 +193,7 @@ func (c *cardsPane) showUnplaced(u []looseSynopsis) {
 		b.TextStyle = fyne.TextStyle{Italic: true}
 		b.Truncation = fyne.TextTruncateEllipsis
 		b.SetText("= " + l.Text)
-		fyne.SetAccessibleLabel(b, "Unplaced beat: "+l.Text)
+		fyne.SetAccessibleLabel(b, T("Unplaced beat: %s", l.Text))
 		c.unplaced.Add(b)
 	}
 	c.unplaced.Show()

@@ -50,15 +50,15 @@ var fixActions = []struct {
 	action fixAction
 	label  string
 }{
-	{fixHeading, "Scene headings"},
-	{fixCue, "Character cues"},
-	{fixSplitCue, "Split glued cues NAME(paren)"},
-	{fixTransition, "Transitions"},
-	{fixNarration, "Narration (V.O.)"},
-	{fixDrop, "Drop them (page debris)"},
-	{fixJoin, "Join across blank lines"},
-	{fixHyphens, "Join words broken by hyphens"},
-	{fixSpaces, "Collapse runs of spaces"},
+	{fixHeading, TL("Scene headings")},
+	{fixCue, TL("Character cues")},
+	{fixSplitCue, TL("Split glued cues NAME(paren)")},
+	{fixTransition, TL("Transitions")},
+	{fixNarration, TL("Narration (V.O.)")},
+	{fixDrop, TL("Drop them (page debris)")},
+	{fixJoin, TL("Join across blank lines")},
+	{fixHyphens, TL("Join words broken by hyphens")},
+	{fixSpaces, TL("Collapse runs of spaces")},
 }
 
 // label is the action's label in the dialog.
@@ -90,14 +90,14 @@ type fixRule struct {
 var fixTokens = []struct {
 	name, re, about string
 }{
-	{"<number>", `(\d+[A-Za-z]?)`, "a number (12, 12A)"},
-	{"<int/ext>", `((?i:int\.?\s*/\s*ext|ext\.?\s*/\s*int|i/e|int|ext|est))\b\.?`, "INT, EXT, INT./EXT., I/E (with or without the point)"},
-	{"<CAPITALS>", `([^\p{Ll}]*?\p{Lu}[^\p{Ll}]*?)`, "words in capitals"},
-	{"<NAME>", `(\p{Lu}[\p{Lu}\p{N}'’.&-]*(?:\s+\p{Lu}[\p{Lu}\p{N}'’.&-]*){0,3})`, "a name in capitals, one to four words (DR. BECKER)"},
-	{"<Name>", `(\p{Lu}[\p{L}'’.-]*(?:\s+\p{Lu}[\p{L}'’.-]*){0,3})`, "one to four capitalised words (Mrs. Schultz)"},
-	{"<unfinished>", `(.*?[^.!?:;"”’)\]…\s])`, "text that does not end a sentence"},
-	{"<spaces>", `([ \t]{2,})`, "two spaces or more"},
-	{"<text>", `(.+?)`, "any text"},
+	{"<number>", `(\d+[A-Za-z]?)`, TL("a number (12, 12A)")},
+	{"<int/ext>", `((?i:int\.?\s*/\s*ext|ext\.?\s*/\s*int|i/e|int|ext|est))\b\.?`, TL("INT, EXT, INT./EXT., I/E (with or without the point)")},
+	{"<CAPITALS>", `([^\p{Ll}]*?\p{Lu}[^\p{Ll}]*?)`, TL("words in capitals")},
+	{"<NAME>", `(\p{Lu}[\p{Lu}\p{N}'’.&-]*(?:\s+\p{Lu}[\p{Lu}\p{N}'’.&-]*){0,3})`, TL("a name in capitals, one to four words (DR. BECKER)")},
+	{"<Name>", `(\p{Lu}[\p{L}'’.-]*(?:\s+\p{Lu}[\p{L}'’.-]*){0,3})`, TL("one to four capitalised words (Mrs. Schultz)")},
+	{"<unfinished>", `(.*?[^.!?:;"”’)\]…\s])`, TL("text that does not end a sentence")},
+	{"<spaces>", `([ \t]{2,})`, TL("two spaces or more")},
+	{"<text>", `(.+?)`, TL("any text")},
 }
 
 // fixPlaceholders are the placeholders' names, for the dialog's hint.

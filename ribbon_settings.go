@@ -103,7 +103,7 @@ func textSize(id, label string, step int, ic fyne.Resource) *command {
 
 // settingCommands are the preferences changed while working.
 func settingCommands() []*command {
-	lookRibbon := toggleSetting("set.ribbon", "Ribbon", lookPref, ribbonIcon, nil)
+	lookRibbon := toggleSetting("set.ribbon", T("Ribbon"), lookPref, ribbonIcon, nil)
 	lookRibbon.checked = func(w *MainWindow) bool { return w.ribbonOn() }
 	lookRibbon.run = func(w *MainWindow) {
 		w.changeSetting(lookPref, func(s *Settings) {
@@ -123,16 +123,16 @@ func settingCommands() []*command {
 	lettering := [][2]string{{lex.NumberAfter.String(), sceneLetterings[0]}, {lex.NumberBefore.String(), sceneLetterings[1]}}
 	cs := []*command{
 		themeCommand(),
-		textSize("set.textLarger", "Larger Text", 1, textLargerIcon),
-		textSize("set.textSmaller", "Smaller Text", -1, textSmallerIcon),
-		toggleSetting("set.lineNumbers", "Line Numbers", "show-line-numbers", lineNumbersIcon, nil),
-		toggleSetting("set.statusBar", "Status Bar", "statusbar-visible", statusBarIcon, nil),
+		textSize("set.textLarger", T("Larger Text"), 1, textLargerIcon),
+		textSize("set.textSmaller", T("Smaller Text"), -1, textSmallerIcon),
+		toggleSetting("set.lineNumbers", T("Line Numbers"), "show-line-numbers", lineNumbersIcon, nil),
+		toggleSetting("set.statusBar", T("Status Bar"), "statusbar-visible", statusBarIcon, nil),
 		lookRibbon,
-		toggleSetting("set.suggest", "Suggest from the Source While Writing", suggestPref, suggestWhileIcon, nil),
-		choiceSetting("set.revisionMarks", "Revision Marks Since", revisionMarksPref, marksIcon,
+		toggleSetting("set.suggest", T("Suggest from the Source While Writing"), suggestPref, suggestWhileIcon, nil),
+		choiceSetting("set.revisionMarks", T("Revision Marks Since"), revisionMarksPref, marksIcon,
 			[][2]string{{"last", revisionMarkChoices[0]}, {"all", revisionMarkChoices[1]}}, marks),
-		choiceSetting("set.lettering", "A New Scene's Number", sceneNumberStylePref, letteringIcon, lettering, nil),
-		toggleSetting("set.continueds", "CONTINUED Where a Scene Breaks", continuedsPref, continuedIcon, nil),
+		choiceSetting("set.lettering", T("A New Scene's Number"), sceneNumberStylePref, letteringIcon, lettering, nil),
+		toggleSetting("set.continueds", T("CONTINUED Where a Scene Breaks"), continuedsPref, continuedIcon, nil),
 	}
 	for _, c := range cs[6:8] { // the source's
 		c.when = screenplayOnly
@@ -140,11 +140,11 @@ func settingCommands() []*command {
 	for _, c := range cs[8:] { // production's
 		c.when, c.role = screenplayOnly, productionRole
 	}
-	numbers := toggleSetting("set.sceneNumbers", "Number the Scenes in Exports", "fountain-scene-numbers", sceneNumbersIcon, nil)
+	numbers := toggleSetting("set.sceneNumbers", T("Number the Scenes in Exports"), "fountain-scene-numbers", sceneNumbersIcon, nil)
 	numbers.when, numbers.role = screenplayOnly, productionRole
-	toolbar := toggleSetting("set.toolbar", "Toolbar", "toolbar-visible", toolbarIcon, func(w *MainWindow) {
+	toolbar := toggleSetting("set.toolbar", T("Toolbar"), "toolbar-visible", toolbarIcon, func(w *MainWindow) {
 		if !w.settings.GetBoolean("toolbar-visible") {
-			w.setStatus("Toolbar hidden: View > Toolbar shows it again")
+			w.setStatus(T("Toolbar hidden: View > Toolbar shows it again"))
 		}
 	})
 	return append(cs, editorKeysCommand(), fontCommand(), newLanguageCommand(), defaultLanguageCommand(), toolbar, numbers, draftsSideBySideCommand())
@@ -152,7 +152,7 @@ func settingCommands() []*command {
 
 // editorKeysChoices are the editor's keys, as Preferences names them, and
 // their labels.
-var editorKeysChoices = [][2]string{{"standard", "Standard"}, {"vim", "Vim"}, {"helix", "Helix"}}
+var editorKeysChoices = [][2]string{{"standard", TL("Standard")}, {"vim", TL("Vim")}, {"helix", TL("Helix")}}
 
 // editorKeysCommand chooses the editor's keys: standard, vim or helix
 // (switching while working is safe: applyEditorSettings starts their
@@ -172,7 +172,7 @@ func editorKeysCommand() *command {
 				it.Checked = w.editorKeys() == value
 				items = append(items, it)
 			}
-			return fyne.NewMenu("Editor Keys", items...)
+			return fyne.NewMenu(T("Editor Keys"), items...)
 		}}
 }
 
@@ -180,14 +180,14 @@ func editorKeysCommand() *command {
 func editorKeysStatus(keys string) string {
 	for _, c := range editorKeysChoices {
 		if c[0] == keys && keys != "standard" {
-			return "Editor keys: " + c[1] + ", in normal mode (i types, Escape comes back)"
+			return T("Editor keys: %s, in normal mode (i types, Escape comes back)", c[1])
 		}
 	}
-	return "Editor keys: Standard"
+	return T("Editor keys: Standard")
 }
 
 // fontChoices are the editor's fonts: the screenplay font, the system's.
-var fontChoices = [][2]string{{"monospace", "Courier Badi (Screenplay)"}, {"system", "System"}}
+var fontChoices = [][2]string{{"monospace", TL("Courier Badi (Screenplay)")}, {"system", TL("System")}}
 
 // fontCommand chooses the editor's font, beside the text size; a chosen
 // font file shows as itself, and Font File… picks one.
@@ -206,12 +206,12 @@ func fontCommand() *command {
 				it.Checked = strings.EqualFold(now, value) || value == "monospace" && !strings.EqualFold(now, "system") && !isFontFile(now)
 				items = append(items, it)
 			}
-			items = append(items, fyne.NewMenuItemSeparator(), fyne.NewMenuItem("Font File…", func() {
+			items = append(items, fyne.NewMenuItemSeparator(), fyne.NewMenuItem(T("Font File…"), func() {
 				chooseFileIn(w.fyneWindow, fontExtensions, func(p string) {
 					w.changeSetting("font-family", func(s *Settings) { s.SetString("font-family", p) })
 				})
 			}))
-			return fyne.NewMenu("Font", items...)
+			return fyne.NewMenu(T("Font"), items...)
 		}}
 }
 
@@ -258,7 +258,7 @@ func newLanguageCommand() *command {
 			if len(name) > 14 { // a language of one's own with a long name: the File tab still fits
 				name = append(name[:13], '…')
 			}
-			return "New in: " + string(name)
+			return T("New in: %s", string(name))
 		},
 		submenu: func(w *MainWindow) *fyne.Menu {
 			// a language picked is New's next here, only (window.go);
@@ -282,22 +282,22 @@ func newLanguageCommand() *command {
 				for _, l := range hidden {
 					more = append(more, item(l))
 				}
-				it := fyne.NewMenuItem(moreVariants, nil)
-				it.ChildMenu = fyne.NewMenu(moreVariants, more...)
+				it := fyne.NewMenuItem(T(moreVariants), nil)
+				it.ChildMenu = fyne.NewMenu(T(moreVariants), more...)
 				items = append(items, fyne.NewMenuItemSeparator(), it)
 			}
 			lang := w.newFileLanguage()
-			def := fyne.NewMenuItem(useByDefault, func() { w.toggleDefaultLanguage(lang) })
+			def := fyne.NewMenuItem(T(useByDefault), func() { w.toggleDefaultLanguage(lang) })
 			def.Checked = lang == w.preferredLanguage()
 			items = append(items, fyne.NewMenuItemSeparator(), def)
-			return fyne.NewMenu("Language for New Scripts", items...)
+			return fyne.NewMenu(T("Language for New Scripts"), items...)
 		}}
 }
 
 // useByDefault is the toggle making a language picked the preferences'
 // (Preferences > Script: Language), next to the pick: New in:'s, Script
 // Language's.
-const useByDefault = "Use for New Scripts by Default"
+var useByDefault = TL("Use for New Scripts by Default")
 
 // defaultLanguageLabel is language l's label in a list to pick from,
 // saying when it is the preferences' language.
@@ -323,7 +323,7 @@ func (w *MainWindow) setDefaultLanguage(lang string) {
 		return
 	}
 	w.changeSetting("script-language", func(s *Settings) { s.SetString("script-language", lang) })
-	w.setStatus("New scripts are in " + languageLabel(lang) + " by default")
+	w.setStatus(T("New scripts are in %s by default", languageLabel(lang)))
 }
 
 // defaultLanguageCommand makes the script's language the default for new
@@ -381,17 +381,17 @@ func (pd *PreferencesDialog) followSetting(key string) {
 	s := pd.settings
 	switch key {
 	case rolePref:
-		pd.roleSelect.SetSelected(roleLabel(s.GetString(rolePref)))
+		pd.roleSelect.SetSelected(T(roleLabel(s.GetString(rolePref))))
 	case "script-format":
 		machineLex().selectFormat(pd.scriptFormatSelect, s.GetString("script-format"))
 	case "theme":
-		pd.themeSelect.SetSelected(themeLabel(s.GetString("theme")))
+		pd.themeSelect.SetSelected(T(themeLabel(s.GetString("theme"))))
 	case themeVariantPref:
-		pd.variantSelect.SetSelected(choiceLabel(themeVariantChoices, s.GetString(themeVariantPref)))
+		pd.variantSelect.SetSelected(T(choiceLabel(themeVariantChoices, s.GetString(themeVariantPref))))
 	case lookPref:
-		pd.lookSelect.SetSelected(lookChoices[0])
+		pd.lookSelect.SetSelected(T(lookChoices[0]))
 		if s.GetString(lookPref) == "ribbon" {
-			pd.lookSelect.SetSelected(lookChoices[1])
+			pd.lookSelect.SetSelected(T(lookChoices[1]))
 		}
 	case "font-size":
 		pd.fontSizeEntry.SetText(strconv.Itoa(s.GetInt("font-size")))
@@ -406,20 +406,20 @@ func (pd *PreferencesDialog) followSetting(key string) {
 	case suggestPref:
 		pd.suggestCheck.SetChecked(s.GetBoolean(key))
 	case revisionMarksPref:
-		pd.revisionMarksSelect.SetSelected(revisionMarkChoices[0])
+		pd.revisionMarksSelect.SetSelected(T(revisionMarkChoices[0]))
 		if s.GetString(key) == "all" {
-			pd.revisionMarksSelect.SetSelected(revisionMarkChoices[1])
+			pd.revisionMarksSelect.SetSelected(T(revisionMarkChoices[1]))
 		}
 	case sceneNumberStylePref:
-		pd.sceneLettersSelect.SetSelected(sceneLettering(lex.ParseNumberStyle(s.GetString(key))))
+		pd.sceneLettersSelect.SetSelected(T(sceneLettering(lex.ParseNumberStyle(s.GetString(key)))))
 	case continuedsPref, "fountain-scene-numbers", pageSetupPref:
 		pd.showPageSetup()
 	case "editor-keys":
-		pd.keysSelect.SetSelected((&MainWindow{settings: s}).editorKeys())
+		pd.keysSelect.SetSelected(T((&MainWindow{settings: s}).editorKeys()))
 	case "font-family":
 		pd.showFont(s.GetString(key))
 	case "script-language":
-		pd.languageSelect.SetSelected(s.GetString(key))
+		pd.languageSelect.SetSelected(T(s.GetString(key)))
 	case "toolbar-visible":
 		pd.toolbarVisibleCheck.SetChecked(s.GetBoolean(key))
 	}
@@ -428,7 +428,7 @@ func (pd *PreferencesDialog) followSetting(key string) {
 // themeCommand chooses the theme, and under them light or dark: one
 // dropdown for both (the View tab has room for one).
 func themeCommand() *command {
-	c := choiceSetting("set.theme", "Theme", "theme", themeIcon, themeChoices, func(w *MainWindow, v string) {
+	c := choiceSetting("set.theme", T("Theme"), "theme", themeIcon, themeChoices, func(w *MainWindow, v string) {
 		if w.app != nil {
 			w.app.setColorScheme(v)
 		}
@@ -437,7 +437,7 @@ func themeCommand() *command {
 	c.submenu = func(w *MainWindow) *fyne.Menu {
 		m := themes(w)
 		m.Items = append(m.Items, fyne.NewMenuItemSeparator())
-		for _, ch := range [][2]string{{"system", "Light or Dark as the System"}, {"light", "Always Light"}, {"dark", "Always Dark"}} {
+		for _, ch := range [][2]string{{"system", T("Light or Dark as the System")}, {"light", T("Always Light")}, {"dark", T("Always Dark")}} {
 			value := ch[0]
 			it := fyne.NewMenuItem(ch[1], func() { // (not "Light": that is a theme)
 				w.changeSetting(themeVariantPref, func(s *Settings) { s.SetString(themeVariantPref, value) })

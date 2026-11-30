@@ -168,7 +168,7 @@ func (w *MainWindow) onTopRow(id string) bool {
 func (w *MainWindow) addToTopRow(id string) {
 	c := commands().byID[id]
 	if !topRowable(c) {
-		w.setStatus("That one cannot go on the top row")
+		w.setStatus(T("That one cannot go on the top row"))
 		return
 	}
 	e := w.topRowEdits()
@@ -178,14 +178,14 @@ func (w *MainWindow) addToTopRow(id string) {
 		e.added = append(e.added, id)
 	}
 	w.setTopRowEdits(e)
-	w.setStatus(c.labelIn(w.cmdEnv()) + " added to the top row (right-click it, or press and hold, to remove it)")
+	w.setStatus(T("%s added to the top row (right-click it, or press and hold, to remove it)", c.labelIn(w.cmdEnv())))
 	w.topRowChanged()
 }
 
 // removeFromTopRow takes id off the top row.
 func (w *MainWindow) removeFromTopRow(id string) {
 	if topRowFixed(id) {
-		w.setStatus("☰ stays on the top row: the menus are there")
+		w.setStatus(T("☰ stays on the top row: the menus are there"))
 		return
 	}
 	e := w.topRowEdits()
@@ -199,14 +199,14 @@ func (w *MainWindow) removeFromTopRow(id string) {
 	if c := commands().byID[id]; c != nil {
 		label = c.labelIn(w.cmdEnv())
 	}
-	w.setStatus(label + " taken off the top row (View > Add to the Top Row… puts it back)")
+	w.setStatus(T("%s taken off the top row (View > Add to the Top Row… puts it back)", label))
 	w.topRowChanged()
 }
 
 // resetTopRow goes back to the standard top row.
 func (w *MainWindow) resetTopRow() {
 	w.setTopRowEdits(topEdits{})
-	w.setStatus("The top row is the standard one again")
+	w.setStatus(T("The top row is the standard one again"))
 	w.topRowChanged()
 }
 
@@ -252,9 +252,9 @@ func (w *MainWindow) topRowItem(id string) *fyne.MenuItem {
 	case c == nil || topRowFixed(id):
 		return nil
 	case w.onTopRow(id):
-		return fyne.NewMenuItem("Remove from the Top Row", func() { w.removeFromTopRow(id) })
+		return fyne.NewMenuItem(T("Remove from the Top Row"), func() { w.removeFromTopRow(id) })
 	case topRowable(c):
-		return fyne.NewMenuItem("Add to the Top Row", func() { w.addToTopRow(id) })
+		return fyne.NewMenuItem(T("Add to the Top Row"), func() { w.addToTopRow(id) })
 	}
 	return nil
 }
@@ -311,9 +311,9 @@ const topSearchWidth = 190
 func (w *MainWindow) newTopSearch(button fyne.CanvasObject, compact bool) *topSearch {
 	s := &topSearch{button: button, compact: compact}
 	e := widget.NewEntry()
-	e.SetPlaceHolder("Search commands")
+	e.SetPlaceHolder(T("Search commands"))
 	e.ActionItem = widget.NewIcon(theme.SearchIcon())
-	fyne.SetAccessibleLabel(e, "Search commands: type to find a command")
+	fyne.SetAccessibleLabel(e, T("Search commands: type to find a command"))
 	e.OnChanged = func(text string) {
 		if text == "" {
 			return
@@ -364,8 +364,8 @@ func (w *MainWindow) pickForTopRow() {
 		return
 	}
 	p.pick = func(c *command) { w.addToTopRow(c.id) }
-	p.hint.SetText("Enter adds it to the top row · ↑↓ choose · Esc closes")
-	p.entry.SetPlaceHolder("A command for the top row")
+	p.hint.SetText(T("Enter adds it to the top row · ↑↓ choose · Esc closes"))
+	p.entry.SetPlaceHolder(T("A command for the top row"))
 	p.all = slices.DeleteFunc(p.all, func(e paletteEntry) bool { return e.action != nil || !topRowable(e.c) || w.onTopRow(e.c.id) })
 	p.filter()
 }
@@ -388,9 +388,9 @@ func topRowCommands() []*command {
 func (w *MainWindow) renameItem() *fyne.MenuItem {
 	name := w.scriptName()
 	if name == "" {
-		name = "Untitled"
+		name = T("Untitled")
 	}
-	item := fyne.NewMenuItem("Rename "+name+"…", w.renameScript)
+	item := fyne.NewMenuItem(T("Rename %s…", name), w.renameScript)
 	item.Icon = theme.DocumentCreateIcon()
 	return item
 }

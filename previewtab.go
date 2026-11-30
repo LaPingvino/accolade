@@ -75,7 +75,7 @@ func previewCommands() []*command {
 		save.label, save.icon, save.run = "Download PDF", res(theme.DownloadIcon()), view(func(v *pageView) { v.download() })
 	}
 	var refreshKeys []fyne.Shortcut
-	refreshName := "Refresh"
+	refreshName := T("Refresh")
 	if !inBrowser { // the browser's F5 loads the page again; Ctrl+R too (and vim's redo)
 		refreshKeys = []fyne.Shortcut{plainKey(fyne.KeyF5, 0)}
 		refreshName += " (F5)"
@@ -100,7 +100,7 @@ func previewCommands() []*command {
 			run: view(func(v *pageView) { v.openInViewer() })},
 		{id: "preview.pageSetup", label: "Page Setup…", icon: res(theme.DocumentIcon()), when: previewShown, enabled: setupOfPreview,
 			ribbonLabelFor: func(w *MainWindow) string { return w.previewPaper() },
-			nameFor:        func(w *MainWindow) string { return "Page Setup…: " + w.previewSetupSummary() },
+			nameFor:        func(w *MainWindow) string { return T("Page Setup…: %s", w.previewSetupSummary()) },
 			run:            func(w *MainWindow) { w.previewPageSetup() }},
 		{id: "preview.text", label: "Text", tip: "The document as text", icon: res(theme.DocumentIcon()), when: livePreviewOnly,
 			checked: func(w *MainWindow) bool { return w.previewPane != nil && !w.previewPane.showsPages() },
@@ -163,7 +163,7 @@ func (w *MainWindow) closePreview() {
 // livePreviewMode shows the Live Preview's text or its pages.
 func (w *MainWindow) livePreviewMode(mode string) {
 	if p := w.previewPane; p != nil && p.mode != nil {
-		p.mode.SetSelected(mode)
+		p.mode.SetSelected(T(mode))
 	}
 	w.ribbonRefresh()
 }
@@ -174,10 +174,10 @@ func (w *MainWindow) previewPaper() string {
 		if p := w.markdownPageSetup(); p.paper != "" {
 			return paperName(p.paper)
 		}
-		return "Default Paper"
+		return T("Default Paper")
 	}
 	if w.settings == nil {
-		return "Page Setup"
+		return T("Page Setup")
 	}
 	return paperName(w.paperOf(w.pageSetup().paper))
 }

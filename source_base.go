@@ -101,7 +101,7 @@ func (s *sourcePane) noticed(id int) bool { return s.changed[id] }
 
 // changedNotice is the notice over a changed passage's text.
 func changedNotice() widget.RichTextSegment {
-	return &widget.TextSegment{Text: "Changed since the script was linked", Style: widget.RichTextStyle{
+	return &widget.TextSegment{Text: T("Changed since the script was linked"), Style: widget.RichTextStyle{
 		ColorName: theme.ColorNameWarning, SizeName: theme.SizeNameCaptionText, TextStyle: fyne.TextStyle{Italic: true},
 	}}
 }

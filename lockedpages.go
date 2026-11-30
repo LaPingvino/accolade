@@ -92,10 +92,10 @@ type pageLock struct {
 func (l pageLock) text() string {
 	head, rest, _ := strings.Cut(l.lock.Text(), "\n")
 	if l.format != "" {
-		head += ", format " + l.format
+		head += T(", format %s", l.format)
 	}
 	if l.pagination != "" {
-		head += ", pagination " + l.pagination
+		head += T(", pagination %s", l.pagination)
 	}
 	if rest == "" {
 		return head
@@ -242,7 +242,7 @@ func (w *MainWindow) lockPages() {
 	text := w.textEditor.Text()
 	again := pageLockOf(text) != nil
 	job := w.lockJob(text)
-	w.setStatus("Locking the pages...")
+	w.setStatus(T("Locking the pages..."))
 	lockedPagesOf(text, job, func(l *pageLock, err error) {
 		if err != nil {
 			w.setStatus("")
@@ -250,7 +250,7 @@ func (w *MainWindow) lockPages() {
 			return
 		}
 		if w.textEditor.Text() != text {
-			w.setStatus("The script changed while its pages were laid out: lock them again")
+			w.setStatus(T("The script changed while its pages were laid out: lock them again"))
 			return
 		}
 		w.writePageLock(l, nil)
@@ -266,9 +266,9 @@ func lockedStatus(l *pageLock, again bool) string {
 		paper = strings.ToUpper(l.lock.Paper)
 	}
 	if again {
-		return "Pages locked again: " + plural(n, "page") + " (their A-pages kept), on " + paper
+		return T("Pages locked again: %s (their A-pages kept), on %s", TN(n, "%d page", "%d pages"), paper)
 	}
-	return "Pages locked: " + plural(n, "page") + " on " + paper + ". Text that grows goes onto A-pages (12A); the export keeps this layout"
+	return T("Pages locked: %s on %s. Text that grows goes onto A-pages (12A); the export keeps this layout", TN(n, "%d page", "%d pages"), paper)
 }
 
 // unlockPages asks, then takes the page lock out.
@@ -277,15 +277,15 @@ func (w *MainWindow) unlockPages() {
 		return
 	}
 	if pageLockOf(w.textEditor.Text()) == nil {
-		w.setStatus("The pages are not locked")
+		w.setStatus(T("The pages are not locked"))
 		return
 	}
-	dialog.ShowConfirm("Unlock Pages",
-		"The pages are numbered as they fall again: A-pages go, and a page's text moves to where it fits.\nUnlock?",
+	dialog.ShowConfirm(T("Unlock Pages"),
+		T("The pages are numbered as they fall again: A-pages go, and a page's text moves to where it fits.\nUnlock?"),
 		func(ok bool) {
 			if ok {
 				w.writePageLock(nil, nil)
-				w.setStatus("Pages unlocked; they are numbered as they fall")
+				w.setStatus(T("Pages unlocked; they are numbered as they fall"))
 			}
 		}, w.fyneWindow)
 }

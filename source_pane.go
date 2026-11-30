@@ -155,17 +155,17 @@ func newSourcePane(w *MainWindow) *sourcePane {
 			}
 		},
 	)
-	fyne.SetAccessibleLabel(s.list, "Source passages")
+	fyne.SetAccessibleLabel(s.list, T("Source passages"))
 	s.list.OnSelected = func(id widget.ListItemID) {
 		s.list.UnselectAll()
 		s.pick(id)
 	}
-	s.edit = widget.NewButtonWithIcon("Edit", theme.DocumentCreateIcon(), s.toggleEdit)
+	s.edit = widget.NewButtonWithIcon(T("Edit"), theme.DocumentCreateIcon(), s.toggleEdit)
 	s.edit.Importance = widget.LowImportance
-	fyne.SetAccessibleLabel(s.edit, "Edit the source as text")
+	fyne.SetAccessibleLabel(s.edit, T("Edit the source as text"))
 	s.choose = widget.NewButtonWithIcon("", theme.FolderOpenIcon(), w.chooseSource)
 	s.choose.Importance = widget.LowImportance
-	fyne.SetAccessibleLabel(s.choose, "Choose the source…")
+	fyne.SetAccessibleLabel(s.choose, T("Choose the source…"))
 	s.count = widget.NewLabel("")
 	s.count.SizeName = theme.SizeNameCaptionText
 	s.count.TextStyle.Bold = true
@@ -174,23 +174,22 @@ func newSourcePane(w *MainWindow) *sourcePane {
 	s.anchorLine.SizeName = theme.SizeNameCaptionText
 	s.anchorLine.Importance = widget.MediumImportance
 	s.anchorLine.Truncation = fyne.TextTruncateEllipsis
-	s.next = widget.NewButtonWithIcon("Next", theme.NavigateNextIcon(), w.nextSourcePassage)
+	s.next = widget.NewButtonWithIcon(T("Next"), theme.NavigateNextIcon(), w.nextSourcePassage)
 	s.next.Importance = widget.LowImportance
 	s.next.IconPlacement = widget.ButtonIconTrailingText
-	fyne.SetAccessibleLabel(s.next, "Next passage to adapt (picks it; nothing is written)")
+	fyne.SetAccessibleLabel(s.next, T("Next passage to adapt (picks it; nothing is written)"))
 	s.prev = widget.NewButtonWithIcon("", theme.NavigateBackIcon(), w.previousSourcePassage)
 	s.prev.Importance = widget.LowImportance
-	fyne.SetAccessibleLabel(s.prev, "Previous passage to adapt")
-	s.adapt = widget.NewButtonWithIcon("Adapt…", adaptIcon, w.adaptSourcePassage)
+	fyne.SetAccessibleLabel(s.prev, T("Previous passage to adapt"))
+	s.adapt = widget.NewButtonWithIcon(T("Adapt…"), adaptIcon, w.adaptSourcePassage)
 	s.adapt.Importance = widget.HighImportance
 	s.adapt.Disable()
-	fyne.SetAccessibleLabel(s.adapt, "Adapt the picked passage: how and where it goes in the script")
+	fyne.SetAccessibleLabel(s.adapt, T("Adapt the picked passage: how and where it goes in the script"))
 	s.prompt = newStatusPrompt(s)
 	none := widget.NewLabel(noSourceText())
 	none.Wrapping = fyne.TextWrapWord
-	s.empty = container.NewVBox(none, widget.NewButtonWithIcon("Choose Source…", theme.FolderOpenIcon(), w.chooseSource))
-	blank := widget.NewLabel("The source has no passages yet. Edit writes it here: " +
-		"each paragraph you add is a passage to adapt, and Next finds it.")
+	s.empty = container.NewVBox(none, widget.NewButtonWithIcon(T("Choose Source…"), theme.FolderOpenIcon(), w.chooseSource))
+	blank := widget.NewLabel(T("The source has no passages yet. Edit writes it here: each paragraph you add is a passage to adapt, and Next finds it."))
 	blank.Wrapping = fyne.TextWrapWord
 	s.blank = container.NewVBox(blank)
 	s.body = container.NewStack(newWidthWatch(s.list, s.onWidth))
@@ -221,14 +220,14 @@ func newPassageRow() *fyne.Container {
 	more := newMoreButton()
 	more.Hide()
 	scenes := newRowButton("", theme.NavigateNextIcon())
-	adapt := newRowButton("Adapt…", theme.DocumentCreateIcon())
+	adapt := newRowButton(T("Adapt…"), theme.DocumentCreateIcon())
 	adapt.Importance = widget.HighImportance
-	cut := newRowButton("Mark as Cut", theme.ContentCutIcon())
+	cut := newRowButton(T("Mark as Cut"), theme.ContentCutIcon())
 	section := widget.NewLabel("") // a section's: adapted (scenes 3–9), not adapted yet (linkup.go)
 	section.SizeName = theme.SizeNameCaptionText
 	section.Importance = widget.LowImportance
 	section.Hide()
-	relink := newRowButton("Relink From Here", theme.ViewRefreshIcon())
+	relink := newRowButton(T("Relink From Here"), theme.ViewRefreshIcon())
 	line := container.NewHBox(section, more, scenes, adapt, cut, relink)
 	line.Hide()
 	left := container.NewHBox(bar, newStatusMark()) // clear of the list's scroll bar on the right
@@ -300,11 +299,11 @@ func fill(r passageRow, md string, full bool, acts rowActs) bool {
 	r.text.Refresh()
 	switch {
 	case cut:
-		r.more.SetText("Show All")
+		r.more.SetText(T("Show All"))
 		r.more.Show()
 	case full && md != "":
 		if _, short := rowSegments(md, true); short {
-			r.more.SetText("Show Less")
+			r.more.SetText(T("Show Less"))
 			r.more.Show()
 		} else {
 			r.more.Hide()
@@ -326,13 +325,13 @@ func fill(r passageRow, md string, full bool, acts rowActs) bool {
 		r.section.SetText(acts.section)
 	}
 	setLabel(r.scenes, acts.scenes != "", acts.scenes, acts.scenesName)
-	setLabel(r.adapt, acts.adapt, "Adapt…", "Adapt the picked passage: how and where it goes in the script")
-	cutName := "Mark the picked passage as cut on purpose"
+	setLabel(r.adapt, acts.adapt, T("Adapt…"), T("Adapt the picked passage: how and where it goes in the script"))
+	cutName := T("Mark the picked passage as cut on purpose")
 	if acts.cutLabel == "Unmark Cut" {
-		cutName = "Unmark the picked passage: not cut"
+		cutName = T("Unmark the picked passage: not cut")
 	}
 	setLabel(r.cut, acts.cut, acts.cutLabel, cutName)
-	setLabel(r.relink, acts.relink, "Relink From Here", "Relink From Here: link the script to the source as it is now, and lock that")
+	setLabel(r.relink, acts.relink, T("Relink From Here"), T("Relink From Here: link the script to the source as it is now, and lock that"))
 	if on := r.more.Visible() || acts.any(); on != r.line.Visible() {
 		setVisible(r.line, on)
 	} else if on {
@@ -379,9 +378,9 @@ func (s *sourcePane) rowActs(id int) rowActs {
 	var a rowActs
 	if sc := s.linkedBy[id]; len(sc) == 1 {
 		label := spanLabelsFor(s)[sc[0]]
-		a.scenes, a.scenesName = label, "Go to "+label+", which adapts this passage"
+		a.scenes, a.scenesName = label, T("Go to %s, which adapts this passage", label)
 	} else if len(sc) > 1 {
-		a.scenes, a.scenesName = plural(len(sc), "scene"), fmt.Sprintf("Choose one of the %d scenes adapting this passage", len(sc))
+		a.scenes, a.scenesName = TN(len(sc), "%d scene", "%d scenes"), T("Choose one of the %d scenes adapting this passage", len(sc))
 	}
 	a.section = s.up.labelAt[id]
 	a.changed = s.noticed(id)
@@ -392,9 +391,9 @@ func (s *sourcePane) rowActs(id int) rowActs {
 	if id == s.selected {
 		switch s.statusOf(id) {
 		case statusToDo:
-			a.adapt, a.cut, a.cutLabel = true, true, "Mark as Cut"
+			a.adapt, a.cut, a.cutLabel = true, true, T("Mark as Cut")
 		case statusCut:
-			a.adapt, a.cut, a.cutLabel = true, true, "Unmark Cut"
+			a.adapt, a.cut, a.cutLabel = true, true, T("Unmark Cut")
 		}
 	}
 	return a
@@ -759,9 +758,9 @@ func (s *sourcePane) use(r *sourceRead, ps []passage) {
 // noSourceText is what the pane says without a source: where one comes
 // from (the browser has no folder beside the script).
 func noSourceText() string {
-	t := "No source yet. Choose the story this script adapts: Markdown, Word, OpenDocument, a web page or text."
+	t := T("No source yet. Choose the story this script adapts: Markdown, Word, OpenDocument, a web page or text.")
 	if !inBrowser {
-		t += " A Markdown file beside the script with its name (story.md for story.fountain) is its source too."
+		t += T(" A Markdown file beside the script with its name (story.md for story.fountain) is its source too.")
 	}
 	return t
 }
@@ -781,7 +780,7 @@ func (s *sourcePane) showBody() {
 		o = s.w.srcDoc.view
 	case s.screenplay:
 		s.edit.Show()
-		s.title.SetText(s.ref.describe() + " · a screenplay")
+		s.title.SetText(T("%s · a screenplay", s.ref.describe()))
 		o = s.sp.box
 	case !slices.ContainsFunc(s.passages, passage.linkable) && s.err == nil:
 		s.edit.Show()
@@ -794,7 +793,7 @@ func (s *sourcePane) showBody() {
 		}
 	}
 	if s.err != nil {
-		s.setInfo("Could not read it: " + s.err.Error())
+		s.setInfo(T("Could not read it: %s", s.err.Error()))
 	}
 	if len(s.body.Objects) == 0 || s.body.Objects[0] != o {
 		s.body.Objects = []fyne.CanvasObject{o}
@@ -853,7 +852,7 @@ func (s *sourcePane) follow() {
 	s.loadSource(true)
 	if s.loading != nil { // being read: the pane follows when it is in
 		s.title.SetText(s.loading.ref.describe())
-		s.setInfo("Reading the source…")
+		s.setInfo(T("Reading the source…"))
 		return
 	}
 	if s.screenplay { // compared with the script, not adapted (screenplay_source.go)
@@ -862,8 +861,8 @@ func (s *sourcePane) follow() {
 	}
 	if !s.adapt.Visible() { // a story again after a screenplay
 		s.adapt.Show()
-		fyne.SetAccessibleLabel(s.next, "Next passage to adapt (picks it; nothing is written)")
-		fyne.SetAccessibleLabel(s.prev, "Previous passage to adapt")
+		fyne.SetAccessibleLabel(s.next, T("Next passage to adapt (picks it; nothing is written)"))
+		fyne.SetAccessibleLabel(s.prev, T("Previous passage to adapt"))
 	}
 	s.relinkAgain() // a look at the links dropped (relink.go)
 	if s.ref.Origin == sourceNone {
@@ -897,14 +896,14 @@ func (s *sourcePane) follow() {
 				names = s.w.sourceNames(s.ref)
 			}
 			if !names[sourceNameKey(f)] {
-				problems = append(problems, q+" names "+f+", not this script's source: read against it")
+				problems = append(problems, T("%s names %s, not this script's source: read against it", q, f))
 			}
 		}
 		g, guessed := s.w.linkGuesses[m.links[i].Ref.rawKey()]
 		if guessed { // relink.go
 			say := q + ": " + g.Why
 			if g.Target {
-				say += "; its chip offers to move it there"
+				say += T("; its chip offers to move it there")
 			}
 			problems = append(problems, say)
 		}
@@ -917,35 +916,35 @@ func (s *sourcePane) follow() {
 				first = mt.Passages[0]
 			}
 			if mt.Kind == linkNear || changedIn(s.changed, mt) {
-				problems = append(problems, q+": the source changed since it was linked; check the scene")
+				problems = append(problems, T("%s: the source changed since it was linked; check the scene", q))
 			}
 		case linkAmbiguous:
 			for _, p := range mt.Passages {
 				doubt[p] = true
 			}
-			problems = append(problems, fmt.Sprintf("%s fits %d places in the source alike: nothing tells which the scene adapts", q, len(mt.Passages)))
+			problems = append(problems, T("%s fits %d places in the source alike: nothing tells which the scene adapts", q, len(mt.Passages)))
 		case linkMissing:
 			if bad := m.links[i].Ref.Bad; bad != "" {
-				problems = append(problems, "A link cannot be read: "+bad)
+				problems = append(problems, T("A link cannot be read: %s", bad))
 			} else if !guessed {
-				problems = append(problems, q+" is not in the source: its passage was taken out, or its words changed past finding")
+				problems = append(problems, T("%s is not in the source: its passage was taken out, or its words changed past finding", q))
 			}
 		}
 	}
 	span := spanAt(m.spans, line)
 	where := span.Heading
 	if where == "" {
-		where = "Before the first scene"
+		where = T("Before the first scene")
 	}
-	info := where + ": " + plural(len(lit), "passage")
+	info := where + ": " + TN(len(lit), "%d passage", "%d passages")
 	if len(lit) == 0 {
-		info = where + ": no passage linked"
+		info = T("%s: no passage linked", where)
 	}
 	if len(problems) > 0 {
 		info += "\n" + strings.Join(problems, "\n")
 	}
 	if a, n := m.count(linkAmbiguous), m.count(linkMissing); a+n > 0 {
-		info += fmt.Sprintf("\nIn the script: %d of %d links ambiguous, %d not found", a, len(m.links), n) + m.warnedWhere()
+		info += T("\nIn the script: %d of %d links ambiguous, %d not found", a, len(m.links), n) + m.warnedWhere()
 	}
 	s.setInfo(info)
 	if !sameSet(lit, s.lit) || !sameSet(doubt, s.doubt) {
@@ -1067,11 +1066,11 @@ func (s *sourcePane) pick(id int) {
 	s.setPicked(id)
 	switch sc := s.current().linked(id); {
 	case len(sc) > 0:
-		s.w.setStatus("Picked; " + spanLabelsFor(s)[sc[0]] + " adapts it: → under it goes there")
+		s.w.setStatus(T("Picked; %s adapts it: → under it goes there", spanLabelsFor(s)[sc[0]]))
 	case s.statusOf(id) == statusToDo || s.statusOf(id) == statusCut:
-		s.w.setStatus("Picked: Adapt… under it writes it into the script; Next goes on after it")
+		s.w.setStatus(T("Picked: Adapt… under it writes it into the script; Next goes on after it"))
 	default:
-		s.w.setStatus("Picked")
+		s.w.setStatus(T("Picked"))
 	}
 }
 
@@ -1134,9 +1133,9 @@ func (s *sourcePane) jumpTo(id, k int) {
 	w.flashScene(line)
 	label := spanLabelsFor(s)[line]
 	if len(scenes) > 1 {
-		w.setStatus(fmt.Sprintf("%s, %d of %d from this passage (Go to the Passage's Scene again: the next)", label, k+1, len(scenes)))
+		w.setStatus(T("%s, %d of %d from this passage (Go to the Passage's Scene again: the next)", label, k+1, len(scenes)))
 	} else {
-		w.setStatus(label + ", from this passage")
+		w.setStatus(T("%s, from this passage", label))
 	}
 	s.showAnchor(s.current())
 }
@@ -1257,9 +1256,9 @@ func (s *sourcePane) toggleEdit() {
 			return
 		}
 		s.editing = true
-		s.edit.SetText("Done")
+		s.edit.SetText(T("Done"))
 		s.edit.SetIcon(theme.ConfirmIcon())
-		fyne.SetAccessibleLabel(s.edit, "Done: save the source")
+		fyne.SetAccessibleLabel(s.edit, T("Done: save the source"))
 		s.showBody()
 		s.showReading(false)
 		s.w.fyneWindow.Canvas().Focus(d.ed)
@@ -1280,9 +1279,9 @@ func (s *sourcePane) toggleEdit() {
 // let go: closeDoc).
 func (s *sourcePane) endEdit() {
 	s.editing = false
-	s.edit.SetText("Edit")
+	s.edit.SetText(T("Edit"))
 	s.edit.SetIcon(theme.DocumentCreateIcon())
-	fyne.SetAccessibleLabel(s.edit, "Edit the source as text")
+	fyne.SetAccessibleLabel(s.edit, T("Edit the source as text"))
 	s.modTime = time.Time{} // read again
 	s.load()
 	s.showBody()
@@ -1362,9 +1361,9 @@ func (w *MainWindow) chooseSourceFile(path string) {
 			w.keepSourcePages(pages)
 			w.showSource()
 			if w.bundle != nil {
-				w.setStatus("Source: " + filepath.Base(path) + ", put in " + filepath.Base(w.bundle.Path))
+				w.setStatus(T("Source: %s, put in %s", filepath.Base(path), filepath.Base(w.bundle.Path)))
 			} else {
-				w.setStatus("Source: " + filepath.Base(path) + ", kept by Accolade")
+				w.setStatus(T("Source: %s, kept by Accolade", filepath.Base(path)))
 			}
 		}
 	}
@@ -1377,7 +1376,7 @@ func (w *MainWindow) chooseSourceFile(path string) {
 			if chosen != "" {
 				scenes = sceneHeaders(chosen)
 			}
-			w.readPDFInBackground(path, "the source", func(ctx context.Context, progress func(done, pages int)) (string, []string, error) {
+			w.readPDFInBackground(path, T("the source"), func(ctx context.Context, progress func(done, pages int)) (string, []string, error) {
 				text, skipped, err := importPDF(ctx, path, scenes, chosen, ocrText, progress)
 				if err == nil {
 					pages = pdfPagesText(path)
@@ -1396,7 +1395,7 @@ func (w *MainWindow) chooseSourceFile(path string) {
 		took(fountainName(path), screenplaySourceText(w, oc.text, path), nil)
 		return
 	}
-	w.setStatus("Reading " + filepath.Base(path) + "…")
+	w.setStatus(T("Reading %s…", filepath.Base(path)))
 	inBackground(func() read {
 		md, _, _, err := toMarkdown(path)
 		return read{md, err}
@@ -1414,7 +1413,7 @@ func fountainName(path string) string {
 func screenplaySourceText(w *MainWindow, text, path string) string {
 	text = withoutIndents(text, w.sceneStarts())
 	if !screenplayShaped(text, w.sceneStarts()) {
-		w.setStatus(filepath.Base(path) + " does not read as a screenplay: its text is the source, as passages")
+		w.setStatus(T("%s does not read as a screenplay: its text is the source, as passages", filepath.Base(path)))
 	}
 	return text
 }
@@ -1427,7 +1426,7 @@ func (w *MainWindow) takeChosenSource(gen int, script string, bundle *textBundle
 		return false // another one chosen since
 	}
 	if w.currentFile != script || w.bundle != bundle {
-		w.setStatus("Another script is open now: " + filepath.Base(path) + " was not made its source")
+		w.setStatus(T("Another script is open now: %s was not made its source", filepath.Base(path)))
 		return false
 	}
 	if err == nil {
@@ -1451,7 +1450,7 @@ func (w *MainWindow) takeChosenSource(gen int, script string, bundle *textBundle
 		}
 	}
 	if err != nil {
-		dialog.ShowError(fmt.Errorf("could not use %s as the source: %v", filepath.Base(path), err), w.fyneWindow)
+		dialog.ShowError(fmt.Errorf(T("could not use %s as the source: %v"), filepath.Base(path), err), w.fyneWindow)
 		return false
 	}
 	return true
@@ -1472,7 +1471,7 @@ func (w *MainWindow) showSource() {
 func (w *MainWindow) saveSourceAs() {
 	r := w.sourceRef()
 	if r.Origin == sourceNone {
-		w.setStatus("No source: " + w.sourceWhere())
+		w.setStatus(T("No source: %s", w.sourceWhere()))
 		return
 	}
 	md, err := w.sourceText(r)
@@ -1500,10 +1499,10 @@ func (w *MainWindow) saveSourceAs() {
 		p := c.URI().Path()
 		c.Close()
 		if err := writeFileAtomic(p, []byte(md)); err != nil {
-			dialog.ShowError(fmt.Errorf("could not save the source: %v", err), w.fyneWindow)
+			dialog.ShowError(fmt.Errorf(T("could not save the source: %v"), err), w.fyneWindow)
 			return
 		}
-		w.setStatus("Source saved as " + filepath.Base(p))
+		w.setStatus(T("Source saved as %s", filepath.Base(p)))
 	}, w.fyneWindow)
 	d.SetFileName(name)
 	d.Show()
@@ -1533,9 +1532,9 @@ func (w *MainWindow) toggleSourceInside() {
 		return
 	}
 	if in {
-		w.setStatus("The source is kept in the script now, at its end")
+		w.setStatus(T("The source is kept in the script now, at its end"))
 	} else {
-		w.setStatus("The source is kept by Accolade now, out of the script")
+		w.setStatus(T("The source is kept by Accolade now, out of the script"))
 	}
 	if w.source != nil {
 		w.source.follow()
@@ -1546,7 +1545,7 @@ func (w *MainWindow) toggleSourceInside() {
 // linkToSource is Adaptation > Link to Source Passage: a link to the passage
 // picked in the source pane, at the cursor.
 func (w *MainWindow) linkToSource() {
-	if w.scriptAway("Link to Source Passage") { // another middle tab in front (middle.go)
+	if w.scriptAway(T("Link to Source Passage")) { // another middle tab in front (middle.go)
 		return
 	}
 	if w.markdown {
@@ -1555,12 +1554,12 @@ func (w *MainWindow) linkToSource() {
 	s := w.sourcePane()
 	if !s.shown() {
 		w.showPane("source", true)
-		w.setStatus("Pick the passage in the source, then Link to Source Passage again")
+		w.setStatus(T("Pick the passage in the source, then Link to Source Passage again"))
 		return
 	}
 	s.load()
 	if s.selected < 0 || s.selected >= len(s.passages) || !s.passages[s.selected].linkable() {
-		w.setStatus("Pick the passage in the source first")
+		w.setStatus(T("Pick the passage in the source first"))
 		return
 	}
 	s.linkPassage(s.selected)
@@ -1590,9 +1589,9 @@ func (s *sourcePane) linkPassage(p int) {
 		})
 	})
 	if unique {
-		w.setStatus("Linked to “" + shortQuote(quote) + "”")
+		w.setStatus(T("Linked to “%s”", shortQuote(quote)))
 	} else {
-		w.setStatus("Linked, but the source has this passage more than once: the link cannot tell which")
+		w.setStatus(T("Linked, but the source has this passage more than once: the link cannot tell which"))
 	}
 	s.follow()
 }
@@ -1600,7 +1599,7 @@ func (s *sourcePane) linkPassage(p int) {
 // sectionsFromSourceHere is Adaptation > Source Headings as Sections: the
 // source's headings, those not in the script yet, as its sections.
 func (w *MainWindow) sectionsFromSourceHere() {
-	if w.scriptAway("Source Headings as Sections") { // another middle tab in front (middle.go)
+	if w.scriptAway(T("Source Headings as Sections")) { // another middle tab in front (middle.go)
 		return
 	}
 	if w.markdown {
@@ -1609,13 +1608,13 @@ func (w *MainWindow) sectionsFromSourceHere() {
 	s := w.sourcePane()
 	s.load()
 	if s.ref.Origin == sourceNone {
-		w.setStatus("No source: " + w.sourceWhere())
+		w.setStatus(T("No source: %s", w.sourceWhere()))
 		return
 	}
 	e := w.textEditor
 	edits := sectionsFromSource(e.Text(), w.sceneStarts(), sourceHeadings(s.passages), e.CursorOffset())
 	if len(edits) == 0 {
-		w.setStatus("The source's headings are all in the script already")
+		w.setStatus(T("The source's headings are all in the script already"))
 		return
 	}
 	n := 0
@@ -1634,7 +1633,7 @@ func (w *MainWindow) sectionsFromSourceHere() {
 			b.SetCursor(cursor, false)
 		})
 	})
-	w.setStatus(plural(n, "section") + " from the source's headings")
+	w.setStatus(T("%s from the source's headings", TN(n, "%d section", "%d sections")))
 	s.follow()
 }
 
@@ -1649,12 +1648,12 @@ func (w *MainWindow) showLearned() {
 		w.showPane("source", true)
 	}
 	if w.sourceRef().Origin == sourceNone {
-		w.setStatus("No source: " + w.sourceWhere())
+		w.setStatus(T("No source: %s", w.sourceWhere()))
 		return
 	}
 	s.learned.update(s)
 	if s.learned.n == 0 {
-		w.setStatus("Accolade has learned nothing from your writing yet")
+		w.setStatus(T("Accolade has learned nothing from your writing yet"))
 		return
 	}
 	s.learned.open = true

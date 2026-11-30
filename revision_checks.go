@@ -40,17 +40,17 @@ func writingCheck(c prodCheck) bool {
 
 // lintMessages are the linter's messages in Accolade's words.
 var lintMessages = map[string]string{
-	"Nested dual dialogue block detected.":                  "A dual dialogue inside another: Fountain has one at a time",
-	"More than two speakers in a dual dialogue block.":      "More than two speakers side by side: a dual dialogue has two",
-	"Parenthetical without a preceding speaker or dialogue": "A parenthetical with no cue or speech before it: it reads as action",
-	"Empty speaker name detected.":                          "A cue without a name",
+	"Nested dual dialogue block detected.":                  TL("A dual dialogue inside another: Fountain has one at a time"),
+	"More than two speakers in a dual dialogue block.":      TL("More than two speakers side by side: a dual dialogue has two"),
+	"Parenthetical without a preceding speaker or dialogue": TL("A parenthetical with no cue or speech before it: it reads as action"),
+	"Empty speaker name detected.":                          TL("A cue without a name"),
 }
 
 // lintMessage is a linter message in Accolade's words, else as it is.
 func lintMessage(m string) string {
 	for k, v := range lintMessages {
 		if strings.HasPrefix(m, k) {
-			return v
+			return T(v)
 		}
 	}
 	return m

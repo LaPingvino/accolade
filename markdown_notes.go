@@ -123,7 +123,7 @@ func jumpNote(b *buffer.Buffer) string {
 	marks := mdNoteMarks(text)
 	m, ok := noteMarkAt(text, marks, b.Cursor())
 	if !ok {
-		return "No note mark here: put the cursor on a [^1] or its note."
+		return T("No note mark here: put the cursor on a [^1] or its note.")
 	}
 	for _, o := range marks {
 		if o.label != m.label || o.def == m.def {
@@ -135,14 +135,14 @@ func jumpNote(b *buffer.Buffer) string {
 		}
 		b.SetCursor(at, false)
 		if o.def {
-			return "Note " + m.label + "."
+			return T("Note %s.", m.label)
 		}
-		return "Note " + m.label + "'s mark."
+		return T("Note %s's mark.", m.label)
 	}
 	if m.def {
-		return "Nothing refers to note " + m.label + "."
+		return T("Nothing refers to note %s.", m.label)
 	}
-	return "Note " + m.label + " has no text yet: write [^" + m.label + "]: at the end."
+	return T("Note %s has no text yet: write [^%s]: at the end.", m.label, m.label)
 }
 
 // noteText is note label's text as it reads (its first lines, short),
@@ -179,7 +179,7 @@ func renumberNotesIn(b *buffer.Buffer) string {
 	text := b.Text()
 	marks := mdNoteMarks(text)
 	if len(marks) == 0 {
-		return "No notes to renumber."
+		return T("No notes to renumber.")
 	}
 	num := map[string]string{}
 	var order []string
@@ -209,9 +209,9 @@ func renumberNotesIn(b *buffer.Buffer) string {
 		b.SetCursor(min(cursor, b.Len()), false)
 	})
 	if !changed {
-		return "The notes are in order."
+		return T("The notes are in order.")
 	}
-	return "Notes renumbered 1 to " + strconv.Itoa(len(order)) + "."
+	return T("Notes renumbered 1 to %d.", len(order))
 }
 
 // sortNotes puts the notes in their numbers' order when they are all
@@ -285,7 +285,7 @@ func noteTip(text string, offset int) string {
 			if t := noteText(text, m.label); t != "" {
 				return m.label + ". " + t
 			}
-			return "Note " + m.label + " has no text yet."
+			return T("Note %s has no text yet.", m.label)
 		}
 	}
 	return ""

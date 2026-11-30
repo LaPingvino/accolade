@@ -101,7 +101,7 @@ func (w *MainWindow) newScriptFromSource(md, name, file string) {
 	langNote := ""
 	if lang, sure := readingLanguage(md, ""); sure && sceneConf(lang) != nil && lang != w.language {
 		w.setLanguage(lang) // the story's language: its scene headings
-		langNote = "; the script's language is the story's, " + lang + " (Edit > Script Language…)"
+		langNote = T("; the script's language is the story's, %s (Edit > Script Language…)", lang)
 	}
 	ps := passagesOf(md)
 	title := sourceTitle(md, name)
@@ -118,7 +118,7 @@ func (w *MainWindow) newScriptFromSource(md, name, file string) {
 	w.updateStatusBar()
 	w.showSource()
 	w.sourcePane().firstScene()
-	w.setStatus("A screenplay from “" + title + "”: its chapters as sections, the first scene started; write its heading" + langNote)
+	w.setStatus(T("A screenplay from “%s”: its chapters as sections, the first scene started; write its heading%s", title, langNote))
 }
 
 // firstScene starts the script's first scene, for the source's first
@@ -179,7 +179,7 @@ func (s *sourcePane) offerStart(m *sourceModel) {
 	}
 	if len(m.spans) == 1 && m.spans[0].Heading == "" { // no scene, no section
 		s.seedAsked = true
-		s.prompt.ask("Nothing written yet. Start from the source: its chapters as sections, and the first scene?",
-			"Start from the Source", s.seedScript)
+		s.prompt.ask(T("Nothing written yet. Start from the source: its chapters as sections, and the first scene?"),
+			T("Start from the Source"), s.seedScript)
 	}
 }

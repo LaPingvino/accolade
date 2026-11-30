@@ -68,13 +68,13 @@ func (w *MainWindow) validTitleTemplate(key string) string {
 // is given the key chosen.
 func (w *MainWindow) newTitleTemplateSelect(changed func(key string)) *widget.Select {
 	_, names := w.lex().titleTemplateNames()
-	s := widget.NewSelect(names, nil)
+	s := widget.NewSelect(trAll(names), nil)
 	s.OnChanged = func(string) {
 		if changed != nil {
 			changed(w.chosenTitleTemplate(s))
 		}
 	}
-	fyne.SetAccessibleLabel(s, "Title page template")
+	fyne.SetAccessibleLabel(s, T("Title page template"))
 	return s
 }
 
@@ -82,19 +82,19 @@ func (w *MainWindow) newTitleTemplateSelect(changed func(key string)) *widget.Se
 // standard one), its list made again (one's own may have come).
 func (w *MainWindow) selectTitleTemplate(s *widget.Select, key string) {
 	keys, names := w.lex().titleTemplateNames()
-	s.Options = names
+	s.Options = trAll(names)
 	i := slices.Index(keys, key)
 	if i < 0 {
 		i = 0
 	}
-	s.SetSelected(names[i])
+	s.SetSelected(T(names[i]))
 }
 
 // chosenTitleTemplate is the key of the template chosen in s, "" for the
 // standard one.
 func (w *MainWindow) chosenTitleTemplate(s *widget.Select) string {
 	keys, names := w.lex().titleTemplateNames()
-	if i := slices.Index(names, s.Selected); i >= 0 && keys[i] != rules.StandardTitlePage {
+	if i := slices.Index(names, fromUI(s.Selected)); i >= 0 && keys[i] != rules.StandardTitlePage {
 		return keys[i]
 	}
 	return ""
@@ -114,7 +114,7 @@ func (w *MainWindow) setTitleTemplate(key string) {
 	p.titleTemplate = key
 	w.setPageSetup(p)
 	w.ribbonRefresh()
-	w.setStatus("Title page: " + w.lex().TitlePageName(key))
+	w.setStatus(T("Title page: %s", w.lex().TitlePageName(key)))
 }
 
 // titleTemplateOf is the template key names, with the script's language.
@@ -164,17 +164,17 @@ func (w *MainWindow) addTemplateKey(k rules.TitleKey) {
 	}
 	if w.bundle == nil && (w.currentFile == "" || inBrowser) {
 		put("picture.png")
-		w.setStatus(k.Key + " added: save the script (as an .accolade to keep pictures inside it) and name its picture")
+		w.setStatus(T("%s added: save the script (as an .accolade to keep pictures inside it) and name its picture", k.Key))
 		return
 	}
 	chooseFileIn(w.fyneWindow, pictureExtensions, func(picked string) {
 		w.keepPicture(picked, w.pictureFolder(""), func(rel string, err error) {
 			if err != nil {
-				dialog.ShowError(fmt.Errorf("could not add the picture: %v", err), w.fyneWindow)
+				dialog.ShowError(fmt.Errorf(T("could not add the picture: %v"), err), w.fyneWindow)
 				return
 			}
 			put(rel)
-			w.setStatus(k.Key + " added: " + rel + " (the template prints it)")
+			w.setStatus(T("%s added: %s (the template prints it)", k.Key, rel))
 			w.focusMain()
 		})
 	})
@@ -249,7 +249,7 @@ func (r *ribbonBar) titleTemplateKeyButtons() []*ribbonButton {
 		k := k
 		b := newRibbonButton(r, nil, false)
 		b.label, b.icon = k.Key, theme.ContentAddIcon()
-		b.name = "Add " + k.Key + " to the title page (the template places it)"
+		b.name = T("Add %s to the title page (the template places it)", k.Key)
 		b.onTap = func() { r.w.addTemplateKey(k) }
 		out = append(out, b)
 	}
@@ -287,7 +287,7 @@ func (w *MainWindow) titlePageDrawing(text, key string) (pdf.Drawing, error) {
 		return d, err
 	}
 	if len(d.Pages) == 0 {
-		return d, errors.New("no title page to show")
+		return d, errors.New(T("no title page to show"))
 	}
 	return d, nil
 }

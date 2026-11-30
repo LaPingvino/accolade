@@ -21,8 +21,8 @@ const (
 
 // versionLabels are the dialog's choices, by version.
 var versionLabels = map[string]string{
-	versionWriter:   "Writer's version",
-	versionShooting: "Shooting version",
+	versionWriter:   TL("Writer's version"),
+	versionShooting: TL("Shooting version"),
 }
 
 // versionOf is the version a choice's label names.
@@ -70,11 +70,11 @@ func (w *MainWindow) writerVersion() (text, from string) {
 func (w *MainWindow) versionAbout(v string) string {
 	if v == versionWriter {
 		if _, from := w.writerDraft(); from != "" {
-			return "The writer's draft as locked (" + from + "): no scene numbers, OMITTED scenes, revisions or production data."
+			return T("The writer's draft as locked (%s): no scene numbers, OMITTED scenes, revisions or production data.", from)
 		}
-		return "The script now, as the writer has it (nothing is locked yet): no scene numbers, OMITTED scenes or production data."
+		return T("The script now, as the writer has it (nothing is locked yet): no scene numbers, OMITTED scenes or production data.")
 	}
-	return "The script now with production's layers: scene numbers, OMITTED, the revisions (as the page setup shows them), locked pages."
+	return T("The script now with production's layers: scene numbers, OMITTED, the revisions (as the page setup shows them), locked pages.")
 }
 
 // showVersionExport is Export… with a version chosen.

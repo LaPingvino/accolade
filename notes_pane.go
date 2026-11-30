@@ -118,7 +118,7 @@ func (w *MainWindow) notesPane() *notesPanel {
 // The filters' kinds, in their order, and their names; the Revision
 // tab's kind toggles are the same (revision_tab.go).
 var noteFilters = [...][]openKind{{openTodo}, {openCut}, {openNote, openUnsorted}, {openBeat}, {openRevision}, {openCheck}}
-var noteFilterNames = [len(noteFilters)]string{"To do", "Cut", "Note", "Beats", "Revision", "Checks"}
+var noteFilterNames = [len(noteFilters)]string{TL("To do"), TL("Cut"), TL("Note"), TL("Beats"), TL("Revision"), TL("Checks")}
 
 func newNotesPanel(w *MainWindow) *notesPanel {
 	p := &notesPanel{w: w, sel: -1}
@@ -153,19 +153,19 @@ func newNotesPanel(w *MainWindow) *notesPanel {
 			p.pick(p.rows[id].item, true)
 		}
 	}
-	fyne.SetAccessibleLabel(p.list, "Notes, cuts, to-dos and beats")
+	fyne.SetAccessibleLabel(p.list, T("Notes, cuts, to-dos and beats"))
 	p.empty = widget.NewLabel("")
 	p.empty.Wrapping = fyne.TextWrapWord
 	p.empty.Importance = widget.LowImportance
 	p.empty.SizeName = theme.SizeNameCaptionText
 
-	add := widget.NewButtonWithIcon("Note", theme.ContentAddIcon(), w.addNoteAtCursor)
+	add := widget.NewButtonWithIcon(T("Note"), theme.ContentAddIcon(), w.addNoteAtCursor)
 	p.add = add
 	add.Importance = widget.LowImportance
-	fyne.SetAccessibleLabel(add, "Add Note at the cursor")
-	unsorted := widget.NewButtonWithIcon("Unsorted", theme.ContentAddIcon(), p.newUnsorted)
+	fyne.SetAccessibleLabel(add, T("Add Note at the cursor"))
+	unsorted := widget.NewButtonWithIcon(T("Unsorted"), theme.ContentAddIcon(), p.newUnsorted)
 	unsorted.Importance = widget.LowImportance
-	fyne.SetAccessibleLabel(unsorted, "New Unsorted Note")
+	fyne.SetAccessibleLabel(unsorted, T("New Unsorted Note"))
 
 	p.where = widget.NewLabel("")
 	p.where.SizeName = theme.SizeNameCaptionText
@@ -176,21 +176,21 @@ func newNotesPanel(w *MainWindow) *notesPanel {
 	p.entry.SetMinRowsVisible(3)
 	p.entry.ExtendBaseWidget(p.entry)
 	p.entry.OnSubmitted = func(string) { p.commit() } // Shift+Enter
-	fyne.SetAccessibleLabel(p.entry, "The note's text")
-	p.save = widget.NewButtonWithIcon("Save", theme.DocumentSaveIcon(), p.commit)
+	fyne.SetAccessibleLabel(p.entry, T("The note's text"))
+	p.save = widget.NewButtonWithIcon(T("Save"), theme.DocumentSaveIcon(), p.commit)
 	p.save.Importance = widget.HighImportance
-	p.keep = widget.NewButtonWithIcon("Keep", theme.DocumentSaveIcon(), func() { p.w.keepFinding(p.item) })
+	p.keep = widget.NewButtonWithIcon(T("Keep"), theme.DocumentSaveIcon(), func() { p.w.keepFinding(p.item) })
 	p.keep.Importance = widget.HighImportance
-	fyne.SetAccessibleLabel(p.keep, "Keep it as a revision note in the script")
-	p.dismiss = widget.NewButtonWithIcon("Dismiss", theme.VisibilityOffIcon(), func() { p.w.dismissFinding(p.item) })
-	fyne.SetAccessibleLabel(p.dismiss, "Dismiss it: out of sight, kept beside the document or in its notes")
-	p.restore = widget.NewButtonWithIcon("Restore", theme.ContentUndoIcon(), p.restoreItem)
-	p.scene = widget.NewButtonWithIcon("New Scene", theme.ContentAddIcon(), p.newScene)
+	fyne.SetAccessibleLabel(p.keep, T("Keep it as a revision note in the script"))
+	p.dismiss = widget.NewButtonWithIcon(T("Dismiss"), theme.VisibilityOffIcon(), func() { p.w.dismissFinding(p.item) })
+	fyne.SetAccessibleLabel(p.dismiss, T("Dismiss it: out of sight, kept beside the document or in its notes"))
+	p.restore = widget.NewButtonWithIcon(T("Restore"), theme.ContentUndoIcon(), p.restoreItem)
+	p.scene = widget.NewButtonWithIcon(T("New Scene"), theme.ContentAddIcon(), p.newScene)
 	p.remove = widget.NewButtonWithIcon("", theme.DeleteIcon(), p.removeItem)
-	fyne.SetAccessibleLabel(p.remove, "Remove it from the script")
+	fyne.SetAccessibleLabel(p.remove, T("Remove it from the script"))
 	done := widget.NewButtonWithIcon("", theme.CancelIcon(), p.cancel)
 	done.Importance = widget.LowImportance
-	fyne.SetAccessibleLabel(done, "Close")
+	fyne.SetAccessibleLabel(done, T("Close"))
 	p.detail = container.NewVBox(widget.NewSeparator(),
 		container.NewBorder(nil, nil, nil, done, p.where), p.entry,
 		container.NewHBox(p.save, p.keep, p.dismiss, p.restore, p.scene, layoutSpacer(), p.remove))
@@ -267,14 +267,14 @@ func (p *notesPanel) showRow(id int, row *fyne.Container) {
 		label := it.Kind.String()
 		switch {
 		case it.Kind == openCut && it.Omitted != "":
-			label = "Cut · scene " + it.Omitted + " omitted"
+			label = T("Cut · scene %s omitted", it.Omitted)
 		case it.Kind == openNote && it.Shape == shapeBoneyard:
-			label = "Note · boneyard"
+			label = T("Note · boneyard")
 		case it.Kind == openTodo && it.Done:
-			label = "Done"
+			label = T("Done")
 		}
 		what.TextStyle.Bold = themeTraits().caps
-		what.SetText(capsLabel(fmt.Sprintf("%s · line %d", label, it.Line+1)))
+		what.SetText(capsLabel(T("%s · line %d", label, it.Line+1)))
 		text.TextStyle = fyne.TextStyle{}
 		text.SizeName = theme.SizeNameText
 		t := it.Text
@@ -355,9 +355,9 @@ func (p *notesPanel) show() {
 		}
 		h := it.Ctx
 		if h == "" {
-			h = "Before the first scene"
+			h = T("Before the first scene")
 			if it.Kind == openBeat {
-				h = "Unplaced"
+				h = T("Unplaced")
 			}
 		}
 		if h != head {
@@ -368,11 +368,10 @@ func (p *notesPanel) show() {
 	}
 	switch {
 	case len(p.all) == 0:
-		p.empty.SetText("Nothing here yet. Add Note (Ctrl+Shift+K) writes a note at the cursor, [[todo: …]] makes it a to-do; " +
-			"/* … */ keeps a cut out of the print; = … plans a beat; Unsorted is for notes about the whole script.")
+		p.empty.SetText(T("Nothing here yet. Add Note (Ctrl+Shift+K) writes a note at the cursor, [[todo: …]] makes it a to-do; /* … */ keeps a cut out of the print; = … plans a beat; Unsorted is for notes about the whole script."))
 		p.empty.Show()
 	case len(p.rows) == 0:
-		p.empty.SetText("The filters hide all of them.")
+		p.empty.SetText(T("The filters hide all of them."))
 		p.empty.Show()
 	default:
 		p.empty.Hide()
@@ -413,7 +412,7 @@ func (p *notesPanel) pick(i int, goThere bool) {
 	if it.Ctx != "" {
 		where += " · " + it.Ctx
 	}
-	p.where.SetText(fmt.Sprintf("%s · line %d", where, it.Line+1))
+	p.where.SetText(T("%s · line %d", where, it.Line+1))
 	p.entry.SetText(it.Text)
 	p.entry.SetPlaceHolder("")
 	finding := it.Kind == openCheck
@@ -427,9 +426,9 @@ func (p *notesPanel) pick(i int, goThere bool) {
 	}
 	setVisible(p.restore, it.restorable())
 	if it.Kept {
-		p.restore.SetText("Restore Scene " + it.Omitted)
+		p.restore.SetText(T("Restore Scene %s", it.Omitted))
 	} else {
-		p.restore.SetText("Restore")
+		p.restore.SetText(T("Restore"))
 	}
 	setVisible(p.scene, it.Kind == openBeat && !p.w.markdown)
 	setVisible(p.remove, !finding)
@@ -514,7 +513,7 @@ func (p *notesPanel) current() (openItem, string, bool) {
 	if p.sel >= 0 && p.item.still(text) {
 		return p.item, text, true
 	}
-	p.w.setStatus("That note has changed in the script since: picked again, nothing written")
+	p.w.setStatus(T("That note has changed in the script since: picked again, nothing written"))
 	return openItem{}, text, false
 }
 
@@ -530,7 +529,7 @@ func (p *notesPanel) commit() {
 		}
 		text := w.textEditor.Text()
 		w.applyTextEdit(newUnsorted(text, note, w.notesMarks()), w.textEditor.CursorOffset())
-		w.setStatus("Unsorted note kept at the script's end")
+		w.setStatus(T("Unsorted note kept at the script's end"))
 		p.read()
 		return
 	}
@@ -591,7 +590,7 @@ func (p *notesPanel) removeItem() {
 		e = removeUnsorted(text, it, w.notesMarks())
 	}
 	w.applyTextEdit(e, -1)
-	w.setStatus(it.Kind.String() + " taken out (Undo brings it back)")
+	w.setStatus(T("%s taken out (Undo brings it back)", it.Kind.String()))
 	p.close()
 	p.read()
 }
@@ -611,17 +610,17 @@ func (p *notesPanel) restoreItem() {
 	}
 	e, ok := it.restore(text, w.markdown)
 	if !ok {
-		w.setStatus("Scene " + it.Omitted + "'s text is not as Omit Scene kept it: Restore Scene cannot bring it back")
+		w.setStatus(T("Scene %s's text is not as Omit Scene kept it: Restore Scene cannot bring it back", it.Omitted))
 		return
 	}
 	w.applyTextEdit(e, -1)
 	switch {
 	case it.Kept:
-		w.setStatus("Scene " + it.Omitted + " restored")
+		w.setStatus(T("Scene %s restored", it.Omitted))
 	case it.Title != "":
-		w.setStatus("Restored: " + it.Title)
+		w.setStatus(T("Restored: %s", it.Title))
 	default:
-		w.setStatus("Restored into the script")
+		w.setStatus(T("Restored into the script"))
 	}
 	p.close()
 	p.read()
@@ -644,9 +643,9 @@ func (p *notesPanel) newUnsorted() {
 		p.commit()
 	}
 	p.sel, p.adding = -1, true
-	p.where.SetText("New unsorted note: kept at the script's end")
+	p.where.SetText(T("New unsorted note: kept at the script's end"))
 	p.entry.SetText("")
-	p.entry.SetPlaceHolder("A note about the whole script")
+	p.entry.SetPlaceHolder(T("A note about the whole script"))
 	p.entry.Enable()
 	p.save.Show()
 	p.keep.Hide()
@@ -673,7 +672,7 @@ func (w *MainWindow) goToOffset(off int) {
 // [[ ]] in a screenplay, <!-- --> in Markdown; one undo step.
 func (w *MainWindow) addNoteAtCursor() {
 	e := w.textEditor
-	if e == nil || w.scriptAway("Add Note") {
+	if e == nil || w.scriptAway(T("Add Note")) {
 		return
 	}
 	open, close := "[[", "]]"
@@ -689,7 +688,7 @@ func (w *MainWindow) addNoteAtCursor() {
 	cur := at + len([]rune(ins)) - len([]rune(close))
 	w.applyTextEdit(textEdit{at, at, ins}, cur)
 	w.fyneWindow.Canvas().Focus(e)
-	w.setStatus("A note here: type it; the Notes pane lists it with the others")
+	w.setStatus(T("A note here: type it; the Notes pane lists it with the others"))
 }
 
 // showNotes brings the Notes pane in (the status bar's count).

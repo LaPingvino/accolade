@@ -86,7 +86,7 @@ func (w *MainWindow) mainFolds() *folds {
 	if w.scriptInMain() {
 		return w.scriptFolds
 	}
-	w.setStatus("Folding works in an editor: the Script tab of the middle has the script")
+	w.setStatus(T("Folding works in an editor: the Script tab of the middle has the script"))
 	return nil
 }
 
@@ -188,7 +188,7 @@ func (f *folds) fold(open, toggle bool) {
 	items := f.outline()
 	i := f.cursorItem(items)
 	if i < 0 {
-		f.w.setStatus("Nothing to fold here: no section or scene above")
+		f.w.setStatus(T("Nothing to fold here: no section or scene above"))
 		return
 	}
 	key := foldKey(items[i])
@@ -333,16 +333,16 @@ func (f *folds) cycleAt(line int) bool {
 		for _, it := range inside {
 			f.on[foldKey(it)] = true
 		}
-		f.w.setStatus("Headings shown")
+		f.w.setStatus(T("Headings shown"))
 	case f.on[key] || anyFolded: // its headings: all of it
 		delete(f.on, key)
 		for _, it := range inside {
 			delete(f.on, foldKey(it))
 		}
-		f.w.setStatus("All shown")
+		f.w.setStatus(T("All shown"))
 	default: // all of it: folded
 		f.on[key] = true
-		f.w.setStatus("Folded")
+		f.w.setStatus(T("Folded"))
 	}
 	e.Refresh()
 	return true
@@ -355,13 +355,13 @@ func (f *folds) cycleAll() bool {
 	switch {
 	case len(f.on) == 0:
 		f.foldOverview(items)
-		f.w.setStatus("Overview: the sections")
+		f.w.setStatus(T("Overview: the sections"))
 	case f.state == foldOverview:
 		f.foldHeadings()
-		f.w.setStatus("Contents: all headings")
+		f.w.setStatus(T("Contents: all headings"))
 	default:
 		f.foldOutline(true)
-		f.w.setStatus("Everything shown")
+		f.w.setStatus(T("Everything shown"))
 	}
 	return true
 }

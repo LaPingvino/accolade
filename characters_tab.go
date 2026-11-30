@@ -44,13 +44,13 @@ func (p *charactersPane) current() (charInfo, bool) {
 // onCharacter runs f on the current character, or says how to choose one.
 func (w *MainWindow) onCharacter(f func(p *charactersPane, c charInfo)) {
 	if w.charsPane == nil {
-		w.setStatus("The Characters pane is not open: View > Characters")
+		w.setStatus(T("The Characters pane is not open: View > Characters"))
 		return
 	}
 	p := w.charsPane
 	c, ok := p.current()
 	if !ok {
-		w.setStatus("Tap a character in the Characters pane first")
+		w.setStatus(T("Tap a character in the Characters pane first"))
 		return
 	}
 	f(p, c)
@@ -64,7 +64,7 @@ func characterNamed(label string) func(w *MainWindow) string {
 				return label + ": " + c.Name
 			}
 		}
-		return label + " (tap a character first)"
+		return T("%s (tap a character first)", label)
 	}
 }
 
@@ -85,30 +85,30 @@ func (w *MainWindow) theirScenes() *fyne.Menu {
 		}
 	}
 	if len(items) == 0 {
-		none := fyne.NewMenuItem("No scenes yet", nil)
+		none := fyne.NewMenuItem(T("No scenes yet"), nil)
 		none.Disabled = true
 		items = append(items, none)
 	}
-	return fyne.NewMenu("Their Scenes", items...)
+	return fyne.NewMenu(T("Their Scenes"), items...)
 }
 
 // charactersCommands are the Characters tab's.
 func charactersCommands() []*command {
 	return []*command{
 		{id: "chars.rename", label: "Rename Everywhere…", ribbonLabel: "Rename", ex: "rename-character", icon: theme.DocumentCreateIcon,
-			tip: "The character renamed wherever the name stands, each in its own case, one undo step", nameFor: characterNamed("Rename Everywhere…"),
+			tip: "The character renamed wherever the name stands, each in its own case, one undo step", nameFor: characterNamed(T("Rename Everywhere…")),
 			when: charactersInSight, enabled: characterChosen,
 			run: func(w *MainWindow) { w.onCharacter(func(p *charactersPane, c charInfo) { p.askRename(c.Key) }) }},
 		{id: "chars.merge", label: "Merge Into…", ribbonLabel: "Merge", ex: "merge-character", icon: theme.ContentPasteIcon,
-			tip: "The character's cues take another's name, their notes together", nameFor: characterNamed("Merge Into…"),
+			tip: "The character's cues take another's name, their notes together", nameFor: characterNamed(T("Merge Into…")),
 			when: charactersOfScript, enabled: characterChosen,
 			run: func(w *MainWindow) { w.onCharacter(func(p *charactersPane, c charInfo) { p.askMerge(c.Key) }) }},
 		{id: "chars.alias", label: "Add Alias…", ribbonLabel: "Alias", ex: "add-alias", icon: theme.AccountIcon,
-			tip: "Another name the story or a cue has for the character (the learned notes)", nameFor: characterNamed("Add Alias…"),
+			tip: "Another name the story or a cue has for the character (the learned notes)", nameFor: characterNamed(T("Add Alias…")),
 			when: charactersOfScript, enabled: characterChosen,
 			run: func(w *MainWindow) { w.onCharacter(func(p *charactersPane, c charInfo) { p.askAlias(c.Key) }) }},
 		{id: "chars.not", label: "Not a Character", ex: "not-a-character", icon: theme.CancelIcon,
-			tip: "Left out of the characters and the source's reading (the learned notes); again: a character after all", nameFor: characterNamed("Not a Character"),
+			tip: "Left out of the characters and the source's reading (the learned notes); again: a character after all", nameFor: characterNamed(T("Not a Character")),
 			when: charactersOfScript, enabled: characterChosen,
 			checked: func(w *MainWindow) bool {
 				if w.charsPane == nil {
@@ -119,7 +119,7 @@ func charactersCommands() []*command {
 			},
 			run: func(w *MainWindow) { w.onCharacter(func(p *charactersPane, c charInfo) { p.setNot(c.Key, !c.Not) }) }},
 		{id: "chars.note", label: "Their Note", ribbonLabel: "Note", ex: "character-note", icon: theme.FileTextIcon,
-			tip: "The character opened in the pane, their note to type in (kept in the character list at the document's end)", nameFor: characterNamed("Their Note"),
+			tip: "The character opened in the pane, their note to type in (kept in the character list at the document's end)", nameFor: characterNamed(T("Their Note")),
 			when: charactersInSight, enabled: characterChosen,
 			run: func(w *MainWindow) {
 				w.onCharacter(func(p *charactersPane, c charInfo) {
@@ -128,15 +128,15 @@ func charactersCommands() []*command {
 				})
 			}},
 		{id: "chars.nextCue", label: "Next Cue", ribbonLabel: "Next", ex: "next-cue", icon: theme.NavigateNextIcon,
-			tip: "The script's cursor on the character's next cue", nameFor: characterNamed("Next Cue"),
+			tip: "The script's cursor on the character's next cue", nameFor: characterNamed(T("Next Cue")),
 			when: charactersInSight, enabled: characterChosen,
 			run: func(w *MainWindow) { w.onCharacter(func(p *charactersPane, c charInfo) { p.next(c.Key, 1) }) }},
 		{id: "chars.previousCue", label: "Previous Cue", ribbonLabel: "Previous", ex: "previous-cue", icon: theme.NavigateBackIcon,
-			tip: "The script's cursor on the character's cue before", nameFor: characterNamed("Previous Cue"),
+			tip: "The script's cursor on the character's cue before", nameFor: characterNamed(T("Previous Cue")),
 			when: charactersInSight, enabled: characterChosen,
 			run: func(w *MainWindow) { w.onCharacter(func(p *charactersPane, c charInfo) { p.next(c.Key, -1) }) }},
 		{id: "chars.scenes", label: "Their Scenes", ribbonLabel: "Scenes", ex: "their-scenes", icon: theme.ListIcon,
-			tip: "The scenes the character speaks in: one to go to", nameFor: characterNamed("Their Scenes"),
+			tip: "The scenes the character speaks in: one to go to", nameFor: characterNamed(T("Their Scenes")),
 			when: charactersInSight, enabled: characterHasScenes,
 			submenu: (*MainWindow).theirScenes},
 		{id: "chars.close", label: "Close Characters", ribbonLabel: "Close", icon: theme.CancelIcon,

@@ -254,7 +254,7 @@ func decodeTerm(s string) string {
 func parseFragment(s string) (file string, dirs []textDirective, bad string) {
 	i := strings.Index(s, "#:~:")
 	if i < 0 {
-		return "", nil, "no #:~: in it"
+		return "", nil, T("no #:~: in it")
 	}
 	file = strings.TrimSpace(s[:i])
 	var values []string
@@ -276,7 +276,7 @@ func parseFragment(s string) (file string, dirs []textDirective, bad string) {
 		dirs = append(dirs, d)
 	}
 	if len(dirs) == 0 && bad == "" {
-		bad = "no text= in it"
+		bad = T("no text= in it")
 	}
 	return file, dirs, bad
 }
@@ -294,33 +294,33 @@ func parseTextDirective(v string) (d textDirective, why string) {
 		tokens[i] = strings.TrimSpace(tokens[i])
 	}
 	if len(tokens) > 4 {
-		return d, "more than four parts in text=" + v
+		return d, T("more than four parts in text=%s", v)
 	}
 	term := func(t string) bool { return t != "" && !strings.HasPrefix(t, "-") && !strings.HasSuffix(t, "-") }
 	if strings.HasSuffix(tokens[0], "-") {
 		d.Prefix = strings.TrimSpace(strings.TrimSuffix(tokens[0], "-"))
 		tokens = tokens[1:]
 		if !term(d.Prefix) || len(tokens) == 0 {
-			return textDirective{}, "a prefix and no text in text=" + v
+			return textDirective{}, T("a prefix and no text in text=%s", v)
 		}
 	}
 	if last := tokens[len(tokens)-1]; strings.HasPrefix(last, "-") {
 		d.Suffix = strings.TrimSpace(strings.TrimPrefix(last, "-"))
 		tokens = tokens[:len(tokens)-1]
 		if !term(d.Suffix) || len(tokens) == 0 {
-			return textDirective{}, "a suffix and no text in text=" + v
+			return textDirective{}, T("a suffix and no text in text=%s", v)
 		}
 	}
 	if len(tokens) > 2 {
-		return textDirective{}, "more than a start and an end in text=" + v
+		return textDirective{}, T("more than a start and an end in text=%s", v)
 	}
 	if !term(tokens[0]) {
-		return textDirective{}, "no text to find in text=" + v
+		return textDirective{}, T("no text to find in text=%s", v)
 	}
 	d.Start = tokens[0]
 	if len(tokens) == 2 {
 		if !term(tokens[1]) {
-			return textDirective{}, "an empty end in text=" + v
+			return textDirective{}, T("an empty end in text=%s", v)
 		}
 		d.End = tokens[1]
 	}

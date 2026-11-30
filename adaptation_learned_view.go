@@ -3,7 +3,6 @@
 package main
 
 import (
-	"strconv"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -32,7 +31,7 @@ func lessonsOf(l learned) []lesson {
 	for _, a := range l.Aliases {
 		for _, n := range a.Names {
 			cue, name := a.Cue, n
-			out = append(out, lesson{"“" + name + "” is " + cue, func(l *learned, ln *learner) {
+			out = append(out, lesson{T("“%s” is %s", name, cue), func(l *learned, ln *learner) {
 				l.dropAlias(name)
 				ln.forget(aliasLesson(cue, name))
 			}})
@@ -40,7 +39,7 @@ func lessonsOf(l learned) []lesson {
 	}
 	for _, n := range l.Not {
 		name := n
-		out = append(out, lesson{"“" + name + "” is no one", func(l *learned, ln *learner) {
+		out = append(out, lesson{T("“%s” is no one", name), func(l *learned, ln *learner) {
 			l.dropNot(name)
 			ln.forget(notLesson(name))
 			delete(ln.strikes, wordsKey(name))
@@ -56,7 +55,7 @@ func lessonsOf(l learned) []lesson {
 	for i, sk := range l.Skipped {
 		k := i
 		q := strings.Trim(shortQuote(sk.Link.Quote), `"“”„«»'‘’ `)
-		out = append(out, lesson{"Not linked: " + sk.Heading + ", “" + q + "”", func(l *learned, ln *learner) {
+		out = append(out, lesson{T("Not linked: %s, “%s”", sk.Heading, q), func(l *learned, ln *learner) {
 			if k < len(l.Skipped) {
 				l.Skipped = append(l.Skipped[:k], l.Skipped[k+1:]...)
 			}
@@ -111,7 +110,7 @@ func (v *learnedView) update(s *sourcePane) {
 		text := ls.text
 		del := widget.NewButtonWithIcon("", theme.ContentRemoveIcon(), func() { s.forgetLesson(text, forget) })
 		del.Importance = widget.LowImportance
-		fyne.SetAccessibleLabel(del, "Forget: "+text)
+		fyne.SetAccessibleLabel(del, T("Forget: %s", text))
 		v.rows.Add(container.NewBorder(nil, nil, nil, del, label))
 	}
 	if v.n == 0 {
@@ -131,10 +130,10 @@ func (v *learnedView) layout() {
 		icon = theme.MenuDropDownIcon()
 	}
 	v.toggle.SetIcon(icon)
-	v.toggle.SetText("What Accolade learned (" + strconv.Itoa(v.n) + ")")
-	what := "Show what Accolade learned from your writing"
+	v.toggle.SetText(T("What Accolade learned (%d)", v.n))
+	what := T("Show what Accolade learned from your writing")
 	if v.open {
-		what = "Hide what Accolade learned"
+		what = T("Hide what Accolade learned")
 	}
 	fyne.SetAccessibleLabel(v.toggle, what)
 	if v.open {
@@ -155,7 +154,7 @@ func (s *sourcePane) forgetLesson(text string, forget func(l *learned, ln *learn
 	l := learnedOf(w.textEditor.Text())
 	forget(&l, &w.suggester().learn)
 	if w.writeLearned(l, false) {
-		w.setStatus("Forgotten: " + text)
+		w.setStatus(T("Forgotten: %s", text))
 	}
 	s.learned.update(s)
 }

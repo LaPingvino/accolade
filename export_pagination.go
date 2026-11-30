@@ -17,10 +17,10 @@ import (
 
 // paginationChoices are Page Setup's choices; the last one picks parts.
 var paginationChoices = []struct{ label, value string }{
-	{"Script format's", ""},
-	{"All (as screenplay software)", "all"},
-	{"None (as before)", "none"},
-	{"Some:", "some"},
+	{TL("Script format's"), ""},
+	{TL("All (as screenplay software)"), "all"},
+	{TL("None (as before)"), "none"},
+	{TL("Some:"), "some"},
 }
 
 // paginationWidgets makes the page breaks' choice and its parts.
@@ -29,12 +29,12 @@ func (p *pageSetupDlg) paginationWidgets() fyne.CanvasObject {
 	for _, c := range paginationChoices {
 		labels = append(labels, c.label)
 	}
-	p.paginationSelect = widget.NewSelect(labels, func(string) { p.enable() })
-	p.paginationKeep = widget.NewCheck("Headings and names with what follows", nil)
-	p.paginationWidows = widget.NewCheck("Two lines each side of a break", nil)
-	p.paginationMore = widget.NewCheck("Speeches split with (MORE), (CONT'D)", nil)
+	p.paginationSelect = widget.NewSelect(trAll(labels), func(string) { p.enable() })
+	p.paginationKeep = widget.NewCheck(T("Headings and names with what follows"), nil)
+	p.paginationWidows = widget.NewCheck(T("Two lines each side of a break"), nil)
+	p.paginationMore = widget.NewCheck(T("Speeches split with (MORE), (CONT'D)"), nil)
 	p.setPagination("")
-	return container.NewVBox(labelled("Page breaks:", p.paginationSelect),
+	return container.NewVBox(labelled(T("Page breaks:"), p.paginationSelect),
 		container.NewPadded(container.NewVBox(p.paginationKeep, p.paginationWidows, p.paginationMore)))
 }
 
@@ -57,17 +57,17 @@ func (p *pageSetupDlg) setPagination(value string) {
 	p.paginationKeep.SetChecked(pg.Keep)
 	p.paginationWidows.SetChecked(pg.Widows)
 	p.paginationMore.SetChecked(pg.More)
-	p.paginationSelect.SetSelected(choice)
+	p.paginationSelect.SetSelected(T(choice))
 }
 
 // chosenPagination is the value chosen, for Lexington and the setting.
 func (p *pageSetupDlg) chosenPagination() string {
 	for _, c := range paginationChoices {
-		if c.label == p.paginationSelect.Selected && c.value != "some" {
+		if c.label == fromUI(p.paginationSelect.Selected) && c.value != "some" {
 			return c.value
 		}
 	}
-	if p.paginationSelect.Selected != paginationChoices[3].label {
+	if fromUI(p.paginationSelect.Selected) != paginationChoices[3].label {
 		return ""
 	}
 	return rules.Pagination{Keep: p.paginationKeep.Checked, Widows: p.paginationWidows.Checked, More: p.paginationMore.Checked}.String()

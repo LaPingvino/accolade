@@ -93,85 +93,85 @@ const (
 // exLineCommands are ex.go's commands, vim's names and abbreviations.
 var exLineCommands = []*exCmd{
 	{name: "substitute", short: "s", canon: "s", usage: "/pattern/replacement/[gi]", ranged: true, arg: argPattern,
-		desc: "Replace what matches in the lines (the cursor's; % all): g every match, i any case; & is the match, \\1 a group", group: exGroupLines, keywords: "replace"},
+		desc: TL("Replace what matches in the lines (the cursor's; % all): g every match, i any case; & is the match, \\1 a group"), group: exGroupLines, keywords: "replace"},
 	{name: "global", short: "g", canon: "g", usage: "/pattern/command", ranged: true, arg: argPattern,
-		desc: "Run d, s, j, m or t on every line that matches (all lines if no range); g! on the others", group: exGroupLines},
+		desc: TL("Run d, s, j, m or t on every line that matches (all lines if no range); g! on the others"), group: exGroupLines},
 	{name: "vglobal", short: "v", canon: "v", usage: "/pattern/command", ranged: true, arg: argPattern,
-		desc: "Run a command on every line that does not match", group: exGroupLines},
+		desc: TL("Run a command on every line that does not match"), group: exGroupLines},
 	{name: "delete", short: "d", canon: "d", ranged: true,
-		desc: "Delete the lines (into the register)", group: exGroupLines, keywords: "remove cut"},
+		desc: TL("Delete the lines (into the register)"), group: exGroupLines, keywords: "remove cut"},
 	{name: "yank", short: "y", canon: "y", ranged: true,
-		desc: "Copy the lines into the register", group: exGroupLines, keywords: "copy"},
+		desc: TL("Copy the lines into the register"), group: exGroupLines, keywords: "copy"},
 	{name: "join", short: "j", canon: "j", ranged: true,
-		desc: "Join the lines into one (the cursor's and the next without a range)", group: exGroupLines},
+		desc: TL("Join the lines into one (the cursor's and the next without a range)"), group: exGroupLines},
 	{name: "undo", short: "u", canon: "u", id: "edit.undo",
-		desc: "Undo the last change", group: exGroupLines},
+		desc: TL("Undo the last change"), group: exGroupLines},
 	{name: "move", short: "m", canon: "m", usage: "address | [X..Y] after|before Z", ranged: true, arg: argMoveTo, argReq: true,
-		desc: "Move the lines to after a line: :m0 to the top, :m$ to the end, :m-2 up one, :m+1 down one; with after or before, scenes or sections: :move 3..5 after 9, :'<,'>move before #Act", group: exGroupMoves, keywords: "move lines scenes sections"},
+		desc: TL("Move the lines to after a line: :m0 to the top, :m$ to the end, :m-2 up one, :m+1 down one; with after or before, scenes or sections: :move 3..5 after 9, :'<,'>move before #Act"), group: exGroupMoves, keywords: "move lines scenes sections"},
 	{name: "t", short: "t", canon: "t", usage: "address", ranged: true, arg: argAddress, argReq: true,
-		desc: "Copy the lines to after a line (:t. doubles the line)", group: exGroupMoves, keywords: "copy duplicate move"},
+		desc: TL("Copy the lines to after a line (:t. doubles the line)"), group: exGroupMoves, keywords: "copy duplicate move"},
 	{name: "copy", short: "co", canon: "t", usage: "address", ranged: true, arg: argAddress, argReq: true,
-		desc: "Copy the lines to after a line, as :t", group: exGroupMoves, keywords: "duplicate move"},
+		desc: TL("Copy the lines to after a line, as :t"), group: exGroupMoves, keywords: "duplicate move"},
 	{name: "write", short: "w", canon: "w", usage: "[file]", arg: argFile, id: "file.save",
-		desc: "Save; with a file, save as that file", group: exGroupFiles, keywords: "save"},
+		desc: TL("Save; with a file, save as that file"), group: exGroupFiles, keywords: "save"},
 	{name: "wq", short: "wq", canon: "wq",
-		desc: "Save and close the window", group: exGroupFiles, keywords: "save quit"},
+		desc: TL("Save and close the window"), group: exGroupFiles, keywords: "save quit"},
 	{name: "xit", short: "x", canon: "x",
-		desc: "Save and close the window, as :wq", group: exGroupFiles, keywords: "save quit exit"},
+		desc: TL("Save and close the window, as :wq"), group: exGroupFiles, keywords: "save quit exit"},
 	{name: "exit", short: "exi", canon: "x",
-		desc: "Save and close the window, as :wq", group: exGroupFiles, keywords: "save quit"},
+		desc: TL("Save and close the window, as :wq"), group: exGroupFiles, keywords: "save quit"},
 	{name: "quit", short: "q", canon: "q",
-		desc: "Close the window (asks to save first); :q! closes it without saving", group: exGroupFiles, keywords: "close"},
+		desc: TL("Close the window (asks to save first); :q! closes it without saving"), group: exGroupFiles, keywords: "close"},
 }
 
 // exWindowCommands are the window's own, written in ex_window.go.
 func exWindowCommands() []*exCmd {
 	return []*exCmd{
 		{name: "edit", short: "e", usage: "[file]", arg: argFile, run: (*MainWindow).exEdit,
-			desc: "Open a file (in a new window if this one has work of its own); without one, the Open dialog", group: exGroupFiles, keywords: "open"},
+			desc: T("Open a file (in a new window if this one has work of its own); without one, the Open dialog"), group: exGroupFiles, keywords: "open"},
 		{name: "help", short: "h", usage: "[command or page]", arg: argHelp, run: (*MainWindow).exHelp,
-			desc: "This list in the Help tab; :h scene the line on :scene; :h fountain a help page", group: exGroupHelp, keywords: "commands"},
+			desc: T("This list in the Help tab; :h scene the line on :scene; :h fountain a help page"), group: exGroupHelp, keywords: "commands"},
 		{name: "element", short: "el", usage: "name", arg: argElement, argReq: true, run: (*MainWindow).exElement,
-			desc: "Make the cursor's line an element: :element action, :el character…", group: exGroupWriting, keywords: "format"},
+			desc: T("Make the cursor's line an element: :element action, :el character…"), group: exGroupWriting, keywords: "format"},
 		{name: "heading", usage: "[0-6]", arg: argHeading, run: (*MainWindow).exHeading,
-			desc: "A Markdown line's heading level (0: normal text); without one, the picker", group: exGroupWriting},
+			desc: T("A Markdown line's heading level (0: normal text); without one, the picker"), group: exGroupWriting},
 
 		// production and structure (ex_production.go): scenes by their
 		// labels, in the script's order
 		{name: "renumber", usage: "[keep LIST] [only LIST] [from X to Y] [fold|letters] [omitted drop|keep|runs]", arg: argRenumber, run: (*MainWindow).exRenumber, id: "production.renumber",
-			desc: "Renumber the scenes as Renumber Scenes… would, its choices typed: keep 5,12A keeps those, only 20-24 renumbers those alone, from X to Y a part; fold or keep letters; what OMITTED scenes do. Without choices, the dialog", group: exGroupProd},
+			desc: T("Renumber the scenes as Renumber Scenes… would, its choices typed: keep 5,12A keeps those, only 20-24 renumbers those alone, from X to Y a part; fold or keep letters; what OMITTED scenes do. Without choices, the dialog"), group: exGroupProd},
 		{name: "lock", run: (*MainWindow).exLock, id: "production.lockNumbers",
-			desc: "Lock the scene numbers (every scene numbered)", group: exGroupProd},
+			desc: T("Lock the scene numbers (every scene numbered)"), group: exGroupProd},
 		{name: "unlock", usage: "[keep|remove]", arg: argUnlock, run: (*MainWindow).exUnlock, id: "production.unlockNumbers",
-			desc: "Unlock the scene numbers: keep them in the script, or remove the ones the lock wrote; without either, the dialog that asks", group: exGroupProd},
+			desc: T("Unlock the scene numbers: keep them in the script, or remove the ones the lock wrote; without either, the dialog that asks"), group: exGroupProd},
 		{name: "omit", usage: "[X..Y]", arg: argRefs, run: exOmit(false), id: "production.omit",
-			desc: "Make the scenes OMITTED, their numbers kept (the cursor's without a range): one undo step", group: exGroupProd},
+			desc: T("Make the scenes OMITTED, their numbers kept (the cursor's without a range): one undo step"), group: exGroupProd},
 		{name: "restore", usage: "[X..Y]", arg: argRefs, run: exOmit(true), id: "production.restore",
-			desc: "Bring OMITTED scenes back (the cursor's without a range): one undo step", group: exGroupProd},
+			desc: T("Bring OMITTED scenes back (the cursor's without a range): one undo step"), group: exGroupProd},
 		{name: "swap", usage: "X..Y with Z..W", arg: argSwap, argReq: true, run: (*MainWindow).exSwap, id: "structure.swap",
-			desc: "Swap two runs of scenes or two sections (#Name): their links, tags and locked numbers go with them", group: exGroupProd, keywords: "move scenes sections"},
+			desc: T("Swap two runs of scenes or two sections (#Name): their links, tags and locked numbers go with them"), group: exGroupProd, keywords: "move scenes sections"},
 		{name: "issue", run: (*MainWindow).exIssue, id: "production.issue",
-			desc: "Issue a draft: the Issue Draft dialog", group: exGroupProd},
+			desc: T("Issue a draft: the Issue Draft dialog"), group: exGroupProd},
 		{name: "tag", usage: "category", arg: argCategory, argReq: true, run: (*MainWindow).exTag, id: "production.tag",
-			desc: "Tag the selection (or the word at the cursor) in a breakdown category: :tag props", group: exGroupProd},
+			desc: T("Tag the selection (or the word at the cursor) in a breakdown category: :tag props"), group: exGroupProd},
 		{name: "draft", usage: "[name]", run: (*MainWindow).exDraft, id: "file.saveDraft",
-			desc: "Save a draft now, by that name (Draft n without one)", group: exGroupProd, keywords: "save"},
+			desc: T("Save a draft now, by that name (Draft n without one)"), group: exGroupProd, keywords: "save"},
 
 		// Moving and going to. Moves are named move-<what>-up and
 		// move-<what>-down, so that :mo lists them all; jumps go-…,
 		// next-… and previous-…, with "go" among their keywords.
 		{name: "scene", short: "sc", usage: "heading or number", arg: argScene, argReq: true, run: (*MainWindow).exScene,
-			desc: "Go to a scene or section: its number, or its heading (Tab lists them)", group: exGroupMoves, keywords: "go move jump"},
+			desc: T("Go to a scene or section: its number, or its heading (Tab lists them)"), group: exGroupMoves, keywords: "go move jump"},
 		// the structural moves (move-up, promote, slurp, swap-ranges …)
 		// are the registry's structure.* commands, named by their ex field
 		{name: "next-heading", run: exOrg("gj"),
-			desc: "Go to the next scene or section heading (gj in vim)", group: exGroupMoves, keywords: "go move jump scene"},
+			desc: T("Go to the next scene or section heading (gj in vim)"), group: exGroupMoves, keywords: "go move jump scene"},
 		{name: "previous-heading", run: exOrg("gk"),
-			desc: "Go to this scene's or section's heading, or the one before (gk in vim)", group: exGroupMoves, keywords: "go move jump scene"},
+			desc: T("Go to this scene's or section's heading, or the one before (gk in vim)"), group: exGroupMoves, keywords: "go move jump scene"},
 		{name: "go-parent-section", run: exOrg("gh"),
-			desc: "Go to the section the cursor's heading is in (gh in vim)", group: exGroupMoves, keywords: "move jump up"},
+			desc: T("Go to the section the cursor's heading is in (gh in vim)"), group: exGroupMoves, keywords: "move jump up"},
 		{name: "go-first-inside", run: exOrg("gl"),
-			desc: "Go to the first heading inside the cursor's section (gl in vim)", group: exGroupMoves, keywords: "move jump down"},
+			desc: T("Go to the first heading inside the cursor's section (gl in vim)"), group: exGroupMoves, keywords: "move jump down"},
 	}
 }
 
@@ -226,18 +226,18 @@ var exNames = map[string]string{
 // exKeywords are registry commands' keywords (the moves').
 var exKeywords = map[string]string{
 	// the structural moves: all found by :mo, with what they do
-	"structure.up": "scene section speech", "structure.down": "scene section speech",
-	"structure.promote": "move out level outdent raise", "structure.demote": "move in level indent lower",
-	"structure.intoPrev": "move scene speech", "structure.intoNext": "move scene speech",
-	"structure.barf": "move speech scene", "structure.slurp": "move speech scene",
-	"structure.transpose": "move swap speaker cue", "structure.raise": "move action dialogue", "structure.lower": "move action dialogue",
-	"structure.expand": "select unit", "structure.shrink": "select unit", // selections, not moves: with the menus'
+	"structure.up": TL("scene section speech"), "structure.down": TL("scene section speech"),
+	"structure.promote": TL("move out level outdent raise"), "structure.demote": TL("move in level indent lower"),
+	"structure.intoPrev": TL("move scene speech"), "structure.intoNext": TL("move scene speech"),
+	"structure.barf": TL("move speech scene"), "structure.slurp": TL("move speech scene"),
+	"structure.transpose": TL("move swap speaker cue"), "structure.raise": TL("move action dialogue"), "structure.lower": TL("move action dialogue"),
+	"structure.expand": TL("select unit"), "structure.shrink": TL("select unit"), // selections, not moves: with the menus'
 
-	"structure.swap": "move swap scenes sections", "structure.move": "scenes sections",
-	"strips.up": "move stripboard", "strips.down": "move stripboard", "strips.moveTo": "move stripboard day", "strips.unschedule": "stripboard",
-	"source.next": "go move jump", "source.previous": "go move jump", "source.goScene": "move jump",
-	"preview.nextPage": "go move", "preview.previousPage": "go move", "md.noteJump": "move jump",
-	"edit.findNext": "go move", "edit.findPrevious": "go move",
+	"structure.swap": TL("move swap scenes sections"), "structure.move": TL("scenes sections"),
+	"strips.up": TL("move stripboard"), "strips.down": TL("move stripboard"), "strips.moveTo": TL("move stripboard day"), "strips.unschedule": "stripboard",
+	"source.next": TL("go move jump"), "source.previous": TL("go move jump"), "source.goScene": TL("move jump"),
+	"preview.nextPage": TL("go move"), "preview.previousPage": TL("go move"), "md.noteJump": TL("move jump"),
+	"edit.findNext": TL("go move"), "edit.findPrevious": TL("go move"),
 	"view.nextPane": "go", "view.previousPane": "go", "view.midNext": "go", "view.midPrev": "go",
 }
 
@@ -363,14 +363,14 @@ func exRegistryCmd(c *command) *exCmd {
 // exDesc is a registry command's line: its label (the menu's words),
 // and where it lives.
 func exDesc(c *command) string {
-	label := strings.TrimSuffix(c.label, "…")
+	label := strings.TrimSuffix(T(c.label), "…")
 	hs := homesOf(c.id)
 	if len(hs) == 0 {
 		return label
 	}
 	home := strings.TrimSuffix(hs[0], "…")
 	if c.ex != "" && c.tip != "" { // a name of its own: what it does says more than the label
-		return c.tip + " (" + home + ")"
+		return T(c.tip) + " (" + home + ")"
 	}
 	if i := strings.LastIndex(home, " > "); i >= 0 && home[i+3:] == label {
 		return home // Edit > Move Line Up: the label is its end
@@ -575,7 +575,7 @@ func (t *exTable) nameChoice(ctx exCtx, c *exCmd) exChoice {
 		e.writer = false
 		ch.off = !rc.canRun(e)
 		if !rc.applies(ctx.env) { // put away by the role: asked for by name
-			ch.desc += " — switches to Production"
+			ch.desc += T(" — switches to Production")
 		}
 	}
 	return ch
@@ -703,7 +703,7 @@ func (t *exTable) args(ctx exCtx, c *exCmd, arg string) []exChoice {
 		}
 	case argHelp:
 		for _, p := range append(help.Pages(), help.Cheats()...) {
-			all = append(all, exChoice{text: p.Slug, label: p.Slug, desc: "Help: " + p.Title})
+			all = append(all, exChoice{text: p.Slug, label: p.Slug, desc: T("Help: %s", p.Title)})
 		}
 		for _, x := range t.cmds {
 			if t.available(ctx, x) {
@@ -741,14 +741,14 @@ func (t *exTable) wordArgs(ctx exCtx, c *exCmd, before, word string, lineRange b
 	ranged := strings.HasSuffix(before, "..")
 	switch c.arg {
 	case argUnlock:
-		all = []exChoice{{text: "keep", label: "keep", desc: "the numbers stay in the script"}, {text: "remove", label: "remove", desc: "the numbers the lock wrote go"}}
+		all = []exChoice{{text: "keep", label: "keep", desc: T("the numbers stay in the script")}, {text: "remove", label: "remove", desc: T("the numbers the lock wrote go")}}
 	case argRenumber:
 		last := ""
 		if len(words) > 0 {
 			last = strings.ToLower(words[len(words)-1])
 		}
 		if last == "omitted" {
-			all = []exChoice{{text: "drop ", label: "drop", desc: "the gaps close"}, {text: "keep ", label: "keep", desc: "they stay"}, {text: "runs ", label: "runs", desc: "they stay, a run printed as one"}}
+			all = []exChoice{{text: "drop ", label: "drop", desc: T("the gaps close")}, {text: "keep ", label: "keep", desc: T("they stay")}, {text: "runs ", label: "runs", desc: T("they stay, a run printed as one")}}
 			break
 		}
 		if last != "from" && last != "to" && last != "keep" && last != "only" || ranged {

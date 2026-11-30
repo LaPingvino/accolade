@@ -367,7 +367,7 @@ func trailingComment(l string) string {
 // which is set as a whole (setPath does).
 type errInline struct{ at int }
 
-func (e errInline) Error() string { return "written inline" }
+func (e errInline) Error() string { return T("written inline") }
 
 // inlineAt is how much of path is the table or key that holds the rest
 // inline: a key path[n-1] set in table path[:n-1] whose value is
@@ -396,7 +396,7 @@ func setKey(text string, path []string, value string) (string, error) {
 	line := tomlKeyText(key) + " = " + value
 	if s, ok := tomlTable(secs, table); ok || len(table) == 0 {
 		if dottedIn(lines, s, key) {
-			return "", fmt.Errorf("%s is written with dotted keys", joinTOMLKey(path))
+			return "", fmt.Errorf(T("%s is written with dotted keys"), joinTOMLKey(path))
 		}
 		if i := keyLine(lines, s, key); i >= 0 {
 			return strings.Join(replaceValue(lines, i, line), "\n"), nil
@@ -436,7 +436,7 @@ func dropKey(text string, path []string) (string, error) {
 			return strings.Join(slices.Delete(lines, i, valueEnd(lines, i)), "\n"), nil
 		}
 		if dottedIn(lines, s, key) {
-			return "", fmt.Errorf("%s is written with dotted keys", joinTOMLKey(path))
+			return "", fmt.Errorf(T("%s is written with dotted keys"), joinTOMLKey(path))
 		}
 	}
 	if n := inlineAt(lines, secs, path); n > 0 {
@@ -483,7 +483,7 @@ func moveBlock(text string, path []string, i, j int) (string, error) {
 	lines := strings.Split(text, "\n")
 	blocks := arrayBlocks(lines, path)
 	if i < 0 || j < 0 || i >= len(blocks) || j >= len(blocks) {
-		return "", errors.New("no such block")
+		return "", errors.New(T("no such block"))
 	}
 	if i == j {
 		return text, nil
@@ -519,7 +519,7 @@ func dropBlock(text string, path []string, i int) (string, error) {
 	lines := strings.Split(text, "\n")
 	blocks := arrayBlocks(lines, path)
 	if i < 0 || i >= len(blocks) {
-		return "", errors.New("no such block")
+		return "", errors.New(T("no such block"))
 	}
 	return strings.Join(slices.Delete(lines, blocks[i].start, blocks[i].end), "\n"), nil
 }
@@ -555,7 +555,7 @@ func setInBlock(text string, path []string, i int, key, value string) (string, e
 	lines := strings.Split(text, "\n")
 	blocks := arrayBlocks(lines, path)
 	if i < 0 || i >= len(blocks) {
-		return "", errors.New("no such block")
+		return "", errors.New(T("no such block"))
 	}
 	s := blocks[i]
 	s.end = tableEnd(lines, s)
@@ -722,7 +722,7 @@ func rewriteInline(text string, path []string, at int, v any) (string, error) {
 	holder, _ := mapAt(m, path[:at])
 	t, ok := holder.(map[string]any)
 	if !ok {
-		return "", fmt.Errorf("%s is not a table", joinTOMLKey(path[:at]))
+		return "", fmt.Errorf(T("%s is not a table"), joinTOMLKey(path[:at]))
 	}
 	t = withAt(t, path[at:], v)
 	return setKey(text, path[:at], tomlInline(t))

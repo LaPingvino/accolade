@@ -3,6 +3,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"github.com/LaPingvino/lexington/cli"
 	"github.com/LaPingvino/lexington/pdf"
@@ -89,7 +90,7 @@ func NewExportDialog(window *MainWindow) *ExportDialog {
 
 	// its own buttons (NewCustom would add an empty dismiss button)
 	ed.dialog = dialog.NewCustomWithoutButtons(
-		"Export Document",
+		T("Export Document"),
 		content,
 		window.fyneWindow,
 	)
@@ -102,14 +103,14 @@ func NewExportDialog(window *MainWindow) *ExportDialog {
 
 func (ed *ExportDialog) createWidgets() {
 	// Format selection
-	ed.formatSelect = widget.NewSelect(exportFormats, ed.onFormatChanged)
+	ed.formatSelect = widget.NewSelect(trAll(exportFormats), func(s string) { (ed.onFormatChanged)(fromUI(s)) })
 	// Don't set selected yet - wait until after containers are created
 
 	ed.versionNote = widget.NewLabel("")
 	ed.versionNote.Wrapping = fyne.TextWrapWord
 	ed.versionNote.SizeName = theme.SizeNameCaptionText
 	ed.versionNote.Importance = widget.LowImportance
-	ed.versionRadio = widget.NewRadioGroup([]string{versionLabels[versionWriter], versionLabels[versionShooting]}, func(string) {
+	ed.versionRadio = widget.NewRadioGroup(trAll([]string{versionLabels[versionWriter], versionLabels[versionShooting]}), func(string) {
 		ed.versionChanged()
 	})
 	ed.versionRadio.Required = true
@@ -133,26 +134,26 @@ func (ed *ExportDialog) createWidgets() {
 	ed.progressBar = widget.NewProgressBar()
 	ed.progressBar.Hide()
 
-	ed.statusLabel = widget.NewLabel("Ready to export")
+	ed.statusLabel = widget.NewLabel(T("Ready to export"))
 
 	// Buttons
-	ed.exportButton = widget.NewButtonWithIcon("Export", theme.DocumentSaveIcon(), ed.exportDocument)
-	ed.cancelButton = widget.NewButtonWithIcon("Cancel", theme.CancelIcon(), ed.cancel)
-	ed.previewButton = widget.NewButtonWithIcon("Preview", theme.VisibilityIcon(), ed.previewExport)
+	ed.exportButton = widget.NewButtonWithIcon(T("Export"), theme.DocumentSaveIcon(), ed.exportDocument)
+	ed.cancelButton = widget.NewButtonWithIcon(T("Cancel"), theme.CancelIcon(), ed.cancel)
+	ed.previewButton = widget.NewButtonWithIcon(T("Preview"), theme.VisibilityIcon(), ed.previewExport)
 }
 
 func (ed *ExportDialog) createContent() fyne.CanvasObject {
 	// Output section
 	browseButton := widget.NewButtonWithIcon("", theme.FolderOpenIcon(), ed.browseOutputDir)
-	fyne.SetAccessibleLabel(browseButton, "Choose the folder")
+	fyne.SetAccessibleLabel(browseButton, T("Choose the folder"))
 
-	outputSection := widget.NewCard("Output", "",
+	outputSection := widget.NewCard(T("Output"), "",
 		container.NewVBox(
-			labelled("Format:", ed.formatSelect),
-			labelled("Version:", ed.versionRadio),
+			labelled(T("Format:"), ed.formatSelect),
+			labelled(T("Version:"), ed.versionRadio),
 			ed.versionNote,
-			labelledWith("Directory:", ed.outputDirEntry, browseButton),
-			labelled("Filename:", ed.filenameEntry),
+			labelledWith(T("Directory:"), ed.outputDirEntry, browseButton),
+			labelled(T("Filename:"), ed.filenameEntry),
 		),
 	)
 
@@ -162,18 +163,18 @@ func (ed *ExportDialog) createContent() fyne.CanvasObject {
 	// Now it's safe to set the selected format which will call updateFormatSettings
 	// the format of the settings (loadSettings), PDF without one; set
 	// again now that the format settings have their container
-	format := ed.formatSelect.Selected
+	format := fromUI(ed.formatSelect.Selected)
 	if format == "" {
 		format = exportFormats[0]
 	}
 	ed.formatSelect.SetSelected("")
-	ed.formatSelect.SetSelected(format)
+	ed.formatSelect.SetSelected(T(format))
 
 	ed.treatmentNote = widget.NewLabel("")
 	ed.treatmentNote.Wrapping = fyne.TextWrapWord
-	ed.pageSection = widget.NewCard("Page Setup", "", container.NewVBox(ed.formatSettingsContainer, ed.pageLine.box, ed.treatmentNote))
+	ed.pageSection = widget.NewCard(T("Page Setup"), "", container.NewVBox(ed.formatSettingsContainer, ed.pageLine.box, ed.treatmentNote))
 	pageSection := ed.pageSection
-	ed.filterSection = widget.NewCard("Part of the Script", "", ed.filterContent())
+	ed.filterSection = widget.NewCard(T("Part of the Script"), "", ed.filterContent())
 	filterSection := ed.filterSection
 	ed.updatePageSection()
 
@@ -212,26 +213,24 @@ func (ed *ExportDialog) updateFormatSettings() {
 		l.Wrapping = fyne.TextWrapWord
 		ed.formatSettingsContainer.Add(l)
 	}
-	f := exportFormatByLabel(ed.formatSelect.Selected)
+	f := exportFormatByLabel(fromUI(ed.formatSelect.Selected))
 	switch f.id {
 	case "docx", "odt":
-		note("Every element is a paragraph style, to restyle in Word or LibreOffice.")
+		note(T("Every element is a paragraph style, to restyle in Word or LibreOffice."))
 	case "fountain":
-		note("Fountain as Lexington writes it: tidied up, every element marked as it is meant.")
+		note(T("Fountain as Lexington writes it: tidied up, every element marked as it is meant."))
 	case "text-fountain":
-		note("The script's text as it is: a copy of the .fountain file, Accolade's blocks and links in it " +
-			"(File > Export Clean Fountain… leaves them out).")
+		note(T("The script's text as it is: a copy of the .fountain file, Accolade's blocks and links in it (File > Export Clean Fountain… leaves them out)."))
 	case "txt":
-		note("The script's text as it is, as a .txt file.")
+		note(T("The script's text as it is, as a .txt file."))
 	}
 	ed.addModeChoice(f)
 	available := !f.lexington || f.format.Available()
 	if !available {
 		if inBrowser {
-			note(f.format.Name + " is made with " + f.format.Needs + ": only in Accolade on your computer " +
-				"(github.com/LaPingvino/accolade), with " + f.format.Needs + " installed.")
+			note(T("%s is made with %s: only in Accolade on your computer (github.com/LaPingvino/accolade), with %s installed.", f.format.Name, f.format.Needs, f.format.Needs))
 		} else {
-			note(f.format.Name + " is made with " + f.format.Needs + ", which is not installed.")
+			note(T("%s is made with %s, which is not installed.", f.format.Name, f.format.Needs))
 		}
 	}
 	for _, o := range append([]fyne.Disableable{ed.previewButton}, ed.filterWidgets()...) {
@@ -275,9 +274,7 @@ func (ed *ExportDialog) updatePageSection() {
 		ed.filterSection.Hide()
 	case "treatment-pdf", "treatment-docx":
 		ed.pageLine.box.Hide()
-		ed.treatmentNote.SetText("A treatment is prose: the whole script's story, with a title page from " +
-			"the script's; it takes only the paper of the page setup (" +
-			paperName(ed.window.paperOf(ed.pageSetup().paper)) + ").")
+		ed.treatmentNote.SetText(T("A treatment is prose: the whole script's story, with a title page from the script's; it takes only the paper of the page setup (%s).", paperName(ed.window.paperOf(ed.pageSetup().paper))))
 		ed.treatmentNote.Show()
 		ed.pageSection.Show()
 		ed.filterSection.Hide()
@@ -296,7 +293,7 @@ func (ed *ExportDialog) onFormatChanged(format string) {
 
 func (ed *ExportDialog) loadSettings() {
 	// Load export settings from preferences
-	ed.formatSelect.SetSelected(exportFormatLabel(ed.settings.GetString("export-format")))
+	ed.formatSelect.SetSelected(T(exportFormatLabel(ed.settings.GetString("export-format"))))
 
 	if dir := ed.settings.GetString("export-directory"); dir != "" {
 		ed.outputDirEntry.SetText(dir)
@@ -310,12 +307,12 @@ func (ed *ExportDialog) version() string {
 	if ed.revisedPages || ed.versionRadio == nil {
 		return versionShooting
 	}
-	return versionOf(ed.versionRadio.Selected)
+	return versionOf(fromUI(ed.versionRadio.Selected))
 }
 
 // setVersion chooses version v.
 func (ed *ExportDialog) setVersion(v string) {
-	ed.versionRadio.SetSelected(versionLabels[v])
+	ed.versionRadio.SetSelected(T(versionLabels[v]))
 	ed.versionChanged()
 }
 
@@ -339,7 +336,7 @@ func (ed *ExportDialog) content() string {
 
 func (ed *ExportDialog) saveSettings() {
 	// Save export settings to preferences
-	ed.settings.SetString("export-format", ed.formatSelect.Selected)
+	ed.settings.SetString("export-format", fromUI(ed.formatSelect.Selected))
 	ed.settings.SetString("export-directory", ed.outputDirEntry.Text)
 	ed.settings.Save()
 }
@@ -375,9 +372,9 @@ func (ed *ExportDialog) updateDefaultFilename() {
 		base += filterSuffix(ed.chosenTags(), ed.chosenCharacter())
 	}
 	if ed.versionRadio != nil && ed.version() == versionWriter {
-		base += " - writer"
+		base += T(" - writer")
 	}
-	ext := "." + exportFormatByLabel(ed.formatSelect.Selected).ext
+	ext := "." + exportFormatByLabel(fromUI(ed.formatSelect.Selected)).ext
 	ed.filenameEntry.SetText(base + ext)
 }
 
@@ -397,7 +394,7 @@ func (ed *ExportDialog) previewExport() {
 		dialog.ShowError(err, ed.window.fyneWindow)
 		return
 	}
-	f := exportFormatByLabel(ed.formatSelect.Selected)
+	f := exportFormatByLabel(fromUI(ed.formatSelect.Selected))
 	format := f.id
 	w := ed.window
 	var dir string
@@ -417,7 +414,7 @@ func (ed *ExportDialog) previewExport() {
 	}
 	out := filepath.Join(dir, name+"."+f.ext)
 	content := ed.content()
-	ed.statusLabel.SetText("Preparing the preview...")
+	ed.statusLabel.SetText(T("Preparing the preview..."))
 	job := ed.jobFor(content) // read on the UI thread
 	type made struct {
 		d       pdf.Drawing
@@ -435,21 +432,21 @@ func (ed *ExportDialog) previewExport() {
 	}, func(r made) {
 		d, err := r.d, r.err
 		if err != nil {
-			ed.statusLabel.SetText("Preview failed")
+			ed.statusLabel.SetText(T("Preview failed"))
 			w.showPDFError(err)
 			return
 		}
-		ed.statusLabel.SetText("Ready to export")
+		ed.statusLabel.SetText(T("Ready to export"))
 		if format != "pdf" {
 			openFile(out)
 			return
 		}
 		ed.dialog.Hide()
-		title := "Export preview: " + filepath.Base(out)
+		title := T("Export preview: %s", filepath.Base(out))
 		if ed.revisedPages {
-			title = "Revised pages: " + filepath.Base(out)
+			title = T("Revised pages: %s", filepath.Base(out))
 		}
-		v := w.showPages(d, title, out, filepath.Base(out), backButton("Back to Export", func() {
+		v := w.showPages(d, title, out, filepath.Base(out), backButton(T("Back to Export"), func() {
 			w.hidePages()
 			ed.dialog.Show()
 		}))
@@ -471,12 +468,12 @@ func (ed *ExportDialog) exportDocument() {
 	}
 	out := filepath.Join(ed.outputDirEntry.Text, ed.filenameEntry.Text)
 	if ed.window.currentFile != "" && sameFile(out, ed.window.currentFile) {
-		dialog.ShowError(fmt.Errorf("%s is the script itself: choose another name or directory", filepath.Base(out)),
+		dialog.ShowError(fmt.Errorf(T("%s is the script itself: choose another name or directory"), filepath.Base(out)),
 			ed.window.fyneWindow)
 		return
 	}
 	if _, err := os.Stat(out); err == nil {
-		dialog.ShowConfirm("Replace File", fmt.Sprintf("%s exists. Replace it?", filepath.Base(out)), func(ok bool) {
+		dialog.ShowConfirm(T("Replace File"), T("%s exists. Replace it?", filepath.Base(out)), func(ok bool) {
 			if ok {
 				ed.startExport()
 			}
@@ -500,11 +497,11 @@ func sameFile(a, b string) bool {
 
 func (ed *ExportDialog) validateInputs() error {
 	if ed.outputDirEntry.Text == "" {
-		return fmt.Errorf("please select an output directory")
+		return errors.New(T("please select an output directory"))
 	}
 
 	if ed.filenameEntry.Text == "" {
-		return fmt.Errorf("please enter a filename")
+		return errors.New(T("please enter a filename"))
 	}
 	if err := ed.validateFilters(); err != nil {
 		return err
@@ -512,7 +509,7 @@ func (ed *ExportDialog) validateInputs() error {
 
 	// Check if output directory exists
 	if _, err := os.Stat(ed.outputDirEntry.Text); os.IsNotExist(err) {
-		return fmt.Errorf("output directory does not exist: %s", ed.outputDirEntry.Text)
+		return fmt.Errorf(T("output directory does not exist: %s"), ed.outputDirEntry.Text)
 	}
 
 	return nil
@@ -521,7 +518,7 @@ func (ed *ExportDialog) validateInputs() error {
 // startExport exports, a PDF only once it is clear it can print the
 // script (pdfOrPrint).
 func (ed *ExportDialog) startExport() {
-	if exportFormatByLabel(ed.formatSelect.Selected).id == "pdf" {
+	if exportFormatByLabel(fromUI(ed.formatSelect.Selected)).id == "pdf" {
 		ed.window.pdfOrPrint(ed.content(), ed.runExport)
 		return
 	}
@@ -532,14 +529,14 @@ func (ed *ExportDialog) runExport() {
 	ed.isExporting = true
 	ed.exportButton.Disable()
 	ed.progressBar.Show()
-	ed.statusLabel.SetText("Exporting...")
+	ed.statusLabel.SetText(T("Exporting..."))
 
 	// Save settings
 	ed.saveSettings()
 
 	// Get export parameters
 	outputPath := filepath.Join(ed.outputDirEntry.Text, ed.filenameEntry.Text)
-	format := exportFormatByLabel(ed.formatSelect.Selected).id
+	format := exportFormatByLabel(fromUI(ed.formatSelect.Selected)).id
 	content := ed.content()
 
 	// Perform export in goroutine
@@ -549,7 +546,9 @@ func (ed *ExportDialog) runExport() {
 }
 
 // format is the export format's id.
-func (ed *ExportDialog) format() string { return exportFormatByLabel(ed.formatSelect.Selected).id }
+func (ed *ExportDialog) format() string {
+	return exportFormatByLabel(fromUI(ed.formatSelect.Selected)).id
+}
 
 // pageSetup is the page setup this export prints with: the settings'
 // (Page Setup), with its own revised pages.
@@ -607,7 +606,7 @@ func (ed *ExportDialog) performExportJob(content, outputPath, format string, job
 		return exportTreatment(content, job.scenes, outputPath, "docx", job.page)
 	}
 	if _, ok := cli.FormatFor(format); !ok {
-		return fmt.Errorf("unsupported export format: %s", format)
+		return fmt.Errorf(T("unsupported export format: %s"), format)
 	}
 	return exportAs(content, outputPath, format, job)
 }
@@ -632,15 +631,15 @@ func (ed *ExportDialog) finishExport(err error, outputPath string) {
 	ed.progressBar.Hide()
 
 	if err != nil {
-		ed.statusLabel.SetText("Export failed")
-		dialog.ShowError(fmt.Errorf("export failed: %v", err), ed.window.fyneWindow)
+		ed.statusLabel.SetText(T("Export failed"))
+		dialog.ShowError(fmt.Errorf(T("export failed: %v"), err), ed.window.fyneWindow)
 	} else {
-		ed.statusLabel.SetText("Export completed successfully")
+		ed.statusLabel.SetText(T("Export completed successfully"))
 
 		// Show success dialog with option to open file
 		confirmDialog := dialog.NewConfirm(
-			"Export Complete",
-			fmt.Sprintf("Document exported successfully to:\n%s\n\nWould you like to open the containing folder?", outputPath),
+			T("Export Complete"),
+			T("Document exported successfully to:\n%s\n\nWould you like to open the containing folder?", outputPath),
 			func(open bool) {
 				if open {
 					ed.openContainingFolder(outputPath)
@@ -657,7 +656,7 @@ func (ed *ExportDialog) openContainingFolder(filePath string) {
 	dir := filepath.Dir(filePath)
 	// This is platform-specific and simplified
 	// In a real implementation, you'd want to handle different operating systems
-	dialog.ShowInformation("Folder Location", fmt.Sprintf("File saved to: %s", dir), ed.window.fyneWindow)
+	dialog.ShowInformation(T("Folder Location"), T("File saved to: %s", dir), ed.window.fyneWindow)
 }
 
 func (ed *ExportDialog) cancel() {

@@ -6,6 +6,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os/exec"
 	"strings"
@@ -28,13 +29,13 @@ var pandocPath = func() string {
 func runPandoc(args ...string) error {
 	p := pandocPath()
 	if p == "" {
-		return fmt.Errorf("pandoc is not installed")
+		return errors.New(T("pandoc is not installed"))
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, p, args...).CombinedOutput()
 	if err != nil {
-		return fmt.Errorf("pandoc: %v: %s", err, strings.TrimSpace(string(out)))
+		return fmt.Errorf(T("pandoc: %v: %s"), err, strings.TrimSpace(string(out)))
 	}
 	return nil
 }

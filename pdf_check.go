@@ -42,7 +42,7 @@ func (w *MainWindow) pdfOrPrint(content string, makePDF func()) {
 		"Print it instead (File > Print…), and choose Save as PDF in the print dialog.", 1)
 	label := widget.NewLabel(warning)
 	label.Wrapping = fyne.TextWrapWord
-	d := dialog.NewCustomConfirm("The PDF cannot print this script", "Print Instead", "Make the PDF Anyway",
+	d := dialog.NewCustomConfirm(T("The PDF cannot print this script"), T("Print Instead"), T("Make the PDF Anyway"),
 		label, func(print bool) {
 			if print {
 				w.printScript()

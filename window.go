@@ -368,7 +368,7 @@ type MainWindow struct {
 
 func NewMainWindow(app *Application) *MainWindow {
 	window := &MainWindow{
-		fyneWindow:   app.fyneApp.NewWindow("Accolade"),
+		fyneWindow:   app.fyneApp.NewWindow(T("Accolade")),
 		app:          app,
 		hasChanges:   false,
 		isFullscreen: false,
@@ -395,7 +395,7 @@ func NewMainWindow(app *Application) *MainWindow {
 
 func (w *MainWindow) setupUI() {
 	// Set window properties
-	w.fyneWindow.SetTitle("Accolade")
+	w.fyneWindow.SetTitle(T("Accolade"))
 	w.fyneWindow.Resize(fyne.NewSize(1000, 600))
 	w.fyneWindow.CenterOnScreen()
 
@@ -511,14 +511,14 @@ func (w *MainWindow) setupCallbacks() {
 	askClose = func() {
 		w.dock.keepSizes()  // the dock's width and split, for next time
 		if w.bundleBusy() { // a save under way finishes first, then asks as ever
-			w.setStatus("Saving...")
+			w.setStatus(T("Saving..."))
 			w.afterBundleWrites(askClose)
 			return
 		}
 		if w.hasChanges || w.unsavedDocs() {
 			dialog.ShowConfirm(
-				"Unsaved Changes",
-				"You have unsaved changes. Are you sure you want to close?",
+				T("Unsaved Changes"),
+				T("You have unsaved changes. Are you sure you want to close?"),
 				func(confirmed bool) {
 					if confirmed {
 						w.fyneWindow.Close()
@@ -656,7 +656,7 @@ func (w *MainWindow) LoadFile(filePath string) error {
 		content, err = os.ReadFile(filePath)
 	}
 	if err != nil {
-		return fmt.Errorf("failed to read file: %v", err)
+		return fmt.Errorf(T("failed to read file: %v"), err)
 	}
 	w.newDocument() // read: a shared script stays with the peers
 	w.plainBundle = plain
@@ -702,7 +702,7 @@ func (w *MainWindow) LoadFile(filePath string) error {
 	}
 	if before != "" { // another app changed text.fountain: kept as a draft first
 		w.textEditor.SetText(before)
-		w.addDraft("Before the change to text.fountain made in another app", true, nil)
+		w.addDraft(T("Before the change to text.fountain made in another app"), true, nil)
 	}
 	w.textEditor.SetText(text)
 	w.currentFile = filePath
@@ -712,12 +712,11 @@ func (w *MainWindow) LoadFile(filePath string) error {
 	w.readBeatTags()
 	w.roleChanged(false) // its own role, if it keeps one (role.go)
 	if before != "" {
-		w.setStatus("text.fountain was changed in another app: that change is the script now; the script before it " +
-			"is kept as a draft (Collaboration > Compare… shows the change)")
+		w.setStatus(T("text.fountain was changed in another app: that change is the script now; the script before it is kept as a draft (Collaboration > Compare… shows the change)"))
 	} else if msg := w.carried.broughtStatus(); msg != "" {
 		w.setStatus(msg)
 	} else if f := w.ownFormat; f != "" && !w.lex().hasFormat(f) {
-		w.setStatus("This script's format, " + f + ", is not here: it is shown as a screenplay")
+		w.setStatus(T("This script's format, %s, is not here: it is shown as a screenplay", f))
 	} else if msg := w.lockedForWriter(); msg != "" {
 		w.setStatus(msg) // quietly, last: production put away (role.go)
 	}
@@ -767,14 +766,14 @@ func (w *MainWindow) importFile(filePath string) error {
 	} else {
 		var f *os.File
 		if f, err = os.Open(filePath); err != nil {
-			return fmt.Errorf("failed to read file: %v", err)
+			return fmt.Errorf(T("failed to read file: %v"), err)
 		}
 		defer f.Close()
 		text, sets, marks, tags, err = importFDXTagged(f, w.lex().Language(w.language))
-		from = "Final Draft"
+		from = T("Final Draft")
 	}
 	if err != nil {
-		return fmt.Errorf("could not import %s: %v", filepath.Base(filePath), err)
+		return fmt.Errorf(T("could not import %s: %v"), filepath.Base(filePath), err)
 	}
 
 	w.showImported(filePath, text, from)
@@ -783,7 +782,7 @@ func (w *MainWindow) importFile(filePath string) error {
 	}
 	if len(tags.Tags) > 0 {
 		if n := w.keepImportedBreakdown(tags); n > 0 {
-			w.setStatus("Imported from " + from + " with its breakdown: " + plural(n, "tag") + ", kept by their words")
+			w.setStatus(T("Imported from %s with its breakdown: %s, kept by their words", from, TN(n, "%d tag", "%d tags")))
 		}
 	}
 	return nil
@@ -814,9 +813,9 @@ func (w *MainWindow) showImported(filePath, text, from string) {
 	w.hasChanges = true
 	w.startFixUp(filePath) // its Fix-Up tab, until saved (contextual.go)
 	if pageLockOf(text) != nil {
-		w.setStatus("Imported from " + from + ", its locked pages kept: where Accolade prints a page longer, it goes on to an A-page")
+		w.setStatus(T("Imported from %s, its locked pages kept: where Accolade prints a page longer, it goes on to an A-page", from))
 	} else {
-		w.setStatus("Imported from " + from)
+		w.setStatus(T("Imported from %s", from))
 	}
 }
 
@@ -844,13 +843,13 @@ func (w *MainWindow) readPDF(filePath, lang, ocrLang string, ocrText bool) {
 	read := func(ctx context.Context, progress func(done, pages int)) (string, []string, error) {
 		return importPDF(ctx, filePath, scenes, ocrLang, ocrText, progress)
 	}
-	w.readPDFInBackground(filePath, "the screenplay", read, func(text string) {
+	w.readPDFInBackground(filePath, T("the screenplay"), read, func(text string) {
 		named := lang != "" // the file name says it (script.ru.pdf): that first
 		if !named {
 			lang = headingsLanguage(text, w.settings.GetString("script-language"))
 		}
 		w.setLanguage(lang)
-		w.showImported(filePath, text, "a PDF: check the result, a PDF only shows how the script looked")
+		w.showImported(filePath, text, T("a PDF: check the result, a PDF only shows how the script looked"))
 		if !named && lang != "en" { // saved, it keeps the language its headings are in
 			w.suggestedName = strings.TrimSuffix(w.suggestedName, ".fountain") + "." + lang + ".fountain"
 			w.updateTitle()
@@ -865,10 +864,10 @@ func (w *MainWindow) readPDF(filePath, lang, ocrLang string, ocrText bool) {
 func (w *MainWindow) readPDFInBackground(filePath, what string,
 	read func(ctx context.Context, progress func(done, pages int)) (string, []string, error), done func(text string)) {
 	bar := widget.NewProgressBar()
-	label := widget.NewLabel("Reading " + filepath.Base(filePath) + "...")
+	label := widget.NewLabel(T("Reading %s...", filepath.Base(filePath)))
 	ctx, cancel := context.WithCancel(context.Background())
-	cancelBtn := widget.NewButton("Cancel", cancel)
-	d := dialog.NewCustomWithoutButtons("Importing PDF", container.NewVBox(label, bar, container.NewCenter(cancelBtn)), w.fyneWindow)
+	cancelBtn := widget.NewButton(T("Cancel"), cancel)
+	d := dialog.NewCustomWithoutButtons(T("Importing PDF"), container.NewVBox(label, bar, container.NewCenter(cancelBtn)), w.fyneWindow)
 	d.SetOnEscape(cancel)
 	d.Show()
 	finished := make(chan struct{})
@@ -880,9 +879,9 @@ func (w *MainWindow) readPDFInBackground(filePath, what string,
 			pace.YieldNow() // the browser's page draws and takes input meanwhile (internal/pace)
 			uiDo(func() {
 				bar.SetValue(float64(n) / float64(max(pages, 1)))
-				label.SetText(fmt.Sprintf("Read %d of %d pages", n, pages))
+				label.SetText(T("Read %d of %d pages", n, pages))
 				if n == pages {
-					label.SetText("Read all pages; putting " + what + " together...")
+					label.SetText(T("Read all pages; putting %s together...", what))
 				}
 			})
 		})
@@ -892,13 +891,13 @@ func (w *MainWindow) readPDFInBackground(filePath, what string,
 				return // cancelled: nothing to show
 			}
 			if err != nil {
-				dialog.ShowError(fmt.Errorf("could not import %s: %v", filepath.Base(filePath), err), w.fyneWindow)
+				dialog.ShowError(fmt.Errorf(T("could not import %s: %v"), filepath.Base(filePath), err), w.fyneWindow)
 				return
 			}
 			done(text)
 			if len(skipped) > 0 {
-				dialog.ShowInformation("Some pages were left out",
-					"These pages could not be read:\n"+strings.Join(skipped, "\n"), w.fyneWindow)
+				dialog.ShowInformation(T("Some pages were left out"),
+					T("These pages could not be read:\n%s", strings.Join(skipped, "\n")), w.fyneWindow)
 			}
 		})
 	}()
@@ -941,12 +940,12 @@ func (w *MainWindow) saveToFile(filePath string) error {
 	}
 	w.pinTitleChoice(filePath) // the template it prints with is its own from now on
 	if err := w.writeScript(filePath, data, nativeData); err != nil {
-		return fmt.Errorf("failed to write file: %v", err)
+		return fmt.Errorf(T("failed to write file: %v"), err)
 	}
 	w.keepLinkBase(filePath) // the source its links were looked at against, for its next opening (relink.go)
 	if utf8Instead {
 		w.format.Windows1252 = false
-		w.setStatus("Saved as UTF-8: Windows-1252 cannot hold every character now in the script")
+		w.setStatus(T("Saved as UTF-8: Windows-1252 cannot hold every character now in the script"))
 	}
 
 	w.cancelAutoSave()
@@ -964,7 +963,7 @@ func (w *MainWindow) writeScript(filePath string, data, native []byte) error {
 	if w.writesBundle(filePath) {
 		form := w.bundleForm // as Save As or Rename chose it, else as the file is
 		if inBrowser && (form == bundleFolder || form == notBundle && bundleKindOf(filePath) == bundleFolder) {
-			return fmt.Errorf("a bundle folder cannot be saved in the browser: use .accolade or .textpack")
+			return errors.New(T("a bundle folder cannot be saved in the browser: use .accolade or .textpack"))
 		}
 		markdown, gen, lang, noCopy := w.markdown, w.bundleGen, w.language, !w.keepsFountainCopy(filePath)
 		conf, format, titlePage := w.lex(), w.scriptFormatKey(), w.bundleTitlePage()
@@ -974,7 +973,7 @@ func (w *MainWindow) writeScript(filePath string, data, native []byte) error {
 		if w.bundle == nil { // a plain script made a bundle: its extras carried in
 			var err error
 			if extra, err = w.extrasHome().all(); err != nil {
-				return fmt.Errorf("could not read the drafts to carry in: %v", err)
+				return fmt.Errorf(T("could not read the drafts to carry in: %v"), err)
 			}
 		}
 		var source []byte
@@ -997,7 +996,7 @@ func (w *MainWindow) writeScript(filePath string, data, native []byte) error {
 				if err != nil && w.bundleGen == gen {
 					w.saveFailed(filePath, err)
 				} else if err != nil {
-					w.setStatus("Could not save " + filepath.Base(filePath) + ": " + err.Error())
+					w.setStatus(T("Could not save %s: %s", filepath.Base(filePath), err.Error()))
 				}
 			},
 		})
@@ -1015,7 +1014,7 @@ func (w *MainWindow) writeScript(filePath string, data, native []byte) error {
 		case entry == "":
 		case w.sourceBeside != "": // beside it, with the drafts' folder (relocate.go)
 			if err := writeFileAtomic(w.sourceBeside, src); err != nil {
-				return fmt.Errorf("the script is saved, but its source could not be put beside it: %v", err)
+				return fmt.Errorf(T("the script is saved, but its source could not be put beside it: %v"), err)
 			}
 		case w.chosenSource(filePath) == "":
 			if kept, err := keepSourceCopy(w.sourceName(sourceRef{}), string(src)); err == nil {
@@ -1023,7 +1022,7 @@ func (w *MainWindow) writeScript(filePath string, data, native []byte) error {
 			}
 		}
 		if err := w.placeFlattened(b, filePath, how); err != nil {
-			return fmt.Errorf("the script is saved, but its drafts could not be kept: %v", err)
+			return fmt.Errorf(T("the script is saved, but its drafts could not be kept: %v"), err)
 		}
 	}
 	if bundleKindOf(filePath) != notBundle {
@@ -1081,7 +1080,7 @@ func (w *MainWindow) openPath(path string) {
 	}
 	w.withTarget(func(target *MainWindow) {
 		if err := target.LoadFile(path); err != nil {
-			dialog.ShowError(fmt.Errorf("failed to open %s: %v", filepath.Base(path), err), target.fyneWindow)
+			dialog.ShowError(fmt.Errorf(T("failed to open %s: %v"), filepath.Base(path), err), target.fyneWindow)
 		}
 	})
 }
@@ -1113,10 +1112,9 @@ func (w *MainWindow) withTarget(then func(*MainWindow)) {
 // the window's script's place.
 func (w *MainWindow) replaceQuestion() (title, msg string) {
 	if w.shared != nil {
-		return "Leave the Shared Script?", "You edit this script together with others. Open the other one here instead? " +
-			"The shared script stays with them, as it is; its link brings you back to it."
+		return T("Leave the Shared Script?"), T("You edit this script together with others. Open the other one here instead? The shared script stays with them, as it is; its link brings you back to it.")
 	}
-	return "Replace the Script?", "The script here has changes not saved. Replace it? (Save first to keep it.)"
+	return T("Replace the Script?"), T("The script here has changes not saved. Replace it? (Save first to keep it.)")
 }
 
 // onDropped opens the files dropped on the window, as Highland does.
@@ -1140,8 +1138,8 @@ func (w *MainWindow) newFile(empty bool) {
 	w.hideOpenedAs()
 	if w.hasChanges {
 		dialog.ShowConfirm(
-			"Unsaved Changes",
-			"You have unsaved changes. Create a new file anyway?",
+			T("Unsaved Changes"),
+			T("You have unsaved changes. Create a new file anyway?"),
 			func(confirmed bool) {
 				if confirmed {
 					w.createNewFile(empty)
@@ -1393,7 +1391,7 @@ func (w *MainWindow) restore(d kept) {
 			w.textEditor.SetText(d.Text)
 			w.checkLooseReading()
 		}
-		w.setStatus("Your script, as this browser kept it")
+		w.setStatus(T("Your script, as this browser kept it"))
 		return
 	}
 	w.setLanguage(d.Language)
@@ -1410,7 +1408,7 @@ func (w *MainWindow) restore(d kept) {
 		w.unsavedExtras = d.Extras
 	}
 	w.updateTitle()
-	w.setStatus("Your script not saved yet, as this browser kept it")
+	w.setStatus(T("Your script not saved yet, as this browser kept it"))
 }
 
 // draftPause is how long typing pauses before the browser keeps the
@@ -1464,7 +1462,7 @@ func (w *MainWindow) onTextChanged(text string) {
 func (w *MainWindow) updateTitle() {
 	w.refreshDropLine()
 	w.titleOf = w.frontKey()
-	title := "Accolade"
+	title := T("Accolade")
 	// the script's stage after its name, as refreshStage found it last
 	// (stages.go: not on every keystroke)
 	stage := ""
@@ -1475,16 +1473,16 @@ func (w *MainWindow) updateTitle() {
 	if w.currentFile != "" {
 		filename := filepath.Base(w.currentFile) + stage
 		if w.hasChanges {
-			title = "• " + filename + " - Accolade"
+			title = T("• %s - Accolade", filename)
 		} else {
-			title = filename + " - Accolade"
+			title = T("%s - Accolade", filename)
 		}
 	} else if w.suggestedName != "" {
-		title = "• " + w.suggestedName + " (not saved yet)" + stage + " - Accolade"
+		title = T("• %s (not saved yet)%s - Accolade", w.suggestedName, stage)
 	} else if w.hasChanges {
-		title = "• Untitled" + stage + " - Accolade"
+		title = T("• Untitled%s - Accolade", stage)
 	} else if stage != "" {
-		title = "Untitled" + stage + " - Accolade"
+		title = T("Untitled%s - Accolade", stage)
 	}
 	if d := w.midDoc(); d != nil { // the document in the main editor first (middle.go)
 		mark := ""
@@ -1501,7 +1499,7 @@ func (w *MainWindow) updateTitle() {
 	if w.headerBar != nil {
 		name := strings.TrimSuffix(title, " - Accolade")
 		if name == "Accolade" {
-			name = "Untitled"
+			name = T("Untitled")
 		}
 		if stage != "" && w.narrow { // the stage first: a phone's bar cuts the name short
 			mark, rest := "", strings.Replace(name, stage, "", 1)
@@ -1529,7 +1527,7 @@ func (w *MainWindow) updateStatusBar() {
 		text, stale = w.markdownStats(d, d.Text())
 		text += " · " + d.kind.String() + ", " + d.where()
 		if w.shared != nil && d.sharedAs() == "" {
-			text += " · yours only, not shared"
+			text += T(" · yours only, not shared")
 		}
 	} else if w.markdown {
 		text, stale = w.markdownStats(w.textEditor, w.textEditor.Text())
@@ -1622,12 +1620,12 @@ func (w *MainWindow) updateCurrentElement() {
 
 // elementNames are the elements' names in the status bar.
 var elementNames = map[syntax.Kind]string{
-	syntax.Action: "Action", syntax.Empty: "Empty", syntax.TitlePage: "Title Page",
-	syntax.SceneHeading: "Scene Heading", syntax.Character: "Character",
-	syntax.Parenthetical: "Parenthetical", syntax.Dialogue: "Dialogue",
-	syntax.Transition: "Transition", syntax.Centered: "Centered", syntax.Section: "Section",
-	syntax.Synopsis: "Synopsis", syntax.Note: "Note", syntax.PageBreak: "Page Break",
-	syntax.Lyrics: "Lyrics",
+	syntax.Action: TL("Action"), syntax.Empty: TL("Empty"), syntax.TitlePage: TL("Title Page"),
+	syntax.SceneHeading: TL("Scene Heading"), syntax.Character: TL("Character"),
+	syntax.Parenthetical: TL("Parenthetical"), syntax.Dialogue: TL("Dialogue"),
+	syntax.Transition: TL("Transition"), syntax.Centered: TL("Centered"), syntax.Section: TL("Section"),
+	syntax.Synopsis: TL("Synopsis"), syntax.Note: TL("Note"), syntax.PageBreak: TL("Page Break"),
+	syntax.Lyrics: TL("Lyrics"),
 }
 
 // previewPDF prints the script as the PDF export does, with the page
@@ -1649,7 +1647,7 @@ func (w *MainWindow) makePreviewPDF() {
 	job := w.outputJob(w.pageSetup(), "pdf", content, nil)
 	job.lines = true // the pages' lines, to follow the edits
 	line := w.previewLine()
-	w.setStatus("Preparing the PDF...")
+	w.setStatus(T("Preparing the PDF..."))
 	w.previewGen++
 	gen := w.previewGen
 	w.pagesWant, w.pagesComing = w.scriptKey(), gen // the pages describe the script (state.go)
@@ -1670,8 +1668,8 @@ func (w *MainWindow) makePreviewPDF() {
 				w.showPDFError(err)
 				return
 			}
-			w.setStatus("PDF preview shown")
-			v := w.showPages(d, "Preview: "+name, out, name, line.box)
+			w.setStatus(T("PDF preview shown"))
+			v := w.showPages(d, T("Preview: %s", name), out, name, line.box)
 			w.pagesPreview = true
 			v.remake = func() {
 				line.refresh()
@@ -1711,13 +1709,13 @@ func (w *MainWindow) printScript() {
 	out := filepath.Join(dir, "script.html")
 	content := w.textEditor.Text()
 	job := w.outputJob(w.pageSetup(), "html", content, nil)
-	w.setStatus("Preparing to print...")
+	w.setStatus(T("Preparing to print..."))
 	inBackground(func() error { return exportAs(content, out, "html", job) }, func(err error) {
 		if err != nil {
-			dialog.ShowError(fmt.Errorf("could not prepare the script to print: %v", err), w.fyneWindow)
+			dialog.ShowError(fmt.Errorf(T("could not prepare the script to print: %v"), err), w.fyneWindow)
 			return
 		}
-		w.setStatus("Print: choose a printer, or Save as PDF")
+		w.setStatus(T("Print: choose a printer, or Save as PDF"))
 		printFile(out)
 	})
 }
@@ -1811,7 +1809,7 @@ func (w *MainWindow) relayout() {
 	var content fyne.CanvasObject = w.frame
 	if w.isFullscreen {
 		// the way back, in sight (not only Ctrl+Shift+F)
-		leave := widget.NewButtonWithIcon("Leave full screen", theme.ViewRestoreIcon(), w.toggleFullscreen)
+		leave := widget.NewButtonWithIcon(T("Leave full screen"), theme.ViewRestoreIcon(), w.toggleFullscreen)
 		leave.Importance = widget.LowImportance
 		// a row of its own above the content, not floating over it: floating
 		// it sat on the top-right buttons of the views (Cards' and the
@@ -1845,11 +1843,11 @@ const (
 // showPaneSize shows what the panes' size button does next.
 func (w *MainWindow) showPaneSize() {
 	if w.sheetDown {
-		w.paneTaller.Icon, w.paneTaller.Tip = theme.MoveUpIcon(), "Show the panes"
+		w.paneTaller.Icon, w.paneTaller.Tip = theme.MoveUpIcon(), T("Show the panes")
 	} else if w.paneSplit.Offset > paneTall+0.05 {
-		w.paneTaller.Icon, w.paneTaller.Tip = theme.MoveUpIcon(), "Make the panes taller"
+		w.paneTaller.Icon, w.paneTaller.Tip = theme.MoveUpIcon(), T("Make the panes taller")
 	} else {
-		w.paneTaller.Icon, w.paneTaller.Tip = theme.MoveDownIcon(), "Make the panes half the height again"
+		w.paneTaller.Icon, w.paneTaller.Tip = theme.MoveDownIcon(), T("Make the panes half the height again")
 	}
 	w.paneTaller.Refresh()
 }

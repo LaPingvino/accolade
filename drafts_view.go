@@ -3,6 +3,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -28,13 +29,13 @@ func (w *MainWindow) showSaveDraft() {
 	w.afterBundleWrites(func() {
 		ds, _ := readDrafts(w.extrasHome())
 		entry := widget.NewEntry()
-		entry.SetPlaceHolder(fmt.Sprintf("Draft %d", len(ds)+1))
+		entry.SetPlaceHolder(T("Draft %d", len(ds)+1))
 		where := widget.NewLabel(draftsWhere(w))
 		where.Wrapping = fyne.TextWrapWord
 		where.Importance = widget.LowImportance
 		var d *dialog.FormDialog
-		d = dialog.NewForm("Save Draft", "Save", "Cancel", []*widget.FormItem{
-			widget.NewFormItem("Name", entry),
+		d = dialog.NewForm(T("Save Draft"), T("Save"), T("Cancel"), []*widget.FormItem{
+			widget.NewFormItem(T("Name"), entry),
 			widget.NewFormItem("", where),
 		}, func(ok bool) {
 			if !ok {
@@ -42,10 +43,10 @@ func (w *MainWindow) showSaveDraft() {
 			}
 			w.addDraft(entry.Text, false, func(d savedDraft, _ bool, err error) {
 				if err != nil {
-					dialog.ShowError(fmt.Errorf("could not save the draft: %v", err), w.fyneWindow)
+					dialog.ShowError(fmt.Errorf(T("could not save the draft: %v"), err), w.fyneWindow)
 					return
 				}
-				w.setStatus("Draft “" + d.Name + "” saved")
+				w.setStatus(T("Draft “%s” saved", d.Name))
 			})
 		}, w.fyneWindow)
 		entry.OnSubmitted = func(string) { d.Submit() }
@@ -61,13 +62,13 @@ func draftsWhere(w *MainWindow) string {
 	switch h.kind {
 	case extrasNone:
 		if w.currentFile == "" {
-			return "Kept by Accolade until the script is saved."
+			return T("Kept by Accolade until the script is saved.")
 		}
-		return "Kept by Accolade for this file (saved as .accolade, they go inside it)."
+		return T("Kept by Accolade for this file (saved as .accolade, they go inside it).")
 	case extrasKept:
-		return "Kept by Accolade for this file (saved as .accolade, they go inside it)."
+		return T("Kept by Accolade for this file (saved as .accolade, they go inside it).")
 	}
-	return "Kept " + h.describe() + "."
+	return T("Kept %s.", h.describe())
 }
 
 // draftsDialog is Collaboration > Drafts….
@@ -131,25 +132,25 @@ func newDraftsDialog(w *MainWindow) (*draftsDialog, error) {
 		dd.compare.Disable()
 		dd.restore.Disable()
 	}
-	dd.compare = widget.NewButtonWithIcon("Compare", theme.ViewRestoreIcon(), func() {
+	dd.compare = widget.NewButtonWithIcon(T("Compare"), theme.ViewRestoreIcon(), func() {
 		if dd.selected >= 0 {
 			dd.dialog.Hide() // the compare is a middle tab
 			showCompare(w, dd.drafts, dd.drafts[dd.selected].ID, "")
 		}
 	})
-	dd.restore = widget.NewButtonWithIcon("Restore…", theme.HistoryIcon(), dd.askRestore)
+	dd.restore = widget.NewButtonWithIcon(T("Restore…"), theme.HistoryIcon(), dd.askRestore)
 	dd.compare.Disable()
 	dd.restore.Disable()
-	saveDraft := widget.NewButtonWithIcon("Save Draft…", theme.DocumentSaveIcon(), func() {
+	saveDraft := widget.NewButtonWithIcon(T("Save Draft…"), theme.DocumentSaveIcon(), func() {
 		dd.dialog.Hide()
 		w.showSaveDraft()
 	})
-	closeButton := widget.NewButtonWithIcon("Close", theme.CancelIcon(), func() { dd.dialog.Hide() })
+	closeButton := widget.NewButtonWithIcon(T("Close"), theme.CancelIcon(), func() { dd.dialog.Hide() })
 	closeButton.Importance = widget.HighImportance
 
 	var body fyne.CanvasObject = dd.list.view()
 	if len(ds) == 0 {
-		none := widget.NewLabel("No drafts yet. Save Draft… keeps the script as it is now, under a name, to come back to or compare with later.")
+		none := widget.NewLabel(T("No drafts yet. Save Draft… keeps the script as it is now, under a name, to come back to or compare with later."))
 		none.Wrapping = fyne.TextWrapWord
 		body = container.NewVBox(none)
 	}
@@ -160,7 +161,7 @@ func newDraftsDialog(w *MainWindow) (*draftsDialog, error) {
 		buttons = container.NewHBox(dd.compare, dd.restore, saveDraft, layout.NewSpacer(), closeButton)
 	}
 	content := container.NewBorder(where, container.NewVBox(widget.NewSeparator(), buttons), nil, nil, body)
-	dd.dialog = dialog.NewCustomWithoutButtons("Drafts", content, w.fyneWindow)
+	dd.dialog = dialog.NewCustomWithoutButtons(T("Drafts"), content, w.fyneWindow)
 	dd.dialog.SetOnEscape(func() { dd.dialog.Hide() })
 	dd.dialog.Resize(size.AddWidthHeight(dialogMargin, dialogMargin))
 	if len(ds) > 0 {
@@ -173,19 +174,19 @@ func newDraftsDialog(w *MainWindow) (*draftsDialog, error) {
 func (dd *draftsDialog) describe(d savedDraft) string {
 	s := d.Date.Local().Format("2 Jan 2006, 15:04")
 	if d.Kind == kindIssue {
-		s += " · issued"
+		s += T(" · issued")
 		if d.Colour != "" {
 			s += " (" + d.Colour + ")"
 		}
 	}
 	for _, o := range dd.drafts { // the same text as an older one
 		if o.ID != d.ID && o.Text == d.Text && o.Date.Before(d.Date) && !strings.HasPrefix(d.Text, draftsDir+d.ID+"/") {
-			s += " · same text as “" + o.Name + "”"
+			s += T(" · same text as “%s”", o.Name)
 			break
 		}
 	}
 	if d.Source != "" && strings.HasPrefix(d.Source, draftsDir+d.ID+"/") {
-		s += " · source changed"
+		s += T(" · source changed")
 	}
 	return s
 }
@@ -197,8 +198,8 @@ func (dd *draftsDialog) askRestore() {
 	}
 	d := dd.drafts[dd.selected]
 	w := dd.w
-	dialog.ShowConfirm("Restore “"+d.Name+"”?",
-		"The script becomes this draft's text again (Undo takes it back). The script as it is now is kept as a draft first, so nothing is lost.",
+	dialog.ShowConfirm(T("Restore “%s”?", d.Name),
+		T("The script becomes this draft's text again (Undo takes it back). The script as it is now is kept as a draft first, so nothing is lost."),
 		func(ok bool) {
 			if !ok {
 				return
@@ -209,7 +210,7 @@ func (dd *draftsDialog) askRestore() {
 					return
 				}
 				dd.dialog.Hide()
-				w.setStatus("Restored “" + d.Name + "”, kept as a new draft")
+				w.setStatus(T("Restored “%s”, kept as a new draft", d.Name))
 			})
 		}, w.fyneWindow)
 }
@@ -259,7 +260,7 @@ type compareView struct {
 	changeIDs []int // merging: the change each of changes is
 }
 
-const nowLabel = "The script now"
+var nowLabel = TL("The script now")
 
 // showCompare compares draft fromID with toID (nowID: the script now),
 // in the Compare middle tab (one at a time: a new compare replaces it).
@@ -285,11 +286,11 @@ func showCompareWith(w *MainWindow, drafts []savedDraft, fromID, toID string, oc
 		cv.ids = append(cv.ids, d.ID)
 		hasSource = hasSource || d.Source != ""
 	}
-	cv.from = widget.NewSelect(cv.labels, func(string) { cv.show() })
-	cv.to = widget.NewSelect(cv.labels, func(string) { cv.show() })
-	cv.what = widget.NewSelect([]string{"Script", "Source"}, func(string) { cv.show() })
-	cv.what.SetSelected("Script")
-	cv.sideBySide = widget.NewCheck("Side by side", func(on bool) {
+	cv.from = widget.NewSelect(trAll(cv.labels), func(string) { cv.show() })
+	cv.to = widget.NewSelect(trAll(cv.labels), func(string) { cv.show() })
+	cv.what = widget.NewSelect(trAll([]string{T("Script"), T("Source")}), func(string) { cv.show() })
+	cv.what.SetSelected(T("Script"))
+	cv.sideBySide = widget.NewCheck(T("Side by side"), func(on bool) {
 		if on == cv.w.draftsSideBySide() {
 			return
 		}
@@ -306,18 +307,18 @@ func showCompareWith(w *MainWindow, drafts []savedDraft, fromID, toID string, oc
 	cv.scroll = container.NewVScroll(cv.body)
 
 	var top fyne.CanvasObject
-	fromWord, toWord := "From:", "To:"
+	fromWord, toWord := T("From:"), T("To:")
 	if merging {
-		fromWord, toWord = "Base:", "Changes from:"
+		fromWord, toWord = T("Base:"), T("Changes from:")
 	}
 	cv.fromLabel, cv.toLabel = widget.NewLabel(fromWord), widget.NewLabel(toWord)
 	fromRow := container.NewBorder(nil, nil, cv.fromLabel, nil, cv.from)
 	toRow := container.NewBorder(nil, nil, cv.toLabel, nil, cv.to)
-	file := widget.NewButtonWithIcon("File…", theme.FolderOpenIcon(), cv.chooseOutside)
-	fyne.SetAccessibleLabel(file, "Compare with a file")
+	file := widget.NewButtonWithIcon(T("File…"), theme.FolderOpenIcon(), cv.chooseOutside)
+	fyne.SetAccessibleLabel(file, T("Compare with a file"))
 	extras := []fyne.CanvasObject{file}
 	if hasSource && !merging {
-		extras = append(extras, labelled("Compare:", cv.what))
+		extras = append(extras, labelled(T("Compare:"), cv.what))
 	}
 	if cv.narrow {
 		top = container.NewVBox(append([]fyne.CanvasObject{fromRow, toRow}, extras...)...)
@@ -326,16 +327,16 @@ func showCompareWith(w *MainWindow, drafts []savedDraft, fromID, toID string, oc
 		top = container.NewVBox(container.NewGridWithColumns(2, fromRow, toRow), container.NewHBox(extras...))
 	}
 	prev := widget.NewButtonWithIcon("", theme.NavigateBackIcon(), func() { cv.step(-1) })
-	fyne.SetAccessibleLabel(prev, "Previous change")
-	next := widget.NewButtonWithIcon("Next Change", theme.NavigateNextIcon(), func() { cv.step(1) })
-	closeButton := widget.NewButtonWithIcon("Close", theme.CancelIcon(), func() { w.closeCompare() })
+	fyne.SetAccessibleLabel(prev, T("Previous change"))
+	next := widget.NewButtonWithIcon(T("Next Change"), theme.NavigateNextIcon(), func() { cv.step(1) })
+	closeButton := widget.NewButtonWithIcon(T("Close"), theme.CancelIcon(), func() { w.closeCompare() })
 	cv.mergeBar = cv.newMergeBar()
 	cv.bar = container.NewHBox(prev, next, cv.mergeBar, layout.NewSpacer(), closeButton)
 	cv.mergeRow = cv.newMergeRow()
 	cv.box = container.NewBorder(container.NewVBox(cv.bar, top, cv.summary, cv.mergeRow), nil, nil, nil, cv.scroll)
 	cv.follow()
-	cv.from.SetSelected(cv.labelOf(fromID))
-	cv.to.SetSelected(cv.labelOf(toID))
+	cv.from.SetSelected(T(cv.labelOf(fromID)))
+	cv.to.SetSelected(T(cv.labelOf(toID)))
 	w.compare = cv
 	if w.mid.has("compare") {
 		w.showMiddle("compare")
@@ -367,7 +368,7 @@ func (w *MainWindow) closeCompare() {
 func (cv *compareView) step(by int) {
 	n := len(cv.changes)
 	if n == 0 {
-		cv.w.setStatus("No changes to go to")
+		cv.w.setStatus(T("No changes to go to"))
 		return
 	}
 	switch {
@@ -381,7 +382,7 @@ func (cv *compareView) step(by int) {
 	o := cv.changes[cv.at]
 	cv.scroll.Offset.Y = max(0, min(o.Position().Y, cv.body.MinSize().Height-cv.scroll.Size().Height))
 	cv.scroll.Refresh()
-	cv.w.setStatus(fmt.Sprintf("Change %d of %d: %s", cv.at+1, n, cv.titles[cv.at]))
+	cv.w.setStatus(T("Change %d of %d: %s", cv.at+1, n, cv.titles[cv.at]))
 }
 
 func (cv *compareView) labelOf(id string) string {
@@ -434,28 +435,28 @@ func (cv *compareView) version(id string, source bool) (string, error) {
 		text, _ := decodeScript(data)
 		return text, nil
 	}
-	return "", fmt.Errorf("no such draft")
+	return "", errors.New(T("no such draft"))
 }
 
 // show compares the two chosen, in the background, and shows it.
 func (cv *compareView) show() {
-	if cv.from.Selected == "" || cv.to.Selected == "" {
+	if fromUI(cv.from.Selected) == "" || fromUI(cv.to.Selected) == "" {
 		return
 	}
 	if cv.merge != nil {
 		cv.showMerged()
 		return
 	}
-	source := cv.what.Selected == "Source"
-	a, err := cv.version(cv.idOf(cv.from.Selected), source)
+	source := fromUI(cv.what.Selected) == "Source"
+	a, err := cv.version(cv.idOf(fromUI(cv.from.Selected)), source)
 	if err == nil {
 		var b string
-		b, err = cv.version(cv.idOf(cv.to.Selected), source)
+		b, err = cv.version(cv.idOf(fromUI(cv.to.Selected)), source)
 		if err == nil {
 			cv.gen++
 			gen := cv.gen
 			heading := cv.headingTest(source)
-			cv.summary.SetText("Comparing...")
+			cv.summary.SetText(T("Comparing..."))
 			inBackground(func() []scriptdiff.Row {
 				return scriptdiff.Diff(scriptdiff.Split(a, heading), scriptdiff.Split(b, heading))
 			}, func(rows []scriptdiff.Row) {
@@ -466,7 +467,7 @@ func (cv *compareView) show() {
 			return
 		}
 	}
-	cv.summary.SetText("Could not read it: " + err.Error())
+	cv.summary.SetText(T("Could not read it: %s", err.Error()))
 	cv.body.RemoveAll()
 }
 
@@ -500,16 +501,15 @@ func (cv *compareView) render(rows []scriptdiff.Row) {
 		}
 	}
 	if removed+added+changed == 0 {
-		cv.summary.SetText("The same, word for word.")
+		cv.summary.SetText(T("The same, word for word."))
 		return
 	}
-	cv.summary.SetText(fmt.Sprintf("%s changed: %s cut, %s added, %s changed.",
-		plural(nChanged, "scene"), plural(removed, "element"), plural(added, "element"), plural(changed, "element")))
+	cv.summary.SetText(T("%s changed: %s cut, %s added, %s changed.", TN(nChanged, "%d scene", "%d scenes"), TN(removed, "%d element", "%d elements"), TN(added, "%d element", "%d elements"), TN(changed, "%d element", "%d elements")))
 	side := cv.sideBySide.Checked && !cv.narrow
 	shown, same := 0, 0
 	flushSame := func() {
 		if same > 0 {
-			cv.body.Add(muted("⋯ " + plural(same, "scene") + " the same"))
+			cv.body.Add(muted(T("⋯ %s the same", TN(same, "%d scene", "%d scenes"))))
 			same = 0
 		}
 	}
@@ -520,7 +520,7 @@ func (cv *compareView) render(rows []scriptdiff.Row) {
 		}
 		flushSame()
 		if shown >= maxCompareRows {
-			cv.body.Add(muted("⋯ more changes: compare fewer drafts apart to see them all"))
+			cv.body.Add(muted(T("⋯ more changes: compare fewer drafts apart to see them all")))
 			break
 		}
 		title := s.Heading
@@ -531,7 +531,7 @@ func (cv *compareView) render(rows []scriptdiff.Row) {
 			rows = rows[1:]
 		}
 		if title == "" {
-			title = "Before the first scene"
+			title = T("Before the first scene")
 		}
 		h := widget.NewLabel(title)
 		h.TextStyle.Bold = true
@@ -549,7 +549,7 @@ func (cv *compareView) render(rows []scriptdiff.Row) {
 				continue
 			}
 			if run > 0 {
-				cv.body.Add(muted("⋯ " + plural(run, "element") + " the same"))
+				cv.body.Add(muted(T("⋯ %s the same", TN(run, "%d element", "%d elements"))))
 				run = 0
 			}
 			if side && r.Kind == scriptdiff.Removed && i+1 < len(rows) && rows[i+1].Kind == scriptdiff.Added {
@@ -562,7 +562,7 @@ func (cv *compareView) render(rows []scriptdiff.Row) {
 			shown++
 		}
 		if run > 0 {
-			cv.body.Add(muted("⋯ " + plural(run, "element") + " the same"))
+			cv.body.Add(muted(T("⋯ %s the same", TN(run, "%d element", "%d elements"))))
 		}
 	}
 	flushSame()

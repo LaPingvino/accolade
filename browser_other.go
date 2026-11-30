@@ -7,9 +7,9 @@ package main
 // inBrowser: the web version (browser_js.go); not this one.
 const inBrowser = false
 
-const (
-	openLabel = "Open…"
-	saveLabel = "Save"
+var (
+	openLabel = TL("Open…")
+	saveLabel = TL("Save")
 )
 
 func pickFile([]string, func(string)) {}

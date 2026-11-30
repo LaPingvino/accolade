@@ -281,24 +281,24 @@ func (sc *screenplayCompare) summary(decided map[string]bool) string {
 		}
 		return many
 	}
-	parts := []string{plural(match, "scene") + verb(match, " matches", " match")}
+	parts := []string{TN(match, "%d scene", "%d scenes") + verb(match, " matches", " match")}
 	if len(differ) > 0 {
 		parts = append(parts, fmt.Sprintf("%d %s", len(differ), verb(len(differ), "differs", "differ")))
 	}
 	if missing > 0 {
-		parts = append(parts, fmt.Sprintf("%d missing", missing))
+		parts = append(parts, T("%d missing", missing))
 	}
 	if extra > 0 {
-		parts = append(parts, fmt.Sprintf("%d only in yours", extra))
+		parts = append(parts, T("%d only in yours", extra))
 	}
 	if moved > 0 {
-		parts = append(parts, fmt.Sprintf("%d moved", moved))
+		parts = append(parts, T("%d moved", moved))
 	}
 	if keptN > 0 {
-		parts = append(parts, plural(keptN, "difference")+" kept as yours")
+		parts = append(parts, T("%s kept as yours", TN(keptN, "%d difference", "%d differences")))
 	}
 	if ticked > 0 {
-		parts = append(parts, plural(ticked, "difference")+" on pages that look right")
+		parts = append(parts, T("%s on pages that look right", TN(ticked, "%d difference", "%d differences")))
 	}
 	return strings.Join(parts, " · ")
 }
@@ -307,19 +307,19 @@ func (sc *screenplayCompare) summary(decided map[string]bool) string {
 func sourceWhat(c scriptdiff.Change) string {
 	switch c.Kind {
 	case scriptdiff.SceneCut:
-		return "This scene is not in the source:"
+		return T("This scene is not in the source:")
 	case scriptdiff.SceneAdded:
-		return "The source has a scene here that yours has not:"
+		return T("The source has a scene here that yours has not:")
 	case scriptdiff.SceneMoved:
-		return "The source has this scene elsewhere"
+		return T("The source has this scene elsewhere")
 	}
 	switch c.Row {
 	case scriptdiff.Removed:
-		return "Only in yours:"
+		return T("Only in yours:")
 	case scriptdiff.Added:
-		return "The source has, yours not:"
+		return T("The source has, yours not:")
 	}
-	return "The source reads:"
+	return T("The source reads:")
 }
 
 // The pane's side of it (source_pane.go shows this body for a screenplay).
@@ -433,16 +433,16 @@ func (v *screenplayView) show() {
 	ids, head := v.openInScene(sc, line, decided)
 	where := strings.TrimSpace(head)
 	if where == "" {
-		where = "Before the first scene"
+		where = T("Before the first scene")
 	}
 	open := len(sc.open(decided))
 	switch {
 	case open == 0:
-		s.setInfo("The script matches its source, scene for scene.")
+		s.setInfo(T("The script matches its source, scene for scene."))
 	case len(ids) == 0:
-		s.setInfo(where + ": matches the source. Next goes to the next scene that differs.")
+		s.setInfo(T("%s: matches the source. Next goes to the next scene that differs.", where))
 	default:
-		s.setInfo(where + ": " + plural(len(sc.hunks(ids)), "difference") + " from the source")
+		s.setInfo(T("%s: %s from the source", where, TN(len(sc.hunks(ids)), "%d difference", "%d differences")))
 	}
 	pg := sc.pageOfScene(line)
 	key := fmt.Sprintf("%p %v %d %d %v", sc, ids, len(decided), pg, pg >= 0 && decided[sc.pages.rightLine(pg)])
@@ -453,13 +453,13 @@ func (v *screenplayView) show() {
 	hs := sc.hunks(ids)
 	var objs []fyne.CanvasObject
 	if len(hs) > 1 {
-		all := widget.NewButtonWithIcon("Take All in This Scene", theme.ContentPasteIcon(), func() { v.take(ids...) })
+		all := widget.NewButtonWithIcon(T("Take All in This Scene"), theme.ContentPasteIcon(), func() { v.take(ids...) })
 		all.Importance = widget.LowImportance
 		objs = append(objs, all)
 	}
 	for i, h := range hs {
 		if i == maxSourceRows {
-			objs = append(objs, muted(fmt.Sprintf("…and %s more here: take or keep these first, or Take All", plural(len(hs)-i, "difference"))))
+			objs = append(objs, muted(T("…and %s more here: take or keep these first, or Take All", TN(len(hs)-i, "%d difference", "%d differences"))))
 			break
 		}
 		objs = append(objs, v.row(sc, h), widget.NewSeparator())
@@ -555,9 +555,9 @@ func (v *screenplayView) row(sc *screenplayCompare, h []int) fyne.CanvasObject {
 	ours, theirs := sc.joined(h)
 	switch {
 	case len(h) > 1:
-		what = "The source reads:"
+		what = T("The source reads:")
 		if strings.Count(ours, "\n\n") != strings.Count(theirs, "\n\n") {
-			what = "The source has this in other pieces:"
+			what = T("The source has this in other pieces:")
 		}
 		text = diffRow(scriptdiff.Row{Kind: scriptdiff.Changed, Old: ours, New: theirs, Words: scriptdiff.Words(ours, theirs)}, false)
 	case c.Kind == scriptdiff.SceneMoved:
@@ -568,10 +568,10 @@ func (v *screenplayView) row(sc *screenplayCompare, h []int) fyne.CanvasObject {
 	default:
 		text = diffRow(scriptdiff.Row{Kind: scriptdiff.Changed, Old: c.Ours, New: c.Theirs, Words: c.Words}, false)
 	}
-	take := widget.NewButtonWithIcon("Take the Source's", theme.ConfirmIcon(), func() { v.take(h...) })
+	take := widget.NewButtonWithIcon(T("Take the Source's"), theme.ConfirmIcon(), func() { v.take(h...) })
 	take.Importance = widget.HighImportance
-	fyne.SetAccessibleLabel(take, "Take the source's: "+strings.TrimSuffix(what, ":"))
-	keep := widget.NewButtonWithIcon("Keep Mine", theme.CancelIcon(), func() { v.keepMine(sc, h) })
+	fyne.SetAccessibleLabel(take, T("Take the source's: %s", strings.TrimSuffix(what, ":")))
+	keep := widget.NewButtonWithIcon(T("Keep Mine"), theme.CancelIcon(), func() { v.keepMine(sc, h) })
 	keep.Importance = widget.LowImportance
 	box := container.NewVBox(muted(what))
 	if text != nil {
@@ -587,7 +587,7 @@ func (v *screenplayView) take(ids ...int) {
 	w := v.s.w
 	sc := v.current()
 	if sc == nil || len(ids) == 0 {
-		w.setStatus("The script changed since it was compared: a moment, it is compared again")
+		w.setStatus(T("The script changed since it was compared: a moment, it is compared again"))
 		v.follow()
 		return
 	}
@@ -605,9 +605,9 @@ func (v *screenplayView) take(ids ...int) {
 	}
 	lines := strings.Split(after, "\n")
 	first = max(min(first, len(lines)-1), 0)
-	msg := "Took the source's"
+	msg := T("Took the source's")
 	if len(ids) > 1 {
-		msg = "Took the source's " + plural(len(ids), "difference")
+		msg = T("Took the source's %s", TN(len(ids), "%d difference", "%d differences"))
 	}
 	cur, _ := w.textEditor.Buffer().Position(w.textEditor.CursorOffset())
 	w.applyStruct(sc.text, structure.Result{Lines: lines, Map: lineMap, Pos: pos, First: first, Last: first, Msg: msg}, false, cur, 0)
@@ -624,7 +624,7 @@ func (v *screenplayView) keepMine(sc *screenplayCompare, h []int) {
 		add = append(add, sc.keys[id])
 	}
 	err := v.s.w.storeSourceDecisions(add, sc.stillSaid)
-	v.status(err, "Kept yours")
+	v.status(err, T("Kept yours"))
 	v.follow() // in the notes: the script changed
 }
 
@@ -637,7 +637,7 @@ func (sc *screenplayCompare) stillSaid(k string) bool {
 // status says a decision kept, or why it could not be.
 func (v *screenplayView) status(err error, ok string) {
 	if err != nil {
-		v.s.w.setStatus("Could not keep it beside the document: " + err.Error())
+		v.s.w.setStatus(T("Could not keep it beside the document: %s", err.Error()))
 		return
 	}
 	v.s.w.setStatus(ok)
@@ -685,11 +685,11 @@ func (sc *screenplayCompare) pageOfScene(line int) int {
 // back.
 func (v *screenplayView) pageBox(sc *screenplayCompare, pg int, right bool) fyne.CanvasObject {
 	text := widget.NewTextGridFromString(strings.TrimRight(sc.pages.pages[pg], "\n"))
-	title := fmt.Sprintf("Page %d of %d as printed", pg+1, len(sc.pages.pages))
-	label, icon := fmt.Sprintf("Page %d Looks Right", pg+1), theme.ConfirmIcon()
+	title := T("Page %d of %d as printed", pg+1, len(sc.pages.pages))
+	label, icon := T("Page %d Looks Right", pg+1), theme.ConfirmIcon()
 	if right {
-		title += ", marked as looking right"
-		label, icon = fmt.Sprintf("Unmark Page %d", pg+1), theme.ContentUndoIcon()
+		title += T(", marked as looking right")
+		label, icon = T("Unmark Page %d", pg+1), theme.ContentUndoIcon()
 	}
 	tick := widget.NewButtonWithIcon(label, icon, func() { v.tickPage(sc, pg, !right) })
 	tick.Importance = widget.LowImportance
@@ -711,9 +711,9 @@ func (v *screenplayView) tickPage(sc *screenplayCompare, pg int, on bool) {
 	}
 	err := v.s.w.storeSourceDecisions(add, keep)
 	if on {
-		v.status(err, fmt.Sprintf("Page %d looks right: its differences fold away", pg+1))
+		v.status(err, T("Page %d looks right: its differences fold away", pg+1))
 	} else {
-		v.status(err, fmt.Sprintf("Page %d unmarked: its differences are back", pg+1))
+		v.status(err, T("Page %d unmarked: its differences are back", pg+1))
 	}
 	v.follow()
 }
@@ -724,13 +724,13 @@ func (v *screenplayView) step(dir int) {
 	w := v.s.w
 	sc := v.current()
 	if sc == nil {
-		w.setStatus("Comparing with the source…")
+		w.setStatus(T("Comparing with the source…"))
 		v.follow()
 		return
 	}
 	open := sc.open(v.decided())
 	if len(open) == 0 {
-		w.setStatus("The script matches its source: nothing left to fix")
+		w.setStatus(T("The script matches its source: nothing left to fix"))
 		return
 	}
 	lines := strings.Split(sc.text, "\n")
@@ -746,7 +746,7 @@ func (v *screenplayView) step(dir int) {
 		}
 		if target < 0 {
 			target = sc.at[open[0]]
-			w.setStatus("From the start: the first scene that differs from the source")
+			w.setStatus(T("From the start: the first scene that differs from the source"))
 		}
 	} else {
 		for i := len(open) - 1; i >= 0; i-- {
@@ -757,7 +757,7 @@ func (v *screenplayView) step(dir int) {
 		}
 		if target < 0 {
 			target = sc.at[open[len(open)-1]]
-			w.setStatus("From the end: the last scene that differs from the source")
+			w.setStatus(T("From the end: the last scene that differs from the source"))
 		}
 	}
 	target = min(target, len(lines)-1)
@@ -793,11 +793,11 @@ func (s *sourcePane) followScreenplay() {
 	s.learned.box.Hide()
 	s.learned.ok = false
 	s.prompt.hide()
-	s.anchorLine.SetText("Next and Previous go to the scenes that differ from the source")
+	s.anchorLine.SetText(T("Next and Previous go to the scenes that differ from the source"))
 	s.adapt.Hide()
 	s.next.Enable()
 	s.prev.Enable()
-	fyne.SetAccessibleLabel(s.next, "Next scene that differs from the source")
-	fyne.SetAccessibleLabel(s.prev, "Previous scene that differs from the source")
+	fyne.SetAccessibleLabel(s.next, T("Next scene that differs from the source"))
+	fyne.SetAccessibleLabel(s.prev, T("Previous scene that differs from the source"))
 	s.sp.follow()
 }

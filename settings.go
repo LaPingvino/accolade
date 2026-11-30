@@ -36,6 +36,9 @@ func (s *Settings) loadDefaults() {
 		"theme":         "system",
 		"theme-variant": "system", // light or dark: the system's, or one (themes.go)
 
+		// the interface's language: "" for the system's (i18n.go)
+		uiLanguagePref: "",
+
 		// Editor settings
 		"font-family":       "monospace",
 		"font-size":         12,

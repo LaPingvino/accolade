@@ -265,19 +265,19 @@ func (w *MainWindow) changeLanguage(lang string, how languageChange, words map[s
 	w.setLanguage(lang)
 	w.languageSaid = true
 	if err := w.nameLanguage(lang); err != nil {
-		dialog.ShowError(fmt.Errorf("the script is now in %s, but its file could not be renamed: %v", languageLabel(lang), err), w.fyneWindow)
+		dialog.ShowError(fmt.Errorf(T("the script is now in %s, but its file could not be renamed: %v"), languageLabel(lang), err), w.fyneWindow)
 		return
 	}
 	w.updateTitle() // the name says the language, saved or not
-	status := "Script language: " + languageLabel(lang)
+	status := T("Script language: %s", languageLabel(lang))
 	switch how {
 	case fountainForm:
-		status += fmt.Sprintf("; %d headings dotted or undotted", n)
+		status += T("; %d headings dotted or undotted", n)
 	case translateHeadings:
-		status += fmt.Sprintf("; %d headings translated", n)
+		status += T("; %d headings translated", n)
 	}
 	if actions > 0 {
-		status += fmt.Sprintf("; %d action lines got or lost a ! (to stay action)", actions)
+		status += T("; %d action lines got or lost a ! (to stay action)", actions)
 	}
 	w.setStatus(status)
 }
@@ -290,16 +290,16 @@ func (w *MainWindow) pickLanguage() {
 	for i, l := range langs {
 		labels[i] = languageLabel(l)
 	}
-	choose := widget.NewSelect(labels, nil)
+	choose := widget.NewSelect(trAll(labels), nil)
 	info := widget.NewLabel("")
 	info.Wrapping = fyne.TextWrapWord
-	mark := widget.NewButton("Only mark", nil)
-	form := widget.NewButton("Keep words", nil)
-	translate := widget.NewButton("Translate", nil)
+	mark := widget.NewButton(T("Only mark"), nil)
+	form := widget.NewButton(T("Keep words"), nil)
+	translate := widget.NewButton(T("Translate"), nil)
 	translate.Importance = widget.HighImportance
 	chosen := func() string {
 		for i, l := range labels {
-			if l == choose.Selected {
+			if l == fromUI(choose.Selected) {
 				return langs[i]
 			}
 		}
@@ -311,10 +311,10 @@ func (w *MainWindow) pickLanguage() {
 	before := w.preferredLanguage()
 	defaultNote := widget.NewLabel("")
 	showDefault := func() {
-		defaultNote.SetText("New scripts are in " + languageLabel(w.preferredLanguage()) + " by default.")
+		defaultNote.SetText(T("New scripts are in %s by default.", languageLabel(w.preferredLanguage())))
 	}
 	showDefault()
-	asDefault := widget.NewCheck(useByDefault, nil)
+	asDefault := widget.NewCheck(T(useByDefault), nil)
 	seatDefault := func() { // as it is, without acting
 		asDefault.Checked = chosen() != "" && chosen() == w.preferredLanguage()
 		asDefault.Refresh()
@@ -339,7 +339,7 @@ func (w *MainWindow) pickLanguage() {
 		seatDefault()
 		lang, text := chosen(), w.textEditor.Text()
 		if lang == "" || lang == w.language {
-			info.SetText("The script is in " + languageLabel(w.language) + ".")
+			info.SetText(T("The script is in %s.", languageLabel(w.language)))
 			mark.Disable()
 			form.Disable()
 			translate.Disable()
@@ -353,11 +353,9 @@ func (w *MainWindow) pickLanguage() {
 			if n == 0 {
 				return ""
 			}
-			return fmt.Sprintf(" %d action lines get or lose a ! so they stay action.", n)
+			return T(" %d action lines get or lose a ! so they stay action.", n)
 		}
-		info.SetText("Only mark: the text stays as written, read in " + languageLabel(lang) + ".\n" +
-			fmt.Sprintf("Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO).", f) + bangs(a) + "\n" +
-			"Translate: choose what each heading word becomes, from a proposal; action lines get or lose a ! as needed.")
+		info.SetText(T("Only mark: the text stays as written, read in %s.\n%s%s\nTranslate: choose what each heading word becomes, from a proposal; action lines get or lose a ! as needed.", languageLabel(lang), fmt.Sprintf("Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO).", f), bangs(a)))
 	}
 	shown, _ := shownLanguages(langs, w.language) // hi-Latn, hi-Deva behind More variants… (language_variants.go)
 	shownLabels := make([]string, len(shown))
@@ -369,14 +367,14 @@ func (w *MainWindow) pickLanguage() {
 	do := func(how languageChange) func() { return func() { d.Hide(); w.changeLanguage(chosen(), how, nil) } }
 	mark.OnTapped, form.OnTapped = do(markLanguage), do(fountainForm)
 	translate.OnTapped = func() { d.Hide(); w.pickTranslation(chosen()) }
-	cancel := widget.NewButton("Cancel", func() { d.Hide() })
+	cancel := widget.NewButton(T("Cancel"), func() { d.Hide() })
 	content := container.NewVBox(
-		widget.NewLabel("The script is in "+languageLabel(w.language)+". Change it to:"),
+		widget.NewLabel(T("The script is in %s. Change it to:", languageLabel(w.language))),
 		choose, asDefault, info, defaultNote,
 		container.NewHBox(cancel, mark, form, translate),
 	)
-	d = dialog.NewCustomWithoutButtons("Script Language", content, w.fyneWindow)
-	choose.SetSelected(languageLabel(w.language))
+	d = dialog.NewCustomWithoutButtons(T("Script Language"), content, w.fyneWindow)
+	choose.SetSelected(T(languageLabel(w.language)))
 	d.Resize(fyne.NewSize(520, 300))
 	d.Show()
 }
@@ -387,7 +385,7 @@ func (w *MainWindow) pickLanguage() {
 func (w *MainWindow) pickTranslation(lang string) {
 	props := w.lex().proposedWords(w.textEditor.Text(), w.language, lang)
 	if len(props) == 0 {
-		dialog.ShowInformation("Translate Headings", "The script has no scene headings with words to translate; marking it as "+languageLabel(lang)+" is enough.", w.fyneWindow)
+		dialog.ShowInformation(T("Translate Headings"), T("The script has no scene headings with words to translate; marking it as %s is enough.", languageLabel(lang)), w.fyneWindow)
 		return
 	}
 	form := container.New(layout.NewFormLayout())
@@ -395,14 +393,14 @@ func (w *MainWindow) pickTranslation(lang string) {
 	for i, p := range props {
 		e := widget.NewEntry()
 		e.SetText(p.word)
-		e.SetPlaceHolder("stays " + p.tag + ".")
+		e.SetPlaceHolder(T("stays %s.", p.tag))
 		entries[i] = e
 		form.Add(widget.NewLabel(fmt.Sprintf("%s. (%d×)", p.tag, p.count)))
 		form.Add(e)
 	}
-	note := widget.NewLabel("Proposed from Lexington's matchups; change any, or clear one to keep it. A heading that is no heading in " + languageLabel(lang) + " gets a dot.")
+	note := widget.NewLabel(T("Proposed from Lexington's matchups; change any, or clear one to keep it. A heading that is no heading in %s gets a dot.", languageLabel(lang)))
 	note.Wrapping = fyne.TextWrapWord
-	d := dialog.NewCustomConfirm("Translate Headings to "+languageLabel(lang), "Translate", "Cancel",
+	d := dialog.NewCustomConfirm(T("Translate Headings to %s", languageLabel(lang)), T("Translate"), T("Cancel"),
 		container.NewBorder(note, nil, nil, nil, container.NewVScroll(form)), func(ok bool) {
 			if !ok {
 				return

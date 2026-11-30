@@ -184,7 +184,7 @@ func (w *MainWindow) flowTab() bool {
 			})
 		}
 		w.flow.cue = i + len(before) + 1
-		w.setStatus("Character: type the name; Enter or Tab for the dialogue")
+		w.setStatus(T("Character: type the name; Enter or Tab for the dialogue"))
 		return true
 
 	case atEnd && w.cueHere():

@@ -3,6 +3,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -55,10 +56,10 @@ func (w *MainWindow) offeredName() string {
 func browserSavePath(name string) (string, error) {
 	name = filepath.Base(strings.TrimSpace(name))
 	if name == "" || name == "." || name == string(filepath.Separator) {
-		return "", fmt.Errorf("that is no name for a file")
+		return "", errors.New(T("that is no name for a file"))
 	}
 	if bundleKindOf(name) == bundleFolder {
-		return "", fmt.Errorf("a .textbundle is a folder, which the browser cannot save: use .accolade or .textpack")
+		return "", errors.New(T("a .textbundle is a folder, which the browser cannot save: use .accolade or .textpack"))
 	}
 	if err := os.MkdirAll("/files", 0o755); err != nil {
 		return "", err
@@ -97,9 +98,8 @@ func (w *MainWindow) saveAsWith(filePath string, chosen *relocation) {
 					w.finishSaveAs(filePath, r)
 				}
 			}
-			dialog.ShowConfirm("Leave the Drafts Out?",
-				filepath.Base(filePath)+" will be saved without its drafts and production files. "+
-					filepath.Base(w.bundle.Path)+" keeps them, as it is on disk now.", ask.confirmDrop, w.fyneWindow)
+			dialog.ShowConfirm(T("Leave the Drafts Out?"),
+				T("%s will be saved without its drafts and production files. %s keeps them, as it is on disk now.", filepath.Base(filePath), filepath.Base(w.bundle.Path)), ask.confirmDrop, w.fyneWindow)
 			return
 		}
 		w.finishSaveAs(filePath, r)
@@ -114,14 +114,14 @@ func (w *MainWindow) finishSaveAs(filePath string, r relocation) {
 	how := r.how
 	err := w.relocate(r, func(err error) {
 		if err != nil {
-			dialog.ShowError(fmt.Errorf("failed to save file: %v", err), w.fyneWindow)
+			dialog.ShowError(fmt.Errorf(T("failed to save file: %v"), err), w.fyneWindow)
 			return
 		}
 		if flattening {
 			w.setStatus(map[flattenChoice]string{
-				flattenKept:   "Saved; its drafts are kept by Accolade, found again when you open it here",
-				flattenFolder: "Saved; its drafts are in " + filepath.Base(productionFolderOf(filePath)) + " beside it",
-				flattenDrop:   "Saved, without its drafts",
+				flattenKept:   T("Saved; its drafts are kept by Accolade, found again when you open it here"),
+				flattenFolder: T("Saved; its drafts are in %s beside it", filepath.Base(productionFolderOf(filePath))),
+				flattenDrop:   T("Saved, without its drafts"),
 			}[how])
 		}
 		if inBrowser {
@@ -129,11 +129,11 @@ func (w *MainWindow) finishSaveAs(filePath string, r relocation) {
 			return
 		}
 		if !flattening && w.fyneWindow != nil {
-			dialog.ShowInformation("File Saved", fmt.Sprintf("File saved to %s", filepath.Base(filePath)), w.fyneWindow)
+			dialog.ShowInformation(T("File Saved"), T("File saved to %s", filepath.Base(filePath)), w.fyneWindow)
 		}
 	})
 	if err != nil {
-		dialog.ShowError(fmt.Errorf("failed to save file: %v", err), w.fyneWindow)
+		dialog.ShowError(fmt.Errorf(T("failed to save file: %v"), err), w.fyneWindow)
 	}
 }
 
@@ -161,24 +161,24 @@ func (w *MainWindow) askFlatten(p string, then func(flattenChoice)) {
 	if n, err := readDrafts(w.extrasHome()); err == nil && len(n) == 1 {
 		what = "draft"
 	} else if err == nil && len(n) > 1 {
-		what = fmt.Sprintf("%d drafts", len(n))
+		what = T("%d drafts", len(n))
 	}
 	choices := flattenChoices(inBrowser)
 	labels := make([]string, len(choices))
 	for i, c := range choices {
 		switch c {
 		case flattenKept:
-			labels[i] = "Kept by Accolade (they come back when you open " + filepath.Base(p) + " here)"
+			labels[i] = T("Kept by Accolade (they come back when you open %s here)", filepath.Base(p))
 		case flattenFolder:
-			labels[i] = "In " + filepath.Base(productionFolderOf(p)) + " beside the file"
+			labels[i] = T("In %s beside the file", filepath.Base(productionFolderOf(p)))
 		case flattenDrop:
-			labels[i] = "Left out (" + bundle + " keeps them)"
+			labels[i] = T("Left out (%s keeps them)", bundle)
 		}
 	}
-	radio := widget.NewRadioGroup(labels, nil)
+	radio := widget.NewRadioGroup(trAll(labels), nil)
 	radio.Required = true
-	radio.SetSelected(labels[0])
-	text := widget.NewLabel(filepath.Base(p) + " is plain Fountain: it cannot hold the " + what + " kept in " + bundle + ". Where should they go?")
+	radio.SetSelected(T(labels[0]))
+	text := widget.NewLabel(T("%s is plain Fountain: it cannot hold the %s kept in %s. Where should they go?", filepath.Base(p), what, bundle))
 	text.Wrapping = fyne.TextWrapWord
 	ask := &flattenAsk{}
 	w.flattenAsked = ask
@@ -192,16 +192,16 @@ func (w *MainWindow) askFlatten(p string, then func(flattenChoice)) {
 				then(how)
 			}
 		}
-		dialog.ShowConfirm("Leave the Drafts Out?",
-			filepath.Base(p)+" will be saved without the "+what+". "+bundle+" keeps them, as it is on disk now.",
+		dialog.ShowConfirm(T("Leave the Drafts Out?"),
+			T("%s will be saved without the %s. %s keeps them, as it is on disk now.", filepath.Base(p), what, bundle),
 			ask.confirmDrop, w.fyneWindow)
 	}
-	d := dialog.NewCustomConfirm("Where Should the Drafts Go?", "Save", "Cancel", container.NewVBox(text, radio), func(ok bool) {
+	d := dialog.NewCustomConfirm(T("Where Should the Drafts Go?"), T("Save"), T("Cancel"), container.NewVBox(text, radio), func(ok bool) {
 		if !ok {
 			return
 		}
 		for i, l := range labels {
-			if l == radio.Selected {
+			if l == fromUI(radio.Selected) {
 				ask.choose(choices[i])
 			}
 		}
@@ -224,10 +224,8 @@ func (w *MainWindow) highlandWarning(p string) {
 	if w.fyneWindow == nil {
 		return
 	}
-	dialog.ShowInformation("Highland May Drop Accolade's Files",
-		"Saved as "+filepath.Base(p)+". Accolade keeps the script's drafts (and its source) inside the file, "+
-			"under assets/. Highland has not been tried with them yet: when Highland saves this file, it may leave them out. "+
-			"To keep them safe, keep a copy as .accolade (File > Save As…). This is said once for this file.",
+	dialog.ShowInformation(T("Highland May Drop Accolade's Files"),
+		T("Saved as %s. Accolade keeps the script's drafts (and its source) inside the file, under assets/. Highland has not been tried with them yet: when Highland saves this file, it may leave them out. To keep them safe, keep a copy as .accolade (File > Save As…). This is said once for this file.", filepath.Base(p)),
 		w.fyneWindow)
 }
 

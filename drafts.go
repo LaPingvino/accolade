@@ -117,7 +117,7 @@ func readDrafts(r extrasReader) ([]savedDraft, error) {
 	}
 	var idx draftsIndex
 	if err := json.Unmarshal(data, &idx); err != nil {
-		return nil, fmt.Errorf("the drafts' index cannot be read: %v", err)
+		return nil, fmt.Errorf(T("the drafts' index cannot be read: %v"), err)
 	}
 	return idx.Drafts, nil
 }
@@ -175,7 +175,7 @@ func newDraftAs(r extrasReader, like savedDraft, text []byte, ext string, source
 	}
 	name = strings.TrimSpace(name)
 	if name == "" {
-		name = fmt.Sprintf("Draft %d", len(ds)+1)
+		name = T("Draft %d", len(ds)+1)
 	}
 	d = savedDraft{Name: name, Date: now.UTC().Truncate(time.Second), Kind: cmp.Or(kind, kindDraft),
 		Colour: like.Colour, Issued: like.Issued, Made: like.Made, MergedFrom: like.MergedFrom, Base: like.Base}
@@ -284,7 +284,7 @@ func (w *MainWindow) addDraftLike(like savedDraft, skipSame bool, done func(d sa
 		w.queueBundle(bundleJob{
 			run: func(b *textBundle) (*textBundle, error) {
 				if b == nil {
-					return nil, errors.New("the script's bundle is gone")
+					return nil, errors.New(T("the script's bundle is gone"))
 				}
 				d0, files, ok0, err := newDraftAs(b, like, text, ext, src, now, skipSame)
 				if err != nil || !ok0 {
@@ -348,11 +348,11 @@ func (w *MainWindow) restoreDraft(d savedDraft, done func(error)) {
 	}
 	data, err := w.extrasHome().readExtra(d.Text)
 	if err != nil {
-		finish(fmt.Errorf("could not read the draft %s: %v", d.Name, err))
+		finish(fmt.Errorf(T("could not read the draft %s: %v"), d.Name, err))
 		return
 	}
 	text, _ := decodeScript(data)
-	w.addDraft("Before restoring "+d.Name, true, func(_ savedDraft, _ bool, err error) {
+	w.addDraft(T("Before restoring %s", d.Name), true, func(_ savedDraft, _ bool, err error) {
 		if err != nil {
 			finish(err)
 			return
@@ -381,7 +381,7 @@ func withoutDraft(r extrasReader, id string) (files []bundleFile, gone []string,
 	}
 	at := slices.IndexFunc(ds, func(d savedDraft) bool { return d.ID == id })
 	if at < 0 {
-		return nil, nil, kept, fmt.Errorf("the drafts store has no %s", id)
+		return nil, nil, kept, fmt.Errorf(T("the drafts store has no %s"), id)
 	}
 	kept.d = ds[at]
 	if kept.d.Kind == kindIssue && slices.ContainsFunc(ds[at+1:], func(d savedDraft) bool { return d.Kind == kindIssue }) {
@@ -398,7 +398,7 @@ func withoutDraft(r extrasReader, id string) (files []bundleFile, gone []string,
 		}
 		data, err := r.readExtra(f)
 		if err != nil {
-			return nil, nil, kept, fmt.Errorf("could not read %s: %v", f, err)
+			return nil, nil, kept, fmt.Errorf(T("could not read %s: %v"), f, err)
 		}
 		kept.files = append(kept.files, bundleFile{f, data})
 		if !named[f] {

@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -69,14 +68,14 @@ func (w *MainWindow) endFixUp() {
 // Edit > Fix Lines Like This…).
 func (w *MainWindow) doneFixing() {
 	w.endFixUp()
-	w.setStatus("Done fixing up: Fix Lines Like This… stays in the Edit menu and on the Edit tab")
+	w.setStatus(T("Done fixing up: Fix Lines Like This… stays in the Edit menu and on the Edit tab"))
 }
 
 // applyKeptRules applies the rules the script keeps again, asking first.
 func (w *MainWindow) applyKeptRules() {
 	rs := fixRulesOf(w.textEditor.Text())
 	if len(rs) == 0 {
-		w.setStatus("The script keeps no fix-up rules yet: Fix Lines Like This… makes one")
+		w.setStatus(T("The script keeps no fix-up rules yet: Fix Lines Like This… makes one"))
 		return
 	}
 	w.askApplySaved(rs, nil)
@@ -87,11 +86,11 @@ func (w *MainWindow) applyKeptRules() {
 func (w *MainWindow) pdfOfImport() string {
 	p := w.fixupFrom
 	if p == "" || !strings.EqualFold(filepath.Ext(p), ".pdf") {
-		w.setStatus("This script was not imported from a PDF")
+		w.setStatus(T("This script was not imported from a PDF"))
 		return ""
 	}
 	if _, err := os.Stat(p); err != nil {
-		w.setStatus(filepath.Base(p) + " is not there any more: it cannot be read again")
+		w.setStatus(T("%s is not there any more: it cannot be read again", filepath.Base(p)))
 		return ""
 	}
 	return p
@@ -110,19 +109,19 @@ func (w *MainWindow) checkGarbled() {
 // garbledReport is the garbled-text check's words for n.
 func garbledReport(name string, n pdfPages) string {
 	if n.pages == 0 {
-		return name + ": its pages could not be read"
+		return T("%s: its pages could not be read", name)
 	}
 	if n.scanned+n.garbled == 0 {
-		return fmt.Sprintf("%s: all %s have clean text of their own — nothing for OCR to read again", name, plural(n.pages, "page"))
+		return T("%s: all %s have clean text of their own — nothing for OCR to read again", name, TN(n.pages, "%d page", "%d pages"))
 	}
 	var parts []string
 	if n.scanned > 0 {
-		parts = append(parts, plural(n.scanned, "scanned page")+" (no text: read with OCR)")
+		parts = append(parts, T("%s (no text: read with OCR)", TN(n.scanned, "%d scanned page", "%d scanned pages")))
 	}
 	if n.garbled > 0 {
-		parts = append(parts, plural(n.garbled, "page")+" whose text looks garbled")
+		parts = append(parts, T("%s whose text looks garbled", TN(n.garbled, "%d page", "%d pages")))
 	}
-	return fmt.Sprintf("%s: of %s, %s — Read with OCR Again… reads them with OCR", name, plural(n.pages, "page"), strings.Join(parts, ", "))
+	return T("%s: of %s, %s — Read with OCR Again… reads them with OCR", name, TN(n.pages, "%d page", "%d pages"), strings.Join(parts, ", "))
 }
 
 // ocrAgain reads the imported PDF again with OCR, its scans and the pages
@@ -140,7 +139,7 @@ func (w *MainWindow) ocrAgain() {
 		return
 	}
 	if len(langs) == 0 {
-		w.setStatus("There is no OCR here to read the scanned pages with")
+		w.setStatus(T("There is no OCR here to read the scanned pages with"))
 		return
 	}
 	read := func() {
@@ -152,8 +151,8 @@ func (w *MainWindow) ocrAgain() {
 		read()
 		return
 	}
-	dialog.ShowConfirm("Read the PDF Again",
-		"The script as changed since the import is replaced by the PDF read again. The rules kept in its Fix-Up block are offered again after it.",
+	dialog.ShowConfirm(T("Read the PDF Again"),
+		T("The script as changed since the import is replaced by the PDF read again. The rules kept in its Fix-Up block are offered again after it."),
 		func(ok bool) {
 			if ok {
 				read()
@@ -173,7 +172,7 @@ func fixUpTab() ribbonTab {
 // The title page.
 
 // titleKeys are the keys the Title Page tab adds, the standard ones.
-var titleKeys = []string{"Title", "Credit", "Author", "Source", "Draft date", "Contact", "Notes", "Copyright"}
+var titleKeys = []string{TL("Title"), TL("Credit"), TL("Author"), TL("Source"), TL("Draft date"), TL("Contact"), TL("Notes"), TL("Copyright")}
 
 // titleKeyMore: the key's value is lines of its own under it.
 func titleKeyMore(std string) bool { return std == "Contact" || std == "Notes" }
@@ -249,7 +248,7 @@ func (w *MainWindow) followTitlePage(line int) {
 // language, after the field the cursor is on; the cursor after it to
 // type its value. One there already: the cursor goes to it.
 func (w *MainWindow) addTitleKey(std string) {
-	if w.scriptAway("Title Page") {
+	if w.scriptAway(T("Title Page")) {
 		return
 	}
 	e := w.textEditor
@@ -269,7 +268,7 @@ func (w *MainWindow) addTitleKey(std string) {
 		if k, _, ok := strings.Cut(lines[i], ":"); ok && !strings.HasPrefix(lines[i], " ") && !strings.HasPrefix(lines[i], "\t") && titleKeyIs(l, k, std) {
 			e.SetCursorOffset(offset(i) + len([]rune(lines[i])))
 			w.focusMain()
-			w.setStatus("The title page has " + key + " already: the cursor is on it")
+			w.setStatus(T("The title page has %s already: the cursor is on it", key))
 			return
 		}
 	}
@@ -305,13 +304,13 @@ func (w *MainWindow) addTitleKey(std string) {
 	e.Edit(func(b *buffer.Buffer) { b.Replace(pos, pos, put) })
 	e.SetCursorOffset(cursor)
 	w.focusMain()
-	w.setStatus(key + " added to the title page: type its value")
+	w.setStatus(T("%s added to the title page: type its value", key))
 }
 
 // toScript puts the cursor on the script's first line after the title
 // page.
 func (w *MainWindow) toScript() {
-	if w.scriptAway("To the Script") {
+	if w.scriptAway(T("To the Script")) {
 		return
 	}
 	e := w.textEditor
@@ -367,14 +366,14 @@ func contextCommands() []*command {
 	}
 	for _, k := range titleKeys {
 		std := k
-		label := "Add " + strings.ToUpper(std[:1]) + std[1:]
+		label := T("Add %s%s", strings.ToUpper(std[:1]), std[1:])
 		if std == "Draft date" {
-			label = "Add Draft Date"
+			label = T("Add Draft Date")
 		}
 		cs = append(cs, &command{id: titleKeyID(std), label: label, ribbonLabel: std, icon: res(theme.ContentAddIcon()),
-			tip:            "The " + std + " key added to the title page, in the script's language",
+			tip:            T("The %s key added to the title page, in the script's language", std),
 			ribbonLabelFor: func(w *MainWindow) string { return w.titleKeyHere(std) },
-			nameFor:        func(w *MainWindow) string { return "Add " + w.titleKeyHere(std) + " to the title page" },
+			nameFor:        func(w *MainWindow) string { return T("Add %s to the title page", w.titleKeyHere(std)) },
 			when:           inTitlePage, run: func(w *MainWindow) { w.addTitleKey(std) }})
 	}
 	return cs

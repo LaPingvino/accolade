@@ -54,9 +54,9 @@ type moreOpen struct {
 func moreName(tab, caption string) string {
 	switch caption {
 	case "Options", "Settings":
-		return "More " + tab + " " + caption
+		return T("More %s %s", T(tab), T(caption))
 	}
-	return "More " + caption
+	return T("More %s", T(caption))
 }
 
 // tabName is the name a tab shows: the More tab's its group's.
@@ -64,7 +64,7 @@ func (r *ribbonBar) tabName(title string) string {
 	if title == moreTabTitle && r.more != nil {
 		return r.more.name
 	}
-	return title
+	return T(title)
 }
 
 // moreKey is what the More tab's groups were made for, for refresh.
@@ -155,11 +155,11 @@ func (r *ribbonBar) moreGroups() []moreGroup {
 	}
 	w, env := r.w, r.env
 	closeB := newRibbonButton(r, nil, !r.phone)
-	closeB.label, closeB.name = "Close", "Close "+m.name+" (Esc)"
+	closeB.label, closeB.name = T("Close"), T("Close %s (Esc)", m.name)
 	closeB.icon = theme.CancelIcon()
 	closeB.onTap = func() { r.closeMore() }
 	r.add(closeB)
-	out := []moreGroup{{"Close", closeB}}
+	out := []moreGroup{{T("Close"), closeB}}
 	var plain, toggles []home
 	var subs []*command
 	isSetting := func(c *command) bool { return strings.HasPrefix(c.id, "set.") }
@@ -204,7 +204,7 @@ func (r *ribbonBar) moreGroups() []moreGroup {
 		settings = append(settings, b)
 	}
 	if len(settings) > 0 {
-		out = append(out, moreGroup{"Settings", r.moreColumns([][]fyne.CanvasObject{settings})})
+		out = append(out, moreGroup{T("Settings"), r.moreColumns([][]fyne.CanvasObject{settings})})
 	}
 	for _, c := range subs {
 		if isSetting(c) {
@@ -256,7 +256,7 @@ func (r *ribbonBar) itemButton(it *fyne.MenuItem) *ribbonButton {
 	b.disabled = it.Disabled
 	if sub := it.ChildMenu; sub != nil {
 		b.label = strings.TrimSuffix(it.Label, "…") + " ▾" // a menu, not a dialog
-		b.name = it.Label + ": a menu"
+		b.name = T("%s: a menu", it.Label)
 		b.onTap = func() { showMenuBy(r.w, b, sub) }
 	} else {
 		b.toggle, b.checked = true, it.Checked

@@ -42,7 +42,7 @@ const (
 
 // String is the kind's name, as the pane's filters and rows say it.
 func (k openKind) String() string {
-	return [...]string{"To do", "Cut", "Note", "Beat", "Unsorted", "Revision", "Check"}[k]
+	return [...]string{T("To do"), T("Cut"), T("Note"), T("Beat"), T("Unsorted"), T("Revision"), T("Check")}[k]
 }
 
 // open tells whether the item is still to be dealt with: the status
@@ -698,7 +698,7 @@ func unsortedItems(text string, m notesMarks, lineAt func(int) int) []openItem {
 		para := strings.TrimRight(inside[p:e], " \t\n")
 		if strings.TrimSpace(para) != "" {
 			out = append(out, openItem{Kind: openUnsorted, Shape: shapePara, Start: at + p, End: at + p + len(para), Line: lineAt(at + p),
-				Text: strings.ReplaceAll(para, m.escaped, m.close), CtxLine: -1, Section: -1, Ctx: "Unsorted notes"})
+				Text: strings.ReplaceAll(para, m.escaped, m.close), CtxLine: -1, Section: -1, Ctx: T("Unsorted notes")})
 		}
 		p = e
 	}

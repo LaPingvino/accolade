@@ -68,17 +68,17 @@ func (r cmdRole) in(e cmdEnv) bool {
 // document): working as Production, as View > Working As does it.
 func (w *MainWindow) startProduction() {
 	w.workAs(roleProduction)
-	w.setStatus("Working as Production: breakdown tags, scene numbers and the schedule are on the Production tab. Back to Writing, on the File tab, puts them away")
+	w.setStatus(T("Working as Production: breakdown tags, scene numbers and the schedule are on the Production tab. Back to Writing, on the File tab, puts them away"))
 }
 
 // backToWriting is its counterpart: working as Writer again.
 func (w *MainWindow) backToWriting() {
 	w.workAs(roleWriter)
-	w.setStatus("Working as Writer: the production tools are put away. Start Production, on the File tab, brings them back")
+	w.setStatus(T("Working as Writer: the production tools are put away. Start Production, on the File tab, brings them back"))
 }
 
 // roleLabels are the roles as Preferences and View > Working As name them.
-var roleLabels = []string{"Writer", "Production"}
+var roleLabels = []string{TL("Writer"), TL("Production")}
 
 func roleLabel(role string) string {
 	if role == roleProduction {
@@ -201,11 +201,11 @@ func (w *MainWindow) workAs(role string) {
 func (w *MainWindow) toggleOwnRole() {
 	if w.ownRole() != "" {
 		w.setOwnRole("")
-		w.setStatus("This script follows the preferences again: working as " + roleLabel(w.role()))
+		w.setStatus(T("This script follows the preferences again: working as %s", roleLabel(w.role())))
 		return
 	}
 	w.setOwnRole(w.role())
-	w.setStatus("This script keeps working as " + roleLabel(w.role()) + ", whatever the preferences say")
+	w.setStatus(T("This script keeps working as %s, whatever the preferences say", roleLabel(w.role())))
 }
 
 // roleAfterRename moves the script's own role to its new name (a rename,
@@ -258,7 +258,7 @@ func (w *MainWindow) roleChanged(said bool) {
 		if msg := w.lockedForWriter(); msg != "" {
 			w.setStatus(msg)
 		} else {
-			w.setStatus("Working as " + roleLabel(w.role()))
+			w.setStatus(T("Working as %s", roleLabel(w.role())))
 		}
 	}
 }
@@ -278,7 +278,7 @@ func (w *MainWindow) lockedForWriter() string {
 	if set != "" {
 		set = " (" + set + ")"
 	}
-	return "This script is locked for production" + set + " — switch to Production to change that"
+	return T("This script is locked for production%s — switch to Production to change that", set)
 }
 
 // roleMenu is View > Working As: Writer, Production, and whether this
@@ -289,9 +289,9 @@ func (w *MainWindow) roleMenu() *fyne.MenuItem {
 	writer.Checked = role == roleWriter
 	production := fyne.NewMenuItem(roleLabels[1], func() { w.workAs(roleProduction) })
 	production.Checked = role == roleProduction
-	only := fyne.NewMenuItem("Only for This Script", w.toggleOwnRole)
+	only := fyne.NewMenuItem(T("Only for This Script"), w.toggleOwnRole)
 	only.Checked = own
-	item := fyne.NewMenuItem("Working As", nil)
+	item := fyne.NewMenuItem(T("Working As"), nil)
 	item.ChildMenu = fyne.NewMenu("", writer, production, fyne.NewMenuItemSeparator(), only)
 	return item
 }
@@ -303,7 +303,7 @@ func (w *MainWindow) roleMenu() *fyne.MenuItem {
 var productionDefaults = map[string]any{
 	sceneNumberStylePref:  "10A",
 	revisionMarksPref:     "last",
-	revisionHeaderPref:    "{set} Revision – {date}",
+	revisionHeaderPref:    TL("{set} Revision – {date}"),
 	revisionDatePref:      "02/01/06",
 	"export-revisions":    true,
 	"export-page-colours": false,

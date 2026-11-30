@@ -138,7 +138,7 @@ func chipText(refs []linkRef, lm *linkMatcher, guesses map[string]linkGuess) (la
 		quotes = append(quotes, readableQuote(r))
 		if g, ok := guesses[r.rawKey()]; ok && lm != nil {
 			if g.Target && lm.matchRef(linkRef{Dir: g.Dir}).found() {
-				check = append(check, "("+g.Why+": "+readableQuote(linkRef{Dir: g.Dir})+". Tap the chip to move it there.)")
+				check = append(check, T("(%s: %s. Tap the chip to move it there.)", g.Why, readableQuote(linkRef{Dir: g.Dir})))
 				continue
 			}
 			if !g.Target {
@@ -162,27 +162,26 @@ func chipText(refs []linkRef, lm *linkMatcher, guesses map[string]linkGuess) (la
 	}
 	switch {
 	case lost:
-		label = "↗ source?"
+		label = T("↗ source?")
 	case len(check) > 0:
-		label = "↗ check?"
+		label = T("↗ check?")
 	case places > 1:
 		label = "↗ " + groupDigits(places) + " places"
 	case n > 1:
 		label = "↗ " + groupDigits(n) + " passages"
 	default:
-		label = "↗ source"
+		label = T("↗ source")
 	}
 	tip = strings.Join(quotes, "\n")
 	switch {
 	case len(check) > 0:
 		tip += "\n" + strings.Join(check, "\n")
 	case lost:
-		tip += "\n(not in the source as it is now: its passage was taken out, or its words changed past finding)"
+		tip += T("\n(not in the source as it is now: its passage was taken out, or its words changed past finding)")
 	case places > 1:
-		tip += "\n(fits " + groupDigits(places) + " places in the source alike, and nothing around them tells them apart: " +
-			"which one the scene adapts is not known)"
+		tip += T("\n(fits %s places in the source alike, and nothing around them tells them apart: which one the scene adapts is not known)", groupDigits(places))
 	case lm != nil && n > 1:
-		tip += "\n(" + groupDigits(n) + " passages of the source)"
+		tip += T("\n(%s passages of the source)", groupDigits(n))
 	}
 	return label, tip, lost || places > 1 || len(check) > 0
 }
@@ -195,7 +194,7 @@ func readableQuote(r linkRef) string {
 	case r.Old:
 		return "“" + r.Quote + "”"
 	case r.Bad != "":
-		return "a link Accolade cannot read: " + r.Bad
+		return T("a link Accolade cannot read: %s", r.Bad)
 	}
 	d := r.Dir
 	q := "“" + d.Start
@@ -205,11 +204,11 @@ func readableQuote(r linkRef) string {
 	q += "”"
 	switch {
 	case d.Prefix != "" && d.Suffix != "":
-		q += " (after “" + d.Prefix + "”, before “" + d.Suffix + "”)"
+		q += T(" (after “%s”, before “%s”)", d.Prefix, d.Suffix)
 	case d.Prefix != "":
-		q += " (after “" + d.Prefix + "”)"
+		q += T(" (after “%s”)", d.Prefix)
 	case d.Suffix != "":
-		q += " (before “" + d.Suffix + "”)"
+		q += T(" (before “%s”)", d.Suffix)
 	}
 	if r.File != "" {
 		q += " in " + r.File
@@ -233,8 +232,8 @@ func (w *MainWindow) chipHover(offset int, at fyne.Position, cell fyne.Size) {
 func (w *MainWindow) chipPressed(c editor.Chip, at fyne.Position, cell fyne.Size) {
 	if _, _, ok := w.chipGuess(c); ok { // a guess to check (relink.go): Move It There or Keep As It Is
 		menu := fyne.NewMenu("",
-			fyne.NewMenuItem("Move It There", func() { w.moveLinkToGuess(c) }),
-			fyne.NewMenuItem("Keep As It Is", func() { w.keepLinkAsIs(c) }))
+			fyne.NewMenuItem(T("Move It There"), func() { w.moveLinkToGuess(c) }),
+			fyne.NewMenuItem(T("Keep As It Is"), func() { w.keepLinkAsIs(c) }))
 		pos := fyne.CurrentApp().Driver().AbsolutePositionForObject(w.textEditor).Add(at).AddXY(0, cell.Height)
 		widget.ShowPopUpMenuAtPosition(menu, w.fyneWindow.Canvas(), pos)
 		w.showEditorTip(c.Tip, at, cell)
@@ -321,7 +320,7 @@ func (w *MainWindow) moveLinkToGuess(c editor.Chip) {
 	if w.source != nil && w.source.matcher != nil {
 		for _, r := range refs {
 			if g, has := w.linkGuesses[r.rawKey()]; has && g.Target && !w.source.matcher.matchRef(linkRef{Dir: g.Dir}).found() {
-				w.setStatus("The source changed again: that passage is not there any more")
+				w.setStatus(T("The source changed again: that passage is not there any more"))
 				return
 			}
 		}
@@ -345,7 +344,7 @@ func (w *MainWindow) moveLinkToGuess(c editor.Chip) {
 	}
 	w.applyLinkEdits([]linkEdit{{c.Start, c.End, nu}})
 	w.guessesChanged()
-	w.setStatus("The link moved to " + readableQuote(linkRef{Dir: dirs[0]}) + " (Undo takes it back)")
+	w.setStatus(T("The link moved to %s (Undo takes it back)", readableQuote(linkRef{Dir: dirs[0]})))
 	if w.source != nil {
 		w.source.follow()
 	}

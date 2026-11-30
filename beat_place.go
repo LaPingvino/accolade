@@ -58,7 +58,7 @@ func (b beatPlace) off() bool {
 
 // usually is its range as the marks say it: "usually 19–31%, measured".
 func (b beatPlace) usually() string {
-	return fmt.Sprintf("usually %.0f–%.0f%%, %s", b.lo, b.hi, b.rng().kind())
+	return T("usually %.0f–%.0f%%, %s", b.lo, b.hi, b.rng().kind())
 }
 
 // aimNote is what the section is for, as the tooltip and the list say
@@ -85,15 +85,15 @@ func (b beatPlace) advice() string {
 	case !b.off():
 		return b.String()
 	case b.pct < b.lo:
-		return fmt.Sprintf("%s comes early: page %d of %d (%.0f%%), usually %.0f–%.0f%% (%s): what before it could grow?", b.name, b.page, b.pages, b.pct, b.lo, b.hi, b.rng().source())
+		return T("%s comes early: page %d of %d (%.0f%%), usually %.0f–%.0f%% (%s): what before it could grow?", b.name, b.page, b.pages, b.pct, b.lo, b.hi, b.rng().source())
 	}
-	return fmt.Sprintf("%s comes late: page %d of %d (%.0f%%), usually %.0f–%.0f%% (%s): what before it could go or be shorter?", b.name, b.page, b.pages, b.pct, b.lo, b.hi, b.rng().source())
+	return T("%s comes late: page %d of %d (%.0f%%), usually %.0f–%.0f%% (%s): what before it could go or be shorter?", b.name, b.page, b.pages, b.pct, b.lo, b.hi, b.rng().source())
 }
 
 // adviceWithAim is the advice, with what the section is for.
 func (b beatPlace) adviceWithAim() string {
 	if a := b.aimNote(); a != "" {
-		return b.advice() + " · aim: " + a
+		return T("%s · aim: %s", b.advice(), a)
 	}
 	return b.advice()
 }
@@ -254,9 +254,9 @@ func (w *MainWindow) beatsReadout() string {
 	places, _, ok := w.beatPlaces()
 	switch {
 	case !ok:
-		return "Laying Out…"
+		return T("Laying Out…")
 	case len(places) == 0:
-		return "No Sections"
+		return T("No Sections")
 	}
 	if k := w.placeAtCursor(places); k >= 0 {
 		p := places[k]
@@ -270,24 +270,24 @@ func (w *MainWindow) beatsReadout() string {
 		}
 		return s
 	}
-	return plural(len(places), "Section")
+	return TN(len(places), "%d Section", "%d Sections")
 }
 
 // beatsNamed is the readout's tooltip: the section, its place, its range.
 func (w *MainWindow) beatsNamed() string {
 	places, structure, ok := w.beatPlaces()
-	name := "Where the Beats Land"
+	name := T("Where the Beats Land")
 	if !ok || len(places) == 0 {
-		return name + ": each section's page and place in the script (# sections)"
+		return T("%s: each section's page and place in the script (# sections)", name)
 	}
 	if k := w.placeAtCursor(places); k >= 0 {
 		name += ": " + places[k].String()
 		if a := places[k].aimNote(); a != "" {
-			name += ". Its aim: " + a
+			name += T(". Its aim: %s", a)
 		}
 	}
 	if structure != "" {
-		name += " — ranges of " + structure + ": " + rangesNote(structure)
+		name += T(" — ranges of %s: %s", structure, rangesNote(structure))
 	}
 	return name
 }
@@ -310,7 +310,7 @@ func (w *MainWindow) beatsMenu() *fyne.Menu {
 	for _, p := range places {
 		label := strings.Repeat("   ", max(0, p.level-1)) + p.String()
 		if p.aim.tension > 0 { // the tension meant, to read down the list (plain digits: no symbol the fonts may lack)
-			label += fmt.Sprintf(" · tension %d/5", p.aim.tension)
+			label += T(" · tension %d/5", p.aim.tension)
 		}
 		if p.off() {
 			label = "⚑ " + label
@@ -318,27 +318,27 @@ func (w *MainWindow) beatsMenu() *fyne.Menu {
 		items = append(items, fyne.NewMenuItem(label, func() { w.goToScript(p.line); w.setStatus(p.adviceWithAim()) }))
 	}
 	if len(items) == 0 {
-		say := "No # sections to place yet"
+		say := T("No # sections to place yet")
 		if !ok {
-			say = "Laying the pages out…"
+			say = T("Laying the pages out…")
 		}
 		none := fyne.NewMenuItem(say, nil)
 		none.Disabled = true
 		items = append(items, none)
 	} else if structure != "" {
-		note := fyne.NewMenuItem("Ranges: "+structure+"'s, "+rangesNote(structure), nil)
+		note := fyne.NewMenuItem(T("Ranges: %s's, %s", structure, rangesNote(structure)), nil)
 		note.Disabled = true
-		bars := fyne.NewMenuItem("Tension: how tense each beat is meant to feel, 1 calm to 5 the most (Help > Structure)", nil)
+		bars := fyne.NewMenuItem(T("Tension: how tense each beat is meant to feel, 1 calm to 5 the most (Help > Structure)"), nil)
 		bars.Disabled = true
 		items = append(items, fyne.NewMenuItemSeparator(), note, bars)
 	}
-	return fyne.NewMenu("Where the Beats Land", items...)
+	return fyne.NewMenu(T("Where the Beats Land"), items...)
 }
 
 // stepOff goes to the next (1) or previous (-1) section off its range,
 // round at the ends, and says what to do about it.
 func (w *MainWindow) stepOff(dir int) {
-	if w.textEditor == nil || w.scriptAway("Next Section Off Its Range") {
+	if w.textEditor == nil || w.scriptAway(T("Next Section Off Its Range")) {
 		return
 	}
 	places, _, ok := w.beatPlaces()
@@ -346,11 +346,11 @@ func (w *MainWindow) stepOff(dir int) {
 	if len(off) == 0 {
 		switch {
 		case !ok:
-			w.setStatus("The pages are being laid out: a moment")
+			w.setStatus(T("The pages are being laid out: a moment"))
 		case len(places) > 0 && !places[0].has && !anyHas(places):
-			w.setStatus("These sections are not a structure Accolade knows (File > New from Structure): no ranges to compare")
+			w.setStatus(T("These sections are not a structure Accolade knows (File > New from Structure): no ranges to compare"))
 		default:
-			w.setStatus("Every section lands within its usual range")
+			w.setStatus(T("Every section lands within its usual range"))
 		}
 		return
 	}
@@ -378,7 +378,7 @@ func (w *MainWindow) stepOff(dir int) {
 		}
 	}
 	w.goToScript(off[k].line)
-	w.setStatus(fmt.Sprintf("%d of %d off its range · %s", k+1, len(off), off[k].advice()))
+	w.setStatus(T("%d of %d off its range · %s", k+1, len(off), off[k].advice()))
 	w.ribbonRefresh()
 }
 
@@ -396,9 +396,9 @@ func anyHas(places []beatPlace) bool {
 func (w *MainWindow) offLabel() string {
 	places, _, _ := w.beatPlaces()
 	if n := len(offPlaces(places)); n > 0 {
-		return fmt.Sprintf("Next Off (%d)", n)
+		return T("Next Off (%d)", n)
 	}
-	return "Next Off"
+	return T("Next Off")
 }
 
 // beatCommands are the Beats group's.
@@ -417,8 +417,7 @@ func beatCommands() []*command {
 			tip:  "The section before the cursor's landing outside its usual range",
 			when: script, run: func(w *MainWindow) { w.stepOff(-1) }},
 		{id: "set.everySectionBeat", label: "Every Section Is a Beat", ex: "every-section-beat", icon: theme.ListIcon,
-			tip: "On: every # section is a beat (in the Notes pane, the counts, the cards), marked [[beat]] or not. " +
-				"Off (the default): only sections marked [[beat]] and synopses standing on their own. The script's own, kept in its .accolade",
+			tip:  "On: every # section is a beat (in the Notes pane, the counts, the cards), marked [[beat]] or not. Off (the default): only sections marked [[beat]] and synopses standing on their own. The script's own, kept in its .accolade",
 			when: script, checked: func(w *MainWindow) bool { return w.everySectionBeat },
 			run: (*MainWindow).toggleEverySectionBeat},
 	}
@@ -437,9 +436,9 @@ func (w *MainWindow) toggleEverySectionBeat() {
 	w.updateOpen()
 	w.beatsLanded()
 	if w.everySectionBeat {
-		w.setStatus("Every section is a beat now, marked [[beat]] or not (this script's setting)")
+		w.setStatus(T("Every section is a beat now, marked [[beat]] or not (this script's setting)"))
 	} else {
-		w.setStatus("Only sections marked [[beat]] and synopses on their own are beats now (this script's setting)")
+		w.setStatus(T("Only sections marked [[beat]] and synopses on their own are beats now (this script's setting)"))
 	}
 }
 
@@ -486,11 +485,11 @@ func (w *MainWindow) landings(items []outlineItem, lay bool) map[int]beatPlace {
 func (b beatPlace) landWord() string {
 	switch {
 	case !b.off():
-		return "On target"
+		return T("On target")
 	case b.pct < b.lo:
-		return "Early"
+		return T("Early")
 	}
-	return "Late"
+	return T("Late")
 }
 
 // landMark is a place's mark: "⚑ Late · p. 60 · usually 49–53%,
@@ -511,7 +510,7 @@ func (w *MainWindow) goToLanding(b beatPlace) {
 		w.setStatus(b.advice())
 		return
 	}
-	w.setStatus(fmt.Sprintf("%s lands on target: page %d of %d (%.0f%%), usually %.0f–%.0f%% (%s)", b.name, b.page, b.pages, b.pct, b.lo, b.hi, b.rng().source()))
+	w.setStatus(T("%s lands on target: page %d of %d (%.0f%%), usually %.0f–%.0f%% (%s)", b.name, b.page, b.pages, b.pct, b.lo, b.hi, b.rng().source()))
 }
 
 // landLink is a Cards header's mark of where its section lands.

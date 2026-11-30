@@ -42,10 +42,10 @@ type exRefs struct {
 // scriptRefs reads the script for the commands.
 func (w *MainWindow) scriptRefs() (exRefs, error) {
 	if w.markdown || w.textEditor == nil {
-		return exRefs{}, errors.New("Scenes are a screenplay's")
+		return exRefs{}, errors.New(T("Scenes are a screenplay's"))
 	}
 	if !w.scriptInMain() {
-		return exRefs{}, errors.New("The script's tab is not in front")
+		return exRefs{}, errors.New(T("The script's tab is not in front"))
 	}
 	text := w.textEditor.Text()
 	body := text[:bodyEndByte(text)]
@@ -75,7 +75,7 @@ func (r exRefs) scene(ref string) (int, error) {
 	ref = strings.TrimSpace(ref)
 	switch ref {
 	case "":
-		return -1, errors.New("a scene is missing")
+		return -1, errors.New(T("a scene is missing"))
 	case ".":
 		at := -1
 		for i, h := range r.heads {
@@ -84,12 +84,12 @@ func (r exRefs) scene(ref string) (int, error) {
 			}
 		}
 		if at < 0 {
-			return -1, errors.New("The cursor is in no scene")
+			return -1, errors.New(T("The cursor is in no scene"))
 		}
 		return at, nil
 	case "$":
 		if len(r.heads) == 0 {
-			return -1, errors.New("The script has no scenes")
+			return -1, errors.New(T("The script has no scenes"))
 		}
 		return len(r.heads) - 1, nil
 	}
@@ -106,7 +106,7 @@ func (r exRefs) scene(ref string) (int, error) {
 	if n, err := strconv.Atoi(strings.Trim(ref, "()")); err == nil && strings.HasPrefix(ref, "(") && n >= 1 && n <= len(r.heads) {
 		return n - 1, nil
 	}
-	return -1, fmt.Errorf("No scene %s", ref)
+	return -1, fmt.Errorf(T("No scene %s"), ref)
 }
 
 // line is the heading line ref names: a scene's, or #Name a section's.
@@ -119,7 +119,7 @@ func (r exRefs) line(ref string) (int, error) {
 				return it.Line, nil
 			}
 		}
-		return -1, fmt.Errorf("No section %s", ref)
+		return -1, fmt.Errorf(T("No section %s"), ref)
 	}
 	i, err := r.scene(ref)
 	if err != nil {
@@ -150,7 +150,7 @@ func (r exRefs) rangeLines(s string) (int, int, error) {
 		return 0, 0, err
 	}
 	if y < x {
-		return 0, 0, fmt.Errorf("%s comes before %s in the script: a range runs in the script's order", b, a)
+		return 0, 0, fmt.Errorf(T("%s comes before %s in the script: a range runs in the script's order"), b, a)
 	}
 	return x, y, nil
 }
@@ -160,7 +160,7 @@ func (r exRefs) rangeLines(s string) (int, int, error) {
 func (w *MainWindow) asProduction(what string) {
 	if w.writerView() {
 		w.setOwnRole(roleProduction)
-		w.setStatus("Working as Production for this script (" + what + " is production's): View > Working As goes back")
+		w.setStatus(T("Working as Production for this script (%s is production's): View > Working As goes back", what))
 	}
 }
 
@@ -171,13 +171,13 @@ func (w *MainWindow) exRenumber(arg string) error {
 	if err != nil {
 		return err
 	}
-	w.asProduction("Renumber")
+	w.asProduction(T("Renumber"))
 	if strings.TrimSpace(arg) == "" {
 		w.renumberScenes()
 		return nil
 	}
 	if !r.numbered {
-		return errors.New("No scene numbers to renumber: :lock numbers the scenes")
+		return errors.New(T("No scene numbers to renumber: :lock numbers the scenes"))
 	}
 	c, err := parseRenumber(arg, r)
 	if err != nil {
@@ -187,7 +187,7 @@ func (w *MainWindow) exRenumber(arg string) error {
 	heads := sceneHeads(text[:bodyEndByte(text)], w.sceneStarts())
 	w.rememberChoice(c)
 	msg := w.renumberWith(c, w.renumberContextNow(text, heads))
-	if strings.HasPrefix(msg, "Not renumbered") {
+	if strings.HasPrefix(msg, fmtPrefix(T("Not renumbered: %s"))) {
 		return errors.New(msg)
 	}
 	return nil
@@ -205,7 +205,7 @@ func parseRenumber(arg string, r exRefs) (renumberChoice, error) {
 		word := strings.ToLower(words[i])
 		next := func() (string, error) {
 			if i+1 >= len(words) {
-				return "", fmt.Errorf(":renumber %s wants what follows it", word)
+				return "", fmt.Errorf(T(":renumber %s wants what follows it"), word)
 			}
 			i++
 			return words[i], nil
@@ -213,7 +213,7 @@ func parseRenumber(arg string, r exRefs) (renumberChoice, error) {
 		switch word {
 		case "keep", "only":
 			if c.List != listNone {
-				return c, errors.New(":renumber takes keep or only, once")
+				return c, errors.New(T(":renumber takes keep or only, once"))
 			}
 			c.List = listKeep
 			if word == "only" {
@@ -225,7 +225,7 @@ func parseRenumber(arg string, r exRefs) (renumberChoice, error) {
 				list = append(list, words[i])
 			}
 			if len(list) == 0 {
-				return c, fmt.Errorf(":renumber %s wants numbers: %s 5, 12A, 20-24", word, word)
+				return c, fmt.Errorf(T(":renumber %s wants numbers: %s 5, 12A, 20-24"), word, word)
 			}
 			c.Numbers = strings.Join(list, " ")
 		case "from":
@@ -257,10 +257,10 @@ func parseRenumber(arg string, r exRefs) (renumberChoice, error) {
 			case "runs":
 				c.Omitted = omitPrintRuns
 			default:
-				return c, fmt.Errorf(":renumber omitted takes drop, keep or runs, not %s", s)
+				return c, fmt.Errorf(T(":renumber omitted takes drop, keep or runs, not %s"), s)
 			}
 		default:
-			return c, fmt.Errorf(":renumber does not know %q (Tab lists its words)", words[i])
+			return c, fmt.Errorf(T(":renumber does not know %q (Tab lists its words)"), words[i])
 		}
 	}
 	if from != "" || to != "" {
@@ -297,7 +297,7 @@ func (w *MainWindow) exLock(string) error {
 	if _, err := w.scriptRefs(); err != nil {
 		return err
 	}
-	w.asProduction("Lock Scene Numbers")
+	w.asProduction(T("Lock Scene Numbers"))
 	w.lockSceneNumbers()
 	return nil
 }
@@ -309,9 +309,9 @@ func (w *MainWindow) exUnlock(arg string) error {
 		return err
 	}
 	if !sceneLockOf(w.textEditor.Text()).locked {
-		return errors.New("The scene numbers are not locked")
+		return errors.New(T("The scene numbers are not locked"))
 	}
-	w.asProduction("Unlock Scene Numbers")
+	w.asProduction(T("Unlock Scene Numbers"))
 	switch strings.ToLower(strings.TrimSpace(arg)) {
 	case "":
 		w.unlockSceneNumbers()
@@ -320,7 +320,7 @@ func (w *MainWindow) exUnlock(arg string) error {
 	case "remove":
 		w.unlockNow(true)
 	default:
-		return fmt.Errorf(":unlock takes keep or remove, not %s", arg)
+		return fmt.Errorf(T(":unlock takes keep or remove, not %s"), arg)
 	}
 	return nil
 }
@@ -333,9 +333,9 @@ func exOmit(restore bool) func(w *MainWindow, arg string) error {
 		if err != nil {
 			return err
 		}
-		what := "Omit Scene"
+		what := T("Omit Scene")
 		if restore {
-			what = "Restore Scene"
+			what = T("Restore Scene")
 		}
 		w.asProduction(what)
 		if strings.TrimSpace(arg) == "" {
@@ -369,7 +369,7 @@ func exOmit(restore bool) func(w *MainWindow, arg string) error {
 			spans = append(spans, span{b.LineStart(it.Line), end})
 		}
 		if len(spans) == 0 {
-			return errors.New("No scene there")
+			return errors.New(T("No scene there"))
 		}
 		runes := []rune(text)
 		skipped := 0
@@ -386,7 +386,7 @@ func exOmit(restore bool) func(w *MainWindow, arg string) error {
 			case !restore && !omitted:
 				out, ok = fountain.OmitScene(scene)
 				if !ok {
-					return errors.New("An omitted scene keeps its number: lock the scene numbers first (:lock)")
+					return errors.New(T("An omitted scene keeps its number: lock the scene numbers first (:lock)"))
 				}
 			}
 			if !ok {
@@ -402,20 +402,20 @@ func exOmit(restore bool) func(w *MainWindow, arg string) error {
 		}
 		if len(nums) == 0 {
 			if restore {
-				return errors.New("No omitted scene there to restore")
+				return errors.New(T("No omitted scene there to restore"))
 			}
-			return errors.New("These scenes are omitted already")
+			return errors.New(T("These scenes are omitted already"))
 		}
 		replaceTextIn(e, text, string(runes))
 		verb := "omitted"
 		if restore {
 			verb = "restored"
 		}
-		msg := plural(len(nums), "scene") + " " + verb + ": " + strings.Join(nums, ", ")
+		msg := TN(len(nums), "%d scene", "%d scenes") + " " + verb + ": " + strings.Join(nums, ", ")
 		if skipped > 0 {
-			msg += fmt.Sprintf(" (%d left as they were)", skipped)
+			msg += T(" (%d left as they were)", skipped)
 		}
-		w.setStatus(msg + " (one undo step)")
+		w.setStatus(T("%s (one undo step)", msg))
 		return nil
 	}
 }
@@ -457,7 +457,7 @@ func (w *MainWindow) exMoveUnits(arg string, from, to int, given bool) error {
 		}
 	}
 	if at < 0 || at == len(words)-1 {
-		return errors.New(":move wants where: :move 3..5 after 9")
+		return errors.New(T(":move wants where: :move 3..5 after 9"))
 	}
 	after := strings.EqualFold(words[at], "after")
 	text := w.textEditor.Text()
@@ -476,12 +476,12 @@ func (w *MainWindow) exMoveUnits(arg string, from, to int, given bool) error {
 		}
 		x, y = tr.At(from), tr.At(to)
 		if x < 0 || y < 0 {
-			return errors.New("The lines are in no scene or section")
+			return errors.New(T("The lines are in no scene or section"))
 		}
 	} else {
 		x, y = tr.At(r.cursor), tr.At(r.cursor)
 		if x < 0 {
-			return errors.New("The cursor is in no scene or section")
+			return errors.New(T("The cursor is in no scene or section"))
 		}
 	}
 	z, err := r.line(strings.Join(words[at+1:], " "))
@@ -505,7 +505,7 @@ func (w *MainWindow) exSwap(arg string) error {
 	}
 	a, b, ok := cutWord(arg, "with")
 	if !ok {
-		return errors.New(":swap wants two: :swap 3..4 with 8")
+		return errors.New(T(":swap wants two: :swap 3..4 with 8"))
 	}
 	x0, x1, err := r.rangeLines(a)
 	if err != nil {
@@ -542,7 +542,7 @@ func (w *MainWindow) exIssue(string) error {
 	if _, err := w.scriptRefs(); err != nil {
 		return err
 	}
-	w.asProduction("Issue Draft")
+	w.asProduction(T("Issue Draft"))
 	w.showIssueDraft()
 	return nil
 }
@@ -576,9 +576,9 @@ func (w *MainWindow) exTag(arg string) error {
 	}
 	m := exFilter(choices, arg)
 	if len(m) == 0 {
-		return fmt.Errorf("No category %q (Tab lists them)", arg)
+		return fmt.Errorf(T("No category %q (Tab lists them)"), arg)
 	}
-	w.asProduction("Tag Selection")
+	w.asProduction(T("Tag Selection"))
 	w.tagSelectionAs(m[0].text)
 	return nil
 }
@@ -589,10 +589,10 @@ func (w *MainWindow) exDraft(arg string) error {
 	w.afterBundleWrites(func() {
 		w.addDraft(name, false, func(d savedDraft, _ bool, err error) {
 			if err != nil {
-				w.setStatus("Could not save the draft: " + err.Error())
+				w.setStatus(T("Could not save the draft: %s", err.Error()))
 				return
 			}
-			w.setStatus("Draft “" + d.Name + "” saved")
+			w.setStatus(T("Draft “%s” saved", d.Name))
 		})
 	})
 	return nil

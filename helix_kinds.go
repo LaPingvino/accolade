@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 
@@ -75,46 +74,46 @@ type elementKind struct {
 
 // elementKinds are the kinds, as the prompt completes them.
 var elementKinds = []elementKind{
-	{"cue", "Character Cues", "every character cue", func(v *vim, tr *structure.Tree) [][2]int {
+	{"cue", TL("Character Cues"), TL("every character cue"), func(v *vim, tr *structure.Tree) [][2]int {
 		var out [][2]int
 		for _, s := range tr.Speeches() {
 			out = append(out, v.linesSpan(s.Cue, s.Cue))
 		}
 		return out
 	}},
-	{"speech", "Speeches", "every speech: cue, parentheticals and dialogue (each of a pair)", func(v *vim, tr *structure.Tree) [][2]int {
+	{"speech", TL("Speeches"), TL("every speech: cue, parentheticals and dialogue (each of a pair)"), func(v *vim, tr *structure.Tree) [][2]int {
 		var out [][2]int
 		for _, s := range tr.Speeches() {
 			out = append(out, v.linesSpan(s.Cue, s.Last))
 		}
 		return out
 	}},
-	{"dialogue", "Dialogue", "the dialogue lines (a run between parentheticals as one)", func(v *vim, tr *structure.Tree) [][2]int {
+	{"dialogue", TL("Dialogue"), TL("the dialogue lines (a run between parentheticals as one)"), func(v *vim, tr *structure.Tree) [][2]int {
 		return v.kindRuns(tr, syntax.Dialogue)
 	}},
-	{"paren", "Parentheticals", "the parentheticals", func(v *vim, tr *structure.Tree) [][2]int {
+	{"paren", TL("Parentheticals"), TL("the parentheticals"), func(v *vim, tr *structure.Tree) [][2]int {
 		return v.kindRuns(tr, syntax.Parenthetical)
 	}},
-	{"action", "Action Paragraphs", "the action paragraphs", func(v *vim, tr *structure.Tree) [][2]int {
+	{"action", TL("Action Paragraphs"), TL("the action paragraphs"), func(v *vim, tr *structure.Tree) [][2]int {
 		var out [][2]int
 		for _, p := range tr.Paragraphs() {
 			out = append(out, v.linesSpan(p[0], p[1]))
 		}
 		return out
 	}},
-	{"heading", "Scene Headings", "the scene headings", func(v *vim, tr *structure.Tree) [][2]int { return v.headSpans(tr, true) }},
-	{"section", "Section Headings", "the section headings", func(v *vim, tr *structure.Tree) [][2]int { return v.headSpans(tr, false) }},
-	{"transition", "Transitions", "the transitions", func(v *vim, tr *structure.Tree) [][2]int {
+	{"heading", TL("Scene Headings"), TL("the scene headings"), func(v *vim, tr *structure.Tree) [][2]int { return v.headSpans(tr, true) }},
+	{"section", TL("Section Headings"), TL("the section headings"), func(v *vim, tr *structure.Tree) [][2]int { return v.headSpans(tr, false) }},
+	{"transition", TL("Transitions"), TL("the transitions"), func(v *vim, tr *structure.Tree) [][2]int {
 		return v.kindRuns(tr, syntax.Transition)
 	}},
-	{"note", "Notes", "the notes, [[ ]] and all", func(v *vim, _ *structure.Tree) [][2]int {
+	{"note", TL("Notes"), TL("the notes, [[ ]] and all"), func(v *vim, _ *structure.Tree) [][2]int {
 		var out [][2]int
 		for _, n := range v.notes() {
 			out = append(out, [2]int{n.start, n.end})
 		}
 		return out
 	}},
-	{"beat", "Beats", "the beats: synopses standing on their own, sections marked a beat", func(v *vim, _ *structure.Tree) [][2]int {
+	{"beat", TL("Beats"), TL("the beats: synopses standing on their own, sections marked a beat"), func(v *vim, _ *structure.Tree) [][2]int {
 		var out [][2]int
 		for _, b := range v.beatsNow() {
 			out = append(out, v.linesSpan(b.from, b.to-1))
@@ -221,9 +220,9 @@ func kindCommands() []*command {
 	var out []*command
 	for _, k := range elementKinds {
 		name := k.name
-		out = append(out, &command{id: "select." + name, label: "Select All " + k.title, ex: "select-" + name,
-			icon: theme.ListIcon, editing: true, when: screenplayOnly, keywords: []string{"@" + name, "select every " + name},
-			tip: "Select " + k.desc + " in the selection (none: the whole script), to type at all of them",
+		out = append(out, &command{id: "select." + name, label: T("Select All %s", k.title), ex: "select-" + name,
+			icon: theme.ListIcon, editing: true, when: screenplayOnly, keywords: []string{"@" + name, T("select every %s", name)},
+			tip: T("Select %s in the selection (none: the whole script), to type at all of them", k.desc),
 			run: func(w *MainWindow) { w.selectKind(name) }})
 	}
 	return out
@@ -247,9 +246,9 @@ func (w *MainWindow) selectKind(name string) {
 	}
 	spans, _ := v.kindSpans(name, w.textEditor.Buffer().Spans(), false)
 	if len(spans) == 0 {
-		w.setStatus("None here: @" + name)
+		w.setStatus(T("None here: @%s", name))
 		return
 	}
 	w.textEditor.Navigate(func(b *buffer.Buffer) { b.SetSpans(spans) })
-	w.setStatus(fmt.Sprintf("%d selected (@%s): typing goes to all of them", len(spans), name))
+	w.setStatus(T("%d selected (@%s): typing goes to all of them", len(spans), name))
 }

@@ -186,7 +186,7 @@ func (w *MainWindow) docViews() []docView {
 			return w.source.adapting.of, true
 		}, follow: func() {
 			w.source.adapting.close()
-			w.setStatus("Adapt… closed: the script changed under it")
+			w.setStatus(T("Adapt… closed: the script changed under it"))
 		}},
 		{name: "status bar", shows: func() (docKey, bool) { return w.statusOf, w.statsLabel != nil },
 			follow: func() { w.updateCurrentElement(); w.updateStatusBar() }},

@@ -4,7 +4,6 @@ package main
 
 import (
 	"encoding/json"
-	"fmt"
 	"slices"
 	"strings"
 	"unicode"
@@ -687,11 +686,11 @@ func keptAsIs(back, bd, sched bool) string {
 	var what string
 	switch {
 	case bd && sched:
-		what = "the breakdown and the schedule"
+		what = T("the breakdown and the schedule")
 	case bd:
-		what = "the breakdown"
+		what = T("the breakdown")
 	case sched:
-		what = "the schedule"
+		what = T("the schedule")
 	default:
 		return ""
 	}
@@ -699,7 +698,7 @@ func keptAsIs(back, bd, sched bool) string {
 	if back {
 		done = "undone"
 	}
-	return "Merge " + done + " in the script only: " + what + " changed since, so it was left as it is (its cast as you see it there)"
+	return T("Merge %s in the script only: %s changed since, so it was left as it is (its cast as you see it there)", done, what)
 }
 
 // followRename brings the breakdown and the schedule from the text before
@@ -856,7 +855,7 @@ func (w *MainWindow) followEdit(before, after string, ed extrasEdit, tags, strip
 // renameStatus says what a rename did.
 func renameStatus(n int, old, name string, merge bool) string {
 	if merge {
-		return fmt.Sprintf("%s merged into %s: %s", old, name, plural(n, "cue"))
+		return T("%s merged into %s: %s", old, name, TN(n, "%d cue", "%d cues"))
 	}
-	return fmt.Sprintf("%s renamed %s in %s (one undo step)", old, name, plural(n, "place"))
+	return T("%s renamed %s in %s (one undo step)", old, name, TN(n, "%d place", "%d places"))
 }

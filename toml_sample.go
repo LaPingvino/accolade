@@ -78,7 +78,7 @@ func newFormatSample(set func() (rules.Set, bool), page string) *formatSample {
 	s.img.FillMode = canvas.ImageFillContain
 	s.img.ScaleMode = canvas.ImageScaleSmooth
 	s.img.SetMinSize(fyne.NewSize(120, 120))
-	s.note = widget.NewLabel("Drawing the sample…")
+	s.note = widget.NewLabel(T("Drawing the sample…"))
 	s.note.Importance = widget.LowImportance
 	s.update()
 	return s
@@ -100,7 +100,7 @@ func (s *formatSample) update() {
 	}
 	set, ok := s.set()
 	if !ok {
-		s.note.SetText("No sample: the file has an error.")
+		s.note.SetText(T("No sample: the file has an error."))
 		return
 	}
 	title := s.titlePage
@@ -114,12 +114,12 @@ func (s *formatSample) update() {
 				return
 			}
 			if err != nil {
-				s.note.SetText("No sample: " + err.Error())
+				s.note.SetText(T("No sample: %s", err.Error()))
 				return
 			}
 			s.img.Image = img
 			s.img.Refresh()
-			s.note.SetText("As Lexington prints it (the top of a page)")
+			s.note.SetText(T("As Lexington prints it (the top of a page)"))
 		})
 	})
 }

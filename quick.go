@@ -422,10 +422,10 @@ func (w *MainWindow) toggleRibbonOrder() {
 	}()
 	if w.ribbonSmart() {
 		w.ribbonOrder = "fixed"
-		w.setStatus("Ribbon order: Fixed — the standard order (the lock again for Smart)")
+		w.setStatus(T("Ribbon order: Fixed — the standard order (the lock again for Smart)"))
 	} else {
 		w.ribbonOrder = "smart"
-		w.setStatus("Ribbon order: Smart — the Quick tab first, groups by use (the lock again for Fixed)")
+		w.setStatus(T("Ribbon order: Smart — the Quick tab first, groups by use (the lock again for Fixed)"))
 	}
 	w.ribbonRefresh()
 	w.refreshMenu() // the item's check
@@ -434,15 +434,15 @@ func (w *MainWindow) toggleRibbonOrder() {
 // quickLabels are the Quick tab's labels where a tab's short one needs
 // its group ("Next" is Adaptation > Passages' next source passage).
 var quickLabels = map[string]string{
-	"source.next": "Next Passage", "source.previous": "Previous Passage", "source.adapt": "Adapt",
-	"edit.findNext": "Find Next", "edit.findPrevious": "Find Previous", "source.update": "Update Links",
-	"source.linkUp": "Link Up", "source.link": "Link", "production.nextScene": "Next Scene",
-	"view.production": "Production", "file.newEmpty": "New Empty",
+	"source.next": TL("Next Passage"), "source.previous": TL("Previous Passage"), "source.adapt": TL("Adapt"),
+	"edit.findNext": TL("Find Next"), "edit.findPrevious": TL("Find Previous"), "source.update": TL("Update Links"),
+	"source.linkUp": TL("Link Up"), "source.link": TL("Link"), "production.nextScene": TL("Next Scene"),
+	"view.production": TL("Production"), "file.newEmpty": TL("New Empty"),
 }
 
 // quickPhoneLabels are elements' labels on a phone's Quick tab (the
 // name and tooltip stay the full one).
-var quickPhoneLabels = map[string]string{elementScene: "Scene", elementParenthetical: "Paren."}
+var quickPhoneLabels = map[string]string{elementScene: TL("Scene"), elementParenthetical: TL("Paren.")}
 
 // quickLabel is c's label on the Quick tab: one that stands alone.
 func quickLabel(c *command, env cmdEnv) string {
@@ -528,17 +528,17 @@ func (r *ribbonBar) quickMenu(b *ribbonButton) *fyne.Menu {
 	var item *fyne.MenuItem
 	switch {
 	case s.pinned(id):
-		item = fyne.NewMenuItem("Unpin from Quick", func() { r.w.unpinQuick(id) })
+		item = fyne.NewMenuItem(T("Unpin from Quick"), func() { r.w.unpinQuick(id) })
 	case on:
-		item = fyne.NewMenuItem("Remove from Quick", func() { r.w.unpinQuick(id) })
+		item = fyne.NewMenuItem(T("Remove from Quick"), func() { r.w.unpinQuick(id) })
 	default:
-		item = fyne.NewMenuItem("Pin to Quick", func() { r.w.pinQuick(id) })
+		item = fyne.NewMenuItem(T("Pin to Quick"), func() { r.w.pinQuick(id) })
 	}
 	items := []*fyne.MenuItem{item}
 	if row := cmd("set.quickRow"); row.applies(r.env) { // the desktop's, as Office's right-click has it
-		it := fyne.NewMenuItem("Show the Quick Row", func() { row.run(r.w) })
+		it := fyne.NewMenuItem(T("Show the Quick Row"), func() { row.run(r.w) })
 		if r.quickRowShown() {
-			it.Label = "Hide the Quick Row"
+			it.Label = T("Hide the Quick Row")
 		}
 		items = append(items, fyne.NewMenuItemSeparator(), it)
 	}
@@ -549,11 +549,11 @@ func (r *ribbonBar) quickMenu(b *ribbonButton) *fyne.Menu {
 func (w *MainWindow) pinQuick(id string) {
 	s := w.quick()
 	if len(s.list(w.cmdEnv())) >= quickMax {
-		w.setStatus("The Quick tab is full: unpin or remove one first (press and hold it)")
+		w.setStatus(T("The Quick tab is full: unpin or remove one first (press and hold it)"))
 		return
 	}
 	s.pin(id)
-	w.setStatus(cmd(id).labelIn(w.cmdEnv()) + " pinned to the Quick tab")
+	w.setStatus(T("%s pinned to the Quick tab", cmd(id).labelIn(w.cmdEnv())))
 	w.quickChanged()
 }
 
@@ -562,9 +562,9 @@ func (w *MainWindow) unpinQuick(id string) {
 	pinned := w.quick().pinned(id)
 	w.quick().unpin(id)
 	if pinned {
-		w.setStatus(cmd(id).labelIn(w.cmdEnv()) + " unpinned from the Quick tab")
+		w.setStatus(T("%s unpinned from the Quick tab", cmd(id).labelIn(w.cmdEnv())))
 	} else {
-		w.setStatus(cmd(id).labelIn(w.cmdEnv()) + " taken off the Quick tab (pin it to have it back)")
+		w.setStatus(T("%s taken off the Quick tab (pin it to have it back)", cmd(id).labelIn(w.cmdEnv())))
 	}
 	w.quickChanged()
 }
@@ -614,13 +614,13 @@ func quickCommands() []*command {
 		},
 		nameFor: func(w *MainWindow) string {
 			if w.ribbonSmart() {
-				return "Ribbon order: Smart, the Quick tab first and groups by use (tap to lock to the standard order)"
+				return T("Ribbon order: Smart, the Quick tab first and groups by use (tap to lock to the standard order)")
 			}
-			return "Ribbon order: Fixed, the standard order (tap for Smart: the Quick tab first, groups by use)"
+			return T("Ribbon order: Fixed, the standard order (tap for Smart: the Quick tab first, groups by use)")
 		},
 		checked: func(w *MainWindow) bool { return !w.ribbonSmart() },
 		run:     (*MainWindow).toggleRibbonOrder}
-	row := toggleSetting("set.quickRow", "Quick Row", quickRowPref, quickIcon, nil)
+	row := toggleSetting("set.quickRow", T("Quick Row"), quickRowPref, quickIcon, nil)
 	row.tip = "The Quick commands in a row under the ribbon, while the order is Fixed"
 	row.when = func(e cmdEnv) bool { return e.ribbon && !e.smart && !e.phone } // Smart and a phone have the tab
 	return []*command{lock, row}

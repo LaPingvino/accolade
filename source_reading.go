@@ -44,14 +44,14 @@ type readingView struct {
 
 func newReadingView(s *sourcePane) *readingView {
 	v := &readingView{}
-	v.title = widget.NewLabelWithStyle("What the source shows", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+	v.title = widget.NewLabelWithStyle(T("What the source shows"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	v.title.SizeName = theme.SizeNameCaptionText
 	v.close = widget.NewButtonWithIcon("", theme.WindowCloseIcon(), func() {
 		v.closed = true
 		v.box.Hide()
 	})
 	v.close.Importance = widget.LowImportance
-	fyne.SetAccessibleLabel(v.close, "Close what the source shows")
+	fyne.SetAccessibleLabel(v.close, T("Close what the source shows"))
 	v.text = widget.NewRichText()
 	v.text.Wrapping = fyne.TextWrapWord
 	scroll := container.NewVScroll(v.text)
@@ -145,19 +145,19 @@ func readingMarkdown(r *storyread.Reading, p int, in, out, either string) string
 	pr := r.Passages[p]
 	sc := r.Scenes[pr.Scene]
 	var b strings.Builder
-	where := "in the scene from passage " + fmt.Sprint(sc.First+1)
+	where := T("in the scene from passage %s", fmt.Sprint(sc.First+1))
 	if pr.SceneStart != "" {
-		where = "a scene starts here: " + pr.SceneStart
+		where = T("a scene starts here: %s", pr.SceneStart)
 	}
-	fmt.Fprintf(&b, "**Scene** %s\n\n*%s*\n\n", mdEscape.Replace(sc.Heading(in, out, either)), mdEscape.Replace(where))
+	fmt.Fprintf(&b, T("**Scene** %s\n\n*%s*\n\n"), mdEscape.Replace(sc.Heading(in, out, either)), mdEscape.Replace(where))
 	if pl := pr.Place; pl.Place != "" { // it names its own place: what Adapt… suggests
 		own := storyread.Scene{Setting: pl.Setting, Place: pl.Place, Given: pl.Given, Time: sc.Time}.Heading(in, out, either)
 		if own != sc.Heading(in, out, either) {
-			fmt.Fprintf(&b, "**Here** %s\n\n", mdEscape.Replace(own))
+			fmt.Fprintf(&b, T("**Here** %s\n\n"), mdEscape.Replace(own))
 		}
 	}
 	if len(pr.Lines) > 0 {
-		b.WriteString("**Who says what**\n\n")
+		b.WriteString(T("**Who says what**\n\n"))
 		for _, l := range pr.Lines {
 			who := "?"
 			if l.Speaker != "" {
@@ -172,7 +172,7 @@ func readingMarkdown(r *storyread.Reading, p int, in, out, either string) string
 		b.WriteString("\n")
 	}
 	if len(pr.Flags) > 0 {
-		b.WriteString("**Not seen on screen**: show it, cut it, or make it voice-over (V.O.)\n\n")
+		b.WriteString(T("**Not seen on screen**: show it, cut it, or make it voice-over (V.O.)\n\n"))
 		for _, f := range pr.Flags {
 			fmt.Fprintf(&b, "- *%s*: %s\n", mdEscape.Replace(f.Word), mdEscape.Replace(shortLine(f.Sentence)))
 		}
@@ -189,9 +189,9 @@ func readingMarkdown(r *storyread.Reading, p int, in, out, either string) string
 		b.WriteString(strings.Join(names, " · ") + "\n\n")
 	}
 	if len(pr.Lines) == 0 && len(pr.Flags) == 0 && len(names) == 0 {
-		b.WriteString("*Nothing said, no names, nothing to flag.*\n\n")
+		b.WriteString(T("*Nothing said, no names, nothing to flag.*\n\n"))
 	}
-	fmt.Fprintf(&b, "*Read as %s, by word lists: guesses, not facts.*", mdEscape.Replace(storyread.Language(r.Lang).Name))
+	fmt.Fprintf(&b, T("*Read as %s, by word lists: guesses, not facts.*"), mdEscape.Replace(storyread.Language(r.Lang).Name))
 	return b.String()
 }
 

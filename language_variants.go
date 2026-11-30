@@ -19,7 +19,7 @@ import (
 // (a file's name, a bundle's language, the settings editor) knows them all.
 
 // moreVariants is the pickers' entry for the variants.
-const moreVariants = "More variants…"
+var moreVariants = TL("More variants…")
 
 // isVariant tells whether lang is a variant of a language among all.
 func isVariant(lang string, all []string) bool {
@@ -46,12 +46,14 @@ func shownLanguages(all []string, keep string) (shown, hidden []string) {
 // after its OnChanged, which it keeps for every other option.
 func offerVariants(sel *widget.Select, shown, all []string) {
 	if len(shown) == len(all) {
-		sel.SetOptions(all)
+		sel.SetOptions(trAll(all))
 		return
 	}
-	sel.SetOptions(append(slices.Clone(shown), moreVariants))
+	sel.SetOptions(trAll(append(slices.Clone(shown), moreVariants)))
 	changed := sel.OnChanged
 	sel.OnChanged = func(v string) {
+		v = fromUI(v)
+
 		if v != moreVariants {
 			if changed != nil {
 				changed(v)
@@ -60,8 +62,8 @@ func offerVariants(sel *widget.Select, shown, all []string) {
 		}
 		sel.OnChanged = nil
 		sel.ClearSelected()
-		sel.SetOptions(all) // a tap again opens them all
-		sel.OnChanged = changed
+		sel.SetOptions(trAll(all)) // a tap again opens them all
+		sel.OnChanged = func(s string) { (changed)(fromUI(s)) }
 	}
 }
 
@@ -85,8 +87,8 @@ func selectOption(sel *widget.Select, v string, all []string) {
 	if !slices.Contains(sel.Options, v) && slices.Contains(all, v) {
 		changed := sel.OnChanged
 		sel.OnChanged = nil
-		sel.SetOptions(all)
-		sel.OnChanged = changed
+		sel.SetOptions(trAll(all))
+		sel.OnChanged = func(s string) { (changed)(fromUI(s)) }
 	}
-	sel.SetSelected(v)
+	sel.SetSelected(T(v))
 }

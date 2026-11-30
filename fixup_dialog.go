@@ -53,7 +53,7 @@ type fixupDlg struct {
 
 // showPatternFixer opens the pattern fixer on the cursor's line.
 func (w *MainWindow) showPatternFixer() {
-	if w.scriptAway("Fix Lines Like This") || w.markdown || w.textEditor == nil {
+	if w.scriptAway(T("Fix Lines Like This")) || w.markdown || w.textEditor == nil {
 		return
 	}
 	f := w.newPatternFixer()
@@ -87,16 +87,16 @@ func (w *MainWindow) newPatternFixer() *fixupDlg {
 		l.Importance = widget.LowImportance
 		return l
 	}
-	intro := widget.NewLabel("Every line like this one, set right at once: nothing changes until Apply, and one Undo takes it back.")
+	intro := widget.NewLabel(T("Every line like this one, set right at once: nothing changes until Apply, and one Undo takes it back."))
 	intro.Wrapping = fyne.TextWrapWord
 
 	f.example = widget.NewEntry()
 	f.example.SetText(w.cursorLine())
-	fyne.SetAccessibleLabel(f.example, "Line like this")
+	fyne.SetAccessibleLabel(f.example, T("Line like this"))
 	f.example.OnChanged = func(string) { f.propose() }
 
 	f.pattern = widget.NewEntry()
-	fyne.SetAccessibleLabel(f.pattern, "Pattern")
+	fyne.SetAccessibleLabel(f.pattern, T("Pattern"))
 	f.pattern.OnChanged = func(s string) {
 		if f.filling {
 			return
@@ -106,7 +106,7 @@ func (w *MainWindow) newPatternFixer() *fixupDlg {
 		f.update()
 	}
 	f.regex = widget.NewEntry()
-	fyne.SetAccessibleLabel(f.regex, "Regular expression")
+	fyne.SetAccessibleLabel(f.regex, T("Regular expression"))
 	f.regex.OnChanged = func(s string) {
 		if f.filling {
 			return
@@ -118,10 +118,10 @@ func (w *MainWindow) newPatternFixer() *fixupDlg {
 		}
 		f.update()
 	}
-	regexItem := widget.NewAccordionItem("Pattern parts, regular expression", container.NewVBox(
-		low("The parts a pattern can have: "+fixPlaceholders()+". The rest is matched as written, in any case, any dash for a dash."),
+	regexItem := widget.NewAccordionItem(T("Pattern parts, regular expression"), container.NewVBox(
+		low(T("The parts a pattern can have: %s. The rest is matched as written, in any case, any dash for a dash.", fixPlaceholders())),
 		f.regex,
-		low("The pattern as a regular expression, matched against each line without its marks (! . @ >). Written by hand, it is used instead; its groups go in the result as <1>, <2>… or by their names.")))
+		low(T("The pattern as a regular expression, matched against each line without its marks (! . @ >). Written by hand, it is used instead; its groups go in the result as <1>, <2>… or by their names."))))
 	regexBox := widget.NewAccordion(regexItem)
 	f.regexBox = regexBox
 
@@ -129,7 +129,9 @@ func (w *MainWindow) newPatternFixer() *fixupDlg {
 	for _, a := range fixActions {
 		labels = append(labels, a.label)
 	}
-	f.action = widget.NewSelect(labels, func(label string) {
+	f.action = widget.NewSelect(trAll(labels), func(label string) {
+		label = fromUI(label)
+
 		if f.filling {
 			return
 		}
@@ -139,10 +141,10 @@ func (w *MainWindow) newPatternFixer() *fixupDlg {
 			}
 		}
 	})
-	fyne.SetAccessibleLabel(f.action, "Make them")
+	fyne.SetAccessibleLabel(f.action, T("Make them"))
 
 	f.template = widget.NewEntry()
-	fyne.SetAccessibleLabel(f.template, "Result")
+	fyne.SetAccessibleLabel(f.template, T("Result"))
 	f.template.OnChanged = func(s string) {
 		if f.filling {
 			return
@@ -150,32 +152,32 @@ func (w *MainWindow) newPatternFixer() *fixupDlg {
 		f.rule.Template = s
 		f.update()
 	}
-	f.tmplRow = container.NewVBox(bold("Result"), f.template,
-		low("The pattern's parts (a second <text> is <text 2>); <line> is the whole line."))
+	f.tmplRow = container.NewVBox(bold(T("Result")), f.template,
+		low(T("The pattern's parts (a second <text> is <text 2>); <line> is the whole line.")))
 
 	f.count = widget.NewLabel("")
 	f.count.Wrapping = fyne.TextWrapWord
 	f.preview = container.NewVBox()
-	f.remember = widget.NewCheck("Keep the rule with the script", func(on bool) {
+	f.remember = widget.NewCheck(T("Keep the rule with the script"), func(on bool) {
 		w.settings.SetBoolean(fixRememberPref, !on)
 	})
 	f.remember.Checked = !w.settings.GetBoolean(fixRememberPref) // on unless switched off
 	f.saved = container.NewVBox()
 
 	parts := []fyne.CanvasObject{intro,
-		bold("Line like this"), f.example,
-		bold("Pattern"), f.pattern, f.count,
-		bold("Make them"), f.action, f.tmplRow,
-		bold("Preview"), f.preview,
+		bold(T("Line like this")), f.example,
+		bold(T("Pattern")), f.pattern, f.count,
+		bold(T("Make them")), f.action, f.tmplRow,
+		bold(T("Preview")), f.preview,
 		regexBox,
-		f.remember, low("Kept in its Fix-Up block, to apply again after a re-import."),
+		f.remember, low(T("Kept in its Fix-Up block, to apply again after a re-import.")),
 		f.saved,
 	}
-	cancel := widget.NewButton("Cancel", func() { f.d.Hide() })
-	f.apply = widget.NewButton("Apply", f.applyNow)
+	cancel := widget.NewButton(T("Cancel"), func() { f.d.Hide() })
+	f.apply = widget.NewButton(T("Apply"), f.applyNow)
 	f.apply.Importance = widget.HighImportance
 	body := container.NewVScroll(container.NewVBox(parts...))
-	f.d = dialog.NewCustomWithoutButtons("Fix Lines Like This", container.NewBorder(nil, w.dialogButtons(cancel, f.apply), nil, nil, body), w.fyneWindow)
+	f.d = dialog.NewCustomWithoutButtons(T("Fix Lines Like This"), container.NewBorder(nil, w.dialogButtons(cancel, f.apply), nil, nil, body), w.fyneWindow)
 	f.d.SetOnClosed(func() {
 		w.textEditor.SetHighlights(nil)
 		if w.fixAsked == f {
@@ -204,7 +206,7 @@ func (f *fixupDlg) setRule(r fixRule) {
 	if r.Regex != "" {
 		f.regex.SetText(r.Regex)
 	}
-	f.action.SetSelected(r.Action.label())
+	f.action.SetSelected(T(r.Action.label()))
 	f.template.SetText(r.Template)
 	f.filling = false
 	if r.Regex == "" {
@@ -259,7 +261,7 @@ func (f *fixupDlg) update() {
 	f.changes = nil
 	if err != nil {
 		f.count.Importance = widget.DangerImportance
-		f.count.SetText("The regular expression does not read: " + err.Error())
+		f.count.SetText(T("The regular expression does not read: %s", err.Error()))
 		f.w.textEditor.SetHighlights(nil)
 		f.apply.Disable()
 		return
@@ -274,25 +276,25 @@ func (f *fixupDlg) update() {
 	f.count.Importance = widget.MediumImportance
 	switch {
 	case len(ms) == 0:
-		f.count.SetText("No line matches the pattern.")
+		f.count.SetText(T("No line matches the pattern."))
 	case len(cs) == len(ms):
-		f.count.SetText(fmt.Sprintf("%s, lit in the script.", matchCount(len(ms))))
+		f.count.SetText(T("%s, lit in the script.", matchCount(len(ms))))
 	default:
-		f.count.SetText(fmt.Sprintf("%s, lit in the script; %d of them change.", matchCount(len(ms)), len(cs)))
+		f.count.SetText(T("%s, lit in the script; %d of them change.", matchCount(len(ms)), len(cs)))
 	}
 	f.count.Refresh()
 	for k, c := range cs {
 		if k == fixPreviewMax {
-			f.preview.Add(widget.NewLabel(fmt.Sprintf("… and %d more", len(cs)-fixPreviewMax)))
+			f.preview.Add(widget.NewLabel(T("… and %d more", len(cs)-fixPreviewMax)))
 			break
 		}
 		f.preview.Add(fixChangeView(c.before(lines), c.after))
 	}
 	if len(cs) == 0 {
-		f.apply.SetText("Apply")
+		f.apply.SetText(T("Apply"))
 		f.apply.Disable()
 	} else {
-		f.apply.SetText(fmt.Sprintf("Apply to %d", len(cs)))
+		f.apply.SetText(T("Apply to %d", len(cs)))
 		f.apply.Enable()
 	}
 }
@@ -300,9 +302,9 @@ func (f *fixupDlg) update() {
 // matchCount is "1 line matches", "3 lines match".
 func matchCount(n int) string {
 	if n == 1 {
-		return "1 line matches"
+		return T("1 line matches")
 	}
-	return fmt.Sprintf("%d lines match", n)
+	return T("%d lines match", n)
 }
 
 // fixChangeView is one change in the preview: the lines as they are,
@@ -344,9 +346,9 @@ func (f *fixupDlg) applyNow() {
 	what := strings.ToLower(r.Action.label())
 	kept := ""
 	if f.remember.Checked {
-		kept = "; the rule is kept in the script's Fix-Up block"
+		kept = T("; the rule is kept in the script's Fix-Up block")
 	}
-	f.w.setStatus(fmt.Sprintf("Fix Lines: %s (%s), one undo step%s", plural(n, "change"), what, kept))
+	f.w.setStatus(T("Fix Lines: %s (%s), one undo step%s", TN(n, "%d change", "%d changes"), what, kept))
 }
 
 // applyFixRules applies rules to the script, one after the other, in one
@@ -387,7 +389,7 @@ func (f *fixupDlg) showSaved() {
 	if len(rules) == 0 {
 		return
 	}
-	bold := widget.NewLabelWithStyle(fmt.Sprintf("This script's rules (%d)", len(rules)), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+	bold := widget.NewLabelWithStyle(T("This script's rules (%d)", len(rules)), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	f.saved.Add(bold)
 	for _, r := range rules {
 		r := r
@@ -395,7 +397,7 @@ func (f *fixupDlg) showSaved() {
 		b.Alignment = widget.ButtonAlignLeading
 		f.saved.Add(b)
 	}
-	all := widget.NewButton("Apply Them All Again…", func() { f.w.askApplySaved(rules, f.d) })
+	all := widget.NewButton(T("Apply Them All Again…"), func() { f.w.askApplySaved(rules, f.d) })
 	f.saved.Add(all)
 }
 
@@ -406,16 +408,16 @@ func (w *MainWindow) askApplySaved(rules []fixRule, parent dialog.Dialog) {
 	var lines []string
 	total := 0
 	for k, r := range rules {
-		lines = append(lines, fmt.Sprintf("%s: %s", r.Action.label(), plural(counts[k], "change")))
+		lines = append(lines, fmt.Sprintf("%s: %s", r.Action.label(), TN(counts[k], "%d change", "%d changes")))
 		total += counts[k]
 	}
 	if total == 0 {
-		w.setStatus("The script's fix-up rules change nothing: it is fixed up already")
+		w.setStatus(T("The script's fix-up rules change nothing: it is fixed up already"))
 		return
 	}
-	msg := widget.NewLabel(strings.Join(lines, "\n") + "\n\nOne undo step takes it all back.")
+	msg := widget.NewLabel(T("%s\n\nOne undo step takes it all back.", strings.Join(lines, "\n")))
 	msg.Wrapping = fyne.TextWrapWord
-	d := dialog.NewCustomConfirm("Apply the Script's Rules Again", "Apply", "Cancel", msg, func(ok bool) {
+	d := dialog.NewCustomConfirm(T("Apply the Script's Rules Again"), T("Apply"), T("Cancel"), msg, func(ok bool) {
 		if !ok {
 			return
 		}
@@ -423,7 +425,7 @@ func (w *MainWindow) askApplySaved(rules []fixRule, parent dialog.Dialog) {
 			parent.Hide()
 		}
 		n, _ := w.applyFixRules(rules, false)
-		w.setStatus(fmt.Sprintf("Fix-up rules applied again: %s, one undo step", plural(n, "change")))
+		w.setStatus(T("Fix-up rules applied again: %s, one undo step", TN(n, "%d change", "%d changes")))
 	}, w.fyneWindow)
 	d.Resize(fitDialog(w.fyneWindow, 460, 320))
 	d.Show()

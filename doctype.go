@@ -218,10 +218,10 @@ func carriedNotes(text string, from, to notesMarks) (start, end int, block strin
 // documentTypeMenu is View > Document Type: Screenplay or Markdown, the
 // one the document is checked.
 func (w *MainWindow) documentTypeMenu() *fyne.MenuItem {
-	screenplay := fyne.NewMenuItem("Screenplay", func() { w.setDocumentType(false) })
-	markdown := fyne.NewMenuItem("Markdown", func() { w.setDocumentType(true) })
+	screenplay := fyne.NewMenuItem(T("Screenplay"), func() { w.setDocumentType(false) })
+	markdown := fyne.NewMenuItem(T("Markdown"), func() { w.setDocumentType(true) })
 	screenplay.Checked, markdown.Checked = !w.markdown, w.markdown
-	item := fyne.NewMenuItem("Document Type", nil)
+	item := fyne.NewMenuItem(T("Document Type"), nil)
 	item.ChildMenu = fyne.NewMenu("", screenplay, markdown)
 	return item
 }

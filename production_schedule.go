@@ -26,7 +26,7 @@ type scheduleStage struct {
 
 func (s *scheduleStage) make(p *productionPane) {
 	w := p.w
-	s.open = widget.NewButtonWithIcon("Open Stripboard", theme.ListIcon(), func() { w.showStripboard(-1, -1) })
+	s.open = widget.NewButtonWithIcon(T("Open Stripboard"), theme.ListIcon(), func() { w.showStripboard(-1, -1) })
 	s.open.Alignment = widget.ButtonAlignLeading
 	s.open.Importance = widget.HighImportance
 	s.addDay = paneButton(w, "production.addDay")
@@ -82,19 +82,17 @@ func (p *productionPane) showSchedule(text string) {
 	p.setRows(key.String(), func() []fyne.CanvasObject {
 		var out []fyne.CanvasObject
 		if len(f.Days) == 0 {
-			return []fyne.CanvasObject{note("No shoot days yet. Add Day makes one; on the stripboard each scene is a strip " +
-				"in its colour (white INT. DAY, yellow EXT. DAY, blue INT. NIGHT, green EXT. NIGHT), dragged onto a day or " +
-				"moved there with Move to.")}
+			return []fyne.CanvasObject{note(T("No shoot days yet. Add Day makes one; on the stripboard each scene is a strip in its colour (white INT. DAY, yellow EXT. DAY, blue INT. NIGHT, green EXT. NIGHT), dragged onto a day or moved there with Move to."))}
 		}
-		out = append(out, caption("Shoot days"))
+		out = append(out, caption(T("Shoot days")))
 		for d, day := range f.Days {
 			d := d
 			scenes := pl.scenesOf(d)
-			parts := []string{dayLabel(d, day), plural(len(scenes), "scene")}
+			parts := []string{dayLabel(d, day), TN(len(scenes), "%d scene", "%d scenes")}
 			if eighths != nil {
 				parts = append(parts, lengthText(dayLength(scenes, eighths)))
 			} else {
-				parts = append(parts, "measuring…")
+				parts = append(parts, T("measuring…"))
 			}
 			if day.Notes != "" {
 				parts = append(parts, day.Notes)
@@ -102,10 +100,10 @@ func (p *productionPane) showSchedule(text string) {
 			out = append(out, p.newRow(strings.Join(parts, " · "), nil, func() { w.showStripboard(d, -1) }))
 		}
 		if len(flags) > 0 {
-			out = append(out, caption("Changed since scheduled"))
+			out = append(out, caption(T("Changed since scheduled")))
 			for _, x := range flags {
 				x := x
-				label := fmt.Sprintf("%s (Day %d): %s", sceneName(bt, x.sc), x.day+1, strings.ToLower(x.flag.text()[:1])+x.flag.text()[1:])
+				label := T("%s (Day %d): %s", sceneName(bt, x.sc), x.day+1, strings.ToLower(x.flag.text()[:1])+x.flag.text()[1:])
 				ink := revisionInk(x.flag.in)
 				if x.flag.in == "" {
 					ink = nil
@@ -114,7 +112,7 @@ func (p *productionPane) showSchedule(text string) {
 			}
 		}
 		if len(pl.lost) > 0 {
-			out = append(out, note(plural(len(pl.lost), "strip")+" lost: their scenes are gone (the stripboard lists them)."))
+			out = append(out, note(T("%s lost: their scenes are gone (the stripboard lists them).", TN(len(pl.lost), "%d strip", "%d strips"))))
 		}
 		return out
 	})

@@ -10,4 +10,4 @@ import "errors"
 // no PDFs in the background.
 func localBrowser() string { return "" }
 
-func browserPDF(string, string, string) error { return errors.New("no browser to print with") }
+func browserPDF(string, string, string) error { return errors.New(T("no browser to print with")) }

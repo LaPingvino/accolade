@@ -121,7 +121,7 @@ func dockPanes() []*dockPane {
 			doc: func(w *MainWindow) *document {
 				if s := w.source; s != nil && s.editing { // the pane's Edit: the same document, in the middle now
 					s.editing = false
-					s.edit.SetText("Edit")
+					s.edit.SetText(T("Edit"))
 					s.edit.SetIcon(theme.DocumentCreateIcon())
 					s.showBody()
 				}
@@ -550,7 +550,7 @@ func (d *dock) moveCurrent(slot int) {
 		id = d.last
 	}
 	if id == "" || !d.shown(id) {
-		d.w.setStatus("No pane to move: show one first (View > Outline, Notes…)")
+		d.w.setStatus(T("No pane to move: show one first (View > Outline, Notes…)"))
 		return
 	}
 	d.move(id, slot)
@@ -581,7 +581,7 @@ func (d *dock) middleCurrent() {
 		id = d.last
 	}
 	if id == "" || !d.shown(id) {
-		d.w.setStatus("No pane to put in the middle: show one first (View > Outline, Notes…)")
+		d.w.setStatus(T("No pane to put in the middle: show one first (View > Outline, Notes…)"))
 		return
 	}
 	d.w.openMiddle(id)
@@ -595,9 +595,9 @@ func (d *dock) move(id string, slot int) {
 		return
 	}
 	where := map[int]string{dockTop: "top", dockBottom: "bottom"}[slot]
-	title := p.cmd.label
+	title := T(p.cmd.label)
 	if d.slotOf[id] == slot {
-		d.w.setStatus(title + " is at the " + where + " already")
+		d.w.setStatus(T("%s is at the %s already", title, where))
 		return
 	}
 	keyboard := d.focusedPane() != ""
@@ -623,9 +623,9 @@ func (d *dock) move(id string, slot int) {
 		d.w.fyneWindow.Canvas().Focus(t)
 	}
 	if d.w.narrow {
-		d.w.setStatus(title + " moved to the " + where + " of the side panes (on a wider window)")
+		d.w.setStatus(T("%s moved to the %s of the side panes (on a wider window)", title, where))
 	} else {
-		d.w.setStatus(title + " moved to the " + where)
+		d.w.setStatus(T("%s moved to the %s", title, where))
 	}
 }
 
@@ -680,7 +680,7 @@ func (d *dock) slot(slot int) fyne.CanvasObject {
 	var tabs []fyne.CanvasObject
 	width := float32(0)
 	for _, p := range vis {
-		t := newDockTab(d, d.w, p.id, p.cmd.label)
+		t := newDockTab(d, d.w, p.id, T(p.cmd.label))
 		d.tabs[p.id] = t
 		tabs = append(tabs, t)
 		width = max(width, p.width)
@@ -714,14 +714,14 @@ func (d *dock) slot(slot int) fyne.CanvasObject {
 	if slot == dockSheet {
 		var items []overflowItem
 		for _, p := range vis {
-			id, title := p.id, p.cmd.label
+			id, title := p.id, T(p.cmd.label)
 			items = append(items, overflowItem{obj: d.tabs[id], menu: func(fyne.CanvasObject) []*fyne.MenuItem {
 				return []*fyne.MenuItem{fyne.NewMenuItem(title, func() { d.pick(id) })}
 			}})
 		}
 		d.sheetRow = newOverflowRow(d.w.tooltips, items, nil, 0)
-		d.sheetRow.more.Tip = "More panes"
-		fyne.SetAccessibleLabel(d.sheetRow.more, "More panes")
+		d.sheetRow.more.Tip = T("More panes")
+		fyne.SetAccessibleLabel(d.sheetRow.more, T("More panes"))
 		tabRow = d.sheetRow.Container
 	}
 	row := container.NewBorder(nil, nil, nil, container.NewHBox(buttons...), tabRow)
@@ -734,7 +734,7 @@ func (d *dock) slot(slot int) fyne.CanvasObject {
 	}
 	hideTip := func() {
 		if p := d.pane(d.inFront(slot)); p != nil {
-			hide.Tip = "Hide " + p.cmd.label
+			hide.Tip = T("Hide %s", T(p.cmd.label))
 			fyne.SetAccessibleLabel(hide, hide.Tip)
 		}
 	}
@@ -816,16 +816,16 @@ func (d *dock) focusTargets() []fyne.Focusable {
 // dock.
 func (d *dock) menu(id string) *fyne.Menu {
 	p := d.pane(id)
-	title := p.cmd.label
+	title := T(p.cmd.label)
 	var items []*fyne.MenuItem
 	if d.slotOf[id] == dockTop {
-		items = append(items, fyne.NewMenuItem("Move to Bottom", func() { d.move(id, dockBottom) }))
+		items = append(items, fyne.NewMenuItem(T("Move to Bottom"), func() { d.move(id, dockBottom) }))
 	} else {
-		items = append(items, fyne.NewMenuItem("Move to Top", func() { d.move(id, dockTop) }))
+		items = append(items, fyne.NewMenuItem(T("Move to Top"), func() { d.move(id, dockTop) }))
 	}
-	mid := fyne.NewMenuItem("Open in the Middle", func() { d.w.openMiddle(id) })
+	mid := fyne.NewMenuItem(T("Open in the Middle"), func() { d.w.openMiddle(id) })
 	mid.Disabled = d.w.middleBlocked(id) != ""
-	items = append(items, mid, fyne.NewMenuItem("Hide "+title, func() { d.w.hidePane(id) }))
+	items = append(items, mid, fyne.NewMenuItem(T("Hide %s", title), func() { d.w.hidePane(id) }))
 	return fyne.NewMenu(title, items...)
 }
 

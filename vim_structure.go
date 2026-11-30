@@ -66,7 +66,7 @@ func (v *vim) structureKey(r rune) bool {
 		v.say(bracketHint(r))
 	case helix && r == 'm':
 		v.match = true
-		v.say("m…  i inside · a around, then " + objectHintLetters())
+		v.say(T("m…  i inside · a around, then %s", objectHintLetters()))
 	case !helix && v.op != 0 && (r == 'i' || r == 'a'):
 		v.obj, v.objFor = r, v.op
 		v.op = 0
@@ -160,11 +160,11 @@ func (v *vim) bracketKey(b, r rune) {
 	back := b == '['
 	to, ok := tr.HeadAfter(v.curLine(), k, n, back)
 	if !ok {
-		where := "after this"
+		where := T("after this")
 		if back {
-			where = "before this"
+			where = T("before this")
 		}
-		v.say("No " + unitWord(k) + " heading " + where)
+		v.say(T("No %s heading %s", unitWord(k), where))
 		return
 	}
 	bf := v.e.Buffer()

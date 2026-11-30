@@ -80,7 +80,7 @@ func newTimelineView(w *MainWindow) *timelineView {
 	t.focus.CornerRadius = theme.InputRadiusSize()
 	t.box = container.NewStack(container.NewBorder(nil, nil, t.labels, nil, t.scroll), t.focus)
 	t.ExtendBaseWidget(t)
-	fyne.SetAccessibleLabel(t, "Timeline: the scenes in story order; Left and Right go from scene to scene, Enter opens one")
+	fyne.SetAccessibleLabel(t, T("Timeline: the scenes in story order; Left and Right go from scene to scene, Enter opens one"))
 	return t
 }
 
@@ -227,7 +227,7 @@ func (t *timelineView) draw() {
 		t.area.Add(minBox(width+tlPad, y+tlPad))
 	}
 	if len(m.scenes) == 0 {
-		none := canvas.NewText("No scenes yet: a heading (INT. PLACE - DAY) starts one", faint)
+		none := canvas.NewText(T("No scenes yet: a heading (INT. PLACE - DAY) starts one"), faint)
 		none.Move(fyne.NewPos(tlPad, tlPad))
 		t.area.Add(none)
 	}
@@ -445,12 +445,12 @@ func (t *timelineView) toScene(k int) {
 
 // sceneSaid is a scene as the status says it.
 func sceneSaid(k, n int, s storyScene) string {
-	out := "Scene " + countText(k+1) + " of " + countText(n) + ": " + s.heading + " · " + lengthText(lexEighths(s.eighths))
+	out := T("Scene %s of %s: %s · %s", countText(k+1), countText(n), s.heading, lengthText(lexEighths(s.eighths)))
 	switch {
 	case s.synopsisOnly:
-		out += " · only its synopsis so far"
+		out += T(" · only its synopsis so far")
 	case s.empty:
-		out += " · nothing written yet"
+		out += T(" · nothing written yet")
 	}
 	return out
 }
@@ -543,9 +543,9 @@ func (t *timelineView) dropIndex(self fyne.CanvasObject, pos fyne.Position) (ite
 func (t *timelineView) dragging(k int, self fyne.CanvasObject, pos fyne.Position) {
 	if to, ok := t.dropIndex(self, pos); ok {
 		if to < len(t.m.items) {
-			t.w.setStatus("Move before " + t.m.items[to].Text)
+			t.w.setStatus(T("Move before %s", t.m.items[to].Text))
 		} else {
-			t.w.setStatus("Move to the end")
+			t.w.setStatus(T("Move to the end"))
 		}
 	}
 }
@@ -567,9 +567,9 @@ func (t *timelineView) dropped(k int, self fyne.CanvasObject, pos fyne.Position)
 // timelineHint is the header's line over the timeline.
 func timelineHint(phone bool) string {
 	if phone {
-		return "Tap a scene to open it; drag it to move it; Alt+Up/Down moves the current one"
+		return T("Tap a scene to open it; drag it to move it; Alt+Up/Down moves the current one")
 	}
-	return "Tap a scene to open it; drag it, or Alt+Left/Right, to move it; Ctrl+wheel zooms"
+	return T("Tap a scene to open it; drag it, or Alt+Left/Right, to move it; Ctrl+wheel zooms")
 }
 
 // timelineBlock is a scene's block on the timeline.
@@ -599,9 +599,9 @@ func newTimelineBlock(t *timelineView, k int) *timelineBlock {
 	b.style()
 	name := s.heading + ", " + lengthText(lexEighths(s.eighths))
 	if s.synopsisOnly {
-		name += ", only a synopsis"
+		name += T(", only a synopsis")
 	} else if s.empty {
-		name += ", empty"
+		name += T(", empty")
 	}
 	fyne.SetAccessibleLabel(b, withColorName(name, s.color))
 	return b
@@ -658,7 +658,7 @@ func (r *timelineBlockRenderer) Layout(size fyne.Size) {
 	case s.synopsisOnly:
 		sub = s.synopsis
 	case s.empty:
-		sub = "Empty"
+		sub = T("Empty")
 	}
 	b.sub.Text = fitText(sub, size.Width-8, b.sub.TextSize, false)
 	b.sub.TextStyle = fyne.TextStyle{Italic: s.empty}

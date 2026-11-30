@@ -19,7 +19,8 @@ import (
 // for a phone, whose keyboard has none. It is shown only with a hint.
 
 // hintPrefix starts a status message that says what Tab would do.
-const hintPrefix = "Tab: "
+// (its words as the interface has them: hintPrefix())
+func hintPrefix() string { return fmtPrefix(T("Tab: %s")) }
 
 // tabChip is the chip: "Tab" on a tinted, rounded ground.
 type tabChip struct {
@@ -31,13 +32,13 @@ type tabChip struct {
 
 func newTabChip(onTap func()) *tabChip {
 	c := &tabChip{onTap: onTap}
-	c.label = widget.NewLabel("Tab ⇥")
+	c.label = widget.NewLabel(T("Tab ⇥"))
 	c.label.SizeName = theme.SizeNameCaptionText
 	c.label.TextStyle.Bold = true
 	c.bg = canvas.NewRectangle(tint(theme.ColorNamePrimary, 0x40))
 	c.bg.CornerRadius = theme.InputRadiusSize()
 	c.ExtendBaseWidget(c)
-	fyne.SetAccessibleLabel(c, "Take the suggestion")
+	fyne.SetAccessibleLabel(c, T("Take the suggestion"))
 	return c
 }
 
@@ -66,7 +67,7 @@ func (w *MainWindow) setStatus(text string) {
 	if text != "" && !strings.HasPrefix(text, "-- ") { // a message: the tip goes (tips.go)
 		w.hideTip()
 	}
-	if rest, ok := strings.CutPrefix(text, hintPrefix); ok && w.tabChip != nil {
+	if rest, ok := strings.CutPrefix(text, hintPrefix()); ok && w.tabChip != nil {
 		w.statusHint = text
 		w.tabChip.Show()
 		w.statusLabel.SetText(rest)

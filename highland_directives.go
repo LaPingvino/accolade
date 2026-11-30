@@ -119,9 +119,9 @@ func readIncludeText(full string) (string, error) {
 	case err != nil:
 		return "", err
 	case !st.IsDir() && !st.Mode().IsRegular():
-		return "", fmt.Errorf("%s is not a file", filepath.Base(full))
+		return "", fmt.Errorf(T("%s is not a file"), filepath.Base(full))
 	case st.Size() > maxIncludeSize:
-		return "", fmt.Errorf("%s is larger than %d MB", filepath.Base(full), maxIncludeSize>>20)
+		return "", fmt.Errorf(T("%s is larger than %d MB"), filepath.Base(full), maxIncludeSize>>20)
 	}
 	if bundle.Is(full) || st.IsDir() {
 		b, err := bundle.Read(full)
@@ -172,7 +172,7 @@ func (w *MainWindow) includeChipText(path, full string) (label, tip string, miss
 func includeSummary(path, text string, err error) (label, tip string, missing bool) {
 	name := filepath.Base(filepath.FromSlash(path))
 	if err != nil {
-		return "⤵ " + name + " · not found", "Included file " + path + " cannot be read: " + err.Error(), true
+		return T("⤵ %s · not found", name), T("Included file %s cannot be read: %s", path, err.Error()), true
 	}
 	scenes := 0
 	for _, l := range strings.Split(text, "\n") {
@@ -180,18 +180,18 @@ func includeSummary(path, text string, err error) (label, tip string, missing bo
 			scenes++
 		}
 	}
-	what := fmt.Sprintf("%d lines", strings.Count(strings.TrimRight(text, "\n"), "\n")+1)
+	what := T("%d lines", strings.Count(strings.TrimRight(text, "\n"), "\n")+1)
 	if scenes > 0 {
-		what = fmt.Sprintf("%d scenes", scenes)
+		what = T("%d scenes", scenes)
 		if scenes == 1 {
-			what = "1 scene"
+			what = T("1 scene")
 		}
 	}
 	first := strings.TrimSpace(text)
 	if i := strings.Index(first, "\n"); i >= 0 {
 		first = first[:i]
 	}
-	return "⤵ " + name + " · " + what, "Included: " + path + " — " + first + " (tap to see it)", false
+	return "⤵ " + name + " · " + what, T("Included: %s — %s (tap to see it)", path, first), false
 }
 
 // isSceneHeadingLine tells, roughly, whether a line is a scene heading
@@ -237,7 +237,7 @@ func (w *MainWindow) highlandChips(text string) []editor.Chip {
 		var label, tip string
 		var missing bool
 		if full == "" {
-			label, tip, missing = "⤵ "+filepath.Base(inc.path)+" · save the script to read it", "Included: "+inc.path+" (relative to the script's file)", true
+			label, tip, missing = T("⤵ %s · save the script to read it", filepath.Base(inc.path)), T("Included: %s (relative to the script's file)", inc.path), true
 		} else {
 			label, tip, missing = w.includeChipText(inc.path, full)
 		}
@@ -248,7 +248,7 @@ func (w *MainWindow) highlandChips(text string) []editor.Chip {
 		if m.label != "" {
 			label += " " + m.label
 		}
-		out = append(out, editor.Chip{Start: m.start, End: m.end, Label: label, Tip: "Highland's marker (not printed): " + m.label})
+		out = append(out, editor.Chip{Start: m.start, End: m.end, Label: label, Tip: T("Highland's marker (not printed): %s", m.label)})
 	}
 	slices.SortFunc(out, func(a, b editor.Chip) int { return a.Start - b.Start })
 	if out == nil {
@@ -311,10 +311,9 @@ func (w *MainWindow) showInclude(inc includeLine) {
 	var body fyne.CanvasObject
 	var open *widget.Button
 	if full == "" {
-		body = widget.NewLabel("The script is not saved: " + inc.path + " is read from the script's folder once it is.")
+		body = widget.NewLabel(T("The script is not saved: %s is read from the script's folder once it is.", inc.path))
 	} else if text, err := readIncludeText(full); err != nil {
-		l := widget.NewLabel(inc.path + " cannot be read: " + err.Error() + "\n\nIt is read from the script's folder, " + filepath.Dir(full) + ". " +
-			"Printed, the script has a line saying it is not there.")
+		l := widget.NewLabel(T("%s cannot be read: %s\n\nIt is read from the script's folder, %s. Printed, the script has a line saying it is not there.", inc.path, err.Error(), filepath.Dir(full)))
 		l.Wrapping = fyne.TextWrapWord
 		body = l
 	} else {
@@ -322,10 +321,10 @@ func (w *MainWindow) showInclude(inc includeLine) {
 		l.TextStyle = fyne.TextStyle{Monospace: true}
 		l.Wrapping = fyne.TextWrapWord
 		body = container.NewVScroll(l)
-		open = widget.NewButtonWithIcon("Open", theme.FolderOpenIcon(), nil)
+		open = widget.NewButtonWithIcon(T("Open"), theme.FolderOpenIcon(), nil)
 	}
 	var d *dialog.CustomDialog
-	closeB := widget.NewButton("Close", func() { d.Hide() })
+	closeB := widget.NewButton(T("Close"), func() { d.Hide() })
 	buttons := []*widget.Button{}
 	if open != nil {
 		open.OnTapped = func() {
@@ -335,10 +334,10 @@ func (w *MainWindow) showInclude(inc includeLine) {
 		open.Importance = widget.HighImportance
 		buttons = append(buttons, open)
 	}
-	note := widget.NewLabel("Included where the line {{INCLUDE: " + inc.path + "}} is: printed with the script, not part of its text. Open it to edit it.")
+	note := widget.NewLabel(T("Included where the line {{INCLUDE: %s}} is: printed with the script, not part of its text. Open it to edit it.", inc.path))
 	note.Wrapping = fyne.TextWrapWord
 	note.Importance = widget.LowImportance
-	d = dialog.NewCustomWithoutButtons("Included: "+filepath.Base(inc.path),
+	d = dialog.NewCustomWithoutButtons(T("Included: %s", filepath.Base(inc.path)),
 		container.NewBorder(note, w.dialogButtons(closeB, buttons...), nil, nil, body), w.fyneWindow)
 	d.Resize(fitDialog(w.fyneWindow, 620, 520))
 	d.SetOnEscape(d.Hide)
@@ -352,7 +351,7 @@ func (w *MainWindow) showInclude(inc includeLine) {
 func (w *MainWindow) askInclude() {
 	chooseFileIn(w.fyneWindow, []string{".fountain", ".highland", ".txt", ".spmd", ".fdx"}, func(picked string) {
 		w.textEditor.Edit(func(b *buffer.Buffer) { insertInclude(b, w.includeRel(picked)) })
-		w.setStatus("Included: " + filepath.Base(picked) + " (printed where its line is)")
+		w.setStatus(T("Included: %s (printed where its line is)", filepath.Base(picked)))
 		w.focusMain()
 	})
 }
@@ -411,8 +410,8 @@ func insertOwnLine(b *buffer.Buffer, line string) {
 // the cursor's line.
 func (w *MainWindow) askMarker() {
 	entry := widget.NewEntry()
-	entry.SetPlaceHolder("What to come back to")
-	d := dialog.NewForm("Marker", "Insert", "Cancel", []*widget.FormItem{widget.NewFormItem("Label", entry)}, func(ok bool) {
+	entry.SetPlaceHolder(T("What to come back to"))
+	d := dialog.NewForm(T("Marker"), T("Insert"), T("Cancel"), []*widget.FormItem{widget.NewFormItem(T("Label"), entry)}, func(ok bool) {
 		if !ok {
 			return
 		}
@@ -445,7 +444,7 @@ func (w *MainWindow) gotoMarker(back bool) {
 	text := w.textEditor.Text()
 	ms := findMarkers(text[:bodyEndByte(text)])
 	if len(ms) == 0 {
-		w.setStatus("No markers ({{%m: …}}) in the script")
+		w.setStatus(T("No markers ({{%m: …}}) in the script"))
 		return
 	}
 	c := w.textEditor.CursorOffset()
@@ -525,12 +524,12 @@ func (p *pageSetupDlg) pageTextWidgets() fyne.CanvasObject {
 	p.pageTextNote = widget.NewLabel("")
 	p.pageTextNote.Wrapping = fyne.TextWrapWord
 	p.pageTextNote.Importance = widget.LowImportance
-	return container.NewVBox(labelled("Header:", p.headerEntry), labelled("Footer:", p.footerEntry), p.pageTextNote)
+	return container.NewVBox(labelled(T("Header:"), p.headerEntry), labelled(T("Footer:"), p.footerEntry), p.pageTextNote)
 }
 
 // pageTextHelp is how a header is written, Highland's way.
-const pageTextHelp = "As Highland writes them: Left | Centre | Right (one part: a header's right, a footer's centre); " +
-	"%p the page, %pp the last page, %# the section, %none nothing. A header takes the page number's place."
+var pageTextHelp = TL("As Highland writes them: Left | Centre | Right (one part: a header's right, a footer's centre); " +
+	"%p the page, %pp the last page, %# the section, %none nothing. A header takes the page number's place.")
 
 // loadPageTexts shows the script's own header and footer, else s's.
 func (p *pageSetupDlg) loadPageTexts(s pageSetup) {
@@ -554,9 +553,9 @@ func (p *pageSetupDlg) loadPageTexts(s pageSetup) {
 	}
 	p.headerEntry.SetText(h)
 	p.footerEntry.SetText(f)
-	note := pageTextHelp
+	note := T(pageTextHelp)
 	if len(own) > 0 {
-		note = "The script's own " + strings.Join(own, " and ") + " (it wins over the setting): changed here, it is changed in the script. " + note
+		note = T("The script's own %s (it wins over the setting): changed here, it is changed in the script. %s", strings.Join(own, " and "), note)
 	}
 	p.pageTextNote.SetText(note)
 }

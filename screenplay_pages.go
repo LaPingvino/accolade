@@ -3,6 +3,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"hash/fnv"
 	"math"
@@ -279,7 +280,7 @@ func (w *MainWindow) keepSourcePages(pages string) {
 		}
 		w.queueBundle(bundleJob{run: func(b *textBundle) (*textBundle, error) {
 			if b == nil {
-				return nil, fmt.Errorf("the script's bundle is gone")
+				return nil, errors.New(T("the script's bundle is gone"))
 			}
 			return saveBundleFilesWithout(b, files, gone, false)
 		}})

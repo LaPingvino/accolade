@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"strings"
 	"unicode/utf8"
 
@@ -122,9 +121,9 @@ func tableLines(t *widget.TableSegment, maxRows int) []widget.RichTextSegment {
 	for _, r := range t.Rows {
 		cols = max(cols, len(r))
 	}
-	summary := fmt.Sprintf("Table, %s × %s", plural(cols, "column"), plural(len(t.Rows), "row"))
+	summary := T("Table, %s × %s", TN(cols, "%d column", "%d columns"), TN(len(t.Rows), "%d row", "%d rows"))
 	if maxRows >= 0 && len(t.Rows) > maxRows {
-		summary += fmt.Sprintf(" (the first %d here; Edit shows it all as written)", maxRows)
+		summary += T(" (the first %d here; Edit shows it all as written)", maxRows)
 	}
 	note := widget.RichTextStyleParagraph
 	note.TextStyle.Italic = true
@@ -249,7 +248,7 @@ func shortRunes(p passage) int {
 
 // moreButton is a row's Show All / Show Less.
 func newMoreButton() *widget.Button {
-	b := widget.NewButton("Show All", nil)
+	b := widget.NewButton(T("Show All"), nil)
 	b.Importance = widget.LowImportance
 	b.Alignment = widget.ButtonAlignLeading
 	return b

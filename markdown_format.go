@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
@@ -245,7 +244,7 @@ func insertRule(b *buffer.Buffer) { insertBlockLine(b, "---", -1) }
 func tableSkeleton(rows, cols int) string {
 	var head, line, row []string
 	for c := 1; c <= cols; c++ {
-		head = append(head, fmt.Sprintf("Column %d", c))
+		head = append(head, T("Column %d", c))
 		line = append(line, "---")
 		row = append(row, "   ")
 	}
@@ -331,16 +330,16 @@ func (w *MainWindow) mdEdit(f func(b *buffer.Buffer)) {
 // askLink asks for a link's (an image's) address, then writes it.
 func (w *MainWindow) askLink(image bool) {
 	url := widget.NewEntry()
-	url.SetPlaceHolder("https://")
-	title, field := "Link", "Address"
+	url.SetPlaceHolder(T("https://"))
+	title, field := T("Link"), T("Address")
 	if image {
-		title, field = "Image", "Image address or file"
+		title, field = T("Image"), T("Image address or file")
 	}
 	fyne.SetAccessibleLabel(url, field)
 	focus := w.fyneWindow.Canvas().Focused()
 	items := []*widget.FormItem{widget.NewFormItem(field, url)}
 	if image { // a file of one's own: kept with the document (pictures.go)
-		choose := widget.NewButtonWithIcon("Choose a Picture…", theme.FolderOpenIcon(), func() {
+		choose := widget.NewButtonWithIcon(T("Choose a Picture…"), theme.FolderOpenIcon(), func() {
 			chooseFileIn(w.fyneWindow, pictureExtensions, func(picked string) {
 				w.keepPicture(picked, w.pictureFolder(""), func(rel string, err error) {
 					if err != nil {
@@ -351,10 +350,10 @@ func (w *MainWindow) askLink(image bool) {
 				})
 			})
 		})
-		note := hint("Copied into the bundle's assets/, or a folder beside the document; an address on the web is linked, never fetched.")
+		note := hint(T("Copied into the bundle's assets/, or a folder beside the document; an address on the web is linked, never fetched."))
 		items = append(items, widget.NewFormItem("", container.NewVBox(choose, note)))
 	}
-	d := dialog.NewForm(title, "Insert", "Cancel", items, func(ok bool) {
+	d := dialog.NewForm(title, T("Insert"), T("Cancel"), items, func(ok bool) {
 		if ok && strings.TrimSpace(url.Text) != "" {
 			w.mdEdit(func(b *buffer.Buffer) { insertMarkdownLink(b, strings.TrimSpace(url.Text), image) })
 		}
@@ -378,10 +377,10 @@ func (w *MainWindow) askTable() {
 	rows, cols := widget.NewEntry(), widget.NewEntry()
 	rows.SetText("3")
 	cols.SetText("3")
-	fyne.SetAccessibleLabel(rows, "Rows")
-	fyne.SetAccessibleLabel(cols, "Columns")
-	d := dialog.NewForm("Table", "Insert", "Cancel", []*widget.FormItem{
-		widget.NewFormItem("Rows", rows), widget.NewFormItem("Columns", cols),
+	fyne.SetAccessibleLabel(rows, T("Rows"))
+	fyne.SetAccessibleLabel(cols, T("Columns"))
+	d := dialog.NewForm(T("Table"), T("Insert"), T("Cancel"), []*widget.FormItem{
+		widget.NewFormItem(T("Rows"), rows), widget.NewFormItem(T("Columns"), cols),
 	}, func(ok bool) {
 		r, err1 := strconv.Atoi(strings.TrimSpace(rows.Text))
 		c, err2 := strconv.Atoi(strings.TrimSpace(cols.Text))

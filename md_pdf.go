@@ -135,7 +135,7 @@ func (m *mdPages) updateAfter(text string, delay time.Duration) {
 			}
 			note := ""
 			if r.missing != "" {
-				note = "This PDF cannot print the document as written yet (" + r.missing + "): Export makes it through a browser."
+				note = T("This PDF cannot print the document as written yet (%s): Export makes it through a browser.", r.missing)
 			}
 			m.view.setNote(note)
 			m.view.show(r.d, name+".pdf", r.out, name+".pdf")

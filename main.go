@@ -55,6 +55,8 @@ func NewApplication() *Application {
 		ctx:     context.Background(),
 	}
 
+	// the interface's language: the setting's, else the system's (i18n.go)
+	setUILanguage(uiLanguageFor(GetSettings().GetString(uiLanguagePref)))
 	app.setupMetadata()
 	app.setupLifecycle()
 
@@ -75,23 +77,23 @@ func (app *Application) setupLifecycle() {
 }
 
 func (app *Application) createSystemTrayMenu() *fyne.Menu {
-	newWindow := fyne.NewMenuItem("New Window", func() {
+	newWindow := fyne.NewMenuItem(T("New Window"), func() {
 		app.newWindow()
 	})
 
-	preferences := fyne.NewMenuItem("Preferences", func() {
+	preferences := fyne.NewMenuItem(T("Preferences"), func() {
 		app.showPreferences()
 	})
 
-	about := fyne.NewMenuItem("About", func() {
+	about := fyne.NewMenuItem(T("About"), func() {
 		app.showAbout()
 	})
 
-	quit := fyne.NewMenuItem("Quit", func() {
+	quit := fyne.NewMenuItem(T("Quit"), func() {
 		app.quit()
 	})
 
-	return fyne.NewMenu("Accolade", newWindow, fyne.NewMenuItemSeparator(), preferences, about, fyne.NewMenuItemSeparator(), quit)
+	return fyne.NewMenu(T("Accolade"), newWindow, fyne.NewMenuItemSeparator(), preferences, about, fyne.NewMenuItemSeparator(), quit)
 }
 
 func (app *Application) Run(args []string) {
@@ -139,10 +141,10 @@ func (app *Application) openFiles(filePaths []string) {
 			if err := openTOMLPath(app, parent, filePath); err != nil {
 				log.Printf("failed to open %s: %v", filePath, err)
 				if parent != nil {
-					dialog.ShowError(fmt.Errorf("failed to open file %s: %v", filePath, err), parent)
+					dialog.ShowError(fmt.Errorf(T("failed to open file %s: %v"), filePath, err), parent)
 				} else {
 					app.newWindow()
-					dialog.ShowError(fmt.Errorf("failed to open file %s: %v", filePath, err), app.windows[0].fyneWindow)
+					dialog.ShowError(fmt.Errorf(T("failed to open file %s: %v"), filePath, err), app.windows[0].fyneWindow)
 				}
 			}
 			continue
@@ -166,7 +168,7 @@ func (app *Application) openFiles(filePaths []string) {
 
 		err := window.LoadFile(filePath)
 		if err != nil {
-			dialog.ShowError(fmt.Errorf("failed to open file %s: %v", filePath, err), window.fyneWindow)
+			dialog.ShowError(fmt.Errorf(T("failed to open file %s: %v"), filePath, err), window.fyneWindow)
 		}
 
 		window.Show()
@@ -251,7 +253,7 @@ func (app *Application) showAbout() {
 		parent = app.windows[0].fyneWindow
 	}
 
-	title := canvas.NewText("Accolade", theme.Color(theme.ColorNameForeground))
+	title := canvas.NewText(T("Accolade"), theme.Color(theme.ColorNameForeground))
 	title.TextSize, title.TextStyle, title.Alignment = 28, fyne.TextStyle{Bold: true}, fyne.TextAlignCenter
 	centered := func(text string) *widget.Label {
 		l := widget.NewLabel(text)
@@ -264,16 +266,16 @@ func (app *Application) showAbout() {
 	}
 	content := container.NewVBox(
 		title,
-		centered("Version "+appVersion()),
-		centered("A screenplay editor for Fountain:\nthe script laid out as it prints, with Lexington's exports."),
+		centered(T("Version %s", appVersion())),
+		centered(T("A screenplay editor for Fountain:\nthe script laid out as it prints, with Lexington's exports.")),
 		widget.NewSeparator(),
-		centered("Lexington "+moduleVersion(lexingtonModule)+"\nFyne "+moduleVersion("fyne.io/fyne/v2")),
-		link("Website", "https://github.com/LaPingvino/accolade"),
-		link("Report an issue", "https://github.com/LaPingvino/accolade/issues"),
+		centered(T("Lexington %s\nFyne %s", moduleVersion(lexingtonModule), moduleVersion("fyne.io/fyne/v2"))),
+		link(T("Website"), "https://github.com/LaPingvino/accolade"),
+		link(T("Report an issue"), "https://github.com/LaPingvino/accolade/issues"),
 		widget.NewSeparator(),
-		centered("© 2024–2026 Joop Kiefte · MIT or GPL-3.0-or-later\nAccolade began as a fork of Apostrophe."),
+		centered(T("© 2024–2026 Joop Kiefte · MIT or GPL-3.0-or-later\nAccolade began as a fork of Apostrophe.")),
 	)
-	dialog.NewCustom("About Accolade", "Close", content, parent).Show()
+	dialog.NewCustom(T("About Accolade"), T("Close"), content, parent).Show()
 }
 
 // applySettingsToWindows re-applies the editor settings in every window
@@ -377,8 +379,8 @@ func (app *Application) quit() {
 		parent := unsavedWindows[0].fyneWindow
 
 		confirmDialog := dialog.NewConfirm(
-			"Unsaved Changes",
-			fmt.Sprintf("You have unsaved changes in %d window(s). Are you sure you want to quit?", len(unsavedWindows)),
+			T("Unsaved Changes"),
+			T("You have unsaved changes in %d window(s). Are you sure you want to quit?", len(unsavedWindows)),
 			func(confirmed bool) {
 				if confirmed {
 					app.fyneApp.Quit()
@@ -468,9 +470,9 @@ func moduleVersion(path string) string {
 
 // Helper function to get debug info
 func getDebugInfo() string {
-	info := fmt.Sprintf("Accolade %s\n", appVersion())
-	info += fmt.Sprintf("Fyne: %s\n", moduleVersion("fyne.io/fyne/v2"))
-	info += fmt.Sprintf("Lexington: %s (built in)\n", moduleVersion(lexingtonModule))
+	info := T("Accolade %s\n", appVersion())
+	info += T("Fyne: %s\n", moduleVersion("fyne.io/fyne/v2"))
+	info += T("Lexington: %s (built in)\n", moduleVersion(lexingtonModule))
 
 	return info
 }

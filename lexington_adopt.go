@@ -78,7 +78,7 @@ func adopt(choices []adoptChoice) (renamed map[string]string, err error) {
 	}
 	before, err := rules.Decode([]byte(text))
 	if err != nil {
-		return nil, fmt.Errorf("your lexington.toml cannot be read (%v): nothing was added", err)
+		return nil, fmt.Errorf(T("your lexington.toml cannot be read (%v): nothing was added"), err)
 	}
 	want := map[rules.Item]rules.TOMLConf{} // what each changed item is to read back as
 	nowText := text
@@ -104,7 +104,7 @@ func adopt(choices []adoptChoice) (renamed map[string]string, err error) {
 				_, taken = lexSettings.TitlePage(name) // a preset's name too
 			}
 			if taken || (it.kind == "elements" && machineLex().hasFormat(name)) {
-				return nil, fmt.Errorf("you have %q already: give theirs another name", name)
+				return nil, fmt.Errorf(T("you have %q already: give theirs another name"), name)
 			}
 			if theirs, err = rules.Renamed(theirs, item, name); err != nil {
 				return nil, err
@@ -120,10 +120,10 @@ func adopt(choices []adoptChoice) (renamed map[string]string, err error) {
 	if nowText != text {
 		after, err := rules.Decode([]byte(nowText))
 		if err != nil {
-			return nil, fmt.Errorf("adding to your lexington.toml would break it (%v): nothing was added; add them yourself in Preferences > Script > Edit Lexington Settings…", err)
+			return nil, fmt.Errorf(T("adding to your lexington.toml would break it (%v): nothing was added; add them yourself in Preferences > Script > Edit Lexington Settings…"), err)
 		}
 		if err := sameButFor(before, after, want); err != nil {
-			return nil, fmt.Errorf("your lexington.toml is written in a way Accolade cannot add to safely (%v): nothing was added; add them yourself in Preferences > Script > Edit Lexington Settings…", err)
+			return nil, fmt.Errorf(T("your lexington.toml is written in a way Accolade cannot add to safely (%v): nothing was added; add them yourself in Preferences > Script > Edit Lexington Settings…"), err)
 		}
 	}
 	// formats: what they start from first, renamed bases followed
@@ -140,7 +140,7 @@ func adopt(choices []adoptChoice) (renamed map[string]string, err error) {
 		if c.how == adoptKeepBoth {
 			name := formatKey(c.name)
 			if name == "" || machineLex().hasFormat(name) {
-				return nil, fmt.Errorf("there is a format %q already: give theirs another name", c.name)
+				return nil, fmt.Errorf(T("there is a format %q already: give theirs another name"), c.name)
 			}
 			renamed["format:"+c.item.key] = name
 		}
@@ -162,7 +162,7 @@ func adopt(choices []adoptChoice) (renamed map[string]string, err error) {
 			data = setRootKey(data, "Base", tomlValue(renamed["format:"+b]))
 		}
 		if err := saveFormat(key, data); err != nil {
-			return renamed, fmt.Errorf("the format %s: %v", key, err)
+			return renamed, fmt.Errorf(T("the format %s: %v"), key, err)
 		}
 	}
 	return renamed, nil
@@ -181,7 +181,7 @@ func sameButFor(before, after rules.TOMLConf, want map[rules.Item]rules.TOMLConf
 	for it, w := range want {
 		got, _ := after.Of(it)
 		if !rules.Same(got, w) {
-			return fmt.Errorf("%s %s does not read back as added", it.Kind, it.Key)
+			return fmt.Errorf(T("%s %s does not read back as added"), it.Kind, it.Key)
 		}
 	}
 	items := before.Items()
@@ -197,7 +197,7 @@ func sameButFor(before, after rules.TOMLConf, want map[rules.Item]rules.TOMLConf
 		a, _ := before.Of(it)
 		b, _ := after.Of(it)
 		if !rules.Same(a, b) {
-			return fmt.Errorf("%s %s would change too", it.Kind, it.Key)
+			return fmt.Errorf(T("%s %s would change too"), it.Kind, it.Key)
 		}
 	}
 	return nil
@@ -242,7 +242,7 @@ func setConfItem(text string, item rules.Item, key string, conf rules.TOMLConf) 
 		text = dropTables(text, "TitlePages."+key)
 		return appendTables(text, stripTable(string(block), "TitlePages")), nil
 	}
-	return "", errors.New("nothing to add for " + item.Kind)
+	return "", errors.New(T("nothing to add for %s", item.Kind))
 }
 
 // The text edits of adopt, on toml_text.go's: a key set in [table], one
@@ -310,12 +310,12 @@ func appendTables(text, block string) string {
 func (w *MainWindow) addToMySettings() {
 	items := w.carried.toAdd()
 	if len(items) == 0 {
-		dialog.ShowInformation("Add to My Settings", "This script brought nothing your settings do not have already.", w.fyneWindow)
+		dialog.ShowInformation(T("Add to My Settings"), T("This script brought nothing your settings do not have already."), w.fyneWindow)
 		return
 	}
 	a := &adoptDialog{w: w}
 	rows := container.NewVBox()
-	intro := widget.NewLabel("This script brought these. It uses them already; adding them makes them yours, for every script.")
+	intro := widget.NewLabel(T("This script brought these. It uses them already; adding them makes them yours, for every script."))
 	intro.Wrapping = fyne.TextWrapWord
 	rows.Add(intro)
 	for _, it := range items {
@@ -323,7 +323,7 @@ func (w *MainWindow) addToMySettings() {
 		rows.Add(a.row(it))
 	}
 	scroll := container.NewVScroll(rows)
-	d := dialog.NewCustomConfirm("Add to My Settings", "Add", "Cancel", scroll, func(ok bool) {
+	d := dialog.NewCustomConfirm(T("Add to My Settings"), T("Add"), T("Cancel"), scroll, func(ok bool) {
 		if ok {
 			a.apply()
 		}
@@ -345,10 +345,10 @@ type adoptDialog struct {
 	adds  map[string]*widget.Check
 }
 
-const (
-	pickMine   = "Keep mine"
-	pickTheirs = "Take theirs"
-	pickBoth   = "Keep both"
+var (
+	pickMine   = TL("Keep mine")
+	pickTheirs = TL("Take theirs")
+	pickBoth   = TL("Keep both")
 )
 
 // row is one item: what it is, how it differs, and the choice.
@@ -368,7 +368,7 @@ func (a *adoptDialog) row(it carriedItem) fyne.CanvasObject {
 		box.Add(l)
 	}
 	if it.state == itemNew {
-		check := widget.NewCheck("Add it (you have none of this name)", func(on bool) {
+		check := widget.NewCheck(T("Add it (you have none of this name)"), func(on bool) {
 			c.how = map[bool]adoptHow{true: adoptAdd, false: adoptSkip}[on]
 		})
 		check.SetChecked(true)
@@ -385,10 +385,12 @@ func (a *adoptDialog) row(it carriedItem) fyne.CanvasObject {
 	}
 	name := widget.NewEntry()
 	name.SetText(bothName(it))
-	fyne.SetAccessibleLabel(name, "Theirs as")
-	nameRow := labelled("Theirs as:", name)
+	fyne.SetAccessibleLabel(name, T("Theirs as"))
+	nameRow := labelled(T("Theirs as:"), name)
 	name.Disable() // until Keep both
-	pick := widget.NewRadioGroup(options, func(s string) {
+	pick := widget.NewRadioGroup(trAll(options), func(s string) {
+		s = fromUI(s)
+
 		c.how = map[string]adoptHow{pickMine: adoptKeepMine, pickTheirs: adoptTakeTheirs, pickBoth: adoptKeepBoth}[s]
 		if c.how == 0 {
 			c.how = adoptKeepMine
@@ -400,8 +402,8 @@ func (a *adoptDialog) row(it carriedItem) fyne.CanvasObject {
 		}
 	})
 	pick.Required = true
-	pick.SetSelected(pickMine) // the safe one: nothing of mine changes
-	fyne.SetAccessibleLabel(pick, "Mine or theirs: "+it.label())
+	pick.SetSelected(T(pickMine)) // the safe one: nothing of mine changes
+	fyne.SetAccessibleLabel(pick, T("Mine or theirs: %s", it.label()))
 	name.OnChanged = func(s string) { c.name = s }
 	c.name = name.Text
 	a.picks[id], a.names[id] = pick, name
@@ -450,10 +452,10 @@ func (a *adoptDialog) apply() {
 	}
 	w.updateTitle()
 	if len(added) == 0 {
-		w.setStatus("Nothing added: your settings are as they were")
+		w.setStatus(T("Nothing added: your settings are as they were"))
 		return
 	}
-	w.setStatus("Added to your settings: " + strings.Join(added, ", "))
+	w.setStatus(T("Added to your settings: %s", strings.Join(added, ", ")))
 }
 
 func cmp2(a, b string) string {
@@ -474,22 +476,22 @@ func upperFirst(s string) string {
 
 // theirsDetail says what the item holds as the script brought it.
 func (it carriedItem) theirsDetail() string {
-	return "Theirs: " + itemDetail(it.kind, it.key, it.theirs, it.theirsFile)
+	return T("Theirs: %s", itemDetail(it.kind, it.key, it.theirs, it.theirsFile))
 }
 
 // mineDetail says what the machine has under the same name.
 func (it carriedItem) mineDetail() string {
 	if it.kind == "format" {
 		if data, err := os.ReadFile(filepath.Join(userFormatDir(), it.key+".toml")); err == nil {
-			return "Yours: " + itemDetail(it.kind, it.key, rules.TOMLConf{}, data)
+			return T("Yours: %s", itemDetail(it.kind, it.key, rules.TOMLConf{}, data))
 		}
-		return "Yours: Accolade's own " + machineLex().format(it.key).Name
+		return T("Yours: Accolade's own %s", machineLex().format(it.key).Name)
 	}
 	mine, _ := lexSettings.Of(rules.Item{Kind: it.kind, Key: it.key})
 	if it.kind == "standard" {
 		mine.Standard = lexSettings.StandardLanguage()
 	}
-	return "Yours: " + itemDetail(it.kind, it.key, mine, nil)
+	return T("Yours: %s", itemDetail(it.kind, it.key, mine, nil))
 }
 
 // itemDetail is an item's content in a line: a language's words, a
@@ -503,23 +505,23 @@ func itemDetail(kind, key string, conf rules.TOMLConf, file []byte) string {
 		}
 		return strings.Join(words, ", ")
 	case "elements":
-		return plural(len(conf.Elements[key]), "element") + " set"
+		return TN(len(conf.Elements[key]), "%d element", "%d elements") + " set"
 	case "extension":
 		return "." + key + " files: " + languageLabel(conf.Extensions[key])
 	case "standard":
 		return languageLabel(conf.Standard)
 	case rules.ItemTitlePage:
 		t := conf.TitlePages[key]
-		return conf.TitlePageName(key) + ", " + plural(len(t.Keys), "key") + " placed"
+		return conf.TitlePageName(key) + ", " + TN(len(t.Keys), "%d key", "%d keys") + " placed"
 	case "format":
 		var spec formatSpec
 		_, _ = toml.Decode(string(file), &spec)
 		s := spec.Name
 		if spec.Base != "" {
-			s += ", from " + machineLex().format(spec.Base).Name
+			s += T(", from %s", machineLex().format(spec.Base).Name)
 		}
 		if n := len(spec.Elements); n > 0 {
-			s += ", " + plural(n, "element") + " changed"
+			s += ", " + TN(n, "%d element", "%d elements") + " changed"
 		}
 		return s
 	}

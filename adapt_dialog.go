@@ -95,11 +95,11 @@ func draftOf(sg *suggester, pieces []offerPiece) string {
 func (s *sourcePane) adaptPassage(p int) {
 	w := s.w
 	if p < 0 || p >= len(s.passages) || !s.passages[p].counted() {
-		w.setStatus("Pick a passage to adapt in the source first (Next finds the next one)")
+		w.setStatus(T("Pick a passage to adapt in the source first (Next finds the next one)"))
 		return
 	}
 	if s.current().status[p] == statusAdapted {
-		w.setStatus("“" + shortQuote(s.passages[p].Plain) + "” is adapted already: the → under it goes to its scene")
+		w.setStatus(T("“%s” is adapted already: the → under it goes to its scene", shortQuote(s.passages[p].Plain)))
 		return
 	}
 	if s.adapting != nil {
@@ -118,23 +118,23 @@ func (s *sourcePane) adaptPassage(p int) {
 
 func (d *adaptDialog) build() {
 	pl := d.plan
-	title := widget.NewLabelWithStyle("Adapt “"+shortQuote(d.s.passages[d.p].Plain)+"”", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+	title := widget.NewLabelWithStyle(T("Adapt “%s”", shortQuote(d.s.passages[d.p].Plain)), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	title.Wrapping = fyne.TextWrapWord
-	d.how = newChoiceList("How", d.howItems(), pl.How)
+	d.how = newChoiceList(T("How"), d.howItems(), pl.How)
 	d.how.OnChange = func(int) { d.update(true) }
 	d.how.OnEnter = d.accept
-	d.where = newChoiceList("Where", d.whereItems(), pl.Where)
+	d.where = newChoiceList(T("Where"), d.whereItems(), pl.Where)
 	d.where.OnChange = func(int) { d.update(true) }
 	d.where.OnEnter = d.accept
 	d.heading = widget.NewEntry()
 	d.heading.SetText(pl.Headings[0])
-	d.headings = newChoiceList("Suggested headings", headingItems(pl.Headings), 0)
+	d.headings = newChoiceList(T("Suggested headings"), headingItems(pl.Headings), 0)
 	d.headings.OnChange = func(i int) { d.heading.SetText(d.plan.Headings[i]) }
 	d.headings.OnEnter = d.accept
 	setVisible(d.headings, len(pl.Headings) > 1)
 	d.heading.OnChanged = func(string) { d.headingChanged() }
 	d.heading.OnSubmitted = func(string) { d.accept() }
-	fyne.SetAccessibleLabel(d.heading, "Scene heading")
+	fyne.SetAccessibleLabel(d.heading, T("Scene heading"))
 	d.preview = widget.NewMultiLineEntry()
 	d.preview.TextStyle = fyne.TextStyle{Monospace: true}
 	d.preview.Wrapping = fyne.TextWrapWord
@@ -144,28 +144,28 @@ func (d *adaptDialog) build() {
 			d.edited = true
 		}
 	}
-	fyne.SetAccessibleLabel(d.preview, "What goes in the script")
-	cancel := widget.NewButton("Cancel", d.close)
-	d.ok = widget.NewButtonWithIcon("Adapt", theme.ConfirmIcon(), d.accept)
+	fyne.SetAccessibleLabel(d.preview, T("What goes in the script"))
+	cancel := widget.NewButton(T("Cancel"), d.close)
+	d.ok = widget.NewButtonWithIcon(T("Adapt"), theme.ConfirmIcon(), d.accept)
 	d.ok.Importance = widget.HighImportance
 	caption := func(t string) *widget.Label {
 		l := widget.NewLabelWithStyle(t, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 		l.SizeName = theme.SizeNameCaptionText
 		return l
 	}
-	hint := widget.NewLabel("Enter takes the choices · ↑↓ choose · Tab goes on · Esc cancels")
+	hint := widget.NewLabel(T("Enter takes the choices · ↑↓ choose · Tab goes on · Esc cancels"))
 	hint.SizeName = theme.SizeNameCaptionText
 	hint.Importance = widget.LowImportance
 	hint.Wrapping = fyne.TextWrapWord
-	d.headRow = container.NewVBox(container.NewBorder(nil, nil, caption("Heading"), nil, d.heading), d.headings)
-	d.whereBox = container.NewVBox(caption("Where"), d.where)
+	d.headRow = container.NewVBox(container.NewBorder(nil, nil, caption(T("Heading")), nil, d.heading), d.headings)
+	d.whereBox = container.NewVBox(caption(T("Where")), d.where)
 	d.wide = !d.s.w.narrow && d.s.w.fyneWindow.Canvas().Size().Width >= 940
 	if d.wide { // side by side: how and the heading, where and what goes in, all in sight
 		d.preview.SetMinRowsVisible(12)
-		d.body = container.NewGridWithColumns(2, container.NewVBox(caption("How"), d.how, d.headRow),
-			container.NewVBox(d.whereBox, caption("What goes in"), d.preview))
+		d.body = container.NewGridWithColumns(2, container.NewVBox(caption(T("How")), d.how, d.headRow),
+			container.NewVBox(d.whereBox, caption(T("What goes in")), d.preview))
 	} else {
-		d.body = container.NewVBox(caption("How"), d.how, d.headRow, d.whereBox, caption("What goes in"), d.preview)
+		d.body = container.NewVBox(caption(T("How")), d.how, d.headRow, d.whereBox, caption(T("What goes in")), d.preview)
 	}
 	d.box = container.NewBorder(title, container.NewVBox(hint, container.NewHBox(layout.NewSpacer(), cancel, d.ok)), nil, nil,
 		container.NewVScroll(d.body))
@@ -179,7 +179,7 @@ func headingItems(hs []string) []choiceItem {
 	for i, h := range hs {
 		it := choiceItem{Label: h}
 		if i == 0 {
-			it.Note = "likely: the place and time the story reads"
+			it.Note = T("likely: the place and time the story reads")
 		}
 		out = append(out, it)
 	}
@@ -223,8 +223,8 @@ func (d *adaptDialog) update(anew bool) {
 	scene := how == howNewScene || how == howDraft
 	setVisible(d.headRow, scene)
 	setVisible(d.whereBox, scene)
-	labels := map[adaptHow]string{howNewScene: "Start the Scene", howDraft: "Put the Draft In", howAddHere: "Link Here",
-		howCut: "Mark as Cut", howSkip: "Skip"}
+	labels := map[adaptHow]string{howNewScene: T("Start the Scene"), howDraft: T("Put the Draft In"), howAddHere: T("Link Here"),
+		howCut: T("Mark as Cut"), howSkip: T("Skip")}
 	d.ok.SetText(labels[how])
 	if anew || !d.edited {
 		d.setPreview(d.block(d.ctx))
@@ -292,9 +292,9 @@ func (d *adaptDialog) block(c adaptCtx) string {
 		note, _ := linkNoteFor(matcherFor(c.ps), d.p, d.p)
 		return note
 	case howCut:
-		return "(nothing in the scenes: the passage goes under cut: in the script's Adaptation block)"
+		return T("(nothing in the scenes: the passage goes under cut: in the script's Adaptation block)")
 	}
-	return "(nothing: the passage stays to do, and the next one is picked)"
+	return T("(nothing: the passage stays to do, and the next one is picked)")
 }
 
 // waitForReading looks again for what the source suggests while a long
@@ -440,7 +440,7 @@ func (s *sourcePane) putScene(p int, place placeOption, block, heading string, s
 	if where == "" {
 		where = strings.ToLower(place.Label)
 	}
-	w.setStatus("A scene for “" + shortQuote(s.passages[p].Plain) + "”, " + where + " (Undo takes it back)")
+	w.setStatus(T("A scene for “%s”, %s (Undo takes it back)", shortQuote(s.passages[p].Plain), where))
 	s.follow()
 	line, _ := e.Buffer().Position(e.CursorOffset())
 	w.flashScene(line)
@@ -455,10 +455,10 @@ func (s *sourcePane) skipPassage(p int) {
 		next = m.wrapTo(1)
 	}
 	if next < 0 || next == p {
-		s.w.setStatus("Skipped for now; no other passage is left to adapt")
+		s.w.setStatus(T("Skipped for now; no other passage is left to adapt"))
 		return
 	}
 	s.offer(next)
-	s.w.setStatus("Skipped for now (still to do). Next: “" + shortQuote(s.passages[next].Plain) + "”")
+	s.w.setStatus(T("Skipped for now (still to do). Next: “%s”", shortQuote(s.passages[next].Plain)))
 	s.follow()
 }

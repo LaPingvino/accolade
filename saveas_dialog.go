@@ -70,7 +70,7 @@ func (w *MainWindow) showSaveAs() {
 	}
 	name := widget.NewEntry()
 	name.SetText(base.String())
-	fyne.SetAccessibleLabel(name, "Name")
+	fyne.SetAccessibleLabel(name, T("Name"))
 	ask.name = name
 	result := widget.NewLabel("")
 	result.TextStyle = fyne.TextStyle{Bold: true}
@@ -94,7 +94,7 @@ func (w *MainWindow) showSaveAs() {
 	}
 	update := func() {
 		r := target()
-		result.SetText("Saved as " + filepath.Base(r.to))
+		result.SetText(T("Saved as %s", filepath.Base(r.to)))
 		ask.plan.show(r)
 	}
 	ask.plan = w.newPlanPanel(false, update)
@@ -112,15 +112,17 @@ func (w *MainWindow) showSaveAs() {
 		if len(marks) > 0 {
 			label += " — " + strings.Join(marks, ", ")
 		}
-		radio := widget.NewRadioGroup([]string{label}, nil)
+		radio := widget.NewRadioGroup(trAll([]string{label}), nil)
 		fyne.SetAccessibleLabel(radio, t.label+": "+t.keeps(w.lex(), w.markdown, inBrowser, w.language))
 		radio.OnChanged = func(s string) {
+			s = fromUI(s)
+
 			if setting {
 				return
 			}
 			if s == "" && i == sel { // the chosen one stays chosen
 				setting = true
-				radio.SetSelected(label)
+				radio.SetSelected(T(label))
 				setting = false
 				return
 			}
@@ -136,7 +138,7 @@ func (w *MainWindow) showSaveAs() {
 		sel = i
 		for j, r := range ask.radios {
 			if j == i {
-				r.SetSelected(r.Options[0])
+				r.SetSelected(T(r.Options[0]))
 			} else {
 				r.SetSelected("")
 			}
@@ -148,24 +150,24 @@ func (w *MainWindow) showSaveAs() {
 	ask.target = target
 	name.OnChanged = func(string) { update() }
 
-	heading := widget.NewLabel("Save as type")
+	heading := widget.NewLabel(T("Save as type"))
 	heading.TextStyle = fyne.TextStyle{Bold: true}
-	help := widget.NewButtonWithIcon("About the formats", theme.HelpIcon(), func() { w.showHelp("formats", "save-as-and-rename") })
+	help := widget.NewButtonWithIcon(T("About the formats"), theme.HelpIcon(), func() { w.showHelp("formats", "save-as-and-rename") })
 	help.Importance = widget.LowImportance
 	help.Alignment = widget.ButtonAlignLeading
 	// a copy to hand on (PDF, Final Draft, Fountain as written) is an
 	// export; so is a Fountain without Accolade's data (clean_fountain.go)
-	export := widget.NewButtonWithIcon("A copy for someone else: Export…", theme.DownloadIcon(), func() { w.showExportDialog() })
+	export := widget.NewButtonWithIcon(T("A copy for someone else: Export…"), theme.DownloadIcon(), func() { w.showExportDialog() })
 	export.Importance = widget.LowImportance
 	export.Alignment = widget.ButtonAlignLeading
 	exports := []fyne.CanvasObject{export}
 	if !w.markdown {
-		clean := widget.NewButtonWithIcon("Without Accolade's data: Export Clean Fountain…", theme.DocumentIcon(), w.showCleanFountain)
+		clean := widget.NewButtonWithIcon(T("Without Accolade's data: Export Clean Fountain…"), theme.DocumentIcon(), w.showCleanFountain)
 		clean.Importance = widget.LowImportance
 		clean.Alignment = widget.ButtonAlignLeading
 		exports = append(exports, clean)
 	}
-	files := widget.NewLabel("Its files")
+	files := widget.NewLabel(T("Its files"))
 	files.TextStyle = fyne.TextStyle{Bold: true}
 	parts := []fyne.CanvasObject{heading}
 	parts = append(parts, list...)
@@ -173,17 +175,17 @@ func (w *MainWindow) showSaveAs() {
 	parts = append(parts, exports...)
 	parts = append(parts, widget.NewSeparator())
 	if inBrowser { // no system dialog asks it
-		parts = append(parts, widget.NewForm(widget.NewFormItem("Name", name)))
+		parts = append(parts, widget.NewForm(widget.NewFormItem(T("Name"), name)))
 	}
 	parts = append(parts, result, files, ask.plan.content)
 	content := container.NewVScroll(container.NewVBox(parts...))
 	ask.scroll = content
 
-	confirm := "Choose Where…"
+	confirm := T("Choose Where…")
 	if inBrowser {
-		confirm = "Save"
+		confirm = T("Save")
 	}
-	d := dialog.NewCustomConfirm("Save As", confirm, "Cancel", content, func(ok bool) {
+	d := dialog.NewCustomConfirm(T("Save As"), confirm, T("Cancel"), content, func(ok bool) {
 		if !ok {
 			return
 		}

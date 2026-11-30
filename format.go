@@ -274,7 +274,7 @@ func (w *MainWindow) markLineElement(element string) {
 		})
 	})
 	if listEdit != nil {
-		w.setStatus(bare + " is in the character list now, so the script reads it as a character")
+		w.setStatus(T("%s is in the character list now, so the script reads it as a character", bare))
 	}
 }
 
@@ -323,7 +323,7 @@ func (w *MainWindow) elementSample(line int, text, element string) bool {
 			b.Select(at, at+len([]rune(words)))
 		})
 	})
-	w.setStatus(element + ": type over the sample")
+	w.setStatus(T("%s: type over the sample", element))
 	return true
 }
 

@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -119,23 +118,16 @@ func (st scriptStats) String() string {
 	var parts []string
 	if st.Scenes > 0 {
 		if st.Scene > 0 {
-			parts = append(parts, fmt.Sprintf("Scene %d of %d", st.Scene, st.Scenes))
+			parts = append(parts, T("Scene %d of %d", st.Scene, st.Scenes))
 		} else {
-			parts = append(parts, plural(st.Scenes, "scene"))
+			parts = append(parts, TN(st.Scenes, "%d scene", "%d scenes"))
 		}
 	}
-	parts = append(parts, plural(st.Words, "word"))
+	parts = append(parts, TN(st.Words, "%d word", "%d words"))
 	if st.Pages > 0 {
-		parts = append(parts, "~"+plural(st.Pages, "page"))
+		parts = append(parts, "~"+TN(st.Pages, "%d page", "%d pages"))
 	}
 	return strings.Join(parts, " · ")
-}
-
-func plural(n int, word string) string {
-	if n == 1 {
-		return "1 " + word
-	}
-	return fmt.Sprintf("%d %ss", n, word)
 }
 
 // countWordsIn counts the words in a line, leaving out punctuation on its

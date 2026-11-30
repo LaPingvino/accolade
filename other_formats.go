@@ -74,7 +74,7 @@ func (w *MainWindow) importOther(path string, f cli.InputFormat) error {
 	}
 	text, err := readOtherFormat(path, w.lex().Language(w.language))
 	if err != nil {
-		return fmt.Errorf("could not import %s: %v", filepath.Base(path), err)
+		return fmt.Errorf(T("could not import %s: %v"), filepath.Base(path), err)
 	}
 	w.showImported(path, text, f.Name)
 	return nil
@@ -85,12 +85,12 @@ func (w *MainWindow) importOther(path string, f cli.InputFormat) error {
 func (w *MainWindow) importCeltx(path string, f cli.InputFormat) error {
 	text, tags, err := readCeltx(path, w.lex().Language(w.language))
 	if err != nil {
-		return fmt.Errorf("could not import %s: %v", filepath.Base(path), err)
+		return fmt.Errorf(T("could not import %s: %v"), filepath.Base(path), err)
 	}
 	w.showImported(path, text, f.Name)
 	if len(tags.Tags) > 0 {
 		if n := w.keepImportedBreakdown(tags); n > 0 {
-			w.setStatus("Imported from Celtx with its breakdown: " + plural(n, "tag") + ", kept by their words")
+			w.setStatus(T("Imported from Celtx with its breakdown: %s, kept by their words", TN(n, "%d tag", "%d tags")))
 		}
 	}
 	return nil
@@ -106,7 +106,7 @@ func readCeltx(path string, lang rules.Language) (string, breakdownFile, error) 
 	}
 	s, set, byRow, err := celtx.ParseTags(data, "")
 	if err != nil {
-		return "", breakdownFile{}, fmt.Errorf("could not read the Celtx project: %w", err)
+		return "", breakdownFile{}, fmt.Errorf(T("could not read the Celtx project: %w"), err)
 	}
 	text, err := writeFountain(s, lang)
 	if err != nil {
@@ -130,14 +130,14 @@ func (w *MainWindow) saveOtherCopy(path string, f cli.Format) {
 		j = w.withBreakdown(j, content, f.Key)
 	}
 	if err := exportAs(content, path, f.Key, j); err != nil {
-		w.setStatus("Could not save " + filepath.Base(path) + ": " + err.Error())
+		w.setStatus(T("Could not save %s: %s", filepath.Base(path), err.Error()))
 		return
 	}
-	keeps := "this window"
+	keeps := T("this window")
 	if w.currentFile != "" {
 		keeps = filepath.Base(w.currentFile)
 	}
-	w.setStatus("Saved a copy as " + f.Name + ": " + filepath.Base(path) + "; " + keeps + " stays the script you write in")
+	w.setStatus(T("Saved a copy as %s: %s; %s stays the script you write in", f.Name, filepath.Base(path), keeps))
 }
 
 // isOtherExt tells whether an extension is another program's format's.

@@ -147,7 +147,7 @@ func (w *MainWindow) colorMenu(it outlineItem, then func()) *fyne.Menu {
 			}
 		}
 	}
-	none := fyne.NewMenuItem("None", pick("none"))
+	none := fyne.NewMenuItem(T("None"), pick("none"))
 	none.Checked = it.Color == ""
 	items := []*fyne.MenuItem{none, fyne.NewMenuItemSeparator()}
 	for _, name := range beatColorNames {
@@ -163,11 +163,11 @@ func (w *MainWindow) colorMenu(it outlineItem, then func()) *fyne.Menu {
 // colorMenu.
 func (w *MainWindow) pickColor(it outlineItem, pos fyne.Position, then func()) {
 	if w.markdown { // colours are Fountain notes
-		w.setStatus("Colors are for a screenplay's scenes and sections")
+		w.setStatus(T("Colors are for a screenplay's scenes and sections"))
 		return
 	}
 	m := widget.NewPopUpMenu(w.colorMenu(it, then), w.fyneWindow.Canvas())
-	fyne.SetAccessibleLabel(m, "Color of "+it.Text)
+	fyne.SetAccessibleLabel(m, T("Color of %s", it.Text))
 	m.ShowAtPosition(pos)
 }
 
@@ -175,7 +175,7 @@ func (w *MainWindow) pickColor(it outlineItem, pos fyne.Position, then func()) {
 // written, or the scene or section the editor's cursor is in, under at
 // (nil: at the cursor or the card).
 func (w *MainWindow) pickColorHere(at fyne.CanvasObject) {
-	if !w.cardsShown() && w.scriptAway("Scene or Section Color") { // another middle tab in front (middle.go)
+	if !w.cardsShown() && w.scriptAway(T("Scene or Section Color")) { // another middle tab in front (middle.go)
 		return
 	}
 	if w.markdown {
@@ -194,14 +194,14 @@ func (w *MainWindow) pickColorHere(at fyne.CanvasObject) {
 		return
 	}
 	if w.cardsShown() { // the editor is not shown: no cursor to go by
-		w.setStatus("Right-click a card to color it, or write in its synopsis first")
+		w.setStatus(T("Right-click a card to color it, or write in its synopsis first"))
 		return
 	}
 	e := w.textEditor
 	items := w.outlineItems(e.Text())
 	i := w.scriptFolds.cursorItem(items)
 	if i < 0 {
-		w.setStatus("No scene or section here to color")
+		w.setStatus(T("No scene or section here to color"))
 		return
 	}
 	var pos fyne.Position
@@ -223,7 +223,7 @@ func (w *MainWindow) setOutlineColor(it outlineItem, c string) {
 		i = slices.IndexFunc(items, func(o outlineItem) bool { return o.Text == it.Text && o.Level == it.Level })
 	}
 	if i < 0 {
-		w.setStatus("That heading is gone")
+		w.setStatus(T("That heading is gone"))
 		return
 	}
 	if nw := setItemColor(text, w.sceneStarts(), i, c); nw != text {
@@ -240,8 +240,8 @@ func (w *MainWindow) setOutlineColor(it outlineItem, c string) {
 		}
 	}
 	if c == "none" {
-		w.setStatus("No color: " + it.Text)
+		w.setStatus(T("No color: %s", it.Text))
 	} else {
-		w.setStatus("Color " + c + ": " + it.Text)
+		w.setStatus(T("Color %s: %s", c, it.Text))
 	}
 }

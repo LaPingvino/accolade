@@ -87,16 +87,16 @@ const (
 
 func newCardsView(w *MainWindow) *cardsView {
 	c := &cardsView{w: w, list: container.NewVBox(), lit: -1}
-	back := widget.NewButtonWithIcon("Back to the Script", theme.DocumentIcon(), func() { w.showMiddle("") })
+	back := widget.NewButtonWithIcon(T("Back to the Script"), theme.DocumentIcon(), func() { w.showMiddle("") })
 	back.Importance = widget.LowImportance
-	fyne.SetAccessibleLabel(back, "Back to the Script")
-	heading := widget.NewLabelWithStyle("Cards", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+	fyne.SetAccessibleLabel(back, T("Back to the Script"))
+	heading := widget.NewLabelWithStyle(T("Cards"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	c.hint = widget.NewLabel("")
 	c.hint.Importance = widget.LowImportance
 	c.hint.Truncation = fyne.TextTruncateEllipsis
 	// Swap… and Move… (structure_picker.go): a phone has no right-click
-	swap := widget.NewButton("Swap…", func() { w.showStructPicker(false, c.at()) })
-	move := widget.NewButton("Move…", func() { w.showStructPicker(true, c.at()) })
+	swap := widget.NewButton(T("Swap…"), func() { w.showStructPicker(false, c.at()) })
+	move := widget.NewButton(T("Move…"), func() { w.showStructPicker(true, c.at()) })
 	swap.Importance, move.Importance = widget.LowImportance, widget.LowImportance
 	arrange := widget.NewButtonWithIcon("", timelineIcon, nil)
 	arrange.Importance = widget.LowImportance
@@ -105,7 +105,7 @@ func newCardsView(w *MainWindow) *cardsView {
 		l.timeline = !l.timeline
 		w.setCardsLook(l)
 	}
-	fyne.SetAccessibleLabel(arrange, "Grid or Timeline")
+	fyne.SetAccessibleLabel(arrange, T("Grid or Timeline"))
 	c.tools = container.NewHBox(arrange, swap, move, back)
 	c.grid = container.NewVScroll(c.list)
 	c.tl = newTimelineView(w)
@@ -120,9 +120,9 @@ func newCardsView(w *MainWindow) *cardsView {
 func (c *cardsView) followLook() {
 	setVisible(c.tools, !c.w.ribbonShown())
 	if b, ok := c.tools.Objects[3].(*widget.Button); ok { // a phone's: short
-		label := "Back to the Script"
+		label := T("Back to the Script")
 		if c.w.narrow {
-			label = "Script"
+			label = T("Script")
 		}
 		if b.Text != label {
 			b.SetText(label)
@@ -195,12 +195,12 @@ func (c *cardsView) update(text string) {
 	c.grouped = l.group != ""
 	switch {
 	case c.grouped:
-		c.hint.SetText("Grouped " + strings.ToLower(groupLabel(l.group)) + ": a view; Make It the Order puts the script so")
+		c.hint.SetText(T("Grouped %s: a view; Make It the Order puts the script so", strings.ToLower(groupLabel(l.group))))
 	case !slices.ContainsFunc(c.items, func(it outlineItem) bool { return it.Scene }):
 		start, words := headingPlaceholder(c.w.sceneStarts())
-		c.hint.SetText("No scenes yet: New scene writes a heading into the script, as " + start + " " + words + " typed there would; each scene is a card.")
+		c.hint.SetText(T("No scenes yet: New scene writes a heading into the script, as %s %s typed there would; each scene is a card.", start, words))
 	default:
-		c.hint.SetText("Tap a card to open its scene; drag it to move it; write its synopsis on it.")
+		c.hint.SetText(T("Tap a card to open its scene; drag it to move it; write its synopsis on it."))
 	}
 	lines := strings.Split(text, "\n")
 	all := scriptBeats(text, c.items, c.w.everySectionBeat)
@@ -362,7 +362,7 @@ func beatsLink(w *MainWindow, lines []int) *linkLabel {
 // newUnplacedHeader heads the beats before the first heading: Unplaced,
 // with their mark.
 func newUnplacedHeader(w *MainWindow, lines []int) fyne.CanvasObject {
-	title := widget.NewLabel("Unplaced")
+	title := widget.NewLabel(T("Unplaced"))
 	title.TextStyle = fyne.TextStyle{Bold: true}
 	title.Importance = widget.HighImportance
 	return container.NewVBox(title, beatsLink(w, lines))
@@ -401,7 +401,7 @@ func (c *cardsView) dropAt(moving fyne.CanvasObject, pos fyne.Position) int {
 // dropped moves item i, dragged (as moving) to pos, there.
 func (c *cardsView) dropped(i int, moving fyne.CanvasObject, pos fyne.Position) {
 	if c.grouped {
-		c.w.setStatus("Grouped, the cards are a view: Make It the Order, or group by section to drag them")
+		c.w.setStatus(T("Grouped, the cards are a view: Make It the Order, or group by section to drag them"))
 		c.update(c.w.textEditor.Text())
 		return
 	}
@@ -468,9 +468,9 @@ func (d *dragged) DragEnd() { d.board.dropped(d.i, d.self, d.middle()) }
 // dragging says where a card or section would go.
 func (c *cardsView) dragging(_ int, self fyne.CanvasObject, pos fyne.Position) {
 	if to := c.dropAt(self, pos); to >= 0 && to < len(c.items) {
-		c.w.setStatus("Move before " + c.items[to].Text)
+		c.w.setStatus(T("Move before %s", c.items[to].Text))
 	} else if to >= 0 {
-		c.w.setStatus("Move to the end")
+		c.w.setStatus(T("Move to the end"))
 	}
 }
 
@@ -504,7 +504,7 @@ func newCard(c *cardsView, i int, it outlineItem, preview string, folded bool, b
 	syn.MultiLine = true
 	syn.Wrapping = fyne.TextWrapWord
 	syn.ExtendBaseWidget(syn)
-	syn.SetPlaceHolder("Synopsis…")
+	syn.SetPlaceHolder(T("Synopsis…"))
 	syn.SetText(it.Synopsis)
 	syn.OnChanged = func(s string) {
 		w := c.w
@@ -513,7 +513,7 @@ func newCard(c *cardsView, i int, it outlineItem, preview string, folded bool, b
 			w.replaceText(old, nw)
 		}
 	}
-	fyne.SetAccessibleLabel(syn, "Synopsis of "+it.Text)
+	fyne.SetAccessibleLabel(syn, T("Synopsis of %s", it.Text))
 	var bottom fyne.CanvasObject
 	if preview != "" {
 		p := widget.NewLabel(preview)
@@ -620,7 +620,7 @@ func newSynopsisCard(c *cardsView, l looseSynopsis) *synopsisCard {
 	// dragged, it moves as Alt+Up and Shift+Alt+Down move it (synopsisDrop)
 	k.dragged = dragged{board: synopsisDrop{c: c, line: l.Line}, i: -1, self: k}
 	k.ExtendBaseWidget(k)
-	fyne.SetAccessibleLabel(k, "Synopsis: "+l.Text)
+	fyne.SetAccessibleLabel(k, T("Synopsis: %s", l.Text))
 	return k
 }
 
@@ -664,7 +664,7 @@ func newSectionHeader(c *cardsView, i int, it outlineItem, beats []int, land bea
 	h.c = c
 	h.dragged = dragged{board: c, i: i, self: h}
 	h.ExtendBaseWidget(h)
-	fyne.SetAccessibleLabel(h, withColorName("Section "+it.Text, it.Color))
+	fyne.SetAccessibleLabel(h, withColorName(T("Section %s", it.Text), it.Color))
 	return h
 }
 
@@ -687,7 +687,7 @@ type addCard struct {
 }
 
 func newAddCard(c *cardsView, at int) *addCard {
-	label := widget.NewLabelWithStyle("New scene", fyne.TextAlignCenter, fyne.TextStyle{})
+	label := widget.NewLabelWithStyle(T("New scene"), fyne.TextAlignCenter, fyne.TextStyle{})
 	label.Importance = widget.LowImportance
 	paper := canvas.NewRectangle(color.Transparent)
 	paper.StrokeColor = theme.Color(theme.ColorNameInputBorder)
@@ -695,7 +695,7 @@ func newAddCard(c *cardsView, at int) *addCard {
 	paper.CornerRadius = theme.InputRadiusSize()
 	a := &addCard{c: c, at: at, body: container.NewStack(paper, container.NewCenter(container.NewVBox(widget.NewIcon(theme.ContentAddIcon()), label)))}
 	a.ExtendBaseWidget(a)
-	fyne.SetAccessibleLabel(a, "New scene")
+	fyne.SetAccessibleLabel(a, T("New scene"))
 	return a
 }
 
@@ -715,12 +715,12 @@ func (w *MainWindow) askNewScene(at int) {
 			w.replaceText(old, nw)
 			w.textEditor.Navigate(func(b *buffer.Buffer) { b.SetCursor(b.LineStart(line), false) }) // the current card now
 		})
-		w.keepInStepSaying("New scene: " + heading) // the scenes after it, in the same undo step
+		w.keepInStepSaying(T("New scene: %s", heading)) // the scenes after it, in the same undo step
 		if w.cards != nil && w.cardsShown() {
 			w.cards.follow()
 		}
 	})
-	dlg = dialog.NewCustomWithoutButtons("New Scene", content, w.fyneWindow)
+	dlg = dialog.NewCustomWithoutButtons(T("New Scene"), content, w.fyneWindow)
 	dlg.Resize(fitDialog(w.fyneWindow, 520, 680))
 	dlg.Show()
 	if first != nil {
@@ -733,7 +733,7 @@ func (w *MainWindow) askNewScene(at int) {
 // script's if it is in front.
 func (w *MainWindow) toggleCards() {
 	if w.markdown {
-		w.setStatus("Cards are a screenplay's scenes")
+		w.setStatus(T("Cards are a screenplay's scenes"))
 		return
 	}
 	if w.cardsShown() {
@@ -860,12 +860,12 @@ type addRow struct {
 }
 
 func newAddRow(c *cardsView, at int) *addRow {
-	label := widget.NewLabel("New scene")
+	label := widget.NewLabel(T("New scene"))
 	label.Importance = widget.LowImportance
 	icon := widget.NewIcon(theme.ContentAddIcon())
 	a := &addRow{c: c, at: at, body: container.NewHBox(icon, label)}
 	a.ExtendBaseWidget(a)
-	fyne.SetAccessibleLabel(a, "New scene")
+	fyne.SetAccessibleLabel(a, T("New scene"))
 	return a
 }
 
@@ -891,7 +891,7 @@ func (s synopsisDrop) dropped(_ int, self fyne.CanvasObject, pos fyne.Position) 
 	c := s.c
 	old := c.w.textEditor.Text()
 	if c.grouped {
-		c.w.setStatus("Grouped, the cards are a view: group by section to drag them")
+		c.w.setStatus(T("Grouped, the cards are a view: group by section to drag them"))
 	} else if to, where, ok := c.synopsisAt(self, pos); ok {
 		c.w.placeSynopsis(s.line, to, where)
 	}
@@ -947,7 +947,7 @@ func (c *cardsView) synopsisAt(moving fyne.CanvasObject, pos fyne.Position) (to 
 
 // placeSaying says where a synopsis dropped would go.
 func (c *cardsView) placeSaying(to int, where structure.Where) string {
-	name := "the end"
+	name := T("the end")
 	for _, it := range c.items {
 		if it.Line == to {
 			name = it.Text
@@ -960,16 +960,16 @@ func (c *cardsView) placeSaying(to int, where structure.Where) string {
 	}
 	switch where {
 	case structure.After:
-		return "Move after " + name
+		return T("Move after %s", name)
 	case structure.Start:
-		return "Move into " + name + ", first"
+		return T("Move into %s, first", name)
 	case structure.End:
 		if to < 0 {
-			return "Move to the end"
+			return T("Move to the end")
 		}
-		return "Move into " + name + ", at its end"
+		return T("Move into %s, at its end", name)
 	}
-	return "Move before " + name
+	return T("Move before %s", name)
 }
 
 // placeSynopsis moves the synopsis or note paragraph at line from by

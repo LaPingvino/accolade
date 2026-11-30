@@ -31,15 +31,15 @@ import (
 // openFormatEditor opens the editor of the format file doc.
 func openFormatEditor(app *Application, parent fyne.Window, doc *tomlDoc) *tomlEditor {
 	e := newTOMLEditor(app, doc)
-	e.page("Format", e.formatPage)
-	e.page("Elements", func() fyne.CanvasObject {
+	e.page(T("Format"), e.formatPage)
+	e.page(T("Elements"), func() fyne.CanvasObject {
 		s := e.doc.spec()
 		return e.elementsPane("format", nil, nil, []string{"Elements"}, s.Elements, e.formatBase(), e.formatBaseName(), func() (rules.Set, bool) {
 			p, ok := e.formatResolved()
 			return p.Elements, ok
 		}, e.formatPageSize())
 	})
-	e.page("Buttons", e.buttonsPage)
+	e.page(T("Buttons"), e.buttonsPage)
 	e.show(parent)
 	return e
 }
@@ -140,14 +140,16 @@ func (e *tomlEditor) formatPage() fyne.CanvasObject {
 		}
 		return fieldBox(key, docOf(fields, key), en)
 	}
-	pages := []string{"As the base", "letter", "a4", "a5"}
-	page := widget.NewSelect(pages, nil)
+	pages := []string{TL("As the base"), "letter", "a4", "a5"}
+	page := widget.NewSelect(trAll(pages), nil)
 	if s.Page == "" {
-		page.SetSelected(pages[0])
+		page.SetSelected(T(pages[0]))
 	} else {
-		page.SetSelected(s.Page)
+		page.SetSelected(T(s.Page))
 	}
 	page.OnChanged = func(v string) {
+		v = fromUI(v)
+
 		if v == pages[0] {
 			e.do(drop("Page"))
 		} else {
@@ -163,13 +165,15 @@ func (e *tomlEditor) formatPage() fyne.CanvasObject {
 			keys, names = append(keys, p.Key), append(names, p.Name+" ("+p.Key+")")
 		}
 	}
-	baseSel := widget.NewSelect(names, nil)
+	baseSel := widget.NewSelect(trAll(names), nil)
 	if i := slices.Index(keys, e.formatBaseKey()); i >= 0 {
-		baseSel.SetSelected(names[i])
+		baseSel.SetSelected(T(names[i]))
 	} else {
-		baseSel.PlaceHolder = e.formatBaseKey() + " (not found)"
+		baseSel.PlaceHolder = T("%s (not found)", e.formatBaseKey())
 	}
 	baseSel.OnChanged = func(v string) {
+		v = fromUI(v)
+
 		k := keys[slices.Index(names, v)]
 		if k == e.formatBaseKey() {
 			return
@@ -181,13 +185,13 @@ func (e *tomlEditor) formatPage() fyne.CanvasObject {
 	}
 	inheritedPage := base.Page
 	if inheritedPage == "" {
-		inheritedPage = "the user's paper, else Letter"
+		inheritedPage = T("the user's paper, else Letter")
 	}
 	return pagePane(nil,
 		text("Name", s.Name, base.Name, false),
 		text("Description", s.Description, base.Description, true),
-		fieldBox("Page", docOf(fields, "Page")+" Its base's: "+inheritedPage+".", page),
-		fieldBox("Base", docOf(fields, "Base"), baseSel),
+		fieldBox(T("Page"), T("%s Its base's: %s.", docOf(fields, "Page"), inheritedPage), page),
+		fieldBox(T("Base"), docOf(fields, "Base"), baseSel),
 	)
 }
 
@@ -203,9 +207,9 @@ func (e *tomlEditor) elementsPane(page string, top, intro fyne.CanvasObject, pre
 		l := f.Key
 		switch _, mine := own[f.Key]; {
 		case mine:
-			l += " (changed here)"
+			l += T(" (changed here)")
 		case base == nil:
-			l += " (not printed)"
+			l += T(" (not printed)")
 		}
 		labels = append(labels, l)
 	}
@@ -217,22 +221,24 @@ func (e *tomlEditor) elementsPane(page string, top, intro fyne.CanvasObject, pre
 	if i < 0 {
 		i, cur = 0, elements[0].Key
 	}
-	pick := widget.NewSelect(labels, nil)
-	pick.SetSelected(labels[i])
+	pick := widget.NewSelect(trAll(labels), nil)
+	pick.SetSelected(T(labels[i]))
 	pick.OnChanged = func(v string) {
+		v = fromUI(v)
+
 		e.sel[page+"-element"] = elements[slices.Index(labels, v)].Key
 		e.redraw()
 	}
-	fyne.SetAccessibleLabel(pick, "Element")
+	fyne.SetAccessibleLabel(pick, T("Element"))
 	path := append(slices.Clone(prefix), cur)
 	doc := elements[i].Doc
 	var body fyne.CanvasObject
 	f, mine := own[cur]
 	switch {
 	case mine:
-		undo := "Use the Base's"
+		undo := T("Use the Base's")
 		if base == nil {
-			undo = "Leave It Out (not printed)"
+			undo = T("Leave It Out (not printed)")
 		}
 		b := widget.NewButtonWithIcon(undo, theme.ContentUndoIcon(), func() { e.doAndRedraw(drop(path...)) })
 		b.Importance = widget.LowImportance
@@ -241,21 +247,21 @@ func (e *tomlEditor) elementsPane(page string, top, intro fyne.CanvasObject, pre
 		bf, ok := base[cur]
 		what := formatSummary(cur, bf)
 		if !ok {
-			what = "Not printed (" + baseName + " has no rule for it)."
+			what = T("Not printed (%s has no rule for it).", baseName)
 		}
-		b := widget.NewButtonWithIcon("Change It Here", theme.DocumentCreateIcon(), func() {
+		b := widget.NewButtonWithIcon(T("Change It Here"), theme.DocumentCreateIcon(), func() {
 			e.overrideElement(path, bf)
 		})
-		body = container.NewVBox(widget.NewLabel("As "+baseName+" has it:"), greyed(what), container.NewHBox(b))
+		body = container.NewVBox(widget.NewLabel(T("As %s has it:", baseName)), greyed(what), container.NewHBox(b))
 	default:
-		b := widget.NewButtonWithIcon("Print It", theme.ContentAddIcon(), func() {
+		b := widget.NewButtonWithIcon(T("Print It"), theme.ContentAddIcon(), func() {
 			from, ok := rules.Default[cur]
 			if !ok {
 				from = rules.Default[rules.KeyAction.String()]
 			}
 			e.overrideElement(path, from)
 		})
-		body = container.NewVBox(greyed("Not printed: the set has no rule for it."), container.NewHBox(b))
+		body = container.NewVBox(greyed(T("Not printed: the set has no rule for it.")), container.NewHBox(b))
 	}
 	sample := newFormatSample(resolved, paper)
 	sample.titlePage = cur == rules.KeyTitle.String() || cur == rules.KeyMeta.String()
@@ -265,7 +271,7 @@ func (e *tomlEditor) elementsPane(page string, top, intro fyne.CanvasObject, pre
 		form = container.NewVBox(intro, widget.NewSeparator(), form)
 	}
 	scroll := container.NewVScroll(container.NewPadded(form))
-	head := pickRow("Element:", pick)
+	head := pickRow(T("Element:"), pick)
 	if top != nil {
 		head = container.NewVBox(top, head)
 	}
@@ -320,12 +326,12 @@ func formatMap(f rules.Format) map[string]any {
 func formatSummary(key string, f rules.Format) string {
 	if rules.IsSwitch(key) {
 		if f.Hide {
-			return "Off"
+			return T("Off")
 		}
-		return "On: " + cmp.Or(f.Style, "all")
+		return T("On: %s", cmp.Or(f.Style, "all"))
 	}
 	var parts []string
-	parts = append(parts, fmt.Sprintf("left %s in, right %s in", trimFloat(f.Left), trimFloat(f.Right)))
+	parts = append(parts, T("left %s in, right %s in", trimFloat(f.Left), trimFloat(f.Right)))
 	if f.Font != "" {
 		parts = append(parts, f.Font)
 	}
@@ -345,7 +351,7 @@ func formatSummary(key string, f rules.Format) string {
 		parts = append(parts, fmt.Sprintf("%q…%q", f.Prefix, f.Postfix))
 	}
 	if f.Hide {
-		parts = append(parts, "not printed")
+		parts = append(parts, T("not printed"))
 	}
 	return strings.Join(parts, ", ")
 }
@@ -389,7 +395,7 @@ func (e *tomlEditor) formatControls(path []string, key string, f rules.Format) f
 			}
 		}
 	}
-	hideLabel := "Not printed"
+	hideLabel := T("Not printed")
 	if rules.IsSwitch(key) {
 		hideLabel = "Off"
 	}
@@ -402,14 +408,14 @@ func (e *tomlEditor) formatControls(path []string, key string, f rules.Format) f
 	})
 	hide.Checked = f.Hide
 	if rules.IsSwitch(key) {
-		return container.NewVBox(fieldBox("Style", docOf(fields, "Style"), e.switchStyle(key, f.Style, setText("Style"))), hide)
+		return container.NewVBox(fieldBox(T("Style"), docOf(fields, "Style"), e.switchStyle(key, f.Style, setText("Style"))), hide)
 	}
 	left := numberEntry(f.Left, 0, 8, "0", setNum("Left"))
 	right := numberEntry(f.Right, 0, 8, "0", setNum("Right"))
 	size := numberEntry(f.Size, 0, 72, "12", setNum("Size"))
 	font := widget.NewSelectEntry(fontChoicesLex)
 	font.SetText(f.Font)
-	font.SetPlaceHolder("CourierPrime")
+	font.SetPlaceHolder(T("CourierPrime"))
 	font.OnChanged = setText("Font")
 	style := map[string]*widget.Check{}
 	styleBox := container.NewHBox()
@@ -431,10 +437,12 @@ func (e *tomlEditor) formatControls(path []string, key string, f rules.Format) f
 		}
 	}
 	aligns := []string{"Left", "Centre", "Right"}
-	align := widget.NewRadioGroup(aligns, nil)
+	align := widget.NewRadioGroup(trAll(aligns), nil)
 	align.Horizontal = true
-	align.Selected = map[string]string{"": "Left", "L": "Left", "C": "Centre", "R": "Right"}[f.Align]
+	align.Selected = T(map[string]string{"": "Left", "L": "Left", "C": "Centre", "R": "Right"}[f.Align])
 	align.OnChanged = func(v string) {
+		v = fromUI(v)
+
 		setText("Align")(map[string]string{"Left": "", "Centre": "C", "Right": "R"}[v])
 	}
 	prefix := widget.NewEntry()
@@ -448,11 +456,11 @@ func (e *tomlEditor) formatControls(path []string, key string, f rules.Format) f
 		return container.NewBorder(nil, nil, l, nil, o)
 	}
 	return container.NewVBox(
-		container.NewGridWithColumns(2, labelled("Left (in)", left), labelled("Right (in)", right)),
-		container.NewGridWithColumns(2, labelled("Font", font), labelled("Size (pt)", size)),
+		container.NewGridWithColumns(2, labelled(T("Left (in)"), left), labelled(T("Right (in)"), right)),
+		container.NewGridWithColumns(2, labelled(T("Font"), font), labelled(T("Size (pt)"), size)),
 		styleBox,
 		align,
-		container.NewGridWithColumns(2, labelled("Before", prefix), labelled("After", postfix)),
+		container.NewGridWithColumns(2, labelled(T("Before"), prefix), labelled(T("After"), postfix)),
 		hide,
 	)
 }
@@ -465,9 +473,9 @@ func (e *tomlEditor) switchStyle(key, style string, change func(string)) fyne.Ca
 		if err != nil {
 			p = rules.AllPagination
 		}
-		keep := widget.NewCheck("Keep (headings and cues go over with what follows)", nil)
-		widows := widget.NewCheck("Widows (two lines of a paragraph on each page)", nil)
-		more := widget.NewCheck("More ((MORE) and CONT'D in a speech over two pages)", nil)
+		keep := widget.NewCheck(T("Keep (headings and cues go over with what follows)"), nil)
+		widows := widget.NewCheck(T("Widows (two lines of a paragraph on each page)"), nil)
+		more := widget.NewCheck(T("More ((MORE) and CONT'D in a speech over two pages)"), nil)
 		keep.Checked, widows.Checked, more.Checked = p.Keep, p.Widows, p.More
 		upd := func(bool) {
 			q := rules.Pagination{Keep: keep.Checked, Widows: widows.Checked, More: more.Checked}
@@ -482,7 +490,7 @@ func (e *tomlEditor) switchStyle(key, style string, change func(string)) fyne.Ca
 	}
 	sel := widget.NewSelectEntry([]string{"line", "line+tint", "line+patterns", "marker", "marker+block", "background", "background+block", "text", "text+block"})
 	sel.SetText(style)
-	sel.SetPlaceHolder("line")
+	sel.SetPlaceHolder(T("line"))
 	sel.Validator = func(s string) error {
 		_, err := checkSwitchStyle(key, s)
 		return err
@@ -520,17 +528,17 @@ func (e *tomlEditor) buttonsPage() fyne.CanvasObject {
 		}
 		label := widget.NewEntry()
 		label.SetText(b.Label)
-		label.SetPlaceHolder("Label")
+		label.SetPlaceHolder(T("Label"))
 		label.OnChanged = setKeyIn("Label")
 		insert := widget.NewEntry()
 		insert.SetText(escapeLines(b.Insert))
-		insert.SetPlaceHolder(`Insert ({n} numbers it, {:words} a sample to type over, \n a new line)`)
+		insert.SetPlaceHolder(T(`Insert ({n} numbers it, {:words} a sample to type over, \n a new line)`))
 		insert.OnChanged = func(v string) { setKeyIn("Insert")(unescapeLines(v)) }
 		restart := widget.NewEntry()
 		restart.SetText(b.Restart)
-		restart.SetPlaceHolder("Counts again after a line starting with…")
+		restart.SetPlaceHolder(T("Counts again after a line starting with…"))
 		restart.OnChanged = setKeyIn("Restart")
-		line := widget.NewCheck("On the next line, not a paragraph of its own", func(on bool) {
+		line := widget.NewCheck(T("On the next line, not a paragraph of its own"), func(on bool) {
 			value := ""
 			if on {
 				value = "true"
@@ -554,9 +562,9 @@ func (e *tomlEditor) buttonsPage() fyne.CanvasObject {
 			}
 		}
 		up := widget.NewButtonWithIcon("", theme.MoveUpIcon(), move(i-1))
-		fyne.SetAccessibleLabel(up, "Move up")
+		fyne.SetAccessibleLabel(up, T("Move up"))
 		down := widget.NewButtonWithIcon("", theme.MoveDownIcon(), move(i+1))
-		fyne.SetAccessibleLabel(down, "Move down")
+		fyne.SetAccessibleLabel(down, T("Move down"))
 		if i == 0 {
 			up.Disable()
 		}
@@ -569,12 +577,12 @@ func (e *tomlEditor) buttonsPage() fyne.CanvasObject {
 			e.changed(err)
 			e.redraw()
 		})
-		fyne.SetAccessibleLabel(rm, "Remove the button")
+		fyne.SetAccessibleLabel(rm, T("Remove the button"))
 		head := container.NewBorder(nil, nil, widget.NewLabelWithStyle(strconv.Itoa(i+1)+".", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
 			container.NewHBox(up, down, rm), label)
 		box.Add(widget.NewCard("", "", container.NewVBox(head, insert, restart, line)))
 	}
-	add := widget.NewButtonWithIcon("Add a Button", theme.ContentAddIcon(), func() {
+	add := widget.NewButtonWithIcon(T("Add a Button"), theme.ContentAddIcon(), func() {
 		before, err := tomlMap(e.doc.text)
 		if err != nil {
 			e.changed(err)
@@ -585,7 +593,7 @@ func (e *tomlEditor) buttonsPage() fyne.CanvasObject {
 		e.changed(err)
 		e.redraw()
 	})
-	about := widget.NewLabel("The toolbar's buttons for scripts in this format, each inserting what it says. {n} numbers it ({N} in words), counting again after a line starting with what Counts again says; \\n is a new line. Lexington skips them.")
+	about := widget.NewLabel(T("The toolbar's buttons for scripts in this format, each inserting what it says. {n} numbers it ({N} in words), counting again after a line starting with what Counts again says; \\n is a new line. Lexington skips them."))
 	about.Wrapping = fyne.TextWrapWord
 	about.TextStyle = fyne.TextStyle{Italic: true}
 	return pagePane(nil, about, box, container.NewHBox(add))
@@ -675,7 +683,7 @@ func unescapeLines(s string) string {
 func askName(parent fyne.Window, title, label, placeholder string, then func(string)) {
 	en := widget.NewEntry()
 	en.SetPlaceHolder(placeholder)
-	dialog.ShowForm(title, "OK", "Cancel", []*widget.FormItem{widget.NewFormItem(label, en)}, func(ok bool) {
+	dialog.ShowForm(title, T("OK"), T("Cancel"), []*widget.FormItem{widget.NewFormItem(label, en)}, func(ok bool) {
 		if ok && strings.TrimSpace(en.Text) != "" {
 			then(strings.TrimSpace(en.Text))
 		}

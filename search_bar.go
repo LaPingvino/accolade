@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"regexp"
 	"strings"
 	"unicode"
@@ -69,26 +68,26 @@ func NewSearchBar(window *MainWindow) *SearchBar {
 func (sb *SearchBar) createWidgets() {
 	// Search entry
 	sb.searchEntry = newEscEntry(sb.window.hideFindReplace)
-	sb.searchEntry.SetPlaceHolder("Find...")
+	sb.searchEntry.SetPlaceHolder(T("Find..."))
 
 	// Replace entry
 	sb.replaceEntry = newEscEntry(sb.window.hideFindReplace)
-	sb.replaceEntry.SetPlaceHolder("Replace with...")
+	sb.replaceEntry.SetPlaceHolder(T("Replace with..."))
 
 	// Control buttons
-	sb.findNextButton = widget.NewButtonWithIcon("Next", theme.NavigateNextIcon(), func() {
+	sb.findNextButton = widget.NewButtonWithIcon(T("Next"), theme.NavigateNextIcon(), func() {
 		sb.findNext()
 	})
 
-	sb.findPrevButton = widget.NewButtonWithIcon("Previous", theme.NavigateBackIcon(), func() {
+	sb.findPrevButton = widget.NewButtonWithIcon(T("Previous"), theme.NavigateBackIcon(), func() {
 		sb.findPrevious()
 	})
 
-	sb.replaceButton = widget.NewButtonWithIcon("Replace", theme.DocumentSaveIcon(), func() {
+	sb.replaceButton = widget.NewButtonWithIcon(T("Replace"), theme.DocumentSaveIcon(), func() {
 		sb.replaceOne()
 	})
 
-	sb.replaceAllButton = widget.NewButtonWithIcon("Replace All", theme.ContentCopyIcon(), func() {
+	sb.replaceAllButton = widget.NewButtonWithIcon(T("Replace All"), theme.ContentCopyIcon(), func() {
 		sb.replaceAll()
 	})
 
@@ -97,35 +96,35 @@ func (sb *SearchBar) createWidgets() {
 	})
 
 	// Options
-	sb.caseSensitiveCheck = widget.NewCheck("Case sensitive", func(checked bool) {
+	sb.caseSensitiveCheck = widget.NewCheck(T("Case sensitive"), func(checked bool) {
 		sb.updateSearch()
 	})
 
-	sb.wholeWordCheck = widget.NewCheck("Whole words", func(checked bool) {
+	sb.wholeWordCheck = widget.NewCheck(T("Whole words"), func(checked bool) {
 		sb.updateSearch()
 	})
 
-	sb.regexCheck = widget.NewCheck("Regular expression", func(checked bool) {
+	sb.regexCheck = widget.NewCheck(T("Regular expression"), func(checked bool) {
 		sb.updateSearch()
 	})
 
 	// Status
-	sb.statusLabel = widget.NewLabel("No matches")
+	sb.statusLabel = widget.NewLabel(T("No matches"))
 }
 
 func (sb *SearchBar) createLayout() {
 	// screen readers: the fields by their labels, the icon button by its use
-	fyne.SetAccessibleLabel(sb.searchEntry, "Find")
-	fyne.SetAccessibleLabel(sb.replaceEntry, "Replace with")
-	fyne.SetAccessibleLabel(sb.closeButton, "Close the search bar")
+	fyne.SetAccessibleLabel(sb.searchEntry, T("Find"))
+	fyne.SetAccessibleLabel(sb.replaceEntry, T("Replace with"))
+	fyne.SetAccessibleLabel(sb.closeButton, T("Close the search bar"))
 	// Search row
 	// the fields take the width between the label and the buttons (in an
 	// HBox they were a few characters wide)
-	searchRow := container.NewBorder(nil, nil, widget.NewLabel("Find:"),
+	searchRow := container.NewBorder(nil, nil, widget.NewLabel(T("Find:")),
 		container.NewHBox(sb.findPrevButton, sb.findNextButton, sb.closeButton), sb.searchEntry)
 
 	// Replace row (initially hidden)
-	replaceRow := container.NewBorder(nil, nil, widget.NewLabel("Replace:"),
+	replaceRow := container.NewBorder(nil, nil, widget.NewLabel(T("Replace:")),
 		container.NewHBox(sb.replaceButton, sb.replaceAllButton), sb.replaceEntry)
 
 	// Options row
@@ -243,7 +242,7 @@ func (sb *SearchBar) updateSearch() {
 	if err != nil {
 		sb.totalMatches = 0
 		sb.currentMatch = 0
-		sb.statusLabel.SetText("Invalid regular expression")
+		sb.statusLabel.SetText(T("Invalid regular expression"))
 		return
 	}
 	sb.highlight(matches)
@@ -350,7 +349,7 @@ func (sb *SearchBar) replaceAll() {
 	ed.SetCursorOffset(min(cursor, utf8.RuneCountInString(newText)))
 	sb.markChanged()
 	sb.updateSearch()
-	sb.statusLabel.SetText(fmt.Sprintf("Replaced %d", count))
+	sb.statusLabel.SetText(T("Replaced %d", count))
 }
 
 // replaceAllIn returns text with every match replaced and the number of
@@ -469,9 +468,9 @@ func isWordRune(r rune) bool {
 
 func (sb *SearchBar) updateStatus(current, total int) {
 	if total == 0 {
-		sb.statusLabel.SetText("No matches")
+		sb.statusLabel.SetText(T("No matches"))
 	} else {
-		sb.statusLabel.SetText(fmt.Sprintf("%d of %d", current, total))
+		sb.statusLabel.SetText(T("%d of %d", current, total))
 	}
 }
 

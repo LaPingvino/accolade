@@ -389,7 +389,7 @@ func (l *learned) lines() [sectionCount][]string {
 		es = append(es, a.Cue+" = "+strings.Join(a.Names, ", "))
 	}
 	out[secCharacters] = sectionLines("characters", append(es, l.extra[secCharacters]...), false)
-	out[secNot] = sectionLines("not characters", append(slices.Clone(l.Not), l.extra[secNot]...), true)
+	out[secNot] = sectionLines(T("not characters"), append(slices.Clone(l.Not), l.extra[secNot]...), true)
 	es = nil
 	for _, p := range l.Places {
 		es = append(es, p.Place+" = "+p.Heading)
@@ -400,7 +400,7 @@ func (l *learned) lines() [sectionCount][]string {
 		es = append(es, s.Heading+" = "+s.Link.String())
 	}
 	if len(es)+len(l.extra[secSkipped]) > 0 {
-		out[secSkipped] = append([]string{"skipped links:"}, indent(append(es, l.extra[secSkipped]...))...)
+		out[secSkipped] = append([]string{T("skipped links:")}, indent(append(es, l.extra[secSkipped]...))...)
 	}
 	return out
 }

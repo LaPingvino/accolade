@@ -31,7 +31,7 @@ func reachCommands() []*command {
 					p.askNew()
 					return
 				}
-				if w.scriptAway("New Character") { // another middle tab in front: it says where the script is
+				if w.scriptAway(T("New Character")) { // another middle tab in front: it says where the script is
 					return
 				}
 				w.askNewCharacter(nil)
@@ -77,23 +77,23 @@ func (w *MainWindow) scriptFormatMenu() *fyne.Menu {
 		it.Checked = key == cur
 		items = append(items, it)
 	}
-	return fyne.NewMenu("Script Format", items...)
+	return fyne.NewMenu(T("Script Format"), items...)
 }
 
 // commandKeywords are the words a writer types for a command that its
 // label does not have (the palette, reach_test.go).
 var commandKeywords = map[string][]string{
-	"write.newScene":      {"add scene", "add a scene", "scene heading"},
-	"write.note":          {"add a note", "comment"},
-	"production.tag":      {"prop", "tag a prop", "wardrobe", "vehicle", "breakdown item"},
-	"file.export":         {"pdf", "export pdf", "fdx", "final draft", "export fdx", "word", "docx"},
-	"file.share":          {"share", "share the script", "collaborate", "invite", "write together"},
-	"file.openSample":     {"example", "demo", "sample script"},
-	"file.drafts":         {"revert", "history", "earlier version", "versions", "go back to a version"},
-	"view.documentType":   {"switch to markdown", "markdown", "screenplay"},
-	"source.choose":       {"adapt", "adapt a story", "adapt a book", "start adapting"},
-	"file.titlePage":      {"cover page", "author", "written by"},
-	"format.numberScenes": {"number scenes", "scene numbers"},
+	"write.newScene":      {TL("add scene"), TL("add a scene"), TL("scene heading")},
+	"write.note":          {TL("add a note"), "comment"},
+	"production.tag":      {"prop", TL("tag a prop"), "wardrobe", "vehicle", TL("breakdown item")},
+	"file.export":         {"pdf", TL("export pdf"), "fdx", TL("final draft"), TL("export fdx"), "word", "docx"},
+	"file.share":          {"share", TL("share the script"), "collaborate", "invite", TL("write together")},
+	"file.openSample":     {"example", "demo", TL("sample script")},
+	"file.drafts":         {"revert", "history", TL("earlier version"), "versions", TL("go back to a version")},
+	"view.documentType":   {TL("switch to markdown"), "markdown", "screenplay"},
+	"source.choose":       {"adapt", TL("adapt a story"), TL("adapt a book"), TL("start adapting")},
+	"file.titlePage":      {TL("cover page"), "author", TL("written by")},
+	"format.numberScenes": {TL("number scenes"), TL("scene numbers")},
 }
 
 // offReasons say why a command is greyed, by its enabled rule: on its
@@ -103,13 +103,13 @@ var offReasons = []struct {
 	rule func(cmdEnv) bool
 	why  string
 }{
-	{withSource, "No source yet: Choose Source… first"},
-	{numbersLocked, "The scene numbers are not locked: Lock Scene Numbers first"},
-	{pagesLocked, "The pages are not locked: Lock Pages first"},
-	{hasIssue, "Nothing issued yet: Issue Draft… first"},
-	{characterChosen, "Choose a character in the list first"},
-	{characterHasScenes, "Choose a character in the list first"},
-	{renameToUndo, "No rename to take back"},
+	{withSource, TL("No source yet: Choose Source… first")},
+	{numbersLocked, TL("The scene numbers are not locked: Lock Scene Numbers first")},
+	{pagesLocked, TL("The pages are not locked: Lock Pages first")},
+	{hasIssue, TL("Nothing issued yet: Issue Draft… first")},
+	{characterChosen, TL("Choose a character in the list first")},
+	{characterHasScenes, TL("Choose a character in the list first")},
+	{renameToUndo, TL("No rename to take back")},
 }
 
 // offWhy is why c cannot be given now ("" if it can, or no reason is
@@ -132,7 +132,7 @@ func (c *command) offWhy(e cmdEnv) string {
 // Adaptation menu.
 func (w *MainWindow) sourceWhere() string {
 	if w.ribbonShown() {
-		return "File > Adapt > Choose Source…"
+		return T("File > Adapt > Choose Source…")
 	}
-	return "Adaptation > Choose Source…"
+	return T("Adaptation > Choose Source…")
 }

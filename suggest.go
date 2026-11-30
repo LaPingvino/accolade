@@ -400,7 +400,7 @@ func (sg *suggester) cueFor(speaker string) string {
 
 func (sg *suggester) cueForNow(speaker string) string {
 	if speaker == storyread.Narrator {
-		speaker = "Narrator"
+		speaker = T("Narrator")
 	}
 	if l, _ := readLearned(sg.w.textEditor.Text()); len(l.Aliases) > 0 {
 		if cue := l.aliasOf(speaker); cue != "" {
@@ -694,7 +694,7 @@ func (sg *suggester) at() *suggestion {
 		switch {
 		case pc.Speech && pc.Speaker == "":
 			body = castPlaceholder + "\n" + paren(pc.Manner) + pc.Text
-			hint = quoteShort(pc.Text) + ", who says it? (the cue is yours)"
+			hint = T("%s, who says it? (the cue is yours)", quoteShort(pc.Text))
 		case pc.Speech:
 			cue := sg.cueFor(pc.Speaker)
 			body = cue + "\n" + paren(pc.Manner) + pc.Text
@@ -702,9 +702,9 @@ func (sg *suggester) at() *suggestion {
 			take = takenCue{Speaker: pc.Speaker, Cue: cue, Text: pc.Text}
 		default:
 			body = pc.Text
-			hint = "action, as the source has it: " + quoteShort(pc.Text)
+			hint = T("action, as the source has it: %s", quoteShort(pc.Text))
 			if pc.Unseen {
-				hint += " (not seen on screen)"
+				hint += T(" (not seen on screen)")
 			}
 		}
 		sug.alts = append(sug.alts, before+body+after)
@@ -773,9 +773,9 @@ func (sug *suggestion) add(pc offerPiece, lead string, withParen bool, cue strin
 	}
 	sug.alts = append(sug.alts, lead+text)
 	if cue == "" {
-		sug.hints = append(sug.hints, quoteShort(pc.Text)+", no one named for it")
+		sug.hints = append(sug.hints, T("%s, no one named for it", quoteShort(pc.Text)))
 	} else {
-		sug.hints = append(sug.hints, cue+"’s line"+withManner(pc.Manner)+": "+quoteShort(pc.Text))
+		sug.hints = append(sug.hints, T("%s’s line%s: %s", cue, withManner(pc.Manner), quoteShort(pc.Text)))
 	}
 }
 
@@ -806,7 +806,7 @@ func quoteShort(s string) string {
 
 // hintSuffix tells where a suggestion comes from, and how many there are.
 func hintSuffix(i, n int) string {
-	h := " · from the source"
+	h := T(" · from the source")
 	if n > 1 {
 		h += " · " + strconv.Itoa(i+1) + " of " + strconv.Itoa(n)
 	}
@@ -1006,13 +1006,13 @@ func (sg *suggester) hint() string {
 			return ""
 		}
 		n := (c.i + 1) % len(c.s.alts)
-		return "Tab: next, " + c.s.hints[n] + hintSuffix(n, len(c.s.alts))
+		return T("Tab: next, %s%s", c.s.hints[n], hintSuffix(n, len(c.s.alts)))
 	}
 	if k := sg.w.complete; k != nil && k.active(e) {
 		return k.cycleHint()
 	}
 	if s := sg.at(); s != nil {
-		return "Tab: " + s.hints[0] + hintSuffix(0, len(s.alts))
+		return T("Tab: %s%s", s.hints[0], hintSuffix(0, len(s.alts)))
 	}
 	return hintOf(sg.w.completionAt(b.Cursor()))
 }

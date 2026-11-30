@@ -31,7 +31,7 @@ func (w *MainWindow) org(cmd string) bool {
 	i := w.scriptFolds.cursorItem(items)
 	goTo := func(j int) bool {
 		if j < 0 || j >= len(items) {
-			w.setStatus("No heading there")
+			w.setStatus(T("No heading there"))
 			return true
 		}
 		l := items[j].Line

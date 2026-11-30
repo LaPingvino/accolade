@@ -189,13 +189,13 @@ func (d *tomlDoc) check(text string) error {
 		for name, set := range c.Elements {
 			for k, f := range set {
 				if err := checkFormat(k, f); err != nil {
-					return fmt.Errorf("set %s, %s: %w", name, k, err)
+					return fmt.Errorf(T("set %s, %s: %w"), name, k, err)
 				}
 			}
 		}
 		for name, l := range c.Languages {
 			if err := checkLanguage(l); err != nil {
-				return fmt.Errorf("language %s: %w", name, err)
+				return fmt.Errorf(T("language %s: %w"), name, err)
 			}
 		}
 	case tomlFormat:
@@ -209,7 +209,7 @@ func (d *tomlDoc) check(text string) error {
 			}
 		}
 		if s.Base != "" && !d.knownBase(s.Base) {
-			return fmt.Errorf("no format %q to start from (Base)", s.Base)
+			return fmt.Errorf(T("no format %q to start from (Base)"), s.Base)
 		}
 	}
 	return nil
@@ -223,7 +223,7 @@ func (d *tomlDoc) notes() []string {
 	unknown := func(where string, set rules.Set) {
 		for _, k := range slices.Sorted(maps.Keys(set)) {
 			if !rules.ConfigKey(k).IsValid() {
-				out = append(out, fmt.Sprintf("%s%q is no element Lexington knows: it is kept, and not read.", where, k))
+				out = append(out, T("%s%q is no element Lexington knows: it is kept, and not read.", where, k))
 			}
 		}
 	}
@@ -231,18 +231,18 @@ func (d *tomlDoc) notes() []string {
 	case tomlSettings:
 		c := d.conf()
 		for _, n := range slices.Sorted(maps.Keys(c.Elements)) {
-			unknown("Set "+n+": ", c.Elements[n])
+			unknown(T("Set %s: ", n), c.Elements[n])
 		}
 		for _, lang := range slices.Sorted(maps.Keys(c.Languages)) {
 			// a new scene written by the language's form must read as one
 			l := c.Language(lang)
 			if h, ok := exampleOf(lang, l, l.HeadingForm()); !ok {
-				out = append(out, fmt.Sprintf("%s: a new scene written by %q (%s) does not read as a scene heading: make it one of the patterns, or start it with a scene word.", lang, l.HeadingForm(), h))
+				out = append(out, T("%s: a new scene written by %q (%s) does not read as a scene heading: make it one of the patterns, or start it with a scene word.", lang, l.HeadingForm(), h))
 			}
 		}
 		for _, t := range []string{"Scenes", "Matchups", "Directions"} {
 			if d.has(t) {
-				out = append(out, "["+t+"] is the older way of writing languages: Lexington reads it over [Languages]. A language changed here moves out of it.")
+				out = append(out, T("[%s] is the older way of writing languages: Lexington reads it over [Languages]. A language changed here moves out of it.", t))
 				break
 			}
 		}
@@ -268,13 +268,13 @@ func (d *tomlDoc) knownBase(base string) bool {
 func checkFormat(key string, f rules.Format) error {
 	switch {
 	case f.Left < 0 || f.Right < 0:
-		return errors.New("a margin cannot be negative")
+		return errors.New(T("a margin cannot be negative"))
 	case f.Left > 8 || f.Right > 8:
-		return errors.New("a margin is wider than the paper")
+		return errors.New(T("a margin is wider than the paper"))
 	case f.Size < 0 || f.Size > 72:
-		return errors.New("the size is from 1 to 72 points (0 for 12)")
+		return errors.New(T("the size is from 1 to 72 points (0 for 12)"))
 	case !slices.Contains([]string{"", "L", "C", "R"}, f.Align):
-		return fmt.Errorf("align %q: L, C or R", f.Align)
+		return fmt.Errorf(T("align %q: L, C or R"), f.Align)
 	}
 	switch key {
 	case rules.KeyPagination.String():
@@ -287,7 +287,7 @@ func checkFormat(key string, f rules.Format) error {
 		}
 	default:
 		if strings.Trim(strings.ToLower(f.Style), "biu") != "" {
-			return fmt.Errorf("style %q: b, i and u", f.Style)
+			return fmt.Errorf(T("style %q: b, i and u"), f.Style)
 		}
 	}
 	return nil
@@ -296,15 +296,15 @@ func checkFormat(key string, f rules.Format) error {
 // checkLanguage is what is wrong with a language.
 func checkLanguage(l rules.Language) error {
 	if d := strings.ToLower(strings.TrimSpace(l.Direction)); d != "" && d != "ltr" && d != "rtl" {
-		return fmt.Errorf("direction %q: ltr or rtl", l.Direction)
+		return fmt.Errorf(T("direction %q: ltr or rtl"), l.Direction)
 	}
 	for _, c := range l.Cues {
 		if !slices.Contains(rules.CueRules, c) {
-			return fmt.Errorf("no cue rule %q", c)
+			return fmt.Errorf(T("no cue rule %q"), c)
 		}
 	}
 	if l.Repeat < 0 || l.Shape.Words < 0 || l.Shape.Chars < 0 {
-		return errors.New("a count cannot be negative")
+		return errors.New(T("a count cannot be negative"))
 	}
 	return nil
 }
@@ -328,7 +328,7 @@ func drop(path ...string) tomlOp { return tomlOp{path: path} }
 func (d *tomlDoc) edit(ops ...tomlOp) error {
 	before, err := tomlMap(d.text)
 	if err != nil {
-		return fmt.Errorf("the TOML has an error; mend it in the TOML tab first: %w", err)
+		return fmt.Errorf(T("the TOML has an error; mend it in the TOML tab first: %w"), err)
 	}
 	text, want := d.text, before
 	for _, op := range ops {
@@ -388,7 +388,7 @@ func (d *tomlDoc) addTable(path []string, m map[string]any, order []string) erro
 func (d *tomlDoc) editText(change func(string) (string, error), want func(map[string]any) map[string]any) error {
 	before, err := tomlMap(d.text)
 	if err != nil {
-		return fmt.Errorf("the TOML has an error; mend it in the TOML tab first: %w", err)
+		return fmt.Errorf(T("the TOML has an error; mend it in the TOML tab first: %w"), err)
 	}
 	text, err := change(d.text)
 	if err != nil {
@@ -401,10 +401,10 @@ func (d *tomlDoc) editText(change func(string) (string, error), want func(map[st
 func (d *tomlDoc) keep(text string, want map[string]any) error {
 	got, err := tomlMap(text)
 	if err != nil {
-		return fmt.Errorf("the edit would break the TOML (%v): nothing changed", err)
+		return fmt.Errorf(T("the edit would break the TOML (%v): nothing changed"), err)
 	}
 	if !sameTOML(withoutEmpty(got, "Accolade"), withoutEmpty(want, "Accolade")) {
-		return errors.New("the file is written in a way this edit cannot change safely: nothing changed; change it in the TOML tab")
+		return errors.New(T("the file is written in a way this edit cannot change safely: nothing changed; change it in the TOML tab"))
 	}
 	if err := d.check(text); err != nil {
 		return err

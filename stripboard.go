@@ -3,6 +3,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"image/color"
 	"strconv"
@@ -158,7 +159,7 @@ func (w *MainWindow) addShootDay() {
 		n = f.newDay()
 		return true
 	})
-	w.setStatus(fmt.Sprintf("Day %d added: drag strips onto it, or select one and Move to Day %d", n+1, n+1))
+	w.setStatus(T("Day %d added: drag strips onto it, or select one and Move to Day %d", n+1, n+1))
 }
 
 // update shows the schedule as it is (rows made again only when what they
@@ -229,7 +230,7 @@ func (sb *stripboardView) rebuild(f *scheduleFile, bt *bdText, p schedPlaced) {
 	}
 	for d, day := range f.Days {
 		scenes := p.scenesOf(d)
-		total := "measuring…"
+		total := T("measuring…")
 		if eighths != nil {
 			total = lengthText(dayLength(scenes, eighths))
 		}
@@ -242,34 +243,33 @@ func (sb *stripboardView) rebuild(f *scheduleFile, bt *bdText, p schedPlaced) {
 		}
 		sb.targets = append(sb.targets, stripTarget{obj: h, day: d, at: 0})
 		if len(scenes) == 0 {
-			empty := note(fmt.Sprintf("No scenes yet: drag strips here, or select one and Move to Day %d.", d+1))
+			empty := note(T("No scenes yet: drag strips here, or select one and Move to Day %d.", d+1))
 			sb.list.Add(empty)
 			sb.targets = append(sb.targets, stripTarget{obj: empty, day: d, at: 0})
 		}
 		for k, sc := range scenes {
 			addStrip(sc, d, k)
 		}
-		br := newDayBreak(fmt.Sprintf("End of Day %d — %s", d+1, total))
+		br := newDayBreak(T("End of Day %d — %s", d+1, total))
 		sb.list.Add(br)
 		sb.targets = append(sb.targets, stripTarget{obj: br, day: d, at: len(scenes)})
 	}
-	var poolHead fyne.CanvasObject = caption("Unscheduled · " + plural(len(sb.pool), "scene"))
+	var poolHead fyne.CanvasObject = caption(T("Unscheduled · %s", TN(len(sb.pool), "%d scene", "%d scenes")))
 	if f.Pool != "" { // grouped once: a tap puts it back in script order
-		head := newTapLabel("Unscheduled · "+plural(len(sb.pool), "scene")+" · grouped by "+f.Pool+
-			" (tap for script order)", sb.poolInScriptOrder)
+		head := newTapLabel(T("Unscheduled · %s · grouped by %s (tap for script order)", TN(len(sb.pool), "%d scene", "%d scenes"), f.Pool), sb.poolInScriptOrder)
 		head.TextStyle.Bold = true
 		poolHead = head
 	}
 	sb.list.Add(poolHead)
 	sb.targets = append(sb.targets, stripTarget{obj: poolHead, day: -1})
 	if len(f.Days) == 0 {
-		sb.list.Add(note("No shoot days yet: Add Day makes the first. Each day lists its scenes in shooting order."))
+		sb.list.Add(note(T("No shoot days yet: Add Day makes the first. Each day lists its scenes in shooting order.")))
 	}
 	for k, sc := range sb.pool {
 		addStrip(sc, -1, k)
 	}
 	if len(sb.pool) == 0 && len(bt.scenes) > 0 {
-		sb.list.Add(note("Every scene is on a day."))
+		sb.list.Add(note(T("Every scene is on a day.")))
 	}
 	for _, s := range p.lost {
 		s := s
@@ -277,7 +277,7 @@ func (sb *stripboardView) rebuild(f *scheduleFile, bt *bdText, p schedPlaced) {
 		if where == "" {
 			where = strings.ToUpper(s.Heading)
 		}
-		sb.list.Add(newTapLabel("Lost strip: scene "+where+" (its scene is gone). Tap to remove it.", func() { sb.removeLost(s) }))
+		sb.list.Add(newTapLabel(T("Lost strip: scene %s (its scene is gone). Tap to remove it.", where), func() { sb.removeLost(s) }))
 	}
 	sb.list.Refresh()
 	if s := sb.strips[focused]; s != nil {
@@ -396,9 +396,9 @@ func (sb *stripboardView) afterMove(sc int) {
 	sb.selected = -1
 	sb.selectScene(sc, true)
 	if d := sb.p.dayOf[sc]; d >= 0 {
-		sb.w.setStatus(fmt.Sprintf("Scene %s on Day %d", sb.bt.scenes[sc].label, d+1))
+		sb.w.setStatus(T("Scene %s on Day %d", sb.bt.scenes[sc].label, d+1))
 	} else {
-		sb.w.setStatus("Scene " + sb.bt.scenes[sc].label + " unscheduled")
+		sb.w.setStatus(T("Scene %s unscheduled", sb.bt.scenes[sc].label))
 	}
 }
 
@@ -409,11 +409,11 @@ func (sb *stripboardView) moveItems(sc int) []*fyne.MenuItem {
 	day := sb.p.dayOf[sc]
 	for d := range sb.p.days {
 		if d != day {
-			items = append(items, fyne.NewMenuItem(fmt.Sprintf("Day %d", d+1), func() { sb.moveScene(sc, d, len(sb.p.scenesOf(d))) }))
+			items = append(items, fyne.NewMenuItem(T("Day %d", d+1), func() { sb.moveScene(sc, d, len(sb.p.scenesOf(d))) }))
 		}
 	}
 	if day >= 0 {
-		items = append(items, fyne.NewMenuItem("Unscheduled", func() { sb.moveScene(sc, -1, 0) }))
+		items = append(items, fyne.NewMenuItem(T("Unscheduled"), func() { sb.moveScene(sc, -1, 0) }))
 	}
 	return items
 }
@@ -428,21 +428,21 @@ func (sb *stripboardView) stripMenu(sc int) *fyne.Menu {
 		it.Disabled = !on
 		return it
 	}
-	moveTo := fyne.NewMenuItem("Move To", nil)
+	moveTo := fyne.NewMenuItem(T("Move To"), nil)
 	moveTo.ChildMenu = fyne.NewMenu("", sb.moveItems(sc)...)
 	moveTo.Disabled = len(moveTo.ChildMenu.Items) == 0
 	items := []*fyne.MenuItem{
-		item("Move Up", st.up, func() { sb.shift(-1) }),
-		item("Move Down", st.down, func() { sb.shift(1) }),
+		item(T("Move Up"), st.up, func() { sb.shift(-1) }),
+		item(T("Move Down"), st.down, func() { sb.shift(1) }),
 		moveTo,
-		item("Unschedule", st.day >= 0, func() { sb.moveScene(sc, -1, 0) }),
+		item(T("Unschedule"), st.day >= 0, func() { sb.moveScene(sc, -1, 0) }),
 		fyne.NewMenuItemSeparator(),
-		item("Open Scene", true, func() { sb.openScene(sc) }),
-		item("Checked", st.flag, sb.checkSelected),
+		item(T("Open Scene"), true, func() { sb.openScene(sc) }),
+		item(T("Checked"), st.flag, sb.checkSelected),
 	}
 	if st.day >= 0 {
 		d := st.day
-		items = append(items, item(fmt.Sprintf("Edit Day %d…", d+1), true, func() { sb.editDay(d) }))
+		items = append(items, item(T("Edit Day %d…", d+1), true, func() { sb.editDay(d) }))
 	}
 	return fyne.NewMenu("", items...)
 }
@@ -513,11 +513,11 @@ func (sb *stripboardView) group(by string) {
 		f.sortDay(p, day, by, sb.measuredStrips())
 		return true
 	})
-	what := "the unscheduled"
+	what := T("the unscheduled")
 	if day >= 0 {
-		what = fmt.Sprintf("Day %d", day+1)
+		what = T("Day %d", day+1)
 	}
-	w.setStatus(fmt.Sprintf("Grouped %s by %s (Undo takes it back)", what, by))
+	w.setStatus(T("Grouped %s by %s (Undo takes it back)", what, by))
 }
 
 // poolInScriptOrder lists the unscheduled in script order again.
@@ -544,7 +544,7 @@ func (sb *stripboardView) checkSelected() {
 // removeLost asks, then takes a lost strip away.
 func (sb *stripboardView) removeLost(s schedStrip) {
 	w := sb.w
-	dialog.ShowConfirm("Remove the Lost Strip?", "Its scene is no longer in the script. Remove the strip?", func(ok bool) {
+	dialog.ShowConfirm(T("Remove the Lost Strip?"), T("Its scene is no longer in the script. Remove the strip?"), func(ok bool) {
 		if !ok {
 			return
 		}
@@ -612,9 +612,9 @@ func (sb *stripboardView) dragging(_ int, self fyne.CanvasObject, pos fyne.Posit
 	case !ok:
 		sb.w.setStatus("")
 	case day < 0:
-		sb.w.setStatus("Unschedule")
+		sb.w.setStatus(T("Unschedule"))
 	default:
-		sb.w.setStatus(fmt.Sprintf("Move to Day %d", day+1))
+		sb.w.setStatus(T("Move to Day %d", day+1))
 	}
 }
 
@@ -701,7 +701,7 @@ func newStripWidget(sb *stripboardView, sc int, st *lexreport.Strip, flag stripF
 		}
 	}
 	if scene.omitted {
-		loc, length = "OMITTED: take it off the day", "0"
+		loc, length = T("OMITTED: take it off the day"), "0"
 	}
 	r, g, b, _ := parseHexRGB(hex)
 	paper := canvas.NewRectangle(color.NRGBA{R: r, G: g, B: b, A: 0xff})
@@ -735,8 +735,7 @@ func newStripWidget(sb *stripboardView, sc int, st *lexreport.Strip, flag stripF
 	s.body = container.NewStack(paper,
 		container.NewThemeOverride(container.New(&tightPad{}, content), paperTheme{inVariant(fyne.CurrentApp().Settings().Theme(), theme.VariantLight)}),
 		s.frame)
-	s.label = fmt.Sprintf("Scene %s, %s %s %s, %s, %s pages, cast %s, %s strip", scene.label, ie, loc, dn, scene.heading, length,
-		cmpOr(cast, "none"), colour)
+	s.label = T("Scene %s, %s %s %s, %s, %s pages, cast %s, %s strip", scene.label, ie, loc, dn, scene.heading, length, cmpOr(cast, "none"), colour)
 	if flag.changed {
 		s.label += ", " + flag.text()
 	}
@@ -769,7 +768,7 @@ func castText(c string) string {
 	if c == "" {
 		return ""
 	}
-	return "Cast " + c
+	return T("Cast %s", c)
 }
 
 func nonEmpty(xs ...string) []string {
@@ -996,19 +995,19 @@ func (sb *stripboardView) edgeScroll(s *stripWidget, pos fyne.Position) {
 func newDayHeader(sb *stripboardView, d int, day schedDay, folded bool, scenes int, total string) fyne.CanvasObject {
 	title := widget.NewLabelWithStyle(dayLabel(d, day), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	title.Truncation = fyne.TextTruncateEllipsis
-	icon, name := theme.MenuDropDownIcon(), fmt.Sprintf("Fold Day %d", d+1)
+	icon, name := theme.MenuDropDownIcon(), T("Fold Day %d", d+1)
 	if folded {
-		icon, name = theme.MenuExpandIcon(), fmt.Sprintf("Unfold Day %d", d+1)
+		icon, name = theme.MenuExpandIcon(), T("Unfold Day %d", d+1)
 	}
 	fold := widget.NewButtonWithIcon("", icon, func() { sb.fold(d, !folded) })
 	fold.Importance = widget.LowImportance
 	fyne.SetAccessibleLabel(fold, name)
 	edit := widget.NewButtonWithIcon("", theme.DocumentCreateIcon(), func() { sb.editDay(d) })
 	edit.Importance = widget.LowImportance
-	fyne.SetAccessibleLabel(edit, fmt.Sprintf("Edit Day %d (date, call, notes)", d+1))
+	fyne.SetAccessibleLabel(edit, T("Edit Day %d (date, call, notes)", d+1))
 	rows := []fyne.CanvasObject{widget.NewSeparator(), container.NewBorder(nil, nil, fold, edit, title)}
 	if folded { // what is in it, under its head (a phone's line is short)
-		sum := widget.NewLabel(plural(scenes, "scene") + " · " + total)
+		sum := widget.NewLabel(TN(scenes, "%d scene", "%d scenes") + " · " + total)
 		sum.SizeName = theme.SizeNameCaptionText
 		sum.Truncation = fyne.TextTruncateEllipsis
 		rows = append(rows, sum)
@@ -1045,7 +1044,7 @@ func (sb *stripboardView) editDay(d int) {
 			return nil
 		}
 		if _, err := time.Parse("2006-01-02", s); err != nil {
-			return fmt.Errorf("a date as 2026-12-01")
+			return errors.New(T("a date as 2026-12-01"))
 		}
 		return nil
 	}
@@ -1057,19 +1056,19 @@ func (sb *stripboardView) editDay(d int) {
 			return nil
 		}
 		if _, _, ok := lexreport.ParseCall(s); !ok {
-			return fmt.Errorf("a time as 07:00")
+			return errors.New(T("a time as 07:00"))
 		}
 		return nil
 	}
 	notes := widget.NewMultiLineEntry()
 	notes.Wrapping = fyne.TextWrapWord
-	notes.SetPlaceHolder("Where the unit goes: address, parking, base camp")
+	notes.SetPlaceHolder(T("Where the unit goes: address, parking, base camp"))
 	notes.SetText(day.Notes)
-	remove := widget.NewCheck("Remove this day (its scenes go back to the unscheduled)", nil)
-	form := dialog.NewForm(fmt.Sprintf("Day %d", d+1), "Done", "Cancel", []*widget.FormItem{
-		widget.NewFormItem("Date", date),
-		widget.NewFormItem("Call", call),
-		widget.NewFormItem("Notes", notes),
+	remove := widget.NewCheck(T("Remove this day (its scenes go back to the unscheduled)"), nil)
+	form := dialog.NewForm(T("Day %d", d+1), T("Done"), T("Cancel"), []*widget.FormItem{
+		widget.NewFormItem(T("Date"), date),
+		widget.NewFormItem(T("Call"), call),
+		widget.NewFormItem(T("Notes"), notes),
 		widget.NewFormItem("", remove),
 	}, func(ok bool) {
 		if !ok {

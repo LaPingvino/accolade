@@ -149,13 +149,12 @@ func (w *MainWindow) shapingNote(scripts []string, content string, job exportJob
 	if len(scripts) == 0 {
 		return "", nil
 	}
-	note := fmt.Sprintf("Shaping for %s is missing in the PDF: its letters print unjoined. These pages are the best the PDF can do.",
-		joinNames(scripts))
+	note := T("Shaping for %s is missing in the PDF: its letters print unjoined. These pages are the best the PDF can do.", joinNames(scripts))
 	var acts []fyne.CanvasObject
 	if b := localBrowser(); b != "" {
-		acts = append(acts, noteLink("Make the PDF with the Browser", func() { w.browserPDFOf(content, job, b) }))
+		acts = append(acts, noteLink(T("Make the PDF with the Browser"), func() { w.browserPDFOf(content, job, b) }))
 	}
-	acts = append(acts, noteLink("Open as HTML", func() { w.htmlOf(content, job) }))
+	acts = append(acts, noteLink(T("Open as HTML"), func() { w.htmlOf(content, job) }))
 	return note, acts
 }
 
@@ -165,7 +164,7 @@ func joinNames(names []string) string {
 	names = slices.Clone(names)
 	for i, n := range names {
 		if n == "Nko" {
-			n = "N'Ko"
+			n = T("N'Ko")
 		}
 		names[i] = strings.ReplaceAll(n, "_", " ") // Hanifi_Rohingya
 	}
@@ -191,7 +190,7 @@ func (w *MainWindow) browserPDFOf(content string, job exportJob, browser string)
 		return
 	}
 	page, out := filepath.Join(dir, "script.html"), filepath.Join(dir, w.pdfName())
-	w.setStatus("Making the PDF with the browser...")
+	w.setStatus(T("Making the PDF with the browser..."))
 	inBackground(func() error {
 		if err := exportAs(content, page, "html", job); err != nil {
 			return err
@@ -278,8 +277,8 @@ func backButton(label string, back func()) *widget.Button {
 // revised page says so).
 func (w *MainWindow) showPDFError(err error) {
 	if errors.Is(err, pdf.ErrNoRevisedPages) {
-		dialog.ShowInformation("No revised pages", "No page has a change of this revision on it.", w.fyneWindow)
+		dialog.ShowInformation(T("No revised pages"), T("No page has a change of this revision on it."), w.fyneWindow)
 		return
 	}
-	dialog.ShowError(fmt.Errorf("could not make the PDF: %v", err), w.fyneWindow)
+	dialog.ShowError(fmt.Errorf(T("could not make the PDF: %v"), err), w.fyneWindow)
 }

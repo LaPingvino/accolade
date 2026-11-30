@@ -26,29 +26,29 @@ func exportFormatList() []exportFormat {
 	for _, f := range cli.Formats {
 		label := f.Name
 		if f.Key == "fountain" {
-			label = "Fountain (rewritten by Lexington)"
+			label = T("Fountain (rewritten by Lexington)")
 		}
 		if f.Needs != "" {
-			label += " · needs " + f.Needs
+			label += T(" · needs %s", f.Needs)
 		}
 		list = append(list, exportFormat{id: f.Key, label: label, ext: f.Extension(), lexington: true, format: f})
 		if f.Key == "fdx" {
 			list = append(list,
-				exportFormat{id: "text-fountain", label: "Fountain (as written)", ext: "fountain"},
-				exportFormat{id: "txt", label: "Plain text", ext: "txt"})
+				exportFormat{id: "text-fountain", label: T("Fountain (as written)"), ext: "fountain"},
+				exportFormat{id: "txt", label: T("Plain text"), ext: "txt"})
 		}
 	}
 	// the structure alone (outline_io.go, treatment.go): the sections,
 	// scenes' headings, synopses and notes the outline reads
 	return append(list,
 		exportFormat{id: "opml", label: opmlLabel, ext: "opml"},
-		exportFormat{id: "treatment-pdf", label: "Treatment (PDF): sections, synopses, headings and notes", ext: "pdf"},
-		exportFormat{id: "treatment-docx", label: "Treatment (Word, DOCX)", ext: "docx"})
+		exportFormat{id: "treatment-pdf", label: T("Treatment (PDF): sections, synopses, headings and notes"), ext: "pdf"},
+		exportFormat{id: "treatment-docx", label: T("Treatment (Word, DOCX)"), ext: "docx"})
 }
 
 // opmlLabel names the outline export where it is offered, the word OPML
 // and what it is for in one: found by either.
-const opmlLabel = "Outline (OPML) — for Workflowy, OmniOutliner…"
+var opmlLabel = TL("Outline (OPML) — for Workflowy, OmniOutliner…")
 
 // exportFormats are the formats' labels, in order.
 var exportFormats = func() []string {

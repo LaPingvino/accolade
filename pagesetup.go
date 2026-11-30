@@ -291,7 +291,7 @@ func pageFormats() []string {
 // pageFormatLabel is a format's name in Page Setup's list.
 func pageFormatLabel(id string) string {
 	if id == printFormat {
-		return "Print (File > Print…)"
+		return T("Print (File > Print…)")
 	}
 	return exportFormatByLabel(id).label
 }
@@ -309,7 +309,7 @@ func pageFormatID(label string) string {
 func (w *MainWindow) pageSummary(p pageSetup, format string) string {
 	a := pageSetupApplies(format, w.scriptIssued())
 	if a.none() {
-		return "The script's text as it is: no page setup."
+		return T("The script's text as it is: no page setup.")
 	}
 	var parts []string
 	if a.scriptFormat {
@@ -317,7 +317,7 @@ func (w *MainWindow) pageSummary(p pageSetup, format string) string {
 	}
 	if a.paper {
 		if p.paper == "" {
-			parts = append(parts, paperName(w.paperOf(""))+" (the format's)")
+			parts = append(parts, T("%s (the format's)", paperName(w.paperOf(""))))
 		} else {
 			parts = append(parts, paperName(p.paper))
 		}
@@ -325,39 +325,39 @@ func (w *MainWindow) pageSummary(p pageSetup, format string) string {
 	if a.script {
 		if p.titlePage {
 			if k := w.validTitleTemplate(p.titleTemplate); k != "" {
-				parts = append(parts, "title page: "+strings.ToLower(w.lex().TitlePageName(k)))
+				parts = append(parts, T("title page: %s", strings.ToLower(w.lex().TitlePageName(k))))
 			} else {
-				parts = append(parts, "title page")
+				parts = append(parts, T("title page"))
 			}
 		} else {
-			parts = append(parts, "no title page")
+			parts = append(parts, T("no title page"))
 		}
 		if p.numberScenes {
-			parts = append(parts, "scenes numbered")
+			parts = append(parts, T("scenes numbered"))
 		}
 		if p.colors {
 			parts = append(parts, "colours: "+strings.ToLower(colorStyleLabel(string(p.colorStyle))))
 		}
 		if p.pagination != "" {
-			parts = append(parts, "page breaks: "+strings.ToLower(strings.TrimSuffix(paginationLabel(p.pagination), ":")))
+			parts = append(parts, T("page breaks: %s", strings.ToLower(strings.TrimSuffix(paginationLabel(p.pagination), ":"))))
 		}
 		if h, f := w.pageTexts(p); h != "" || f != "" {
-			parts = append(parts, "header and footer")
+			parts = append(parts, T("header and footer"))
 		}
 	}
 	if a.continueds && p.continueds {
-		parts = append(parts, "CONTINUEDs")
+		parts = append(parts, T("CONTINUEDs"))
 	}
 	if a.continueds && p.frames {
-		parts = append(parts, "storyboard frames")
+		parts = append(parts, T("storyboard frames"))
 	}
 	if a.revisions && p.revisions {
-		r := "revision marks"
+		r := T("revision marks")
 		if a.revisedPages && p.revisedOnly {
-			r += ", revised pages only"
+			r += T(", revised pages only")
 		}
 		if a.revisedPages && p.pageColours {
-			r += ", on their colour's paper"
+			r += T(", on their colour's paper")
 		}
 		parts = append(parts, r)
 	}
@@ -365,7 +365,7 @@ func (w *MainWindow) pageSummary(p pageSetup, format string) string {
 		parts = append(parts, "template "+filepath.Base(strings.TrimSpace(p.template)))
 	}
 	if w.textEditor != nil && pageLockOf(w.textEditor.Text()) != nil && (format == "pdf" || format == "fdx") {
-		parts = append(parts, "pages locked")
+		parts = append(parts, T("pages locked"))
 	}
 	s := []rune(strings.Join(parts, " · "))
 	return strings.ToUpper(string(s[:1])) + string(s[1:]) + "."
@@ -379,7 +379,7 @@ func paperName(p string) string {
 	case "a5":
 		return "A5"
 	case "letter", "":
-		return "Letter"
+		return T("Letter")
 	}
 	return p
 }
@@ -405,7 +405,7 @@ func (w *MainWindow) newPageSetupLine(format func() string, changed func()) *pag
 	l := &pageSetupLine{w: w, format: format, changed: changed, markdown: func() bool { return w.markdown }}
 	l.summary = widget.NewLabel("")
 	l.summary.Wrapping = fyne.TextWrapWord
-	l.button = widget.NewButtonWithIcon("Page Setup…", theme.DocumentIcon(), func() {
+	l.button = widget.NewButtonWithIcon(T("Page Setup…"), theme.DocumentIcon(), func() {
 		done := func() {
 			l.refresh()
 			if l.changed != nil {
@@ -505,66 +505,66 @@ func (w *MainWindow) newPageSetup(format string, done func()) *pageSetupDlg {
 	for _, id := range pageFormats() {
 		labels = append(labels, pageFormatLabel(id))
 	}
-	p.formatSelect = widget.NewSelect(labels, func(string) { p.show() })
+	p.formatSelect = widget.NewSelect(trAll(labels), func(string) { p.show() })
 	p.note = widget.NewLabel("")
 	p.note.Wrapping = fyne.TextWrapWord
 	p.note.Importance = widget.LowImportance
 
 	p.scriptFormatSelect = newScriptFormatSelect(w.lex, nil, func(string) { p.enable() })
-	fyne.SetAccessibleLabel(p.scriptFormatSelect, "Script format")
-	p.paperSelect = widget.NewSelect(documentPages, nil)
+	fyne.SetAccessibleLabel(p.scriptFormatSelect, T("Script format"))
+	p.paperSelect = widget.NewSelect(trAll(documentPages), nil)
 	p.templateEntry = widget.NewEntry()
-	p.templateEntry.SetPlaceHolder("Lexington's own")
-	fyne.SetAccessibleLabel(p.templateEntry, "Template")
+	p.templateEntry.SetPlaceHolder(T("Lexington's own"))
+	fyne.SetAccessibleLabel(p.templateEntry, T("Template"))
 
-	p.includeTitlePageCheck = widget.NewCheck("Title page", func(bool) { p.enable() })
+	p.includeTitlePageCheck = widget.NewCheck(T("Title page"), func(bool) { p.enable() })
 	p.titleTemplateSelect = w.newTitleTemplateSelect(nil)
-	p.sceneNumbersCheck = widget.NewCheck("Number the scenes not numbered", nil)
-	p.continuedsCheck = widget.NewCheck("CONTINUED where a scene breaks", nil)
-	p.framesCheck = widget.NewCheck("Print storyboard frames ([[board: …]]) under their lines", nil)
-	p.colorsCheck = widget.NewCheck("Colours: headings in their notes' colours", func(bool) { p.enable() })
+	p.sceneNumbersCheck = widget.NewCheck(T("Number the scenes not numbered"), nil)
+	p.continuedsCheck = widget.NewCheck(T("CONTINUED where a scene breaks"), nil)
+	p.framesCheck = widget.NewCheck(T("Print storyboard frames ([[board: …]]) under their lines"), nil)
+	p.colorsCheck = widget.NewCheck(T("Colours: headings in their notes' colours"), func(bool) { p.enable() })
 	var styles []string
 	for _, s := range colorStyles {
 		styles = append(styles, s.label)
 	}
-	p.colorStyleSelect = widget.NewSelect(styles, func(string) { p.enable() })
-	p.colorBlockCheck = widget.NewCheck("Whole block, not only the heading", nil)
-	p.colorTintCheck = widget.NewCheck("Tint the block", nil)
-	p.colorPatternsCheck = widget.NewCheck("Patterns on the line (colour blindness)", nil)
-	p.colorOptions = container.NewVBox(labelled("Style:", p.colorStyleSelect),
+	p.colorStyleSelect = widget.NewSelect(trAll(styles), func(string) { p.enable() })
+	p.colorBlockCheck = widget.NewCheck(T("Whole block, not only the heading"), nil)
+	p.colorTintCheck = widget.NewCheck(T("Tint the block"), nil)
+	p.colorPatternsCheck = widget.NewCheck(T("Patterns on the line (colour blindness)"), nil)
+	p.colorOptions = container.NewVBox(labelled(T("Style:"), p.colorStyleSelect),
 		p.colorBlockCheck, p.colorTintCheck, p.colorPatternsCheck)
 	p.paginationBox = p.paginationWidgets()
-	p.revisionsCheck = widget.NewCheck("Revision marks (* and the page's header)", func(bool) { p.enable() })
-	p.revisedOnlyCheck = widget.NewCheck("Only the pages with a change", nil)
-	p.pageColoursCheck = widget.NewCheck("Changed pages on their colour's paper", nil)
+	p.revisionsCheck = widget.NewCheck(T("Revision marks (* and the page's header)"), func(bool) { p.enable() })
+	p.revisedOnlyCheck = widget.NewCheck(T("Only the pages with a change"), nil)
+	p.pageColoursCheck = widget.NewCheck(T("Changed pages on their colour's paper"), nil)
 
 	p.headerEntry, p.footerEntry = widget.NewEntry(), widget.NewEntry()
-	p.headerEntry.SetPlaceHolder("The page number, top right")
-	p.footerEntry.SetPlaceHolder("None")
-	fyne.SetAccessibleLabel(p.headerEntry, "Header")
-	fyne.SetAccessibleLabel(p.footerEntry, "Footer")
+	p.headerEntry.SetPlaceHolder(T("The page number, top right"))
+	p.footerEntry.SetPlaceHolder(T("None"))
+	fyne.SetAccessibleLabel(p.headerEntry, T("Header"))
+	fyne.SetAccessibleLabel(p.footerEntry, T("Footer"))
 	p.headerBox = p.pageTextWidgets()
 	p.load(w.pageSetup())
 	w.lex().selectFormat(p.scriptFormatSelect, w.scriptFormatKey())
 	p.box = container.NewVBox()
-	p.formatSelect.SetSelected(pageFormatLabel(format))
+	p.formatSelect.SetSelected(T(pageFormatLabel(format)))
 
-	intro := widget.NewLabel("How the script prints: Export, Print and Preview PDF all use these.")
+	intro := widget.NewLabel(T("How the script prints: Export, Print and Preview PDF all use these."))
 	intro.Wrapping = fyne.TextWrapWord
-	top := container.NewVBox(intro, labelled("Settings for:", p.formatSelect), widget.NewSeparator())
-	cancel := widget.NewButton("Cancel", func() { p.d.Hide() })
-	defaults := widget.NewButton("Defaults", p.defaults)
-	ok := widget.NewButton("OK", p.ok)
+	top := container.NewVBox(intro, labelled(T("Settings for:"), p.formatSelect), widget.NewSeparator())
+	cancel := widget.NewButton(T("Cancel"), func() { p.d.Hide() })
+	defaults := widget.NewButton(T("Defaults"), p.defaults)
+	ok := widget.NewButton(T("OK"), p.ok)
 	ok.Importance = widget.HighImportance
 	p.scroll = container.NewVScroll(container.NewVBox(top, p.box, p.note))
-	p.d = dialog.NewCustomWithoutButtons("Page Setup", container.NewBorder(nil, w.dialogButtons(cancel, defaults, ok), nil, nil, p.scroll), w.fyneWindow)
+	p.d = dialog.NewCustomWithoutButtons(T("Page Setup"), container.NewBorder(nil, w.dialogButtons(cancel, defaults, ok), nil, nil, p.scroll), w.fyneWindow)
 	p.d.Resize(fitDialog(w.fyneWindow, 600, 640))
 	p.d.SetOnEscape(p.d.Hide)
 	return p
 }
 
 // format is the format whose settings show.
-func (p *pageSetupDlg) format() string { return pageFormatID(p.formatSelect.Selected) }
+func (p *pageSetupDlg) format() string { return pageFormatID(fromUI(p.formatSelect.Selected)) }
 
 // show shows the settings the format uses, and only those (as the Export
 // dialog did).
@@ -575,13 +575,13 @@ func (p *pageSetupDlg) show() {
 	a := pageSetupApplies(p.format(), p.w.scriptIssued())
 	var objs []fyne.CanvasObject
 	if a.scriptFormat {
-		objs = append(objs, labelled("Script format:", p.scriptFormatSelect))
+		objs = append(objs, labelled(T("Script format:"), p.scriptFormatSelect))
 	}
 	if a.paper {
-		objs = append(objs, labelled("Paper:", p.paperSelect))
+		objs = append(objs, labelled(T("Paper:"), p.paperSelect))
 	}
 	if a.script {
-		objs = append(objs, p.includeTitlePageCheck, labelled("Title page:", p.titleTemplateSelect), p.sceneNumbersCheck)
+		objs = append(objs, p.includeTitlePageCheck, labelled(T("Title page:"), p.titleTemplateSelect), p.sceneNumbersCheck)
 	}
 	if a.continueds && p.w.role() == roleProduction {
 		objs = append(objs, p.continuedsCheck)
@@ -599,16 +599,15 @@ func (p *pageSetupDlg) show() {
 		objs = append(objs, p.revisedOnlyCheck, p.pageColoursCheck)
 	}
 	if a.template {
-		objs = append(objs, labelled("Template:", p.templateEntry))
+		objs = append(objs, labelled(T("Template:"), p.templateEntry))
 	}
 	p.box.Objects = objs
 	note := ""
 	switch {
 	case a.none():
-		note = "The script's text as it is: no page setup applies to it."
+		note = T("The script's text as it is: no page setup applies to it.")
 	case (p.format() == "pdf" || p.format() == "fdx") && pageLockOf(p.w.textEditor.Text()) != nil:
-		note = "The pages are locked (Production > Lock Pages): the whole script prints in the lock's format, " +
-			"page breaks and CONTINUEDs; the rest is as set here."
+		note = T("The pages are locked (Production > Lock Pages): the whole script prints in the lock's format, page breaks and CONTINUEDs; the rest is as set here.")
 	}
 	p.note.SetText(note)
 	setVisible(p.note, note != "")
@@ -634,7 +633,7 @@ func (p *pageSetupDlg) enable() {
 	on(p.colorBlockCheck, colors && (style == lex.ColorMarker || style == lex.ColorBackground || style == lex.ColorText))
 	on(p.colorTintCheck, colors && style == lex.ColorLine)
 	on(p.colorPatternsCheck, colors && style == lex.ColorLine)
-	some := p.paginationSelect.Selected == paginationChoices[3].label
+	some := fromUI(p.paginationSelect.Selected) == paginationChoices[3].label
 	for _, o := range []fyne.Disableable{p.paginationKeep, p.paginationWidows, p.paginationMore} {
 		on(o, some)
 	}
@@ -645,13 +644,13 @@ func (p *pageSetupDlg) enable() {
 
 // load shows the page setup s.
 func (p *pageSetupDlg) load(s pageSetup) {
-	p.paperSelect.SetSelected(documentPageLabel(s.paper))
+	p.paperSelect.SetSelected(T(documentPageLabel(s.paper)))
 	p.includeTitlePageCheck.SetChecked(s.titlePage)
 	p.w.selectTitleTemplate(p.titleTemplateSelect, s.titleTemplate)
 	p.sceneNumbersCheck.SetChecked(s.numberScenes)
 	p.continuedsCheck.SetChecked(s.continueds)
 	p.colorsCheck.SetChecked(s.colors)
-	p.colorStyleSelect.SetSelected(colorStyleLabel(string(s.colorStyle)))
+	p.colorStyleSelect.SetSelected(T(colorStyleLabel(string(s.colorStyle))))
 	p.colorBlockCheck.SetChecked(s.colorBlock)
 	p.colorTintCheck.SetChecked(s.colorTint)
 	p.colorPatternsCheck.SetChecked(s.colorPatterns)
@@ -668,7 +667,7 @@ func (p *pageSetupDlg) load(s pageSetup) {
 // chosen is the page setup as the dialog shows it.
 func (p *pageSetupDlg) chosen() pageSetup {
 	return pageSetup{
-		paper:         chosenPaper(p.paperSelect.Selected),
+		paper:         chosenPaper(fromUI(p.paperSelect.Selected)),
 		titlePage:     p.includeTitlePageCheck.Checked,
 		numberScenes:  p.sceneNumbersCheck.Checked,
 		continueds:    p.continuedsCheck.Checked,
@@ -712,7 +711,7 @@ func (p *pageSetupDlg) ok() {
 
 // documentPages are the paper choices for PDF, DOCX and ODT; the first
 // is the script format's suggestion (A5 for a musical), else Letter.
-var documentPages = []string{"Script format's", "Letter", "A4", "A5"}
+var documentPages = []string{TL("Script format's"), TL("Letter"), "A4", "A5"}
 
 // documentPageLabel is the choice for a "page-size" setting.
 func documentPageLabel(name string) string {
@@ -738,10 +737,10 @@ var colorStyles = []struct {
 	label string
 	style lex.ColorStyle
 }{
-	{"Line in the margin", lex.ColorLine},
-	{"Marker", lex.ColorMarker},
-	{"Background", lex.ColorBackground},
-	{"Text color", lex.ColorText},
+	{TL("Line in the margin"), lex.ColorLine},
+	{TL("Marker"), lex.ColorMarker},
+	{TL("Background"), lex.ColorBackground},
+	{TL("Text color"), lex.ColorText},
 }
 
 // colorStyleLabel is the choice for an "export-color-style" setting (a
@@ -758,7 +757,7 @@ func colorStyleLabel(name string) string {
 // chosenColorStyle is the color style chosen.
 func (p *pageSetupDlg) chosenColorStyle() lex.ColorStyle {
 	for _, s := range colorStyles {
-		if s.label == p.colorStyleSelect.Selected {
+		if s.label == fromUI(p.colorStyleSelect.Selected) {
 			return s.style
 		}
 	}
@@ -785,16 +784,16 @@ func (w *MainWindow) showPrint() *dialog.CustomDialog {
 		run = w.printMarkdown
 	}
 	line := w.newPageSetupLine(func() string { return printFormat }, nil)
-	about := widget.NewLabel("The browser's print dialog opens: choose a printer there, or Save as PDF.")
+	about := widget.NewLabel(T("The browser's print dialog opens: choose a printer there, or Save as PDF."))
 	about.Wrapping = fyne.TextWrapWord
 	var d *dialog.CustomDialog
-	cancel := widget.NewButton("Cancel", func() { d.Hide() })
-	print := widget.NewButtonWithIcon("Print", theme.DocumentPrintIcon(), func() {
+	cancel := widget.NewButton(T("Cancel"), func() { d.Hide() })
+	print := widget.NewButtonWithIcon(T("Print"), theme.DocumentPrintIcon(), func() {
 		d.Hide()
 		run()
 	})
 	print.Importance = widget.HighImportance
-	d = dialog.NewCustomWithoutButtons("Print", container.NewBorder(nil, w.dialogButtons(cancel, print), nil, nil,
+	d = dialog.NewCustomWithoutButtons(T("Print"), container.NewBorder(nil, w.dialogButtons(cancel, print), nil, nil,
 		container.NewVBox(about, line.box)), w.fyneWindow)
 	d.Resize(fitDialog(w.fyneWindow, 540, 240))
 	d.SetOnEscape(d.Hide)

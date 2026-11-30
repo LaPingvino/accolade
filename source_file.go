@@ -4,6 +4,7 @@ package main
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"os"
 	"path"
@@ -66,18 +67,18 @@ type sourceRef struct {
 func (r sourceRef) describe() string {
 	switch r.Origin {
 	case sourceInside:
-		return "Kept in the script"
+		return T("Kept in the script")
 	case sourceBundle:
-		return path.Base(r.Entry) + " · in the bundle"
+		return T("%s · in the bundle", path.Base(r.Entry))
 	case sourceKept:
 		if strings.HasPrefix(r.Path, keptSourcesDir()+string(filepath.Separator)) {
-			return filepath.Base(r.Path) + " · kept by Accolade"
+			return T("%s · kept by Accolade", filepath.Base(r.Path))
 		}
-		return filepath.Base(r.Path) + " · chosen"
+		return T("%s · chosen", filepath.Base(r.Path))
 	case sourceBeside:
-		return filepath.Base(r.Path) + " · beside the script"
+		return T("%s · beside the script", filepath.Base(r.Path))
 	}
-	return "Source"
+	return T("Source")
 }
 
 // sourceMarks are the source block's, as the notes block's (notes.go).
@@ -319,7 +320,7 @@ func (w *MainWindow) useSourceText(path, md string) (err error) {
 	old := w.chosenSource(w.currentFile)
 	kept, err := keepSourceCopy(filepath.Base(path), md)
 	if err != nil {
-		return fmt.Errorf("could not keep the source: %v", err)
+		return fmt.Errorf(T("could not keep the source: %v"), err)
 	}
 	w.rememberSource(w.currentFile, kept)
 	w.dropKeptCopy(old)
@@ -392,7 +393,7 @@ func (w *MainWindow) saveBundleSource(md string) error {
 	w.queueBundle(bundleJob{
 		run: func(b *textBundle) (*textBundle, error) {
 			if b == nil {
-				return nil, fmt.Errorf("no bundle")
+				return nil, errors.New(T("no bundle"))
 			}
 			return saveBundleSource(b, p.raw)
 		},
@@ -401,7 +402,7 @@ func (w *MainWindow) saveBundleSource(md string) error {
 				w.srcPending = nil
 			}
 			if err != nil && w.fyneWindow != nil {
-				dialog.ShowError(fmt.Errorf("could not write the source into %s: %v", name, err), w.fyneWindow)
+				dialog.ShowError(fmt.Errorf(T("could not write the source into %s: %v"), name, err), w.fyneWindow)
 			}
 		},
 	})
@@ -474,7 +475,7 @@ func (w *MainWindow) keepSourceInside(on bool) error {
 			return nil
 		}
 		if r.Origin == sourceNone {
-			return fmt.Errorf("the script has no source yet: %s first", w.sourceWhere())
+			return fmt.Errorf(T("the script has no source yet: %s first"), w.sourceWhere())
 		}
 		md, err := w.sourceText(r)
 		if err != nil {
@@ -497,7 +498,7 @@ func (w *MainWindow) keepSourceInside(on bool) error {
 	} else if !strings.HasPrefix(kept, keptSourcesDir()+string(filepath.Separator)) { // a copy of its own
 		var err error
 		if kept, err = keepSourceCopy(w.sourceName(r), md); err != nil {
-			return fmt.Errorf("could not keep the source: %v", err)
+			return fmt.Errorf(T("could not keep the source: %v"), err)
 		}
 	} else if err := writeFileAtomic(kept, []byte(md)); err != nil {
 		return err

@@ -20,9 +20,9 @@ import (
 func comparing(e cmdEnv) bool         { return e.compare }
 func compareChanges(e cmdEnv) bool    { return e.compare && e.compareChanged }
 func compareSideBySide(e cmdEnv) bool { return e.compare && !e.phone }
-func merging(e cmdEnv) bool          { return e.compare && e.merging }
-func mergeChanges(e cmdEnv) bool     { return merging(e) && e.compareChanged }
-func mergeTaken(e cmdEnv) bool       { return merging(e) && e.mergeTaken }
+func merging(e cmdEnv) bool           { return e.compare && e.merging }
+func mergeChanges(e cmdEnv) bool      { return merging(e) && e.compareChanged }
+func mergeTaken(e cmdEnv) bool        { return merging(e) && e.mergeTaken }
 
 func (w *MainWindow) compareEnv(e *cmdEnv) {
 	e.compare = w.compare != nil && w.mid.shown == "compare"

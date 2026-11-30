@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -547,7 +546,7 @@ func (m *sourceModel) warnedWhere() string {
 		}
 		h := spanAt(m.spans, m.links[i].Line).Heading
 		if h == "" {
-			h = "before the first scene"
+			h = T("before the first scene")
 		}
 		switch {
 		case slices.Contains(at, h):
@@ -562,7 +561,7 @@ func (m *sourceModel) warnedWhere() string {
 	}
 	s := " (in " + strings.Join(at, ", ")
 	if more > 0 {
-		s += fmt.Sprintf(" and %d more", more)
+		s += T(" and %d more", more)
 	}
 	return s + ")"
 }

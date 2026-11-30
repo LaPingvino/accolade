@@ -291,7 +291,7 @@ func withTitleSection(d opml.Doc) opml.Doc {
 	}
 	title := d.Title
 	if title == "" {
-		title = "Outline"
+		title = T("Outline")
 	}
 	return opml.Doc{Title: d.Title, Nodes: []*opml.Node{{Text: title, Kind: opml.KindSection, Kids: d.Nodes}}}
 }
@@ -323,8 +323,8 @@ func (w *MainWindow) openOutline(path string) error {
 	if err != nil {
 		return err
 	}
-	w.showImported(path, text, "an outline (OPML)")
-	w.setStatus("Opened an outline (OPML) as sections and synopses: its items nested as # and ##, their notes their synopses, the leaves beats. Save keeps it as a script")
+	w.showImported(path, text, T("an outline (OPML)"))
+	w.setStatus(T("Opened an outline (OPML) as sections and synopses: its items nested as # and ##, their notes their synopses, the leaves beats. Save keeps it as a script"))
 	return nil
 }
 
@@ -340,7 +340,7 @@ func (w *MainWindow) pasteStructure() {
 	}
 	text := cb.Content()
 	if strings.TrimSpace(text) == "" {
-		w.setStatus("Nothing on the clipboard: copy an outline (OPML, or indented lines) in your outliner first")
+		w.setStatus(T("Nothing on the clipboard: copy an outline (OPML, or indented lines) in your outliner first"))
 		return
 	}
 	script, err := scriptOfOutline([]byte(text), w.sceneStarts(), false)
@@ -349,8 +349,8 @@ func (w *MainWindow) pasteStructure() {
 		return
 	}
 	if strings.TrimSpace(script) == "" {
-		w.setStatus("Nothing in the outline on the clipboard")
+		w.setStatus(T("Nothing in the outline on the clipboard"))
 		return
 	}
-	w.insertStructureText(script, "The outline pasted")
+	w.insertStructureText(script, T("The outline pasted"))
 }

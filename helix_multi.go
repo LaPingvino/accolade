@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"regexp"
 	"strings"
 
@@ -44,7 +43,7 @@ func (v *vim) multiKey(r rune) bool {
 			if name, ok := strings.CutPrefix(pattern, "@"); ok && !strings.HasPrefix(name, "@") { // a kind (helix_kinds.go)
 				spans, known := v.kindSpans(name, b.Spans(), r == 'S')
 				if !known {
-					v.status("No kind @" + name + ": the kinds are " + strings.Join(elementKindNames(), " "))
+					v.status(T("No kind @%s: the kinds are %s", name, strings.Join(elementKindNames(), " ")))
 					return
 				}
 				v.setSpans(spans)
@@ -68,11 +67,11 @@ func (v *vim) multiKey(r rune) bool {
 	case 'M': // every speech of the cue's character (vim_objects.go)
 		spans, name := v.speechSpans(v.curLine())
 		if len(spans) == 0 {
-			v.status("Put the cursor in a speech: M selects every speech of its character")
+			v.status(T("Put the cursor in a speech: M selects every speech of its character"))
 			return true
 		}
 		v.setSpans(spans)
-		v.status(fmt.Sprintf("-- HELIX NORMAL -- %d of %s's speeches", len(spans), name))
+		v.status(T("-- HELIX NORMAL -- %d of %s's speeches", len(spans), name))
 		return true
 	}
 	if !b.HasOthers() {
@@ -101,7 +100,7 @@ func (v *vim) multiKey(r rune) bool {
 		}
 		v.e.Navigate(func(b *buffer.Buffer) { b.SetSpans(carets) })
 		v.mode = vimInsert
-		v.status(fmt.Sprintf("%s (%d cursors)", vimInsert, len(carets)))
+		v.status(T("%s (%d cursors)", vimInsert, len(carets)))
 		return true
 	case 'y':
 		s := b.Spans()[0]
@@ -134,15 +133,15 @@ func (v *vim) multiShortcut(s fyne.Shortcut) bool {
 // setSpans selects spans and says how many there are.
 func (v *vim) setSpans(spans []buffer.Span) {
 	if len(spans) == 0 {
-		v.status("nothing selected")
+		v.status(T("nothing selected"))
 		return
 	}
 	v.e.Navigate(func(b *buffer.Buffer) { b.SetSpans(spans) })
 	n := len(v.e.Buffer().Spans())
 	if n == 1 {
-		v.status("-- HELIX NORMAL --")
+		v.status(T("-- HELIX NORMAL --"))
 	} else {
-		v.status(fmt.Sprintf("-- HELIX NORMAL -- %d selections", n))
+		v.status(T("-- HELIX NORMAL -- %d selections", n))
 	}
 }
 

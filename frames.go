@@ -70,10 +70,10 @@ type frameTool struct {
 
 // frameTools by the kind of file they open.
 var frameTools = map[string]frameTool{
-	"svg":    {"Inkscape", "frame-editor-svg", []string{"inkscape"}, "org.inkscape.Inkscape"},
-	"raster": {"Krita", "frame-editor-raster", []string{"krita"}, "org.kde.krita"},
-	"lottie": {"Glaxnimate", "frame-editor-lottie", []string{"glaxnimate"}, "org.mattbas.Glaxnimate"},
-	"sif":    {"Synfig Studio", "frame-editor-sif", []string{"synfigstudio", "synfig-studio"}, "org.synfig.SynfigStudio"},
+	"svg":    {TL("Inkscape"), "frame-editor-svg", []string{"inkscape"}, "org.inkscape.Inkscape"},
+	"raster": {TL("Krita"), "frame-editor-raster", []string{"krita"}, "org.kde.krita"},
+	"lottie": {TL("Glaxnimate"), "frame-editor-lottie", []string{"glaxnimate"}, "org.mattbas.Glaxnimate"},
+	"sif":    {TL("Synfig Studio"), "frame-editor-sif", []string{"synfigstudio", "synfig-studio"}, "org.synfig.SynfigStudio"},
 }
 
 // frameToolOrder is the tools' order in Preferences.
@@ -148,7 +148,7 @@ func toolHow(argv []string) string {
 	case argv == nil:
 		return ""
 	case argv[0] == "flatpak":
-		return "Flatpak " + argv[3]
+		return T("Flatpak %s", argv[3])
 	}
 	return argv[0]
 }
@@ -228,8 +228,8 @@ func splitCommand(s string) []string {
 }
 
 // errFramesDesktop: the browser opens no programs.
-var errFramesDesktop = errors.New("drawing a frame in Inkscape, Krita, Glaxnimate or Synfig needs Accolade on the desktop: " +
-	"in the browser, draw it elsewhere and add the picture with Insert › Storyboard Frame…")
+var errFramesDesktop = errors.New(TL("drawing a frame in Inkscape, Krita, Glaxnimate or Synfig needs Accolade on the desktop: " +
+	"in the browser, draw it elsewhere and add the picture with Insert › Storyboard Frame…"))
 
 // frameOnDisk is where a frame's file (src, as the loader names it) is
 // on disk for its program, and for a zipped bundle the entry the working
@@ -300,13 +300,13 @@ func (w *MainWindow) openFrame(src string) {
 	}
 	argv, t := w.frameCommand(abs)
 	if argv == nil {
-		dialog.ShowInformation("No Program for "+filepath.Base(abs),
-			fmt.Sprintf("%s opens %s, and it was not found (on PATH, nor as the Flatpak %s). Install it, or name the program "+
+		dialog.ShowInformation(T("No Program for %s", filepath.Base(abs)),
+			T("%s opens %s, and it was not found (on PATH, nor as the Flatpak %s). Install it, or name the program "+
 				"in Preferences › Script › Storyboard Frames.", t.name, filepath.Base(abs), t.flatpak), w.fyneWindow)
 		return
 	}
 	if err := startProgram(argv); err != nil {
-		dialog.ShowError(fmt.Errorf("could not start %s: %v", t.name, err), w.fyneWindow)
+		dialog.ShowError(fmt.Errorf(T("could not start %s: %v"), t.name, err), w.fyneWindow)
 		return
 	}
 	bundle := ""
@@ -315,7 +315,7 @@ func (w *MainWindow) openFrame(src string) {
 	}
 	w.frameWatch.add(abs, entry, bundle, true)
 	w.armFrameWatch()
-	w.setStatus(fmt.Sprintf("%s opened in %s: a save shows here", filepath.Base(abs), t.name))
+	w.setStatus(T("%s opened in %s: a save shows here", filepath.Base(abs), t.name))
 }
 
 // frameUnderCursor is the frame note on the cursor's line.
@@ -341,12 +341,12 @@ func (w *MainWindow) frameUnderCursor() (frameLine, bool) {
 // editFrame is Edit Frame in…: the frame under the cursor in its program.
 func (w *MainWindow) editFrame() {
 	if inBrowser {
-		dialog.ShowInformation("Desktop Only", errFramesDesktop.Error(), w.fyneWindow)
+		dialog.ShowInformation(T("Desktop Only"), errFramesDesktop.Error(), w.fyneWindow)
 		return
 	}
 	f, ok := w.frameUnderCursor()
 	if !ok {
-		dialog.ShowInformation("No Frame Here", "Put the cursor on a frame's line ([[board: …]]), or tap a frame and choose Edit in….", w.fyneWindow)
+		dialog.ShowInformation(T("No Frame Here"), T("Put the cursor on a frame's line ([[board: …]]), or tap a frame and choose Edit in…."), w.fyneWindow)
 		return
 	}
 	w.openFrame(boardSrc(f.board, boardDataPath(w.textEditor.Text())))
@@ -383,7 +383,7 @@ func blankFrame(aspect float64) []byte {
 // under the cursor's line, opened in its program.
 func (w *MainWindow) newFrame() {
 	if inBrowser {
-		dialog.ShowInformation("Desktop Only", errFramesDesktop.Error(), w.fyneWindow)
+		dialog.ShowInformation(T("Desktop Only"), errFramesDesktop.Error(), w.fyneWindow)
 		return
 	}
 	if w.bundle == nil && w.currentFile == "" {
@@ -395,7 +395,7 @@ func (w *MainWindow) newFrame() {
 	name := fmt.Sprintf("frame-%02d.svg", len(findFrames(text[:bodyEndByte(text)]))+1)
 	w.keepFiles(w.pictureFolder(dataPath), []bundleFile{{name, blankFrame(boardAspect(text))}}, func(rels []string, err error) {
 		if err != nil {
-			dialog.ShowError(fmt.Errorf("could not make the frame: %v", err), w.fyneWindow)
+			dialog.ShowError(fmt.Errorf(T("could not make the frame: %v"), err), w.fyneWindow)
 			return
 		}
 		file := rels[0]
@@ -540,7 +540,7 @@ func (w *MainWindow) pollFrames() {
 	if len(changed) == 0 {
 		return
 	}
-	msg := "Frame updated: " + strings.Join(changed, ", ")
+	msg := T("Frame updated: %s", strings.Join(changed, ", "))
 	if len(back) == 0 {
 		w.framesChanged()
 		w.setStatus(msg)
@@ -548,12 +548,12 @@ func (w *MainWindow) pollFrames() {
 	}
 	w.queueBundle(bundleJob{run: func(b *textBundle) (*textBundle, error) {
 		if b == nil {
-			return nil, errors.New("the script's bundle is gone")
+			return nil, errors.New(T("the script's bundle is gone"))
 		}
 		return saveBundleFiles(b, back, false)
 	}, done: func(err error) {
 		if err != nil {
-			w.setStatus("Could not keep the frame in the bundle: " + err.Error())
+			w.setStatus(T("Could not keep the frame in the bundle: %s", err.Error()))
 			return
 		}
 		w.framesChanged()

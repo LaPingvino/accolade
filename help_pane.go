@@ -95,6 +95,8 @@ type helpPane struct {
 func newHelpPane(w *MainWindow) *helpPane {
 	h := &helpPane{w: w}
 	h.picker = widget.NewSelect(nil, func(label string) {
+		label = fromUI(label)
+
 		if h.updating {
 			return
 		}
@@ -105,15 +107,15 @@ func newHelpPane(w *MainWindow) *helpPane {
 			}
 		}
 	})
-	h.picker.PlaceHolder = "Help pages and cheat sheets"
-	fyne.SetAccessibleLabel(h.picker, "Help page")
+	h.picker.PlaceHolder = T("Help pages and cheat sheets")
+	fyne.SetAccessibleLabel(h.picker, T("Help page"))
 	h.search = widget.NewEntry()
-	h.search.SetPlaceHolder("Search the help")
-	fyne.SetAccessibleLabel(h.search, "Search the help")
+	h.search.SetPlaceHolder(T("Search the help"))
+	fyne.SetAccessibleLabel(h.search, T("Search the help"))
 	h.search.OnChanged = func(q string) { h.find(q) }
-	h.back = tooltip.NewButton(theme.NavigateBackIcon(), "Back", h.goBack, w.tooltips)
-	h.print = tooltip.NewButton(theme.DocumentPrintIcon(), "Print… (a cheat sheet as a one-page card)", h.printPage, w.tooltips)
-	h.online = tooltip.NewButton(theme.ComputerIcon(), "Open this page online", func() { w.helpOnline() }, w.tooltips)
+	h.back = tooltip.NewButton(theme.NavigateBackIcon(), T("Back"), h.goBack, w.tooltips)
+	h.print = tooltip.NewButton(theme.DocumentPrintIcon(), T("Print… (a cheat sheet as a one-page card)"), h.printPage, w.tooltips)
+	h.online = tooltip.NewButton(theme.ComputerIcon(), T("Open this page online"), func() { w.helpOnline() }, w.tooltips)
 	for _, b := range []*tooltip.Button{h.back, h.print, h.online} {
 		b.Importance = widget.LowImportance
 	}
@@ -134,13 +136,13 @@ func (h *helpPane) fillPicker() {
 	for _, p := range h.w.helpPages() {
 		label := p.Title
 		if p.Cheat {
-			label = "Cheat sheet: " + p.Title
+			label = T("Cheat sheet: %s", p.Title)
 		}
 		opts = append(opts, label)
 		h.slugs = append(h.slugs, p.Slug)
 	}
 	h.updating = true
-	h.picker.Options = opts
+	h.picker.Options = trAll(opts)
 	h.picker.ClearSelected()
 	for i, s := range h.slugs {
 		if s == h.page.Slug {
@@ -246,7 +248,7 @@ func (h *helpPane) follow(link string) {
 		h.scrollTo(t.Anchor)
 	default:
 		if !h.open(t.Slug, t.Anchor) {
-			h.w.setStatus("No help page " + t.Slug)
+			h.w.setStatus(T("No help page %s", t.Slug))
 		}
 	}
 }
@@ -274,7 +276,7 @@ func (h *helpPane) find(q string) {
 	}
 	hits := help.Search(h.w.helpPages(), q)
 	var objs []fyne.CanvasObject
-	head := widget.NewLabel(fmt.Sprintf("%s for “%s”", plural(len(hits), "place"), strings.TrimSpace(q)))
+	head := widget.NewLabel(T("%s for “%s”", TN(len(hits), "%d place", "%d places"), strings.TrimSpace(q)))
 	head.TextStyle.Italic = true
 	objs = append(objs, head)
 	for _, hit := range hits {
@@ -284,7 +286,7 @@ func (h *helpPane) find(q string) {
 			title += " › " + hit.Section.Heading
 		}
 		if hit.Page.Cheat {
-			title = "Cheat sheet: " + title
+			title = T("Cheat sheet: %s", title)
 		}
 		b := widget.NewButton(title, func() {
 			h.search.SetText("")
@@ -316,13 +318,13 @@ func (h *helpPane) printPage() {
 		if err = os.MkdirAll(dir, 0o755); err == nil {
 			out := filepath.Join(dir, p.Slug+".html")
 			if err = os.WriteFile(out, page, 0o644); err == nil {
-				h.w.setStatus("Print: choose a printer, or Save as PDF")
+				h.w.setStatus(T("Print: choose a printer, or Save as PDF"))
 				printFile(out)
 				return
 			}
 		}
 	}
-	dialog.ShowError(fmt.Errorf("could not prepare the page to print: %v", err), h.w.fyneWindow)
+	dialog.ShowError(fmt.Errorf(T("could not prepare the page to print: %v"), err), h.w.fyneWindow)
 }
 
 // focusTarget is what takes the keyboard in the tab: the search.
@@ -348,7 +350,7 @@ func (w *MainWindow) helpOnline() {
 		slug = w.help.page.Slug
 	}
 	openWebPage(help.URL(slug, appVersion(), ""))
-	w.setStatus("The help opens in your browser: " + help.Site + slug + ".html")
+	w.setStatus(T("The help opens in your browser: %s%s.html", help.Site, slug))
 }
 
 // reportProblem opens a new GitHub issue in the browser (on the web, a
@@ -357,14 +359,14 @@ func (w *MainWindow) helpOnline() {
 // in, and nothing is sent until it is sent there.
 func (w *MainWindow) reportProblem() {
 	openWebPage(help.ProblemURL(w.problemBuild()))
-	w.setStatus("A new issue opens on GitHub in your browser: nothing is sent until you send it there")
+	w.setStatus(T("A new issue opens on GitHub in your browser: nothing is sent until you send it there"))
 }
 
 // problemBuild is what a problem report says of this copy of Accolade.
 func (w *MainWindow) problemBuild() help.Build {
 	mode := "screenplay"
 	if w.markdown {
-		mode = "Markdown"
+		mode = T("Markdown")
 	}
 	return help.Build{Accolade: appVersion(), Lexington: moduleVersion(lexingtonModule),
 		OS: runtime.GOOS, Arch: runtime.GOARCH, Kind: buildKind(), Mode: mode}
@@ -397,9 +399,9 @@ func helpCommands() []*command {
 		slug, label := p.Slug, p.Title
 		switch slug { // not a page's title alone where a menu has it
 		case "index":
-			label = "Help Contents"
+			label = T("Help Contents")
 		case "production":
-			label = "Production Help"
+			label = T("Production Help")
 		}
 		out = append(out, &command{id: "help.page." + slug, label: label, run: func(w *MainWindow) { w.showHelp(slug, "") }})
 	}
@@ -414,7 +416,7 @@ func helpCommands() []*command {
 			for _, p := range help.CheatsFor(w.editorMarkdown()) {
 				items = append(items, w.menuItem(cmd("help."+p.Slug), "", env))
 			}
-			return fyne.NewMenu("Cheat Sheets", items...)
+			return fyne.NewMenu(T("Cheat Sheets"), items...)
 		}},
 		&command{id: "help.online", label: "Online Help", run: (*MainWindow).helpOnline},
 		&command{id: "help.report", label: "Report a Problem…", run: (*MainWindow).reportProblem,

@@ -3,8 +3,6 @@
 package main
 
 import (
-	"fmt"
-
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
@@ -144,16 +142,16 @@ func (p *complList) show(c *completion, chosen int, cycle bool) {
 		objs = append(objs, newComplRow(c.labels[k], k == chosen, func() { p.take(i) }))
 	}
 	p.rows.Objects = objs
-	hint := fmt.Sprintf("%d to choose from", len(c.labels))
+	hint := T("%d to choose from", len(c.labels))
 	if chosen >= 0 {
-		hint = fmt.Sprintf("%d of %d", chosen+1, len(c.labels))
+		hint = T("%d of %d", chosen+1, len(c.labels))
 	}
 	if p.w.narrow {
-		hint += " · tap one"
+		hint += T(" · tap one")
 	} else if cycle {
-		hint += " · Tab: the next · ↑↓ choose · Esc closes"
+		hint += T(" · Tab: the next · ↑↓ choose · Esc closes")
 	} else {
-		hint += " · Tab takes · ↑↓ choose · Esc closes"
+		hint += T(" · Tab takes · ↑↓ choose · Esc closes")
 	}
 	p.hint.SetText(hint)
 	p.bg.FillColor = theme.Color(theme.ColorNameMenuBackground)

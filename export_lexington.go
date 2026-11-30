@@ -261,7 +261,7 @@ func exportAs(content, outputPath, to string, job exportJob) error {
 	return writeViaTemp(outputPath, func(tmp string) (err error) {
 		defer func() {
 			if r := recover(); r != nil {
-				err = fmt.Errorf("%s export failed: %v", to, r)
+				err = fmt.Errorf(T("%s export failed: %v"), to, r)
 			}
 		}()
 		return cli.Write(context.Background(), job.script(content), job.options(to, tmp))
@@ -350,7 +350,7 @@ func importPDF(ctx context.Context, path string, scenes []string, ocrLang string
 		scenes = englishScenes
 	}
 	opts := pdfin.Options{Context: ctx, Progress: progress, Scenes: scenes, Skipped: func(page int, err error) {
-		skipped = append(skipped, fmt.Sprintf("page %d: %v", page, err))
+		skipped = append(skipped, T("page %d: %v", page, err))
 	}}
 	if ocr, done := pdfOCR(ocrLang); ocr != nil {
 		defer done()

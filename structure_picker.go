@@ -42,21 +42,21 @@ type structPicker struct {
 	ok                 *widget.Button
 }
 
-const (
-	pickSwap = "Swap"
-	pickMove = "Move"
+var (
+	pickSwap = TL("Swap")
+	pickMove = TL("Move")
 )
 
 // showStructPicker opens Swap… (move: Move…) with range A at the scene
 // or section whose heading is on line from (-1: the one at the cursor).
 func (w *MainWindow) showStructPicker(move bool, from int) {
 	if w.textEditor == nil || w.markdown {
-		w.setStatus("Swap… and Move… are for a screenplay's scenes and sections")
+		w.setStatus(T("Swap… and Move… are for a screenplay's scenes and sections"))
 		return
 	}
 	p := w.newStructPicker()
 	if len(p.units) < 2 {
-		w.setStatus("Swap… and Move… need two scenes or sections at least")
+		w.setStatus(T("Swap… and Move… need two scenes or sections at least"))
 		return
 	}
 	if from < 0 {
@@ -73,7 +73,7 @@ func (w *MainWindow) showStructPicker(move bool, from int) {
 	if move {
 		mode = pickMove
 	}
-	p.mode.SetSelected(mode) // updates
+	p.mode.SetSelected(T(mode)) // updates
 	p.d.Resize(fitDialog(w.fyneWindow, 560+dialogMargin, 600+dialogMargin))
 	p.d.Show()
 	w.structPick = p
@@ -98,12 +98,18 @@ func (w *MainWindow) newStructPicker() *structPicker {
 		p.names = append(p.names, name)
 	}
 	upd := func(string) { p.update() }
-	p.aFrom = widget.NewSelect(p.names, func(s string) { p.choose(slices.Index(p.names, s)) })
-	p.aTo, p.bFrom, p.bTo, p.target = widget.NewSelect(nil, upd), widget.NewSelect(p.names, func(s string) { p.chooseB(slices.Index(p.names, s)) }),
-		widget.NewSelect(nil, upd), widget.NewSelect(p.names, upd)
-	p.where = widget.NewSelect([]string{"before", "after"}, upd)
-	p.where.SetSelected("after")
-	p.mode = widget.NewRadioGroup([]string{pickSwap, pickMove}, upd)
+	p.aFrom = widget.NewSelect(trAll(p.names), func(s string) {
+		s = fromUI(s)
+		p.choose(slices.Index(p.names, s))
+	})
+	p.aTo, p.bFrom, p.bTo, p.target = widget.NewSelect(nil, func(s string) { (upd)(fromUI(s)) }), widget.NewSelect(trAll(p.names), func(s string) {
+		s = fromUI(s)
+		p.chooseB(slices.Index(p.names, s))
+	}),
+		widget.NewSelect(nil, func(s string) { (upd)(fromUI(s)) }), widget.NewSelect(trAll(p.names), func(s string) { (upd)(fromUI(s)) })
+	p.where = widget.NewSelect(trAll([]string{"before", "after"}), func(s string) { (upd)(fromUI(s)) })
+	p.where.SetSelected(T("after"))
+	p.mode = widget.NewRadioGroup(trAll([]string{pickSwap, pickMove}), func(s string) { (upd)(fromUI(s)) })
 	p.mode.Horizontal = true
 	p.preview = widget.NewLabel("")
 	p.preview.Wrapping = fyne.TextWrapWord
@@ -111,17 +117,17 @@ func (w *MainWindow) newStructPicker() *structPicker {
 	label := func(s string) *widget.Label {
 		return widget.NewLabelWithStyle(s, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	}
-	p.withRow = container.NewVBox(label("with"), p.bFrom, container.NewBorder(nil, nil, widget.NewLabel("to"), nil, p.bTo))
+	p.withRow = container.NewVBox(label("with"), p.bFrom, container.NewBorder(nil, nil, widget.NewLabel(T("to")), nil, p.bTo))
 	p.toRow = container.NewVBox(container.NewBorder(nil, nil, nil, nil, p.where), p.target)
-	form := container.NewVBox(p.mode, label("Range"), p.aFrom, container.NewBorder(nil, nil, widget.NewLabel("to"), nil, p.aTo),
+	form := container.NewVBox(p.mode, label(T("Range")), p.aFrom, container.NewBorder(nil, nil, widget.NewLabel(T("to")), nil, p.aTo),
 		p.withRow, p.toRow, widget.NewSeparator(), p.preview)
 	scroll := container.NewVScroll(p.after)
 	scroll.SetMinSize(fyne.NewSize(0, 120))
 	content := container.NewBorder(form, nil, nil, nil, scroll)
-	p.ok = widget.NewButton(pickSwap, p.apply)
+	p.ok = widget.NewButton(T(pickSwap), p.apply)
 	p.ok.Importance = widget.HighImportance
-	cancel := widget.NewButton("Cancel", func() { p.d.Hide() })
-	p.d = dialog.NewCustomWithoutButtons("Swap or Move", content, w.fyneWindow)
+	cancel := widget.NewButton(T("Cancel"), func() { p.d.Hide() })
+	p.d = dialog.NewCustomWithoutButtons(T("Swap or Move"), content, w.fyneWindow)
 	p.d.SetButtons([]fyne.CanvasObject{cancel, p.ok})
 	p.d.SetOnClosed(func() {
 		if w.structPick == p {
@@ -138,11 +144,11 @@ func (p *structPicker) choose(a int) {
 		return
 	}
 	tr, _ := p.w.structTree(p.w.textEditor.Text())
-	p.aFrom.Selected = p.names[a]
+	p.aFrom.Selected = T(p.names[a])
 	p.aFrom.Refresh()
 	ends := p.namesOf(tr.Kin(p.units[a].Line))
-	p.aTo.Options = ends
-	p.aTo.Selected = p.names[a]
+	p.aTo.Options = trAll(ends)
+	p.aTo.Selected = T(p.names[a])
 	p.aTo.Refresh()
 	// B: the next unit of its kind side by side, else the next of its kind
 	kin := tr.Kin(p.units[a].Line)
@@ -159,7 +165,7 @@ func (p *structPicker) choose(a int) {
 		b = max(a-1, 0)
 	}
 	p.chooseB(b)
-	p.target.Selected = p.names[b] // Move: after it, a step down
+	p.target.Selected = T(p.names[b]) // Move: after it, a step down
 	p.target.Refresh()
 	p.update()
 }
@@ -170,10 +176,10 @@ func (p *structPicker) chooseB(b int) {
 		return
 	}
 	tr, _ := p.w.structTree(p.w.textEditor.Text())
-	p.bFrom.Selected = p.names[b]
+	p.bFrom.Selected = T(p.names[b])
 	p.bFrom.Refresh()
-	p.bTo.Options = p.namesOf(tr.Kin(p.units[b].Line))
-	p.bTo.Selected = p.names[b]
+	p.bTo.Options = trAll(p.namesOf(tr.Kin(p.units[b].Line)))
+	p.bTo.Selected = T(p.names[b])
 	p.bTo.Refresh()
 	p.update()
 }
@@ -205,11 +211,11 @@ func (p *structPicker) line(s string) int {
 // result is what the dialog's choice makes of the text, or why not.
 func (p *structPicker) result(text string) (structure.Result, error) {
 	tr, read := p.w.structTree(text)
-	a := structure.Range{First: p.line(p.aFrom.Selected), Last: p.line(p.aTo.Selected)}
-	if p.mode.Selected == pickMove {
-		return tr.Move(a, p.line(p.target.Selected), p.where.Selected == "after", read)
+	a := structure.Range{First: p.line(fromUI(p.aFrom.Selected)), Last: p.line(fromUI(p.aTo.Selected))}
+	if fromUI(p.mode.Selected) == pickMove {
+		return tr.Move(a, p.line(fromUI(p.target.Selected)), fromUI(p.where.Selected) == "after", read)
 	}
-	return tr.Swap(a, structure.Range{First: p.line(p.bFrom.Selected), Last: p.line(p.bTo.Selected)}, read)
+	return tr.Swap(a, structure.Range{First: p.line(fromUI(p.bFrom.Selected)), Last: p.line(fromUI(p.bTo.Selected))}, read)
 }
 
 // update shows the rows of the mode and the preview.
@@ -217,14 +223,14 @@ func (p *structPicker) update() {
 	if p.mode == nil || p.ok == nil {
 		return
 	}
-	move := p.mode.Selected == pickMove
+	move := fromUI(p.mode.Selected) == pickMove
 	p.withRow.Hidden, p.toRow.Hidden = move, !move
-	p.ok.SetText(map[bool]string{false: pickSwap, true: pickMove}[move])
+	p.ok.SetText(T(map[bool]string{false: pickSwap, true: pickMove}[move]))
 	text := p.w.textEditor.Text()
 	res, err := p.result(text)
 	p.after.RemoveAll()
 	if err != nil {
-		p.preview.SetText("Not possible: " + err.Error())
+		p.preview.SetText(T("Not possible: %s", err.Error()))
 		p.ok.Disable()
 		p.after.Refresh()
 		return
@@ -235,9 +241,9 @@ func (p *structPicker) update() {
 	// the outline after, what moved marked
 	moved := map[int]bool{}
 	tr, _ := p.w.structTree(text)
-	ranges := [][2]int{{p.line(p.aFrom.Selected), p.line(p.aTo.Selected)}}
+	ranges := [][2]int{{p.line(fromUI(p.aFrom.Selected)), p.line(fromUI(p.aTo.Selected))}}
 	if !move {
-		ranges = append(ranges, [2]int{p.line(p.bFrom.Selected), p.line(p.bTo.Selected)})
+		ranges = append(ranges, [2]int{p.line(fromUI(p.bFrom.Selected)), p.line(fromUI(p.bTo.Selected))})
 	}
 	for _, r := range ranges {
 		for _, u := range tr.Outline() {
@@ -282,8 +288,8 @@ func (w *MainWindow) itemMenu(it outlineItem, pos fyne.Position) {
 	}
 	items := w.colorMenu(it, nil).Items
 	items = append(items, fyne.NewMenuItemSeparator(),
-		fyne.NewMenuItem("Swap…", func() { w.showStructPicker(false, it.Line) }),
-		fyne.NewMenuItem("Move…", func() { w.showStructPicker(true, it.Line) }))
+		fyne.NewMenuItem(T("Swap…"), func() { w.showStructPicker(false, it.Line) }),
+		fyne.NewMenuItem(T("Move…"), func() { w.showStructPicker(true, it.Line) }))
 	m := widget.NewPopUpMenu(fyne.NewMenu("", items...), w.fyneWindow.Canvas())
 	fyne.SetAccessibleLabel(m, it.Text)
 	m.ShowAtPosition(pos)

@@ -60,35 +60,35 @@ func (c relinkCount) any() bool { return c.lengthened+c.reanchored+c.check+c.ent
 func (c relinkCount) String() string {
 	var parts []string
 	if c.swap {
-		parts = append(parts, groupDigits(c.lengthened+c.reanchored+c.kept)+" links moved", groupDigits(c.check)+" to check")
+		parts = append(parts, T("%s links moved", groupDigits(c.lengthened+c.reanchored+c.kept)), T("%s to check", groupDigits(c.check)))
 		if c.lost > 0 {
-			parts = append(parts, groupDigits(c.lost)+" not found")
+			parts = append(parts, T("%s not found", groupDigits(c.lost)))
 		}
 	} else {
 		if c.lengthened > 0 {
-			parts = append(parts, plural(c.lengthened, "link")+" lengthened")
+			parts = append(parts, TN(c.lengthened, "%d link", "%d links")+" lengthened")
 		}
 		if c.reanchored > 0 {
-			s := plural(c.reanchored, "link") + " re-anchored"
+			s := TN(c.reanchored, "%d link", "%d links") + " re-anchored"
 			if c.lengthened > 0 {
 				s = fmt.Sprint(c.reanchored, " re-anchored")
 			}
 			parts = append(parts, s)
 		}
 		if c.check > 0 {
-			s := plural(c.check, "link") + " to check"
+			s := T("%s to check", TN(c.check, "%d link", "%d links"))
 			if c.lengthened+c.reanchored > 0 {
-				s = fmt.Sprint(c.check, " to check")
+				s = fmt.Sprint(c.check, T(" to check"))
 			}
-			parts = append(parts, s+" (its chip: ↗ check?)")
+			parts = append(parts, T("%s (its chip: ↗ check?)", s))
 		}
 	}
 	if c.entries > 0 {
-		e := "1 entry"
+		e := T("1 entry")
 		if c.entries > 1 {
 			e = fmt.Sprint(c.entries, " entries")
 		}
-		parts = append(parts, e+" of the adaptation block written again")
+		parts = append(parts, T("%s of the adaptation block written again", e))
 	}
 	return strings.Join(parts, ", ")
 }
@@ -281,7 +281,7 @@ func relinkLook(r linkRef, now linkMatch, before, after *linkMatcher, to []int, 
 			switch {
 			case i < 0 || j < i:
 				if now.found() {
-					return textDirective{}, relinkGuess, linkGuess{Why: "its passage was taken out of the source; its words fit another passage now"}
+					return textDirective{}, relinkGuess, linkGuess{Why: T("its passage was taken out of the source; its words fit another passage now")}
 				}
 				return textDirective{}, relinkNone, linkGuess{}
 			case now.Kind == linkFound && now.Passages[0] == i && now.last() == j:
@@ -291,24 +291,24 @@ func relinkLook(r linkRef, now linkMatch, before, after *linkMatcher, to []int, 
 					return d, relinkFix, linkGuess{}
 				}
 				if now.found() { // another passage: say so
-					return textDirective{}, relinkGuess, linkGuess{Why: "its passage reads as another one now, and nothing tells them apart"}
+					return textDirective{}, relinkGuess, linkGuess{Why: T("its passage reads as another one now, and nothing tells them apart")}
 				}
 				return textDirective{}, relinkNone, linkGuess{}
 			}
-			return guess(i, j, "its passage changed: this one seems to be it now, by its place and its words")
+			return guess(i, j, T("its passage changed: this one seems to be it now, by its place and its words"))
 		case was.Kind == linkMissing && now.found():
-			return textDirective{}, relinkGuess, linkGuess{Why: "it was not found before the source changed, and finds a passage now"}
+			return textDirective{}, relinkGuess, linkGuess{Why: T("it was not found before the source changed, and finds a passage now")}
 		case was.Kind == linkAmbiguous && now.found():
 			for _, x := range was.Passages {
 				if to[x] == now.Passages[0] && now.last() == now.Passages[0] { // (a range: not known to be the same)
 					return textDirective{}, relinkNone, linkGuess{} // one of those it fitted, the others changed
 				}
 			}
-			return textDirective{}, relinkGuess, linkGuess{Why: "it fitted several passages before the source changed, and another one now"}
+			return textDirective{}, relinkGuess, linkGuess{Why: T("it fitted several passages before the source changed, and another one now")}
 		}
 	}
 	if now.Kind == linkNear {
-		return guess(now.Passages[0], now.last(), "its passage's words changed since it was linked: it nearly fits this one")
+		return guess(now.Passages[0], now.last(), T("its passage's words changed since it was linked: it nearly fits this one"))
 	}
 	return textDirective{}, relinkNone, linkGuess{}
 }
@@ -631,11 +631,11 @@ func (w *MainWindow) relink(script string, edits []linkEdit, c relinkCount, move
 	}
 	switch {
 	case c.swap:
-		w.setStatus("Another source: " + c.String() + " (Undo takes the moves back)")
+		w.setStatus(T("Another source: %s (Undo takes the moves back)", c.String()))
 	case len(edits) > 0:
-		w.setStatus("The source changed: " + c.String() + " (Undo takes them back)")
+		w.setStatus(T("The source changed: %s (Undo takes them back)", c.String()))
 	default:
-		w.setStatus("The source changed: " + c.String())
+		w.setStatus(T("The source changed: %s", c.String()))
 	}
 	if w.source != nil {
 		w.source.follow()

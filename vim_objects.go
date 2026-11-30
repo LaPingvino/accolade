@@ -41,7 +41,7 @@ type objSpan struct {
 }
 
 // objectWords name the objects' letters for messages.
-var objectWords = map[rune]string{'s': "scene", 'S': "section", 'd': "speech", 'c': "cue", 'B': "beat", 'n': "note", 'a': "action paragraph"}
+var objectWords = map[rune]string{'s': "scene", 'S': "section", 'd': "speech", 'c': "cue", 'B': "beat", 'n': "note", 'a': TL("action paragraph")}
 
 // objectLetters are the objects, as the message for an unknown one has them.
 const objectLetters = "as is aS iS ad id ac ic aB iB an in aa ia"
@@ -89,7 +89,7 @@ func (v *vim) objectSpan(ia, r rune, n int) (objSpan, string) {
 		k, _ := unitKindOf(r)
 		first, last, ok := tr.SpanOf(cur, k, n)
 		if !ok {
-			return objSpan{}, "Not in a " + unitWord(k)
+			return objSpan{}, T("Not in a %s", unitWord(k))
 		}
 		if a {
 			return lineSpan(tr, first, last, true, r), ""
@@ -98,7 +98,7 @@ func (v *vim) objectSpan(ia, r rune, n int) (objSpan, string) {
 	case 'd':
 		sp, ok := tr.SpeechAt(cur)
 		if !ok {
-			return objSpan{}, "Not in a speech"
+			return objSpan{}, T("Not in a speech")
 		}
 		if !a {
 			return objSpan{first: sp.InnerFirst, last: sp.Last, head: -1}, ""
@@ -119,7 +119,7 @@ func (v *vim) objectSpan(ia, r rune, n int) (objSpan, string) {
 	case 'a':
 		first, last, ok := tr.Paragraph(cur)
 		if !ok {
-			return objSpan{}, "Not in an action paragraph"
+			return objSpan{}, T("Not in an action paragraph")
 		}
 		for m := 1; m < n; m++ {
 			nx, ok := tr.BlockAfter(last)
@@ -138,7 +138,7 @@ func (v *vim) objectSpan(ia, r rune, n int) (objSpan, string) {
 	case 'c':
 		sp, ok := tr.SpeechAt(cur)
 		if !ok {
-			return objSpan{}, "Not in a speech: ac and ic take its cue"
+			return objSpan{}, T("Not in a speech: ac and ic take its cue")
 		}
 		b := v.e.Buffer()
 		line := tr.S.Lines[sp.Cue]
@@ -172,9 +172,9 @@ func (v *vim) objectSpan(ia, r rune, n int) (objSpan, string) {
 				return objSpan{from: from, to: to, char: true}, ""
 			}
 		}
-		return objSpan{}, "Not in a note"
+		return objSpan{}, T("Not in a note")
 	}
-	return objSpan{}, "No text object " + string(ia) + string(r) + ": the screenplay's are " + objectLetters
+	return objSpan{}, T("No text object %s%s: the screenplay's are %s", string(ia), string(r), objectLetters)
 }
 
 func unitIf(a bool, r rune) rune {
@@ -214,7 +214,7 @@ func (v *vim) beatSpan(tr *structure.Tree, cur int, a bool) (objSpan, string) {
 		}
 	}
 	if best < 0 {
-		return objSpan{}, "Not in a beat"
+		return objSpan{}, T("Not in a beat")
 	}
 	b := bs[best]
 	if b.sect {
@@ -283,7 +283,7 @@ func (v *vim) doObject(ia, f, r rune) {
 			v.setMode(vimInsert)
 			return
 		}
-		v.say("This " + objectWords[r] + " has nothing inside")
+		v.say(T("This %s has nothing inside", objectWords[r]))
 		return
 	}
 	from, to := s.from, s.to
@@ -302,17 +302,17 @@ func (v *vim) doObject(ia, f, r rune) {
 	case 'm':
 		switch {
 		case s.char:
-			v.say("A " + objectWords[r] + " moves with its line: mad moves the speech, maa the paragraph")
+			v.say(T("A %s moves with its line: mad moves the speech, maa the paragraph", objectWords[r]))
 		case r == 's' || r == 'S' || r == 'B' && (s.unit == 'S' || s.head >= 0): // a scene or section: :move
 			if v.exWith == nil {
-				v.say("Moving needs the window's command line")
+				v.say(T("Moving needs the window's command line"))
 				return
 			}
 			v.setMode(vimNormal)
 			v.exWith([2]int{s.first, s.last}, "move ")
 		default: // a block: selected, for Alt+j and Alt+k, the engine's moves
 			v.selectLines(s, r)
-			v.say("-- VISUAL LINE -- Alt+j / Alt+k move the " + objectWords[r] + ", Alt+J / Alt+K into the next / previous scene")
+			v.say(T("-- VISUAL LINE -- Alt+j / Alt+k move the %s, Alt+J / Alt+K into the next / previous scene", objectWords[r]))
 		}
 	case 'v':
 		if s.char {
@@ -405,11 +405,11 @@ func (v *vim) unitMotion(r rune, back bool, n int) {
 		}
 	}
 	if at < 0 {
-		where := "after this"
+		where := T("after this")
 		if back {
-			where = "before this"
+			where = T("before this")
 		}
-		v.say("No " + objectWords[r] + " " + where)
+		v.say(T("No %s %s", objectWords[r], where))
 		return
 	}
 	if back {
@@ -475,7 +475,7 @@ func objectHintLetters() string {
 
 // objectHint is the hint after an object's i or a.
 func objectHint(ia rune) string {
-	what := "around (with what goes with it)"
+	what := T("around (with what goes with it)")
 	if ia == 'i' {
 		what = "inside"
 	}
@@ -488,16 +488,16 @@ func bracketHint(b rune) string {
 	if b == '[' {
 		dir = "previous"
 	}
-	return string(b) + "…  the " + dir + ": " + string(b) + " scene · s section · d speech · B beat · n note"
+	return T("%s…  the %s: %s scene · s section · d speech · B beat · n note", string(b), dir, string(b))
 }
 
 // hintDone puts the mode's line back in place of a key hint.
 func (v *vim) hintDone() {
 	switch {
 	case v.helix != nil && v.helix() && v.mode == vimVisual:
-		v.say("-- HELIX SELECT --")
+		v.say(T("-- HELIX SELECT --"))
 	case v.helix != nil && v.helix():
-		v.say("-- HELIX NORMAL --")
+		v.say(T("-- HELIX NORMAL --"))
 	default:
 		v.say(v.mode.String())
 	}

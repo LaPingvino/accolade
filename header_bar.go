@@ -68,20 +68,22 @@ func NewHeaderBar(window *MainWindow) *HeaderBar {
 	tips := window.tooltips
 	env := cmdEnv{browser: inBrowser}
 
-	hb.element = widget.NewSelect(toolbarElements, func(el string) {
+	hb.element = widget.NewSelect(trAll(toolbarElements), func(el string) {
+		el = fromUI(el)
+
 		if !hb.showing && el != "" {
 			window.tapped(cmd(elementCommandID(el)), nil)()
 		}
 	})
-	hb.element.PlaceHolder = "Element"
-	fyne.SetAccessibleLabel(hb.element, "The line's element")
+	hb.element.PlaceHolder = T("Element")
+	fyne.SetAccessibleLabel(hb.element, T("The line's element"))
 	hb.elementButtons = map[string]*widget.Button{}
 	marks := container.NewHBox()
 	for _, el := range toolbarElements {
 		c := cmd(elementCommandID(el))
-		b := widget.NewButton(c.text, window.tapped(c, nil))
+		b := widget.NewButton(T(c.text), window.tapped(c, nil))
 		b.Importance = widget.LowImportance
-		fyne.SetAccessibleLabel(b, c.label)
+		fyne.SetAccessibleLabel(b, T(c.label))
 		hb.elementButtons[el] = b
 		marks.Add(b)
 	}
@@ -95,11 +97,11 @@ func NewHeaderBar(window *MainWindow) *HeaderBar {
 			window.app.applySettingsToWindows()
 		}
 	})
-	fyne.SetAccessibleLabel(hb.format, "Script format")
+	fyne.SetAccessibleLabel(hb.format, T("Script format"))
 	hb.formatBox = container.NewHBox()
 	hb.showFormats()
 
-	hb.titleLabel = newScriptTitle("Untitled", window.renameScript)
+	hb.titleLabel = newScriptTitle(T("Untitled"), window.renameScript)
 	hb.titleLabel.Alignment = fyne.TextAlignCenter
 	hb.titleLabel.TextStyle = fyne.TextStyle{Bold: true}
 	hb.titleLabel.Truncation = fyne.TextTruncateEllipsis
@@ -195,7 +197,7 @@ func (hb *HeaderBar) rowItems(homes []home, env cmdEnv, tracked bool) []overflow
 				for _, el := range toolbarElements {
 					items = append(items, fyne.NewMenuItem(el, w.tapped(cmd(elementCommandID(el)), nil)))
 				}
-				menu := fyne.NewMenuItem("Element", nil)
+				menu := fyne.NewMenuItem(T("Element"), nil)
 				menu.ChildMenu = fyne.NewMenu("", items...)
 				return []*fyne.MenuItem{menu}
 			}})
@@ -222,7 +224,7 @@ func (hb *HeaderBar) rowItems(homes []home, env cmdEnv, tracked bool) []overflow
 			b.OnTapped = w.tapped(c, b)
 			b.Importance = widget.LowImportance
 			if c.text != "" {
-				b.Text = c.text
+				b.Text = T(c.text)
 			}
 			if tracked {
 				hb.buttons[c.id] = b
@@ -243,12 +245,12 @@ func (hb *HeaderBar) rowItems(homes []home, env cmdEnv, tracked bool) []overflow
 			}
 			continue
 		}
-		b := widget.NewButtonWithIcon(c.text, icon, nil)
+		b := widget.NewButtonWithIcon(T(c.text), icon, nil)
 		b.OnTapped = w.tapped(c, b)
 		b.Importance = widget.LowImportance
 		if c.tip != "" { // its accessible name: the tip, else the label
 			fyne.SetAccessibleLabel(b, c.tipIn(env))
-		} else if c.labelIn(env) != c.text {
+		} else if c.labelIn(env) != T(c.text) {
 			fyne.SetAccessibleLabel(b, c.labelIn(env))
 		}
 		if c.id == "write.place" {
@@ -256,7 +258,7 @@ func (hb *HeaderBar) rowItems(homes []home, env cmdEnv, tracked bool) []overflow
 		}
 		label := c.labelIn(env) // in the menu: a picker as its button says, opening by the menu
 		if c.pick != nil {
-			label = c.text
+			label = T(c.text)
 		}
 		items = append(items, overflowItem{obj: b, menu: func(anchor fyne.CanvasObject) []*fyne.MenuItem {
 			item := fyne.NewMenuItem(label, w.tapped(c, anchor))
@@ -351,7 +353,7 @@ func (hb *HeaderBar) showElement(el string) {
 	}
 	for _, e := range toolbarElements {
 		if e == el {
-			hb.element.SetSelected(el)
+			hb.element.SetSelected(T(el))
 			return
 		}
 	}
@@ -364,7 +366,7 @@ func (hb *HeaderBar) showFormats() {
 	defer func() { hb.showing = false }()
 	w := hb.window
 	key, conf := w.scriptFormatKey(), w.lex()
-	hb.format.SetOptions(conf.formatNames())
+	hb.format.SetOptions(trAll(conf.formatNames()))
 	conf.selectFormat(hb.format, key)
 	hb.formatBox.RemoveAll()
 	for _, fb := range conf.formatButtons(key) {

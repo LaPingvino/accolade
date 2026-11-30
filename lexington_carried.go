@@ -4,7 +4,6 @@ package main
 
 import (
 	"cmp"
-	"fmt"
 	"maps"
 	"os"
 	"path"
@@ -277,17 +276,17 @@ func (c *carriedConf) toAdd() []carriedItem {
 func (it carriedItem) label() string {
 	switch it.kind {
 	case "language":
-		return languageLabel(it.key) + " scene words"
+		return T("%s scene words", languageLabel(it.key))
 	case "elements":
-		return fmt.Sprintf("the format %q (in lexington.toml)", it.key)
+		return T("the format %q (in lexington.toml)", it.key)
 	case "standard":
-		return "standard Fountain's language: " + languageLabel(it.theirs.Standard)
+		return T("standard Fountain's language: %s", languageLabel(it.theirs.Standard))
 	case rules.ItemTitlePage:
-		return fmt.Sprintf("the title page template “%s”", it.theirs.TitlePageName(it.key))
+		return T("the title page template “%s”", it.theirs.TitlePageName(it.key))
 	case "format":
 		var spec formatSpec
 		_, _ = toml.Decode(string(it.theirsFile), &spec)
-		return fmt.Sprintf("the format “%s” (%s.toml)", cmp.Or(spec.Name, it.key), it.key)
+		return T("the format “%s” (%s.toml)", cmp.Or(spec.Name, it.key), it.key)
 	}
 	return it.key
 }
@@ -308,10 +307,10 @@ func (c *carriedConf) broughtStatus() string {
 		parts = append(parts, "brought "+strings.Join(news, ", "))
 	}
 	if len(clashes) > 0 {
-		parts = append(parts, "has its own "+strings.Join(clashes, ", ")+", not as yours")
+		parts = append(parts, T("has its own %s, not as yours", strings.Join(clashes, ", ")))
 	}
 	if len(parts) == 0 {
 		return ""
 	}
-	return "This script " + strings.Join(parts, "; ") + ": used for it only. File > Add to My Settings… keeps them"
+	return T("This script %s: used for it only. File > Add to My Settings… keeps them", strings.Join(parts, "; "))
 }

@@ -66,7 +66,7 @@ func (e *tomlEditor) titlePagesPage() fyne.CanvasObject {
 	presets := rules.TitlePagePresets()
 	var keys, labels []string
 	for _, k := range mine {
-		keys, labels = append(keys, k), append(labels, k+" (in this file)")
+		keys, labels = append(keys, k), append(labels, T("%s (in this file)", k))
 	}
 	for _, k := range (rules.TOMLConf{}).TitlePageNames() {
 		if !slices.Contains(keys, k) {
@@ -77,13 +77,15 @@ func (e *tomlEditor) titlePagesPage() fyne.CanvasObject {
 	if !slices.Contains(keys, cur) {
 		cur = keys[0]
 	}
-	pick := widget.NewSelect(labels, nil)
-	pick.SetSelected(labels[slices.Index(keys, cur)])
+	pick := widget.NewSelect(trAll(labels), nil)
+	pick.SetSelected(T(labels[slices.Index(keys, cur)]))
 	pick.OnChanged = func(v string) {
+		v = fromUI(v)
+
 		e.sel["titlepage"] = keys[slices.Index(labels, v)]
 		e.redraw()
 	}
-	fyne.SetAccessibleLabel(pick, "Title page template")
+	fyne.SetAccessibleLabel(pick, T("Title page template"))
 	templateOf := func(k string) rules.TitlePage {
 		if t, ok := conf.TitlePages[k]; ok && slices.Contains(mine, k) {
 			return t
@@ -114,38 +116,36 @@ func (e *tomlEditor) titlePagesPage() fyne.CanvasObject {
 		}
 		e.redraw()
 	}
-	add := widget.NewButtonWithIcon("Add…", theme.ContentAddIcon(), func() {
+	add := widget.NewButtonWithIcon(T("Add…"), theme.ContentAddIcon(), func() {
 		name := widget.NewEntry()
-		name.SetPlaceHolder("mine")
-		from := widget.NewSelect(labels, nil)
-		from.SetSelected(labels[slices.Index(keys, cur)])
-		dialog.ShowForm("Add a Title Page Template", "Add", "Cancel", []*widget.FormItem{
-			widget.NewFormItem("Name", name), widget.NewFormItem("Start from", from)}, func(ok bool) {
+		name.SetPlaceHolder(T("mine"))
+		from := widget.NewSelect(trAll(labels), nil)
+		from.SetSelected(T(labels[slices.Index(keys, cur)]))
+		dialog.ShowForm(T("Add a Title Page Template"), T("Add"), T("Cancel"), []*widget.FormItem{
+			widget.NewFormItem(T("Name"), name), widget.NewFormItem(T("Start from"), from)}, func(ok bool) {
 			n := strings.TrimSpace(name.Text)
 			if !ok || n == "" {
 				return
 			}
 			if strings.ContainsAny(n, " .\"'[]=#") || slices.Contains(mine, n) {
-				e.changed(fmt.Errorf("%q cannot be the new template's name", n))
+				e.changed(fmt.Errorf(T("%q cannot be the new template's name"), n))
 				return
 			}
-			t := templateOf(keys[slices.Index(labels, from.Selected)])
+			t := templateOf(keys[slices.Index(labels, fromUI(from.Selected))])
 			t.Name = n
 			copyTemplate(n, t)
 		}, e.host)
 	})
-	remove := widget.NewButtonWithIcon("Remove", theme.DeleteIcon(), func() {
-		dialog.ShowConfirm("Remove "+cur+"?", "Take the title page template "+cur+" out of this file?", func(ok bool) {
+	remove := widget.NewButtonWithIcon(T("Remove"), theme.DeleteIcon(), func() {
+		dialog.ShowConfirm(T("Remove %s?", cur), T("Take the title page template %s out of this file?", cur), func(ok bool) {
 			if ok {
 				e.changed(e.removeTitleTemplate(cur))
 				e.redraw()
 			}
 		}, e.host)
 	})
-	top := pickRow("Template:", pick, add, remove)
-	about := pageNote("Where each title page key goes and how it looks, by its key: the order the keys are written in does not matter. " +
-		"A key no template names goes where its language's TitleCentred says (centred, else at the foot). " +
-		"Choose the template in Page Setup, or in the Title Page tab while writing the title page.")
+	top := pickRow(T("Template:"), pick, add, remove)
+	about := pageNote(T("Where each title page key goes and how it looks, by its key: the order the keys are written in does not matter. A key no template names goes where its language's TitleCentred says (centred, else at the foot). Choose the template in Page Setup, or in the Title Page tab while writing the title page."))
 	e.sample = nil // (the element sample's: none here)
 	sample := newTitleSample()
 	sample.show(conf, cur)
@@ -155,9 +155,9 @@ func (e *tomlEditor) titlePagesPage() fyne.CanvasObject {
 	if !slices.Contains(mine, cur) {
 		remove.Disable()
 		p := presets[cur]
-		over := widget.NewButtonWithIcon("Override", theme.DocumentCreateIcon(), func() { copyTemplate(cur, p) })
+		over := widget.NewButtonWithIcon(T("Override"), theme.DocumentCreateIcon(), func() { copyTemplate(cur, p) })
 		form := container.NewVScroll(container.NewPadded(container.NewVBox(about,
-			fieldBox(p.Name, p.Description+" Lexington's own: Override copies it into this file, to change; it then takes the place of Lexington's.",
+			fieldBox(p.Name, T("%s Lexington's own: Override copies it into this file, to change; it then takes the place of Lexington's.", p.Description),
 				container.NewHBox(over)))))
 		return container.NewBorder(container.NewPadded(top), nil, nil, nil, beside(form))
 	}
@@ -187,15 +187,15 @@ func (e *tomlEditor) titlePagesPage() fyne.CanvasObject {
 	for i, k := range t.Keys {
 		keysBox.Add(e.titleKeyCard(cur, i, len(t.Keys), k, redrawSample))
 	}
-	addKey := widget.NewButtonWithIcon("Add a Key", theme.ContentAddIcon(), func() {
+	addKey := widget.NewButtonWithIcon(T("Add a Key"), theme.ContentAddIcon(), func() {
 		e.changed(e.addTitleKeyBlock(cur, map[string]any{"Key": "Logline", "Place": rules.PlaceCentre}))
 		e.redraw()
 	})
 	form := pagePane(nil, about,
-		fieldBox("Name", docOf(fields, "Name"), name),
-		fieldBox("Description", docOf(fields, "Description"), desc),
-		fieldBox("Centre", docOf(fields, "Centre"), centre),
-		fieldBox("Keys", docOf(fields, "Keys"), container.NewVBox(keysBox, container.NewHBox(addKey))))
+		fieldBox(T("Name"), docOf(fields, "Name"), name),
+		fieldBox(T("Description"), docOf(fields, "Description"), desc),
+		fieldBox(T("Centre"), docOf(fields, "Centre"), centre),
+		fieldBox(T("Keys"), docOf(fields, "Keys"), container.NewVBox(keysBox, container.NewHBox(addKey))))
 	return container.NewBorder(container.NewPadded(top), nil, nil, nil, beside(form))
 }
 
@@ -206,7 +206,9 @@ func (e *tomlEditor) removeTitleTemplate(name string) error {
 	for n := len(blocksAt(e.doc.raw(), path)); n > 0; n-- {
 		i := n - 1
 		err := e.doc.editText(func(s string) (string, error) { return dropBlock(s, path, i) },
-			func(m map[string]any) map[string]any { return withBlocksAt(m, path, slices.Delete(blocksAt(m, path), i, i+1)) })
+			func(m map[string]any) map[string]any {
+				return withBlocksAt(m, path, slices.Delete(blocksAt(m, path), i, i+1))
+			})
 		if err != nil {
 			return err
 		}
@@ -263,15 +265,17 @@ func (e *tomlEditor) titleKeyCard(name string, i, n int, k rules.TitleKey, chang
 	}
 	key := widget.NewEntry()
 	key.SetText(k.Key)
-	key.SetPlaceHolder("Logline, or * for the rest")
+	key.SetPlaceHolder(T("Logline, or * for the rest"))
 	key.OnChanged = func(v string) {
 		if v = strings.TrimSpace(v); v != "" {
 			setField("Key", v, false)
 		}
 	}
-	fyne.SetAccessibleLabel(key, "Key")
+	fyne.SetAccessibleLabel(key, T("Key"))
 	choice := func(field, now string, options []string, labels []string) *widget.Select {
-		s := widget.NewSelect(labels, func(l string) {
+		s := widget.NewSelect(trAll(labels), func(l string) {
+			l = fromUI(l)
+
 			v := options[slices.Index(labels, l)]
 			setField(field, v, v == "")
 		})
@@ -279,14 +283,14 @@ func (e *tomlEditor) titleKeyCard(name string, i, n int, k rules.TitleKey, chang
 		if at < 0 {
 			at = 0
 		}
-		s.Selected = labels[at]
+		s.Selected = T(labels[at])
 		fyne.SetAccessibleLabel(s, field)
 		return s
 	}
 	places := append([]string{""}, rules.Places...)
 	place := choice("Place", strings.ToLower(k.Place), places,
-		[]string{"The language's", "Centre", "Top", "Foot, left", "Foot, right", "Free (X, Y)"})
-	align := choice("Align", strings.ToUpper(k.Align), []string{"", "L", "C", "R"}, []string{"The place's", "Left", "Centred", "Right"})
+		[]string{TL("The language's"), TL("Centre"), TL("Top"), TL("Foot, left"), TL("Foot, right"), TL("Free (X, Y)")})
+	align := choice("Align", strings.ToUpper(k.Align), []string{"", "L", "C", "R"}, []string{TL("The place's"), TL("Left"), TL("Centred"), TL("Right")})
 	num := func(field string, v, min, max float64, hint string) fyne.CanvasObject {
 		en := numberEntry(v, min, max, hint, func(x float64) { setField(field, x, x == 0) })
 		fyne.SetAccessibleLabel(en, field)
@@ -297,7 +301,7 @@ func (e *tomlEditor) titleKeyCard(name string, i, n int, k rules.TitleKey, chang
 	style.SetPlaceHolder("b i u")
 	style.Validator = func(s string) error {
 		if strings.Trim(strings.ToLower(s), "biu ") != "" {
-			return errors.New("b, i and u")
+			return errors.New(T("b, i and u"))
 		}
 		return nil
 	}
@@ -309,7 +313,7 @@ func (e *tomlEditor) titleKeyCard(name string, i, n int, k rules.TitleKey, chang
 	}
 	font := widget.NewSelectEntry([]string{"CourierPrime", "Helvetica", "Times"})
 	font.SetText(k.Font)
-	font.SetPlaceHolder("The element set's")
+	font.SetPlaceHolder(T("The element set's"))
 	font.OnChanged = func(v string) { setField("Font", strings.TrimSpace(v), strings.TrimSpace(v) == "") }
 	check := func(field, label string, on bool) *widget.Check {
 		c := widget.NewCheck(label, func(b bool) { setField(field, b, !b) })
@@ -330,9 +334,9 @@ func (e *tomlEditor) titleKeyCard(name string, i, n int, k rules.TitleKey, chang
 		}
 	}
 	up := widget.NewButtonWithIcon("", theme.MoveUpIcon(), move(i-1))
-	fyne.SetAccessibleLabel(up, "Move up")
+	fyne.SetAccessibleLabel(up, T("Move up"))
 	down := widget.NewButtonWithIcon("", theme.MoveDownIcon(), move(i+1))
-	fyne.SetAccessibleLabel(down, "Move down")
+	fyne.SetAccessibleLabel(down, T("Move down"))
 	if i == 0 {
 		up.Disable()
 	}
@@ -347,7 +351,7 @@ func (e *tomlEditor) titleKeyCard(name string, i, n int, k rules.TitleKey, chang
 		e.changed(err)
 		e.redraw()
 	})
-	fyne.SetAccessibleLabel(rm, "Remove the key")
+	fyne.SetAccessibleLabel(rm, T("Remove the key"))
 	head := container.NewBorder(nil, nil, widget.NewLabelWithStyle(strconv.Itoa(i+1)+".", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
 		container.NewHBox(up, down, rm), key)
 	cols := 2
@@ -357,9 +361,9 @@ func (e *tomlEditor) titleKeyCard(name string, i, n int, k rules.TitleKey, chang
 	grid := container.NewGridWithColumns(cols,
 		tip(place, "Place"), tip(align, "Align"),
 		num("Size", k.Size, 0, 72, "12"), tip(style, "Style"),
-		num("Before", k.Before, 0, 40, "0 lines"), tip(font, "Font"),
-		num("X", k.X, -20, 20, "free: in"), num("Y", k.Y, -20, 20, "free: in"),
-		num("Height", k.Height, 0, 10, "picture: 2 in"), container.NewHBox(check("Caps", "Capitals", k.Caps),
+		num("Before", k.Before, 0, 40, T("0 lines")), tip(font, "Font"),
+		num("X", k.X, -20, 20, T("free: in")), num("Y", k.Y, -20, 20, T("free: in")),
+		num("Height", k.Height, 0, 10, T("picture: 2 in")), container.NewHBox(check("Caps", "Capitals", k.Caps),
 			check("Picture", "Picture", k.Picture), check("Hide", "Hide", k.Hide)))
 	return widget.NewCard("", "", container.NewVBox(head, grid))
 }
@@ -436,7 +440,7 @@ func (s *titleSample) show(conf rules.TOMLConf, key string) {
 		s.note.SetText(err.Error())
 		return
 	}
-	s.note.SetText("A sample title page (a picture key prints as a box with its file's name).")
+	s.note.SetText(T("A sample title page (a picture key prints as a box with its file's name)."))
 	s.img.Image = img
 	s.img.Refresh()
 }
@@ -448,7 +452,7 @@ func titleSampleImage(conf rules.TOMLConf, key, text string, pictures map[string
 	const lang = "en"
 	tpl, ok := titlepage.For(conf, key, lang)
 	if !ok {
-		return nil, fmt.Errorf("no title page template %q", key)
+		return nil, fmt.Errorf(T("no title page template %q"), key)
 	}
 	s := fountain.ParseIn(conf.Language(lang), strings.NewReader(strings.TrimRight(text, "\n")+"\n\n.THE SCRIPT\n"))
 	var d pdf.Drawing
@@ -457,7 +461,7 @@ func titleSampleImage(conf rules.TOMLConf, key, text string, pictures map[string
 		return nil, err
 	}
 	if len(d.Pages) == 0 {
-		return nil, errors.New("no page drawn")
+		return nil, errors.New(T("no page drawn"))
 	}
 	return d.Image(0, 0.5), nil
 }

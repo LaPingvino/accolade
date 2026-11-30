@@ -95,14 +95,14 @@ func (p *productionPane) showBreakdown(text string) {
 	var parts []string
 	switch {
 	case prog.total == 0:
-		parts = append(parts, "No scenes to break down yet")
+		parts = append(parts, T("No scenes to break down yet"))
 	case prog.done == prog.total:
-		parts = append(parts, "100% broken down", plural(prog.total, "scene"))
+		parts = append(parts, T("100% broken down"), TN(prog.total, "%d scene", "%d scenes"))
 	default:
-		parts = append(parts, fmt.Sprintf("%d%% broken down", prog.percent()), plural(prog.total-prog.done, "scene")+" to go")
+		parts = append(parts, T("%d%% broken down", prog.percent()), T("%s to go", TN(prog.total-prog.done, "%d scene", "%d scenes")))
 	}
 	if lost > 0 {
-		parts = append(parts, plural(lost, "lost tag"))
+		parts = append(parts, TN(lost, "%d lost tag", "%d lost tags"))
 	}
 	p.count.SetText(strings.Join(parts, " · "))
 
@@ -138,10 +138,10 @@ func (p *productionPane) showBreakdown(text string) {
 	p.setRows(key.String(), func() []fyne.CanvasObject { return p.breakdownRows(f, bt, ps, sc, rs, numbers) })
 
 	if sc >= 0 && f.isDone(bt.scenes[sc]) {
-		b.done.SetText("Mark Scene Not Done")
+		b.done.SetText(T("Mark Scene Not Done"))
 		b.done.SetIcon(theme.CancelIcon())
 	} else {
-		b.done.SetText("Mark Scene Done")
+		b.done.SetText(T("Mark Scene Done"))
 		b.done.SetIcon(theme.ConfirmIcon())
 	}
 	if sc < 0 || bt.scenes[sc].omitted {
@@ -166,12 +166,12 @@ func (p *productionPane) showBreakdown(text string) {
 func (p *productionPane) breakdownRows(f *breakdownFile, bt *bdText, ps []placed, sc int, rs *lexreport.Scene, numbers map[string]int) []fyne.CanvasObject {
 	w := p.w
 	if sc < 0 {
-		return []fyne.CanvasObject{note("No scenes yet: a breakdown lists each scene's cast and elements.")}
+		return []fyne.CanvasObject{note(T("No scenes yet: a breakdown lists each scene's cast and elements."))}
 	}
 	s := bt.scenes[sc]
-	title := "Scene " + s.label
+	title := T("Scene %s", s.label)
 	if f.isDone(s) {
-		title += " · done"
+		title += T(" · done")
 	}
 	out := []fyne.CanvasObject{caption(title)}
 	head := s.heading
@@ -183,11 +183,11 @@ func (p *productionPane) breakdownRows(f *breakdownFile, bt *bdText, ps []placed
 			head += " pages"
 		}
 	} else {
-		head += " · measuring…"
+		head += T(" · measuring…")
 	}
 	out = append(out, p.newRow(head, nil, func() { w.goToLine(s.line) }))
 	if s.omitted {
-		return append(out, note("OMITTED: nothing to break down."))
+		return append(out, note(T("OMITTED: nothing to break down.")))
 	}
 	inkOf := func(c lex.TagCategory) color.Color {
 		if r, g, bl, ok := parseHexRGB(c.Color); ok {
@@ -201,7 +201,7 @@ func (p *productionPane) breakdownRows(f *breakdownFile, bt *bdText, ps []placed
 		if more := strings.Join(slices.DeleteFunc([]string{rs.Place, rs.Time}, func(x string) bool { return x == "" }), ", "); more != "" {
 			where += " (" + more + ")"
 		}
-		out = append(out, p.newRow("Location: "+where, inkOf(loc),
+		out = append(out, p.newRow(T("Location: %s", where), inkOf(loc),
 			func() { w.goToLine(s.line) }))
 	}
 
@@ -254,9 +254,9 @@ func (p *productionPane) breakdownRows(f *breakdownFile, bt *bdText, ps []placed
 		}
 		g.rows = append(g.rows, p.newRow(x.element.Name, inkOf(c), func() { w.selectRange(x.start, x.end) }))
 	}
-	out = append(out, caption("Cast Members"))
+	out = append(out, caption(T("Cast Members")))
 	if len(castRows) == 0 {
-		out = append(out, note("Nobody speaks here: tag a silent cast member with Tag Selection…, Cast Members."))
+		out = append(out, note(T("Nobody speaks here: tag a silent cast member with Tag Selection…, Cast Members.")))
 	}
 	out = append(out, castRows...)
 	rank := map[string]int{}
@@ -269,7 +269,7 @@ func (p *productionPane) breakdownRows(f *breakdownFile, bt *bdText, ps []placed
 		out = append(out, groups[name].rows...)
 	}
 	if len(order) == 0 {
-		out = append(out, note("No elements tagged here yet: select words (a prop, a vehicle, wardrobe) and Tag Selection…."))
+		out = append(out, note(T("No elements tagged here yet: select words (a prop, a vehicle, wardrobe) and Tag Selection….")))
 	}
 
 	// suggestions: elements tagged elsewhere whose words this scene has
@@ -288,13 +288,13 @@ func (p *productionPane) breakdownRows(f *breakdownFile, bt *bdText, ps []placed
 			if bt.wordsAt(i, want) {
 				i, j := i, i+len(want)
 				e := e
-				sugg = append(sugg, p.newRow("Tag “"+e.Name+"” here ("+c.Name+")", inkOf(c), func() { w.tagWordsAs(i, j, e.Category) }))
+				sugg = append(sugg, p.newRow(T("Tag “%s” here (%s)", e.Name, c.Name), inkOf(c), func() { w.tagWordsAs(i, j, e.Category) }))
 				break
 			}
 		}
 	}
 	if len(sugg) > 0 {
-		out = append(out, caption("Tagged in other scenes, found here"))
+		out = append(out, caption(T("Tagged in other scenes, found here")))
 		out = append(out, sugg...)
 	}
 
@@ -309,11 +309,11 @@ func (p *productionPane) breakdownRows(f *breakdownFile, bt *bdText, ps []placed
 		if where == "" {
 			where = strings.ToUpper(x.tag.Heading)
 		}
-		lostRows = append(lostRows, p.newRow(fmt.Sprintf("Lost: “%s” (%s), scene %s: its words are gone", x.words, x.element.Category, where),
+		lostRows = append(lostRows, p.newRow(T("Lost: “%s” (%s), scene %s: its words are gone", x.words, x.element.Category, where),
 			nil, func() { w.removeLostTag(x.tag) }))
 	}
 	if len(lostRows) > 0 {
-		out = append(out, caption("Lost tags (a tap removes one)"))
+		out = append(out, caption(T("Lost tags (a tap removes one)")))
 		out = append(out, lostRows...)
 	}
 	return out
@@ -369,12 +369,12 @@ func (w *MainWindow) nextBreakdownScene() {
 	f, bt, _ := w.breakdownNowFound()
 	prog := f.progress(bt)
 	if prog.next < 0 {
-		w.setStatus("Every scene is broken down")
+		w.setStatus(T("Every scene is broken down"))
 		return
 	}
 	s := bt.scenes[prog.next]
 	w.goToLine(s.line)
-	w.setStatus(fmt.Sprintf("Scene %s: %d%% broken down, %s to go", s.label, prog.percent(), plural(prog.total-prog.done, "scene")))
+	w.setStatus(T("Scene %s: %d%% broken down, %s to go", s.label, prog.percent(), TN(prog.total-prog.done, "%d scene", "%d scenes")))
 	w.productionFollow()
 }
 
@@ -389,16 +389,16 @@ func (w *MainWindow) markSceneDone(sc int) {
 	f.setDone(s, done)
 	w.saveBreakdown()
 	if done {
-		w.setStatus("Scene " + s.label + " broken down")
+		w.setStatus(T("Scene %s broken down", s.label))
 	} else {
-		w.setStatus("Scene " + s.label + " not done")
+		w.setStatus(T("Scene %s not done", s.label))
 	}
 }
 
 // markSceneDoneHere is Mark Scene Done: the scene the Break down stage
 // shows, else the cursor's.
 func (w *MainWindow) markSceneDoneHere() {
-	if w.scriptAway("Mark Scene Done") { // another middle tab in front (middle.go)
+	if w.scriptAway(T("Mark Scene Done")) { // another middle tab in front (middle.go)
 		return
 	}
 	if w.markdown || w.textEditor == nil {
@@ -417,7 +417,7 @@ func (w *MainWindow) markSceneDoneHere() {
 
 // removeLostTag asks, then takes a lost tag away.
 func (w *MainWindow) removeLostTag(t bdTag) {
-	dialog.ShowConfirm("Remove the Lost Tag?", "Its words are no longer in the script. Remove the tag? (Undo does not bring it back.)",
+	dialog.ShowConfirm(T("Remove the Lost Tag?"), T("Its words are no longer in the script. Remove the tag? (Undo does not bring it back.)"),
 		func(ok bool) {
 			if !ok {
 				return

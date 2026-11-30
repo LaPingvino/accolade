@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"cmp"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -35,21 +36,21 @@ type mdExportFormat struct {
 }
 
 var builtinMarkdownExports = []mdExportFormat{
-	{id: "html", label: "Web page (HTML)", ext: "html"},
-	{id: "docx", label: "Word (DOCX)", ext: "docx"},
-	{id: "odt", label: "OpenDocument (ODT)", ext: "odt"},
+	{id: "html", label: TL("Web page (HTML)"), ext: "html"},
+	{id: "docx", label: TL("Word (DOCX)"), ext: "docx"},
+	{id: "odt", label: TL("OpenDocument (ODT)"), ext: "odt"},
 	{id: "pdf", label: "PDF", ext: "pdf"},
-	{id: "md", label: "Markdown (as written)", ext: "md"},
-	{id: "txt", label: "Plain text", ext: "txt"},
+	{id: "md", label: TL("Markdown (as written)"), ext: "md"},
+	{id: "txt", label: TL("Plain text"), ext: "txt"},
 }
 
 var pandocMarkdownExports = []mdExportFormat{
-	{id: "pandoc-epub", label: "EPUB (pandoc)", ext: "epub", pandoc: "epub"},
-	{id: "pandoc-rtf", label: "RTF (pandoc)", ext: "rtf", pandoc: "rtf"},
-	{id: "pandoc-latex", label: "LaTeX (pandoc)", ext: "tex", pandoc: "latex"},
-	{id: "pandoc-docx", label: "Word (DOCX, pandoc)", ext: "docx", pandoc: "docx"},
-	{id: "pandoc-odt", label: "OpenDocument (ODT, pandoc)", ext: "odt", pandoc: "odt"},
-	{id: "pandoc-org", label: "Org mode (pandoc)", ext: "org", pandoc: "org"},
+	{id: "pandoc-epub", label: TL("EPUB (pandoc)"), ext: "epub", pandoc: "epub"},
+	{id: "pandoc-rtf", label: TL("RTF (pandoc)"), ext: "rtf", pandoc: "rtf"},
+	{id: "pandoc-latex", label: TL("LaTeX (pandoc)"), ext: "tex", pandoc: "latex"},
+	{id: "pandoc-docx", label: TL("Word (DOCX, pandoc)"), ext: "docx", pandoc: "docx"},
+	{id: "pandoc-odt", label: TL("OpenDocument (ODT, pandoc)"), ext: "odt", pandoc: "odt"},
+	{id: "pandoc-org", label: TL("Org mode (pandoc)"), ext: "org", pandoc: "org"},
 }
 
 // markdownExports are the formats offered: Accolade's own, and pandoc's
@@ -96,7 +97,7 @@ func exportMarkdown(text, title, out, id string) error {
 func exportMarkdownWith(text, title, out, id string, p mdPageSetup, titlePage []string) error {
 	f := markdownExportByLabel(id)
 	if f.id != id {
-		return fmt.Errorf("unknown export format %q", id)
+		return fmt.Errorf(T("unknown export format %q"), id)
 	}
 	body := markdownBody(text)
 	switch id {
@@ -135,7 +136,7 @@ func exportMarkdownWith(text, title, out, id string, p mdPageSetup, titlePage []
 		}
 		browser := localBrowser()
 		if browser == "" {
-			return fmt.Errorf("the PDF cannot print the document as written (%s), and no Chromium browser (Chrome, Chromium, Edge, Brave) is installed to make it: use Print and Save as PDF", missing)
+			return fmt.Errorf(T("the PDF cannot print the document as written (%s), and no Chromium browser (Chrome, Chromium, Edge, Brave) is installed to make it: use Print and Save as PDF"), missing)
 		}
 		return withPage(text, title, p, titlePage, func(page string) error {
 			return writeViaTemp(out, func(tmp string) error { return browserPDF(browser, page, tmp) })
@@ -206,7 +207,7 @@ func newMarkdownExportDialog(w *MainWindow) *markdownExportDialog {
 	ed.note = widget.NewLabel("")
 	ed.note.Wrapping = fyne.TextWrapWord
 	ed.status = widget.NewLabel("")
-	ed.format = widget.NewSelect(labels, func(string) { ed.formatChanged() })
+	ed.format = widget.NewSelect(trAll(labels), func(string) { ed.formatChanged() })
 	browse := widget.NewButtonWithIcon("", theme.FolderOpenIcon(), func() {
 		dialog.ShowFolderOpen(func(u fyne.ListableURI, err error) {
 			if err == nil && u != nil {
@@ -214,16 +215,16 @@ func newMarkdownExportDialog(w *MainWindow) *markdownExportDialog {
 			}
 		}, w.fyneWindow)
 	})
-	fyne.SetAccessibleLabel(browse, "Choose the folder")
-	ed.dirRow = labelledWith("Directory:", ed.dir, browse)
-	ed.export = widget.NewButtonWithIcon("Export", theme.DocumentSaveIcon(), ed.run)
+	fyne.SetAccessibleLabel(browse, T("Choose the folder"))
+	ed.dirRow = labelledWith(T("Directory:"), ed.dir, browse)
+	ed.export = widget.NewButtonWithIcon(T("Export"), theme.DocumentSaveIcon(), ed.run)
 	ed.export.Importance = widget.HighImportance
-	cancel := widget.NewButtonWithIcon("Cancel", theme.CancelIcon(), func() { ed.dialog.Hide() })
+	cancel := widget.NewButtonWithIcon(T("Cancel"), theme.CancelIcon(), func() { ed.dialog.Hide() })
 	ed.pageLine = w.newPageSetupLine(func() string { return "" }, nil)
 	form := container.NewVBox(
-		labelled("Format:", ed.format),
+		labelled(T("Format:"), ed.format),
 		ed.dirRow,
-		labelled("Filename:", ed.name),
+		labelled(T("Filename:"), ed.name),
 		ed.note,
 		ed.pageLine.box,
 		ed.status,
@@ -232,17 +233,17 @@ func newMarkdownExportDialog(w *MainWindow) *markdownExportDialog {
 		ed.dirRow.Hide()
 	}
 	if !inBrowser && !hasPandoc() {
-		hint := widget.NewLabel("With pandoc installed, EPUB, RTF, LaTeX and more are offered too.")
+		hint := widget.NewLabel(T("With pandoc installed, EPUB, RTF, LaTeX and more are offered too."))
 		hint.Wrapping = fyne.TextWrapWord
 		hint.Importance = widget.LowImportance
 		form.Add(hint)
 	}
 	content := container.NewBorder(nil, container.NewVBox(widget.NewSeparator(), container.NewHBox(layout.NewSpacer(), cancel, ed.export)),
 		nil, nil, container.NewPadded(form))
-	ed.dialog = dialog.NewCustomWithoutButtons("Export Document", content, w.fyneWindow)
+	ed.dialog = dialog.NewCustomWithoutButtons(T("Export Document"), content, w.fyneWindow)
 	ed.dialog.SetOnEscape(func() { ed.dialog.Hide() })
 	ed.dialog.Resize(fitDialog(w.fyneWindow, 560, 440))
-	ed.format.SetSelected(markdownExportByLabel(ed.settings.GetString("markdown-export-format")).label)
+	ed.format.SetSelected(T(markdownExportByLabel(ed.settings.GetString("markdown-export-format")).label))
 	return ed
 }
 
@@ -260,19 +261,19 @@ func (ed *markdownExportDialog) Show() { ed.dialog.Show() }
 
 // formatChanged names the file for the format and says what it makes.
 func (ed *markdownExportDialog) formatChanged() {
-	f := markdownExportByLabel(ed.format.Selected)
+	f := markdownExportByLabel(fromUI(ed.format.Selected))
 	base := strings.TrimSuffix(ed.w.scriptName(), filepath.Ext(ed.w.scriptName()))
 	ed.name.SetText(base + "." + f.ext)
 	notes := map[string]string{
-		"html": "A web page, as the preview shows the document.",
-		"docx": "Headings, quotes and lists in Word's own styles, footnotes as footnotes: restyle them in Word or LibreOffice.",
-		"odt":  "Headings, quotes and lists in LibreOffice's own styles, footnotes as footnotes.",
-		"md":   "The document as it is, a copy of the .md file.",
-		"txt":  "The text without Markdown's marks: headings, paragraphs and lists, footnotes at the end.",
+		"html": T("A web page, as the preview shows the document."),
+		"docx": T("Headings, quotes and lists in Word's own styles, footnotes as footnotes: restyle them in Word or LibreOffice."),
+		"odt":  T("Headings, quotes and lists in LibreOffice's own styles, footnotes as footnotes."),
+		"md":   T("The document as it is, a copy of the .md file."),
+		"txt":  T("The text without Markdown's marks: headings, paragraphs and lists, footnotes at the end."),
 	}
 	note := notes[f.id]
 	if f.pandoc != "" {
-		note = "Written by pandoc, from the document's Markdown."
+		note = T("Written by pandoc, from the document's Markdown.")
 	}
 	enable := func(o fyne.Disableable, on bool) {
 		if on {
@@ -284,14 +285,14 @@ func (ed *markdownExportDialog) formatChanged() {
 	text := ed.w.textEditor.Text()
 	printing := f.id == "pdf" && mdPDFByPrinting(text, ed.w.library())
 	if f.id == "pdf" {
-		note = "Written by Accolade: headings, emphasis, lists, quotes, code, tables and footnotes, on the page setup's paper; Live Preview's Pages shows it."
+		note = T("Written by Accolade: headings, emphasis, lists, quotes, code, tables and footnotes, on the page setup's paper; Live Preview's Pages shows it.")
 		if missing := markdownPDFMissing(text, ed.w.library()); missing != "" {
-			note = "Made by Chromium from the web page, without a dialog (Accolade's PDF cannot print " + missing + " yet)."
+			note = T("Made by Chromium from the web page, without a dialog (Accolade's PDF cannot print %s yet).", missing)
 		}
 		if printing {
-			note = "Opens the print dialog with the document as a web page: choose Save as PDF there."
+			note = T("Opens the print dialog with the document as a web page: choose Save as PDF there.")
 			if !inBrowser {
-				note += " (Install Chrome, Chromium, Edge or Brave to have Export write the PDF itself.)"
+				note += T(" (Install Chrome, Chromium, Edge or Brave to have Export write the PDF itself.)")
 			}
 		}
 	}
@@ -303,7 +304,7 @@ func (ed *markdownExportDialog) formatChanged() {
 
 // run exports, asking first before a file is replaced.
 func (ed *markdownExportDialog) run() {
-	f := markdownExportByLabel(ed.format.Selected)
+	f := markdownExportByLabel(fromUI(ed.format.Selected))
 	ed.settings.SetString("markdown-export-format", f.id)
 	if f.id == "pdf" && mdPDFByPrinting(ed.w.textEditor.Text(), ed.w.library()) {
 		_ = ed.settings.Save()
@@ -318,16 +319,16 @@ func (ed *markdownExportDialog) run() {
 	}
 	name := strings.TrimSpace(ed.name.Text)
 	if dir == "" || name == "" {
-		dialog.ShowError(fmt.Errorf("choose a directory and a file name"), ed.w.fyneWindow)
+		dialog.ShowError(errors.New(T("choose a directory and a file name")), ed.w.fyneWindow)
 		return
 	}
 	if _, err := os.Stat(dir); err != nil {
-		dialog.ShowError(fmt.Errorf("the directory %s does not exist", dir), ed.w.fyneWindow)
+		dialog.ShowError(fmt.Errorf(T("the directory %s does not exist"), dir), ed.w.fyneWindow)
 		return
 	}
 	out := filepath.Join(dir, name)
 	if ed.w.currentFile != "" && sameFile(out, ed.w.currentFile) {
-		dialog.ShowError(fmt.Errorf("%s is the document itself: choose another name or directory", name), ed.w.fyneWindow)
+		dialog.ShowError(fmt.Errorf(T("%s is the document itself: choose another name or directory"), name), ed.w.fyneWindow)
 		return
 	}
 	ed.settings.SetString("export-directory", dir)
@@ -337,7 +338,7 @@ func (ed *markdownExportDialog) run() {
 		page := ed.w.markdownPageSetup()
 		titlePage := page.titlePageOf(text, ed.w.scriptName())
 		ed.export.Disable()
-		ed.status.SetText("Exporting...")
+		ed.status.SetText(T("Exporting..."))
 		cites := ed.w.citeInputsFor(text) // where the library may be: read in the background
 		inBackground(func() error {
 			switch {
@@ -354,19 +355,19 @@ func (ed *markdownExportDialog) run() {
 		}, func(err error) {
 			ed.export.Enable()
 			if err != nil {
-				ed.status.SetText("Export failed")
-				dialog.ShowError(fmt.Errorf("export failed: %v", err), ed.w.fyneWindow)
+				ed.status.SetText(T("Export failed"))
+				dialog.ShowError(fmt.Errorf(T("export failed: %v"), err), ed.w.fyneWindow)
 				return
 			}
 			ed.dialog.Hide()
 			if inBrowser {
 				offerDownload(out)
 			}
-			ed.w.setStatus("Exported to " + out)
+			ed.w.setStatus(T("Exported to %s", out))
 		})
 	}
 	if _, err := os.Stat(out); err == nil && !inBrowser {
-		dialog.ShowConfirm("Replace File", fmt.Sprintf("%s exists. Replace it?", name), func(ok bool) {
+		dialog.ShowConfirm(T("Replace File"), T("%s exists. Replace it?", name), func(ok bool) {
 			if ok {
 				start()
 			}

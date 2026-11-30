@@ -75,11 +75,11 @@ type themeDef struct {
 func (d *themeDef) modes() string {
 	switch {
 	case d.light != nil && d.dark != nil:
-		return "light and dark"
+		return T("light and dark")
 	case d.dark != nil:
-		return "dark only"
+		return T("dark only")
 	}
-	return "light only"
+	return T("light only")
 }
 
 func hexColor(s string) color.NRGBA {
@@ -98,11 +98,11 @@ func rgb(r, g, b uint8) color.NRGBA { return color.NRGBA{r, g, b, 0xff} }
 
 // The themes, in the pickers' order. "system" is Fyne's own theme.
 var themeDefs = []*themeDef{
-	{id: "system", label: "System", light: systemLight(), dark: systemDark()},
-	{id: "light", label: "Light", light: oldLight()},
-	{id: "dark", label: "Dark", dark: oldDark()},
-	{id: "sepia", label: "Sepia", light: oldSepia()},
-	{id: "slate", label: "Slate", caps: true, sizes: 0.8, round: 2,
+	{id: "system", label: TL("System"), light: systemLight(), dark: systemDark()},
+	{id: "light", label: TL("Light"), light: oldLight()},
+	{id: "dark", label: TL("Dark"), dark: oldDark()},
+	{id: "sepia", label: TL("Sepia"), light: oldSepia()},
+	{id: "slate", label: TL("Slate"), caps: true, sizes: 0.8, round: 2,
 		// the board game's colours (sidenote-wargame's setup.gml)
 		dark: &themePalette{dark: true,
 			Background: rgb(27, 34, 48), Surface: rgb(37, 46, 64), Raised: rgb(52, 64, 88),
@@ -117,7 +117,7 @@ var themeDefs = []*themeDef{
 			Success: hexColor("#1f6c44"), Warning: hexColor("#573c00"), Error: hexColor("#a33c20"),
 			Violet: hexColor("#4a6fb0"), Line: hexColor("#b4bccb")},
 	},
-	{id: "contrast", label: "High Contrast", round: -1,
+	{id: "contrast", label: TL("High Contrast"), round: -1,
 		light: &themePalette{
 			Background: hexColor("#ffffff"), Surface: hexColor("#ffffff"), Raised: hexColor("#f0f0f0"),
 			Text: hexColor("#000000"), Muted: hexColor("#262626"), Accent: hexColor("#0033b3"),
@@ -131,7 +131,7 @@ var themeDefs = []*themeDef{
 			Success: hexColor("#3dff7f"), Warning: hexColor("#ffb000"), Error: hexColor("#ff6b6b"),
 			Violet: hexColor("#d1a6ff"), Line: hexColor("#ffffff")},
 	},
-	{id: "pastel", label: "Pastel", round: 10,
+	{id: "pastel", label: TL("Pastel"), round: 10,
 		light: &themePalette{
 			Background: hexColor("#f8f4fc"), Surface: hexColor("#efe8f8"), Raised: hexColor("#ffffff"),
 			Text: hexColor("#2a2440"), Muted: hexColor("#413b52"), Accent: hexColor("#6c4aab"),
@@ -140,7 +140,7 @@ var themeDefs = []*themeDef{
 			Violet: hexColor("#8f70d0"), Line: hexColor("#dcd2ea"),
 			Scene: hexColor("#8e3a6c")},
 	},
-	{id: "terminal", label: "Terminal", mono: true, sizes: 0.85, round: -1,
+	{id: "terminal", label: TL("Terminal"), mono: true, sizes: 0.85, round: -1,
 		dark: &themePalette{dark: true,
 			Background: hexColor("#0b0f0a"), Surface: hexColor("#10160e"), Raised: hexColor("#172015"),
 			Text: hexColor("#b6f2a4"), Muted: hexColor("#9dc295"), Accent: hexColor("#f2c14e"),
@@ -259,7 +259,7 @@ var themeChoices = func() [][2]string {
 	for _, d := range themeDefs {
 		out = append(out, [2]string{d.id, d.label})
 	}
-	return append(out, [2]string{customThemeID, "Custom"})
+	return append(out, [2]string{customThemeID, T("Custom")})
 }()
 
 // The settings: "theme" is the id; "theme-variant" is "system", "light"
@@ -271,7 +271,7 @@ const (
 )
 
 // themeVariantChoices are the light-or-dark choices and their labels.
-var themeVariantChoices = [][2]string{{"system", "Follow the System"}, {"light", "Light"}, {"dark", "Dark"}}
+var themeVariantChoices = [][2]string{{"system", TL("Follow the System")}, {"light", TL("Light")}, {"dark", TL("Dark")}}
 
 // accoladeTheme is a theme as shown: its palettes (a custom theme's
 // changed) and the variant chosen (forced false: the system's).
@@ -625,21 +625,21 @@ type customKey struct {
 }
 
 var customKeys = []customKey{
-	{"background", "Background", func(p *themePalette) *color.NRGBA { return &p.Background }, []fyne.ThemeColorName{theme.ColorNameHover, theme.ColorNamePressed}},
-	{"surface", "Panels and dialogs", func(p *themePalette) *color.NRGBA { return &p.Surface }, []fyne.ThemeColorName{theme.ColorNameInputBackground}},
-	{"raised", "Cards and buttons", func(p *themePalette) *color.NRGBA { return &p.Raised }, nil},
-	{"text", "Text", func(p *themePalette) *color.NRGBA { return &p.Text }, nil},
-	{"muted", "Secondary text", func(p *themePalette) *color.NRGBA { return &p.Muted }, []fyne.ThemeColorName{theme.ColorNameDisabled}},
-	{"accent", "Accent", func(p *themePalette) *color.NRGBA { return &p.Accent }, []fyne.ThemeColorName{theme.ColorNameFocus, theme.ColorNameSelection}},
-	{"active", "Active tab", func(p *themePalette) *color.NRGBA { return &p.Active }, nil},
-	{"link", "Links", func(p *themePalette) *color.NRGBA { return &p.Link }, nil},
-	{"line", "Lines and borders", func(p *themePalette) *color.NRGBA { return &p.Line }, []fyne.ThemeColorName{theme.ColorNameScrollBar, theme.ColorNameInputBorder}},
-	{"success", "Green (beats, done)", func(p *themePalette) *color.NRGBA { return &p.Success }, nil},
-	{"warning", "Amber (to-dos)", func(p *themePalette) *color.NRGBA { return &p.Warning }, nil},
-	{"error", "Red (errors)", func(p *themePalette) *color.NRGBA { return &p.Error }, nil},
-	{"violet", "Notes' edge", func(p *themePalette) *color.NRGBA { return &p.Violet }, nil},
-	{"scene", "Scene headings", func(p *themePalette) *color.NRGBA { return &p.Scene }, nil},
-	{"note", "Notes in the script", func(p *themePalette) *color.NRGBA { return &p.Note }, nil},
+	{"background", TL("Background"), func(p *themePalette) *color.NRGBA { return &p.Background }, []fyne.ThemeColorName{theme.ColorNameHover, theme.ColorNamePressed}},
+	{"surface", TL("Panels and dialogs"), func(p *themePalette) *color.NRGBA { return &p.Surface }, []fyne.ThemeColorName{theme.ColorNameInputBackground}},
+	{"raised", TL("Cards and buttons"), func(p *themePalette) *color.NRGBA { return &p.Raised }, nil},
+	{"text", TL("Text"), func(p *themePalette) *color.NRGBA { return &p.Text }, nil},
+	{"muted", TL("Secondary text"), func(p *themePalette) *color.NRGBA { return &p.Muted }, []fyne.ThemeColorName{theme.ColorNameDisabled}},
+	{"accent", TL("Accent"), func(p *themePalette) *color.NRGBA { return &p.Accent }, []fyne.ThemeColorName{theme.ColorNameFocus, theme.ColorNameSelection}},
+	{"active", TL("Active tab"), func(p *themePalette) *color.NRGBA { return &p.Active }, nil},
+	{"link", TL("Links"), func(p *themePalette) *color.NRGBA { return &p.Link }, nil},
+	{"line", TL("Lines and borders"), func(p *themePalette) *color.NRGBA { return &p.Line }, []fyne.ThemeColorName{theme.ColorNameScrollBar, theme.ColorNameInputBorder}},
+	{"success", TL("Green (beats, done)"), func(p *themePalette) *color.NRGBA { return &p.Success }, nil},
+	{"warning", TL("Amber (to-dos)"), func(p *themePalette) *color.NRGBA { return &p.Warning }, nil},
+	{"error", TL("Red (errors)"), func(p *themePalette) *color.NRGBA { return &p.Error }, nil},
+	{"violet", TL("Notes' edge"), func(p *themePalette) *color.NRGBA { return &p.Violet }, nil},
+	{"scene", TL("Scene headings"), func(p *themePalette) *color.NRGBA { return &p.Scene }, nil},
+	{"note", TL("Notes in the script"), func(p *themePalette) *color.NRGBA { return &p.Note }, nil},
 }
 
 // keyColor is a themePalette's key colour as shown (a zero one derived).

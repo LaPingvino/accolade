@@ -3,6 +3,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"path"
 	"path/filepath"
@@ -55,9 +56,9 @@ const (
 func (k docKind) String() string {
 	switch k {
 	case docSource:
-		return "Source"
+		return T("Source")
 	}
-	return "Script"
+	return T("Script")
 }
 
 // paneOfKind is the dock pane a kind of document belongs to.
@@ -219,7 +220,7 @@ func (d *document) where() string {
 	if f := d.w.currentFile; f != "" {
 		return filepath.Base(f)
 	}
-	return "not saved yet"
+	return T("not saved yet")
 }
 
 // title is how the window's title names the document.
@@ -232,7 +233,7 @@ func (d *document) title() string {
 		case d.ref.Entry != "":
 			return path.Base(d.ref.Entry)
 		}
-		return "Source"
+		return T("Source")
 	}
 	return d.w.scriptName()
 }
@@ -268,7 +269,7 @@ func (d *document) reload() {
 	}
 	text, err := d.home()
 	if err != nil {
-		d.w.setStatus("Could not read the " + d.kind.String() + ": " + err.Error())
+		d.w.setStatus(T("Could not read the %s: %s", d.kind.String(), err.Error()))
 	}
 	d.fromHome = true
 	d.ed.SetText(text)
@@ -324,10 +325,10 @@ func (d *document) store() error {
 			}
 		case sourceKept, sourceBeside:
 			if err := writeFileAtomic(d.ref.Path, []byte(text)); err != nil {
-				return fmt.Errorf("could not save the source: %v", err)
+				return fmt.Errorf(T("could not save the source: %v"), err)
 			}
 		default:
-			return fmt.Errorf("the script has no source to save it to")
+			return errors.New(T("the script has no source to save it to"))
 		}
 		if w.source != nil {
 			w.source.modTime = time.Time{} // read again
@@ -664,7 +665,7 @@ func (w *MainWindow) docsFollowScript() {
 			} else {
 				_ = w.closeDoc(d)
 			}
-			w.setStatus("The source is no longer kept in the script: it was put back")
+			w.setStatus(T("The source is no longer kept in the script: it was put back"))
 			continue
 		}
 		d.followHome()

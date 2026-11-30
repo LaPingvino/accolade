@@ -169,16 +169,16 @@ func frameChip(f frameLine, dataPath string, pics *images.Loader, fileSecs float
 	if f.board.Continued {
 		label += " ↻"
 	}
-	tip := "Storyboard frame: " + f.board.File
+	tip := T("Storyboard frame: %s", f.board.File)
 	if f.board.Duration > 0 {
 		tip += fmt.Sprintf(", %.2f s", f.board.Duration)
 	} else if fileSecs > 0 {
-		tip += fmt.Sprintf(", animated: %.2f s, as its file says", fileSecs)
+		tip += T(", animated: %.2f s, as its file says", fileSecs)
 	}
 	if f.board.Continued {
-		tip += ", carries on from the frame before"
+		tip += T(", carries on from the frame before")
 	}
-	c := editor.Chip{Start: f.start, End: f.end, Tip: tip + " (tap to see it)"}
+	c := editor.Chip{Start: f.start, End: f.end, Tip: T("%s (tap to see it)", tip)}
 	if thumb := pics.Thumbnail(src, 160, 90); thumb != nil {
 		c.Image, c.ImageCols = thumb, frameThumbCols
 		c.Label = strings.Repeat(" ", frameThumbCols) + " " + label
@@ -259,7 +259,7 @@ func (w *MainWindow) showFrame(b lex.Board, src string, at int) {
 		mw, mh := max(size.Width*0.85-40, 200), max(size.Height*0.7-120, 150)
 		s := min(mw/float32(pw), mh/float32(ph), 2)
 		img.SetMinSize(fyne.NewSize(float32(pw)*s, float32(ph)*s))
-		fyne.SetAccessibleLabel(img, "Storyboard frame "+b.File)
+		fyne.SetAccessibleLabel(img, T("Storyboard frame %s", b.File))
 		body = img
 	} else {
 		body = picturePlaceholder(b.File, src, p.Err)
@@ -269,20 +269,20 @@ func (w *MainWindow) showFrame(b lex.Board, src string, at int) {
 		about += fmt.Sprintf(" · %.2f s", b.Duration)
 	}
 	if b.Continued {
-		about += " · carries on from the frame before"
+		about += T(" · carries on from the frame before")
 	}
 	info := widget.NewLabel(about)
 	info.Wrapping = fyne.TextWrapWord
 	var d *dialog.CustomDialog
-	edit := widget.NewButton("Edit Note", func() {
+	edit := widget.NewButton(T("Edit Note"), func() {
 		d.Hide()
 		w.textEditor.SetCursorOffset(at + 2)
 		w.focusMain()
 	})
-	closeB := widget.NewButton("Close", func() { d.Hide() })
+	closeB := widget.NewButton(T("Close"), func() { d.Hide() })
 	closeB.Importance = widget.HighImportance
 	_, tool := w.frameCommand(b.File)
-	draw := widget.NewButton("Edit in "+tool.name, func() { // its program (frames.go)
+	draw := widget.NewButton(T("Edit in %s", tool.name), func() { // its program (frames.go)
 		d.Hide()
 		w.openFrame(src)
 	})
@@ -290,7 +290,7 @@ func (w *MainWindow) showFrame(b lex.Board, src string, at int) {
 		draw.Disable()
 		info.SetText(about + "\n" + errFramesDesktop.Error())
 	}
-	d = dialog.NewCustomWithoutButtons("Storyboard Frame", container.NewBorder(nil, container.NewVBox(info, w.dialogButtons(edit, draw, closeB)), nil, nil, body), w.fyneWindow)
+	d = dialog.NewCustomWithoutButtons(T("Storyboard Frame"), container.NewBorder(nil, container.NewVBox(info, w.dialogButtons(edit, draw, closeB)), nil, nil, body), w.fyneWindow)
 	d.SetOnEscape(d.Hide)
 	d.Show()
 }
@@ -348,7 +348,7 @@ func (w *MainWindow) askFrame() {
 		dataPath := boardDataPath(w.textEditor.Text())
 		w.keepPicture(picked, w.pictureFolder(dataPath), func(rel string, err error) {
 			if err != nil {
-				dialog.ShowError(fmt.Errorf("could not add the frame: %v", err), w.fyneWindow)
+				dialog.ShowError(fmt.Errorf(T("could not add the frame: %v"), err), w.fyneWindow)
 				return
 			}
 			file := rel
@@ -356,7 +356,7 @@ func (w *MainWindow) askFrame() {
 				file = strings.TrimPrefix(rel, strings.Trim(path.Clean(dataPath), "/")+"/")
 			}
 			w.textEditor.Edit(func(b *buffer.Buffer) { insertFrame(b, lex.Board{File: file}) })
-			w.setStatus("Storyboard frame added: " + file + " (Page Setup prints the frames, if asked)")
+			w.setStatus(T("Storyboard frame added: %s (Page Setup prints the frames, if asked)", file))
 			w.focusMain()
 		})
 	})

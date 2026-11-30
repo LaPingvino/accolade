@@ -29,7 +29,7 @@ func (c lexConf) formats() []rules.Preset {
 	out := presetsIn(builtinFormatDir(), userFormatDir())
 	for _, k := range c.customFormats() {
 		if !slices.ContainsFunc(out, func(p rules.Preset) bool { return p.Key == k }) {
-			out = append(out, rules.Preset{Key: k, Name: k, Description: "Your own, from the Lexington settings.", Elements: c.Elements[k]})
+			out = append(out, rules.Preset{Key: k, Name: k, Description: T("Your own, from the Lexington settings."), Elements: c.Elements[k]})
 		}
 	}
 	if c.carried != nil && len(c.carried.formats) > 0 {
@@ -134,7 +134,9 @@ func (w *MainWindow) currentScriptFormat() rules.Set {
 // machine's, or a script's), showing the chosen one's description in
 // desc; changed gets the chosen key.
 func newScriptFormatSelect(conf func() lexConf, desc *widget.Label, changed func(key string)) *widget.Select {
-	return widget.NewSelect(conf().formatNames(), func(name string) {
+	return widget.NewSelect(trAll(conf().formatNames()), func(name string) {
+		name = fromUI(name)
+
 		for _, p := range conf().formats() {
 			if p.Name == name {
 				if desc != nil {
@@ -161,12 +163,12 @@ func (c lexConf) formatNames() []string {
 }
 
 // selectScriptFormat shows the format with key in s.
-func (c lexConf) selectFormat(s *widget.Select, key string) { s.SetSelected(c.format(key).Name) }
+func (c lexConf) selectFormat(s *widget.Select, key string) { s.SetSelected(T(c.format(key).Name)) }
 
 // selectedFormat is the key of the format chosen in s.
 func (c lexConf) selectedFormat(s *widget.Select) string {
 	for _, p := range c.formats() {
-		if p.Name == s.Selected {
+		if p.Name == fromUI(s.Selected) {
 			return p.Key
 		}
 	}

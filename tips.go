@@ -69,32 +69,32 @@ func tipSelected(c tipContext) bool { return c.selection }
 
 // contextTips are the tips for places, the most particular first.
 var contextTips = []contextTip{
-	{"helix", tipSelected, []string{"s"}, "s @dialogue selects the dialogue in the selection; @cue @paren @note @beat and more (S splits at them)"},
-	{"helix", tipSelected, []string{"structure.expand"}, "%s grows the selection to the speech, the scene, the section"},
-	{"vim", tipSelected, []string{"structure.expand"}, "%s grows the selection to the speech, the scene, the section"},
-	{"standard", tipSelected, []string{"structure.expand"}, "%s grows the selection to the speech, the scene, the section"},
-	{"standard", tipSelected, []string{"select.cue"}, "%s, and the other Select All commands, pick out every element of a kind in the selection"},
-	{"vim", tipInNote, []string{"dan", "cin"}, "dan deletes this note, cin rewrites what it says"},
-	{"vim", tipOnCue, []string{"dad"}, "dad deletes this speech; cic renames the cue, keeping its (V.O.)"},
-	{"vim", tipInSpeech, []string{"]d", "cid"}, "]d jumps to the next speech; cid says this one again"},
-	{"vim", tipInBeat, []string{"]B"}, "]B jumps to the next beat, daB takes this one out"},
-	{"vim", tipInAction, []string{"daa"}, "daa deletes this action paragraph, yaa copies it"},
-	{"vim", tipOnHead, []string{"das"}, "das deletes this scene; p puts it back after the scene the cursor is in"},
-	{"vim", tipInScene, []string{"]]"}, "]] and [[ go from scene to scene"},
-	{"helix", tipInNote, []string{"man"}, "man selects this note"},
-	{"helix", tipOnCue, []string{"M"}, "M selects every speech of this character"},
-	{"helix", tipInSpeech, []string{"mad"}, "mad selects this speech, ]d the next"},
-	{"helix", tipInBeat, []string{"]B"}, "]B selects the next beat"},
-	{"helix", tipInAction, []string{"maa"}, "maa selects this action paragraph"},
-	{"helix", tipOnHead, []string{"mas"}, "mas selects this scene; : then moves it"},
-	{"standard", tipOnCue, []string{"view.characters"}, "%s shows everyone who speaks; rename one there, everywhere at once"},
-	{"standard", tipOnHead, []string{"structure.up"}, "%s moves this scene up past the one before, its links and numbers with it"},
-	{"standard", tipInSpeech, []string{"structure.transpose"}, "%s gives this speech's lines to the speaker before"},
-	{"standard", tipInNote, []string{"view.notes"}, "%s gathers every note in the Notes pane"},
+	{"helix", tipSelected, []string{"s"}, TL("s @dialogue selects the dialogue in the selection; @cue @paren @note @beat and more (S splits at them)")},
+	{"helix", tipSelected, []string{"structure.expand"}, TL("%s grows the selection to the speech, the scene, the section")},
+	{"vim", tipSelected, []string{"structure.expand"}, TL("%s grows the selection to the speech, the scene, the section")},
+	{"standard", tipSelected, []string{"structure.expand"}, TL("%s grows the selection to the speech, the scene, the section")},
+	{"standard", tipSelected, []string{"select.cue"}, TL("%s, and the other Select All commands, pick out every element of a kind in the selection")},
+	{"vim", tipInNote, []string{"dan", "cin"}, TL("dan deletes this note, cin rewrites what it says")},
+	{"vim", tipOnCue, []string{"dad"}, TL("dad deletes this speech; cic renames the cue, keeping its (V.O.)")},
+	{"vim", tipInSpeech, []string{"]d", "cid"}, TL("]d jumps to the next speech; cid says this one again")},
+	{"vim", tipInBeat, []string{"]B"}, TL("]B jumps to the next beat, daB takes this one out")},
+	{"vim", tipInAction, []string{"daa"}, TL("daa deletes this action paragraph, yaa copies it")},
+	{"vim", tipOnHead, []string{"das"}, TL("das deletes this scene; p puts it back after the scene the cursor is in")},
+	{"vim", tipInScene, []string{"]]"}, TL("]] and [[ go from scene to scene")},
+	{"helix", tipInNote, []string{"man"}, TL("man selects this note")},
+	{"helix", tipOnCue, []string{"M"}, TL("M selects every speech of this character")},
+	{"helix", tipInSpeech, []string{"mad"}, TL("mad selects this speech, ]d the next")},
+	{"helix", tipInBeat, []string{"]B"}, TL("]B selects the next beat")},
+	{"helix", tipInAction, []string{"maa"}, TL("maa selects this action paragraph")},
+	{"helix", tipOnHead, []string{"mas"}, TL("mas selects this scene; : then moves it")},
+	{"standard", tipOnCue, []string{"view.characters"}, TL("%s shows everyone who speaks; rename one there, everywhere at once")},
+	{"standard", tipOnHead, []string{"structure.up"}, TL("%s moves this scene up past the one before, its links and numbers with it")},
+	{"standard", tipInSpeech, []string{"structure.transpose"}, TL("%s gives this speech's lines to the speaker before")},
+	{"standard", tipInNote, []string{"view.notes"}, TL("%s gathers every note in the Notes pane")},
 }
 
 // ddTip is the third dd's in one scene.
-var ddTip = contextTip{"vim", nil, []string{"das"}, "das deletes a whole scene, 3dd at a time no longer"}
+var ddTip = contextTip{"vim", nil, []string{"das"}, TL("das deletes a whole scene, 3dd at a time no longer")}
 
 // textOf is t's line: a standard tip's %s is its command's key, or its
 // name where it has none.
@@ -214,14 +214,14 @@ func (t *tipper) choose(c tipContext, random []string, now time.Time) string {
 // shown for age: none, a mode's line, Saved; another message once it is
 // old, and never a warning.
 func statusAllows(text string, age time.Duration) bool {
-	if text == "" || strings.HasPrefix(text, "-- ") || strings.HasPrefix(text, "Auto-saved ") || text == "Saved" {
+	if text == "" || strings.HasPrefix(text, "-- ") || strings.HasPrefix(text, fmtPrefix(T("Auto-saved %s"))) || text == T("Saved") {
 		return true
 	}
-	if strings.HasPrefix(text, hintPrefix) || age < tipStale {
+	if strings.HasPrefix(text, hintPrefix()) || age < tipStale {
 		return false
 	}
 	l := strings.ToLower(text)
-	for _, w := range []string{"fail", "error", "could not", "couldn't", "cannot", "can't", "warning", "not saved", "!"} {
+	for _, w := range []string{"fail", "error", T("could not"), "couldn't", "cannot", "can't", "warning", T("not saved"), "!"} {
 		if strings.Contains(l, w) {
 			return false
 		}
@@ -320,7 +320,7 @@ func (w *MainWindow) showTip(now time.Time) {
 	if s == "" || w.tipLabel == nil {
 		return
 	}
-	w.tipLabel.SetText("Tip: " + s)
+	w.tipLabel.SetText(T("Tip: %s", s))
 	w.tipLabel.Show()
 	if w.statusBar != nil {
 		w.statusBar.Refresh()
@@ -340,7 +340,7 @@ func (w *MainWindow) tipText() string {
 	if w.tipLabel == nil || !w.tipLabel.Visible() {
 		return ""
 	}
-	return strings.TrimPrefix(w.tipLabel.Text, "Tip: ")
+	return strings.TrimPrefix(w.tipLabel.Text, fmtPrefix(T("Tip: %s")))
 }
 
 // tipContextHere is where the main editor's cursor is, read as vim's
@@ -374,7 +374,7 @@ func tipCommands() []*command {
 		{id: "view.tip", label: "Show a Tip", ribbonLabel: "Tips", ex: "tip", icon: theme.QuestionIcon,
 			tip: "A tip for where the cursor is, in the status bar",
 			run: func(w *MainWindow) { w.hideTip(); w.showTip(time.Now()) }},
-		toggleSetting("set.tips", "Tips in the Status Bar", tipsPref, theme.InfoIcon(), func(w *MainWindow) {
+		toggleSetting("set.tips", T("Tips in the Status Bar"), tipsPref, theme.InfoIcon(), func(w *MainWindow) {
 			if !w.tipsOn() {
 				w.hideTip()
 			}

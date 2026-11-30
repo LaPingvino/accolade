@@ -269,7 +269,7 @@ func (w *MainWindow) openSamplePDF() {
 		}
 		text, _ := t.writerVersion()
 		job, out := t.writerJob(t.pageSetup(), "pdf", text, nil), samplePDFPath()
-		t.setStatus("Lexington prints the sample as a PDF, then Accolade reads it back…")
+		t.setStatus(T("Lexington prints the sample as a PDF, then Accolade reads it back…"))
 		inBackground(func() error { return exportAs(text, out, "pdf", job) }, func(err error) {
 			if err != nil {
 				dialog.ShowError(fmt.Errorf("could not print the sample: %v", err), t.fyneWindow)
@@ -309,7 +309,7 @@ func (w *MainWindow) newDropLine() *fyne.Container {
 	l := widget.NewLabel(dropLineText())
 	l.Importance = widget.LowImportance
 	l.Truncation = fyne.TextTruncateEllipsis
-	open := widget.NewButton("Open a PDF…", w.NewFromPDF)
+	open := widget.NewButton(T("Open a PDF…"), w.NewFromPDF)
 	open.Importance = widget.LowImportance
 	w.dropLine = container.NewBorder(nil, nil, nil, open, l)
 	w.dropLine.Hide()
@@ -339,5 +339,5 @@ func (w *MainWindow) welcomeOnce() {
 		return
 	}
 	w.settings.SetBoolean("welcomed", true)
-	w.setStatus("Welcome to Accolade. Help > Fun Things to Try shows what it can do, starting with any screenplay PDF")
+	w.setStatus(T("Welcome to Accolade. Help > Fun Things to Try shows what it can do, starting with any screenplay PDF"))
 }

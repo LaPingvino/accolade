@@ -58,7 +58,7 @@ func cueName(cue string) string {
 // pickCharacter shows the characters under the button; one picked is
 // put in as a cue.
 func (w *MainWindow) pickCharacter(at fyne.CanvasObject) {
-	if w.scriptAway("Character Name") { // another middle tab in front (middle.go)
+	if w.scriptAway(T("Character Name")) { // another middle tab in front (middle.go)
 		return
 	}
 	text := w.textEditor.Text()
@@ -83,7 +83,7 @@ func (w *MainWindow) pickCharacter(at fyne.CanvasObject) {
 	if len(items) > 0 {
 		items = append(items, fyne.NewMenuItemSeparator())
 	}
-	items = append(items, fyne.NewMenuItem("New Character…", func() { w.askNewCharacter(nil) }))
+	items = append(items, fyne.NewMenuItem(T("New Character…"), func() { w.askNewCharacter(nil) }))
 	c := w.fyneWindow.Canvas()
 	widget.ShowPopUpMenuAtPosition(fyne.NewMenu("", items...), c, w.menuBelow(at))
 }
@@ -93,15 +93,15 @@ func (w *MainWindow) pickCharacter(at fyne.CanvasObject) {
 // goes in as a plain cue. done, if any, gets the character's key.
 func (w *MainWindow) askNewCharacter(done func(key string)) {
 	if w.markdown {
-		w.setStatus("In a Markdown document a character is whoever the text names: write them in")
+		w.setStatus(T("In a Markdown document a character is whoever the text names: write them in"))
 		return
 	}
 	entry := widget.NewEntry()
-	entry.SetPlaceHolder("ANNA")
-	note := widget.NewLabel("Goes in at the cursor as a cue with a sample line of dialogue to type over.")
+	entry.SetPlaceHolder(T("ANNA"))
+	note := widget.NewLabel(T("Goes in at the cursor as a cue with a sample line of dialogue to type over."))
 	note.Wrapping = fyne.TextWrapWord
-	dialog.ShowForm("New Character", "Add", "Cancel", []*widget.FormItem{
-		widget.NewFormItem("Name", entry), widget.NewFormItem("", note),
+	dialog.ShowForm(T("New Character"), T("Add"), T("Cancel"), []*widget.FormItem{
+		widget.NewFormItem(T("Name"), entry), widget.NewFormItem("", note),
 	}, func(ok bool) {
 		name := strings.TrimSpace(entry.Text)
 		if !ok || name == "" {
@@ -139,7 +139,7 @@ func (w *MainWindow) writeNewCharacter(name string) bool {
 		return false
 	}
 	cue := w.cueText(strings.ToUpper(name))
-	sample := "What " + name + " says (type over this)."
+	sample := T("What %s says (type over this).", name)
 	w.textEditor.Edit(func(b *buffer.Buffer) {
 		b.Group(func() {
 			insertButton(b, formatButton{Insert: cue + "\n" + sample + "\n"})
@@ -148,7 +148,7 @@ func (w *MainWindow) writeNewCharacter(name string) bool {
 		})
 	})
 	w.fyneWindow.Canvas().Focus(w.textEditor)
-	w.setStatus(name + " has a first line now: type over the sample")
+	w.setStatus(T("%s has a first line now: type over the sample", name))
 	return true
 }
 
