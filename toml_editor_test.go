@@ -191,7 +191,7 @@ func TestSettingsEditor(t *testing.T) {
 			overrides = append(overrides, b)
 		}
 	})
-	if len(overrides) != len(rules.LanguageFields())-1 { // Repeat is set
+	if len(overrides) != len(rules.LanguageFields())-2 { // Repeat and Narrator are set
 		t.Fatalf("%d overrides", len(overrides))
 	}
 	test.Tap(overrides[0]) // Scenes
