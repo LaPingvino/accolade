@@ -611,3 +611,22 @@ func TestSourceEdit(t *testing.T) {
 		t.Errorf("after Done: editing %v, %d passages, file %q", s.editing, len(s.passages), data)
 	}
 }
+
+// A passage's own quotes are not doubled up in a message's: they become
+// the single quotes of a quote inside a quote.
+func TestShortQuoteNested(t *testing.T) {
+	for in, want := range map[string]string{
+		`"So you bite, you damned brute?" Otchumyelov asks.`: `‘So you bite, you damned brute?’…`,
+		`“Hi,” said Tom.`:          `‘Hi,’ said Tom.`,
+		`»Nicht doch«, sagte sie.`: `»Nicht doch«, sagte sie.`,
+		`„Nicht doch“, sagte sie.`: `‚Nicht doch‘, sagte sie.`,
+		`He sat down.`:             `He sat down.`,
+	} {
+		if got := shortQuote(in); got != want {
+			t.Errorf("shortQuote(%q) = %q, want %q", in, got, want)
+		}
+	}
+	if got := T("Adapt “%s”", shortQuote(`"So you bite, you damned brute?" he asks.`)); strings.Contains(got, `“"`) || strings.Contains(got, `""`) {
+		t.Errorf("quotes doubled: %s", got)
+	}
+}

@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"fyne.io/fyne/v2"
@@ -1014,13 +1015,45 @@ func sameSet(a, b map[int]bool) bool {
 	return true
 }
 
-// shortQuote is a link's words cut to a few, for a message.
+// shortQuote is a link's words cut to a few, for a message. The messages
+// quote it in double quotes, so its own double quotes become single ones,
+// as a quote inside a quote is written: “‘So you bite, you damned
+// brute?’…”, not “"So you bite…"…”.
 func shortQuote(q string) string {
 	words := strings.Fields(q)
 	if len(words) > 6 {
-		return strings.Join(words[:6], " ") + "…"
+		q = strings.Join(words[:6], " ") + "…"
 	}
-	return q
+	return nestedQuotes(q)
+}
+
+// nestedQuotes writes a text's double quotes as single ones: a straight
+// one opening at a word's start, closing elsewhere.
+func nestedQuotes(s string) string {
+	if !strings.ContainsAny(s, "\"“”„") {
+		return s
+	}
+	var b strings.Builder
+	prev := ' '
+	for _, r := range s {
+		switch r {
+		case '"':
+			if unicode.IsSpace(prev) || strings.ContainsRune("([{—–-", prev) {
+				r = '‘'
+			} else {
+				r = '’'
+			}
+		case '“':
+			r = '‘'
+		case '”':
+			r = '’'
+		case '„':
+			r = '‚'
+		}
+		b.WriteRune(r)
+		prev = r
+	}
+	return b.String()
 }
 
 // scrollToTop scrolls the list so that row id is at its top.
