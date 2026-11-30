@@ -82,6 +82,7 @@ type reportsDialog struct {
 	rep     lexreport.Report
 	bd      lexreport.Breakdown // the tags, for the breakdown's reports
 	lost    int                 // the tags lost
+	intro   int                 // the cast introduced in capitals, counted (breakdown_cast.go)
 	sched   lexreport.Schedule  // the shoot days, for the schedule's reports
 	kind    *widget.Select
 	sortBy  *widget.Select
@@ -121,7 +122,13 @@ func (w *MainWindow) showReports() {
 			return
 		}
 		w.setStatus("")
-		rd := newReportsDialogWith(w, m.r, reportBreakdownFor(f, ps, bt, &m.r), lost)
+		r, bd := productionReport(f, ps, bt, m.r)
+		rd := newReportsDialogWith(w, r, bd, lost)
+		for _, in := range bt.introducedCast() {
+			if !f.notIntroduced(in.name, bt.scenes[in.scene]) {
+				rd.intro++
+			}
+		}
 		rd.sched = w.lexScheduleFor(&m.r)
 		rd.kindChanged() // shown again with the days
 		rd.dialog.Show()
@@ -318,7 +325,7 @@ func (rd *reportsDialog) show() {
 	}
 	sum := reportSummary(rd.rep, kind, rd.w.layoutJob().page)
 	if kind == lexreport.KindSheets || kind == lexreport.KindElements {
-		sum = breakdownSummary(rd.bd, rd.lost) + " " + sum
+		sum = breakdownSummary(rd.bd, rd.lost, rd.intro) + " " + sum
 	}
 	if kind == lexreport.KindOneLiner || kind == lexreport.KindDOOD {
 		sum = scheduleSummary(rd.rep, rd.sched, kind)
@@ -363,7 +370,7 @@ func reportSummary(r lexreport.Report, kind, page string) string {
 	case "a5":
 		paper = "A5"
 	}
-	return T("%s. Pages and lengths (in eighths of a page) as Export prints the PDF, on %s; a character is in the scenes they speak in.", strings.Join(parts, " · "), paper)
+	return T("%s. Pages and lengths (in eighths of a page) as Export prints the PDF, on %s; a character is in the scenes they speak in or are introduced in (in capitals in the action).", strings.Join(parts, " · "), paper)
 }
 
 // tableView is the report as a table: a header to sort by (tapped again,
@@ -626,9 +633,9 @@ func (rd *reportsDialog) showReportPDF(kind string) {
 }
 
 // breakdownSummary is the line about the tags above the breakdown's
-// reports.
-func breakdownSummary(bd lexreport.Breakdown, lost int) string {
-	n := 0
+// reports (intro: the elements that are cast introduced, not tags).
+func breakdownSummary(bd lexreport.Breakdown, lost, intro int) string {
+	n := -intro
 	for _, es := range bd.Elements {
 		n += len(es)
 	}
@@ -636,7 +643,12 @@ func breakdownSummary(bd lexreport.Breakdown, lost int) string {
 	if lost > 0 {
 		s += T(", %s left out (the Production pane lists them)", TN(lost, "%d lost tag", "%d lost tags"))
 	}
-	return T("%s. The cast is who speaks, and who is tagged as a cast member.", s)
+	return T("%s. %s", s, castRule())
+}
+
+// castRule is what the production's reports count as a scene's cast.
+func castRule() string {
+	return T("The cast is who speaks, who is introduced in capitals in the action (a character the script knows; the Production pane can leave one out), and who is tagged as a cast member.")
 }
 
 // scheduleSummary is the line above the schedule's reports.
@@ -648,7 +660,13 @@ func scheduleSummary(r lexreport.Report, s lexreport.Schedule, kind string) stri
 	if len(s.Days) == 0 {
 		return T("No shoot days yet: the stripboard (Production > Stripboard) puts scenes on days.")
 	}
-	sum := T("%s, %s on them.", TN(len(s.Days), "%d shoot day", "%d shoot days"), TN(n, "%d scene", "%d scenes"))
+	var on lex.Eighths
+	for _, d := range s.Days {
+		on += r.DayLength(d)
+	}
+	sum := T("%s, %s on them: %s of the script's %s pages (OMITTED scenes have none).", TN(len(s.Days), "%d shoot day", "%d shoot days"),
+		TN(n, "%d scene", "%d scenes"), on.String(), r.Length().String())
+	sum += " " + castRule()
 	if kind == lexreport.KindDOOD {
 		sum += T(" SW start work, W work, WF work finish, SWF start-work-finish, H hold (Movie Magic Scheduling's codes).")
 	}

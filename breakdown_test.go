@@ -454,7 +454,7 @@ func TestBreakdownReports(t *testing.T) {
 	rep, _ := scriptReport(w.textEditor.Text(), w.layoutJob())
 	f, bt, ps := w.breakdownNowFound()
 	b.Reset()
-	if err := lexreport.WriteSheetsPDF(&b, "The Shed", rep.Sheets(reportBreakdownFor(f, ps, bt, &rep)), ""); err != nil || !bytes.HasPrefix(b.Bytes(), []byte("%PDF")) {
+	if err := lexreport.WriteSheetsPDF(&b, "The Shed", prodSheets(f, ps, bt, rep), ""); err != nil || !bytes.HasPrefix(b.Bytes(), []byte("%PDF")) {
 		t.Errorf("sheets PDF: %v", err)
 	}
 	if dir := os.Getenv("SHOT_DIR"); dir != "" {
@@ -482,7 +482,7 @@ func TestBreakdownScenesAlign(t *testing.T) {
 		t.Errorf("%d scenes in the text, %d in the report", len(bt.scenes), len(rep.Scenes))
 	}
 	got := map[string]string{}
-	for _, sh := range rep.Sheets(reportBreakdownFor(f, ps, bt, &rep)) {
+	for _, sh := range prodSheets(f, ps, bt, rep) {
 		for _, g := range sh.Groups {
 			got[sh.ID()] += strings.Join(g.Names, ",")
 		}
@@ -799,4 +799,10 @@ func TestBreakdownStageNarrow(t *testing.T) {
 	if len(p.buttons.Objects) != 1 || p.buttons.Objects[0] != p.bd.grid {
 		t.Error("beside the script the buttons are not in two columns")
 	}
+}
+
+// prodSheets are the breakdown sheets as the Reports make them.
+func prodSheets(f *breakdownFile, ps []placed, bt *bdText, rep lexreport.Report) []lexreport.Sheet {
+	r, bd := productionReport(f, ps, bt, rep)
+	return r.Sheets(bd)
 }

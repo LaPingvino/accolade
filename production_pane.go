@@ -343,7 +343,7 @@ func (p *productionPane) showLock(text string, chain *revisionChain, issued bool
 		first := chain.issues[0]
 		parts = append(parts, T("Locked %s", first.set.Date.Format("2 Jan 2006")))
 		if l := pageLockOf(text); l != nil {
-			parts = append(parts, TN(len(l.lock.Pages), "%d page", "%d pages"))
+			parts = append(parts, TN(len(l.lock.Pages), "%d locked page", "%d locked pages")) // A-pages too
 		} else {
 			parts = append(parts, "~"+TN(computeStats(text, 0, starts).Pages, "%d page", "%d pages"))
 		}
@@ -639,6 +639,12 @@ func note(s string) *bidiLabel {
 // wrapped, which a tap takes to its place, and a button that does the
 // same for the keyboard (scrolled into sight when Tab reaches it).
 func (p *productionPane) newRow(text string, ink color.Color, tap func()) fyne.CanvasObject {
+	return p.newRowWith(text, ink, tap, nil)
+}
+
+// newRowWith is newRow with a button of its own (nil: none) before the
+// row's go button: Rename…, Not Cast Here.
+func (p *productionPane) newRowWith(text string, ink color.Color, tap func(), own *widget.Button) fyne.CanvasObject {
 	label := newTapLabel(text, tap)
 	var row *fyne.Container
 	b := &goButton{}
@@ -652,7 +658,12 @@ func (p *productionPane) newRow(text string, ink color.Color, tap func()) fyne.C
 		bar.SetMinSize(fyne.NewSize(4, 0))
 		left = bar
 	}
-	row = border(nil, nil, left, b, label)
+	var right fyne.CanvasObject = b
+	if own != nil {
+		own.Importance = widget.LowImportance
+		right = container.NewHBox(own, b)
+	}
+	row = border(nil, nil, left, right, label)
 	return row
 }
 

@@ -287,20 +287,29 @@ func (p schedPlaced) scenesOf(d int) []int {
 }
 
 // schedCount is how far the schedule is: the scenes on a day of those to
-// shoot (OMITTED ones aside), and the days.
+// shoot (OMITTED ones aside), and the days; with the scenes measured
+// (eighths: by scene, nil not yet), their pages likewise.
 type schedCount struct {
 	scheduled, total, days int
+	measured               bool
+	scheduledLen, length   lex.Eighths
 }
 
-func (p schedPlaced) count(t *bdText) schedCount {
-	c := schedCount{days: len(p.days)}
+func (p schedPlaced) count(t *bdText, eighths []lex.Eighths) schedCount {
+	c := schedCount{days: len(p.days), measured: eighths != nil}
 	for i, s := range t.scenes {
 		if s.omitted {
 			continue
 		}
+		var e lex.Eighths
+		if i < len(eighths) && eighths[i] > 0 {
+			e = eighths[i]
+		}
 		c.total++
+		c.length += e
 		if p.dayOf[i] >= 0 {
 			c.scheduled++
+			c.scheduledLen += e
 		}
 	}
 	return c

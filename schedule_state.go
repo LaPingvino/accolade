@@ -176,9 +176,9 @@ func (w *MainWindow) measureSchedule() {
 		if err != nil {
 			r = lexreport.Report{}
 		}
+		r, m.bd = productionReport(&file, ps, bt, r)
 		m.rep = &r
 		m.toReport = reportScenes(bt, &r)
-		m.bd = reportBreakdownFor(&file, ps, bt, &r)
 		all := r.Strips(m.bd, lexreport.StripOptions{Lang: lang})
 		m.strips = make([]*lexreport.Strip, len(bt.scenes))
 		for i, k := range m.toReport {
@@ -362,6 +362,8 @@ func scheduleCountLine(c schedCount, flagged, lost int) string {
 	parts := []string{T("%d of %s on a day", c.scheduled, TN(c.total, "%d scene", "%d scenes")), TN(c.days, "%d day", "%d days")}
 	if c.total == 0 {
 		parts[0] = T("No scenes to schedule yet")
+	} else if c.measured { // the scenes' pages as Export lays them out: the script's, OMITTED ones having none
+		parts[0] += " " + T("(%s of %s pages)", c.scheduledLen.String(), c.length.String())
 	}
 	if flagged > 0 {
 		parts = append(parts, T("%s to check", TN(flagged, "%d changed scene", "%d changed scenes")))

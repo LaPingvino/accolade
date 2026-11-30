@@ -54,3 +54,21 @@ func TestStatusBarShowsLiveStats(t *testing.T) {
 		t.Errorf("after editing: %q", got)
 	}
 }
+
+// The status bar counts the script as printed: not the blocks at its
+// end, its notes (source links too) or its boneyard. The Chameleon
+// sample once showed ~6 pages, its reports 3 2/8.
+func TestStatsCountThePrintedScript(t *testing.T) {
+	script := "INT. BARN - DAY\n\nRain falls. [[a long note that is not printed at all]]\n\n" +
+		"/* Omitted 2\nINT. SHED - DAY\n\nMany words kept in the boneyard here.\n*/\n\n"
+	tail := "/* Characters\nJOHN: " + strings.Repeat("A farmer with a long note. ", 400) + "\n*/\n\n/* Notes\n" + strings.Repeat("Notes go on. ", 400) + "\n*/\n"
+	got := computeStats(script+tail, 0, nil)
+	if got.Words != 5 || got.Pages != 1 || got.Scenes != 1 {
+		t.Errorf("counted %+v: want 5 words (the heading's and the action's), 1 page, 1 scene", got)
+	}
+	// the sample: about its reports' 3 2/8 pages
+	w := sampleWindow(t, sampleAccolade)
+	if st := computeStats(w.textEditor.Text(), 0, w.sceneStarts()); st.Pages != 3 {
+		t.Errorf("the sample: %s", st)
+	}
+}

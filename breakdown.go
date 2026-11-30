@@ -13,6 +13,7 @@ import (
 	"io/fs"
 	"slices"
 	"strings"
+	"sync"
 	"unicode"
 	"unicode/utf8"
 
@@ -34,15 +35,22 @@ import (
 //
 //	{"version": 1,
 //	 "categories": [{"id": "…", "name": "Puppets", "color": "#123456"}],
-//	 "elements": [{"id": "…", "category": "Props", "name": "revolver"}],
+//	 "elements": [{"id": "…", "category": "Props", "name": "revolver"},
+//	              {"id": "…", "category": "Background Actors",
+//	               "name": "crowd has sprung out of the earth", "short": "Crowd"}],
 //	 "tags": [{"element": "…", "scene": "12", "heading": "int kitchen night",
 //	           "at": "text=puts the-,revolver,-on the table"}],
-//	 "done": [{"scene": "12", "heading": "int kitchen night"}]}
+//	 "done": [{"scene": "12", "heading": "int kitchen night"}],
+//	 "notIntroduced": [{"name": "ANNA", "scene": "12", "heading": "int kitchen night"}]}
 //
 // So an edit elsewhere, in any program, does not move a tag, and a tag
 // whose words are gone is shown as lost (the Production pane's list),
 // never dropped by itself. The cast needs no tags: who speaks in a scene
-// is its cast (the reports'); a tag in Cast Members adds a silent one.
+// is its cast (the reports'), and who is introduced in it in capitals in
+// the action (a character the script knows: breakdown_cast.go), unless
+// marked not to be (notIntroduced); a tag in Cast Members adds a silent
+// one. An element's name is the words first tagged, unless it is given a
+// short one ("Crowd") for the lists and reports.
 // Undo does not cover the file: Untag takes a tag away.
 
 const breakdownName = productionDir + "breakdown.json"
@@ -53,6 +61,16 @@ type breakdownFile struct {
 	Elements   []bdElement  `json:"elements"`
 	Tags       []bdTag      `json:"tags"`
 	Done       []bdSceneKey `json:"done,omitempty"`
+	// NotIntroduced are the names in capitals in a scene's action that
+	// are not its cast (a photo of ANNA): marked so in the Production
+	// pane.
+	NotIntroduced []bdNamed `json:"notIntroduced,omitempty"`
+}
+
+// bdNamed is a name in a scene.
+type bdNamed struct {
+	Name string `json:"name"`
+	bdSceneKey
 }
 
 // bdCategory is a category of one's own.
@@ -65,8 +83,18 @@ type bdCategory struct {
 // bdElement is a thing tagged, once for all the places it is.
 type bdElement struct {
 	ID       string `json:"id"`
-	Category string `json:"category"` // the category's name
-	Name     string `json:"name"`
+	Category string `json:"category"`        // the category's name
+	Name     string `json:"name"`            // the words first tagged (a tag in another scene finds them)
+	Short    string `json:"short,omitempty"` // the name in the lists and reports, if not Name
+}
+
+// shown is the element's name in the lists and reports: its short name,
+// else the words tagged.
+func (e bdElement) shown() string {
+	if s := strings.TrimSpace(e.Short); s != "" {
+		return s
+	}
+	return e.Name
 }
 
 // bdSceneKey names a scene: its number (when it has one written), its
@@ -145,14 +173,37 @@ func (f *breakdownFile) element(id string) (bdElement, bool) {
 // elementFor is the element of a category with a name, made if new: one
 // element, tagged wherever it recurs.
 func (f *breakdownFile) elementFor(category, name string) bdElement {
-	for _, e := range f.Elements {
-		if strings.EqualFold(e.Category, category) && strings.EqualFold(e.Name, name) {
+	for _, e := range f.Elements { // by its words, or its short name
+		if strings.EqualFold(e.Category, category) && (strings.EqualFold(e.Name, name) || strings.EqualFold(e.shown(), name)) {
 			return e
 		}
 	}
 	e := bdElement{ID: newID(), Category: category, Name: name}
 	f.Elements = append(f.Elements, e)
 	return e
+}
+
+// setShort gives an element a short name (the words: none); it tells
+// whether that changed it.
+func (f *breakdownFile) setShort(id, short string) bool {
+	short = strings.Join(strings.Fields(short), " ")
+	for k, e := range f.Elements {
+		if e.ID != id {
+			continue
+		}
+		if c, _ := f.category(e.Category); c.Name == lex.CastCategory {
+			short = strings.ToUpper(short)
+		}
+		if short == e.Name {
+			short = ""
+		}
+		if f.Elements[k].Short == short {
+			return false
+		}
+		f.Elements[k].Short = short
+		return true
+	}
+	return false
 }
 
 // readBreakdown reads the extras' breakdown (an empty one if none).
@@ -197,6 +248,10 @@ type bdText struct {
 	printed   []rune   // runes with notes blanked (printedRunes)
 	words     []bdWord // the body's, as printed
 	sceneOf   []int    // each word's scene (-1: before the first)
+	starts    []string // the language's scene words
+
+	introOnce sync.Once
+	intro     []introduced // introducedCast's
 }
 
 // bdWordRune and isInWordMark are normWords' rules: letters, digits and
@@ -250,7 +305,7 @@ func bdHeadingKey(h string) string {
 // readBdText reads a text's scenes and words (the body: not the blocks at
 // its end).
 func readBdText(text string, starts []string) *bdText {
-	t := &bdText{text: text, runes: []rune(text)}
+	t := &bdText{text: text, runes: []rune(text), starts: starts}
 	t.lineStart = []int{0}
 	for i, r := range t.runes {
 		if r == '\n' {
@@ -639,23 +694,21 @@ func (f *breakdownFile) pruneElements() {
 
 // isDone tells whether a scene is marked done.
 func (f *breakdownFile) isDone(s bdScene) bool {
-	for _, d := range f.Done {
-		if d.Scene != "" && d.Scene == s.key.Scene {
-			return true
-		}
-		if (d.Scene == "" || s.key.Scene == "") && d.Heading == s.key.Heading && d.Nth == s.key.Nth {
-			return true
-		}
+	return slices.ContainsFunc(f.Done, func(d bdSceneKey) bool { return d.is(s) })
+}
+
+// is tells whether a key names a scene: by its number, else (one of
+// them without) by its heading and which of those it is.
+func (d bdSceneKey) is(s bdScene) bool {
+	if d.Scene != "" && d.Scene == s.key.Scene {
+		return true
 	}
-	return false
+	return (d.Scene == "" || s.key.Scene == "") && d.Heading == s.key.Heading && d.Nth == s.key.Nth
 }
 
 // setDone marks a scene done, or not.
 func (f *breakdownFile) setDone(s bdScene, done bool) {
-	f.Done = slices.DeleteFunc(f.Done, func(d bdSceneKey) bool {
-		return (d.Scene != "" && d.Scene == s.key.Scene) ||
-			((d.Scene == "" || s.key.Scene == "") && d.Heading == s.key.Heading && d.Nth == s.key.Nth)
-	})
+	f.Done = slices.DeleteFunc(f.Done, func(d bdSceneKey) bool { return d.is(s) })
 	if done {
 		f.Done = append(f.Done, s.key)
 	}
@@ -765,23 +818,6 @@ func reportScenes(t *bdText, rep *lexreport.Report) []int {
 }
 
 // reportBreakdown is the breakdown as Lexington's report takes it: each
-// scene's elements by its Order (the text's scenes mapped to the
-// report's by reportScenes).
-func reportBreakdownFor(f *breakdownFile, ps []placed, t *bdText, rep *lexreport.Report) lexreport.Breakdown {
-	m := reportScenes(t, rep)
-	moved := make([]placed, 0, len(ps))
-	for _, p := range ps {
-		if p.scene >= 0 && p.scene < len(m) {
-			p.scene = m[p.scene]
-		}
-		if p.scene >= 0 {
-			moved = append(moved, p)
-		}
-	}
-	return reportBreakdown(f, moved)
-}
-
-// reportBreakdown is the breakdown as Lexington's report takes it: each
 // scene's elements by its Order, the tags' scenes being the report's.
 func reportBreakdown(f *breakdownFile, ps []placed) lexreport.Breakdown {
 	b := lexreport.Breakdown{Elements: map[int][]lexreport.Element{}}
@@ -797,7 +833,7 @@ func reportBreakdown(f *breakdownFile, ps []placed) lexreport.Breakdown {
 		if ok {
 			name = c.Name
 		}
-		b.Elements[p.scene+1] = append(b.Elements[p.scene+1], lexreport.Element{Category: name, Name: p.element.Name})
+		b.Elements[p.scene+1] = append(b.Elements[p.scene+1], lexreport.Element{Category: name, Name: p.element.shown()})
 	}
 	return b
 }

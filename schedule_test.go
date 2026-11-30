@@ -120,7 +120,7 @@ func TestStripColours(t *testing.T) {
 func TestScheduleOrder(t *testing.T) {
 	w, _ := scriptWindow(t, schedScript)
 	sb := board(t, w)
-	if c := sb.count.Text; c != "0 of 4 scenes on a day · 0 days" {
+	if c := sb.count.Text; c != "0 of 4 scenes on a day (0 of 4/8 pages) · 0 days" {
 		t.Errorf("count %q", c)
 	}
 	w.addShootDay()
@@ -134,7 +134,7 @@ func TestScheduleOrder(t *testing.T) {
 	if got := strings.Join(days(w), "|"); got != "kitchen,garden|shed" {
 		t.Fatalf("days %q", got)
 	}
-	if c := sb.count.Text; c != "3 of 4 scenes on a day · 2 days" {
+	if c := sb.count.Text; c != "3 of 4 scenes on a day (3/8 of 4/8 pages) · 2 days" {
 		t.Errorf("count %q", c)
 	}
 	// down over the break: garden to day 2's start; up again
@@ -457,7 +457,7 @@ func TestScheduleReports(t *testing.T) {
 		} else if want, err := os.ReadFile(golden); err != nil || !bytes.Equal(b.Bytes(), want) {
 			t.Errorf("%s:\n%s\nwant\n%s (%v)", kind, b.String(), want, err)
 		}
-		if !strings.Contains(rd.summary.Text, "2 shoot days, 3 scenes on them.") {
+		if !strings.Contains(rd.summary.Text, "2 shoot days, 3 scenes on them: 3/8 of the script's 4/8 pages (OMITTED scenes have none). The cast is who speaks, who is introduced") {
 			t.Errorf("summary %q", rd.summary.Text)
 		}
 		rd.dialog.Hide()
@@ -484,7 +484,7 @@ func TestScheduleStage(t *testing.T) {
 	if p.view() != stageSchedule {
 		t.Fatal("not shown")
 	}
-	if got := p.count.Text; got != "0 of 4 scenes on a day · 0 days" {
+	if got := p.count.Text; got != "0 of 4 scenes on a day (0 of 4/8 pages) · 0 days" {
 		t.Errorf("count %q", got)
 	}
 	if !p.sched.ics.Disabled() || len(p.buttons.Objects) != 1 {
@@ -499,7 +499,7 @@ func TestScheduleStage(t *testing.T) {
 	sb.moveSelected(0, 0)
 	w.toggleStripboard()
 	p.refresh()
-	if got := p.count.Text; got != "1 of 4 scenes on a day · 1 day" {
+	if got := p.count.Text; got != "1 of 4 scenes on a day (1/8 of 4/8 pages) · 1 day" {
 		t.Errorf("count %q", got)
 	}
 	rows := rowLabels(p)

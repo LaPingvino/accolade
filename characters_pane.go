@@ -216,12 +216,21 @@ func (p *charactersPane) readCast(text string) {
 	}
 	p.castBusy = true
 	job := w.layoutJob()
+	f, bt, ps := w.breakdownNowFound() // the cast numbers as Production's (breakdown_cast.go)
+	file := *f
 	inBackground(func() map[string]int {
 		r, err := scriptReport(text, job)
 		if err != nil {
 			return nil
 		}
 		out := map[string]int{}
+		if sameString(bt.text, text) {
+			r, bd := productionReport(&file, ps, bt, r)
+			for name, n := range r.CastNumbers(bd) {
+				out[charKey(name)] = n
+			}
+			return out
+		}
 		for _, c := range r.Cast() {
 			out[charKey(c.Name)] = c.Number
 		}

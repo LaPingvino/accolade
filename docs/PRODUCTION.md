@@ -65,7 +65,12 @@ Nothing here is built. Sources for claims about other products are linked inline
   - scenes, interior and exterior;
   - scenes by heading start;
   - each role's speeches and words.
-- The status bar shows "Scene 2 of 3 · 412 words · ~2 pages" (stats.go).
+- The status bar shows "Scene 2 of 3 · 412 words · ~2 pages" (stats.go): the script as printed, after the title page,
+  before the blocks at its end, without notes (source links too) and boneyard, an estimate rounded to the nearest
+  page (55 lines a page). The reports measure each scene as Export lays it out, in eighths: the Scenes report's "in
+  all" (OMITTED scenes have none), the Schedule stage's "3 of 5 scenes on a day (2 6/8 of 3 2/8 pages)", the
+  one-liner's and Day Out of Days' "… of the script's … pages". The Lock stage's "6 locked pages" counts the page
+  numbers locked, A-pages too.
 - Since step 2 (§8): Production > Reports… has the scene, location, character and cast reports, on screen, as
   CSV and as PDF. Breakdown sheets and the element report since step 7 (§13).
 
@@ -1153,6 +1158,12 @@ as boneyard; and the file is the record the bundle was made for. Undo does not c
 - **Tag Selection…** (Ctrl+Shift+B) opens a picker: a filter that also names a new category, then the categories
   with their colours, the last used first; a tap, or Enter for the first, tags. With nothing selected it takes the
   word at the cursor. A tag stays within one line. Cast Members' names are written in capitals, as cues are.
+  Its **Name** field gives the element a short name ("Crowd" for "crowd has sprung out of the earth"); empty, the
+  element is named by the words.
+- **An element's short name** (`short` in breakdown.json; the words first tagged stay its `name`, which a tag in
+  another scene is suggested by): the element lists, breakdown sheets, the pane and the reports show it. Rename… on
+  the pane's element row or in the right-click menu changes it; the words again (or nothing) clear it. Tagging words
+  that are an element's short name tags that element.
 - **Untag** takes away the tags at the cursor or in the selection. An element left without tags goes too.
 - The editor's **right click** (a long press on touch) offers "Tag as Props" (the last used), Tag Selection…, Untag
   "revolver" (Props), and Cut/Copy/Paste. *Unverified* in the browser: on a phone the pane's Tag Selection… button and
@@ -1167,8 +1178,9 @@ as boneyard; and the file is the record the bundle was made for. Undo does not c
 - "62% broken down · 33 scenes to go" (OMITTED scenes left out; "· 2 lost tags" when there are).
 - The scene at the cursor: "Scene 12 · done", its heading with its eighths (from the reports, made in the background
   once per text while the stage is shown: "measuring…" before), its location ("KITCHEN (INT, NIGHT)"), its cast (who
-  speaks, numbered as the cast report numbers them: "1 ANNA (speaks)", then those tagged as Cast Members: a silent
-  part), its elements by category in their colours (a tap selects the words). Then "Tagged in other scenes, found
+  speaks, numbered as the cast report numbers them: "1 ANNA (speaks)", then who is introduced in capitals in the
+  action: "2 TOM (introduced)", with **Not Cast Here** (kept in breakdown.json's `notIntroduced`, by name and scene;
+  **Count as Cast** undoes it), then those tagged as Cast Members: a silent part), its elements by category in their colours (a tap selects the words). Then "Tagged in other scenes, found
   here": an element tagged elsewhere whose words this scene has, a tap tags it here. Then the lost tags, anywhere (a
   tap asks to remove one).
 - The buttons (two columns beside the script, one under the other at the list's end on a phone):
@@ -1186,7 +1198,17 @@ as boneyard; and the file is the record the bundle was made for. Undo does not c
   Cast Members first by cast number, the classic sixteen always, others when they have elements.
 - **Elements**: each element with its scenes, its eighths (the sum of its scenes'), its first scene and page; the
   cast with their numbers.
-- Cast numbers: who speaks as the cast report numbers them (§8), then those only tagged, in order of first tag.
+- **The cast introduced** (breakdown_cast.go): by the screenplay's convention a character's name stands in capitals
+  in the action where they come in, so a scene's cast is who speaks in it, who is introduced in it so, and who is
+  tagged. Introduced is a name the script knows (the Characters pane's model: a cue anywhere, the character list,
+  the learned other names; the learned "not characters" aside) in capitals in an action line: not any word in
+  capitals, so BANG, CUT TO and props stay out, and a script whose letters have no capitals (Hindi, Chinese…)
+  introduces nobody so. Not in notes, the boneyard, headings or OMITTED scenes. The breakdown sheets, the
+  stripboard's cast, the one-liner, the Day Out of Days and the cast numbers (the Characters pane's too) all count
+  them; a character's scenes in the Characters and Cast reports are those they speak or are introduced in. The
+  reports' summary says the rule.
+- Cast numbers: who speaks or is introduced as the cast report numbers them (§8), then those only tagged, in order of
+  first tag.
 
 **CSV layouts** (stable; golden files in Lexington's report/testdata; RFC 4180 as §8's)
 

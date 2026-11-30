@@ -406,7 +406,7 @@ func exportTags(f *breakdownFile, bt *bdText, ps []placed, scenes []string, alia
 	}
 	for _, e := range f.Elements {
 		c, _ := f.category(e.Category)
-		set.Elements = append(set.Elements, lex.TagElement{ID: e.ID, Category: c.ID, Name: e.Name})
+		set.Elements = append(set.Elements, lex.TagElement{ID: e.ID, Category: c.ID, Name: e.shown()}) // Final Draft's element name
 	}
 	lineTags := map[int][]lex.LineTag{}
 	add := func(line int, text string, at int, id string) {
@@ -439,6 +439,7 @@ func exportTags(f *breakdownFile, bt *bdText, ps []placed, scenes []string, alia
 	for _, e := range f.Elements {
 		if c, _ := f.category(e.Category); c.Name == lex.CastCategory {
 			castIDs[strings.ToUpper(e.Name)] = e.ID
+			castIDs[castName(e.shown())] = e.ID
 		}
 	}
 	if scenes == nil {

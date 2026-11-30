@@ -13,6 +13,13 @@ import (
 )
 
 // scriptStats is what the status bar shows about a script.
+//
+// It counts the script as printed: after the title page, before the
+// blocks at its end (the source, the production's, the characters', the
+// notes), without its notes ([[…]]: the source links too) and its
+// boneyard (/* … */: an omitted scene's text kept there). The page count
+// is an estimate as one types (a page a minute); the production's reports
+// measure each scene as Export lays it out, in eighths.
 type scriptStats struct {
 	Scenes int // scene headings in the script
 	Scene  int // the scene the cursor is in (0 before the first)
@@ -57,6 +64,7 @@ type scriptCounts struct {
 	stats    scriptStats
 	body     string // the text counted: without the source kept in it
 	headings []int  // the scene headings' lines
+	rows     int    // the lines it prints as, estimated
 }
 
 // counted is the last text counted, as computeStats asks of every event.
@@ -81,22 +89,31 @@ func countsOf(text string, starts []string) scriptCounts {
 
 func countScript(text string, starts []string) scriptCounts {
 	var c scriptCounts
-	if src, _ := tailBlocks(text); src.ok { // the source kept in it is not the script
-		text = text[:src.bstart]
-	}
+	text = text[:bodyEndByte(text)] // the blocks at its end are not the script
 	c.body = text
 	st := &c.stats
 	lines := strings.Split(text, "\n")
+	bones := boneyardLines(lines)
+	printed := strings.Split(string(printedRunes([]rune(text))), "\n") // notes blanked, line for line
 	rows := 0
+	blank := true // the line before was blank: a run of them prints as one
 	for i, k := range syntax.ClassifyIn(lines, starts, dialectForStarts(starts)) {
-		if k == syntax.TitlePage {
+		if k == syntax.TitlePage || bones[i] {
 			continue
 		}
+		if strings.TrimSpace(printed[i]) == "" {
+			if !blank {
+				rows++
+			}
+			blank = true
+			continue
+		}
+		blank = false
 		if k == syntax.SceneHeading {
 			st.Scenes++
 			c.headings = append(c.headings, i)
 		}
-		line := strings.TrimSpace(lines[i])
+		line := strings.TrimSpace(printed[i])
 		st.Words += countWordsIn(line)
 		width := actionColumns
 		switch k {
@@ -107,8 +124,9 @@ func countScript(text string, starts []string) scriptCounts {
 		}
 		rows += max(1, (utf8.RuneCountInString(line)+width-1)/width)
 	}
+	c.rows = rows
 	if st.Words > 0 {
-		st.Pages = max(1, (rows+linesPerPage-1)/linesPerPage)
+		st.Pages = max(1, (rows+linesPerPage/2)/linesPerPage) // the nearest: as the reports' eighths add up
 	}
 	return c
 }

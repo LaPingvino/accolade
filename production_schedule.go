@@ -65,8 +65,8 @@ func (p *productionPane) showSchedule(text string) {
 			}
 		}
 	}
-	p.count.SetText(scheduleCountLine(pl.count(bt), len(flags), len(pl.lost)))
 	eighths := w.sceneEighths()
+	p.count.SetText(scheduleCountLine(pl.count(bt, eighths), len(flags), len(pl.lost)))
 
 	var key strings.Builder
 	fmt.Fprintf(&key, "schedule\x00%v\x00", eighths != nil)

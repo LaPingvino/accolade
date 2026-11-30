@@ -73,7 +73,7 @@ func TestScheduleFollowsAfterPause(t *testing.T) {
 		return true
 	})
 	p.refresh()
-	if !strings.HasPrefix(p.count.Text, "1 of 4 scenes on a day · 1 day") {
+	if !strings.HasPrefix(p.count.Text, "1 of 4 scenes on a day (1/8 of 4/8 pages) · 1 day") {
 		t.Fatalf("count %q", p.count.Text)
 	}
 	realPaths(t)

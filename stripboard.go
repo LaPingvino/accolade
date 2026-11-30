@@ -192,7 +192,7 @@ func (sb *stripboardView) update() {
 			fmt.Fprintf(&key, "%d %v %v %v|", st.Eighths, st.Exterior, st.Night, st.CastNumbers)
 		}
 	}
-	sb.count.SetText(scheduleCountLine(p.count(bt), flagged, len(p.lost)))
+	sb.count.SetText(scheduleCountLine(p.count(bt, w.sceneEighths()), flagged, len(p.lost)))
 	if k := key.String(); k != sb.shownKey {
 		sb.shownKey = k
 		sb.rebuild(f, bt, p)

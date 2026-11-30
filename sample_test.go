@@ -210,6 +210,11 @@ func makeSample(t *testing.T) []byte {
 	tag("white borzoy puppy", "Animals")
 	tag("bleeding finger", "Makeup/Hair")
 	tag("crowd has sprung out of the earth", "Background Actors")
+	for _, el := range w.breakdownNow().Elements { // its short name in the reports
+		if el.Name == "crowd has sprung out of the earth" {
+			w.setElementShort(el.ID, "Crowd")
+		}
+	}
 	tag("basket", "Props")
 
 	// the stripboard: two shoot days
@@ -461,6 +466,18 @@ var sampleFeatures = []struct {
 			cats[el.Category] = true
 		}
 		return want(len(cats) >= 5, "%v", cats)
+	}},
+	{"an element with a short name", func(w *MainWindow) error {
+		f := w.breakdownNow()
+		return want(slices.ContainsFunc(f.Elements, func(e bdElement) bool { return e.shown() == "Crowd" && e.Name != "Crowd" }), "%+v", f.Elements)
+	}},
+	{"cast introduced in capitals", func(w *MainWindow) error {
+		_, bt, _ := w.breakdownNowFound()
+		var got []string
+		for _, in := range bt.introducedCast() {
+			got = append(got, bt.scenes[in.scene].label+":"+in.name)
+		}
+		return want(slices.Contains(got, "1:OTCHUMYELOV") && slices.Contains(got, "1:YELDYRIN"), "%v", got)
 	}},
 	{"a lost breakdown tag", func(w *MainWindow) error {
 		w.updateBreakdown()

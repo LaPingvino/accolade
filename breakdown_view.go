@@ -198,6 +198,12 @@ func (w *MainWindow) storeBreakdown() {
 // tagSelectionAs tags the words selected (or at the cursor) as an
 // element of category.
 func (w *MainWindow) tagSelectionAs(category string) {
+	w.tagSelectionNamed(category, "")
+}
+
+// tagSelectionNamed is tagSelectionAs, the element given a short name
+// for the lists and reports ("": as it is, the words if new).
+func (w *MainWindow) tagSelectionNamed(category, short string) {
 	if w.markdown || w.textEditor == nil {
 		return
 	}
@@ -221,13 +227,21 @@ func (w *MainWindow) tagSelectionAs(category string) {
 		return
 	}
 	e, added := f.tagWords(bt, i, j, category)
+	renamed := strings.TrimSpace(short) != "" && f.setShort(e.ID, short)
+	if el, ok := f.element(e.ID); ok {
+		e = el
+	}
 	w.lastTagCategory = e.Category
+	if !added && !renamed {
+		w.setStatus(T("%q is tagged as %s here already", e.shown(), e.Category))
+		return
+	}
 	w.saveBreakdown()
 	scene := bt.scenes[bt.sceneOf[i]].label
 	if added {
-		w.setStatus(T("Tagged %q as %s in scene %s", e.Name, e.Category, scene))
+		w.setStatus(T("Tagged %q as %s in scene %s", e.shown(), e.Category, scene))
 	} else {
-		w.setStatus(T("%q is tagged as %s here already", e.Name, e.Category))
+		w.setStatus(T("Renamed to %q", e.shown()))
 	}
 }
 
@@ -289,14 +303,67 @@ func (w *MainWindow) untagHereItems() []*fyne.MenuItem {
 	}
 	var items []*fyne.MenuItem
 	for _, p := range w.tagsAt() {
-		items = append(items, fyne.NewMenuItem(T("Untag %q (%s)", p.element.Name, p.element.Category), func() {
+		items = append(items, fyne.NewMenuItem(T("Untag %q (%s)", p.element.shown(), p.element.Category), func() {
 			f := w.breakdownNow()
 			if f.untag(w.breakdown.bt, p.start, p.end) > 0 {
 				w.saveBreakdown()
 			}
-		}))
+		}), fyne.NewMenuItem(T("Rename %q…", p.element.shown()), func() { w.renameElement(p.element.ID) }))
 	}
 	return items
+}
+
+// renameElement asks for an element's short name, the name the lists
+// and reports give it (empty: the words tagged).
+func (w *MainWindow) renameElement(id string) {
+	f := w.breakdownNow()
+	e, ok := f.element(id)
+	if !ok {
+		return
+	}
+	entry := widget.NewEntry()
+	entry.SetText(e.shown())
+	entry.SetPlaceHolder(e.Name)
+	d := dialog.NewForm(T("Rename Element"), T("Rename"), T("Cancel"), []*widget.FormItem{
+		widget.NewFormItem(T("Name"), entry),
+		widget.NewFormItem("", note(T("In the element lists and breakdown sheets. The tags stay on their words: “%s”.", e.Name))),
+	}, func(ok bool) {
+		if ok {
+			w.setElementShort(id, entry.Text)
+		}
+	}, w.fyneWindow)
+	entry.OnSubmitted = func(string) { d.Submit() }
+	d.Resize(fitDialog(w.fyneWindow, 420+dialogMargin, 220+dialogMargin))
+	d.Show()
+	w.fyneWindow.Canvas().Focus(entry)
+}
+
+// setElementShort gives an element its short name ("": the words).
+func (w *MainWindow) setElementShort(id, short string) {
+	f := w.breakdownNow()
+	if !f.setShort(id, short) {
+		return
+	}
+	w.saveBreakdown()
+	if e, ok := f.element(id); ok {
+		w.setStatus(T("Renamed to %q", e.shown()))
+	}
+}
+
+// setIntroduced counts a name introduced in capitals in a scene's action
+// as its cast, or not (breakdown_cast.go).
+func (w *MainWindow) setIntroduced(name string, sc int, cast bool) {
+	f, bt, _ := w.breakdownNowFound()
+	if sc < 0 || sc >= len(bt.scenes) {
+		return
+	}
+	f.setIntroduced(name, bt.scenes[sc], cast)
+	w.saveBreakdown()
+	if cast {
+		w.setStatus(T("%s counts as cast in scene %s", name, bt.scenes[sc].label))
+	} else {
+		w.setStatus(T("%s is not cast in scene %s", name, bt.scenes[sc].label))
+	}
 }
 
 // clipboard is the app's clipboard.
@@ -316,6 +383,7 @@ type tagPicker struct {
 	w      *MainWindow
 	d      dialog.Dialog
 	filter *widget.Entry
+	name   *widget.Entry // the element's short name ("": the words)
 	list   *fyne.Container
 	words  string
 }
@@ -342,8 +410,12 @@ func (w *MainWindow) showTagPicker() {
 	tp.filter.OnSubmitted = func(string) { tp.pickFirst() }
 	tp.list = container.NewVBox()
 	tp.fill()
-	head := wrappedLabel(T("Tag %q as", strings.Join(strings.Fields(tp.words), " ")))
-	content := border(container.NewVBox(head, tp.filter), nil, nil, nil, container.NewVScroll(tp.list))
+	words := strings.Join(strings.Fields(tp.words), " ")
+	tp.name = widget.NewEntry()
+	tp.name.SetPlaceHolder(T("Its name in the reports: %s", words))
+	tp.name.OnSubmitted = func(string) { tp.pickFirst() }
+	head := wrappedLabel(T("Tag %q as", words))
+	content := border(container.NewVBox(head, tp.filter), labelled(T("Name:"), tp.name), nil, nil, container.NewVScroll(tp.list))
 	tp.d = dialog.NewCustom(T("Tag Selection"), T("Cancel"), content, w.fyneWindow)
 	tp.d.Resize(fitDialog(w.fyneWindow, 380+dialogMargin, 560+dialogMargin))
 	tp.d.Show()
@@ -408,5 +480,5 @@ func (tp *tagPicker) pickFirst() {
 
 func (tp *tagPicker) pick(category string) {
 	tp.d.Hide()
-	tp.w.tagSelectionAs(category)
+	tp.w.tagSelectionNamed(category, tp.name.Text)
 }

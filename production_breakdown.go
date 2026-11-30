@@ -119,7 +119,8 @@ func (p *productionPane) showBreakdown(text string) {
 		if k := reportScenes(bt, b.report)[sc]; k >= 0 {
 			rs = &b.report.Scenes[k]
 		}
-		numbers = b.report.CastNumbers(reportBreakdownFor(f, ps, bt, b.report))
+		r, bd := productionReport(f, ps, bt, *b.report)
+		numbers = r.CastNumbers(bd)
 	}
 	var key strings.Builder
 	fmt.Fprintf(&key, "breakdown\x00%d\x00%v\x00%d\x00", sc, rs != nil, len(numbers))
@@ -131,7 +132,13 @@ func (p *productionPane) showBreakdown(text string) {
 		fmt.Fprintf(&key, "%s\x00%s\x00", rs.Eighths, strings.Join(rs.Characters, ","))
 	}
 	for _, x := range ps {
-		fmt.Fprintf(&key, "%s\x00%d\x00%d\x00%v\x00", x.tag.Element, x.start, x.scene, x.lost)
+		fmt.Fprintf(&key, "%s\x00%s\x00%d\x00%d\x00%v\x00", x.tag.Element, x.element.shown(), x.start, x.scene, x.lost)
+	}
+	if sc >= 0 {
+		in, counts := f.introducedIn(bt, sc)
+		for k, x := range in {
+			fmt.Fprintf(&key, "in\x00%s\x00%d\x00%v\x00", x.name, x.start, counts[k])
+		}
 	}
 	p.setRows(key.String(), func() []fyne.CanvasObject { return p.breakdownRows(f, bt, ps, sc, rs, numbers) })
 
@@ -210,12 +217,31 @@ func (p *productionPane) breakdownRows(f *breakdownFile, bt *bdText, ps []placed
 	if rs != nil {
 		for _, name := range rs.Characters {
 			seen[name] = true
-			label := name + " (speaks)"
+			label := T("%s (speaks)", name)
 			if n := numbers[name]; n > 0 {
 				label = strconv.Itoa(n) + " " + label
 			}
 			castRows = append(castRows, p.newRow(label, inkOf(cast), func() { w.goToLine(s.line) }))
 		}
+	}
+	// who is introduced in capitals in the action (breakdown_cast.go): a
+	// tap goes there; Not Cast Here (Count as Cast) changes the scene's
+	in, counts := f.introducedIn(bt, sc)
+	for k, x := range in {
+		if seen[x.name] {
+			continue
+		}
+		seen[x.name] = true
+		label, act, tip := T("%s (introduced)", x.name), T("Not Cast Here"), T("Not this scene's cast: %s", x.name)
+		if !counts[k] {
+			label, act, tip = T("%s (introduced, not counted)", x.name), T("Count as Cast"), T("Count %s as this scene's cast", x.name)
+		} else if n := numbers[x.name]; n > 0 {
+			label = strconv.Itoa(n) + " " + label
+		}
+		name, count := x.name, !counts[k]
+		b := widget.NewButton(act, func() { w.setIntroduced(name, sc, count) })
+		fyne.SetAccessibleLabel(b, tip)
+		castRows = append(castRows, p.newRowWith(label, inkOf(cast), func() { w.selectRange(x.start, x.end) }, b))
 	}
 	type group struct {
 		cat  lex.TagCategory
@@ -232,7 +258,7 @@ func (p *productionPane) breakdownRows(f *breakdownFile, bt *bdText, ps []placed
 		tagged[x.element.ID] = true
 		c, _ := f.category(x.element.Category)
 		if c.Name == lex.CastCategory {
-			name := strings.ToUpper(x.element.Name)
+			name := castName(x.element.shown())
 			if seen[name] {
 				continue
 			}
@@ -250,13 +276,18 @@ func (p *productionPane) breakdownRows(f *breakdownFile, bt *bdText, ps []placed
 			groups[c.Name] = g
 			order = append(order, c.Name)
 		}
-		g.rows = append(g.rows, p.newRow(x.element.Name, inkOf(c), func() { w.selectRange(x.start, x.end) }))
+		rename := widget.NewButton(T("Rename…"), func() { w.renameElement(x.element.ID) })
+		fyne.SetAccessibleLabel(rename, T("Rename “%s”", x.element.shown()))
+		g.rows = append(g.rows, p.newRowWith(x.element.shown(), inkOf(c), func() { w.selectRange(x.start, x.end) }, rename))
 	}
 	out = append(out, caption(T("Cast Members")))
 	if len(castRows) == 0 {
-		out = append(out, note(T("Nobody speaks here: tag a silent cast member with Tag Selection…, Cast Members.")))
+		out = append(out, note(T("Nobody speaks or is introduced in capitals here: tag a silent cast member with Tag Selection…, Cast Members.")))
 	}
 	out = append(out, castRows...)
+	if len(in) > 0 {
+		out = append(out, note(T("Introduced: named in capitals in the action, a character the script knows. Not Cast Here leaves one out of this scene's cast.")))
+	}
 	rank := map[string]int{}
 	for i, c := range f.categories() {
 		rank[c.Name] = i
@@ -286,7 +317,7 @@ func (p *productionPane) breakdownRows(f *breakdownFile, bt *bdText, ps []placed
 			if bt.wordsAt(i, want) {
 				i, j := i, i+len(want)
 				e := e
-				sugg = append(sugg, p.newRow(T("Tag “%s” here (%s)", e.Name, c.Name), inkOf(c), func() { w.tagWordsAs(i, j, e.Category) }))
+				sugg = append(sugg, p.newRow(T("Tag “%s” here (%s)", e.shown(), c.Name), inkOf(c), func() { w.tagWordsAs(i, j, e.Category) }))
 				break
 			}
 		}
