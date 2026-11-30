@@ -41,6 +41,9 @@ type i18nKey struct {
 	text, one string
 	plural    bool
 	file      string
+	// formatted: given arguments somewhere (its verbs are filled in);
+	// a string T is given alone is shown as it is, % and all
+	formatted bool
 }
 
 // uiLike reports whether a literal looks like interface text: words with
@@ -180,18 +183,25 @@ func i18nScan(t *testing.T) (keys map[string]i18nKey, others map[string][]string
 				case "T", "TL":
 					if s, l := lit(0); l != nil {
 						taken[l] = true
-						keys[s] = i18nKey{text: s, file: f}
+						k, ok := keys[s]
+						if !ok {
+							k = i18nKey{text: s, file: f}
+						}
+						k.formatted = k.formatted || len(x.Args) > 1
+						keys[s] = k
 					}
 				case "TIn":
 					if s, l := lit(1); l != nil {
 						keys[s] = i18nKey{text: s, file: f}
 					}
-				case "TN":
+				case "TN", "nCount", "addCount":
+					// TN(n, one, other); nCount and block_folds' addCount
+					// hand theirs on to TN
 					one, l1 := lit(1)
 					other, l2 := lit(2)
 					if l1 != nil && l2 != nil {
 						taken[l1], taken[l2] = true, true
-						keys[other] = i18nKey{text: other, one: one, plural: true, file: f}
+						keys[other] = i18nKey{text: other, one: one, plural: true, file: f, formatted: true}
 					}
 				}
 			case *ast.BasicLit:
@@ -438,7 +448,9 @@ func TestI18nLanguages(t *testing.T) {
 				}
 			}
 			if m.forms == nil {
-				check("", m.text, false)
+				if k.formatted {
+					check("", m.text, false)
+				}
 				continue
 			}
 			if !k.plural {

@@ -21,6 +21,11 @@ func TestMain(m *testing.M) {
 	// the interface in English, whatever the machine's language: the
 	// goldens and the tests' strings are English (i18n.go)
 	systemLanguages = func() []string { return []string{"en"} }
+	// ACCOLADE_TEST_LANG=pt-BR: the interface in another language, to
+	// look for what breaks there (most tests then fail on their English)
+	if l := os.Getenv("ACCOLADE_TEST_LANG"); l != "" {
+		setUILanguage(l)
+	}
 	defaultRole = roleProduction
 	defaultLook = "menus"
 	// what Accolade keeps in its data folder (kept sources, the sources

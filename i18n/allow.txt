@@ -35,7 +35,6 @@ adaptation_learned.go "skipped links"
 autosave.go "Auto-save failed: %v"
 beat_films.go *
 block_folds.go "\n/* Omitted"
-block_folds.go "not a "
 breakdown.go "accolade cast "
 breakdown_io.go *
 browser_js.go "Blob"
@@ -292,3 +291,5 @@ window.go "January 2, 2006"
 window.go "This screenplay isn't writing itself."
 window.go "Title: UNTITLED SCREENPLAY"
 preferences_dialog.go "English"
+adaptation_learned.go "not characters"
+adaptation_learned.go "skipped links:"

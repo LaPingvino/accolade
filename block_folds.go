@@ -243,9 +243,9 @@ func (w *MainWindow) blockSummary(b *blockFold, text, inside string) string {
 			}
 		}
 		if n > 0 {
-			parts = append(parts, name+", "+nCount(n, "passage"))
+			parts = append(parts, name+", "+nCount(n, "%s passage", "%s passages"))
 		} else {
-			parts = append(parts, name+", "+nCount(len(strings.Fields(inside)), "word"))
+			parts = append(parts, name+", "+nCount(len(strings.Fields(inside)), "%s word", "%s words"))
 		}
 	case blockAdaptation:
 		l := parseLearned(inside)
@@ -253,15 +253,16 @@ func (w *MainWindow) blockSummary(b *blockFold, text, inside string) string {
 		for _, a := range l.Aliases {
 			names += len(a.Names)
 		}
-		for _, p := range []struct {
-			n    int
-			what string
-		}{{names, T("other name")}, {len(l.Not), T("not a character")}, {len(l.Places), "place"},
-			{len(parseCuts(inside)), "cut"}, {len(l.Skipped), T("link skipped")}} {
-			if p.n > 0 {
-				parts = append(parts, nCount(p.n, p.what))
+		addCount := func(n int, one, other string) {
+			if n > 0 {
+				parts = append(parts, nCount(n, one, other))
 			}
 		}
+		addCount(names, "%s other name", "%s other names")
+		addCount(len(l.Not), "%s not a character", "%s not characters")
+		addCount(len(l.Places), "%s place", "%s places")
+		addCount(len(parseCuts(inside)), "%s cut", "%s cuts")
+		addCount(len(l.Skipped), "%s link skipped", "%s links skipped")
 		if len(parts) == 0 {
 			parts = append(parts, T("what Accolade learned"))
 		}
@@ -277,7 +278,7 @@ func (w *MainWindow) blockSummary(b *blockFold, text, inside string) string {
 			parts = append(parts, strings.TrimSpace(set))
 		}
 		if len(parts) == 0 {
-			parts = append(parts, nCount(len(nonEmptyLines(inside)), "line"))
+			parts = append(parts, nCount(len(nonEmptyLines(inside)), "%s line", "%s lines"))
 		}
 	case blockCharacters:
 		l := parseCharList(inside)
@@ -294,7 +295,7 @@ func (w *MainWindow) blockSummary(b *blockFold, text, inside string) string {
 		if len(lines) > 0 {
 			head = strings.TrimSpace(lines[0]) + ", "
 		}
-		parts = append(parts, head+nCount(len(lines), "line"))
+		parts = append(parts, head+nCount(len(lines), "%s line", "%s lines"))
 	}
 	return blockName(b.kind) + " · " + strings.Join(parts, " · ")
 }
@@ -314,7 +315,7 @@ func notesSummary(inside string) []string {
 	if r := []rune(first); len(r) > 60 {
 		first = string(r[:59]) + "…"
 	}
-	return []string{nCount(paras, "paragraph"), first}
+	return []string{nCount(paras, "%s paragraph", "%s paragraphs"), first}
 }
 
 // nonEmptyLines are the lines of s with something on them.
@@ -328,19 +329,10 @@ func nonEmptyLines(s string) []string {
 	return out
 }
 
-// nCount is "1 passage", "2 592 passages".
-func nCount(n int, what string) string {
-	if n != 1 {
-		switch {
-		case strings.HasSuffix(what, " skipped"):
-			what = T("%ss skipped", strings.TrimSuffix(what, " skipped"))
-		case strings.HasPrefix(what, "not a "):
-			what = "not " + strings.TrimPrefix(what, "not a ") + "s"
-		default:
-			what += "s"
-		}
-	}
-	return groupDigits(n) + " " + what
+// nCount is "1 passage", "2 592 passages": one and other the forms
+// (TN's, the number a %s).
+func nCount(n int, one, other string) string {
+	return TN(n, one, other, groupDigits(n))
 }
 
 // groupDigits writes n with a space between thousands: 2 592.
