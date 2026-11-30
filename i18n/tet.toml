@@ -3527,3 +3527,5 @@ draft = true
 "could not open the sample: %v" = "la bele loke ezemplu: %v"
 "no free name for the sample in %s" = "la iha naran livre ba ezemplu iha %s"
 "Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO)." = "Rai liafuan: títulu %d hetan ka lakon pontu atu sira hela títulu (EN. KUIRO iha inglés mak .EN. KUIRO)."
+"Share" = "Fahe"
+"Share this script to write it together? Its link comes next, to send to whoever you write with." = "Fahe skript ida-ne atu hakerek hamutuk? Ninia link mai tuir mai, atu haruka ba ema ne'ebé hakerek ho ita."

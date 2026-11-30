@@ -3527,3 +3527,5 @@ draft = true
 "could not open the sample: %v" = "예시를 열 수 없습니다: %v"
 "no free name for the sample in %s" = "%s에 예시를 위한 빈 이름이 없습니다"
 "Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO)." = "단어 유지: 헤딩 %d개에 마침표를 붙이거나 떼어 헤딩으로 유지합니다 (영어에서 EN. KUIRO는 .EN. KUIRO)."
+"Share" = "공유"
+"Share this script to write it together? Its link comes next, to send to whoever you write with." = "이 대본을 공유해 함께 쓰시겠습니까? 다음에 링크가 나오니, 함께 쓰는 사람에게 보내세요."

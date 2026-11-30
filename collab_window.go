@@ -444,8 +444,35 @@ func (w *MainWindow) applyShared(key, value string) {
 	}
 }
 
-// shareDialog shares the script: a new key, its link to send.
+// shareDialog is Edit Together…: on a script not shared yet, what sharing
+// means first, and it starts only on Share; then (or on one shared
+// already) its link to send.
 func (w *MainWindow) shareDialog() {
+	if w.shared != nil {
+		w.shareLinkDialog()
+		return
+	}
+	msg := wrappedLabel(T("Share this script to write it together? Its link comes next, to send to whoever you write with.") + "\n\n" + shareExplained())
+	d := dialog.NewCustomConfirm(T("Edit Together"), T("Share"), T("Cancel"), msg, func(ok bool) {
+		if !ok {
+			return
+		}
+		w.sharedKey()
+		if w.shared != nil {
+			w.shareLinkDialog()
+		}
+	}, w.fyneWindow)
+	d.Resize(fyne.NewSize(560, 0))
+	d.Show()
+}
+
+// shareExplained is who can read a shared script, and how it travels.
+func shareExplained() string {
+	return T("Whoever has this link can read and edit the script with you, in the web version or in Accolade (Collaboration > Join a Shared Script…).\nThe peers connect directly; trackers only help them find each other and see nothing of the script.")
+}
+
+// shareLinkDialog is the shared script's link to send, and Stop sharing.
+func (w *MainWindow) shareLinkDialog() {
 	key := w.sharedKey()
 	link := widget.NewEntry()
 	link.SetText(shareLink(key))
@@ -453,7 +480,7 @@ func (w *MainWindow) shareDialog() {
 		fyne.CurrentApp().Clipboard().SetContent(link.Text)
 		w.setStatus(T("Link copied"))
 	})
-	msg := wrappedLabel(T("Whoever has this link can read and edit the script with you, in the web version or in Accolade (Collaboration > Join a Shared Script…).\nThe peers connect directly; trackers only help them find each other and see nothing of the script."))
+	msg := wrappedLabel(shareExplained())
 	stop := widget.NewButton(T("Stop sharing"), func() { w.leaveSharing() })
 	if w.shared == nil {
 		stop.Disable()

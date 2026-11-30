@@ -405,3 +405,40 @@ func TestOwnDraftHostOnly(t *testing.T) {
 		t.Error("leaving kept the mark")
 	}
 }
+
+// Edit Together… on a script not shared says what sharing means first:
+// Cancel shares nothing, Share starts it and shows the link.
+func TestShareAsksFirst(t *testing.T) {
+	noTrackers(t)
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	w, _ := newDialogTestWindow(t)
+	holdUI(t)
+	w.textEditor.SetText("INT. BARN - DAY\n")
+	t.Cleanup(func() {
+		if w.shared != nil {
+			w.stopSharing()
+		}
+	})
+	w.shareDialog()
+	if w.shared != nil {
+		t.Fatal("shared on opening the dialog")
+	}
+	tapDialogButton(t, w, "Cancel")
+	if w.shared != nil {
+		t.Fatal("shared after Cancel")
+	}
+	closeOverlays(w)
+	w.shareDialog()
+	tapDialogButton(t, w, "Share")
+	if w.shared == nil {
+		t.Fatal("Share did not share")
+	}
+	overlayButton(t, w, "Copy the link") // the link shown
+	key := w.shared.key
+	closeOverlays(w)
+	w.shareDialog() // shared already: the link at once, the same key
+	if w.shared == nil || w.shared.key != key {
+		t.Error("on a shared script, Edit Together… shared again")
+	}
+	overlayButton(t, w, "Copy the link")
+}

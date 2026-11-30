@@ -3527,3 +3527,5 @@ draft = true
 "could not open the sample: %v" = "no se pudo abrir el ejemplo: %v"
 "no free name for the sample in %s" = "no hay un nombre libre para el ejemplo en %s"
 "Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO)." = "Conservar las palabras: %d encabezados ganan o pierden un punto para seguir siendo encabezados (EN. KUIRO en inglés es .EN. KUIRO)."
+"Share" = "Compartir"
+"Share this script to write it together? Its link comes next, to send to whoever you write with." = "¿Compartir este guion para escribirlo juntos? A continuación viene su enlace, para enviarlo a quien escriba contigo."

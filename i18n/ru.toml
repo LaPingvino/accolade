@@ -3527,3 +3527,5 @@ draft = true
 "could not open the sample: %v" = "не удалось открыть пример: %v"
 "no free name for the sample in %s" = "нет свободного имени для примера в %s"
 "Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO)." = "Сохранить слова: заголовков, которые получают или теряют точку, чтобы остаться заголовками: %d (EN. KUIRO на английском — .EN. KUIRO)."
+"Share" = "Поделиться"
+"Share this script to write it together? Its link comes next, to send to whoever you write with." = "Поделиться этим сценарием, чтобы писать его вместе? Дальше появится ссылка — отправьте её тем, с кем пишете."

@@ -3527,3 +3527,5 @@ draft = true
 "could not open the sample: %v" = "kon het voorbeeldscenario niet openen: %v"
 "no free name for the sample in %s" = "geen vrije naam voor het voorbeeldscenario in %s"
 "Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO)." = "Woorden behouden: %d scènekoppen krijgen of verliezen een punt zodat ze scènekop blijven (EN. KUIRO is in het Engels .EN. KUIRO)."
+"Share" = "Delen"
+"Share this script to write it together? Its link comes next, to send to whoever you write with." = "Dit script delen om het samen te schrijven? Daarna komt de link, om te sturen naar wie met je meeschrijft."
