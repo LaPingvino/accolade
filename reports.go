@@ -270,15 +270,15 @@ func (rd *reportsDialog) kindChanged() {
 func ownOrder(kind string) string {
 	switch kind {
 	case lexreport.KindCast:
-		return T("Cast number")
+		return TL("Cast number")
 	case lexreport.KindElements:
-		return T("Category order")
+		return TL("Category order")
 	case lexreport.KindOneLiner:
-		return T("Shooting order")
+		return TL("Shooting order")
 	case lexreport.KindDOOD:
-		return T("Cast number")
+		return TL("Cast number")
 	}
-	return T("Script order")
+	return TL("Script order")
 }
 
 // sortedTable is the report sorted by the column titled by (its own

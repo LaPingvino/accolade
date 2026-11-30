@@ -495,7 +495,7 @@ func (r *ribbonBar) refresh() {
 		}
 	}
 	if t, ok := tabOf(r.selected); !ok || !tabShown(t, env) {
-		r.selected = T("Write") // the tab gone (Fixed has no Quick tab), or none chosen yet
+		r.selected = "Write" // the tab gone (Fixed has no Quick tab), or none chosen yet
 		if env.smart {
 			r.selected = quickTab
 		}
