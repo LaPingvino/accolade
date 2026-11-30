@@ -38,7 +38,7 @@ func TestCleanNote(t *testing.T) {
 	}
 	tr, _ := cli.FormatFor("trelby")
 	if n := cleanNote(tr); n != "Clean for Trelby drops or changes: emphasis, dual dialogue, centred text, "+
-		"sections and synopses, notes." {
+		"sections and synopses, notes, scene numbers, boneyard." { // Lexington 1.69: clean leaves these out too
 		t.Errorf("trelby: %q", n)
 	}
 }
