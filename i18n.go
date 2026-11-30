@@ -302,12 +302,13 @@ func lookup(en string) (uiMessage, bool) {
 // translation may take the arguments in another order (%[2]s).
 func T(format string, a ...any) string {
 	s := format
-	if len(a) == 0 {
+	m, found := lookup(format)
+	if len(a) == 0 && !found {
 		if c, ok := composedOf(format); ok {
 			return T(c.format, c.args...) // made in English (inEnglish): made again
 		}
 	}
-	if m, ok := lookup(format); ok {
+	if found {
 		if m.text != "" {
 			s = m.text
 		} else if f := m.forms["other"]; f != "" {
