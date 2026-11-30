@@ -504,7 +504,7 @@ func newSourceModelWith(lm *linkMatcher, script string, starts []string) *source
 			m.cutAt = append(m.cutAt, cutAt(c, lm.matchRef(r)))
 		}
 	}
-	m.status = statusesOf(ps, m.matches, m.cutAt, startedLinks(script, m.links, m.spans))
+	m.status = statusesOf(ps, m.matches, m.cutAt, startedLinks(script, m.links, starts))
 	return m
 }
 

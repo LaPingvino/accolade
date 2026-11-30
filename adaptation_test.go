@@ -159,7 +159,8 @@ func TestStatuses(t *testing.T) {
 		t.Errorf("linked and cut: %v %+v", m.status[item], countOf(m.status))
 	}
 	// a line written in the started scene: adapted; a synopsis is not one
-	for add, want := range map[string]passageStatus{"\nFrost on the grass.\n": statusAdapted, "\n= The morning after.\n": statusStarted} {
+	for add, want := range map[string]passageStatus{"\nFrost on the grass.\n": statusAdapted, "\n= The morning after.\n": statusStarted,
+		"\n### A beat\n\nFrost on the grass.\n": statusAdapted, "\n## Part Two\n": statusStarted} { // a section in the scene, or after it
 		if m = newSourceModel(ps, sourceScript+add, nil); m.status[morning] != want {
 			t.Errorf("the last scene with %q: %v, want %v", add, m.status[morning], want)
 		}

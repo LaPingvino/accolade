@@ -585,37 +585,54 @@ func statusesOf(ps []passage, matches []linkMatch, cuts []cutSpan, started []boo
 }
 
 // startedLinks are the links (by index) in a scene with nothing written
-// in it yet: past its heading, only blank lines, links and notes,
-// synopses and blocks (/* … */), up to the next heading or the end of
-// the script's body.
-func startedLinks(script string, links []sourceLink, spans []sceneSpan) []bool {
+// in it yet: past its heading, up to the next scene heading or the end of
+// the script's body, only blank lines, links and notes, synopses, blocks
+// (/* … */) and sections (a beat's heading inside it, a chapter after
+// it). A link under a section alone is not in a scene: not started.
+func startedLinks(script string, links []sourceLink, starts []string) []bool {
 	out := make([]bool, len(links))
 	if len(links) == 0 {
 		return out
 	}
 	lines := strings.Split(script, "\n")
-	body := scriptBodyLines(script)
-	empty := map[int]bool{} // by span line
-	for _, sp := range spans {
-		if sp.Heading == "" {
-			continue // before the first heading: the title page
+	body := min(scriptBodyLines(script), len(lines))
+	var scenes []int // the scene headings' lines
+	var heads []int  // every heading's, sections too
+	for _, it := range outlineOf(script, starts) {
+		heads = append(heads, it.Line)
+		if it.Scene {
+			scenes = append(scenes, it.Line)
+		}
+	}
+	empty := map[int]bool{} // by scene line
+	for k, from := range scenes {
+		end := body
+		if k+1 < len(scenes) {
+			end = min(end, scenes[k+1])
 		}
 		e, block := true, false
-		for i := sp.Line + 1; i < min(sp.End, body, len(lines)) && e; i++ {
+		for i := from + 1; i < end && e; i++ {
 			t := strings.TrimSpace(noteRun.ReplaceAllString(lines[i], ""))
 			switch {
 			case block: // a block's (the boneyard, Notes, Adaptation): not the scene's
 				block = !strings.Contains(t, "*/")
 			case strings.HasPrefix(t, "/*"):
 				block = !strings.Contains(t[2:], "*/")
+			case slices.Contains(heads, i): // a section
 			default:
 				e = t == "" || strings.HasPrefix(t, "=")
 			}
 		}
-		empty[sp.Line] = e
+		empty[from] = e
 	}
 	for i, l := range links {
-		out[i] = empty[spanAt(spans, l.Line).Line]
+		at := -1 // the heading it is under
+		for _, h := range heads {
+			if h <= l.Line {
+				at = h
+			}
+		}
+		out[i] = at >= 0 && empty[at] // a section's is not in the map
 	}
 	return out
 }
