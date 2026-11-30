@@ -190,6 +190,12 @@ func i18nScan(t *testing.T) (keys map[string]i18nKey, others map[string][]string
 						k.formatted = k.formatted || len(x.Args) > 1
 						keys[s] = k
 					}
+				case "sayAt": // dock.go: a message for each side, given to T
+					for i := range 2 {
+						if s, l := lit(i); l != nil {
+							keys[s] = i18nKey{text: s, file: f, formatted: true}
+						}
+					}
 				case "TC":
 					ctx, l0 := lit(0)
 					if s, l := lit(1); l != nil && l0 != nil {

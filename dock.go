@@ -594,10 +594,15 @@ func (d *dock) move(id string, slot int) {
 	if p == nil {
 		return
 	}
-	where := map[int]string{dockTop: "top", dockBottom: "bottom"}[slot]
-	title := T(p.cmd.label)
+	top := slot == dockTop
+	sayAt := func(atTop, atBottom string) string { // the side's message, whole
+		if top {
+			return T(atTop, T(p.cmd.label))
+		}
+		return T(atBottom, T(p.cmd.label))
+	}
 	if d.slotOf[id] == slot {
-		d.w.setStatus(T("%s is at the %s already", title, where))
+		d.w.setStatus(sayAt("%s is at the top already", "%s is at the bottom already"))
 		return
 	}
 	keyboard := d.focusedPane() != ""
@@ -623,9 +628,9 @@ func (d *dock) move(id string, slot int) {
 		d.w.fyneWindow.Canvas().Focus(t)
 	}
 	if d.w.narrow {
-		d.w.setStatus(T("%s moved to the %s of the side panes (on a wider window)", title, where))
+		d.w.setStatus(sayAt("%s moved to the top of the side panes (on a wider window)", "%s moved to the bottom of the side panes (on a wider window)"))
 	} else {
-		d.w.setStatus(T("%s moved to the %s", title, where))
+		d.w.setStatus(sayAt("%s moved to the top", "%s moved to the bottom"))
 	}
 }
 
@@ -816,8 +821,8 @@ func (d *dock) focusTargets() []fyne.Focusable {
 // dock.
 func (d *dock) menu(id string) *fyne.Menu {
 	p := d.pane(id)
-	title := T(p.cmd.label)
 	var items []*fyne.MenuItem
+	title := T(p.cmd.label)
 	if d.slotOf[id] == dockTop {
 		items = append(items, fyne.NewMenuItem(T("Move to Bottom"), func() { d.move(id, dockBottom) }))
 	} else {
