@@ -79,6 +79,7 @@ type vim struct {
 	unitKind             rune
 	unitText             string
 	helixUnit            [3]int // helix: the unit last selected (kind, from, to)
+	cueSel               [2]int // helix: the cue mic or mac selected last (from, to)
 	visualUnit           [3]int // vim: the unit vas selected (kind, anchor, visual cursor)
 	// tree reads the text as its units, the window's way (its language);
 	// nil: plainly (structure.Plain)
@@ -102,6 +103,9 @@ func (v *vim) active() bool { return v.on != nil && v.on() }
 
 func (v *vim) setMode(m vimMode) {
 	v.mode = m
+	if m != vimInsert && v.e != nil {
+		v.e.HoldCue(-1) // a cue's name typed again (cic): done
+	}
 	v.count, v.op, v.g, v.replace = 0, 0, false, false
 	v.bracket, v.obj, v.match = 0, 0, false
 	if v.helix != nil && v.helix() && m != vimInsert {
@@ -127,6 +131,7 @@ func (v *vim) reset(on bool) {
 	v.anchor, v.vcur = 0, 0
 	v.mode = vimInsert
 	if v.e != nil {
+		v.e.HoldCue(-1)
 		v.e.Navigate(func(b *buffer.Buffer) { b.SetCursor(b.Cursor(), false) })
 	}
 	if on {
@@ -814,6 +819,9 @@ func (v *vim) helixKey(r rune) {
 		if r == 'c' {
 			v.mode = vimInsert
 			v.status(vimInsert.String())
+			if v.cueSel == [2]int{from, to} { // mic c: the line stays a cue while the name is typed
+				v.e.HoldCue(v.lineOf(from))
+			}
 		}
 	case 'p', 'P':
 		if v.putUnit(r == 'P', 1) {

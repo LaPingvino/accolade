@@ -299,6 +299,9 @@ func (v *vim) doObject(ia, f, r rune) {
 		if s.unit != 0 && f != 'c' {
 			v.unitKind, v.unitText = s.unit, v.reg
 		}
+		if f == 'c' && r == 'c' { // cic: the line stays a cue while the name is typed
+			v.e.HoldCue(v.lineOf(from))
+		}
 	case 'm':
 		switch {
 		case s.char:
@@ -332,6 +335,10 @@ func (v *vim) doObject(ia, f, r rune) {
 		}
 		v.e.Navigate(func(bf *buffer.Buffer) { bf.Select(from, end) })
 		v.helixUnit = [3]int{0, 0, 0}
+		v.cueSel = [2]int{-1, -1}
+		if r == 'c' {
+			v.cueSel = [2]int{from, end}
+		}
 		if s.unit != 0 {
 			v.helixUnit = [3]int{int(s.unit), from, end}
 		}

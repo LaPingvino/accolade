@@ -74,6 +74,10 @@ type ScriptEditor struct {
 	// SceneStarts as English Fountain.
 	Dialect *fountain.Dialect
 	casts   *fountain.CastCache // Dialect's, the text's cast kept between keys
+	// cueHold is a cue's line, plus one, whose name is being typed again
+	// (vim's cic): while the cursor is on it and it holds no more than an
+	// extension, it stays a cue (HoldCue); 0 none
+	cueHold int
 	// LanguageRTL is the script's language's direction (Lexington's
 	// [Directions]): a line with no direction mark and no strong letter
 	// reads right to left, laid out mirrored. Every other line follows its
@@ -533,7 +537,8 @@ func (e *ScriptEditor) relayout() {
 		line, _ = e.buf.Position(e.buf.Cursor())
 	}
 	key := layoutKey{rev: e.buf.Rev(), columns: e.columns, gutter: g, page: e.PageColumns, line: line,
-		markdown: e.Markdown, syntax: e.Syntax, format: e.Format != nil, rtl: e.LanguageRTL, raw: -1}
+		markdown: e.Markdown, syntax: e.Syntax, format: e.Format != nil, rtl: e.LanguageRTL, raw: -1,
+		hold: line >= 0 && e.cueHold == line+1}
 	e.chips = nil
 	if e.Chips != nil && !e.Markdown {
 		e.chips = e.Chips(e.buf.Text())
@@ -621,6 +626,7 @@ type layoutKey struct {
 	line                     int
 	markdown, syntax, format bool
 	rtl                      bool // LanguageRTL
+	hold                     bool // the cursor's line is a cue held (HoldCue)
 	// the chips (Chips: their slice) and the one drawn as text (-1: none)
 	chips       *Chip
 	nchips, raw int
@@ -687,6 +693,9 @@ func (e *ScriptEditor) layOut(key layoutKey) laidOut {
 	var kinds []syntax.Kind
 	if e.Format != nil && !e.Markdown {
 		kinds = e.classifyTyping(lines, key.line)
+		if key.hold {
+			kinds = heldCue(lines, key.line, kinds, e.SceneStarts, e.Dialect)
+		}
 		formats := make([]wrap.Format, len(kinds))
 		page := e.PageColumns
 		if page <= 0 {
@@ -2060,6 +2069,38 @@ var (
 
 // classifyTyping is syntax.ClassifyTypingIn by the editor's Dialect, its
 // cast kept between keys (line -1: no cursor line).
+// HoldCue keeps line a cue while its name is typed again (vim's cic
+// empties it to its extension, " (OFF)", which alone reads as action, the
+// dialogue under it too: the line jumped to the margin until the first
+// letter of the name came). It holds while the cursor is on the line and
+// the line has no more than an extension; -1 lets go.
+func (e *ScriptEditor) HoldCue(line int) {
+	if e.cueHold == line+1 {
+		return
+	}
+	e.cueHold = line + 1
+	e.relayout()
+	e.Refresh()
+}
+
+// heldCue are the kinds with line held a cue: read as if a name were
+// typed before its extension, if the line has nothing but one.
+func heldCue(lines []string, line int, kinds []syntax.Kind, sceneStarts []string, d *fountain.Dialect) []syntax.Kind {
+	if line < 0 || line >= len(lines) || kinds[line] == syntax.Character {
+		return kinds
+	}
+	t := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(lines[line]), "^"))
+	if t != "" && !(strings.HasPrefix(t, "(") && strings.HasSuffix(t, ")")) {
+		return kinds
+	}
+	typed := append([]string(nil), lines...)
+	typed[line] = "@X" + lines[line] // @: a cue in any language, capitals or none
+	if k := syntax.ClassifyIn(typed, sceneStarts, d); k[line] == syntax.Character {
+		return k
+	}
+	return kinds
+}
+
 func (e *ScriptEditor) classifyTyping(lines []string, line int) []syntax.Kind {
 	if e.Dialect == nil {
 		return syntax.ClassifyTyping(lines, e.SceneStarts, line)

@@ -8,6 +8,8 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/driver/desktop"
+
+	"github.com/LaPingvino/accolade/internal/editor/syntax"
 )
 
 // vimObjScript: speeches (one with an extension and a parenthetical, a
@@ -307,5 +309,57 @@ func TestVimSpeechMovedAfterMad(t *testing.T) {
 	e.TypedShortcut(&desktop.CustomShortcut{KeyName: fyne.KeyJ, Modifier: fyne.KeyModifierAlt})
 	if want := "INT. A - DAY\n\nALICE\nYo.\n\nBOB\nHi.\n"; e.Text() != want {
 		t.Errorf("mad Alt+j: %q, want %q", e.Text(), want)
+	}
+}
+
+// cic empties a cue to its extension, " (OFF)", which alone reads as
+// action: the line (and the dialogue under it) jumped to the margin until
+// the name's first letter came (the vim tester's report). The line stays
+// a cue while the name is typed, in vim's cic and helix's mic c; Esc
+// lets go.
+func TestCicKeepsTheCue(t *testing.T) {
+	const text = "INT. A - DAY\n\nSCHUTTER (OFF)\nHalt!\n\nRain.\n"
+	w := newTestWindow(t, text)
+	e := w.textEditor
+	kindsOf := func(what string) (cue, dialogue syntax.Kind) {
+		t.Helper()
+		e.Refresh()
+		ks, ok := e.TypingKinds()
+		if !ok {
+			t.Fatalf("%s: no kinds laid out", what)
+		}
+		return ks[2], ks[3]
+	}
+	for _, mode := range []string{"vim", "helix"} {
+		w.settings.SetString("editor-keys", mode)
+		w.vim.reset(true)
+		e.SetText(text)
+		cursorTo(t, e, text, "Halt")
+		keys := "cic"
+		if mode == "helix" {
+			keys = "micc"
+		}
+		vimKeys(e, keys)
+		if l := strings.Split(e.Text(), "\n")[2]; l != " (OFF)" {
+			t.Fatalf("%s: %s left %q", mode, keys, l)
+		}
+		if c, d := kindsOf(mode); c != syntax.Character || d != syntax.Dialogue {
+			t.Errorf("%s: the emptied cue reads as %v, its dialogue as %v", mode, c, d)
+		}
+		vimKeys(e, "WACHTER<esc>")
+		if !strings.Contains(e.Text(), "WACHTER (OFF)\nHalt!") {
+			t.Errorf("%s: %q", mode, e.Text())
+		}
+		if c, _ := kindsOf(mode + ", named"); c != syntax.Character {
+			t.Errorf("%s: the renamed cue reads as %v", mode, c)
+		}
+	}
+	w.settings.SetString("editor-keys", "standard")
+	// without a hold: an extension alone after a blank line is action
+	e.SetText(text)
+	cursorTo(t, e, text, "SCHUTTER")
+	e.Replace(len([]rune("INT. A - DAY\n\n")), len([]rune("INT. A - DAY\n\nSCHUTTER")), "")
+	if c, _ := kindsOf("standard"); c == syntax.Character {
+		t.Error("a held cue without cic")
 	}
 }
