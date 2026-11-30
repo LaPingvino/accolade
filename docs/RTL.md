@@ -1,12 +1,77 @@
-# Right to left: what to mirror (proposal, for review)
+# Right to left: what is mirrored
 
-Accolade's interface can now be shown in Arabic and Hebrew (i18n.go,
-i18n/ar.toml, i18n/he.toml), but it is **not mirrored yet**: the strings
-are translated, the layout stays left to right. A script's own text is
-already right to left where it should be (Hekaya, a line's direction,
-`Right to Left Line`). This page proposes, area by area, what an RTL
-interface should mirror and what it should keep. Nothing here is built.
-Joop reviews it first.
+Accolade's interface can be shown in Arabic and Hebrew (i18n.go,
+i18n/ar.toml, i18n/he.toml). Since 0.18.1 an interface in a
+right-to-left language is **mirrored**, best effort, as this page
+proposed and Joop decided (below: what was built, what is left). A
+script's own text was already right to left where it should be (Hekaya,
+a line's direction, `Right to Left Line`).
+
+## What was built (0.18.1)
+
+One switch, `rtl()` (i18n.go: the interface language is ar, he, fa, ur
+…), and helpers that are Fyne's own calls when it is off: an English or
+any left-to-right interface is laid out exactly as before (the goldens
+did not move).
+
+- **Text** (rtl_text.go): a wrapped label (`wrappedLabel`: the labels
+  that wrapped, but for the few below) and a form's label (`bidiText`, Preferences) lay
+  each paragraph out with the Unicode bidi algorithm, the script
+  editor's (internal/editor/bidi_pieces.go), its lines from the right:
+  an Arabic sentence's words in order, Latin inside it (Accolade,
+  Ctrl+S) where it reads, the closing period at the left, brackets and
+  « » mirrored. A paragraph with any Arabic or Hebrew letter reads right
+  to left even when it starts with a name ("System هو…").
+- **Message dialogs**: Error, Information and Confirm (`showErrorDialog`,
+  `showInfoDialog`, `showConfirmDialog`) show the message so, the
+  default button (Yes) at the left end.
+- **Layout** (rtl.go): `hbox`, `border`, `gridCols`, `hsplit` and
+  `rtlLayout` mirror a row after laying it out, keeping the objects'
+  order (Tab and screen readers start at the right). The dock is right
+  of the script (its width kept as its share, so switching language
+  keeps it); Live Preview and Pages are left of it. The ribbon: the
+  first tab and group at the right (the tab row scrolled to show them),
+  the palette, lock and ☰ at the left end, a group's More in the
+  bottom-left corner, a small button's icon right of its label and its
+  shortcut left of it. The status bar from the right. Dialogs and panes
+  built by Accolade: labels at the right, buttons from the right.
+  Menus Accolade pops up open leftwards from their anchor's right edge.
+- **Icons**: `dirIcon` swaps Next/Back (Next points left: Find Next,
+  Next Source Passage, Next Open Item, Next Cue, Previous/Next Page,
+  Promote/Demote) and Undo/Redo, and mirrors the bulleted list's icon.
+- **Kept left to right**, as decided: the cards timeline, the
+  stripboard and its days, the schedule, the charts (Where the Beats
+  Land), the Table Read (its view, and its ribbon tab's Previous and
+  Next: a group marked `ltr`), the script editor, numbers,
+  shortcut text, picture icons, align left/right and the numbered list
+  (its digits would mirror). The Live Preview and page view stack pages
+  top to bottom, so their order is the script's already.
+
+Tests: TestBidiWrap, TestBidiLabel, TestRTLMirror (en, ar, he: the
+dock's side, the tabs' order, ☰'s end, a button's shortcut, the
+icons). `I18N_SHOTS=dir I18N_SHOT_LANGS="ar he" go test -run
+TestI18nScreenshots .` draws the ribbon, Preferences, a message and a
+question.
+
+## What is left
+
+- **Needs Fyne** (the fork, a branch of its own): Fyne draws a line's
+  pieces in the order written, left to right, so single-line text Fyne
+  draws itself (buttons, selects, entries, tabs, menus, a dialog's title,
+  a card's title, a truncated label like the status bar's statistics)
+  shows mixed text in that order. Menus' alignment and submenu arrows,
+  scrollbars' side, AppTabs' and Card's alignment, Form (`dialog.ShowForm`,
+  `widget.Form`) labels and the button order of Fyne-built dialogs
+  (custom confirms, file dialogs) are Fyne's too. One fix in the painter
+  (lay a line's runs out in visual order, from its paragraph direction)
+  and one in RichText (right-align a right-to-left paragraph) would cover
+  most of it.
+- **In Accolade**: labels that truncate (they keep Fyne's renderer: the
+  status bar's statistics, whose "·" and numbers come out jumbled in
+  every Arabic shot), the status bar's message, `tapLabel` (Production)
+  and the list rows that type-check `*widget.Label`, RichText (help, the source passages) and entries; the ribbon's key
+  tips stay where Fyne's focus order has them; Arabic-Indic digits (a
+  setting, later); a check by an Arabic and a Hebrew writer.
 
 ## What the guidance says
 
@@ -68,7 +133,7 @@ wrapping (the script editor has it already: its lines follow their
 text's direction). This is the first thing to build, before any
 mirroring.
 
-## Accolade, area by area
+## Accolade, area by area (the proposal)
 
 | Area | Proposal | Why |
 |---|---|---|
@@ -80,7 +145,7 @@ mirroring.
 | **Promote / Demote, Indent, Move into** | **Mirror** | Outline depth is indentation, which starts from the right. |
 | **Undo / Redo icons** | **Mirror** (the curl flips) | My judgement: they show a direction of travel, which the guidance mirrors; neither page fetched names them. |
 | **Table Read timeline and play controls** (play, pause, the scene strip, the time read) | **Keep** LTR | Media controls and the media progress bar are not mirrored (Material, Mozilla, Codex, Spotify's Arabic testers). The Hebrew study found the same for timelines. |
-| **Cards timeline, stripboard days, schedule** | **Mirror**: story time runs right to left, the first shoot day on the right | This is a sequence of events, not media playback. Material mirrors timelines and calendars. **Joop to decide**, since the Hebrew study leans LTR. |
+| **Cards timeline, stripboard days, schedule** | **Keep** LTR (Joop's decision) | The Hebrew study found LTR timelines preferred. |
 | **Numbers** (page numbers, scene numbers 12A, counts, times) | **Keep** LTR, and keep Western digits for now | Scene and page numbers must match the printed script and the crew's papers. Arabic-Indic digits in the interface could follow later as a setting. |
 | **Charts** (Where the Beats Land, the tension curve, the cards' lanes) | **Keep** the axes LTR for now: page 1 on the left | The page axis is the script's page count, read like a number line. Material and Codex keep charts. Practitioners' habits vary. Revisit with an Arabic or Hebrew writer. |
 | **Live Preview and page view, page order** | **Follow the script**, not the interface: an RTL script (Hekaya, Hebrew) lays pages out right to left (page 2 to the left of page 1, like a book), an LTR script left to right, whatever the interface language | Page order is the document's reading order. An English script in a Hebrew interface still reads LTR. |
@@ -91,7 +156,7 @@ mirroring.
 | **Text entries** (find, palette, names) | **Follow the text typed** (bidi per paragraph) | Users type mixed Latin and Arabic or Hebrew. |
 | **Scrollbars** | **Mirror** the side panes' scrollbars to the left. **Keep** the editor's scrollbar where the script's direction puts it | This matches Mozilla's split between UI and content. |
 
-## Before building
+## Before building (the proposal's steps, kept for the record)
 
 1. Check how far Fyne can mirror: as far as I know it has no RTL layout
    mode (to verify in the fork). Mirroring
