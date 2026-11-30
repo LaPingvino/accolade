@@ -424,7 +424,7 @@ func (cv *compareView) decideCurrent(choice string) {
 	if cv.at < len(cv.changeIDs)-1 {
 		cv.step(1)
 	} else {
-		cv.w.setStatus(T("%s the last change: Merge Taken writes what is taken", map[string]string{choiceTake: T("Took"), choiceLeave: T("Left")}[choice]))
+		cv.w.setStatus(T("%s the last change: Merge Taken writes what is taken", map[string]string{choiceTake: T("Took"), choiceLeave: TC("left alone", "Left")}[choice]))
 	}
 }
 

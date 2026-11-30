@@ -10,17 +10,16 @@
 #   structure_templates.go, beat_films.go: the structures' beats and
 #     their sources, written into the script: the document's text, not
 #     the interface's (a structure in the script's language is for later)
-#   new_template.go, sample.go, toml_sample.go, source_start.go: the text
-#     of a new script, a sample, a title page: the document's
+#   new_template.go, toml_sample.go, source_start.go: the text of a new
+#     script, a sample, a title page: the document's
 #   vim_keys.go, fun.go, shortcuts_help.go, keyboard_help.go, ex_help.go:
 #     help pages made from the commands, English as docs/help is
-#   keyboard.go: key names (Ctrl, Shift+Alt+L): as the keys are printed
-#   lexington_integration.go, lexington_converter.go, pictures.go,
-#     markdown.go's HTML, otio.go, characters_block.go, format_files.go,
+#   keyboard.go: key names (Ctrl, Shift+Alt+L), and what the browser
+#     keeps each for, for the help pages
+#   lexington_integration.go, pictures.go, otio.go, characters_block.go,
 #     breakdown_io.go, notes.go, lexington_settings.go: what is written
 #     into files (HTML, TOML, OTIO, the script's blocks)
-#   editor_theme.go, version.go, browser_pdf.go: font, platform and
-#     program names
+#   editor_theme.go, version.go: font and platform names
 #   state.go, watchdog_js.go: names in a debugging report
 #   (and, one by one below, log lines, regular expressions, CSS, dates,
 #   the Fountain the script is written in, TOML keys, ids)
@@ -29,9 +28,11 @@ adaptation.go "PLACE - DAY"
 adaptation_learned.go "no characters"
 adaptation_learned.go "no one"
 adaptation_learned.go "not character"
+adaptation_learned.go "not characters"
 adaptation_learned.go "not names"
 adaptation_learned.go "skipped link"
 adaptation_learned.go "skipped links"
+adaptation_learned.go "skipped links:"
 autosave.go "Auto-save failed: %v"
 beat_films.go *
 block_folds.go "\n/* Omitted"
@@ -41,7 +42,16 @@ browser_js.go "Blob"
 browser_js.go "Uint8Array"
 browser_js.go "display:flex;justify-content:space-between;align-items:center;padding:4px 8px;font:14px sans-serif"
 browser_js.go "position:fixed;top:0;right:0;bottom:0;width:50vw;display:flex;flex-direction:column;background:#fff;box-shadow:0 0 12px rgba(0,0,0,.3);z-index:10"
-browser_pdf.go *
+browser_pdf.go "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"
+browser_pdf.go "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+browser_pdf.go "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"
+browser_pdf.go "<script>addEventListener(\"load\", () => print())</script></body>"
+browser_pdf.go "BraveSoftware\\Brave-Browser\\Application\\brave.exe"
+browser_pdf.go "Google\\Chrome\\Application\\chrome.exe"
+browser_pdf.go "LocalAppData"
+browser_pdf.go "Microsoft\\Edge\\Application\\msedge.exe"
+browser_pdf.go "ProgramFiles"
+browser_pdf.go "ProgramFiles(x86)"
 cards_tab.go "By "
 changes.go "Jan 2, 15:04"
 characters_block.go *
@@ -50,9 +60,11 @@ characters_model.go "Scene "
 characters_rename.go "skipped link"
 characters_rename.go "skipped links"
 citations.go "nocite: |\n  "
-commands.go "; with Shift, a new window"
 commands.go "Alt+"
+commands.go "Alt+N"
 commands.go "Shift+"
+commands.go "Shift+Alt+N"
+commands.go "Shift+N"
 commands.go "command defined twice: "
 commands.go "commandKeywords: no command "
 commands.go "no command "
@@ -112,7 +124,8 @@ format_editor.go "Restart"
 format_editor.go "Size"
 format_editor.go "Times"
 format_editor.go "Underlined"
-format_files.go *
+format_files.go "Base = %q # Lexington's preset, as it is\n"
+format_files.go "Name = %q\nBase = %q\n"
 frames.go "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:inkscape=\"http://www.inkscape.org/namespaces/inkscape\" xmlns:sodipodi=\"http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd\" width=\"1920\" height=\"%d\" viewBox=\"0 0 1920 %d\">\n  <g inkscape:groupmode=\"layer\" inkscape:label=\"Paper\" sodipodi:insensitive=\"true\" id=\"paper\">\n    <rect x=\"0\" y=\"0\" width=\"1920\" height=\"%d\" fill=\"#ffffff\"/>\n  </g>\n  <g inkscape:groupmode=\"layer\" inkscape:label=\"Drawing\" id=\"drawing\"/>\n</svg>\n"
 frames.go "QT_QPA_PLATFORM=offscreen"
 fun.go *
@@ -131,7 +144,10 @@ lexington_adopt.go "Languages."
 lexington_adopt.go "Matchups"
 lexington_adopt.go "TitlePages"
 lexington_adopt.go "TitlePages."
-lexington_converter.go *
+lexington_converter.go "<!-- script"
+lexington_converter.go "Courier Prime"
+lexington_converter.go "Failed to create temp directory: %v"
+lexington_converter.go "script -->"
 lexington_integration.go *
 lexington_settings.go *
 main.go "Creating new window"
@@ -159,6 +175,7 @@ pageview_window.go "Nko"
 pdf_check.go "Export HTML and print it from a browser (Save as PDF) instead."
 pdf_check.go "Print it instead (File > Print…), and choose Save as PDF in the print dialog."
 pictures.go *
+preferences_dialog.go "English"
 production.go ": locked, "
 production_pane.go "2 Jan 2006"
 reach.go "# {:Act One}\n"
@@ -177,7 +194,9 @@ revision_checks.go "Parenthetical without a preceding speaker or dialogue"
 revision_checks.go "\n<!-- revision: "
 revisions.go "imported from "
 revisions_view.go "2 Jan 2006"
-sample.go *
+ribbon.go "Mg"
+role.go "{set} Revision – {date}"
+sample.go "A Chameleon (sample)"
 scene_colors.go *
 scene_numbers.go "numbers in headings"
 schedule_state.go "Mon 2 Jan 2006"
@@ -185,7 +204,6 @@ screenplay_pages.go "%s%d looks right · #%s"
 screenplay_pages.go "Source page "
 screenplay_pages.go "Source, kept mine: "
 screenplay_source.go "(?i)^(\\(?more\\)?|\\(?continued\\)?:?|cont(inued|'d|’d)\\.?|-?\\s*\\d+[a-z]?\\s*-?\\.?|page \\d+( of \\d+)?)$"
-script_language.go "Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO)."
 session_tab.go *
 settings.go "Copied settings from %s"
 settings.go "Could not copy settings from %s: %v"
@@ -196,6 +214,7 @@ settings.go "Settings file not found, using defaults: %v"
 settings.go "Settings loaded successfully"
 settings.go "Settings saved successfully"
 settings.go "Warning: Could not create config directory: %v"
+settings.go "{set} Revision – {date}"
 settings_editor.go "Both"
 settings_editor.go "Both, the other way"
 settings_editor.go "Chars"
@@ -290,9 +309,3 @@ window.go "JOHN sits at a desk, typing on a laptop. He looks frustrated."
 window.go "January 2, 2006"
 window.go "This screenplay isn't writing itself."
 window.go "Title: UNTITLED SCREENPLAY"
-preferences_dialog.go "English"
-adaptation_learned.go "not characters"
-adaptation_learned.go "skipped links:"
-role.go "{set} Revision – {date}"
-settings.go "{set} Revision – {date}"
-ribbon.go "Mg"

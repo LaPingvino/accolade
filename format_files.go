@@ -55,10 +55,10 @@ func saveFormat(key, text string) error {
 		return err
 	}
 	if spec.Base != "" && !slices.ContainsFunc(scriptFormats(), func(p rules.Preset) bool { return p.Key == spec.Base }) {
-		return fmt.Errorf("no format %q to start from (Base)", spec.Base)
+		return fmt.Errorf(T("no format %q to start from (Base)"), spec.Base)
 	}
 	if spec.Base == key && !builtinFormat(key) {
-		return errors.New("a format cannot start from itself (Base)")
+		return errors.New(T("a format cannot start from itself (Base)"))
 	}
 	if err := os.MkdirAll(userFormatDir(), 0o755); err != nil {
 		return err
@@ -71,10 +71,10 @@ func saveFormat(key, text string) error {
 func newFormat(name, from string) (string, error) {
 	key := formatKey(name)
 	if key == "" {
-		return "", errors.New("give the format a name")
+		return "", errors.New(T("give the format a name"))
 	}
 	if slices.ContainsFunc(scriptFormats(), func(p rules.Preset) bool { return p.Key == key || p.Name == name }) {
-		return "", fmt.Errorf("there is a format %q already", name)
+		return "", fmt.Errorf(T("there is a format %q already"), name)
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "Name = %q\nBase = %q\n", name, from)

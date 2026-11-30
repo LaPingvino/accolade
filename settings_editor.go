@@ -400,7 +400,7 @@ func (e *tomlEditor) languageField(lang string, f rules.Field) fyne.CanvasObject
 			ends.SetText(now.Shape.Ends)
 			ends.OnChanged = func(v string) { do(set(v, append(path, "Ends")...)) }
 			return container.NewGridWithColumns(2,
-				widget.NewLabel(T("Words")), words, widget.NewLabel(T("Characters")), chars, widget.NewLabel(T("Sentence ends")), ends)
+				widget.NewLabel(T("Words")), words, widget.NewLabel(TC("letters", "Characters")), chars, widget.NewLabel(T("Sentence ends")), ends)
 		}, func() {
 			e.langDo(lang, true, set(map[string]any{"Words": int64(d.Words), "Chars": int64(d.Chars), "Ends": d.Ends}, path...))
 		}, reset)

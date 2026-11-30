@@ -92,7 +92,7 @@ func (e *tomlEditor) kindName() string {
 	case tomlSettings:
 		return T("Lexington Settings")
 	case tomlFormat:
-		return "Format"
+		return T("Format")
 	}
 	return "TOML"
 }

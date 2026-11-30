@@ -397,7 +397,7 @@ func (e *tomlEditor) formatControls(path []string, key string, f rules.Format) f
 	}
 	hideLabel := T("Not printed")
 	if rules.IsSwitch(key) {
-		hideLabel = "Off"
+		hideLabel = T("Off")
 	}
 	hide := widget.NewCheck(hideLabel, func(on bool) {
 		if on {

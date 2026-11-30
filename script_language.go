@@ -355,7 +355,7 @@ func (w *MainWindow) pickLanguage() {
 			}
 			return T(" %d action lines get or lose a ! so they stay action.", n)
 		}
-		info.SetText(T("Only mark: the text stays as written, read in %s.\n%s%s\nTranslate: choose what each heading word becomes, from a proposal; action lines get or lose a ! as needed.", languageLabel(lang), fmt.Sprintf("Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO).", f), bangs(a)))
+		info.SetText(T("Only mark: the text stays as written, read in %s.\n%s%s\nTranslate: choose what each heading word becomes, from a proposal; action lines get or lose a ! as needed.", languageLabel(lang), T("Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO).", f), bangs(a)))
 	}
 	shown, _ := shownLanguages(langs, w.language) // hi-Latn, hi-Deva behind More variants… (language_variants.go)
 	shownLabels := make([]string, len(shown))

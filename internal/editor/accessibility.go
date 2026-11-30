@@ -17,8 +17,12 @@ func (e *ScriptEditor) AccessibilityLabel() string {
 	if e.AccessibleName != "" {
 		return e.AccessibleName
 	}
-	return "Script"
+	return Translate("Script")
 }
+
+// Translate is the interface's language for the editor's own words
+// (Accolade sets it: i18n.go); English as it is without.
+var Translate = func(s string) string { return s }
 
 // AccessibilityRole: text edited over several lines.
 func (e *ScriptEditor) AccessibilityRole() fyne.AccessibleRole { return "textArea" }

@@ -19,6 +19,8 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/lang"
+
+	"github.com/LaPingvino/accolade/internal/editor"
 )
 
 // The interface's languages. English is the source: every string the
@@ -73,11 +75,17 @@ var i18n struct {
 // systemLanguages are the system's languages, most wanted first ("pt_BR",
 // "en-US"); the tests' are English (TestMain).
 var systemLanguages = func() []string {
-	l, err := locale.GetLocales()
-	if err != nil {
-		return nil
-	}
-	return l
+	systemLocales.Do(func() {
+		systemLocales.l, _ = locale.GetLocales()
+	})
+	return systemLocales.l
+}
+
+// systemLocales are the system's, read once: before fyneLanguage sets
+// $LANGUAGE for Fyne (Preferences' "The system's (…)" is the system's).
+var systemLocales struct {
+	sync.Once
+	l []string
 }
 
 // loadUILanguages reads the embedded language files.
@@ -307,7 +315,7 @@ func T(format string, a ...any) string {
 	m, found := lookup(format)
 	if len(a) == 0 && !found {
 		if c, ok := composedOf(format); ok {
-			return T(c.format, c.args...) // made in English (inEnglish): made again
+			return remade(c) // made in English (inEnglish): made again
 		}
 	}
 	if found {
@@ -327,17 +335,25 @@ func T(format string, a ...any) string {
 		i18nEnglish.mu.Unlock()
 		return out
 	}
-	a = slices.Clone(a)
-	for i, x := range a { // an argument made in English (a command's label in a label)
+	return fmt.Sprintf(s, a...)
+}
+
+// remade is a string inEnglish made, made again in the interface's
+// language: its format and its arguments translated (a command's label
+// in another's: Select All %s of Character Cues). Only these: elsewhere
+// an argument is the script's (a character named Blue stays Blue).
+func remade(c composed) string {
+	a := slices.Clone(c.args)
+	for i, x := range a {
 		if str, ok := x.(string); ok {
-			if c, ok := composedOf(str); ok {
-				a[i] = T(c.format, c.args...)
+			if cc, ok := composedOf(str); ok {
+				a[i] = remade(cc)
 			} else if _, ok := lookup(str); ok {
 				a[i] = T(str)
 			}
 		}
 	}
-	return fmt.Sprintf(s, a...)
+	return T(c.format, a...)
 }
 
 // composed is a string T made from a format and its arguments.
@@ -537,14 +553,22 @@ var fyneWords = map[string]string{
 	"monday.short": "Mon", "tuesday.short": "Tue", "wednesday.short": "Wed",
 	"thursday.short": "Thu", "friday.short": "Fri", "saturday.short": "Sat",
 	"sunday.short": "Sun",
+	"(Select one)": "(Select one)", "(Parent)": "(Parent)",
+	"example": "Example", "label.description": "Description",
 }
 
 var fyneLoaded = map[string]bool{}
+
+// fyneMu: one fyneLanguage at a time (fyneLoaded, $LANGUAGE)
+var fyneMu sync.Mutex
 
 // fyneLanguage hands Fyne the language's words for its own strings and
 // asks it for the language: on Linux and the BSDs Fyne reads it from
 // $LANGUAGE (on other systems it keeps the system's).
 func fyneLanguage(tag string) {
+	systemLanguages() // the system's read before $LANGUAGE is set
+	fyneMu.Lock()
+	defer fyneMu.Unlock()
 	if tag == "" || tag == "en" {
 		if os.Getenv("LANGUAGE") != "" && fyneLoaded["en"] {
 			os.Setenv("LANGUAGE", "en") // back from another (Preferences' test)
@@ -570,6 +594,10 @@ func fyneLanguage(tag string) {
 	os.Setenv("LANGUAGE", strings.ReplaceAll(tag, "-", "_"))
 	_ = lang.AddTranslationsForLocale([]byte("{}"), fyne.Locale(tag)) // Fyne looks again
 }
+
+// the editor's own words (its screen-reader name) in the interface's
+// language
+func init() { editor.Translate = func(s string) string { return T(s) } }
 
 // TL marks an interface string that is translated where it is shown,
 // not where it is written (a table's label, shown through T): it is s.

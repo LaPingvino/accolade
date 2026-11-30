@@ -1535,7 +1535,7 @@ func (w *MainWindow) updateStatusBar() {
 		text = computeStats(w.textEditor.Text(), w.textEditor.CursorOffset(), w.sceneStarts()).String()
 	}
 	if w.currentElement != "" && w.currentElement != "empty" {
-		text = w.currentElement + " · " + text
+		text = T(w.currentElement) + " · " + text
 	}
 	if s := w.sharingStatus(); s != "" {
 		text = s + " · " + text

@@ -363,7 +363,7 @@ func (s *sourcePane) stepPassage(dir int) {
 			d := dir
 			s.prompt.ask(text, button, func() { s.wrapPassage(d) })
 			s.prompt.wrap = dir
-			w.setStatus(T("None left that way: %s in the source pane (or %s again) goes round", button, map[int]string{1: "Next", -1: "Previous"}[dir]))
+			w.setStatus(T("None left that way: %s in the source pane (or %s again) goes round", button, map[int]string{1: T("Next"), -1: T("Previous")}[dir]))
 		}
 		s.follow()
 		return

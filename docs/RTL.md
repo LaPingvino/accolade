@@ -54,17 +54,31 @@ So the parts that fit the guidance and the reports are: mirror
 navigation and reading order, and keep time-media controls and number
 axes. Charts are the open question.
 
+## What the Arabic and Hebrew screenshots show now
+
+The words are shaped and joined correctly (Arabic letters join, Hebrew
+and Devanagari render; CJK falls back to a system font). One fault is
+already visible without any mirroring: a paragraph that wraps (a
+Preferences hint, a dialog's message) is laid out left to right, so an
+Arabic sentence's second line can come first, and Latin words inside it
+(Accolade, Ctrl+S) land in the wrong place. Fyne's labels wrap without
+the Unicode bidirectional algorithm per paragraph. Mirroring the layout
+does not fix this; text in an RTL interface language needs bidi-aware
+wrapping (the script editor has it already: its lines follow their
+text's direction). This is the first thing to build, before any
+mirroring.
+
 ## Accolade, area by area
 
 | Area | Proposal | Why |
 |---|---|---|
 | **Window layout** (side panes, middle tabs, status bar) | **Mirror**: the left and right side panes swap sides, the dock order reverses, the status bar's message starts at the right | Reading order. Material and Mozilla agree. |
-| **Ribbon tabs and groups** | **Mirror** the order: the first tab and group on the right, the ☰ and palette at the left end, a group's More launcher in its bottom-left corner | The ribbon is read like a line of text (Office does this in Arabic and Hebrew). |
+| **Ribbon tabs and groups** | **Mirror** the order: the first tab and group on the right, the ☰ and palette at the left end, a group's More launcher in its bottom-left corner | The ribbon is read like a line of text. (Office's Arabic and Hebrew ribbons are said to run right to left; I have not checked them.) |
 | **Ribbon buttons' icon and label** | **Mirror** the position (icon right of a small button's label). **Keep** the icons themselves except directional ones (below) | Layout follows the text; the pictures are not text. |
 | **Menus, key tips, palette** | **Mirror** the alignment and the submenu arrow (opens to the left). **Keep** shortcut text such as `Ctrl+Shift+K` LTR | Fyne draws the menus; key names are LTR tokens. |
 | **Prev / Next, Back, ◀ ▶ in panes** (Next Source Passage, Next Open Item, Previous/Next Page, Find Next) | **Mirror** the arrows: Next points left | They mean "on in reading order", which is leftward. |
 | **Promote / Demote, Indent, Move into** | **Mirror** | Outline depth is indentation, which starts from the right. |
-| **Undo / Redo icons** | **Mirror** (the curl flips) | Material and Mozilla count them as directional. |
+| **Undo / Redo icons** | **Mirror** (the curl flips) | My judgement: they show a direction of travel, which the guidance mirrors; neither page fetched names them. |
 | **Table Read timeline and play controls** (play, pause, the scene strip, the time read) | **Keep** LTR | Media controls and the media progress bar are not mirrored (Material, Mozilla, Codex, Spotify's Arabic testers). The Hebrew study found the same for timelines. |
 | **Cards timeline, stripboard days, schedule** | **Mirror**: story time runs right to left, the first shoot day on the right | This is a sequence of events, not media playback. Material mirrors timelines and calendars. **Joop to decide**, since the Hebrew study leans LTR. |
 | **Numbers** (page numbers, scene numbers 12A, counts, times) | **Keep** LTR, and keep Western digits for now | Scene and page numbers must match the printed script and the crew's papers. Arabic-Indic digits in the interface could follow later as a setting. |
@@ -79,7 +93,8 @@ axes. Charts are the open question.
 
 ## Before building
 
-1. Check how far Fyne can mirror: it has no RTL layout mode. Mirroring
+1. Check how far Fyne can mirror: as far as I know it has no RTL layout
+   mode (to verify in the fork). Mirroring
    means reversing HBox and Border orders in Accolade's own containers
    (ribbon, docks, header bar), and flipping the directional icons
    (`theme.NavigateNextIcon` and the others) through a helper.

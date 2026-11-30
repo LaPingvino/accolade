@@ -291,6 +291,9 @@ func TestI18nStrings(t *testing.T) {
 	for f, lits := range others {
 		for _, s := range lits {
 			if _, ok := keys[s]; ok || allowed[f]["*"] || allowed[f][s] {
+				if ok && os.Getenv("I18N_LOOSE") != "" && !allowed[f]["*"] {
+					t.Logf("loose: %s: %q", f, s) // a key, not given to T here: shown so?
+				}
 				continue
 			}
 			bad = append(bad, fmt.Sprintf("%s: %q", f, s))

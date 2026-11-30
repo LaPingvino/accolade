@@ -529,16 +529,16 @@ func newRegistry() *registry {
 			webKeys: []fyne.Shortcut{shortcut(fyne.KeyN, fyne.KeyModifierAlt)}, // Ctrl+N is the browser's new window
 			run:     (*MainWindow).NewFile,
 			tipFor: func(e cmdEnv) string {
-				n, empty := "N", T("Alt+N")
+				n, empty := "N", "Alt+N"
 				if e.browser {
-					n, empty = T("Alt+N"), T("Shift+Alt+N")
+					n, empty = "Alt+N", "Shift+Alt+N"
 				}
 				tip := T("New%s; with Alt, empty%s", keys(n), keys(empty))
 				if e.markdown { // a screenplay, not another Markdown document
 					tip = T("New screenplay%s; with Alt, empty%s", keys(n), keys(empty))
 				}
 				if !e.browser {
-					tip += "; with Shift, a new window" + keys(T("Shift+N"))
+					tip += T("; with Shift, a new window%s", keys("Shift+N"))
 				}
 				return tip
 			},

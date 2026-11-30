@@ -212,7 +212,7 @@ func (w *MainWindow) showStatistics() {
 	length := widget.NewCard(T("Length"), "", container.NewVBox(
 		row(T("Pages"), fmt.Sprint(d.Pages)),
 		row(T("Words"), fmt.Sprint(d.Words)),
-		row(T("Characters"), fmt.Sprint(d.Characters)),
+		row(TC("letters", "Characters"), fmt.Sprint(d.Characters)),
 	))
 	duration := widget.NewCard(T("Duration"), T("A page a minute"), container.NewVBox(
 		row(T("In all (with headings)"), minutes(d.Lines)),

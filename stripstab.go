@@ -170,7 +170,7 @@ func (r *ribbonBar) followStrips() {
 		return
 	}
 	r.w.stripsEnv(&r.env)
-	t, _ := tabOf(T("Stripboard"))
+	t, _ := tabOf("Stripboard")
 	for _, g := range t.groups {
 		for _, h := range g.homes {
 			for _, b := range r.byID[h.id] {

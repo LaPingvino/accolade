@@ -86,10 +86,10 @@ func browserPDF(browser, htmlPath, pdfPath string) error {
 		"--user-data-dir="+profile, "--print-to-pdf="+pdfPath, "file://"+filepath.ToSlash(abs))
 	cmd.Env = browserEnv()
 	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("%s could not print the script: %v: %s", filepath.Base(browser), err, strings.TrimSpace(string(out)))
+		return fmt.Errorf(T("%s could not print the script: %v: %s"), filepath.Base(browser), err, strings.TrimSpace(string(out)))
 	}
 	if st, err := os.Stat(pdfPath); err != nil || st.Size() == 0 {
-		return fmt.Errorf("%s made no PDF", filepath.Base(browser))
+		return fmt.Errorf(T("%s made no PDF"), filepath.Base(browser))
 	}
 	return nil
 }

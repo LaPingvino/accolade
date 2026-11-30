@@ -60,7 +60,7 @@ func (lc *LexingtonConverter) ConvertToHTML(fountainText string, restrictedMode 
 	inputFile := filepath.Join(lc.tempDir, "input.fountain")
 	err := os.WriteFile(inputFile, []byte(fountainText), 0644)
 	if err != nil {
-		return "", fmt.Errorf("failed to write input file: %v", err)
+		return "", fmt.Errorf(T("failed to write input file: %v"), err)
 	}
 	defer os.Remove(inputFile)
 
@@ -75,7 +75,7 @@ func (lc *LexingtonConverter) ConvertToHTML(fountainText string, restrictedMode 
 	// Execute lexington
 	output, err := cmd.Output()
 	if err != nil {
-		return "", fmt.Errorf("lexington conversion failed: %v", err)
+		return "", fmt.Errorf(T("lexington conversion failed: %v"), err)
 	}
 
 	htmlContent := string(output)
@@ -98,7 +98,7 @@ func (lc *LexingtonConverter) ConvertToPDF(fountainText string, outputPath strin
 	inputFile := filepath.Join(lc.tempDir, "input.fountain")
 	err := os.WriteFile(inputFile, []byte(fountainText), 0644)
 	if err != nil {
-		return fmt.Errorf("failed to write input file: %v", err)
+		return fmt.Errorf(T("failed to write input file: %v"), err)
 	}
 	defer os.Remove(inputFile)
 
@@ -113,7 +113,7 @@ func (lc *LexingtonConverter) ConvertToPDF(fountainText string, outputPath strin
 	// Execute lexington
 	err = cmd.Run()
 	if err != nil {
-		return fmt.Errorf("lexington PDF conversion failed: %v", err)
+		return fmt.Errorf(T("lexington PDF conversion failed: %v"), err)
 	}
 
 	return nil
@@ -124,7 +124,7 @@ func (lc *LexingtonConverter) ConvertToFDX(fountainText string, outputPath strin
 	inputFile := filepath.Join(lc.tempDir, "input.fountain")
 	err := os.WriteFile(inputFile, []byte(fountainText), 0644)
 	if err != nil {
-		return fmt.Errorf("failed to write input file: %v", err)
+		return fmt.Errorf(T("failed to write input file: %v"), err)
 	}
 	defer os.Remove(inputFile)
 
@@ -134,7 +134,7 @@ func (lc *LexingtonConverter) ConvertToFDX(fountainText string, outputPath strin
 	// Execute lexington
 	err = cmd.Run()
 	if err != nil {
-		return fmt.Errorf("lexington FDX conversion failed: %v", err)
+		return fmt.Errorf(T("lexington FDX conversion failed: %v"), err)
 	}
 
 	return nil
@@ -221,7 +221,7 @@ func (lc *LexingtonConverter) ValidateFountain(fountainText string) []Validation
 	if err != nil {
 		errors = append(errors, ValidationError{
 			Line:    0,
-			Message: "Failed to write temporary file: " + err.Error(),
+			Message: T("Failed to write temporary file: %s", err.Error()),
 		})
 		return errors
 	}

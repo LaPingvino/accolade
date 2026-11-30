@@ -73,7 +73,7 @@ func copySample(dir, sample, ext string, data []byte) (string, error) {
 			return p, nil
 		}
 	}
-	return "", fmt.Errorf("no free name for the sample in %s", dir)
+	return "", fmt.Errorf(T("no free name for the sample in %s"), dir)
 }
 
 // openSample is File > Open Sample: as Open opens a file (in this
@@ -81,7 +81,7 @@ func copySample(dir, sample, ext string, data []byte) (string, error) {
 func (w *MainWindow) openSample() {
 	p, err := sampleCopy(samplesDir())
 	if err != nil {
-		dialog.ShowError(fmt.Errorf("could not open the sample: %v", err), w.fyneWindow)
+		dialog.ShowError(fmt.Errorf(T("could not open the sample: %v"), err), w.fyneWindow)
 		return
 	}
 	w.openPath(p)
@@ -164,7 +164,7 @@ func (w *MainWindow) openLanguageSample(lang string) {
 	name := strings.NewReplacer("/", "-", "\\", "-", ":", "-").Replace(s.title) + " (sample)"
 	p, err := copySample(samplesDir(), name, "."+s.lang+typeFountain.ext, s.text)
 	if err != nil {
-		dialog.ShowError(fmt.Errorf("could not open the sample: %v", err), w.fyneWindow)
+		dialog.ShowError(fmt.Errorf(T("could not open the sample: %v"), err), w.fyneWindow)
 		return
 	}
 	w.openPath(p)
