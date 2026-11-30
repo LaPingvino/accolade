@@ -17,6 +17,8 @@ import (
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 	"github.com/LaPingvino/accolade/internal/structure"
+	"github.com/LaPingvino/lexington/fountain"
+	"github.com/LaPingvino/lexington/rules"
 )
 
 // The card view (View > Cards, or the outline's Cards button): the outline
@@ -497,9 +499,7 @@ type synopsisEntry struct {
 }
 
 func newCard(c *cardsView, i int, it outlineItem, preview string, folded bool, beats []int) *card {
-	title := widget.NewLabel(it.Text)
-	title.TextStyle = fyne.TextStyle{Bold: true}
-	title.Truncation = fyne.TextTruncateEllipsis
+	title := headingTitle(c.w.dialect(), it.Text)
 	syn := &synopsisEntry{i: i}
 	syn.MultiLine = true
 	syn.Wrapping = fyne.TextWrapWord
@@ -750,6 +750,83 @@ func canvasCard() *canvas.Rectangle {
 	r.StrokeWidth = 1
 	r.CornerRadius = theme.InputRadiusSize()
 	return r
+}
+
+// headingTitle is a card's heading, bold, on one line: whole if it fits,
+// else its place shortened (…) and what follows the place kept whole, so
+// the time of day stays in sight (नदी के बीच मगरम…/शाम/बाहर, INT. RIVER
+// HOU… - NIGHT). A heading the language reads no place in is shortened at
+// its end.
+func headingTitle(d *fountain.Dialect, text string) fyne.CanvasObject {
+	label := func(s string) *widget.Label {
+		l := widget.NewLabel(s)
+		l.TextStyle = fyne.TextStyle{Bold: true}
+		l.Truncation = fyne.TextTruncateEllipsis
+		return l
+	}
+	whole := label(text)
+	head, tail := splitAfterPlace(d, text)
+	if tail == "" {
+		return whole
+	}
+	t := label(tail)
+	t.Truncation = fyne.TextTruncateOff
+	return container.New(&headingLayout{}, whole, label(head), t)
+}
+
+// splitAfterPlace is a heading cut where its place ends (by the
+// language's reading of it), "" for tail when it has no place or nothing
+// after it.
+func splitAfterPlace(d *fountain.Dialect, text string) (head, tail string) {
+	if d == nil {
+		return text, ""
+	}
+	parts, ok := d.HeadingParts(text)
+	place := parts[rules.SlotPlace]
+	upper := strings.ToUpper(text)
+	if !ok || place == "" || len(upper) != len(text) {
+		return text, ""
+	}
+	at := strings.Index(upper, place)
+	if at < 0 {
+		return text, ""
+	}
+	end := at + len(place)
+	if strings.TrimSpace(text[end:]) == "" {
+		return text, ""
+	}
+	return text[:end], text[end:]
+}
+
+// headingLayout lays out headingTitle's labels: the whole heading where
+// it fits, else the head (shortened) and the tail beside it, their texts
+// meeting (the labels' padding overlapping).
+type headingLayout struct{}
+
+func (headingLayout) MinSize(objs []fyne.CanvasObject) fyne.Size {
+	h, t := objs[1].MinSize(), objs[2].MinSize()
+	return fyne.NewSize(h.Width+t.Width-2*theme.InnerPadding(), max(h.Height, t.Height))
+}
+
+func (headingLayout) Layout(objs []fyne.CanvasObject, size fyne.Size) {
+	whole, head, tail := objs[0], objs[1], objs[2]
+	full := fyne.MeasureText(whole.(*widget.Label).Text, theme.TextSize(), fyne.TextStyle{Bold: true}).Width + 2*theme.InnerPadding()
+	if full <= size.Width {
+		whole.Show()
+		head.Hide()
+		tail.Hide()
+		whole.Move(fyne.NewPos(0, 0))
+		whole.Resize(size)
+		return
+	}
+	whole.Hide()
+	head.Show()
+	tail.Show()
+	tw := tail.MinSize().Width
+	head.Move(fyne.NewPos(0, 0))
+	head.Resize(fyne.NewSize(max(0, size.Width-tw+2*theme.InnerPadding()), size.Height))
+	tail.Move(fyne.NewPos(size.Width-tw, 0))
+	tail.Resize(fyne.NewSize(tw, size.Height))
 }
 
 // withSwatch is a card's or section header's title with its color's mark
