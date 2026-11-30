@@ -281,3 +281,16 @@ func TestStartProduction(t *testing.T) {
 		t.Error("the roles' commands are not where they belong")
 	}
 }
+
+// The palette's search survives labels with multi-byte runes before the
+// match (typing "helix" crashed it: a byte index used on runes).
+func TestFuzzyScoreRunes(t *testing.T) {
+	for _, s := range []string{"Editor Keys › Helix", "Write with Vim or Helix keys…", "… › … › helix", "héllo helix"} {
+		if fuzzyScore("helix", s) == 0 {
+			t.Errorf("%q: no match", s)
+		}
+	}
+	if fuzzyScore("helix", "Write with Vim or Helix keys…") < 4000 {
+		t.Error("a word start is not scored as one")
+	}
+}

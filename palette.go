@@ -95,8 +95,12 @@ func fuzzyScore(query, s string) int {
 	if strings.HasPrefix(string(t), string(q)) {
 		return 10000 - len(t)
 	}
-	if i := strings.Index(string(t), string(q)); i >= 0 && (i == 0 || !unicode.IsLetter(t[i-1])) {
-		return 5000 - len(t)
+	// a word in s starting with query; Index counts bytes, t runes (a
+	// label with … or › before it read past t: the "helix" crash)
+	if i := strings.Index(string(t), string(q)); i >= 0 {
+		if before := []rune(string(t)[:i]); len(before) == 0 || !unicode.IsLetter(before[len(before)-1]) {
+			return 5000 - len(t)
+		}
 	}
 	score, qi, run, first, last, words := 0, 0, 0, -1, -1, 0
 	for i := 0; i < len(t) && qi < len(q); i++ {
