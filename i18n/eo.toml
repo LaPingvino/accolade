@@ -3529,3 +3529,6 @@ draft = true
 "Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO)." = "Konservi vortojn: %d scenokapoj ricevas aŭ perdas punkton por resti scenokapoj (EN. KUIRO en la angla estas .EN. KUIRO)."
 "Share" = "Kunhavigi"
 "Share this script to write it together? Its link comes next, to send to whoever you write with." = "Ĉu kunhavigi ĉi tiun scenaron por verki ĝin kune? Poste venas ĝia ligilo, por sendi al tiuj, kun kiuj vi verkas."
+"scene started, nothing written in it yet" = "sceno komencita, ankoraŭ nenio skribita en ĝi"
+"“%s” has its scene started already: the → under it goes there, to write it" = "“%s” jam havas sian scenon komencitan: la → sub ĝi iras tien, por verki ĝin"
+"This passage has its scene started: a scene links to it" = "Ĉi tiu fragmento havas sian scenon komencitan: sceno ligas al ĝi"

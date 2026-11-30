@@ -759,3 +759,41 @@ func TestComboEmptySource(t *testing.T) {
 		t.Errorf("written: body %T, %d passages", s.body.Objects[0], len(s.passages))
 	}
 }
+
+// Start Screenplay: the first passage's scene is started, not adapted
+// (only its heading went in); Next goes on to the second; a line written
+// under the heading makes the first adapted.
+func TestComboStartNotAdapted(t *testing.T) {
+	w, _ := newDialogTestWindow(t)
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	w.showImportedMarkdown("lighthouse.md", comboStory, "Markdown", 0)
+	w.startScreenplayFromSource()
+	s := w.sourcePane()
+	s.follow()
+	m := s.current()
+	first := m.wrapTo(1)
+	var started []int
+	for i, st := range m.status {
+		if st == statusAdapted {
+			t.Errorf("passage %d adapted with only a heading written", i)
+		}
+		if st == statusStarted {
+			started = append(started, i)
+		}
+	}
+	if len(started) != 1 || strings.HasPrefix(s.count.Text, "100%") || !strings.HasPrefix(s.count.Text, "0% adapted") {
+		t.Fatalf("started %v, count %q", started, s.count.Text)
+	}
+	w.nextSourcePassage()
+	if s.selected == started[0] || s.selected != first {
+		t.Errorf("Next picked %d (started %d, next to do %d)", s.selected, started[0], first)
+	}
+	// written in: adapted
+	text := w.textEditor.Text()
+	at := strings.Index(text, "]]\n") + 3 // after the first scene's link
+	w.textEditor.SetText(text[:at] + "\nThe lamp turns.\n" + text[at:])
+	s.follow()
+	if st := s.current().status[started[0]]; st != statusAdapted {
+		t.Errorf("after a line written: %v\n%s", st, w.textEditor.Text())
+	}
+}

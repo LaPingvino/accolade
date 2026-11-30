@@ -3529,3 +3529,6 @@ draft = true
 "Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO)." = "الإبقاء على الكلمات: يأخذ %d من العناوين نقطة أو يفقدها لتبقى عناوين (EN. KUIRO بالإنجليزية هو .EN. KUIRO)."
 "Share" = "مشاركة"
 "Share this script to write it together? Its link comes next, to send to whoever you write with." = "هل تشارك هذا السيناريو لتكتبه مع غيرك؟ يأتي رابطه بعد ذلك، لترسله إلى من تكتب معه."
+"scene started, nothing written in it yet" = "بدأ المشهد، ولم يُكتب فيه شيء بعد"
+"“%s” has its scene started already: the → under it goes there, to write it" = "لِـ“%s” مشهد بدأ بالفعل: السهم → تحته يأخذك إليه لتكتبه"
+"This passage has its scene started: a scene links to it" = "لهذا المقطع مشهد بدأ: مشهد يرتبط به"

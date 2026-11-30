@@ -3,6 +3,7 @@
 package main
 
 import (
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -520,7 +521,12 @@ const (
 	statusToDo                         // not started
 	statusAdapted                      // a link resolves to it
 	statusCut                          // cut on purpose
+	statusStarted                      // its scene is started (a link resolves to it), nothing written in it yet
 )
+
+// linked reports whether a scene links to the passage: adapted, or its
+// scene started.
+func (st passageStatus) linked() bool { return st == statusAdapted || st == statusStarted }
 
 func (st passageStatus) String() string {
 	switch st {
@@ -530,6 +536,8 @@ func (st passageStatus) String() string {
 		return "adapted"
 	case statusCut:
 		return T("cut on purpose")
+	case statusStarted:
+		return T("scene started, nothing written in it yet")
 	}
 	return ""
 }
@@ -539,8 +547,11 @@ func (st passageStatus) String() string {
 func (p passage) counted() bool { return p.linkable() && p.Kind != prose.Heading }
 
 // statusesOf are the passages' statuses: adapted by the links that found
-// them, cut by the entries that name them.
-func statusesOf(ps []passage, matches []linkMatch, cuts []cutSpan) []passageStatus {
+// them, cut by the entries that name them. A link in a scene with nothing
+// written in it yet (started[i]: its heading and links only, as Start a
+// Screenplay and Start the Scene leave it) has its passages started, not
+// adapted, unless a scene with something in it links them too.
+func statusesOf(ps []passage, matches []linkMatch, cuts []cutSpan, started []bool) []passageStatus {
 	st := make([]passageStatus, len(ps))
 	for i, p := range ps {
 		if p.counted() {
@@ -554,18 +565,63 @@ func statusesOf(ps []passage, matches []linkMatch, cuts []cutSpan) []passageStat
 			}
 		}
 	}
-	for _, mt := range matches {
+	for i, mt := range matches {
 		if !mt.found() {
 			continue
 		}
 		for p := mt.Passages[0]; p <= mt.last() && p < len(st); p++ {
-			if st[p] != statusNone {
+			switch {
+			case st[p] == statusNone:
+			case i < len(started) && started[i]:
+				if st[p] != statusAdapted {
+					st[p] = statusStarted
+				}
+			default:
 				st[p] = statusAdapted
 			}
 		}
 	}
 	return st
 }
+
+// startedLinks are the links (by index) in a scene with nothing written
+// in it yet: past its heading, only blank lines, links and notes,
+// synopses and blocks (/* … */), up to the next heading or the end of
+// the script's body.
+func startedLinks(script string, links []sourceLink, spans []sceneSpan) []bool {
+	out := make([]bool, len(links))
+	if len(links) == 0 {
+		return out
+	}
+	lines := strings.Split(script, "\n")
+	body := scriptBodyLines(script)
+	empty := map[int]bool{} // by span line
+	for _, sp := range spans {
+		if sp.Heading == "" {
+			continue // before the first heading: the title page
+		}
+		e, block := true, false
+		for i := sp.Line + 1; i < min(sp.End, body, len(lines)) && e; i++ {
+			t := strings.TrimSpace(noteRun.ReplaceAllString(lines[i], ""))
+			switch {
+			case block: // a block's (the boneyard, Notes, Adaptation): not the scene's
+				block = !strings.Contains(t, "*/")
+			case strings.HasPrefix(t, "/*"):
+				block = !strings.Contains(t[2:], "*/")
+			default:
+				e = t == "" || strings.HasPrefix(t, "=")
+			}
+		}
+		empty[sp.Line] = e
+	}
+	for i, l := range links {
+		out[i] = empty[spanAt(spans, l.Line).Line]
+	}
+	return out
+}
+
+// noteRun is a note in a line: [[…]], a link among them.
+var noteRun = regexp.MustCompile(`\[\[[^\]]*\]\]`)
 
 // adaptCount is how far the adaptation is.
 type adaptCount struct{ Adapted, Cut, ToDo int }
@@ -578,7 +634,7 @@ func countOf(st []passageStatus) adaptCount {
 			c.Adapted++
 		case statusCut:
 			c.Cut++
-		case statusToDo:
+		case statusToDo, statusStarted: // a scene started is still to go
 			c.ToDo++
 		}
 	}

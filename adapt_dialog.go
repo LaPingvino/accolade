@@ -98,8 +98,12 @@ func (s *sourcePane) adaptPassage(p int) {
 		w.setStatus(T("Pick a passage to adapt in the source first (Next finds the next one)"))
 		return
 	}
-	if s.current().status[p] == statusAdapted {
+	switch s.current().status[p] {
+	case statusAdapted:
 		w.setStatus(T("“%s” is adapted already: the → under it goes to its scene", shortQuote(s.passages[p].Plain)))
+		return
+	case statusStarted: // a second scene for it is not what is wanted: its own is to write
+		w.setStatus(T("“%s” has its scene started already: the → under it goes there, to write it", shortQuote(s.passages[p].Plain)))
 		return
 	}
 	if s.adapting != nil {

@@ -236,7 +236,7 @@ func TestFragmentRange(t *testing.T) {
 	if mt := lm.matchRef(linkRef{Dir: textDirective{Start: "She opened", End: "the door", Suffix: "shut"}}); mt.Kind != linkFound || mt.Last != 4 {
 		t.Errorf("end by its suffix: %+v", mt)
 	}
-	script := "INT. GARDEN - DAY\n\n[[from: #:~:text=She opened the door,stepped out]]\n"
+	script := "INT. GARDEN - DAY\n\n[[from: #:~:text=She opened the door,stepped out]]\n\nRain.\n"
 	m := newSourceModel(ps, script, nil)
 	if !slices.Equal(m.status, []passageStatus{statusNone, statusAdapted, statusAdapted, statusAdapted, statusToDo}) {
 		t.Errorf("statuses %v", m.status)

@@ -3529,3 +3529,6 @@ draft = true
 "Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO)." = "語を保持：%d 個の柱にピリオドを付けるか外して、柱のままにします（英語では EN. KUIRO は .EN. KUIRO になります）。"
 "Share" = "共有"
 "Share this script to write it together? Its link comes next, to send to whoever you write with." = "この脚本を共有して一緒に書きますか？次にリンクが表示されるので、一緒に書く相手に送ってください。"
+"scene started, nothing written in it yet" = "シーンを開始、まだ何も書かれていない"
+"“%s” has its scene started already: the → under it goes there, to write it" = "「%s」のシーンはすでに開始済みです。下の → でそこへ移動して書いてください"
+"This passage has its scene started: a scene links to it" = "この一節はシーンが開始済みです：シーンがリンクしています"

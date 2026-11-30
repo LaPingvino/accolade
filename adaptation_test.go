@@ -103,7 +103,8 @@ func TestAdaptationBlockPlace(t *testing.T) {
 
 // Statuses come from the links (an ambiguous one does not count) and the
 // cut entries; headings have none; the count leaves cut passages out of
-// what is to go.
+// what is to go. A link in a scene with nothing written in it yet (the
+// fixture's last: its links only) has its passage started, still to go.
 func TestStatuses(t *testing.T) {
 	ps := passagesOf(sourceStory)
 	m := newSourceModel(ps, sourceScript, nil)
@@ -114,8 +115,10 @@ func TestStatuses(t *testing.T) {
 		switch {
 		case p.Kind == 1 || !p.counted(): // headings
 			want = statusNone
-		case i == door || i == who || i == morning:
+		case i == door || i == who:
 			want = statusAdapted
+		case i == morning:
+			want = statusStarted
 		}
 		if !p.counted() {
 			want = statusNone
@@ -125,7 +128,7 @@ func TestStatuses(t *testing.T) {
 		}
 	}
 	// "The rain kept falling." is there twice: its link is ambiguous
-	if c := countOf(m.status); c != (adaptCount{Adapted: 3, ToDo: 4}) || c.String() != "42% adapted · 0 cut · 4 to go" {
+	if c := countOf(m.status); c != (adaptCount{Adapted: 2, ToDo: 5}) || c.String() != "28% adapted · 0 cut · 5 to go" {
 		t.Errorf("count %+v %q", c, c.String())
 	}
 	// cut: the list item, and the second rain by its number
@@ -147,13 +150,19 @@ func TestStatuses(t *testing.T) {
 	if m.status[item] != statusCut || m.status[rain2] != statusCut || m.status[6] != statusToDo || m.cutAt[2] != noCut {
 		t.Errorf("cut: %v %v %v %v", m.status[item], m.status[rain2], m.status[6], m.cutAt)
 	}
-	if c := countOf(m.status); c.String() != "60% adapted · 2 cut · 2 to go" {
+	if c := countOf(m.status); c.String() != "40% adapted · 2 cut · 3 to go" {
 		t.Errorf("with cuts: %q", c.String())
 	}
 	// a cut passage linked is adapted, once
-	m = newSourceModel(ps, script+"\nINT. X - DAY\n\n[[from: \"a list item of its own\"]]\n", nil)
-	if m.status[item] != statusAdapted || countOf(m.status).Adapted != 4 {
-		t.Errorf("linked and cut: %v", m.status[item])
+	m = newSourceModel(ps, script+"\nINT. X - DAY\n\n[[from: \"a list item of its own\"]]\n\nA list.\n", nil)
+	if m.status[item] != statusAdapted || countOf(m.status).Adapted != 3 {
+		t.Errorf("linked and cut: %v %+v", m.status[item], countOf(m.status))
+	}
+	// a line written in the started scene: adapted; a synopsis is not one
+	for add, want := range map[string]passageStatus{"\nFrost on the grass.\n": statusAdapted, "\n= The morning after.\n": statusStarted} {
+		if m = newSourceModel(ps, sourceScript+add, nil); m.status[morning] != want {
+			t.Errorf("the last scene with %q: %v, want %v", add, m.status[morning], want)
+		}
 	}
 	if (adaptCount{Cut: 2}).String() != "100% adapted · 2 cut · 0 to go" || (adaptCount{}).String() != "" {
 		t.Error("count edge cases")

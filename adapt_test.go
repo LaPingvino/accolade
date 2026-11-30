@@ -289,7 +289,7 @@ func TestAdaptNewScene(t *testing.T) {
 	if preview != "INT. PLACE - DAY\n\n[[↗ “\"Who's … answered.”]]" {
 		t.Errorf("preview %q", preview)
 	}
-	if s.statusOf(who) != statusAdapted || selected(w) != "PLACE - DAY" || s.adapting != nil {
+	if s.statusOf(who) != statusStarted || selected(w) != "PLACE - DAY" || s.adapting != nil { // a scene started: nothing in it yet
 		t.Errorf("%v, selected %q", s.statusOf(who), selected(w))
 	}
 	if a, b := w.textEditor.Flash(); a >= b {
@@ -314,7 +314,7 @@ func TestAdaptNewScene(t *testing.T) {
 	w.adaptSourcePassage()
 	s.adapting.how.choose(0)
 	s.adapting.accept()
-	if !strings.Contains(w.textEditor.Text(), linkRain1) || s.statusOf(6) != statusAdapted {
+	if !strings.Contains(w.textEditor.Text(), linkRain1) || s.statusOf(6) != statusStarted {
 		t.Errorf("the first rain: %v\n%s", s.statusOf(6), w.textEditor.Text())
 	}
 	// Chapter 2: its section first; at the end, before the notes
@@ -375,7 +375,7 @@ func TestAdaptOtherWays(t *testing.T) {
 	w.adaptSourcePassage()
 	s.adapting.how.choose(0)
 	s.adapting.accept()
-	if _, ok := adaptationBlock(w.textEditor.Text()); ok || s.statusOf(4) != statusAdapted {
+	if _, ok := adaptationBlock(w.textEditor.Text()); ok || s.statusOf(4) != statusStarted { // its scene started, nothing in it yet
 		t.Errorf("uncut: %v\n%s", s.statusOf(4), w.textEditor.Text())
 	}
 	w.textEditor.Undo()

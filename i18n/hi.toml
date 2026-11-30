@@ -3529,3 +3529,6 @@ draft = true
 "Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO)." = "शब्द रखें: %d हेडिंग में बिंदु लगता या हटता है ताकि वे हेडिंग रहें (अंग्रेज़ी में EN. KUIRO होता है .EN. KUIRO)।"
 "Share" = "साझा करें"
 "Share this script to write it together? Its link comes next, to send to whoever you write with." = "इस पटकथा को साथ मिलकर लिखने के लिए साझा करें? इसके बाद इसका लिंक आएगा, जिसे आप अपने साथ लिखने वालों को भेज सकते हैं।"
+"scene started, nothing written in it yet" = "दृश्य शुरू हुआ, उसमें अभी कुछ नहीं लिखा गया"
+"“%s” has its scene started already: the → under it goes there, to write it" = "“%s” का दृश्य पहले से शुरू है: उसके नीचे का → वहाँ ले जाता है, उसे लिखने के लिए"
+"This passage has its scene started: a scene links to it" = "इस अंश का दृश्य शुरू हो चुका है: एक दृश्य इससे जुड़ा है"

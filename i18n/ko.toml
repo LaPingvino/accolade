@@ -3529,3 +3529,6 @@ draft = true
 "Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO)." = "단어 유지: 헤딩 %d개에 마침표를 붙이거나 떼어 헤딩으로 유지합니다 (영어에서 EN. KUIRO는 .EN. KUIRO)."
 "Share" = "공유"
 "Share this script to write it together? Its link comes next, to send to whoever you write with." = "이 대본을 공유해 함께 쓰시겠습니까? 다음에 링크가 나오니, 함께 쓰는 사람에게 보내세요."
+"scene started, nothing written in it yet" = "장면 시작됨, 아직 쓴 내용 없음"
+"“%s” has its scene started already: the → under it goes there, to write it" = "“%s”의 장면은 이미 시작되었습니다: 아래의 →로 가서 쓰세요"
+"This passage has its scene started: a scene links to it" = "이 구절은 장면이 시작되었습니다: 장면이 이 구절에 연결되어 있습니다"

@@ -3529,3 +3529,6 @@ draft = true
 "Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO)." = "保留原词：%d 个标题加上或去掉句点，以保持为标题（EN. KUIRO 在英语中写作 .EN. KUIRO）。"
 "Share" = "共享"
 "Share this script to write it together? Its link comes next, to send to whoever you write with." = "共享此剧本以便一起写作？接下来会显示它的链接，发给与你一起写作的人。"
+"scene started, nothing written in it yet" = "场景已开始，尚未写入内容"
+"“%s” has its scene started already: the → under it goes there, to write it" = "“%s”的场景已经开始：下方的 → 会带你过去写它"
+"This passage has its scene started: a scene links to it" = "此段落的场景已开始：有场景链接到它"

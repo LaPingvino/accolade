@@ -3529,3 +3529,6 @@ draft = true
 "Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO)." = "Woorden behouden: %d scènekoppen krijgen of verliezen een punt zodat ze scènekop blijven (EN. KUIRO is in het Engels .EN. KUIRO)."
 "Share" = "Delen"
 "Share this script to write it together? Its link comes next, to send to whoever you write with." = "Dit script delen om het samen te schrijven? Daarna komt de link, om te sturen naar wie met je meeschrijft."
+"scene started, nothing written in it yet" = "scène begonnen, er staat nog niets in"
+"“%s” has its scene started already: the → under it goes there, to write it" = "“%s” heeft zijn scène al begonnen: de → eronder gaat erheen, om hem te schrijven"
+"This passage has its scene started: a scene links to it" = "Deze passage heeft haar scène al begonnen: een scène linkt ernaar"

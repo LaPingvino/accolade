@@ -84,6 +84,12 @@ func (r *statusMarkRenderer) Refresh() {
 	n := 0
 	if h > 0 {
 		switch r.m.status {
+		case statusStarted: // a scene started, nothing in it yet: the adapted bar, hollow
+			b := r.rect(0)
+			b.FillColor, b.StrokeColor, b.StrokeWidth, b.CornerRadius = color.Transparent, theme.Color(theme.ColorNameSuccess), 1, 1
+			b.Move(fyne.NewPos(0, inset))
+			b.Resize(fyne.NewSize(size.Width, h))
+			n = 1
 		case statusAdapted:
 			b := r.rect(0)
 			b.FillColor, b.StrokeWidth, b.CornerRadius = theme.Color(theme.ColorNameSuccess), 0, 1
@@ -292,6 +298,9 @@ func (s *sourcePane) setCut(p int, on bool) {
 		return
 	case statusAdapted:
 		s.w.setStatus(T("This passage is adapted: a scene links to it"))
+		return
+	case statusStarted:
+		s.w.setStatus(T("This passage has its scene started: a scene links to it"))
 		return
 	}
 	if on == (m.status[p] == statusCut) {

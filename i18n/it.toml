@@ -3529,3 +3529,6 @@ draft = true
 "Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO)." = "Conserva le parole: %d intestazioni ricevono o perdono un punto per restare intestazioni (EN. KUIRO in inglese è .EN. KUIRO)."
 "Share" = "Condividi"
 "Share this script to write it together? Its link comes next, to send to whoever you write with." = "Condividere questa sceneggiatura per scriverla insieme? Subito dopo arriva il suo link, da mandare a chi scrive con te."
+"scene started, nothing written in it yet" = "scena iniziata, ancora niente di scritto"
+"“%s” has its scene started already: the → under it goes there, to write it" = "“%s” ha già la sua scena iniziata: la → sotto porta lì, per scriverla"
+"This passage has its scene started: a scene links to it" = "Questo passo ha la sua scena iniziata: una scena vi rimanda"

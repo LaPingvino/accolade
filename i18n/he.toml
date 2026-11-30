@@ -3529,3 +3529,6 @@ draft = true
 "Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO)." = "שמירת המילים: %d כותרות מקבלות או מאבדות נקודה כדי להישאר כותרות (EN. KUIRO באנגלית הוא .EN. KUIRO)."
 "Share" = "שיתוף"
 "Share this script to write it together? Its link comes next, to send to whoever you write with." = "לשתף את התסריט הזה כדי לכתוב אותו יחד? הקישור שלו מגיע מיד, לשליחה למי שכותב איתך."
+"scene started, nothing written in it yet" = "הסצנה התחילה, עוד לא נכתב בה דבר"
+"“%s” has its scene started already: the → under it goes there, to write it" = "ל“%s” כבר יש סצנה שהתחילה: ה־→ שמתחתיו מוביל אליה, לכתוב אותה"
+"This passage has its scene started: a scene links to it" = "לקטע הזה יש סצנה שהתחילה: סצנה מקשרת אליו"

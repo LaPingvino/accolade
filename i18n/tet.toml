@@ -3529,3 +3529,6 @@ draft = true
 "Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO)." = "Rai liafuan: títulu %d hetan ka lakon pontu atu sira hela títulu (EN. KUIRO iha inglés mak .EN. KUIRO)."
 "Share" = "Fahe"
 "Share this script to write it together? Its link comes next, to send to whoever you write with." = "Fahe skript ida-ne atu hakerek hamutuk? Ninia link mai tuir mai, atu haruka ba ema ne'ebé hakerek ho ita."
+"scene started, nothing written in it yet" = "sena hahú ona, seidauk hakerek buat ida"
+"“%s” has its scene started already: the → under it goes there, to write it" = "“%s” iha ona ninia sena ne'ebé hahú ona: → iha okos lori ba neba, atu hakerek"
+"This passage has its scene started: a scene links to it" = "Pasajen ida-ne iha ona sena ne'ebé hahú ona: sena ida liga ba nia"

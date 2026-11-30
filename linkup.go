@@ -687,7 +687,7 @@ func (s *sourcePane) linkUpWrite(lines []int, gs []sceneGuess, cuts []sourceSect
 				continue
 			}
 			j := i
-			for k := i + 1; k <= sec.last && k < len(m.status) && m.status[k] != statusAdapted; k++ {
+			for k := i + 1; k <= sec.last && k < len(m.status) && !m.status[k].linked(); k++ {
 				if m.status[k] == statusToDo {
 					j = k
 				}
