@@ -42,7 +42,7 @@ const (
 
 // String is the kind's name, as the pane's filters and rows say it.
 func (k openKind) String() string {
-	return [...]string{T("To do"), T("Cut"), T("Note"), T("Beat"), T("Unsorted"), T("Revision"), T("Check")}[k]
+	return [...]string{T("To do"), TC("note", "Cut"), T("Note"), T("Beat"), T("Unsorted"), T("Revision"), T("Check")}[k]
 }
 
 // open tells whether the item is still to be dealt with: the status

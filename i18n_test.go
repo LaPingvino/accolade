@@ -190,6 +190,12 @@ func i18nScan(t *testing.T) (keys map[string]i18nKey, others map[string][]string
 						k.formatted = k.formatted || len(x.Args) > 1
 						keys[s] = k
 					}
+				case "TC":
+					ctx, l0 := lit(0)
+					if s, l := lit(1); l != nil && l0 != nil {
+						taken[l0] = true
+						keys[s+"@"+ctx] = i18nKey{text: s + "@" + ctx, file: f, formatted: len(x.Args) > 2}
+					}
 				case "TIn":
 					if s, l := lit(1); l != nil {
 						keys[s] = i18nKey{text: s, file: f}

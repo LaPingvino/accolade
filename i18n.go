@@ -604,3 +604,17 @@ func uiLanguageName(l *uiLang) string {
 	}
 	return name
 }
+
+// TC is T for an English word that means two things ("Cut": Edit > Cut,
+// and a cut in the script): its key is s@context ("Cut@note"), a
+// language's own; without it, T(s).
+func TC(context, s string, a ...any) string {
+	key := s + "@" + context
+	if m, ok := lookup(key); ok && m.text != "" {
+		if len(a) == 0 || !strings.Contains(m.text, "%") {
+			return m.text
+		}
+		return fmt.Sprintf(m.text, a...)
+	}
+	return T(s, a...)
+}
