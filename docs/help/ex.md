@@ -119,6 +119,8 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:import-pdf-as-markdown** — File > Import PDF as Markdown
 - **:import-with-pandoc** — File > Import with pandoc (not in the browser)
 - **:start-screenplay-from-this-source** — File > Start a Screenplay from This Source (Markdown)
+- **:start-production** — File > Start Production (screenplay)
+- **:back-to-writing** — File > Back to Writing (screenplay; working as Production)
 - **:save** — File > Save
 - **:save-as** — File > Save As
 - **:rename** — File > Rename
@@ -324,7 +326,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:smaller-text** — View > Window > Smaller Text
 - **:line-numbers** — View > Show > Line Numbers
 - **:status-bar** — View > Show > Status Bar
-- **:ribbon** — View > Window > Ribbon
+- **:ribbon** — View > Ribbon
 - **:font** `item` — View > Window > Font
 - **:toolbar** — View > Toolbar
 - **:tip** — A tip for where the cursor is, in the status bar (View > Show > More… > Show a Tip)

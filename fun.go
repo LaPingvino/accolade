@@ -131,6 +131,7 @@ var funLines = map[string][]funLine{
 // funQuiet are the commands with no line: the plain ones, and the help's
 // own pages ("x." is all of x.*).
 var funQuiet = []string{
+	"file.startProduction", "file.backToWriting",
 	"file.open", "file.openFolder", "file.recent", "file.save", "file.rename", "file.undoRename", "app.preferences",
 	"edit.undo", "edit.redo", "edit.find", "edit.replace", "edit.findReplace", "edit.findNext", "edit.findPrevious",
 	"edit.cut", "edit.copy", "edit.paste", "edit.selectAll", "format.bold", "format.italic", "format.underline",

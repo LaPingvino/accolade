@@ -255,7 +255,7 @@ func (c *command) applies(e cmdEnv) bool {
 // appliesForRole reports whether c is there in env, whatever the role
 // (the palette's: Production's commands found in Writer too).
 func (c *command) appliesForRole(e cmdEnv) bool {
-	e.writer = false
+	e.writer = c.role == writerRole // the palette finds either role's
 	return c.applies(e)
 }
 
@@ -580,6 +580,14 @@ func newRegistry() *registry {
 		// a Markdown document is a source to start from
 		&command{id: "file.startScreenplay", label: startScreenplayLabel, text: "Start a Screenplay", icon: theme.DocumentCreateIcon,
 			when: markdownOnly, run: (*MainWindow).startScreenplayFromSource},
+		// a screenplay's way into production and back (role.go)
+		&command{id: "file.startProduction", label: "Start Production", icon: theme.StorageIcon, when: screenplayOnly, role: writerRole,
+			tip: "Show the production tools: breakdown tags, locked scene numbers, the schedule",
+			keywords: []string{"production", "breakdown", "tag", "prop", "lock scene numbers", "schedule", "shooting script"},
+			run: (*MainWindow).startProduction},
+		&command{id: "file.backToWriting", label: "Back to Writing", icon: theme.DocumentCreateIcon, when: screenplayOnly, role: productionRole,
+			tip: "Put the production tools away and work as a writer",
+			keywords: []string{"writer", "writing"}, run: (*MainWindow).backToWriting},
 		&command{id: "file.save", label: saveLabel, tip: "Save", keys: []fyne.Shortcut{shortcut(fyne.KeyS, 0)}, icon: theme.DocumentSaveIcon,
 			run: func(w *MainWindow) { w.reportErr(w.SaveFile)() }},
 		&command{id: "file.saveAs", label: "Save As…", icon: theme.DocumentSaveIcon, keys: []fyne.Shortcut{shortcut(fyne.KeyS, fyne.KeyModifierShift)},
@@ -955,6 +963,7 @@ func newRegistry() *registry {
 		{title: "File", homes: []home{
 			at("file.new"), at("file.newEmpty"), at("file.newWindow"), at("file.newEmptyWindow"), at("file.newMarkdown"), at("set.newLanguage"),
 			at("file.open"), at("file.openFolder"), at("file.recent"), at("file.openSample"), at("file.newStructure"), at("file.newFromPDF"), at("file.mergeChanges"), at("file.import"), at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importPandoc"), at("file.importStoryboarder"), at("file.startScreenplay"),
+			at("file.startProduction"), at("file.backToWriting"),
 			sep(), at("file.save"), at("file.saveAs"), at("file.rename"), at("file.undoRename"), at("file.addSettings"),
 			sep(), at("file.export"), at("file.exportWriter"), at("file.exportShooting"), at("file.exportClean"), at("file.exportBoards"), at("file.exportOutline"), at("file.exportTreatment"), at("file.pageSetup"), at("file.print"),
 			// Fyne appends Quit (Ctrl+Q) to the first menu itself.
@@ -1000,7 +1009,8 @@ func newRegistry() *registry {
 			at("view.preview"), at("view.tableRead"), at("view.foldHere"), at("view.foldSections"),
 			at("view.headingsOnly"), at("view.unfoldAll"), {label: "Structure", sub: structureMenu()}, at("view.timelineStrip"), sep()},
 			dockHomes()...), // the side dock's panes together, and its own (dock.go)
-			sep(), at("view.statistics"), at("view.stages"), at("view.fullscreen"), at("set.toolbar"), at("view.ribbonLock"), at("set.quickRow"),
+			// the way to the ribbon from the menus (Joop: it was nowhere here)
+			sep(), at("set.ribbon"), at("view.statistics"), at("view.stages"), at("view.fullscreen"), at("set.toolbar"), at("view.ribbonLock"), at("set.quickRow"),
 			at("view.topRowAdd"), at("view.topRowReset"),
 			sep(), at("view.documentType"), at("view.role"),
 		)},
@@ -1022,6 +1032,8 @@ func newRegistry() *registry {
 	r.screenplayRow = []home{
 		at("write.elementKind"), {id: "elements"}, at("write.place"), at("write.character"), at("format.color"),
 		at("format.bold"), at("format.italic"), at("format.underline"), sep(), {id: "formatButtons"},
+		// its next step, as a story's is a screenplay: production, and back
+		sep(), at("file.startProduction"), at("file.backToWriting"),
 	}
 	// a story's: the common Markdown, then its next step, a screenplay
 	// adapting it
@@ -1300,7 +1312,7 @@ var ribbonLabels = map[string]string{
 	"file.newEmpty": "Empty", "file.newMarkdown": "Markdown", "file.newWindow": "Window", "file.newEmptyWindow": "Empty Window",
 	"file.recent": "Recent", "file.openSample": "Sample", "file.import": "Import", "file.importPDFScreenplay": "PDF as Screenplay", "file.importPDFMarkdown": "PDF as Markdown", "file.importPandoc": "With pandoc",
 	"file.exportClean": "Clean Fountain", "file.exportWriter": "Writer's Version", "file.exportShooting": "Shooting", "file.pageSetup": "Page Setup",
-	"source.choose": "Choose Source", "file.startScreenplay": "Start Screenplay",
+	"source.choose": "Choose Source", "file.startScreenplay": "Start Screenplay", "file.startProduction": "Start Production", "file.backToWriting": "Back to Writing",
 	// Write
 	"format.rtl": "Right to Left", "md.rule": "Rule", "md.bullets": "Bullets", "md.numbers": "Numbered", "md.tasks": "Tasks",
 	"md.code": "Code", "md.strike": "Strike",
@@ -1354,7 +1366,7 @@ func ribbonLayout() []ribbonTab {
 			// a document's, without Clean Fountain: Print small over Page Setup, so the tab fits
 			{title: "Output", when: markdownEnv, homes: []home{big("file.export"), at("file.print"), at("file.pageSetup")}, more: outputMore},
 			// a source to adapt: the Adaptation tab once there is one
-			{title: "Adapt", when: noSource, homes: []home{big("source.choose")}},
+			{title: "Adapt", when: noSource, homes: []home{big("source.choose")}, more: []home{at("file.startProduction"), at("file.backToWriting")}},
 			{title: "Adapt", homes: []home{big("file.startScreenplay")}},
 		}},
 		{title: "Write", groups: []ribbonGroup{

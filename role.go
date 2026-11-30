@@ -49,10 +49,33 @@ type cmdRole int
 const (
 	anyRole cmdRole = iota
 	productionRole
+	writerRole // a writer's only: Start Production, the way into production
 )
 
 // in reports whether a command of role r is there in env.
-func (r cmdRole) in(e cmdEnv) bool { return r != productionRole || !e.writer }
+func (r cmdRole) in(e cmdEnv) bool {
+	switch r {
+	case productionRole:
+		return !e.writer
+	case writerRole:
+		return e.writer
+	}
+	return true
+}
+
+// startProduction is File > Start Production, a writer's way to the
+// production tools (Joop: like Start a Screenplay from a Markdown
+// document): working as Production, as View > Working As does it.
+func (w *MainWindow) startProduction() {
+	w.workAs(roleProduction)
+	w.setStatus("Working as Production: breakdown tags, scene numbers and the schedule are on the Production tab. Back to Writing, on the File tab, puts them away")
+}
+
+// backToWriting is its counterpart: working as Writer again.
+func (w *MainWindow) backToWriting() {
+	w.workAs(roleWriter)
+	w.setStatus("Working as Writer: the production tools are put away. Start Production, on the File tab, brings them back")
+}
 
 // roleLabels are the roles as Preferences and View > Working As name them.
 var roleLabels = []string{"Writer", "Production"}

@@ -365,9 +365,10 @@ func TestCommandsGolden(t *testing.T) {
 		if writer {
 			base += ".golden"
 		}
-		want := reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base))))))))))))))))))))))))))))))))) // the moves write Linux keys too
+		want := stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base)))))))))))))))))))))))))))))))))) // the moves write Linux keys too
 		if writer {
 			want = writerMoves(base, want)
+			want = strings.Replace(want, "  Back to Writing\n", "  Start Production\n", 1) // a writer's way in (role.go)
 		}
 		want = onThisSystem(want)
 		if s != want {
@@ -1255,6 +1256,26 @@ func reachMoves(name, golden string) string {
 		return "Cut\nCopy\nPaste\n---\nAdd Note\n"
 	case strings.HasPrefix(name, "context-screenplay"):
 		return strings.Replace(golden, "---\nFix Lines Like This…\n", "---\nAdd Note\nFix Lines Like This…\n", 1)
+	}
+	return golden
+}
+
+// stageMoves: Start Production / Back to Writing (File, the header's
+// screenplay row) and Ribbon in View (Joop: the role switch and
+// the ribbon were hard to find from the menus).
+func stageMoves(name, golden string) string {
+	switch {
+	case strings.HasPrefix(name, "menu-screenplay"):
+		golden = strings.Replace(golden, "  Import Storyboarder Boards…\n", "  Import Storyboarder Boards…\n  Back to Writing\n", 1)
+		return strings.Replace(golden, "  ---\n  Statistics…\n", "  ---\n  Ribbon\n  Statistics…\n", 1)
+	case strings.HasPrefix(name, "menu-markdown"):
+		return strings.Replace(golden, "  ---\n  Fullscreen [", "  ---\n  Ribbon\n  Fullscreen [", 1)
+	case strings.HasPrefix(name, "header-screenplay"):
+		return golden + "  gap\n" +
+			"  button foreground_storage.svg tip=Show the production tools: breakdown tags, locked scene numbers, the schedule\n" +
+			"    menu:Show the production tools: breakdown tags, locked scene numbers, the schedule icon=foreground_storage.svg\n" +
+			"  button foreground_document-create.svg tip=Put the production tools away and work as a writer\n" +
+			"    menu:Put the production tools away and work as a writer icon=foreground_document-create.svg\n"
 	}
 	return golden
 }

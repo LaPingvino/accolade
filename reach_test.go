@@ -257,3 +257,27 @@ func TestReachRightClickNote(t *testing.T) {
 		t.Errorf("a document's right-click Add Note wrote nothing: %q", md.textEditor.Text())
 	}
 }
+
+// Start Production (Joop: like Start a Screenplay from Markdown): a
+// writer's way to the production tools on the File tab, and Back to
+// Writing its counterpart.
+func TestStartProduction(t *testing.T) {
+	w, _ := scriptWindow(t, "INT. ROOM - DAY\n\nRain.\n")
+	old := w.settings.GetString(rolePref)
+	t.Cleanup(func() { w.settings.SetString(rolePref, old); _ = w.settings.Save() })
+	w.workAs(roleWriter)
+	if w.role() != roleWriter {
+		t.Fatalf("role %q", w.role())
+	}
+	w.startProduction()
+	if w.role() != roleProduction {
+		t.Errorf("after Start Production: %q", w.role())
+	}
+	w.backToWriting()
+	if w.role() != roleWriter {
+		t.Errorf("after Back to Writing: %q", w.role())
+	}
+	if !writerRole.in(cmdEnv{writer: true}) || writerRole.in(cmdEnv{}) || productionRole.in(cmdEnv{writer: true}) {
+		t.Error("the roles' commands are not where they belong")
+	}
+}

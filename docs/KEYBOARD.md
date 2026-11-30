@@ -25,6 +25,8 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Import PDF as Markdown… | `file.importPDFMarkdown` |  |  |  |  | :import-pdf-as-markdown |
 | Import with pandoc… | `file.importPandoc` |  |  | — | F H | :import-with-pandoc |
 | Start a Screenplay from This Source | `file.startScreenplay` |  |  |  |  | :start-screenplay-from-this-source |
+| Start Production | `file.startProduction` |  |  | — |  | :start-production |
+| Back to Writing | `file.backToWriting` |  |  |  |  | :back-to-writing |
 | Save | `file.save` | Ctrl+S | Cmd+S | Ctrl+S | F A | :write |
 | Save As… | `file.saveAs` | Ctrl+Shift+S | Cmd+Shift+S | Ctrl+Shift+S | F V | :save-as |
 | Rename… | `file.rename` |  |  |  | F 1 | :rename |

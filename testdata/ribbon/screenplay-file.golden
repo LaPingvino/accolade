@@ -28,3 +28,4 @@ tabs: [File] Write Edit Revision Production Collaboration View
   T More Output icon=foreground_more-horizontal.svg name=More Output: the group's other commands and its settings, on a tab
 ## Adapt
   L Choose Source icon=foreground_folder-open.svg name=Choose Source…
+  T More Adapt icon=foreground_more-horizontal.svg name=More Adapt: the group's other commands and its settings, on a tab
