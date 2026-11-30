@@ -303,7 +303,7 @@ func (w *MainWindow) roleMenu() *fyne.MenuItem {
 var productionDefaults = map[string]any{
 	sceneNumberStylePref:  "10A",
 	revisionMarksPref:     "last",
-	revisionHeaderPref:    TL("{set} Revision – {date}"),
+	revisionHeaderPref:    "{set} Revision – {date}",
 	revisionDatePref:      "02/01/06",
 	"export-revisions":    true,
 	"export-page-colours": false,
