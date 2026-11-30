@@ -47,6 +47,9 @@ func bdEntries(f *breakdownFile) map[string]string {
 	for _, d := range f.Done {
 		put("d", d, true)
 	}
+	for _, n := range f.NotIntroduced {
+		put("n", n, true)
+	}
 	return out
 }
 
@@ -79,6 +82,11 @@ func bdFromEntries(m map[string]string) breakdownFile {
 			var d bdSceneKey
 			if json.Unmarshal([]byte(key), &d) == nil {
 				f.Done = append(f.Done, d)
+			}
+		case "n":
+			var n bdNamed
+			if json.Unmarshal([]byte(key), &n) == nil {
+				f.NotIntroduced = append(f.NotIntroduced, n)
 			}
 		}
 	}

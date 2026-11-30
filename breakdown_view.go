@@ -190,7 +190,11 @@ func (w *MainWindow) storeBreakdown() {
 	}
 	w.breakdown.key = w.breakdownKey() // a kept copy made for it: the same breakdown
 	w.breakdown.bt = nil
-	w.schedule.measuredFor = "" // the strips' cast measured again (a silent one tagged)
+	w.schedule.measuredFor = ""     // the strips' cast measured again (a silent one tagged)
+	if p := w.charsPane; p != nil { // and the Characters pane's cast numbers
+		p.castOf = ""
+		p.readCast(w.textEditor.Text())
+	}
 	w.updateBreakdown()
 	w.productionFollow()
 }

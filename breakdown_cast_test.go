@@ -73,6 +73,11 @@ func TestIntroducedCast(t *testing.T) {
 	if in := bt.introducedCast(); len(in) > 0 && string(bt.runes[in[0].start:in[0].end]) != "ANNA" {
 		t.Errorf("ANNA's place: %q", string(bt.runes[in[0].start:in[0].end]))
 	}
+	// on the second line of an action paragraph
+	two := "INT. CAFE - DAY\n\nThe door opens\nand in comes TOM, wet.\n\nINT. HALL - DAY\n\nTOM\nHi.\n"
+	if got := introducedNames(readBdText(two, nil)); !slices.Equal(got, []string{"1:TOM"}) {
+		t.Errorf("second line: %v", got)
+	}
 	// a script whose letters have no capitals, and one in small letters
 	for _, s := range []string{
 		"नदी किनारे - दिन\n\nराम आता है।\n\nराम\nनमस्ते।\n",
@@ -133,9 +138,14 @@ func TestIntroducedCastInReports(t *testing.T) {
 	if plain := rep.DOOD(lexreport.Breakdown{}, s); len(plain) == 0 || plain[0].Codes[0] != "" {
 		t.Errorf("the plain report: %+v", plain)
 	}
-	if !strings.Contains(castRule(), "introduced in capitals") {
-		t.Errorf("the rule %q", castRule())
+	// the Reports say the rule, and count only the tags (none here)
+	w.lastReports = nil
+	w.showReportsOf(lexreport.KindSheets)
+	waitFor(t, "the reports", func() bool { return w.lastReports != nil })
+	if s := w.lastReports.summary.Text; !strings.Contains(s, "Breakdown: 0 tags in 0 scenes") || !strings.Contains(s, "introduced in capitals") {
+		t.Errorf("summary %q", s)
 	}
+	w.lastReports.dialog.Hide()
 
 	// Not Cast Here, in the pane
 	p := prodPane(t, w)
@@ -154,6 +164,9 @@ func TestIntroducedCastInReports(t *testing.T) {
 	}
 	if len(f.NotIntroduced) != 1 || f.NotIntroduced[0].Name != "ANNA" || f.NotIntroduced[0].Scene != "1" {
 		t.Errorf("kept %+v", f.NotIntroduced)
+	}
+	if m := bdFromEntries(bdEntries(f)); !slices.Equal(m.NotIntroduced, f.NotIntroduced) { // shared
+		t.Errorf("shared %+v", m.NotIntroduced)
 	}
 	p.refresh()
 	b = rowButton(p, "ANNA (introduced, not counted)")

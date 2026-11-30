@@ -82,7 +82,7 @@ type reportsDialog struct {
 	rep     lexreport.Report
 	bd      lexreport.Breakdown // the tags, for the breakdown's reports
 	lost    int                 // the tags lost
-	intro   int                 // the cast introduced in capitals, counted (breakdown_cast.go)
+	tags    [2]int              // the tags found, and the scenes they are in
 	sched   lexreport.Schedule  // the shoot days, for the schedule's reports
 	kind    *widget.Select
 	sortBy  *widget.Select
@@ -124,11 +124,14 @@ func (w *MainWindow) showReports() {
 		w.setStatus("")
 		r, bd := productionReport(f, ps, bt, m.r)
 		rd := newReportsDialogWith(w, r, bd, lost)
-		for _, in := range bt.introducedCast() {
-			if !f.notIntroduced(in.name, bt.scenes[in.scene]) {
-				rd.intro++
+		scenes := map[int]bool{}
+		for _, p := range ps {
+			if !p.lost && p.scene >= 0 {
+				rd.tags[0]++
+				scenes[p.scene] = true
 			}
 		}
+		rd.tags[1] = len(scenes)
 		rd.sched = w.lexScheduleFor(&m.r)
 		rd.kindChanged() // shown again with the days
 		rd.dialog.Show()
@@ -325,7 +328,7 @@ func (rd *reportsDialog) show() {
 	}
 	sum := reportSummary(rd.rep, kind, rd.w.layoutJob().page)
 	if kind == lexreport.KindSheets || kind == lexreport.KindElements {
-		sum = breakdownSummary(rd.bd, rd.lost, rd.intro) + " " + sum
+		sum = breakdownSummary(rd.tags[0], rd.tags[1], rd.lost) + " " + sum
 	}
 	if kind == lexreport.KindOneLiner || kind == lexreport.KindDOOD {
 		sum = scheduleSummary(rd.rep, rd.sched, kind)
@@ -633,13 +636,10 @@ func (rd *reportsDialog) showReportPDF(kind string) {
 }
 
 // breakdownSummary is the line about the tags above the breakdown's
-// reports (intro: the elements that are cast introduced, not tags).
-func breakdownSummary(bd lexreport.Breakdown, lost, intro int) string {
-	n := -intro
-	for _, es := range bd.Elements {
-		n += len(es)
-	}
-	s := T("Breakdown: %s in %s", TN(n, "%d tag", "%d tags"), TN(len(bd.Elements), "%d scene", "%d scenes"))
+// reports: the tags found and the scenes they are in (the cast
+// introduced in capitals is none of them), the lost.
+func breakdownSummary(tags, scenes, lost int) string {
+	s := T("Breakdown: %s in %s", TN(tags, "%d tag", "%d tags"), TN(scenes, "%d scene", "%d scenes"))
 	if lost > 0 {
 		s += T(", %s left out (the Production pane lists them)", TN(lost, "%d lost tag", "%d lost tags"))
 	}
