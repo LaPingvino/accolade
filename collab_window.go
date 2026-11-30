@@ -324,6 +324,7 @@ func (w *MainWindow) leaveSharing() {
 // New, an import, a restore): a shared script stays with the peers, not
 // replaced for them by this one.
 func (w *MainWindow) newDocument() {
+	w.setStatus("")                     // the last document's message is not this one's (what opens it says its own after)
 	w.fixupFrom = ""                    // another document: no import to fix up (contextual.go)
 	w.titleChoice, w.titleKept = "", "" // its title page template: the default until it has its own
 	w.leaveDocs()                       // the script back in the main editor, its documents written (document.go)

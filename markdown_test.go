@@ -318,3 +318,24 @@ func TestMarkdownCountsAfterPause(t *testing.T) {
 		t.Error("a count still waits after the save")
 	}
 }
+
+// Another document opened (New, Open, a sample) does not keep the last
+// one's message in the status bar.
+func TestNewDocumentClearsStatus(t *testing.T) {
+	w, _ := newDialogTestWindow(t)
+	dir := t.TempDir()
+	p := filepath.Join(dir, "story.md")
+	os.WriteFile(p, []byte("# Harbour\n\nThe tide was against him.\n"), 0o644)
+	for name, open := range map[string]func(){
+		"New Markdown": w.NewMarkdownFile,
+		"New":          func() { w.createNewFile(false) },
+		"Open":         func() { w.LoadFile(p) },
+	} {
+		w.setStatus("A scene for “The tide was against me”, at the end (Undo takes it back)")
+		w.hasChanges = false
+		open()
+		if got := w.statusText(); strings.Contains(got, "The tide") {
+			t.Errorf("%s: the last document's message kept: %q", name, got)
+		}
+	}
+}
