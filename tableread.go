@@ -56,7 +56,8 @@ type trLine struct {
 }
 
 // trScene is a scene of the table read (the lines before the first
-// heading, if any, are a scene of their own with no heading).
+// heading are the first scene's, before its heading: foldOpening; a
+// script with no heading is one scene with none, the opening).
 type trScene struct {
 	Line     int    // its heading's line (or its first line)
 	Heading  string // as printed ("" for the opening)
@@ -219,7 +220,36 @@ func readTableWith(text string, starts []string, d *fountain.Dialect, sb *sbProj
 		}
 		sc.Rows += max(1, (utf8.RuneCountInString(shown)+width-1)/width)
 	}
+	foldOpening(s)
 	return s
+}
+
+// foldOpening puts what comes before the first heading (FADE IN:, a line
+// or two of opening) into the first scene, before its heading: it is how
+// that scene starts, not a scene of its own on a nearly empty page. A
+// script with no heading keeps it as its only scene, the opening.
+func foldOpening(s *trScript) {
+	if len(s.Scenes) < 2 || s.Scenes[0].Heading != "" {
+		return
+	}
+	open, first := s.Scenes[0], &s.Scenes[1]
+	narrating := false
+	for _, l := range open.Lines {
+		narrating = l.Narrator || l.Kind == trFrame && narrating
+	}
+	if len(first.Lines) > 0 && first.Lines[0].Narrator {
+		first.Lines[0].NarratorStart = !narrating // one mark for the run
+	}
+	first.Lines = append(open.Lines, first.Lines...)
+	first.Rows += open.Rows
+	first.Timed += open.Timed
+	first.Untimed += open.Untimed
+	for _, sp := range open.Speakers {
+		if !slices.Contains(first.Speakers, sp) {
+			first.Speakers = append(first.Speakers, sp)
+		}
+	}
+	s.Scenes = s.Scenes[1:]
 }
 
 // readText is a line as read aloud: its notes, its forcing marks and its

@@ -33,42 +33,47 @@ func trRead(t *testing.T) *trScript {
 	return readTable(trSample, nil, nil, nil)
 }
 
-// The script read: the opening, three scenes, the cast in order, each
-// line's kind and speaker; notes, boneyard and markers left out.
+// The script read: three scenes, the opening (FADE IN:) the first's, the
+// cast in order, each line's kind and speaker; notes, boneyard and
+// markers left out.
 func TestTableReadReads(t *testing.T) {
 	s := trRead(t)
-	if len(s.Scenes) != 4 || s.Scenes[0].Heading != "" || s.Scenes[1].Heading != "EXT. HARBOUR - DAWN" {
+	if len(s.Scenes) != 3 || s.Scenes[0].Heading != "EXT. HARBOUR - DAWN" || s.Scenes[0].Line != 4 {
 		t.Fatalf("scenes %+v", s.Scenes)
 	}
 	if !slices.Equal(s.Cast, []string{"ANNA", "BEN"}) {
 		t.Errorf("cast %v", s.Cast)
 	}
-	if s.Scenes[1].Color != "blue" || s.Scenes[3].Color != "green" {
-		t.Errorf("colours %q %q", s.Scenes[1].Color, s.Scenes[3].Color)
+	if s.Scenes[0].Color != "blue" || s.Scenes[2].Color != "green" {
+		t.Errorf("colours %q %q", s.Scenes[0].Color, s.Scenes[2].Color)
 	}
 	var kinds []trKind
 	var texts []string
-	for _, l := range s.Scenes[1].Lines {
+	for _, l := range s.Scenes[0].Lines {
 		kinds = append(kinds, l.Kind)
 		texts = append(texts, l.Text)
 	}
-	if !slices.Equal(kinds, []trKind{trHeading, trAction, trFrame, trCue, trParen, trSpeech}) {
+	if !slices.Equal(kinds, []trKind{trAction, trHeading, trAction, trFrame, trCue, trParen, trSpeech}) {
 		t.Errorf("kinds %v (%q)", kinds, texts)
 	}
-	if texts[1] != "The boats come in, one by one." {
-		t.Errorf("action read as %q", texts[1])
+	if texts[0] != "FADE IN:" || texts[2] != "The boats come in, one by one." {
+		t.Errorf("read as %q", texts)
 	}
-	if f := s.Scenes[1].Lines[2]; f.Frame != "assets/boats.png" {
+	// the narrator marked once for the run, at FADE IN:, not again at the heading
+	if l := s.Scenes[0].Lines; !l[0].NarratorStart || l[1].NarratorStart {
+		t.Errorf("narrator marks: %v %v", l[0].NarratorStart, l[1].NarratorStart)
+	}
+	if f := s.Scenes[0].Lines[3]; f.Frame != "assets/boats.png" {
 		t.Errorf("frame %+v", f)
 	}
 	if strings.Contains(strings.Join(texts, "|"), "Not here") {
 		t.Error("the boneyard is read")
 	}
-	if s.Scenes[3].Lines[1].Text != "The clock strikes." {
-		t.Errorf("the note is read: %q", s.Scenes[3].Lines[1].Text)
+	if s.Scenes[2].Lines[1].Text != "The clock strikes." {
+		t.Errorf("the note is read: %q", s.Scenes[2].Lines[1].Text)
 	}
-	if s.Scenes[2].Lines[3].Text != "ANNA (V.O.)" || s.Scenes[2].Lines[3].Speaker != "ANNA" {
-		t.Errorf("a cue with its extension: %+v", s.Scenes[2].Lines[3])
+	if s.Scenes[1].Lines[3].Text != "ANNA (V.O.)" || s.Scenes[1].Lines[3].Speaker != "ANNA" {
+		t.Errorf("a cue with its extension: %+v", s.Scenes[1].Lines[3])
 	}
 	// the first cue is marked (the photo goes there), not the later ones
 	var firsts []string
@@ -82,8 +87,12 @@ func TestTableReadReads(t *testing.T) {
 	if !slices.Equal(firsts, []string{"ANNA", "BEN"}) {
 		t.Errorf("first cues %v", firsts)
 	}
-	if s.Scenes[1].Rows == 0 || !strings.Contains(trEstimate(s.rowsOf([]int{1, 2, 3})), "pg") {
-		t.Errorf("no estimate: rows %d", s.Scenes[1].Rows)
+	if s.Scenes[0].Rows == 0 || !strings.Contains(trEstimate(s.rowsOf([]int{0, 1, 2})), "pg") {
+		t.Errorf("no estimate: rows %d", s.Scenes[0].Rows)
+	}
+	// a script with no heading is all opening: one scene, none
+	if o := readTable("FADE IN:\n\nRain.\n", nil, nil, nil); len(o.Scenes) != 1 || o.Scenes[0].Heading != "" || len(o.Scenes[0].Lines) != 2 {
+		t.Errorf("no heading: %+v", o.Scenes)
 	}
 }
 
@@ -120,19 +129,19 @@ func TestTableReadBoardTimes(t *testing.T) {
 func TestTableReadPick(t *testing.T) {
 	s := trRead(t)
 	tags := &trTags{}
-	tags.add("day:0", "Shoot day 1", 3)
-	tags.add("day:0", "Shoot day 1", 1)
+	tags.add("day:0", "Shoot day 1", 2)
+	tags.add("day:0", "Shoot day 1", 0)
 	for _, c := range []struct {
 		p    trPick
 		want []int
 	}{
-		{trPick{To: -1}, []int{0, 1, 2, 3}},
+		{trPick{To: -1}, []int{0, 1, 2}},
 		{trPick{From: 1, To: 2}, []int{1, 2}},
-		{trPick{To: -1, Character: "BEN"}, []int{2}},
-		{trPick{To: -1, Character: "ANNA"}, []int{1, 2}},
-		{trPick{To: -1, Tag: "day:0"}, []int{1, 3}},
-		{trPick{To: -1, Tag: "day:0", Character: "ANNA"}, []int{1}},
-		{trPick{From: 2, To: -1, Tag: "day:0"}, []int{3}},
+		{trPick{To: -1, Character: "BEN"}, []int{1}},
+		{trPick{To: -1, Character: "ANNA"}, []int{0, 1}},
+		{trPick{To: -1, Tag: "day:0"}, []int{0, 2}},
+		{trPick{To: -1, Tag: "day:0", Character: "ANNA"}, []int{0}},
+		{trPick{From: 1, To: -1, Tag: "day:0"}, []int{2}},
 	} {
 		if got := s.picked(c.p, tags); !slices.Equal(got, c.want) {
 			t.Errorf("%+v: %v, want %v", c.p, got, c.want)
@@ -151,7 +160,7 @@ func TestTableReadTintAndNarrator(t *testing.T) {
 		t.Errorf("tints %d %d", s.tintOf("ANNA"), s.tintOf("BEN"))
 	}
 	var marks []string
-	for _, l := range s.Scenes[3].Lines {
+	for _, l := range s.Scenes[2].Lines {
 		if !l.Narrator {
 			t.Errorf("%q not the narrator's", l.Text)
 		}
@@ -163,7 +172,7 @@ func TestTableReadTintAndNarrator(t *testing.T) {
 		t.Errorf("narrator marks %q: one for the run", marks)
 	}
 	// after a speech the narrator is marked again
-	sc := s.Scenes[2]
+	sc := s.Scenes[1]
 	if sc.Lines[0].Kind != trHeading || !sc.Lines[0].NarratorStart {
 		t.Errorf("heading %+v", sc.Lines[0])
 	}
@@ -223,19 +232,19 @@ func TestTableReadWindow(t *testing.T) {
 	if v == nil || v.win == nil || w.mid.has("tableread") {
 		t.Fatal("no window of its own")
 	}
-	if v.scene != 2 {
+	if v.scene != 1 {
 		t.Errorf("opened at scene %d, not the cursor's", v.scene)
 	}
 	if !w.cmdEnv().tableReadOpen || w.cmdEnv().tableRead {
 		t.Error("open, but no tab while not in the middle")
 	}
 	cmd("tableread.next").run(w)
-	if v.scene != 3 {
+	if v.scene != 2 {
 		t.Errorf("next: scene %d", v.scene)
 	}
 	v.key(&fyne.KeyEvent{Name: fyne.KeyLeft})
 	v.key(&fyne.KeyEvent{Name: fyne.KeyLeft})
-	if v.scene != 1 || !strings.Contains(v.title.Text, "EXT. HARBOUR") {
+	if v.scene != 0 || !strings.Contains(v.title.Text, "EXT. HARBOUR") {
 		t.Errorf("back twice: scene %d, %q", v.scene, v.title.Text)
 	}
 	got := strings.Join(v.shownTexts(), "|")
@@ -287,7 +296,7 @@ func TestTableReadWindow(t *testing.T) {
 	cmd("tableread.beside").run(w)
 	// only Ben's scenes
 	v.pickCharacter("BEN")
-	if !slices.Equal(v.order, []int{2}) || v.scene != 2 {
+	if !slices.Equal(v.order, []int{1}) || v.scene != 1 {
 		t.Errorf("Ben's: %v at %d", v.order, v.scene)
 	}
 	if v.castRow.Objects[0].(*widget.Button).Importance == widget.HighImportance {
@@ -321,7 +330,7 @@ func TestTableReadMiddle(t *testing.T) {
 	}
 	w.textEditor.SetText(strings.Replace(trSample, "Tea?", "Coffee?", 1))
 	w.tableRead.update()
-	w.tableRead.goLine(w.tableRead.script.Scenes[2].Line)
+	w.tableRead.goLine(w.tableRead.script.Scenes[1].Line)
 	if got := strings.Join(w.tableRead.shownTexts(), "|"); !strings.Contains(got, "Coffee?") {
 		t.Errorf("the edit not read: %s", got)
 	}
@@ -409,12 +418,12 @@ func TestTableReadFollow(t *testing.T) {
 		t.Errorf("a's Follow list offers the viewer: %v", a.tableRead.followIDs)
 	}
 	av, bv := a.tableRead, b.tableRead
-	av.goLine(av.script.Scenes[1].Line)
+	av.goLine(av.script.Scenes[0].Line)
 	av.moved()
-	waitFor(t, "b at scene 1", func() bool { return bv.scene == 1 })
+	waitFor(t, "b at scene 0", func() bool { return bv.scene == 0 })
 	cmd("tableread.next").run(a)
-	waitFor(t, "b at scene 2", func() bool { return bv.scene == 2 })
-	tea := av.script.Scenes[2].Lines[2].Line // Ben's "Tea?"
+	waitFor(t, "b at scene 1", func() bool { return bv.scene == 1 })
+	tea := av.script.Scenes[1].Lines[2].Line // Ben's "Tea?"
 	av.tapLine(tea)
 	waitFor(t, "b on the line tapped", func() bool { return bv.line == tea })
 	if !strings.Contains(bv.estimateText(), "following") {
@@ -423,10 +432,10 @@ func TestTableReadFollow(t *testing.T) {
 
 	// its cursor, once its Table Read is closed
 	cmd("tableread.close").run(a)
-	hall := av.script.Scenes[3].Line + 2
+	hall := av.script.Scenes[2].Line + 2
 	a.textEditor.SetCursorOffset(len([]rune(strings.Join(strings.Split(trSample, "\n")[:hall], "\n") + "\n")))
 	a.onCursorChanged()
-	waitFor(t, "b in the hall", func() bool { return bv.scene == 3 && bv.line == hall })
+	waitFor(t, "b in the hall", func() bool { return bv.scene == 2 && bv.line == hall })
 
 	// the viewer edits nothing
 	b.fyneWindow.Canvas().Focus(b.textEditor)
