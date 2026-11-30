@@ -67,6 +67,7 @@ var i18n struct {
 	current string            // the language shown, "en" for English
 	chain   []*uiLang         // current, then its fallbacks (not English)
 	back    map[string]string // a shown string to its English (fromUI)
+	listed  map[string]string // the same, from options shown (trAll): asked first
 }
 
 // systemLanguages are the system's languages, most wanted first ("pt_BR",
@@ -248,6 +249,7 @@ func setUILanguage(tag string) {
 	i18n.current = "en"
 	i18n.chain = nil
 	i18n.back = map[string]string{}
+	i18n.listed = map[string]string{}
 	seen := map[string]bool{}
 	for t := tag; t != "" && t != "en" && !seen[t]; {
 		seen[t] = true
@@ -423,6 +425,18 @@ func trAll(list []string) []string {
 	for i, s := range list {
 		out[i] = T(s)
 	}
+	// the way back from these options first (fromUI): two English words
+	// may share a translation, the one shown here is this list's
+	i18n.Lock()
+	if i18n.listed == nil {
+		i18n.listed = map[string]string{}
+	}
+	for i, s := range list {
+		if out[i] != s {
+			i18n.listed[out[i]] = s
+		}
+	}
+	i18n.Unlock()
 	return out
 }
 
@@ -431,6 +445,9 @@ func trAll(list []string) []string {
 func fromUI(s string) string {
 	i18n.RLock()
 	defer i18n.RUnlock()
+	if en, ok := i18n.listed[s]; ok {
+		return en
+	}
 	if en, ok := i18n.back[s]; ok {
 		return en
 	}
