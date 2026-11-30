@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/container"
 )
 
 // The passages of sourceStory: 0 Part One, 1 Chapter 1 (headings), 2
@@ -553,5 +554,34 @@ func TestAdaptScriptAway(t *testing.T) {
 	w.nextSourcePassage()
 	if s.adapting != nil || w.textEditor.Text() != script || !strings.Contains(w.statusLabel.Text, "its middle tab first") {
 		t.Errorf("worked away from the script: %q", w.statusLabel.Text)
+	}
+}
+
+// The go-round question's buttons show whole above the source list, on a
+// short pane too: the top is as tall as the question, the list shorter.
+func TestGoRoundButtonsShow(t *testing.T) {
+	w, _ := sourceWindow(t, nextScript, sourceStory)
+	s := w.sourcePane()
+	d := fyne.CurrentApp().Driver()
+	for _, size := range []fyne.Size{{Width: 1100, Height: 650}, {Width: 1400, Height: 500}, {Width: 900, Height: 420}} {
+		w.fyneWindow.Resize(size)
+		for i := 0; i < 20 && !s.prompt.box.Visible(); i++ {
+			w.nextSourcePassage()
+		}
+		if !s.prompt.box.Visible() {
+			t.Fatal("no go-round question")
+		}
+		w.fyneWindow.Content().Refresh() // drawn again: laid out as it is now
+		top := s.box.(*fyne.Container).Objects[0].(*container.Scroll)
+		bottom := d.AbsolutePositionForObject(top).Y + top.Size().Height
+		for _, b := range []fyne.CanvasObject{s.prompt.yes, s.prompt.no} {
+			if y := d.AbsolutePositionForObject(b).Y + b.Size().Height; y > bottom+0.5 {
+				t.Errorf("%v: a button reaches %.0f, the list starts at %.0f", size, y, bottom)
+			}
+		}
+		s.prompt.hide()
+		if top.Size().Height > top.Content.MinSize().Height+0.5 {
+			t.Errorf("%v: the top kept the question's height after it went", size)
+		}
 	}
 }

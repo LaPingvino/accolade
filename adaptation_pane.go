@@ -124,6 +124,7 @@ func (r *statusMarkRenderer) Refresh() {
 // left, a suggested link, starting from the source. Not a dialog:
 // writing goes on, and the next question replaces it.
 type statusPrompt struct {
+	s             *sourcePane
 	label         *bidiLabel
 	yes, skip, no *widget.Button
 	box           *fyne.Container
@@ -132,7 +133,7 @@ type statusPrompt struct {
 }
 
 func newStatusPrompt(s *sourcePane) *statusPrompt {
-	p := &statusPrompt{}
+	p := &statusPrompt{s: s}
 	p.label = wrappedLabel("")
 	p.yes = widget.NewButton("", func() {
 		if do := p.yesDo; do != nil {
@@ -171,6 +172,15 @@ func (p *statusPrompt) ask(text, yes string, do func()) {
 	}
 	p.box.Show()
 	p.box.Refresh()
+	p.relayout()
+}
+
+// relayout lays the pane out again for the question shown or gone: the
+// top as tall as the question needs (sourcePaneLayout).
+func (p *statusPrompt) relayout() {
+	if p.s != nil {
+		p.s.layoutTop()
+	}
 }
 
 // askSkip shows a question of a series: its action, a Skip to the next
@@ -185,7 +195,10 @@ func (p *statusPrompt) askSkip(text, yes string, do func(), skip string, skipDo 
 
 func (p *statusPrompt) hide() {
 	p.wrap, p.yesDo, p.skipDo = 0, nil, nil
-	p.box.Hide()
+	if p.box.Visible() {
+		p.box.Hide()
+		p.relayout()
+	}
 }
 
 // The pane.

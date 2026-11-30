@@ -239,8 +239,12 @@ func (bodyReadingLayout) Layout(o []fyne.CanvasObject, size fyne.Size) {
 // takes its full height while that leaves the body its minimum, and
 // scrolls beyond that, down to topLeast: a long anchor line or note
 // never raises the pane's minimum, so it can't push the window (or a
-// tiled one's ribbon) out of reach.
-type sourcePaneLayout struct{}
+// tiled one's ribbon) out of reach. A question in the top (keep: how far
+// down its buttons reach) is shown whole all the same, the body under it
+// shorter: its buttons are not hidden under the list.
+type sourcePaneLayout struct {
+	keep func() float32 // the top's height that must show; 0 none
+}
 
 const topLeast = 80
 
@@ -258,9 +262,18 @@ func (l sourcePaneLayout) MinSize(o []fyne.CanvasObject) fyne.Size {
 }
 
 func (l sourcePaneLayout) Layout(o []fyne.CanvasObject, size fyne.Size) {
-	h := min(l.natural(o), max(min(l.natural(o), topLeast), size.Height-o[1].MinSize().Height))
+	n := l.natural(o)
+	h := min(n, max(min(n, topLeast), size.Height-o[1].MinSize().Height))
+	keep := float32(0)
+	if l.keep != nil {
+		keep = min(l.keep(), n)
+		h = min(max(h, keep), size.Height)
+	}
 	o[0].Move(fyne.NewPos(0, 0))
 	o[0].Resize(fyne.NewSize(size.Width, h))
+	if sc, ok := o[0].(*container.Scroll); ok && keep > h && sc.Offset.Y < keep-h { // a pane shorter than the question: scrolled to its buttons
+		sc.ScrollToOffset(fyne.NewPos(sc.Offset.X, keep-h))
+	}
 	o[1].Move(fyne.NewPos(0, h))
 	o[1].Resize(fyne.NewSize(size.Width, size.Height-h))
 }

@@ -196,9 +196,43 @@ func newSourcePane(w *MainWindow) *sourcePane {
 	s.view = newReadingView(s)
 	s.learned = newLearnedView(s)
 	s.sp = newScreenplayView(s)
-	top := container.NewVScroll(container.NewVBox(head, s.tools, s.prompt.box, s.info, s.learned.box))
-	s.box = container.New(sourcePaneLayout{}, top, container.New(bodyReadingLayout{}, s.body, s.view.box))
+	topBox := container.NewVBox(head, s.tools, s.prompt.box, s.info, s.learned.box)
+	top := container.NewVScroll(topBox)
+	s.box = container.New(sourcePaneLayout{keep: func() float32 { return promptBottom(topBox, s.prompt.box) }}, top,
+		container.New(bodyReadingLayout{}, s.body, s.view.box))
 	return s
+}
+
+// layoutTop lays the pane's top and body out again, at the size it has:
+// the top's parts (the question, a note) grown or gone since. Only the
+// two are placed: nothing in them is refreshed but what changed size.
+func (s *sourcePane) layoutTop() {
+	if c, ok := s.box.(*fyne.Container); ok && c.Layout != nil && c.Size().Height > 0 {
+		c.Layout.Layout(c.Objects, c.Size())
+	}
+}
+
+// promptBottom is how far down the top's box the prompt reaches, shown;
+// 0 hidden. Its parts' heights at the top's width: a question wrapped on
+// a narrow pane is as tall as it shows.
+func promptBottom(top *fyne.Container, prompt fyne.CanvasObject) float32 {
+	if !prompt.Visible() {
+		return 0
+	}
+	y := float32(0)
+	for _, o := range top.Objects {
+		if !o.Visible() {
+			continue
+		}
+		if y > 0 {
+			y += theme.Padding()
+		}
+		y += o.MinSize().Height
+		if o == prompt {
+			return y
+		}
+	}
+	return 0
 }
 
 // newPassageRow is a passage's row: its background (lit), a bar on its
@@ -840,6 +874,7 @@ func (s *sourcePane) shown() bool {
 // them if none is in sight, and says what of the scene's links was not
 // found.
 func (s *sourcePane) follow() {
+	defer s.layoutTop() // the top as tall as what it says now
 	s.of = s.w.scriptKey()
 	cancel(&s.w.followTimer) // done now
 	s.w.learnFromWriting()
