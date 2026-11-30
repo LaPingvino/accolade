@@ -12,7 +12,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
@@ -532,7 +531,7 @@ func (w *MainWindow) keepImportedRevisions(from string, sets []lex.RevisionSet, 
 			err = w.writeExtra(revisionsName, imp)
 		}
 		if err != nil {
-			dialog.ShowError(fmt.Errorf(T("could not keep the script's revisions: %v"), err), w.fyneWindow)
+			showErrorDialog(fmt.Errorf(T("could not keep the script's revisions: %v"), err), w.fyneWindow)
 		}
 		w.revisionGen++
 		w.updateRevisionMarks()

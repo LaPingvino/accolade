@@ -216,6 +216,8 @@ func textOf(o fyne.CanvasObject) string {
 			}
 		case *widget.Label:
 			b.WriteString(x.Text)
+		case *bidiLabel:
+			b.WriteString(x.Text)
 		case *canvas.Text:
 			b.WriteString(x.Text)
 		}

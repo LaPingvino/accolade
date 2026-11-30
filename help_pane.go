@@ -12,7 +12,6 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
@@ -113,7 +112,7 @@ func newHelpPane(w *MainWindow) *helpPane {
 	h.search.SetPlaceHolder(T("Search the help"))
 	fyne.SetAccessibleLabel(h.search, T("Search the help"))
 	h.search.OnChanged = func(q string) { h.find(q) }
-	h.back = tooltip.NewButton(theme.NavigateBackIcon(), T("Back"), h.goBack, w.tooltips)
+	h.back = tooltip.NewButton(dirIcon(theme.NavigateBackIcon()), T("Back"), h.goBack, w.tooltips)
 	h.print = tooltip.NewButton(theme.DocumentPrintIcon(), T("Print… (a cheat sheet as a one-page card)"), h.printPage, w.tooltips)
 	h.online = tooltip.NewButton(theme.ComputerIcon(), T("Open this page online"), func() { w.helpOnline() }, w.tooltips)
 	for _, b := range []*tooltip.Button{h.back, h.print, h.online} {
@@ -122,8 +121,8 @@ func newHelpPane(w *MainWindow) *helpPane {
 	h.content = container.NewVBox()
 	h.scroll = container.NewVScroll(h.content)
 	// the picker as narrow as the pane: its longest option set no width
-	top := container.NewBorder(nil, nil, h.back, container.NewHBox(h.print, h.online), container.New(narrowFirst{}, h.picker))
-	h.box = container.NewBorder(container.NewVBox(top, h.search), nil, nil, nil, h.scroll)
+	top := border(nil, nil, h.back, hbox(h.print, h.online), container.New(narrowFirst{}, h.picker))
+	h.box = border(container.NewVBox(top, h.search), nil, nil, nil, h.scroll)
 	h.fillPicker()
 	return h
 }
@@ -294,8 +293,7 @@ func (h *helpPane) find(q string) {
 		})
 		b.Alignment = widget.ButtonAlignLeading
 		b.Importance = widget.LowImportance
-		snip := widget.NewLabel(hit.Snippet)
-		snip.Wrapping = fyne.TextWrapWord
+		snip := wrappedLabel(hit.Snippet)
 		snip.SizeName = theme.SizeNameCaptionText
 		objs = append(objs, container.NewVBox(b, snip))
 	}
@@ -324,7 +322,7 @@ func (h *helpPane) printPage() {
 			}
 		}
 	}
-	dialog.ShowError(fmt.Errorf(T("could not prepare the page to print: %v"), err), h.w.fyneWindow)
+	showErrorDialog(fmt.Errorf(T("could not prepare the page to print: %v"), err), h.w.fyneWindow)
 }
 
 // focusTarget is what takes the keyboard in the tab: the search.

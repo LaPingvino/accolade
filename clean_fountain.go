@@ -68,9 +68,9 @@ type cleanFountainDlg struct {
 	d       dialog.Dialog
 	text    string // the script, as the dialog opened
 	preset  *widget.Select
-	about   *widget.Label   // what the preset takes out
+	about   *bidiLabel      // what the preset takes out
 	checks  []*widget.Check // in fountain.StripKeys' order
-	summary *widget.Label
+	summary *bidiLabel
 	export  *widget.Button
 	filling bool // a preset is setting the boxes
 }
@@ -102,32 +102,27 @@ func (w *MainWindow) newCleanFountain() *cleanFountainDlg {
 		c.checks = append(c.checks, ch)
 		boxes.Add(ch)
 	}
-	intro := widget.NewLabel(T("A copy of the script for other apps and other people. Accolade's own data always goes: the blocks at the end (Notes, Source, Adaptation, Production, Characters, Fix-Up) and the links to the source, [[from: …]]. The script itself is not changed."))
-	intro.Wrapping = fyne.TextWrapWord
+	intro := wrappedLabel(T("A copy of the script for other apps and other people. Accolade's own data always goes: the blocks at the end (Notes, Source, Adaptation, Production, Characters, Fix-Up) and the links to the source, [[from: …]]. The script itself is not changed."))
 	parts := []fyne.CanvasObject{intro}
 	if lang := w.cleanLanguage(); lang != "" {
-		note := widget.NewLabel(T("Written as standard Fountain, as other apps read it: %s lines that would read otherwise get their force marks.", languageName(lang)))
-		note.Wrapping = fyne.TextWrapWord
+		note := wrappedLabel(T("Written as standard Fountain, as other apps read it: %s lines that would read otherwise get their force marks.", languageName(lang)))
 		note.Importance = widget.LowImportance
 		parts = append(parts, note)
 	}
 	bold := func(s string) fyne.CanvasObject {
 		return widget.NewLabelWithStyle(s, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	}
-	c.summary = widget.NewLabel("")
-	c.summary.Wrapping = fyne.TextWrapWord
-	c.about = widget.NewLabel("")
-	c.about.Wrapping = fyne.TextWrapWord
+	c.summary = wrappedLabel("")
+	c.about = wrappedLabel("")
 	c.about.Importance = widget.LowImportance
-	hint := widget.NewLabel(T(cleanHint))
-	hint.Wrapping = fyne.TextWrapWord
+	hint := wrappedLabel(T(cleanHint))
 	hint.Importance = widget.LowImportance
 	parts = append(parts, bold(T("Preset")), c.preset, c.about, bold(T("Also take out")), boxes, hint, c.summary)
 	cancel := widget.NewButton(T("Cancel"), func() { c.d.Hide() })
 	c.export = widget.NewButton(T("Export…"), c.save)
 	c.export.Importance = widget.HighImportance
 	body := container.NewVScroll(container.NewVBox(parts...))
-	c.d = dialog.NewCustomWithoutButtons(T("Export Clean Fountain"), container.NewBorder(nil, w.dialogButtons(cancel, c.export), nil, nil, body), w.fyneWindow)
+	c.d = dialog.NewCustomWithoutButtons(T("Export Clean Fountain"), border(nil, w.dialogButtons(cancel, c.export), nil, nil, body), w.fyneWindow)
 	c.d.Resize(fitDialog(w.fyneWindow, 560, 700))
 	c.changed()
 	return c

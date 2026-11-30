@@ -319,10 +319,8 @@ func (w *MainWindow) newSceneContentWith(hide func(), put func(heading, synopsis
 	text := w.textEditor.Text()
 	src := slotSourceOf(text, d.l, w.sceneStarts()) // what the slots take (heading_slots.go)
 	places := src.places
-	preview := widget.NewLabelWithStyle("", fyne.TextAlignLeading, fyne.TextStyle{Bold: true, Monospace: true})
-	preview.Wrapping = fyne.TextWrapWord
-	note := widget.NewLabel("")
-	note.Wrapping = fyne.TextWrapWord
+	preview := wrappedLabelWithStyle("", fyne.TextAlignLeading, fyne.TextStyle{Bold: true, Monospace: true})
+	note := wrappedLabel("")
 	insert := widget.NewButtonWithIcon(T("Insert"), theme.ContentAddIcon(), nil)
 	insert.Importance = widget.HighImportance
 	update := func() {
@@ -465,7 +463,7 @@ func (w *MainWindow) newSceneContentWith(hide func(), put func(heading, synopsis
 	body := container.NewVBox(fields, form)
 	result := container.NewVBox(widget.NewSeparator(), label(T("Heading")), preview, note)
 	update()
-	return container.NewBorder(nil, container.NewVBox(result, w.dialogButtons(cancel, insert)), nil, nil, container.NewVScroll(body)), first
+	return border(nil, container.NewVBox(result, w.dialogButtons(cancel, insert)), nil, nil, container.NewVScroll(body)), first
 }
 
 // noneChoice is a word slot's choice of nothing: the heading without it.

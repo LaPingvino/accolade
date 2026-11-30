@@ -327,8 +327,7 @@ func (w *MainWindow) unlockDialog() dialog.Dialog {
 	}
 	msg.WriteString(T("\n\nEither way, new scenes get no number until you lock again, and Undo takes it back."))
 
-	label := widget.NewLabel(msg.String())
-	label.Wrapping = fyne.TextWrapWord
+	label := wrappedLabel(msg.String())
 	var d dialog.Dialog
 	keepBtn := widget.NewButton(T("Keep the Numbers"), func() { d.Hide(); w.unlockNow(false) })
 	removeBtn := widget.NewButton(T("Remove the Numbers"), func() { d.Hide(); w.unlockNow(true) })
@@ -341,7 +340,7 @@ func (w *MainWindow) unlockDialog() dialog.Dialog {
 	if gone == 0 {
 		removeBtn.Disable()
 	}
-	d = dialog.NewCustomWithoutButtons(T("Unlock Scene Numbers"), container.NewBorder(nil, w.dialogButtons(cancel, keepBtn, removeBtn), nil, nil, label), w.fyneWindow)
+	d = dialog.NewCustomWithoutButtons(T("Unlock Scene Numbers"), border(nil, w.dialogButtons(cancel, keepBtn, removeBtn), nil, nil, label), w.fyneWindow)
 	d.Resize(fitDialog(w.fyneWindow, 520, 330))
 	return d
 }
@@ -364,7 +363,7 @@ func (w *MainWindow) dialogButtons(cancel *widget.Button, bs ...*widget.Button) 
 	for _, b := range bs {
 		row = append(row, b)
 	}
-	return container.NewHBox(row...)
+	return hbox(row...)
 }
 
 // unlockNow takes the lock's lines out of the production block (the

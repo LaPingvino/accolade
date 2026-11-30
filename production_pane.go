@@ -11,7 +11,6 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
@@ -55,8 +54,8 @@ type productionPane struct {
 	w *MainWindow
 
 	stages  [4]*widget.Button
-	later   *widget.Label
-	count   *widget.Label // the stage's count line
+	later   *bidiLabel
+	count   *bidiLabel // the stage's count line
 	rows    *fyne.Container
 	scroll  *container.Scroll
 	buttons *fyne.Container
@@ -99,14 +98,12 @@ func newProductionPane(w *MainWindow) *productionPane {
 	for i, name := range []string{T("1 Lock"), T("2 Revise"), T("3 Break down"), T("4 Schedule")} {
 		p.stages[i] = widget.NewButton(name, func() { p.pick(i) })
 	}
-	p.later = widget.NewLabel(T("5 Day pack: coming"))
-	p.later.Wrapping = fyne.TextWrapWord
+	p.later = wrappedLabel(T("5 Day pack: coming"))
 	p.later.SizeName = theme.SizeNameCaptionText
 	p.later.Importance = widget.LowImportance
-	p.count = widget.NewLabel("")
+	p.count = wrappedLabel("")
 	p.count.SizeName = theme.SizeNameCaptionText
 	p.count.TextStyle.Bold = true
-	p.count.Wrapping = fyne.TextWrapWord
 	p.rows = container.NewVBox()
 	p.inList = container.NewVBox(p.rows)
 	p.scroll = container.NewVScroll(p.inList)
@@ -116,7 +113,7 @@ func newProductionPane(w *MainWindow) *productionPane {
 	p.unlockNumbers.Alignment = widget.ButtonAlignCenter
 	p.renumber = paneButton(w, "production.renumber")
 	p.renumber.Alignment = widget.ButtonAlignCenter
-	p.numbersRow = container.NewBorder(nil, nil, nil, container.NewHBox(p.unlockNumbers, p.renumber), p.lockNumbers)
+	p.numbersRow = border(nil, nil, nil, hbox(p.unlockNumbers, p.renumber), p.lockNumbers)
 	p.lockPages = paneButton(w, "production.lockPages")
 	p.issueWhite = paneButton(w, "production.issue")
 	p.issueWhite.SetText(T("Issue White…"))
@@ -131,9 +128,9 @@ func newProductionPane(w *MainWindow) *productionPane {
 	p.bd.make(p)
 	p.sched.make(p)
 
-	strip := container.NewVBox(container.NewHBox(p.stages[0], p.stages[1], p.stages[2]),
-		container.NewBorder(nil, nil, p.stages[3], nil, p.later))
-	p.box = container.NewBorder(container.NewVBox(strip, widget.NewSeparator(), p.count), p.bottom, nil, nil, p.scroll)
+	strip := container.NewVBox(hbox(p.stages[0], p.stages[1], p.stages[2]),
+		border(nil, nil, p.stages[3], nil, p.later))
+	p.box = border(container.NewVBox(strip, widget.NewSeparator(), p.count), p.bottom, nil, nil, p.scroll)
 	return p
 }
 
@@ -148,7 +145,7 @@ func paneButton(w *MainWindow, id string) *widget.Button {
 	}
 	var ic fyne.Resource
 	if c.icon != nil {
-		ic = c.icon()
+		ic = dirIcon(c.icon())
 	}
 	b := widget.NewButtonWithIcon(text, ic, w.tapped(c, nil))
 	b.Alignment = widget.ButtonAlignLeading
@@ -603,7 +600,7 @@ func (w *MainWindow) compareWithLastIssue() {
 	w.afterBundleWrites(func() {
 		ds, err := readDrafts(w.extrasHome())
 		if err != nil {
-			dialog.ShowError(err, w.fyneWindow)
+			showErrorDialog(err, w.fyneWindow)
 			return
 		}
 		last := ""
@@ -631,9 +628,8 @@ func caption(s string) *widget.Label {
 }
 
 // note is a line of explanation in the list.
-func note(s string) *widget.Label {
-	l := widget.NewLabel(s)
-	l.Wrapping = fyne.TextWrapWord
+func note(s string) *bidiLabel {
+	l := wrappedLabel(s)
 	l.SizeName = theme.SizeNameCaptionText
 	l.Importance = widget.LowImportance
 	return l
@@ -646,7 +642,7 @@ func (p *productionPane) newRow(text string, ink color.Color, tap func()) fyne.C
 	label := newTapLabel(text, tap)
 	var row *fyne.Container
 	b := &goButton{}
-	b.Icon, b.OnTapped, b.Importance = theme.NavigateNextIcon(), tap, widget.LowImportance
+	b.Icon, b.OnTapped, b.Importance = dirIcon(theme.NavigateNextIcon()), tap, widget.LowImportance
 	b.ExtendBaseWidget(b)
 	b.onFocus = func() { p.scrollTo(row) }
 	fyne.SetAccessibleLabel(b, T("Go to: %s", text))
@@ -656,7 +652,7 @@ func (p *productionPane) newRow(text string, ink color.Color, tap func()) fyne.C
 		bar.SetMinSize(fyne.NewSize(4, 0))
 		left = bar
 	}
-	row = container.NewBorder(nil, nil, left, b, label)
+	row = border(nil, nil, left, b, label)
 	return row
 }
 

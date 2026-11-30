@@ -310,13 +310,12 @@ func appendTables(text, block string) string {
 func (w *MainWindow) addToMySettings() {
 	items := w.carried.toAdd()
 	if len(items) == 0 {
-		dialog.ShowInformation(T("Add to My Settings"), T("This script brought nothing your settings do not have already."), w.fyneWindow)
+		showInfoDialog(T("Add to My Settings"), T("This script brought nothing your settings do not have already."), w.fyneWindow)
 		return
 	}
 	a := &adoptDialog{w: w}
 	rows := container.NewVBox()
-	intro := widget.NewLabel(T("This script brought these. It uses them already; adding them makes them yours, for every script."))
-	intro.Wrapping = fyne.TextWrapWord
+	intro := wrappedLabel(T("This script brought these. It uses them already; adding them makes them yours, for every script."))
 	rows.Add(intro)
 	for _, it := range items {
 		rows.Add(widget.NewSeparator())
@@ -359,12 +358,10 @@ func (a *adoptDialog) row(it carriedItem) fyne.CanvasObject {
 		a.picks, a.names, a.adds = map[string]*widget.RadioGroup{}, map[string]*widget.Entry{}, map[string]*widget.Check{}
 	}
 	id := it.kind + ":" + it.key
-	title := widget.NewLabelWithStyle(upperFirst(it.label()), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-	title.Wrapping = fyne.TextWrapWord
+	title := wrappedLabelWithStyle(upperFirst(it.label()), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	box := container.NewVBox(title)
 	if detail := it.theirsDetail(); detail != "" {
-		l := widget.NewLabel(detail)
-		l.Wrapping = fyne.TextWrapWord
+		l := wrappedLabel(detail)
 		box.Add(l)
 	}
 	if it.state == itemNew {
@@ -376,8 +373,7 @@ func (a *adoptDialog) row(it carriedItem) fyne.CanvasObject {
 		box.Add(check)
 		return box
 	}
-	mine := widget.NewLabel(it.mineDetail())
-	mine.Wrapping = fyne.TextWrapWord
+	mine := wrappedLabel(it.mineDetail())
 	box.Add(mine)
 	options := []string{pickMine, pickTheirs, pickBoth}
 	if it.kind == "standard" {
@@ -427,7 +423,7 @@ func (a *adoptDialog) apply() {
 	}
 	renamed, err := adopt(choices)
 	if err != nil {
-		dialog.ShowError(err, w.fyneWindow)
+		showErrorDialog(err, w.fyneWindow)
 		return
 	}
 	if w.app != nil {

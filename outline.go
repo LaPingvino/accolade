@@ -191,7 +191,7 @@ type outlinePanel struct {
 	items    []outlineItem // shown: those the filter lets through
 	filter   *widget.Entry
 	cards    *widget.Button
-	empty    *widget.Label   // how a script's outline starts, with none yet
+	empty    *bidiLabel      // how a script's outline starts, with none yet
 	folded   map[string]bool // sections shown without what is in them
 	list     *widget.List
 	box      fyne.CanvasObject
@@ -229,7 +229,7 @@ func newOutlinePanel(w *MainWindow) *outlinePanel {
 			beats.Importance = widget.WarningImportance
 			beats.Truncation = fyne.TextTruncateEllipsis
 			beats.Hide()
-			return newDragRow(o, container.NewBorder(nil, nil, container.NewStack(room, fold), container.NewHBox(dots, swatch), container.NewVBox(title, syn, loose, beats)))
+			return newDragRow(o, border(nil, nil, container.NewStack(room, fold), hbox(dots, swatch), container.NewVBox(title, syn, loose, beats)))
 		},
 		func(id widget.ListItemID, obj fyne.CanvasObject) {
 			if id >= len(o.items) {
@@ -288,12 +288,11 @@ func newOutlinePanel(w *MainWindow) *outlinePanel {
 	o.cards.Importance = widget.LowImportance
 	fyne.SetAccessibleLabel(o.cards, T("Cards: the outline as index cards"))
 	// its tab in the dock names it (dock.go)
-	o.empty = widget.NewLabel("")
-	o.empty.Wrapping = fyne.TextWrapWord
+	o.empty = wrappedLabel("")
 	o.empty.Importance = widget.LowImportance
 	o.empty.SizeName = theme.SizeNameCaptionText
 	o.empty.Hide()
-	o.box = container.NewStack(width, container.NewBorder(container.NewBorder(nil, nil, nil, o.cards, o.filter), nil, nil, nil,
+	o.box = container.NewStack(width, border(border(nil, nil, nil, o.cards, o.filter), nil, nil, nil,
 		container.NewStack(o.list, container.NewVBox(o.empty))))
 	return o
 }

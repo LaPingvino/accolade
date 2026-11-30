@@ -179,14 +179,14 @@ func (w *MainWindow) saveBreakdown() {
 func (w *MainWindow) storeBreakdown() {
 	f := w.breakdownNow()
 	if err := w.breakdown.err; err != nil { // never written over what could not be read
-		dialog.ShowError(fmt.Errorf(T("the breakdown could not be read, so it is not written over (%v): "+
+		showErrorDialog(fmt.Errorf(T("the breakdown could not be read, so it is not written over (%v): "+
 			"mend or move %s first"), err, breakdownName), w.fyneWindow)
 		w.breakdown.key = "" // read again next time
 		return
 	}
 	f.Version = 1
 	if err := w.writeExtra(breakdownName, f); err != nil {
-		dialog.ShowError(fmt.Errorf(T("could not keep the breakdown: %v"), err), w.fyneWindow)
+		showErrorDialog(fmt.Errorf(T("could not keep the breakdown: %v"), err), w.fyneWindow)
 	}
 	w.breakdown.key = w.breakdownKey() // a kept copy made for it: the same breakdown
 	w.breakdown.bt = nil
@@ -268,7 +268,7 @@ func (w *MainWindow) tagsAt() []placed {
 // (a Markdown document's: those alone).
 func (w *MainWindow) showTagMenu(at fyne.Position) {
 	items := w.menuItems(commands().context, w.cmdEnv())
-	widget.ShowPopUpMenuAtPosition(fyne.NewMenu("", items...), w.fyneWindow.Canvas(), at)
+	showMenuAt(fyne.NewMenu("", items...), w.fyneWindow.Canvas(), at)
 }
 
 // tagAsLastItems are the context menu's Tag as (the category tagged
@@ -342,9 +342,8 @@ func (w *MainWindow) showTagPicker() {
 	tp.filter.OnSubmitted = func(string) { tp.pickFirst() }
 	tp.list = container.NewVBox()
 	tp.fill()
-	head := widget.NewLabel(T("Tag %q as", strings.Join(strings.Fields(tp.words), " ")))
-	head.Wrapping = fyne.TextWrapWord
-	content := container.NewBorder(container.NewVBox(head, tp.filter), nil, nil, nil, container.NewVScroll(tp.list))
+	head := wrappedLabel(T("Tag %q as", strings.Join(strings.Fields(tp.words), " ")))
+	content := border(container.NewVBox(head, tp.filter), nil, nil, nil, container.NewVScroll(tp.list))
 	tp.d = dialog.NewCustom(T("Tag Selection"), T("Cancel"), content, w.fyneWindow)
 	tp.d.Resize(fitDialog(w.fyneWindow, 380+dialogMargin, 560+dialogMargin))
 	tp.d.Show()
@@ -394,7 +393,7 @@ func (tp *tagPicker) button(name, col string, tap func()) fyne.CanvasObject {
 		sw.FillColor = color.NRGBA{R: r, G: g, B: bl, A: 0xff}
 	}
 	sw.SetMinSize(fyne.NewSize(6, 0))
-	return container.NewBorder(nil, nil, sw, nil, b)
+	return border(nil, nil, sw, nil, b)
 }
 
 // pickFirst is Enter: the first category listed.

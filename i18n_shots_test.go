@@ -56,6 +56,16 @@ func TestI18nScreenshots(t *testing.T) {
 			w.fyneWindow.Resize(size)
 			w.onWindowWidth(size.Width)
 			shot(w.fyneWindow, "ribbon-"+tag+".png")
+			// a message with Latin inside it, and a question's buttons
+			size = fyne.NewSize(900, 560)
+			w.fyneWindow.Resize(size)
+			w.onWindowWidth(size.Width)
+			showInfoDialog(T("Export"), T("The script's text as it is: a copy of the .fountain file, Accolade's blocks and links in it (File > Export Clean Fountain… leaves them out)."), w.fyneWindow)
+			shot(w.fyneWindow, "dialog-"+tag+".png")
+			w.fyneWindow.Canvas().Overlays().Top().Hide()
+			showConfirmDialog(T("Unsaved Changes"), T("You have unsaved changes. Are you sure you want to close?"), func(bool) {}, w.fyneWindow)
+			shot(w.fyneWindow, "confirm-"+tag+".png")
+			w.fyneWindow.Canvas().Overlays().Top().Hide()
 			pd := NewPreferencesDialog(w.app, w.fyneWindow)
 			if pd.win != nil {
 				pd.win.Resize(fyne.NewSize(640, 600))

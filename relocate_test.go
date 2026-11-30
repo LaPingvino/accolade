@@ -422,6 +422,8 @@ func labelsIn(o fyne.CanvasObject) []string {
 	switch v := o.(type) {
 	case *widget.Label:
 		return []string{v.Text}
+	case *bidiLabel:
+		return []string{v.Text}
 	case *fyne.Container:
 		var s []string
 		for _, c := range v.Objects {

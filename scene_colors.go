@@ -184,7 +184,7 @@ func (w *MainWindow) pickColorHere(at fyne.CanvasObject) {
 	}
 	d := fyne.CurrentApp().Driver()
 	below := func(o fyne.CanvasObject) fyne.Position {
-		return d.AbsolutePositionForObject(o).Add(fyne.NewPos(0, o.Size().Height))
+		return belowObject(o)
 	}
 	if s, ok := w.fyneWindow.Canvas().Focused().(*synopsisEntry); ok && w.cardsShown() && s.i < len(w.cards.items) {
 		if at == nil {

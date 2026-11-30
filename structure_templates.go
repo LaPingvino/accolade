@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
@@ -646,7 +645,7 @@ func (w *MainWindow) newFromStructure(t structureTemplate) {
 		start()
 		return
 	}
-	dialog.ShowConfirm(T("Unsaved Changes"), T("You have unsaved changes. Create a new file anyway?"), func(ok bool) {
+	showConfirmDialog(T("Unsaved Changes"), T("You have unsaved changes. Create a new file anyway?"), func(ok bool) {
 		if ok {
 			start()
 		}

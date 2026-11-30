@@ -115,7 +115,7 @@ type sourcePane struct {
 	hideRows         bool        // the list is told it has none (setHeights)
 
 	title      *widget.Label
-	info       *widget.Label
+	info       *bidiLabel
 	list       *widget.List
 	edit       *widget.Button
 	choose     *widget.Button
@@ -137,8 +137,7 @@ func newSourcePane(w *MainWindow) *sourcePane {
 		ref: sourceRef{Origin: -1}} // none read yet: the first load shows what there is, the empty state too
 	s.title = widget.NewLabelWithStyle("", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	s.title.Truncation = fyne.TextTruncateEllipsis
-	s.info = widget.NewLabel("")
-	s.info.Wrapping = fyne.TextWrapWord
+	s.info = wrappedLabel("")
 	s.info.SizeName = theme.SizeNameCaptionText
 	s.info.Importance = widget.LowImportance
 	s.list = widget.NewList(
@@ -174,11 +173,11 @@ func newSourcePane(w *MainWindow) *sourcePane {
 	s.anchorLine.SizeName = theme.SizeNameCaptionText
 	s.anchorLine.Importance = widget.MediumImportance
 	s.anchorLine.Truncation = fyne.TextTruncateEllipsis
-	s.next = widget.NewButtonWithIcon(T("Next"), theme.NavigateNextIcon(), w.nextSourcePassage)
+	s.next = widget.NewButtonWithIcon(T("Next"), dirIcon(theme.NavigateNextIcon()), w.nextSourcePassage)
 	s.next.Importance = widget.LowImportance
 	s.next.IconPlacement = widget.ButtonIconTrailingText
 	fyne.SetAccessibleLabel(s.next, T("Next passage to adapt (picks it; nothing is written)"))
-	s.prev = widget.NewButtonWithIcon("", theme.NavigateBackIcon(), w.previousSourcePassage)
+	s.prev = widget.NewButtonWithIcon("", dirIcon(theme.NavigateBackIcon()), w.previousSourcePassage)
 	s.prev.Importance = widget.LowImportance
 	fyne.SetAccessibleLabel(s.prev, T("Previous passage to adapt"))
 	s.adapt = widget.NewButtonWithIcon(T("Adapt…"), adaptIcon, w.adaptSourcePassage)
@@ -186,15 +185,13 @@ func newSourcePane(w *MainWindow) *sourcePane {
 	s.adapt.Disable()
 	fyne.SetAccessibleLabel(s.adapt, T("Adapt the picked passage: how and where it goes in the script"))
 	s.prompt = newStatusPrompt(s)
-	none := widget.NewLabel(noSourceText())
-	none.Wrapping = fyne.TextWrapWord
+	none := wrappedLabel(noSourceText())
 	s.empty = container.NewVBox(none, widget.NewButtonWithIcon(T("Choose Source…"), theme.FolderOpenIcon(), w.chooseSource))
-	blank := widget.NewLabel(T("The source has no passages yet. Edit writes it here: each paragraph you add is a passage to adapt, and Next finds it."))
-	blank.Wrapping = fyne.TextWrapWord
+	blank := wrappedLabel(T("The source has no passages yet. Edit writes it here: each paragraph you add is a passage to adapt, and Next finds it."))
 	s.blank = container.NewVBox(blank)
 	s.body = container.NewStack(newWidthWatch(s.list, s.onWidth))
-	head := container.NewBorder(nil, nil, nil, container.NewHBox(s.edit, s.choose), s.title)
-	s.tools = container.NewVBox(container.NewBorder(nil, nil, nil, container.NewHBox(s.prev, s.next, s.adapt), s.count), s.anchorLine)
+	head := border(nil, nil, nil, hbox(s.edit, s.choose), s.title)
+	s.tools = container.NewVBox(border(nil, nil, nil, hbox(s.prev, s.next, s.adapt), s.count), s.anchorLine)
 	s.view = newReadingView(s)
 	s.learned = newLearnedView(s)
 	s.sp = newScreenplayView(s)
@@ -219,7 +216,7 @@ func newPassageRow() *fyne.Container {
 	text.Wrapping = fyne.TextWrapWord
 	more := newMoreButton()
 	more.Hide()
-	scenes := newRowButton("", theme.NavigateNextIcon())
+	scenes := newRowButton("", dirIcon(theme.NavigateNextIcon()))
 	adapt := newRowButton(T("Adapt…"), theme.DocumentCreateIcon())
 	adapt.Importance = widget.HighImportance
 	cut := newRowButton(T("Mark as Cut"), theme.ContentCutIcon())
@@ -228,10 +225,10 @@ func newPassageRow() *fyne.Container {
 	section.Importance = widget.LowImportance
 	section.Hide()
 	relink := newRowButton(T("Relink From Here"), theme.ViewRefreshIcon())
-	line := container.NewHBox(section, more, scenes, adapt, cut, relink)
+	line := hbox(section, more, scenes, adapt, cut, relink)
 	line.Hide()
-	left := container.NewHBox(bar, newStatusMark()) // clear of the list's scroll bar on the right
-	return container.NewStack(bg, container.NewBorder(nil, nil, left, nil, container.NewVBox(text, line)))
+	left := hbox(bar, newStatusMark()) // clear of the list's scroll bar on the right
+	return container.NewStack(bg, border(nil, nil, left, nil, container.NewVBox(text, line)))
 }
 
 // newRowButton is a small button of a row's line, hidden at first.
@@ -1110,8 +1107,8 @@ func (s *sourcePane) scenesTapped(id int, from fyne.CanvasObject) {
 		items = append(items, fyne.NewMenuItem(labels[l]+spanHeading(spanAt(m.spans, l)), func() { s.jumpTo(id, k) }))
 	}
 	c := s.w.fyneWindow.Canvas()
-	pos := fyne.CurrentApp().Driver().AbsolutePositionForObject(from).Add(fyne.NewPos(0, from.Size().Height))
-	widget.ShowPopUpMenuAtPosition(fyne.NewMenu("", items...), c, pos)
+	pos := belowObject(from)
+	showMenuAt(fyne.NewMenu("", items...), c, pos)
 }
 
 // jumpTo goes to the k-th scene linking to passage id: the script's
@@ -1267,7 +1264,7 @@ func (s *sourcePane) toggleEdit() {
 	d := s.w.srcDoc
 	s.w.relinkAfterEdit(d) // the source edited: its links looked at again (relink.go)
 	if err := s.w.closeDoc(d); err != nil {
-		dialog.ShowError(err, s.w.fyneWindow)
+		showErrorDialog(err, s.w.fyneWindow)
 		return
 	}
 	if s.editing { // no document (another script since): the pane's state alone
@@ -1450,7 +1447,7 @@ func (w *MainWindow) takeChosenSource(gen int, script string, bundle *textBundle
 		}
 	}
 	if err != nil {
-		dialog.ShowError(fmt.Errorf(T("could not use %s as the source: %v"), filepath.Base(path), err), w.fyneWindow)
+		showErrorDialog(fmt.Errorf(T("could not use %s as the source: %v"), filepath.Base(path), err), w.fyneWindow)
 		return false
 	}
 	return true
@@ -1476,7 +1473,7 @@ func (w *MainWindow) saveSourceAs() {
 	}
 	md, err := w.sourceText(r)
 	if err != nil {
-		dialog.ShowError(err, w.fyneWindow)
+		showErrorDialog(err, w.fyneWindow)
 		return
 	}
 	name := w.sourceName(r)
@@ -1486,7 +1483,7 @@ func (w *MainWindow) saveSourceAs() {
 			err = os.WriteFile(p, []byte(md), 0o644)
 		}
 		if err != nil {
-			dialog.ShowError(err, w.fyneWindow)
+			showErrorDialog(err, w.fyneWindow)
 			return
 		}
 		offerDownload(p)
@@ -1499,7 +1496,7 @@ func (w *MainWindow) saveSourceAs() {
 		p := c.URI().Path()
 		c.Close()
 		if err := writeFileAtomic(p, []byte(md)); err != nil {
-			dialog.ShowError(fmt.Errorf(T("could not save the source: %v"), err), w.fyneWindow)
+			showErrorDialog(fmt.Errorf(T("could not save the source: %v"), err), w.fyneWindow)
 			return
 		}
 		w.setStatus(T("Source saved as %s", filepath.Base(p)))
@@ -1515,7 +1512,7 @@ func (w *MainWindow) toggleSourceInside() {
 	d := w.srcDoc
 	if d != nil { // open: what is being written moves with it, its home moving (not going)
 		if err := d.store(); err != nil {
-			dialog.ShowError(err, w.fyneWindow)
+			showErrorDialog(err, w.fyneWindow)
 			return
 		}
 		d.moving = true
@@ -1528,7 +1525,7 @@ func (w *MainWindow) toggleSourceInside() {
 		}
 	}
 	if err != nil {
-		dialog.ShowError(err, w.fyneWindow)
+		showErrorDialog(err, w.fyneWindow)
 		return
 	}
 	if in {

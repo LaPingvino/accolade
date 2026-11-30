@@ -30,8 +30,7 @@ func (w *MainWindow) showSaveDraft() {
 		ds, _ := readDrafts(w.extrasHome())
 		entry := widget.NewEntry()
 		entry.SetPlaceHolder(T("Draft %d", len(ds)+1))
-		where := widget.NewLabel(draftsWhere(w))
-		where.Wrapping = fyne.TextWrapWord
+		where := wrappedLabel(draftsWhere(w))
 		where.Importance = widget.LowImportance
 		var d *dialog.FormDialog
 		d = dialog.NewForm(T("Save Draft"), T("Save"), T("Cancel"), []*widget.FormItem{
@@ -43,7 +42,7 @@ func (w *MainWindow) showSaveDraft() {
 			}
 			w.addDraft(entry.Text, false, func(d savedDraft, _ bool, err error) {
 				if err != nil {
-					dialog.ShowError(fmt.Errorf(T("could not save the draft: %v"), err), w.fyneWindow)
+					showErrorDialog(fmt.Errorf(T("could not save the draft: %v"), err), w.fyneWindow)
 					return
 				}
 				w.setStatus(T("Draft “%s” saved", d.Name))
@@ -87,7 +86,7 @@ func (w *MainWindow) showDrafts() {
 	w.afterBundleWrites(func() {
 		dd, err := newDraftsDialog(w)
 		if err != nil {
-			dialog.ShowError(err, w.fyneWindow)
+			showErrorDialog(err, w.fyneWindow)
 			return
 		}
 		dd.dialog.Show()
@@ -104,8 +103,7 @@ func newDraftsDialog(w *MainWindow) (*draftsDialog, error) {
 	size := fitDialog(w.fyneWindow, 640+dialogMargin, 520+dialogMargin).SubtractWidthHeight(dialogMargin, dialogMargin)
 	narrow := size.Width < 600
 
-	where := widget.NewLabel(draftsWhere(w))
-	where.Wrapping = fyne.TextWrapWord
+	where := wrappedLabel(draftsWhere(w))
 	where.Importance = widget.LowImportance
 	dd.list = newRingList(func() int { return len(dd.drafts) },
 		func() fyne.CanvasObject {
@@ -150,17 +148,16 @@ func newDraftsDialog(w *MainWindow) (*draftsDialog, error) {
 
 	var body fyne.CanvasObject = dd.list.view()
 	if len(ds) == 0 {
-		none := widget.NewLabel(T("No drafts yet. Save Draft… keeps the script as it is now, under a name, to come back to or compare with later."))
-		none.Wrapping = fyne.TextWrapWord
+		none := wrappedLabel(T("No drafts yet. Save Draft… keeps the script as it is now, under a name, to come back to or compare with later."))
 		body = container.NewVBox(none)
 	}
 	var buttons fyne.CanvasObject
 	if narrow {
-		buttons = container.NewGridWithColumns(2, dd.compare, dd.restore, saveDraft, closeButton)
+		buttons = gridCols(2, dd.compare, dd.restore, saveDraft, closeButton)
 	} else {
-		buttons = container.NewHBox(dd.compare, dd.restore, saveDraft, layout.NewSpacer(), closeButton)
+		buttons = hbox(dd.compare, dd.restore, saveDraft, layout.NewSpacer(), closeButton)
 	}
-	content := container.NewBorder(where, container.NewVBox(widget.NewSeparator(), buttons), nil, nil, body)
+	content := border(where, container.NewVBox(widget.NewSeparator(), buttons), nil, nil, body)
 	dd.dialog = dialog.NewCustomWithoutButtons(T("Drafts"), content, w.fyneWindow)
 	dd.dialog.SetOnEscape(func() { dd.dialog.Hide() })
 	dd.dialog.Resize(size.AddWidthHeight(dialogMargin, dialogMargin))
@@ -198,7 +195,7 @@ func (dd *draftsDialog) askRestore() {
 	}
 	d := dd.drafts[dd.selected]
 	w := dd.w
-	dialog.ShowConfirm(T("Restore “%s”?", d.Name),
+	showConfirmDialog(T("Restore “%s”?", d.Name),
 		T("The script becomes this draft's text again (Undo takes it back). The script as it is now is kept as a draft first, so nothing is lost."),
 		func(ok bool) {
 			if !ok {
@@ -206,7 +203,7 @@ func (dd *draftsDialog) askRestore() {
 			}
 			w.restoreDraft(d, func(err error) {
 				if err != nil {
-					dialog.ShowError(err, w.fyneWindow)
+					showErrorDialog(err, w.fyneWindow)
 					return
 				}
 				dd.dialog.Hide()
@@ -233,7 +230,7 @@ type compareView struct {
 	what       *widget.Select // Script or Source, if any draft has one
 	sideBySide *widget.Check
 	narrow     bool
-	summary    *widget.Label
+	summary    *bidiLabel
 	body       *fyne.Container
 	scroll     *container.Scroll
 	bar        *fyne.Container // the Menus look's Previous, Next, Close
@@ -300,8 +297,7 @@ func showCompareWith(w *MainWindow, drafts []savedDraft, fromID, toID string, oc
 		cv.show()
 	})
 	cv.sideBySide.SetChecked(w.draftsSideBySide())
-	cv.summary = widget.NewLabel("")
-	cv.summary.Wrapping = fyne.TextWrapWord
+	cv.summary = wrappedLabel("")
 	cv.summary.Importance = widget.LowImportance
 	cv.body = container.NewVBox()
 	cv.scroll = container.NewVScroll(cv.body)
@@ -312,8 +308,8 @@ func showCompareWith(w *MainWindow, drafts []savedDraft, fromID, toID string, oc
 		fromWord, toWord = T("Base:"), T("Changes from:")
 	}
 	cv.fromLabel, cv.toLabel = widget.NewLabel(fromWord), widget.NewLabel(toWord)
-	fromRow := container.NewBorder(nil, nil, cv.fromLabel, nil, cv.from)
-	toRow := container.NewBorder(nil, nil, cv.toLabel, nil, cv.to)
+	fromRow := border(nil, nil, cv.fromLabel, nil, cv.from)
+	toRow := border(nil, nil, cv.toLabel, nil, cv.to)
 	file := widget.NewButtonWithIcon(T("File…"), theme.FolderOpenIcon(), cv.chooseOutside)
 	fyne.SetAccessibleLabel(file, T("Compare with a file"))
 	extras := []fyne.CanvasObject{file}
@@ -324,16 +320,16 @@ func showCompareWith(w *MainWindow, drafts []savedDraft, fromID, toID string, oc
 		top = container.NewVBox(append([]fyne.CanvasObject{fromRow, toRow}, extras...)...)
 	} else {
 		extras = append(extras, cv.sideBySide)
-		top = container.NewVBox(container.NewGridWithColumns(2, fromRow, toRow), container.NewHBox(extras...))
+		top = container.NewVBox(gridCols(2, fromRow, toRow), hbox(extras...))
 	}
-	prev := widget.NewButtonWithIcon("", theme.NavigateBackIcon(), func() { cv.step(-1) })
+	prev := widget.NewButtonWithIcon("", dirIcon(theme.NavigateBackIcon()), func() { cv.step(-1) })
 	fyne.SetAccessibleLabel(prev, T("Previous change"))
-	next := widget.NewButtonWithIcon(T("Next Change"), theme.NavigateNextIcon(), func() { cv.step(1) })
+	next := widget.NewButtonWithIcon(T("Next Change"), dirIcon(theme.NavigateNextIcon()), func() { cv.step(1) })
 	closeButton := widget.NewButtonWithIcon(T("Close"), theme.CancelIcon(), func() { w.closeCompare() })
 	cv.mergeBar = cv.newMergeBar()
-	cv.bar = container.NewHBox(prev, next, cv.mergeBar, layout.NewSpacer(), closeButton)
+	cv.bar = hbox(prev, next, cv.mergeBar, layout.NewSpacer(), closeButton)
 	cv.mergeRow = cv.newMergeRow()
-	cv.box = container.NewBorder(container.NewVBox(cv.bar, top, cv.summary, cv.mergeRow), nil, nil, nil, cv.scroll)
+	cv.box = border(container.NewVBox(cv.bar, top, cv.summary, cv.mergeRow), nil, nil, nil, cv.scroll)
 	cv.follow()
 	cv.from.SetSelected(T(cv.labelOf(fromID)))
 	cv.to.SetSelected(T(cv.labelOf(toID)))
@@ -533,9 +529,8 @@ func (cv *compareView) render(rows []scriptdiff.Row) {
 		if title == "" {
 			title = T("Before the first scene")
 		}
-		h := widget.NewLabel(title)
+		h := wrappedLabel(title)
 		h.TextStyle.Bold = true
-		h.Wrapping = fyne.TextWrapWord
 		mark := container.NewVBox(widget.NewSeparator(), h)
 		cv.changes, cv.titles = append(cv.changes, mark), append(cv.titles, title)
 		cv.body.Add(mark)
@@ -554,7 +549,7 @@ func (cv *compareView) render(rows []scriptdiff.Row) {
 			}
 			if side && r.Kind == scriptdiff.Removed && i+1 < len(rows) && rows[i+1].Kind == scriptdiff.Added {
 				// cut on the left, what came instead on the right
-				cv.body.Add(container.NewGridWithColumns(2, diffRow(r, false), diffRow(rows[i+1], false)))
+				cv.body.Add(gridCols(2, diffRow(r, false), diffRow(rows[i+1], false)))
 				i++
 			} else {
 				cv.body.Add(diffRow(r, side))
@@ -610,7 +605,7 @@ func diffRow(r scriptdiff.Row, side bool) fyne.CanvasObject {
 		if new != nil {
 			right = text(new...)
 		}
-		return container.NewGridWithColumns(2, left, right)
+		return gridCols(2, left, right)
 	}
 	if r.Kind == scriptdiff.Changed { // the words in one text, cut then added
 		var all []widget.RichTextSegment
@@ -642,7 +637,7 @@ func (w *MainWindow) compareDrafts() {
 	w.afterBundleWrites(func() {
 		ds, err := readDrafts(w.extrasHome())
 		if err != nil {
-			dialog.ShowError(err, w.fyneWindow)
+			showErrorDialog(err, w.fyneWindow)
 			return
 		}
 		if len(ds) == 0 {

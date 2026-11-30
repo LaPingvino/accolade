@@ -7,7 +7,6 @@ import (
 	"unicode/utf8"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/accolade/internal/editor"
 )
@@ -235,7 +234,7 @@ func (w *MainWindow) chipPressed(c editor.Chip, at fyne.Position, cell fyne.Size
 			fyne.NewMenuItem(T("Move It There"), func() { w.moveLinkToGuess(c) }),
 			fyne.NewMenuItem(T("Keep As It Is"), func() { w.keepLinkAsIs(c) }))
 		pos := fyne.CurrentApp().Driver().AbsolutePositionForObject(w.textEditor).Add(at).AddXY(0, cell.Height)
-		widget.ShowPopUpMenuAtPosition(menu, w.fyneWindow.Canvas(), pos)
+		showMenuAt(menu, w.fyneWindow.Canvas(), pos)
 		w.showEditorTip(c.Tip, at, cell)
 		return
 	}

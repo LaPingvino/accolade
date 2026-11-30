@@ -75,11 +75,11 @@ func (sb *SearchBar) createWidgets() {
 	sb.replaceEntry.SetPlaceHolder(T("Replace with..."))
 
 	// Control buttons
-	sb.findNextButton = widget.NewButtonWithIcon(T("Next"), theme.NavigateNextIcon(), func() {
+	sb.findNextButton = widget.NewButtonWithIcon(T("Next"), dirIcon(theme.NavigateNextIcon()), func() {
 		sb.findNext()
 	})
 
-	sb.findPrevButton = widget.NewButtonWithIcon(T("Previous"), theme.NavigateBackIcon(), func() {
+	sb.findPrevButton = widget.NewButtonWithIcon(T("Previous"), dirIcon(theme.NavigateBackIcon()), func() {
 		sb.findPrevious()
 	})
 
@@ -120,15 +120,15 @@ func (sb *SearchBar) createLayout() {
 	// Search row
 	// the fields take the width between the label and the buttons (in an
 	// HBox they were a few characters wide)
-	searchRow := container.NewBorder(nil, nil, widget.NewLabel(T("Find:")),
-		container.NewHBox(sb.findPrevButton, sb.findNextButton, sb.closeButton), sb.searchEntry)
+	searchRow := border(nil, nil, widget.NewLabel(T("Find:")),
+		hbox(sb.findPrevButton, sb.findNextButton, sb.closeButton), sb.searchEntry)
 
 	// Replace row (initially hidden)
-	replaceRow := container.NewBorder(nil, nil, widget.NewLabel(T("Replace:")),
-		container.NewHBox(sb.replaceButton, sb.replaceAllButton), sb.replaceEntry)
+	replaceRow := border(nil, nil, widget.NewLabel(T("Replace:")),
+		hbox(sb.replaceButton, sb.replaceAllButton), sb.replaceEntry)
 
 	// Options row
-	optionsRow := container.NewHBox(
+	optionsRow := hbox(
 		sb.caseSensitiveCheck,
 		sb.wholeWordCheck,
 		sb.regexCheck,

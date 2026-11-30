@@ -222,7 +222,7 @@ func (w *MainWindow) ImportWithPandoc() {
 				return read{md, err}
 			}, func(r read) {
 				if r.err != nil {
-					dialog.ShowError(fmt.Errorf(T("could not import %s: %v"), filepath.Base(p), r.err), t.fyneWindow)
+					showErrorDialog(fmt.Errorf(T("could not import %s: %v"), filepath.Base(p), r.err), t.fyneWindow)
 					return
 				}
 				t.showImportedMarkdown(p, r.md, "pandoc", 0)
@@ -255,7 +255,7 @@ func (w *MainWindow) importDocument(path string) {
 			return // another import since
 		}
 		if r.err != nil {
-			dialog.ShowError(fmt.Errorf(T("could not import %s: %v"), filepath.Base(path), r.err), w.fyneWindow)
+			showErrorDialog(fmt.Errorf(T("could not import %s: %v"), filepath.Base(path), r.err), w.fyneWindow)
 			return
 		}
 		w.showImportedMarkdown(path, r.md, r.from, r.dropped)

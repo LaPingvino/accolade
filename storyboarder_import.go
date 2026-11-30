@@ -18,7 +18,6 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"fyne.io/fyne/v2/dialog"
 	"github.com/LaPingvino/lexington/lex"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
@@ -169,11 +168,11 @@ func flattenBoard(dir string, b sbImportBoard) image.Image {
 // in storyboards/ under their headings, else a .storyboarder chosen.
 func (w *MainWindow) importStoryboarder() {
 	if inBrowser {
-		dialog.ShowInformation(T("Desktop Only"), T("Importing Storyboarder's boards reads its project folder, so it needs Accolade on the desktop."), w.fyneWindow)
+		showInfoDialog(T("Desktop Only"), T("Importing Storyboarder's boards reads its project folder, so it needs Accolade on the desktop."), w.fyneWindow)
 		return
 	}
 	if w.bundle == nil && w.currentFile == "" {
-		dialog.ShowError(errNoPictureHome, w.fyneWindow)
+		showErrorDialog(errNoPictureHome, w.fyneWindow)
 		return
 	}
 	if sb := w.storyboarder(); sb != nil {
@@ -197,11 +196,11 @@ func (w *MainWindow) importStoryboarder() {
 	chooseFileIn(w.fyneWindow, []string{".storyboarder"}, func(picked string) {
 		imp, err := readStoryboarderProject(picked, "")
 		if err != nil {
-			dialog.ShowError(err, w.fyneWindow)
+			showErrorDialog(err, w.fyneWindow)
 			return
 		}
 		if len(imp.boards) == 0 {
-			dialog.ShowInformation(T("No Boards"), T("%s has no boards with a picture.", filepath.Base(picked)), w.fyneWindow)
+			showInfoDialog(T("No Boards"), T("%s has no boards with a picture.", filepath.Base(picked)), w.fyneWindow)
 			return
 		}
 		w.adoptBoards([]sbImported{imp})
@@ -219,7 +218,7 @@ func (w *MainWindow) adoptBoards(all []sbImported) {
 	dataPath := boardDataPath(w.textEditor.Text())
 	w.keepFiles(w.pictureFolder(dataPath), files, func(rels []string, err error) {
 		if err != nil {
-			dialog.ShowError(fmt.Errorf(T("could not import the boards: %v"), err), w.fyneWindow)
+			showErrorDialog(fmt.Errorf(T("could not import the boards: %v"), err), w.fyneWindow)
 			return
 		}
 		k := 0

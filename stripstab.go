@@ -5,7 +5,6 @@ package main
 import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/theme"
-	"fyne.io/fyne/v2/widget"
 )
 
 // The Stripboard tab: the ribbon's contextual tab while the stripboard is
@@ -158,8 +157,8 @@ func (sb *stripboardView) showMoveMenu(sc int, anchor fyne.CanvasObject) {
 			anchor = sb.scroll
 		}
 	}
-	pos := fyne.CurrentApp().Driver().AbsolutePositionForObject(anchor).AddXY(0, anchor.Size().Height)
-	widget.ShowPopUpMenuAtPosition(fyne.NewMenu("", items...), sb.w.fyneWindow.Canvas(), pos)
+	pos := belowObject(anchor)
+	showMenuAt(fyne.NewMenu("", items...), sb.w.fyneWindow.Canvas(), pos)
 }
 
 // followStrips shows the Stripboard tab's buttons as the board's

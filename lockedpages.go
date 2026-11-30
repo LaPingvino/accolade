@@ -6,8 +6,6 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"fyne.io/fyne/v2/dialog"
-
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 	"github.com/LaPingvino/lexington/cli"
 	"github.com/LaPingvino/lexington/lex"
@@ -246,7 +244,7 @@ func (w *MainWindow) lockPages() {
 	lockedPagesOf(text, job, func(l *pageLock, err error) {
 		if err != nil {
 			w.setStatus("")
-			dialog.ShowError(err, w.fyneWindow)
+			showErrorDialog(err, w.fyneWindow)
 			return
 		}
 		if w.textEditor.Text() != text {
@@ -280,7 +278,7 @@ func (w *MainWindow) unlockPages() {
 		w.setStatus(T("The pages are not locked"))
 		return
 	}
-	dialog.ShowConfirm(T("Unlock Pages"),
+	showConfirmDialog(T("Unlock Pages"),
 		T("The pages are numbered as they fall again: A-pages go, and a page's text moves to where it fits.\nUnlock?"),
 		func(ok bool) {
 			if ok {

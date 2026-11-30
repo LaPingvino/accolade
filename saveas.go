@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/widget"
@@ -98,7 +97,7 @@ func (w *MainWindow) saveAsWith(filePath string, chosen *relocation) {
 					w.finishSaveAs(filePath, r)
 				}
 			}
-			dialog.ShowConfirm(T("Leave the Drafts Out?"),
+			showConfirmDialog(T("Leave the Drafts Out?"),
 				T("%s will be saved without its drafts and production files. %s keeps them, as it is on disk now.", filepath.Base(filePath), filepath.Base(w.bundle.Path)), ask.confirmDrop, w.fyneWindow)
 			return
 		}
@@ -114,7 +113,7 @@ func (w *MainWindow) finishSaveAs(filePath string, r relocation) {
 	how := r.how
 	err := w.relocate(r, func(err error) {
 		if err != nil {
-			dialog.ShowError(fmt.Errorf(T("failed to save file: %v"), err), w.fyneWindow)
+			showErrorDialog(fmt.Errorf(T("failed to save file: %v"), err), w.fyneWindow)
 			return
 		}
 		if flattening {
@@ -129,11 +128,11 @@ func (w *MainWindow) finishSaveAs(filePath string, r relocation) {
 			return
 		}
 		if !flattening && w.fyneWindow != nil {
-			dialog.ShowInformation(T("File Saved"), T("File saved to %s", filepath.Base(filePath)), w.fyneWindow)
+			showInfoDialog(T("File Saved"), T("File saved to %s", filepath.Base(filePath)), w.fyneWindow)
 		}
 	})
 	if err != nil {
-		dialog.ShowError(fmt.Errorf(T("failed to save file: %v"), err), w.fyneWindow)
+		showErrorDialog(fmt.Errorf(T("failed to save file: %v"), err), w.fyneWindow)
 	}
 }
 
@@ -178,8 +177,7 @@ func (w *MainWindow) askFlatten(p string, then func(flattenChoice)) {
 	radio := widget.NewRadioGroup(trAll(labels), nil)
 	radio.Required = true
 	radio.SetSelected(T(labels[0]))
-	text := widget.NewLabel(T("%s is plain Fountain: it cannot hold the %s kept in %s. Where should they go?", filepath.Base(p), what, bundle))
-	text.Wrapping = fyne.TextWrapWord
+	text := wrappedLabel(T("%s is plain Fountain: it cannot hold the %s kept in %s. Where should they go?", filepath.Base(p), what, bundle))
 	ask := &flattenAsk{}
 	w.flattenAsked = ask
 	ask.choose = func(how flattenChoice) {
@@ -192,7 +190,7 @@ func (w *MainWindow) askFlatten(p string, then func(flattenChoice)) {
 				then(how)
 			}
 		}
-		dialog.ShowConfirm(T("Leave the Drafts Out?"),
+		showConfirmDialog(T("Leave the Drafts Out?"),
 			T("%s will be saved without the %s. %s keeps them, as it is on disk now.", filepath.Base(p), what, bundle),
 			ask.confirmDrop, w.fyneWindow)
 	}
@@ -224,7 +222,7 @@ func (w *MainWindow) highlandWarning(p string) {
 	if w.fyneWindow == nil {
 		return
 	}
-	dialog.ShowInformation(T("Highland May Drop Accolade's Files"),
+	showInfoDialog(T("Highland May Drop Accolade's Files"),
 		T("Saved as %s. Accolade keeps the script's drafts (and its source) inside the file, under assets/. Highland has not been tried with them yet: when Highland saves this file, it may leave them out. To keep them safe, keep a copy as .accolade (File > Save As…). This is said once for this file.", filepath.Base(p)),
 		w.fyneWindow)
 }

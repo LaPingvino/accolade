@@ -72,7 +72,7 @@ func newCardsPane(w *MainWindow) *cardsPane {
 			beats.Importance = widget.WarningImportance
 			beats.Truncation = fyne.TextTruncateEllipsis
 			beats.Hide()
-			body := container.NewBorder(nil, nil, swatch, dots, container.NewVBox(title, syn, beats))
+			body := border(nil, nil, swatch, dots, container.NewVBox(title, syn, beats))
 			return newDragRow(c, container.NewStack(bg, container.NewPadded(body)))
 		},
 		func(id widget.ListItemID, o fyne.CanvasObject) {
@@ -98,7 +98,7 @@ func newCardsPane(w *MainWindow) *cardsPane {
 	hint.Truncation = fyne.TextTruncateEllipsis
 	c.unplaced = container.NewVBox()
 	c.unplaced.Hide()
-	c.box = container.NewStack(width, container.NewBorder(container.NewVBox(container.NewBorder(nil, nil, nil, full, hint), c.unplaced), nil, nil, nil, c.list))
+	c.box = container.NewStack(width, border(container.NewVBox(border(nil, nil, nil, full, hint), c.unplaced), nil, nil, nil, c.list))
 	return c
 }
 

@@ -46,7 +46,7 @@ type notesPanel struct {
 	rows  []notesRow                       // shown: what the filters let through, under their headings
 	kinds [len(noteFilters)]*widget.Button // the filters: To do, Cut, Note, Beats, Revision, Checks
 	list  *widget.List
-	empty *widget.Label
+	empty *bidiLabel
 	timer *uiTimer
 
 	// the item picked, edited below the list: its index (-1 none), the
@@ -135,10 +135,9 @@ func newNotesPanel(w *MainWindow) *notesPanel {
 			what.SizeName = theme.SizeNameCaptionText
 			what.Importance = widget.LowImportance
 			what.Truncation = fyne.TextTruncateEllipsis
-			text := widget.NewLabel("")
-			text.Wrapping = fyne.TextWrapWord
+			text := wrappedLabel("")
 			// a card over the pane (Slate's raised step), its edge the kind's colour
-			return container.NewStack(newThemedFill(colorNameRaised), container.NewBorder(nil, nil, bar, nil, container.NewVBox(what, text)))
+			return container.NewStack(newThemedFill(colorNameRaised), border(nil, nil, bar, nil, container.NewVBox(what, text)))
 		},
 		func(id widget.ListItemID, o fyne.CanvasObject) {
 			if id >= len(p.rows) {
@@ -154,8 +153,7 @@ func newNotesPanel(w *MainWindow) *notesPanel {
 		}
 	}
 	fyne.SetAccessibleLabel(p.list, T("Notes, cuts, to-dos and beats"))
-	p.empty = widget.NewLabel("")
-	p.empty.Wrapping = fyne.TextWrapWord
+	p.empty = wrappedLabel("")
 	p.empty.Importance = widget.LowImportance
 	p.empty.SizeName = theme.SizeNameCaptionText
 
@@ -184,7 +182,7 @@ func newNotesPanel(w *MainWindow) *notesPanel {
 	fyne.SetAccessibleLabel(p.keep, T("Keep it as a revision note in the script"))
 	p.dismiss = widget.NewButtonWithIcon(T("Dismiss"), theme.VisibilityOffIcon(), func() { p.w.dismissFinding(p.item) })
 	fyne.SetAccessibleLabel(p.dismiss, T("Dismiss it: out of sight, kept beside the document or in its notes"))
-	p.restore = widget.NewButtonWithIcon(T("Restore"), theme.ContentUndoIcon(), p.restoreItem)
+	p.restore = widget.NewButtonWithIcon(T("Restore"), dirIcon(theme.ContentUndoIcon()), p.restoreItem)
 	p.scene = widget.NewButtonWithIcon(T("New Scene"), theme.ContentAddIcon(), p.newScene)
 	p.remove = widget.NewButtonWithIcon("", theme.DeleteIcon(), p.removeItem)
 	fyne.SetAccessibleLabel(p.remove, T("Remove it from the script"))
@@ -192,8 +190,8 @@ func newNotesPanel(w *MainWindow) *notesPanel {
 	done.Importance = widget.LowImportance
 	fyne.SetAccessibleLabel(done, T("Close"))
 	p.detail = container.NewVBox(widget.NewSeparator(),
-		container.NewBorder(nil, nil, nil, done, p.where), p.entry,
-		container.NewHBox(p.save, p.keep, p.dismiss, p.restore, p.scene, layoutSpacer(), p.remove))
+		border(nil, nil, nil, done, p.where), p.entry,
+		hbox(p.save, p.keep, p.dismiss, p.restore, p.scene, layoutSpacer(), p.remove))
 	p.detail.Hide()
 
 	width := canvas.NewRectangle(color.Transparent)
@@ -202,8 +200,8 @@ func newNotesPanel(w *MainWindow) *notesPanel {
 	for i, b := range p.kinds {
 		filters[i] = b
 	}
-	top := container.NewVBox(container.NewGridWithColumns(3, filters...),
-		container.NewHBox(add, unsorted))
+	top := container.NewVBox(gridCols(3, filters...),
+		hbox(add, unsorted))
 	// in the order Tab goes: the filters, the list, the editor
 	body := container.New(layout.NewBorderLayout(top, p.detail, nil, nil), top, container.NewStack(p.list, container.NewVBox(p.empty)), p.detail)
 	p.box = container.NewStack(width, body)
@@ -213,7 +211,7 @@ func newNotesPanel(w *MainWindow) *notesPanel {
 // layoutSpacer pushes what follows to the row's end.
 func layoutSpacer() fyne.CanvasObject {
 	r := canvas.NewRectangle(color.Transparent)
-	return container.NewBorder(nil, nil, nil, nil, r)
+	return border(nil, nil, nil, nil, r)
 }
 
 // kindColor is the colour a kind is marked in: in the pane, the margin.
@@ -253,7 +251,7 @@ func (p *notesPanel) showRow(id int, row *fyne.Container) {
 	} else {
 		card.Show()
 	}
-	what, text := box.Objects[0].(*widget.Label), box.Objects[1].(*widget.Label)
+	what, text := box.Objects[0].(*widget.Label), box.Objects[1].(*bidiLabel)
 	if r.item < 0 { // a heading
 		bar.FillColor = color.Transparent
 		what.Hide()

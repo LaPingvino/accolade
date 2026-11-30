@@ -64,9 +64,8 @@ func (w *MainWindow) showSaveAs() {
 	w.saveAsAsked = ask
 	sel := max(0, indexOfType(types, current))
 	keepsRow := func(t fileType) fyne.CanvasObject {
-		l := widget.NewLabel(t.keeps(w.lex(), w.markdown, inBrowser, w.language))
-		l.Wrapping = fyne.TextWrapWord
-		return container.NewBorder(nil, nil, container.NewGridWrap(fyne.NewSize(theme.IconInlineSize()+theme.Padding()*2, 1)), nil, l)
+		l := wrappedLabel(t.keeps(w.lex(), w.markdown, inBrowser, w.language))
+		return border(nil, nil, container.NewGridWrap(fyne.NewSize(theme.IconInlineSize()+theme.Padding()*2, 1)), nil, l)
 	}
 	name := widget.NewEntry()
 	name.SetText(base.String())
@@ -194,7 +193,7 @@ func (w *MainWindow) showSaveAs() {
 		if inBrowser {
 			p, err := browserSavePath(filepath.Base(r.to))
 			if err != nil {
-				dialog.ShowError(err, w.fyneWindow)
+				showErrorDialog(err, w.fyneWindow)
 				return
 			}
 			w.saveAsWith(p, &r)

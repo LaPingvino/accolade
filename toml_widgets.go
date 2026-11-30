@@ -26,8 +26,7 @@ func fieldBox(name, doc string, control fyne.CanvasObject) fyne.CanvasObject {
 	if doc == "" {
 		return container.NewVBox(title, control)
 	}
-	about := widget.NewLabelWithStyle(doc, fyne.TextAlignLeading, fyne.TextStyle{Italic: true})
-	about.Wrapping = fyne.TextWrapWord
+	about := wrappedLabelWithStyle(doc, fyne.TextAlignLeading, fyne.TextStyle{Italic: true})
 	return container.NewVBox(title, about, control)
 }
 
@@ -38,20 +37,18 @@ func docOf(fields []rules.Field, key string) string {
 }
 
 // greyed is a default's value, shown as not set.
-func greyed(text string) *widget.Label {
+func greyed(text string) *bidiLabel {
 	if strings.TrimSpace(text) == "" {
 		text = "(none)"
 	}
-	l := widget.NewLabel(text)
-	l.Wrapping = fyne.TextWrapWord
+	l := wrappedLabel(text)
 	l.Importance = widget.LowImportance
 	return l
 }
 
 // pageNote is a word of explanation on a page.
-func pageNote(text string) *widget.Label {
-	l := widget.NewLabelWithStyle(text, fyne.TextAlignLeading, fyne.TextStyle{Italic: true})
-	l.Wrapping = fyne.TextWrapWord
+func pageNote(text string) *bidiLabel {
+	l := wrappedLabelWithStyle(text, fyne.TextAlignLeading, fyne.TextStyle{Italic: true})
 	return l
 }
 
@@ -63,11 +60,11 @@ func overridable(isSet bool, defaultText string, control func() fyne.CanvasObjec
 	if !isSet {
 		b := widget.NewButtonWithIcon(T("Override"), theme.ContentAddIcon(), override)
 		b.Importance = widget.LowImportance
-		return container.NewBorder(nil, nil, nil, b, container.NewHBox(widget.NewLabel(T("Default:")), greyed(defaultText)))
+		return border(nil, nil, nil, b, hbox(widget.NewLabel(T("Default:")), greyed(defaultText)))
 	}
-	b := widget.NewButtonWithIcon(T("Use the Default"), theme.ContentUndoIcon(), reset)
+	b := widget.NewButtonWithIcon(T("Use the Default"), dirIcon(theme.ContentUndoIcon()), reset)
 	b.Importance = widget.LowImportance
-	return container.NewVBox(control(), container.NewHBox(b))
+	return container.NewVBox(control(), hbox(b))
 }
 
 // listText is a list as the greyed default shows it.
@@ -106,7 +103,7 @@ func listEditor(list []string, placeholder string, change func([]string), redraw
 			redraw()
 		})
 		fyne.SetAccessibleLabel(rm, T("Remove %s", list[i]))
-		box.Add(container.NewBorder(nil, nil, nil, rm, en))
+		box.Add(border(nil, nil, nil, rm, en))
 	}
 	add := widget.NewButtonWithIcon(T("Add"), theme.ContentAddIcon(), func() {
 		list = append(list, "")
@@ -114,7 +111,7 @@ func listEditor(list []string, placeholder string, change func([]string), redraw
 		redraw()
 	})
 	add.Importance = widget.LowImportance
-	box.Add(container.NewHBox(add))
+	box.Add(hbox(add))
 	return box
 }
 
@@ -147,11 +144,11 @@ func tableEditor(keys []string, value func(string) string, keyHint, valueHint st
 		}
 		rm := widget.NewButtonWithIcon("", theme.ContentRemoveIcon(), func() { remove(cur) })
 		fyne.SetAccessibleLabel(rm, T("Remove %s", k))
-		box.Add(container.NewBorder(nil, nil, nil, rm, container.NewGridWithColumns(2, key, val)))
+		box.Add(border(nil, nil, nil, rm, gridCols(2, key, val)))
 	}
 	b := widget.NewButtonWithIcon(T("Add"), theme.ContentAddIcon(), add)
 	b.Importance = widget.LowImportance
-	box.Add(container.NewHBox(b))
+	box.Add(hbox(b))
 	return box
 }
 
@@ -226,11 +223,11 @@ func pagePane(top fyne.CanvasObject, items ...fyne.CanvasObject) fyne.CanvasObje
 	if top == nil {
 		return scroll
 	}
-	return container.NewBorder(container.NewPadded(top), nil, nil, nil, scroll)
+	return border(container.NewPadded(top), nil, nil, nil, scroll)
 }
 
 // pickRow is a row choosing what a page shows (a language, an element),
 // with the buttons beside it.
 func pickRow(label string, pick *widget.Select, buttons ...fyne.CanvasObject) fyne.CanvasObject {
-	return container.NewBorder(nil, nil, widget.NewLabel(label), container.NewHBox(buttons...), pick)
+	return border(nil, nil, widget.NewLabel(label), hbox(buttons...), pick)
 }

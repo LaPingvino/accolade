@@ -271,8 +271,7 @@ func (w *MainWindow) showFrame(b lex.Board, src string, at int) {
 	if b.Continued {
 		about += T(" · carries on from the frame before")
 	}
-	info := widget.NewLabel(about)
-	info.Wrapping = fyne.TextWrapWord
+	info := wrappedLabel(about)
 	var d *dialog.CustomDialog
 	edit := widget.NewButton(T("Edit Note"), func() {
 		d.Hide()
@@ -290,7 +289,7 @@ func (w *MainWindow) showFrame(b lex.Board, src string, at int) {
 		draw.Disable()
 		info.SetText(about + "\n" + errFramesDesktop.Error())
 	}
-	d = dialog.NewCustomWithoutButtons(T("Storyboard Frame"), container.NewBorder(nil, container.NewVBox(info, w.dialogButtons(edit, draw, closeB)), nil, nil, body), w.fyneWindow)
+	d = dialog.NewCustomWithoutButtons(T("Storyboard Frame"), border(nil, container.NewVBox(info, w.dialogButtons(edit, draw, closeB)), nil, nil, body), w.fyneWindow)
 	d.SetOnEscape(d.Hide)
 	d.Show()
 }
@@ -341,14 +340,14 @@ func insertFrame(b *buffer.Buffer, board lex.Board) {
 // the script's picture folder, its note written under the cursor's line.
 func (w *MainWindow) askFrame() {
 	if w.bundle == nil && (w.currentFile == "" || inBrowser) {
-		dialog.ShowError(errNoPictureHome, w.fyneWindow)
+		showErrorDialog(errNoPictureHome, w.fyneWindow)
 		return
 	}
 	chooseFileIn(w.fyneWindow, frameExtensions, func(picked string) {
 		dataPath := boardDataPath(w.textEditor.Text())
 		w.keepPicture(picked, w.pictureFolder(dataPath), func(rel string, err error) {
 			if err != nil {
-				dialog.ShowError(fmt.Errorf(T("could not add the frame: %v"), err), w.fyneWindow)
+				showErrorDialog(fmt.Errorf(T("could not add the frame: %v"), err), w.fyneWindow)
 				return
 			}
 			file := rel

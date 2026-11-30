@@ -80,7 +80,7 @@ func newOverflowRow(tips *tooltip.Layer, items []overflowItem, fill fyne.CanvasO
 			return
 		}
 		at := fyne.CurrentApp().Driver().AbsolutePositionForObject(r.more)
-		widget.ShowPopUpMenuAtPosition(fyne.NewMenu("", menu...), c, at.AddXY(0, r.more.Size().Height))
+		showMenuAt(fyne.NewMenu("", menu...), c, at.AddXY(0, r.more.Size().Height))
 	}
 	objects := make([]fyne.CanvasObject, 0, len(items)+2)
 	for _, it := range items {
@@ -89,7 +89,7 @@ func newOverflowRow(tips *tooltip.Layer, items []overflowItem, fill fyne.CanvasO
 	if fill != nil {
 		objects = append(objects, fill)
 	}
-	r.Container = container.New(r, append(objects, r.more)...)
+	r.Container = container.New(rtlLayout(r), append(objects, r.more)...)
 	return r
 }
 

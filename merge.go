@@ -11,8 +11,6 @@ import (
 	"slices"
 	"strings"
 
-	"fyne.io/fyne/v2/dialog"
-
 	"github.com/LaPingvino/accolade/internal/scriptdiff"
 	"github.com/LaPingvino/accolade/internal/structure"
 )
@@ -276,13 +274,13 @@ func (w *MainWindow) mergeChanges() {
 func (w *MainWindow) mergeFrom(path string) {
 	oc, err := w.readOutside(path)
 	if err != nil {
-		dialog.ShowError(err, w.fyneWindow)
+		showErrorDialog(err, w.fyneWindow)
 		return
 	}
 	w.afterBundleWrites(func() {
 		ds, err := readDrafts(w.extrasHome())
 		if err != nil {
-			dialog.ShowError(err, w.fyneWindow)
+			showErrorDialog(err, w.fyneWindow)
 			return
 		}
 		slices.Reverse(ds) // newest first

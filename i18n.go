@@ -282,7 +282,28 @@ func setUILanguage(tag string) {
 	}
 	current := i18n.current
 	i18n.Unlock()
+	interfaceRTL.Store(rtlLanguage(current))
 	fyneLanguage(current)
+}
+
+// interfaceRTL is whether the interface's language reads right to left:
+// set with the language, read by every layout (rtl).
+var interfaceRTL atomic.Bool
+
+// rtl reports whether the interface's language reads right to left
+// (Arabic, Hebrew): the one switch the interface mirrors by (rtl.go).
+// English and every left-to-right language leave everything as it was.
+func rtl() bool { return interfaceRTL.Load() }
+
+// rtlLanguage tells whether a language's tag ("ar", "he-IL") is one of a
+// right-to-left script's.
+func rtlLanguage(tag string) bool {
+	base, _, _ := strings.Cut(tag, "-")
+	switch base {
+	case "ar", "he", "fa", "ur", "yi", "ps", "sd", "ug", "dv", "ckb":
+		return true
+	}
+	return false
 }
 
 // uiLanguage is the interface's language now ("en" for English).

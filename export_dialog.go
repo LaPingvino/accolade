@@ -30,12 +30,12 @@ type ExportDialog struct {
 	// the version (stages_export.go): the writer's or the shooting
 	// script, and what it is
 	versionRadio *widget.RadioGroup
-	versionNote  *widget.Label
+	versionNote  *bidiLabel
 
 	// the mode, for another program's format (export_mode.go): kept
 	// whole or clean, and what clean drops
 	modeRadio *widget.RadioGroup
-	modeNote  *widget.Label
+	modeNote  *bidiLabel
 	modeBox   *fyne.Container
 
 	// Output settings
@@ -50,7 +50,7 @@ type ExportDialog struct {
 	// (updatePageSection); the outline has none
 	pageSection   *widget.Card
 	filterSection *widget.Card // Part of the Script: not for the outline or a treatment
-	treatmentNote *widget.Label
+	treatmentNote *bidiLabel
 
 	// Filters (export_filters.go)
 	tagChecks        []*widget.Check // one per tag, its Text the tag
@@ -106,8 +106,7 @@ func (ed *ExportDialog) createWidgets() {
 	ed.formatSelect = widget.NewSelect(trAll(exportFormats), func(s string) { (ed.onFormatChanged)(fromUI(s)) })
 	// Don't set selected yet - wait until after containers are created
 
-	ed.versionNote = widget.NewLabel("")
-	ed.versionNote.Wrapping = fyne.TextWrapWord
+	ed.versionNote = wrappedLabel("")
 	ed.versionNote.SizeName = theme.SizeNameCaptionText
 	ed.versionNote.Importance = widget.LowImportance
 	ed.versionRadio = widget.NewRadioGroup(trAll([]string{versionLabels[versionWriter], versionLabels[versionShooting]}), func(string) {
@@ -170,8 +169,7 @@ func (ed *ExportDialog) createContent() fyne.CanvasObject {
 	ed.formatSelect.SetSelected("")
 	ed.formatSelect.SetSelected(T(format))
 
-	ed.treatmentNote = widget.NewLabel("")
-	ed.treatmentNote.Wrapping = fyne.TextWrapWord
+	ed.treatmentNote = wrappedLabel("")
 	ed.pageSection = widget.NewCard(T("Page Setup"), "", container.NewVBox(ed.formatSettingsContainer, ed.pageLine.box, ed.treatmentNote))
 	pageSection := ed.pageSection
 	ed.filterSection = widget.NewCard(T("Part of the Script"), "", ed.filterContent())
@@ -185,7 +183,7 @@ func (ed *ExportDialog) createContent() fyne.CanvasObject {
 	)
 
 	// Buttons
-	buttonContainer := container.NewHBox(
+	buttonContainer := hbox(
 		ed.previewButton,
 		layout.NewSpacer(),
 		ed.cancelButton,
@@ -197,7 +195,7 @@ func (ed *ExportDialog) createContent() fyne.CanvasObject {
 	scrollContent := container.NewVScroll(settings)
 	scrollContent.SetMinSize(size)
 	ed.scroll = scrollContent
-	return container.NewBorder(nil, container.NewVBox(widget.NewSeparator(), buttonContainer), nil, nil, scrollContent)
+	return border(nil, container.NewVBox(widget.NewSeparator(), buttonContainer), nil, nil, scrollContent)
 }
 
 func (ed *ExportDialog) updateFormatSettings() {
@@ -209,8 +207,7 @@ func (ed *ExportDialog) updateFormatSettings() {
 	ed.formatSettingsContainer.Objects = nil
 
 	note := func(text string) {
-		l := widget.NewLabel(text)
-		l.Wrapping = fyne.TextWrapWord
+		l := wrappedLabel(text)
 		ed.formatSettingsContainer.Add(l)
 	}
 	f := exportFormatByLabel(fromUI(ed.formatSelect.Selected))
@@ -391,7 +388,7 @@ func (ed *ExportDialog) browseOutputDir() {
 // it again), another format opens in the system's viewer for it.
 func (ed *ExportDialog) previewExport() {
 	if err := ed.validateFilters(); err != nil {
-		dialog.ShowError(err, ed.window.fyneWindow)
+		showErrorDialog(err, ed.window.fyneWindow)
 		return
 	}
 	f := exportFormatByLabel(fromUI(ed.formatSelect.Selected))
@@ -405,7 +402,7 @@ func (ed *ExportDialog) previewExport() {
 		dir, err = os.MkdirTemp("", "accolade-preview-")
 	}
 	if err != nil {
-		dialog.ShowError(err, w.fyneWindow)
+		showErrorDialog(err, w.fyneWindow)
 		return
 	}
 	name := strings.TrimSuffix(ed.filenameEntry.Text, filepath.Ext(ed.filenameEntry.Text))
@@ -463,17 +460,17 @@ func (ed *ExportDialog) exportDocument() {
 
 	// Validate inputs
 	if err := ed.validateInputs(); err != nil {
-		dialog.ShowError(err, ed.window.fyneWindow)
+		showErrorDialog(err, ed.window.fyneWindow)
 		return
 	}
 	out := filepath.Join(ed.outputDirEntry.Text, ed.filenameEntry.Text)
 	if ed.window.currentFile != "" && sameFile(out, ed.window.currentFile) {
-		dialog.ShowError(fmt.Errorf(T("%s is the script itself: choose another name or directory"), filepath.Base(out)),
+		showErrorDialog(fmt.Errorf(T("%s is the script itself: choose another name or directory"), filepath.Base(out)),
 			ed.window.fyneWindow)
 		return
 	}
 	if _, err := os.Stat(out); err == nil {
-		dialog.ShowConfirm(T("Replace File"), T("%s exists. Replace it?", filepath.Base(out)), func(ok bool) {
+		showConfirmDialog(T("Replace File"), T("%s exists. Replace it?", filepath.Base(out)), func(ok bool) {
 			if ok {
 				ed.startExport()
 			}
@@ -632,7 +629,7 @@ func (ed *ExportDialog) finishExport(err error, outputPath string) {
 
 	if err != nil {
 		ed.statusLabel.SetText(T("Export failed"))
-		dialog.ShowError(fmt.Errorf(T("export failed: %v"), err), ed.window.fyneWindow)
+		showErrorDialog(fmt.Errorf(T("export failed: %v"), err), ed.window.fyneWindow)
 	} else {
 		ed.statusLabel.SetText(T("Export completed successfully"))
 
@@ -656,7 +653,7 @@ func (ed *ExportDialog) openContainingFolder(filePath string) {
 	dir := filepath.Dir(filePath)
 	// This is platform-specific and simplified
 	// In a real implementation, you'd want to handle different operating systems
-	dialog.ShowInformation(T("Folder Location"), T("File saved to: %s", dir), ed.window.fyneWindow)
+	showInfoDialog(T("Folder Location"), T("File saved to: %s", dir), ed.window.fyneWindow)
 }
 
 func (ed *ExportDialog) cancel() {

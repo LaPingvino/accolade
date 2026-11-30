@@ -7,7 +7,6 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/theme"
-	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 )
@@ -67,7 +66,7 @@ func (w *MainWindow) pickPlace(at fyne.CanvasObject) {
 	def := fyne.NewMenuItem(T(useByDefault), func() { w.toggleDefaultLanguage(w.language) })
 	def.Checked = w.language == w.preferredLanguage()
 	items = append(items, def)
-	widget.ShowPopUpMenuAtPosition(fyne.NewMenu("", items...), w.fyneWindow.Canvas(), w.menuBelow(at))
+	showMenuAt(fyne.NewMenu("", items...), w.fyneWindow.Canvas(), w.menuBelow(at))
 }
 
 // menuBelow is where a picker's menu opens: under its button, or given
@@ -76,7 +75,7 @@ func (w *MainWindow) pickPlace(at fyne.CanvasObject) {
 func (w *MainWindow) menuBelow(at fyne.CanvasObject) fyne.Position {
 	d := fyne.CurrentApp().Driver()
 	if at != nil {
-		return d.AbsolutePositionForObject(at).Add(fyne.NewPos(0, at.Size().Height))
+		return belowObject(at)
 	}
 	if e := w.mainEditor(); e != nil {
 		return d.AbsolutePositionForObject(e).Add(e.CursorPosition()).Add(fyne.NewPos(0, theme.TextSize()*1.5))

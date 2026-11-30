@@ -26,7 +26,7 @@ func (w *MainWindow) showIssueDraft() {
 	w.afterBundleWrites(func() {
 		chain, err := w.revisionChainNow()
 		if err != nil {
-			dialog.ShowError(err, w.fyneWindow)
+			showErrorDialog(err, w.fyneWindow)
 			return
 		}
 		set := chain.nextSet(time.Now())
@@ -62,10 +62,8 @@ func (w *MainWindow) showIssueDraft() {
 			lockCheck.SetChecked(len(chain.issues) == 1)
 			what += T("\n\nLocked, each page keeps its number: a page that grew goes on to an A-page (12A).")
 		}
-		text := widget.NewLabel(what)
-		text.Wrapping = fyne.TextWrapWord
-		where := widget.NewLabel(draftsWhere(w))
-		where.Wrapping = fyne.TextWrapWord
+		text := wrappedLabel(what)
+		where := wrappedLabel(draftsWhere(w))
 		where.Importance = widget.LowImportance
 		items := []*widget.FormItem{
 			widget.NewFormItem("", text),
@@ -82,7 +80,7 @@ func (w *MainWindow) showIssueDraft() {
 			}
 			day, err := time.ParseInLocation("2006-01-02", strings.TrimSpace(date.Text), time.Local)
 			if err != nil {
-				dialog.ShowError(errors.New(T("the date is written as 2026-11-20")), w.fyneWindow)
+				showErrorDialog(errors.New(T("the date is written as 2026-11-20")), w.fyneWindow)
 				return
 			}
 			set.Date = day
@@ -96,7 +94,7 @@ func (w *MainWindow) showIssueDraft() {
 			}
 			w.issueDraft(set, lockFrom, lockNow, func(err error) {
 				if err != nil {
-					dialog.ShowError(fmt.Errorf(T("could not issue %s: %v"), set.Name, err), w.fyneWindow)
+					showErrorDialog(fmt.Errorf(T("could not issue %s: %v"), set.Name, err), w.fyneWindow)
 					return
 				}
 				w.setStatus(T("%s issued (%s): changes from now on are marked %s", set.Name, day.Format("2 Jan 2006"), chain.nextSetAfter(set).Name))

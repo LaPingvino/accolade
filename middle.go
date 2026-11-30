@@ -7,7 +7,6 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
@@ -380,7 +379,7 @@ func (w *MainWindow) closeMiddle(id string) {
 			d.ed.SetHighlights(nil)
 		}
 		if err := w.closeDoc(d); err != nil && w.fyneWindow != nil {
-			dialog.ShowError(err, w.fyneWindow)
+			showErrorDialog(err, w.fyneWindow)
 		}
 	}
 	if p := w.dock.pane(id); p != nil && p.toSide != nil {
@@ -515,7 +514,7 @@ func (m *middle) center(script fyne.CanvasObject) fyne.CanvasObject {
 		m.shut.Tip = T("Close %s", m.title(m.shown))
 	}
 	fyne.SetAccessibleLabel(m.shut, m.shut.Tip)
-	row := container.NewBorder(nil, nil, nil, m.shut, m.row.Container)
+	row := border(nil, nil, nil, m.shut, m.row.Container)
 	// the row first, then the tab: the order Tab and screen readers take
 	top := container.NewVBox(row, widget.NewSeparator())
 	return container.New(layout.NewBorderLayout(top, nil, nil, nil), top, body)

@@ -313,13 +313,11 @@ func (w *MainWindow) showInclude(inc includeLine) {
 	if full == "" {
 		body = widget.NewLabel(T("The script is not saved: %s is read from the script's folder once it is.", inc.path))
 	} else if text, err := readIncludeText(full); err != nil {
-		l := widget.NewLabel(T("%s cannot be read: %s\n\nIt is read from the script's folder, %s. Printed, the script has a line saying it is not there.", inc.path, err.Error(), filepath.Dir(full)))
-		l.Wrapping = fyne.TextWrapWord
+		l := wrappedLabel(T("%s cannot be read: %s\n\nIt is read from the script's folder, %s. Printed, the script has a line saying it is not there.", inc.path, err.Error(), filepath.Dir(full)))
 		body = l
 	} else {
-		l := widget.NewLabel(text)
+		l := wrappedLabel(text)
 		l.TextStyle = fyne.TextStyle{Monospace: true}
-		l.Wrapping = fyne.TextWrapWord
 		body = container.NewVScroll(l)
 		open = widget.NewButtonWithIcon(T("Open"), theme.FolderOpenIcon(), nil)
 	}
@@ -334,11 +332,10 @@ func (w *MainWindow) showInclude(inc includeLine) {
 		open.Importance = widget.HighImportance
 		buttons = append(buttons, open)
 	}
-	note := widget.NewLabel(T("Included where the line {{INCLUDE: %s}} is: printed with the script, not part of its text. Open it to edit it.", inc.path))
-	note.Wrapping = fyne.TextWrapWord
+	note := wrappedLabel(T("Included where the line {{INCLUDE: %s}} is: printed with the script, not part of its text. Open it to edit it.", inc.path))
 	note.Importance = widget.LowImportance
 	d = dialog.NewCustomWithoutButtons(T("Included: %s", filepath.Base(inc.path)),
-		container.NewBorder(note, w.dialogButtons(closeB, buttons...), nil, nil, body), w.fyneWindow)
+		border(note, w.dialogButtons(closeB, buttons...), nil, nil, body), w.fyneWindow)
 	d.Resize(fitDialog(w.fyneWindow, 620, 520))
 	d.SetOnEscape(d.Hide)
 	d.Show()
@@ -521,8 +518,7 @@ func (w *MainWindow) pageTexts(p pageSetup) (header, footer string) {
 // pageTextWidgets are Page Setup's Header and Footer, with how to write
 // them.
 func (p *pageSetupDlg) pageTextWidgets() fyne.CanvasObject {
-	p.pageTextNote = widget.NewLabel("")
-	p.pageTextNote.Wrapping = fyne.TextWrapWord
+	p.pageTextNote = wrappedLabel("")
 	p.pageTextNote.Importance = widget.LowImportance
 	return container.NewVBox(labelled(T("Header:"), p.headerEntry), labelled(T("Footer:"), p.footerEntry), p.pageTextNote)
 }

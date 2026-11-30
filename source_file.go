@@ -15,8 +15,6 @@ import (
 	"time"
 
 	"github.com/LaPingvino/lexington/fountain"
-
-	"fyne.io/fyne/v2/dialog"
 )
 
 // Where a script's source is kept, in layers, looked for in this order:
@@ -402,7 +400,7 @@ func (w *MainWindow) saveBundleSource(md string) error {
 				w.srcPending = nil
 			}
 			if err != nil && w.fyneWindow != nil {
-				dialog.ShowError(fmt.Errorf(T("could not write the source into %s: %v"), name, err), w.fyneWindow)
+				showErrorDialog(fmt.Errorf(T("could not write the source into %s: %v"), name, err), w.fyneWindow)
 			}
 		},
 	})

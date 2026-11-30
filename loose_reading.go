@@ -47,7 +47,7 @@ func (w *MainWindow) newLooseNotice() *fyne.Container {
 	n.box = container.NewVBox(
 		widget.NewSeparator(),
 		n.text,
-		container.NewHBox(layout.NewSpacer(), n.new, n.keep),
+		hbox(layout.NewSpacer(), n.new, n.keep),
 	)
 	n.box.Hide()
 	w.loose = n

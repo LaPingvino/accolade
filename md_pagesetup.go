@@ -202,8 +202,7 @@ func (w *MainWindow) newMarkdownPageSetup(done func()) *mdPageSetupDlg {
 	}
 	p.captions = widget.NewCheck(T("Alt text as caption"), nil)
 	p.captions.SetChecked(s.altCaptions)
-	intro := widget.NewLabel(T("How the document prints: Export (web page, Word, ODT, PDF), Print and Live Preview use these."))
-	intro.Wrapping = fyne.TextWrapWord
+	intro := wrappedLabel(T("How the document prints: Export (web page, Word, ODT, PDF), Print and Live Preview use these."))
 	about := hint(T("The title page has the title — the front matter's title:, else the first heading — and its author: from the front matter, centred, on a page of its own."))
 	notesAbout := hint(T("Notes: where the PDF and the pages print the footnotes, and how they are numbered (Word and ODT keep them at the page's foot, numbered through). A chapter starts at a top-level heading; under a single title heading, at the next level's."))
 	captionsAbout := hint(T("Pictures: one alone in its paragraph prints as wide as the text at most, its title — ![alt](file \"title\") — under it; with Alt text as caption, a picture without a title has its alt text there."))
@@ -233,7 +232,7 @@ func (w *MainWindow) newMarkdownPageSetup(done func()) *mdPageSetupDlg {
 	p.ok.Importance = widget.HighImportance
 	body := container.NewVScroll(container.NewVBox(intro, labelled(T("Paper:"), p.paper), p.titlePage, about,
 		labelled(T("Notes:"), p.notes), labelled(T("Numbering:"), p.numbering), notesAbout, p.captions, captionsAbout))
-	p.d = dialog.NewCustomWithoutButtons(T("Page Setup"), container.NewBorder(nil, w.dialogButtons(cancel, p.ok), nil, nil, body), w.fyneWindow)
+	p.d = dialog.NewCustomWithoutButtons(T("Page Setup"), border(nil, w.dialogButtons(cancel, p.ok), nil, nil, body), w.fyneWindow)
 	p.d.Resize(fitDialog(w.fyneWindow, 520, 470))
 	p.d.SetOnEscape(p.d.Hide)
 	return p

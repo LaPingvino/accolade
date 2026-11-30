@@ -17,7 +17,6 @@ import (
 	"sync"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/dialog"
 	"github.com/LaPingvino/lexington/fountain"
 )
 
@@ -81,7 +80,7 @@ func copySample(dir, sample, ext string, data []byte) (string, error) {
 func (w *MainWindow) openSample() {
 	p, err := sampleCopy(samplesDir())
 	if err != nil {
-		dialog.ShowError(fmt.Errorf(T("could not open the sample: %v"), err), w.fyneWindow)
+		showErrorDialog(fmt.Errorf(T("could not open the sample: %v"), err), w.fyneWindow)
 		return
 	}
 	w.openPath(p)
@@ -164,7 +163,7 @@ func (w *MainWindow) openLanguageSample(lang string) {
 	name := strings.NewReplacer("/", "-", "\\", "-", ":", "-").Replace(s.title) + " (sample)"
 	p, err := copySample(samplesDir(), name, "."+s.lang+typeFountain.ext, s.text)
 	if err != nil {
-		dialog.ShowError(fmt.Errorf(T("could not open the sample: %v"), err), w.fyneWindow)
+		showErrorDialog(fmt.Errorf(T("could not open the sample: %v"), err), w.fyneWindow)
 		return
 	}
 	w.openPath(p)

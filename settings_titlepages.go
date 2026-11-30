@@ -137,7 +137,7 @@ func (e *tomlEditor) titlePagesPage() fyne.CanvasObject {
 		}, e.host)
 	})
 	remove := widget.NewButtonWithIcon(T("Remove"), theme.DeleteIcon(), func() {
-		dialog.ShowConfirm(T("Remove %s?", cur), T("Take the title page template %s out of this file?", cur), func(ok bool) {
+		showConfirmDialog(T("Remove %s?", cur), T("Take the title page template %s out of this file?", cur), func(ok bool) {
 			if ok {
 				e.changed(e.removeTitleTemplate(cur))
 				e.redraw()
@@ -158,8 +158,8 @@ func (e *tomlEditor) titlePagesPage() fyne.CanvasObject {
 		over := widget.NewButtonWithIcon(T("Override"), theme.DocumentCreateIcon(), func() { copyTemplate(cur, p) })
 		form := container.NewVScroll(container.NewPadded(container.NewVBox(about,
 			fieldBox(p.Name, T("%s Lexington's own: Override copies it into this file, to change; it then takes the place of Lexington's.", p.Description),
-				container.NewHBox(over)))))
-		return container.NewBorder(container.NewPadded(top), nil, nil, nil, beside(form))
+				hbox(over)))))
+		return border(container.NewPadded(top), nil, nil, nil, beside(form))
 	}
 	t := conf.TitlePages[cur]
 	fields := rules.TitlePageFields()
@@ -195,8 +195,8 @@ func (e *tomlEditor) titlePagesPage() fyne.CanvasObject {
 		fieldBox(T("Name"), docOf(fields, "Name"), name),
 		fieldBox(T("Description"), docOf(fields, "Description"), desc),
 		fieldBox(T("Centre"), docOf(fields, "Centre"), centre),
-		fieldBox(T("Keys"), docOf(fields, "Keys"), container.NewVBox(keysBox, container.NewHBox(addKey))))
-	return container.NewBorder(container.NewPadded(top), nil, nil, nil, beside(form))
+		fieldBox(T("Keys"), docOf(fields, "Keys"), container.NewVBox(keysBox, hbox(addKey))))
+	return border(container.NewPadded(top), nil, nil, nil, beside(form))
 }
 
 // removeTitleTemplate takes the template name out of the file: its keys'
@@ -261,7 +261,7 @@ func (e *tomlEditor) titleKeyCard(name string, i, n int, k rules.TitleKey, chang
 	}
 	tip := func(o fyne.CanvasObject, field string) fyne.CanvasObject {
 		l := widget.NewLabel(field + ":")
-		return container.NewBorder(nil, nil, l, nil, o)
+		return border(nil, nil, l, nil, o)
 	}
 	key := widget.NewEntry()
 	key.SetText(k.Key)
@@ -352,18 +352,18 @@ func (e *tomlEditor) titleKeyCard(name string, i, n int, k rules.TitleKey, chang
 		e.redraw()
 	})
 	fyne.SetAccessibleLabel(rm, T("Remove the key"))
-	head := container.NewBorder(nil, nil, widget.NewLabelWithStyle(strconv.Itoa(i+1)+".", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
-		container.NewHBox(up, down, rm), key)
+	head := border(nil, nil, widget.NewLabelWithStyle(strconv.Itoa(i+1)+".", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+		hbox(up, down, rm), key)
 	cols := 2
 	if c := e.host.Canvas().Size(); c.Width > 0 && c.Width < 600 { // a phone: one under the other
 		cols = 1
 	}
-	grid := container.NewGridWithColumns(cols,
+	grid := gridCols(cols,
 		tip(place, "Place"), tip(align, "Align"),
 		num("Size", k.Size, 0, 72, "12"), tip(style, "Style"),
 		num("Before", k.Before, 0, 40, T("0 lines")), tip(font, "Font"),
 		num("X", k.X, -20, 20, T("free: in")), num("Y", k.Y, -20, 20, T("free: in")),
-		num("Height", k.Height, 0, 10, T("picture: 2 in")), container.NewHBox(check("Caps", "Capitals", k.Caps),
+		num("Height", k.Height, 0, 10, T("picture: 2 in")), hbox(check("Caps", "Capitals", k.Caps),
 			check("Picture", "Picture", k.Picture), check("Hide", "Hide", k.Hide)))
 	return widget.NewCard("", "", container.NewVBox(head, grid))
 }
@@ -408,17 +408,16 @@ Contact:
 // titleSample is the page's sample title page.
 type titleSample struct {
 	img  *canvas.Image
-	note *widget.Label
+	note *bidiLabel
 	box  fyne.CanvasObject
 }
 
 func newTitleSample() *titleSample {
-	s := &titleSample{img: canvas.NewImageFromImage(image.NewRGBA(image.Rect(0, 0, 1, 1))), note: widget.NewLabel("")}
+	s := &titleSample{img: canvas.NewImageFromImage(image.NewRGBA(image.Rect(0, 0, 1, 1))), note: wrappedLabel("")}
 	s.img.FillMode = canvas.ImageFillContain
 	s.img.SetMinSize(fyne.NewSize(255, 330))
-	s.note.Wrapping = fyne.TextWrapWord
 	s.note.Importance = widget.LowImportance
-	s.box = container.NewBorder(nil, s.note, nil, nil, s.img)
+	s.box = border(nil, s.note, nil, nil, s.img)
 	return s
 }
 

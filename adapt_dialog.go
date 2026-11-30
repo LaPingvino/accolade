@@ -118,8 +118,7 @@ func (s *sourcePane) adaptPassage(p int) {
 
 func (d *adaptDialog) build() {
 	pl := d.plan
-	title := widget.NewLabelWithStyle(T("Adapt “%s”", shortQuote(d.s.passages[d.p].Plain)), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-	title.Wrapping = fyne.TextWrapWord
+	title := wrappedLabelWithStyle(T("Adapt “%s”", shortQuote(d.s.passages[d.p].Plain)), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	d.how = newChoiceList(T("How"), d.howItems(), pl.How)
 	d.how.OnChange = func(int) { d.update(true) }
 	d.how.OnEnter = d.accept
@@ -153,21 +152,20 @@ func (d *adaptDialog) build() {
 		l.SizeName = theme.SizeNameCaptionText
 		return l
 	}
-	hint := widget.NewLabel(T("Enter takes the choices · ↑↓ choose · Tab goes on · Esc cancels"))
+	hint := wrappedLabel(T("Enter takes the choices · ↑↓ choose · Tab goes on · Esc cancels"))
 	hint.SizeName = theme.SizeNameCaptionText
 	hint.Importance = widget.LowImportance
-	hint.Wrapping = fyne.TextWrapWord
-	d.headRow = container.NewVBox(container.NewBorder(nil, nil, caption(T("Heading")), nil, d.heading), d.headings)
+	d.headRow = container.NewVBox(border(nil, nil, caption(T("Heading")), nil, d.heading), d.headings)
 	d.whereBox = container.NewVBox(caption(T("Where")), d.where)
 	d.wide = !d.s.w.narrow && d.s.w.fyneWindow.Canvas().Size().Width >= 940
 	if d.wide { // side by side: how and the heading, where and what goes in, all in sight
 		d.preview.SetMinRowsVisible(12)
-		d.body = container.NewGridWithColumns(2, container.NewVBox(caption(T("How")), d.how, d.headRow),
+		d.body = gridCols(2, container.NewVBox(caption(T("How")), d.how, d.headRow),
 			container.NewVBox(d.whereBox, caption(T("What goes in")), d.preview))
 	} else {
 		d.body = container.NewVBox(caption(T("How")), d.how, d.headRow, d.whereBox, caption(T("What goes in")), d.preview)
 	}
-	d.box = container.NewBorder(title, container.NewVBox(hint, container.NewHBox(layout.NewSpacer(), cancel, d.ok)), nil, nil,
+	d.box = border(title, container.NewVBox(hint, hbox(layout.NewSpacer(), cancel, d.ok)), nil, nil,
 		container.NewVScroll(d.body))
 	d.update(false)
 }

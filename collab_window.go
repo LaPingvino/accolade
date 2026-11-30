@@ -453,13 +453,12 @@ func (w *MainWindow) shareDialog() {
 		fyne.CurrentApp().Clipboard().SetContent(link.Text)
 		w.setStatus(T("Link copied"))
 	})
-	msg := widget.NewLabel(T("Whoever has this link can read and edit the script with you, in the web version or in Accolade (Collaboration > Join a Shared Script…).\nThe peers connect directly; trackers only help them find each other and see nothing of the script."))
-	msg.Wrapping = fyne.TextWrapWord
+	msg := wrappedLabel(T("Whoever has this link can read and edit the script with you, in the web version or in Accolade (Collaboration > Join a Shared Script…).\nThe peers connect directly; trackers only help them find each other and see nothing of the script."))
 	stop := widget.NewButton(T("Stop sharing"), func() { w.leaveSharing() })
 	if w.shared == nil {
 		stop.Disable()
 	}
-	d := dialog.NewCustom(T("Edit Together"), T("Close"), container.NewVBox(msg, link, container.NewHBox(copyBtn, stop)), w.fyneWindow)
+	d := dialog.NewCustom(T("Edit Together"), T("Close"), container.NewVBox(msg, link, hbox(copyBtn, stop)), w.fyneWindow)
 	d.Resize(fyne.NewSize(560, 0))
 	d.Show()
 }
@@ -471,7 +470,7 @@ func (w *MainWindow) sharedKey() collab.Key {
 	}
 	key, err := collab.NewKey()
 	if err != nil {
-		dialog.ShowError(err, w.fyneWindow)
+		showErrorDialog(err, w.fyneWindow)
 		return key
 	}
 	w.startSharing(key, false)
@@ -495,7 +494,7 @@ func (w *MainWindow) joinDialog() {
 func (w *MainWindow) join(linkOrKey string) {
 	key, err := collab.ParseKey(strings.TrimSpace(linkOrKey))
 	if err != nil {
-		dialog.ShowError(err, w.fyneWindow)
+		showErrorDialog(err, w.fyneWindow)
 		return
 	}
 	if w.shared != nil && w.shared.key == key {

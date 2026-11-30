@@ -36,7 +36,7 @@ type referencesPanel struct {
 	w     *MainWindow
 	items []refItem
 	list  *widget.List
-	note  *widget.Label
+	note  *bidiLabel
 	style *widget.Select // the document's citation style: its front matter's csl:
 	box   fyne.CanvasObject
 	timer *uiTimer
@@ -56,8 +56,7 @@ func (w *MainWindow) referencesPane() *referencesPanel {
 
 func newReferencesPanel(w *MainWindow) *referencesPanel {
 	p := &referencesPanel{w: w}
-	p.note = widget.NewLabel("")
-	p.note.Wrapping = fyne.TextWrapWord
+	p.note = wrappedLabel("")
 	p.note.Importance = widget.LowImportance
 	p.note.SizeName = theme.SizeNameCaptionText
 	p.list = widget.NewList(
@@ -67,8 +66,7 @@ func newReferencesPanel(w *MainWindow) *referencesPanel {
 			key.TextStyle = fyne.TextStyle{Bold: true, Monospace: true}
 			key.SizeName = theme.SizeNameCaptionText
 			key.Truncation = fyne.TextTruncateEllipsis
-			what := widget.NewLabel("")
-			what.Wrapping = fyne.TextWrapWord
+			what := wrappedLabel("")
 			return container.NewVBox(key, what)
 		},
 		func(id widget.ListItemID, o fyne.CanvasObject) {
@@ -77,7 +75,7 @@ func newReferencesPanel(w *MainWindow) *referencesPanel {
 			}
 			it := p.items[id]
 			box := o.(*fyne.Container)
-			key, what := box.Objects[0].(*widget.Label), box.Objects[1].(*widget.Label)
+			key, what := box.Objects[0].(*widget.Label), box.Objects[1].(*bidiLabel)
 			k := "@" + it.key
 			if it.line < 0 {
 				k += " (nocite)"
@@ -119,7 +117,7 @@ func newReferencesPanel(w *MainWindow) *referencesPanel {
 		}
 	})
 	p.style.PlaceHolder = T("Citation style")
-	p.box = container.NewStack(width, container.NewBorder(container.NewVBox(p.style, p.note), nil, nil, nil, p.list))
+	p.box = container.NewStack(width, border(container.NewVBox(p.style, p.note), nil, nil, nil, p.list))
 	return p
 }
 

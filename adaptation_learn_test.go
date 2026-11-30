@@ -159,6 +159,8 @@ func forgetRow(t *testing.T, w *MainWindow, text string) {
 			switch c := c.(type) {
 			case *widget.Label:
 				label = c
+			case *bidiLabel:
+				label = &c.Label
 			case *widget.Button:
 				del = c
 			}
@@ -177,6 +179,8 @@ func rowTexts(w *MainWindow) []string {
 	for _, o := range w.sourcePane().learned.rows.Objects {
 		for _, c := range o.(*fyne.Container).Objects {
 			if l, ok := c.(*widget.Label); ok {
+				out = append(out, l.Text)
+			} else if l, ok := c.(*bidiLabel); ok {
 				out = append(out, l.Text)
 			}
 		}

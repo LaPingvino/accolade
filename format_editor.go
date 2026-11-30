@@ -240,9 +240,9 @@ func (e *tomlEditor) elementsPane(page string, top, intro fyne.CanvasObject, pre
 		if base == nil {
 			undo = T("Leave It Out (not printed)")
 		}
-		b := widget.NewButtonWithIcon(undo, theme.ContentUndoIcon(), func() { e.doAndRedraw(drop(path...)) })
+		b := widget.NewButtonWithIcon(undo, dirIcon(theme.ContentUndoIcon()), func() { e.doAndRedraw(drop(path...)) })
 		b.Importance = widget.LowImportance
-		body = container.NewVBox(e.formatControls(path, cur, f), container.NewHBox(b))
+		body = container.NewVBox(e.formatControls(path, cur, f), hbox(b))
 	case base != nil:
 		bf, ok := base[cur]
 		what := formatSummary(cur, bf)
@@ -252,7 +252,7 @@ func (e *tomlEditor) elementsPane(page string, top, intro fyne.CanvasObject, pre
 		b := widget.NewButtonWithIcon(T("Change It Here"), theme.DocumentCreateIcon(), func() {
 			e.overrideElement(path, bf)
 		})
-		body = container.NewVBox(widget.NewLabel(T("As %s has it:", baseName)), greyed(what), container.NewHBox(b))
+		body = container.NewVBox(widget.NewLabel(T("As %s has it:", baseName)), greyed(what), hbox(b))
 	default:
 		b := widget.NewButtonWithIcon(T("Print It"), theme.ContentAddIcon(), func() {
 			from, ok := rules.Default[cur]
@@ -261,7 +261,7 @@ func (e *tomlEditor) elementsPane(page string, top, intro fyne.CanvasObject, pre
 			}
 			e.overrideElement(path, from)
 		})
-		body = container.NewVBox(greyed(T("Not printed: the set has no rule for it.")), container.NewHBox(b))
+		body = container.NewVBox(greyed(T("Not printed: the set has no rule for it.")), hbox(b))
 	}
 	sample := newFormatSample(resolved, paper)
 	sample.titlePage = cur == rules.KeyTitle.String() || cur == rules.KeyMeta.String()
@@ -275,7 +275,7 @@ func (e *tomlEditor) elementsPane(page string, top, intro fyne.CanvasObject, pre
 	if top != nil {
 		head = container.NewVBox(top, head)
 	}
-	return container.NewBorder(container.NewPadded(head), nil, nil, nil,
+	return border(container.NewPadded(head), nil, nil, nil,
 		container.New(&besideOrUnder{side: 400, under: 280}, scroll, sample.object()))
 }
 
@@ -418,7 +418,7 @@ func (e *tomlEditor) formatControls(path []string, key string, f rules.Format) f
 	font.SetPlaceHolder(T("CourierPrime"))
 	font.OnChanged = setText("Font")
 	style := map[string]*widget.Check{}
-	styleBox := container.NewHBox()
+	styleBox := hbox()
 	for _, c := range []struct{ l, word string }{{"b", "Bold"}, {"i", "Italic"}, {"u", "Underlined"}} {
 		ch := widget.NewCheck(c.word, nil)
 		ch.Checked = strings.Contains(strings.ToLower(f.Style), c.l)
@@ -453,14 +453,14 @@ func (e *tomlEditor) formatControls(path []string, key string, f rules.Format) f
 	postfix.OnChanged = setText("Postfix")
 	labelled := func(name string, o fyne.CanvasObject) fyne.CanvasObject {
 		l := widget.NewLabel(name)
-		return container.NewBorder(nil, nil, l, nil, o)
+		return border(nil, nil, l, nil, o)
 	}
 	return container.NewVBox(
-		container.NewGridWithColumns(2, labelled(T("Left (in)"), left), labelled(T("Right (in)"), right)),
-		container.NewGridWithColumns(2, labelled(T("Font"), font), labelled(T("Size (pt)"), size)),
+		gridCols(2, labelled(T("Left (in)"), left), labelled(T("Right (in)"), right)),
+		gridCols(2, labelled(T("Font"), font), labelled(T("Size (pt)"), size)),
 		styleBox,
 		align,
-		container.NewGridWithColumns(2, labelled(T("Before"), prefix), labelled(T("After"), postfix)),
+		gridCols(2, labelled(T("Before"), prefix), labelled(T("After"), postfix)),
 		hide,
 	)
 }
@@ -578,8 +578,8 @@ func (e *tomlEditor) buttonsPage() fyne.CanvasObject {
 			e.redraw()
 		})
 		fyne.SetAccessibleLabel(rm, T("Remove the button"))
-		head := container.NewBorder(nil, nil, widget.NewLabelWithStyle(strconv.Itoa(i+1)+".", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
-			container.NewHBox(up, down, rm), label)
+		head := border(nil, nil, widget.NewLabelWithStyle(strconv.Itoa(i+1)+".", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+			hbox(up, down, rm), label)
 		box.Add(widget.NewCard("", "", container.NewVBox(head, insert, restart, line)))
 	}
 	add := widget.NewButtonWithIcon(T("Add a Button"), theme.ContentAddIcon(), func() {
@@ -593,10 +593,9 @@ func (e *tomlEditor) buttonsPage() fyne.CanvasObject {
 		e.changed(err)
 		e.redraw()
 	})
-	about := widget.NewLabel(T("The toolbar's buttons for scripts in this format, each inserting what it says. {n} numbers it ({N} in words), counting again after a line starting with what Counts again says; \\n is a new line. Lexington skips them."))
-	about.Wrapping = fyne.TextWrapWord
+	about := wrappedLabel(T("The toolbar's buttons for scripts in this format, each inserting what it says. {n} numbers it ({N} in words), counting again after a line starting with what Counts again says; \\n is a new line. Lexington skips them."))
 	about.TextStyle = fyne.TextStyle{Italic: true}
-	return pagePane(nil, about, box, container.NewHBox(add))
+	return pagePane(nil, about, box, hbox(add))
 }
 
 // The buttons in the TOML read as maps: what the text is to read back as

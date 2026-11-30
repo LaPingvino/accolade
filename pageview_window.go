@@ -12,7 +12,6 @@ import (
 	"sync/atomic"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 	"github.com/LaPingvino/lexington/pdf"
@@ -211,12 +210,12 @@ func (w *MainWindow) browserPDFOf(content string, job exportJob, browser string)
 func (w *MainWindow) htmlOf(content string, job exportJob) {
 	dir, err := os.MkdirTemp("", "accolade-html-")
 	if err != nil {
-		dialog.ShowError(err, w.fyneWindow)
+		showErrorDialog(err, w.fyneWindow)
 		return
 	}
 	page := filepath.Join(dir, strings.TrimSuffix(w.pdfName(), ".pdf")+".html")
 	if err := exportAs(content, page, "html", job); err != nil {
-		dialog.ShowError(err, w.fyneWindow)
+		showErrorDialog(err, w.fyneWindow)
 		return
 	}
 	openFile(page)
@@ -268,7 +267,7 @@ func (w *MainWindow) pagesAgain() {
 
 // backButton is a button over the pages back to a dialog.
 func backButton(label string, back func()) *widget.Button {
-	b := widget.NewButtonWithIcon(label, theme.NavigateBackIcon(), back)
+	b := widget.NewButtonWithIcon(label, dirIcon(theme.NavigateBackIcon()), back)
 	b.Importance = widget.LowImportance
 	return b
 }
@@ -277,8 +276,8 @@ func backButton(label string, back func()) *widget.Button {
 // revised page says so).
 func (w *MainWindow) showPDFError(err error) {
 	if errors.Is(err, pdf.ErrNoRevisedPages) {
-		dialog.ShowInformation(T("No revised pages"), T("No page has a change of this revision on it."), w.fyneWindow)
+		showInfoDialog(T("No revised pages"), T("No page has a change of this revision on it."), w.fyneWindow)
 		return
 	}
-	dialog.ShowError(fmt.Errorf(T("could not make the PDF: %v"), err), w.fyneWindow)
+	showErrorDialog(fmt.Errorf(T("could not make the PDF: %v"), err), w.fyneWindow)
 }

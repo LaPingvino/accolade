@@ -85,7 +85,7 @@ func (w *MainWindow) pickCharacter(at fyne.CanvasObject) {
 	}
 	items = append(items, fyne.NewMenuItem(T("New Character…"), func() { w.askNewCharacter(nil) }))
 	c := w.fyneWindow.Canvas()
-	widget.ShowPopUpMenuAtPosition(fyne.NewMenu("", items...), c, w.menuBelow(at))
+	showMenuAt(fyne.NewMenu("", items...), c, w.menuBelow(at))
 }
 
 // askNewCharacter asks for a character's name and writes them into the
@@ -98,8 +98,7 @@ func (w *MainWindow) askNewCharacter(done func(key string)) {
 	}
 	entry := widget.NewEntry()
 	entry.SetPlaceHolder(T("ANNA"))
-	note := widget.NewLabel(T("Goes in at the cursor as a cue with a sample line of dialogue to type over."))
-	note.Wrapping = fyne.TextWrapWord
+	note := wrappedLabel(T("Goes in at the cursor as a cue with a sample line of dialogue to type over."))
 	dialog.ShowForm(T("New Character"), T("Add"), T("Cancel"), []*widget.FormItem{
 		widget.NewFormItem(T("Name"), entry), widget.NewFormItem("", note),
 	}, func(ok bool) {

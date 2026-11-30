@@ -14,7 +14,6 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
-	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/lexington/cli"
@@ -86,7 +85,7 @@ func newFormatSample(set func() (rules.Set, bool), page string) *formatSample {
 
 // object is the sample with its caption.
 func (s *formatSample) object() fyne.CanvasObject {
-	return container.NewBorder(nil, s.note, nil, nil, s.img)
+	return border(nil, s.note, nil, nil, s.img)
 }
 
 // update draws the sample again soon.

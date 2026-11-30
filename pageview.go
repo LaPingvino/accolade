@@ -95,7 +95,7 @@ type pageView struct {
 	title *widget.Label
 	head  *fyne.Container // the title, the count, Close
 	count *widget.Label
-	note  *widget.Label
+	note  *bidiLabel
 	// noteActs are the note's actions (shapingNote's)
 	noteActs *fyne.Container
 	extra    *fyne.Container // the caller's: a page setup line, Back
@@ -152,8 +152,7 @@ func newPageView(w *MainWindow) *pageView {
 	v.title = widget.NewLabelWithStyle("", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	v.title.Truncation = fyne.TextTruncateEllipsis
 	v.count = widget.NewLabel("")
-	v.note = widget.NewLabel("")
-	v.note.Wrapping = fyne.TextWrapWord
+	v.note = wrappedLabel("")
 	v.note.Importance = widget.WarningImportance
 	v.note.Hide()
 	v.noteActs = container.New(layout.NewRowWrapLayout())
@@ -196,7 +195,7 @@ func newPageView(w *MainWindow) *pageView {
 	if w != nil {
 		v.followC.Checked = w.followEdits()
 	}
-	files := container.NewHBox(v.save)
+	files := hbox(v.save)
 	if v.open != nil {
 		files.Add(v.open)
 	}
@@ -207,19 +206,19 @@ func newPageView(w *MainWindow) *pageView {
 			b.SetText("")
 		}
 	}
-	right := container.NewHBox(v.count, v.closeB)
-	v.tools = container.NewHBox(zoomOut, fit, actual, zoomIn, v.refreshB, v.followC, layout.NewSpacer(), files)
+	right := hbox(v.count, v.closeB)
+	v.tools = hbox(zoomOut, fit, actual, zoomIn, v.refreshB, v.followC, layout.NewSpacer(), files)
 	if v.narrow { // a phone: Refresh an icon, Follow by the title
 		fyne.SetAccessibleLabel(v.refreshB, v.refreshB.Text)
 		fyne.SetAccessibleLabel(v.followC, v.followC.Text)
 		v.refreshB.SetText("")
 		v.followC.Text = T("Follow")
-		right = container.NewHBox(v.followC, v.count, v.closeB)
-		v.tools = container.NewHBox(zoomOut, fit, actual, zoomIn, v.refreshB, layout.NewSpacer(), files)
+		right = hbox(v.followC, v.count, v.closeB)
+		v.tools = hbox(zoomOut, fit, actual, zoomIn, v.refreshB, layout.NewSpacer(), files)
 	}
-	v.head = container.NewBorder(nil, nil, nil, right, v.title)
+	v.head = border(nil, nil, nil, right, v.title)
 	v.top = container.NewVBox(v.head, v.tools, v.extra, v.note, v.noteActs)
-	v.box = container.NewBorder(v.top, nil, nil, nil, v.area)
+	v.box = border(v.top, nil, nil, nil, v.area)
 	fyne.SetAccessibleLabel(v.area, T("Pages"))
 	return v
 }

@@ -639,7 +639,7 @@ func (d *dock) move(id string, slot int) {
 func (d *dock) keepSizes() {
 	s := d.w.settings
 	if d.w.sideSplit != nil {
-		s.SetFloat(dockWidthPref, d.w.sideSplit.Offset)
+		s.SetFloat(dockWidthPref, startShare(d.w.sideSplit.Offset))
 	}
 	if d.split != nil {
 		s.SetFloat(dockSplitPref, d.split.Offset)
@@ -715,7 +715,7 @@ func (d *dock) slot(slot int) fyne.CanvasObject {
 	// a phone's row is one line: the tabs that fit, the one in front among
 	// them, the others in the menu of a More button at its end (eight panes
 	// would wrap to three rows of the sheet); a slot beside the script wraps
-	tabRow := fyne.CanvasObject(container.New(layout.NewRowWrapLayout(), tabs...))
+	tabRow := fyne.CanvasObject(container.New(rtlLayout(layout.NewRowWrapLayout()), tabs...))
 	if slot == dockSheet {
 		var items []overflowItem
 		for _, p := range vis {
@@ -729,7 +729,7 @@ func (d *dock) slot(slot int) fyne.CanvasObject {
 		fyne.SetAccessibleLabel(d.sheetRow.more, T("More panes"))
 		tabRow = d.sheetRow.Container
 	}
-	row := container.NewBorder(nil, nil, nil, container.NewHBox(buttons...), tabRow)
+	row := border(nil, nil, nil, hbox(buttons...), tabRow)
 	wide := newThemedFill(colorNamePanel) // the panel's step over the window (Slate's)
 	wide.min = fyne.NewSize(width, 0)
 	body := container.NewStack()
@@ -909,13 +909,13 @@ func (t *dockTab) showMenu(pos fyne.Position) {
 		return
 	}
 	if pos == (fyne.Position{}) {
-		pos = fyne.CurrentApp().Driver().AbsolutePositionForObject(t).AddXY(0, t.Size().Height)
+		pos = belowObject(t)
 	}
 	m := t.h.menu(t.id)
 	if m == nil {
 		return
 	}
-	widget.ShowPopUpMenuAtPosition(m, c, pos)
+	showMenuAt(m, c, pos)
 }
 
 // longPressAfter runs f, UI code, after d in the UI's turn (uiDo); a test

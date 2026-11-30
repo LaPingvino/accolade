@@ -141,10 +141,10 @@ func (app *Application) openFiles(filePaths []string) {
 			if err := openTOMLPath(app, parent, filePath); err != nil {
 				log.Printf("failed to open %s: %v", filePath, err)
 				if parent != nil {
-					dialog.ShowError(fmt.Errorf(T("failed to open file %s: %v"), filePath, err), parent)
+					showErrorDialog(fmt.Errorf(T("failed to open file %s: %v"), filePath, err), parent)
 				} else {
 					app.newWindow()
-					dialog.ShowError(fmt.Errorf(T("failed to open file %s: %v"), filePath, err), app.windows[0].fyneWindow)
+					showErrorDialog(fmt.Errorf(T("failed to open file %s: %v"), filePath, err), app.windows[0].fyneWindow)
 				}
 			}
 			continue
@@ -168,7 +168,7 @@ func (app *Application) openFiles(filePaths []string) {
 
 		err := window.LoadFile(filePath)
 		if err != nil {
-			dialog.ShowError(fmt.Errorf(T("failed to open file %s: %v"), filePath, err), window.fyneWindow)
+			showErrorDialog(fmt.Errorf(T("failed to open file %s: %v"), filePath, err), window.fyneWindow)
 		}
 
 		window.Show()

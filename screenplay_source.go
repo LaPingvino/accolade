@@ -577,7 +577,7 @@ func (v *screenplayView) row(sc *screenplayCompare, h []int) fyne.CanvasObject {
 	if text != nil {
 		box.Add(text)
 	}
-	box.Add(container.NewHBox(take, keep))
+	box.Add(hbox(take, keep))
 	return box
 }
 
@@ -689,7 +689,7 @@ func (v *screenplayView) pageBox(sc *screenplayCompare, pg int, right bool) fyne
 	label, icon := T("Page %d Looks Right", pg+1), theme.ConfirmIcon()
 	if right {
 		title += T(", marked as looking right")
-		label, icon = T("Unmark Page %d", pg+1), theme.ContentUndoIcon()
+		label, icon = T("Unmark Page %d", pg+1), dirIcon(theme.ContentUndoIcon())
 	}
 	tick := widget.NewButtonWithIcon(label, icon, func() { v.tickPage(sc, pg, !right) })
 	tick.Importance = widget.LowImportance

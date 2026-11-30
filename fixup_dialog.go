@@ -40,7 +40,7 @@ type fixupDlg struct {
 	action   *widget.Select
 	template *widget.Entry
 	tmplRow  *fyne.Container
-	count    *widget.Label
+	count    *bidiLabel
 	preview  *fyne.Container
 	remember *widget.Check
 	apply    *widget.Button
@@ -81,14 +81,12 @@ func (w *MainWindow) newPatternFixer() *fixupDlg {
 	bold := func(s string) fyne.CanvasObject {
 		return widget.NewLabelWithStyle(s, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	}
-	low := func(s string) *widget.Label {
-		l := widget.NewLabel(s)
-		l.Wrapping = fyne.TextWrapWord
+	low := func(s string) *bidiLabel {
+		l := wrappedLabel(s)
 		l.Importance = widget.LowImportance
 		return l
 	}
-	intro := widget.NewLabel(T("Every line like this one, set right at once: nothing changes until Apply, and one Undo takes it back."))
-	intro.Wrapping = fyne.TextWrapWord
+	intro := wrappedLabel(T("Every line like this one, set right at once: nothing changes until Apply, and one Undo takes it back."))
 
 	f.example = widget.NewEntry()
 	f.example.SetText(w.cursorLine())
@@ -155,8 +153,7 @@ func (w *MainWindow) newPatternFixer() *fixupDlg {
 	f.tmplRow = container.NewVBox(bold(T("Result")), f.template,
 		low(T("The pattern's parts (a second <text> is <text 2>); <line> is the whole line.")))
 
-	f.count = widget.NewLabel("")
-	f.count.Wrapping = fyne.TextWrapWord
+	f.count = wrappedLabel("")
 	f.preview = container.NewVBox()
 	f.remember = widget.NewCheck(T("Keep the rule with the script"), func(on bool) {
 		w.settings.SetBoolean(fixRememberPref, !on)
@@ -177,7 +174,7 @@ func (w *MainWindow) newPatternFixer() *fixupDlg {
 	f.apply = widget.NewButton(T("Apply"), f.applyNow)
 	f.apply.Importance = widget.HighImportance
 	body := container.NewVScroll(container.NewVBox(parts...))
-	f.d = dialog.NewCustomWithoutButtons(T("Fix Lines Like This"), container.NewBorder(nil, w.dialogButtons(cancel, f.apply), nil, nil, body), w.fyneWindow)
+	f.d = dialog.NewCustomWithoutButtons(T("Fix Lines Like This"), border(nil, w.dialogButtons(cancel, f.apply), nil, nil, body), w.fyneWindow)
 	f.d.SetOnClosed(func() {
 		w.textEditor.SetHighlights(nil)
 		if w.fixAsked == f {
@@ -326,11 +323,9 @@ func fixChangeView(before, after []string) fyne.CanvasObject {
 		}
 		return s
 	}
-	was := widget.NewLabel(show(before))
-	was.Wrapping = fyne.TextWrapWord
+	was := wrappedLabel(show(before))
 	was.Importance = widget.LowImportance
-	now := widget.NewLabelWithStyle("→ "+show(after), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-	now.Wrapping = fyne.TextWrapWord
+	now := wrappedLabelWithStyle("→ "+show(after), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	return container.NewVBox(was, now, widget.NewSeparator())
 }
 
@@ -415,8 +410,7 @@ func (w *MainWindow) askApplySaved(rules []fixRule, parent dialog.Dialog) {
 		w.setStatus(T("The script's fix-up rules change nothing: it is fixed up already"))
 		return
 	}
-	msg := widget.NewLabel(T("%s\n\nOne undo step takes it all back.", strings.Join(lines, "\n")))
-	msg.Wrapping = fyne.TextWrapWord
+	msg := wrappedLabel(T("%s\n\nOne undo step takes it all back.", strings.Join(lines, "\n")))
 	d := dialog.NewCustomConfirm(T("Apply the Script's Rules Again"), T("Apply"), T("Cancel"), msg, func(ok bool) {
 		if !ok {
 			return

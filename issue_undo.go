@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"strings"
 
-	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/widget"
@@ -79,7 +78,7 @@ func (w *MainWindow) onTaggedStep(tag any, redo bool) bool {
 		}
 		w.withdrawFromStore(rec, func(err error) {
 			if err != nil {
-				dialog.ShowError(fmt.Errorf(T("could not take %s out of the drafts store: %v"), rec.name, err), w.fyneWindow)
+				showErrorDialog(fmt.Errorf(T("could not take %s out of the drafts store: %v"), rec.name, err), w.fyneWindow)
 				return
 			}
 			w.setStatus(T("%s taken back: no longer issued (Redo issues it again)", rec.name))
@@ -87,7 +86,7 @@ func (w *MainWindow) onTaggedStep(tag any, redo bool) bool {
 	case !out && !rec.inStore && rec.kept != nil:
 		w.putBackInStore(rec, func(err error) {
 			if err != nil {
-				dialog.ShowError(fmt.Errorf(T("could not put %s back in the drafts store: %v"), rec.name, err), w.fyneWindow)
+				showErrorDialog(fmt.Errorf(T("could not put %s back in the drafts store: %v"), rec.name, err), w.fyneWindow)
 				return
 			}
 			w.setStatus(T("%s issued again, as it was", rec.name))
@@ -357,14 +356,13 @@ func (w *MainWindow) withdrawDialog(wd *withdrawal) dialog.Dialog {
 	}
 	fmt.Fprintf(&msg, T("\n\nIf %s's PDF or FDX has already gone out, withdrawing it here does not call those back: the pages and files people have still say %s, and the next issue will be %s too, with other changes."), d.Name, d.Name, d.Name)
 	msg.WriteString(T("\n\nUndo puts it back."))
-	label := widget.NewLabel(msg.String())
-	label.Wrapping = fyne.TextWrapWord
+	label := wrappedLabel(msg.String())
 	var dl dialog.Dialog
 	withdraw := widget.NewButton(T("Withdraw %s", d.Name), func() { dl.Hide(); w.withdrawNow(wd) })
 	withdraw.Importance = widget.DangerImportance
 	cancel := widget.NewButton(T("Cancel"), func() { dl.Hide() })
 	body := container.NewVScroll(label)
-	dl = dialog.NewCustomWithoutButtons(T("Withdraw %s", d.Name), container.NewBorder(nil, w.dialogButtons(cancel, withdraw), nil, nil, body), w.fyneWindow)
+	dl = dialog.NewCustomWithoutButtons(T("Withdraw %s", d.Name), border(nil, w.dialogButtons(cancel, withdraw), nil, nil, body), w.fyneWindow)
 	dl.Resize(fitDialog(w.fyneWindow, 540, 500))
 	return dl
 }
@@ -382,7 +380,7 @@ func (w *MainWindow) withdrawNow(wd *withdrawal) {
 	}
 	w.withdrawFromStore(rec, func(err error) {
 		if err != nil {
-			dialog.ShowError(fmt.Errorf(T("could not withdraw %s: %v"), wd.d.Name, err), w.fyneWindow)
+			showErrorDialog(fmt.Errorf(T("could not withdraw %s: %v"), wd.d.Name, err), w.fyneWindow)
 			return
 		}
 		w.setStatus(T("%s withdrawn: no longer issued (Undo puts it back)", wd.d.Name))

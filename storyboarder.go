@@ -18,7 +18,6 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/layout"
-	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/images"
@@ -229,9 +228,8 @@ func (w *MainWindow) showStoryboarderScene(s *sbScene) {
 				about += "\n" + t
 			}
 		}
-		l := widget.NewLabel(about)
-		l.Wrapping = fyne.TextWrapWord
-		cells = append(cells, container.NewBorder(nil, l, nil, nil, pic))
+		l := wrappedLabel(about)
+		cells = append(cells, border(nil, l, nil, nil, pic))
 	}
 	grid := container.New(layout.NewGridWrapLayout(fyne.NewSize(250, 230)), cells...)
 	d := dialog.NewCustom(T("Storyboarder: %s", s.folder), T("Close"), container.NewVScroll(grid), w.fyneWindow)

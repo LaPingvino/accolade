@@ -78,7 +78,7 @@ func NewHeaderBar(window *MainWindow) *HeaderBar {
 	hb.element.PlaceHolder = T("Element")
 	fyne.SetAccessibleLabel(hb.element, T("The line's element"))
 	hb.elementButtons = map[string]*widget.Button{}
-	marks := container.NewHBox()
+	marks := hbox()
 	for _, el := range toolbarElements {
 		c := cmd(elementCommandID(el))
 		b := widget.NewButton(T(c.text), window.tapped(c, nil))
@@ -98,7 +98,7 @@ func NewHeaderBar(window *MainWindow) *HeaderBar {
 		}
 	})
 	fyne.SetAccessibleLabel(hb.format, T("Script format"))
-	hb.formatBox = container.NewHBox()
+	hb.formatBox = hbox()
 	hb.showFormats()
 
 	hb.titleLabel = newScriptTitle(T("Untitled"), window.renameScript)
@@ -110,7 +110,7 @@ func NewHeaderBar(window *MainWindow) *HeaderBar {
 	// in a menu
 	top := hb.newTop(env)
 	editing := newOverflowRow(tips, hb.rowItems(commands().screenplayRow, env, false), nil, 0)
-	hb.screenplayRow = container.NewBorder(nil, nil, nil, hb.format, editing.Container)
+	hb.screenplayRow = border(nil, nil, nil, hb.format, editing.Container)
 	hb.markdownRow = newOverflowRow(tips, hb.rowItems(commands().markdownRow, cmdEnv{markdown: true, browser: inBrowser}, false), nil, 0).Container
 	// a screenplay's own source or notes: Markdown's row without Start a
 	// Screenplay (the window has one)
@@ -217,7 +217,7 @@ func (hb *HeaderBar) rowItems(homes []home, env cmdEnv, tracked bool) []overflow
 		c := cmd(h.id)
 		var icon fyne.Resource
 		if c.icon != nil {
-			icon = c.icon()
+			icon = dirIcon(c.icon())
 		}
 		if c.text == "" || tracked { // an icon button (a mark's on the top row: an element added there)
 			b := tooltip.NewButton(icon, c.tipIn(env), nil, w.tooltips)

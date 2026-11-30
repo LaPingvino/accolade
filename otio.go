@@ -9,8 +9,6 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
-
-	"fyne.io/fyne/v2/dialog"
 )
 
 // The storyboard as an OpenTimelineIO timeline (docs/research/
@@ -124,7 +122,7 @@ func (w *MainWindow) exportBoardTimeline() {
 	title := cmpOr(strings.TrimSuffix(filepath.Base(w.currentFile), filepath.Ext(w.currentFile)), "Storyboard")
 	data, n := boardTimeline(s, title, w.frameURL)
 	if n == 0 {
-		dialog.ShowInformation(T("No Storyboard Frames"), T("The script has no frames to put on a timeline: add one with Insert › Storyboard Frame… or New Frame."), w.fyneWindow)
+		showInfoDialog(T("No Storyboard Frames"), T("The script has no frames to put on a timeline: add one with Insert › Storyboard Frame… or New Frame."), w.fyneWindow)
 		return
 	}
 	w.saveNamedFile(title+" - storyboard.otio", func(p string) error {

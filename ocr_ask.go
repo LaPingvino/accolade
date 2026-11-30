@@ -119,8 +119,7 @@ func (w *MainWindow) askOCRLanguage(n pdfPages, guess string, langs []string, te
 			"(made by the scanner), and on %d of its %d pages that text has stray marks and broken lines. Text recognition (OCR) "+
 			"reads the scanned pages again, a page at a time, which takes a while. Keep the Text reads the text as it is.", n.garbled, n.pages)
 	}
-	intro := widget.NewLabel(what)
-	intro.Wrapping = fyne.TextWrapWord
+	intro := wrappedLabel(what)
 	items := []fyne.CanvasObject{intro}
 	also := widget.NewCheck(T("Read the scanned pages with text again too (on %d of them it looks garbled)", n.garbled), nil)
 	also.SetChecked(true)
@@ -131,8 +130,7 @@ func (w *MainWindow) askOCRLanguage(n pdfPages, guess string, langs []string, te
 	if !tesseract {
 		more = T("Without Tesseract installed, the built-in OCR reads English only: install Tesseract and its languages' data to read others.")
 	}
-	note := widget.NewLabel(more)
-	note.Wrapping = fyne.TextWrapWord
+	note := wrappedLabel(more)
 	note.Importance = widget.LowImportance
 	items = append(items, widget.NewForm(widget.NewFormItem(T("The script's language"), pick)), note)
 	d := dialog.NewCustomConfirm(title, yes, no, container.NewVBox(items...), func(ok bool) {

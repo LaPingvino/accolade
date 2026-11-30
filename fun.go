@@ -10,8 +10,6 @@ import (
 	"strings"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 )
@@ -236,7 +234,7 @@ func (w *MainWindow) tryFun(id string) {
 	if !markdown {
 		var err error
 		if p, err = sampleCopy(samplesDir()); err != nil {
-			dialog.ShowError(fmt.Errorf("could not open the sample: %v", err), w.fyneWindow)
+			showErrorDialog(fmt.Errorf("could not open the sample: %v", err), w.fyneWindow)
 			return
 		}
 	}
@@ -244,7 +242,7 @@ func (w *MainWindow) tryFun(id string) {
 		if markdown {
 			t.NewMarkdownFile()
 		} else if err := t.LoadFile(p); err != nil {
-			dialog.ShowError(fmt.Errorf("could not open the sample: %v", err), t.fyneWindow)
+			showErrorDialog(fmt.Errorf("could not open the sample: %v", err), t.fyneWindow)
 			return
 		}
 		t.runByName(c, nil, !c.applies(t.cmdEnv()))
@@ -259,12 +257,12 @@ func samplePDFPath() string { return filepath.Join(samplesDir(), sampleName+".pd
 func (w *MainWindow) openSamplePDF() {
 	p, err := sampleCopy(samplesDir())
 	if err != nil {
-		dialog.ShowError(fmt.Errorf("could not open the sample: %v", err), w.fyneWindow)
+		showErrorDialog(fmt.Errorf("could not open the sample: %v", err), w.fyneWindow)
 		return
 	}
 	w.withTarget(func(t *MainWindow) {
 		if err := t.LoadFile(p); err != nil {
-			dialog.ShowError(fmt.Errorf("could not open the sample: %v", err), t.fyneWindow)
+			showErrorDialog(fmt.Errorf("could not open the sample: %v", err), t.fyneWindow)
 			return
 		}
 		text, _ := t.writerVersion()
@@ -272,7 +270,7 @@ func (w *MainWindow) openSamplePDF() {
 		t.setStatus(T("Lexington prints the sample as a PDF, then Accolade reads it back…"))
 		inBackground(func() error { return exportAs(text, out, "pdf", job) }, func(err error) {
 			if err != nil {
-				dialog.ShowError(fmt.Errorf("could not print the sample: %v", err), t.fyneWindow)
+				showErrorDialog(fmt.Errorf("could not print the sample: %v", err), t.fyneWindow)
 				return
 			}
 			t.hasChanges = false // the sample as it came: the PDF takes its place
@@ -311,7 +309,7 @@ func (w *MainWindow) newDropLine() *fyne.Container {
 	l.Truncation = fyne.TextTruncateEllipsis
 	open := widget.NewButton(T("Open a PDF…"), w.NewFromPDF)
 	open.Importance = widget.LowImportance
-	w.dropLine = container.NewBorder(nil, nil, nil, open, l)
+	w.dropLine = border(nil, nil, nil, open, l)
 	w.dropLine.Hide()
 	return w.dropLine
 }

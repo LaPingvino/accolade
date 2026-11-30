@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
 
 	"github.com/LaPingvino/lexington/rules"
@@ -151,7 +150,7 @@ func (w *MainWindow) ocrAgain() {
 		read()
 		return
 	}
-	dialog.ShowConfirm(T("Read the PDF Again"),
+	showConfirmDialog(T("Read the PDF Again"),
 		T("The script as changed since the import is replaced by the PDF read again. The rules kept in its Fix-Up block are offered again after it."),
 		func(ok bool) {
 			if ok {

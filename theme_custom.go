@@ -61,7 +61,7 @@ type themeEditor struct {
 	variant *widget.RadioGroup
 	rows    *fyne.Container
 	preview *fyne.Container
-	summary *widget.Label
+	summary *bidiLabel
 }
 
 // customizeTheme opens the theme editor, on the custom theme there is or
@@ -153,10 +153,9 @@ func (te *themeEditor) show() {
 	te.variant.Horizontal = true
 	te.rows = container.NewVBox()
 	te.preview = container.NewStack()
-	te.summary = widget.NewLabel("")
-	te.summary.Wrapping = fyne.TextWrapWord
+	te.summary = wrappedLabel("")
 
-	reset := widget.NewButtonWithIcon(T("Reset to Base"), theme.ContentUndoIcon(), func() {
+	reset := widget.NewButtonWithIcon(T("Reset to Base"), dirIcon(theme.ContentUndoIcon()), func() {
 		te.custom = &customTheme{Base: te.custom.Base}
 		te.refresh()
 	})
@@ -170,7 +169,7 @@ func (te *themeEditor) show() {
 	te.narrow = narrow
 	list := container.NewVScroll(te.rows)
 	list.SetMinSize(fyne.NewSize(300, 200))
-	left := container.NewBorder(controls, container.NewVBox(te.summary, container.NewHBox(reset)), nil, nil, list)
+	left := border(controls, container.NewVBox(te.summary, hbox(reset)), nil, nil, list)
 	var body fyne.CanvasObject
 	if narrow {
 		controls.Objects = controls.Objects[:2] // the hint is in the warnings
@@ -272,9 +271,9 @@ func (te *themeEditor) row(k customKey, c color.NRGBA, low []string) fyne.Canvas
 	if _, changed := te.changes()[k.id]; changed {
 		name.TextStyle.Bold = true
 	}
-	line := container.NewBorder(nil, nil,
+	line := border(nil, nil,
 		container.NewStack(pick, container.NewCenter(swatch)), nil,
-		container.NewGridWithColumns(2, name, entry))
+		gridCols(2, name, entry))
 	if len(low) == 0 {
 		return line
 	}
@@ -282,10 +281,9 @@ func (te *themeEditor) row(k customKey, c color.NRGBA, low []string) fyne.Canvas
 	if len(low) > 3 {
 		low = append(low[:3], T("and %d more", len(low)-3))
 	}
-	warn := widget.NewLabel("⚠ " + strings.Join(low, "; "))
+	warn := wrappedLabel("⚠ " + strings.Join(low, "; "))
 	warn.Importance = widget.WarningImportance
 	warn.SizeName = theme.SizeNameCaptionText
-	warn.Wrapping = fyne.TextWrapWord
 	return container.NewVBox(line, warn)
 }
 
@@ -321,7 +319,7 @@ func themePreview(th fyne.Theme, v fyne.ThemeVariant, narrow bool) fyne.CanvasOb
 	edge := func(col color.Color, content fyne.CanvasObject) fyne.CanvasObject {
 		bar := canvas.NewRectangle(col)
 		bar.SetMinSize(fyne.NewSize(3, 0))
-		return box(c(colorNameRaised), 2, container.NewBorder(nil, nil, bar, nil, container.NewPadded(content)))
+		return box(c(colorNameRaised), 2, border(nil, nil, bar, nil, container.NewPadded(content)))
 	}
 	caps := func(s string) string {
 		if at, ok := th.(*accoladeTheme); ok && at.def != nil && at.def.caps {
@@ -342,9 +340,9 @@ func themePreview(th fyne.Theme, v fyne.ThemeVariant, narrow bool) fyne.CanvasOb
 		}
 		line := canvas.NewRectangle(c(theme.ColorNamePrimary))
 		line.SetMinSize(fyne.NewSize(0, 2))
-		return container.NewBorder(nil, line, nil, nil, container.NewPadded(t))
+		return border(nil, line, nil, nil, container.NewPadded(t))
 	}
-	ribbon := box(c(theme.ColorNameHeaderBackground), 0, container.NewHBox(tab(T("Home"), true), tab(T("Script"), false), tab(T("View"), false),
+	ribbon := box(c(theme.ColorNameHeaderBackground), 0, hbox(tab(T("Home"), true), tab(T("Script"), false), tab(T("View"), false),
 		layout.NewSpacer(), text(caps(T("Elements")), theme.ColorNameDisabled, true, false, false, 10)))
 
 	// the script
@@ -359,7 +357,7 @@ func themePreview(th fyne.Theme, v fyne.ThemeVariant, narrow bool) fyne.CanvasOb
 		if m == nil {
 			m = canvas.NewRectangle(color.Transparent)
 		}
-		return container.NewHBox(t, m)
+		return hbox(t, m)
 	}
 	var sceneCol color.Color = c("accolade-scene-heading")
 	scene := text("INT. BARN - DAY", theme.ColorNameForeground, true, false, true, 12)
@@ -373,12 +371,12 @@ func themePreview(th fyne.Theme, v fyne.ThemeVariant, narrow bool) fyne.CanvasOb
 		todo = marginColorOf(th, v, openTodo)
 	}
 	script := container.NewVBox(
-		container.NewHBox(gutter("▾", nil), scene),
-		container.NewHBox(gutter(" ", mark(revision)), text(T("Mara drags the door open."), theme.ColorNameForeground, false, false, true, 12)),
-		container.NewHBox(gutter(" ", mark(todo)), note),
-		container.NewHBox(gutter(" ", nil), text("                MARA", theme.ColorNameForeground, true, false, true, 12)),
-		container.NewHBox(gutter(" ", nil), text("          It was always ours.", theme.ColorNameForeground, false, false, true, 12)),
-		container.NewHBox(gutter("▸", nil), text(T("EXT. FIELD - NIGHT  · 3 lines"), "accolade-fold", false, false, true, 12)),
+		hbox(gutter("▾", nil), scene),
+		hbox(gutter(" ", mark(revision)), text(T("Mara drags the door open."), theme.ColorNameForeground, false, false, true, 12)),
+		hbox(gutter(" ", mark(todo)), note),
+		hbox(gutter(" ", nil), text("                MARA", theme.ColorNameForeground, true, false, true, 12)),
+		hbox(gutter(" ", nil), text("          It was always ours.", theme.ColorNameForeground, false, false, true, 12)),
+		hbox(gutter("▸", nil), text(T("EXT. FIELD - NIGHT  · 3 lines"), "accolade-fold", false, false, true, 12)),
 		text(T("12 lines · 1 open"), theme.ColorNamePlaceHolder, false, false, false, 10),
 	)
 
@@ -401,17 +399,17 @@ func themePreview(th fyne.Theme, v fyne.ThemeVariant, narrow bool) fyne.CanvasOb
 		text(T("Save changes?"), theme.ColorNameForeground, true, false, false, 13),
 		text(T("Your script has unsaved changes."), theme.ColorNameDisabled, false, false, false, 11),
 		text(T("What is kept"), theme.ColorNameHyperlink, false, false, false, 11),
-		container.NewHBox(layout.NewSpacer(), box(c(theme.ColorNameButton), 3, text(T("Cancel"), theme.ColorNameForeground, false, false, false, 12)), btn),
+		hbox(layout.NewSpacer(), box(c(theme.ColorNameButton), 3, text(T("Cancel"), theme.ColorNameForeground, false, false, false, 12)), btn),
 	))
 
 	sep := canvas.NewRectangle(c(theme.ColorNameSeparator))
 	sep.SetMinSize(fyne.NewSize(0, 1))
-	middle := container.NewBorder(nil, nil, nil, notes, container.NewPadded(script))
+	middle := border(nil, nil, nil, notes, container.NewPadded(script))
 	if narrow { // a phone: the pane under the script, as there
 		middle = container.NewVBox(container.NewPadded(script), notes)
 	}
 	bg := canvas.NewRectangle(c(theme.ColorNameBackground))
-	return container.NewStack(bg, container.NewBorder(container.NewVBox(ribbon, sep), container.NewPadded(dlg), nil, nil, middle))
+	return container.NewStack(bg, border(container.NewVBox(ribbon, sep), container.NewPadded(dlg), nil, nil, middle))
 }
 
 func transparent(c color.Color) bool {

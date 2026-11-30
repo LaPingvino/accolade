@@ -37,7 +37,7 @@ type structPicker struct {
 	bFrom, bTo, target *widget.Select
 	where              *widget.Select // before, after
 	withRow, toRow     *fyne.Container
-	preview            *widget.Label
+	preview            *bidiLabel
 	after              *fyne.Container // the outline after
 	ok                 *widget.Button
 }
@@ -111,19 +111,18 @@ func (w *MainWindow) newStructPicker() *structPicker {
 	p.where.SetSelected(T("after"))
 	p.mode = widget.NewRadioGroup(trAll([]string{pickSwap, pickMove}), func(s string) { (upd)(fromUI(s)) })
 	p.mode.Horizontal = true
-	p.preview = widget.NewLabel("")
-	p.preview.Wrapping = fyne.TextWrapWord
+	p.preview = wrappedLabel("")
 	p.after = container.NewVBox()
 	label := func(s string) *widget.Label {
 		return widget.NewLabelWithStyle(s, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	}
-	p.withRow = container.NewVBox(label("with"), p.bFrom, container.NewBorder(nil, nil, widget.NewLabel(T("to")), nil, p.bTo))
-	p.toRow = container.NewVBox(container.NewBorder(nil, nil, nil, nil, p.where), p.target)
-	form := container.NewVBox(p.mode, label(T("Range")), p.aFrom, container.NewBorder(nil, nil, widget.NewLabel(T("to")), nil, p.aTo),
+	p.withRow = container.NewVBox(label("with"), p.bFrom, border(nil, nil, widget.NewLabel(T("to")), nil, p.bTo))
+	p.toRow = container.NewVBox(border(nil, nil, nil, nil, p.where), p.target)
+	form := container.NewVBox(p.mode, label(T("Range")), p.aFrom, border(nil, nil, widget.NewLabel(T("to")), nil, p.aTo),
 		p.withRow, p.toRow, widget.NewSeparator(), p.preview)
 	scroll := container.NewVScroll(p.after)
 	scroll.SetMinSize(fyne.NewSize(0, 120))
-	content := container.NewBorder(form, nil, nil, nil, scroll)
+	content := border(form, nil, nil, nil, scroll)
 	p.ok = widget.NewButton(T(pickSwap), p.apply)
 	p.ok.Importance = widget.HighImportance
 	cancel := widget.NewButton(T("Cancel"), func() { p.d.Hide() })

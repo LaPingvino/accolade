@@ -106,11 +106,11 @@ func newCardsView(w *MainWindow) *cardsView {
 		w.setCardsLook(l)
 	}
 	fyne.SetAccessibleLabel(arrange, T("Grid or Timeline"))
-	c.tools = container.NewHBox(arrange, swap, move, back)
+	c.tools = hbox(arrange, swap, move, back)
 	c.grid = container.NewVScroll(c.list)
 	c.tl = newTimelineView(w)
 	c.body = container.NewStack(c.grid)
-	c.box = container.NewBorder(container.NewBorder(nil, nil, heading, c.tools, c.hint), nil, nil, nil, c.body)
+	c.box = border(border(nil, nil, heading, c.tools, c.hint), nil, nil, nil, c.body)
 	c.followLook()
 	return c
 }
@@ -516,8 +516,7 @@ func newCard(c *cardsView, i int, it outlineItem, preview string, folded bool, b
 	fyne.SetAccessibleLabel(syn, T("Synopsis of %s", it.Text))
 	var bottom fyne.CanvasObject
 	if preview != "" {
-		p := widget.NewLabel(preview)
-		p.Wrapping = fyne.TextWrapWord
+		p := wrappedLabel(preview)
 		p.Truncation = fyne.TextTruncateEllipsis
 		p.SizeName = theme.SizeNameCaptionText
 		p.Importance = widget.LowImportance
@@ -526,16 +525,16 @@ func newCard(c *cardsView, i int, it outlineItem, preview string, folded bool, b
 	paper := canvasCard()
 	dots := container.NewCenter(newPeerDots())
 	dots.Hide()
-	var head fyne.CanvasObject = container.NewBorder(nil, nil, nil, dots, withSwatch(title, it.Color))
+	var head fyne.CanvasObject = border(nil, nil, nil, dots, withSwatch(title, it.Color))
 	if len(beats) > 0 { // its beats no scene grew from yet: a tap steps through them
 		head = container.NewVBox(head, beatsLink(c.w, beats))
 	}
-	var inside fyne.CanvasObject = container.NewBorder(head, bottom, nil, nil, syn)
+	var inside fyne.CanvasObject = border(head, bottom, nil, nil, syn)
 	if folded { // its heading and how it starts
 		if bottom == nil {
 			bottom = layout.NewSpacer()
 		}
-		inside = container.NewBorder(head, nil, nil, nil, bottom)
+		inside = border(head, nil, nil, nil, bottom)
 	}
 	k := &card{syn: syn, paper: paper, dots: dots, body: container.NewStack(paper, container.NewPadded(inside))}
 	k.c = c
@@ -606,9 +605,8 @@ type synopsisCard struct {
 }
 
 func newSynopsisCard(c *cardsView, l looseSynopsis) *synopsisCard {
-	text := widget.NewLabel(l.Text)
+	text := wrappedLabel(l.Text)
 	text.TextStyle = fyne.TextStyle{Italic: true}
-	text.Wrapping = fyne.TextWrapWord
 	text.Truncation = fyne.TextTruncateEllipsis
 	mark := widget.NewLabel("=")
 	mark.Importance = widget.LowImportance
@@ -616,7 +614,7 @@ func newSynopsisCard(c *cardsView, l looseSynopsis) *synopsisCard {
 	paper.StrokeColor = theme.Color(theme.ColorNameInputBorder)
 	paper.StrokeWidth = 1
 	paper.CornerRadius = theme.InputRadiusSize()
-	k := &synopsisCard{c: c, line: l.Line, body: container.NewStack(paper, container.NewPadded(container.NewBorder(mark, nil, nil, nil, text)))}
+	k := &synopsisCard{c: c, line: l.Line, body: container.NewStack(paper, container.NewPadded(border(mark, nil, nil, nil, text)))}
 	// dragged, it moves as Alt+Up and Shift+Alt+Down move it (synopsisDrop)
 	k.dragged = dragged{board: synopsisDrop{c: c, line: l.Line}, i: -1, self: k}
 	k.ExtendBaseWidget(k)
@@ -644,13 +642,12 @@ func newSectionHeader(c *cardsView, i int, it outlineItem, beats []int, land bea
 	title.Truncation = fyne.TextTruncateEllipsis
 	head := withSwatch(title, it.Color)
 	if landed { // where it lands, at the title's end: quiet on target, a flag off it
-		head = container.NewBorder(nil, nil, nil, landLink(c.w, land), head)
+		head = border(nil, nil, nil, landLink(c.w, land), head)
 	}
 	rows := []fyne.CanvasObject{widget.NewSeparator(), head}
 	if it.Synopsis != "" { // at the weight of its beats' cards: what it does is as much the plan
-		syn := widget.NewLabel(it.Synopsis)
+		syn := wrappedLabel(it.Synopsis)
 		syn.TextStyle = fyne.TextStyle{Italic: true}
-		syn.Wrapping = fyne.TextWrapWord
 		rows = append(rows, syn)
 	}
 	if len(beats) > 0 { // the beats no scene grew from yet: a tap steps through them
@@ -660,7 +657,7 @@ func newSectionHeader(c *cardsView, i int, it outlineItem, beats []int, land bea
 	if it.Level > 1 {
 		indent = container.NewGridWrap(fyne.NewSize(float32(it.Level-1)*4*theme.Padding(), 1))
 	}
-	h := &sectionHeader{body: container.NewBorder(nil, nil, indent, nil, container.NewVBox(rows...))}
+	h := &sectionHeader{body: border(nil, nil, indent, nil, container.NewVBox(rows...))}
 	h.c = c
 	h.dragged = dragged{board: c, i: i, self: h}
 	h.ExtendBaseWidget(h)
@@ -837,7 +834,7 @@ func withSwatch(title fyne.CanvasObject, name string) fyne.CanvasObject {
 	}
 	r := newSwatch()
 	showSwatch(r, name)
-	return container.NewBorder(nil, nil, container.NewCenter(r), nil, title)
+	return border(nil, nil, container.NewCenter(r), nil, title)
 }
 
 // withColorName is a screen reader's name for something with a color:
@@ -863,7 +860,7 @@ func newAddRow(c *cardsView, at int) *addRow {
 	label := widget.NewLabel(T("New scene"))
 	label.Importance = widget.LowImportance
 	icon := widget.NewIcon(theme.ContentAddIcon())
-	a := &addRow{c: c, at: at, body: container.NewHBox(icon, label)}
+	a := &addRow{c: c, at: at, body: hbox(icon, label)}
 	a.ExtendBaseWidget(a)
 	fyne.SetAccessibleLabel(a, T("New scene"))
 	return a

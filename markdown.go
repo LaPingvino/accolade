@@ -16,7 +16,6 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/accolade/internal/cite"
@@ -149,7 +148,7 @@ func (w *MainWindow) NewMarkdownFile() {
 		create()
 		return
 	}
-	dialog.ShowConfirm(T("Unsaved Changes"), T("You have unsaved changes. Create a new file anyway?"),
+	showConfirmDialog(T("Unsaved Changes"), T("You have unsaved changes. Create a new file anyway?"),
 		func(ok bool) {
 			if ok {
 				create()
@@ -343,7 +342,7 @@ func (p *previewPanel) layout() fyne.CanvasObject {
 			}
 			p.mode.OnChanged = func(string) { p.modeChanged() }
 		}
-		top = container.NewBorder(nil, nil, nil, p.mode, top)
+		top = border(nil, nil, nil, p.mode, top)
 	}
 	if p.line != nil {
 		top = container.NewVBox(top, p.line.box)
@@ -358,7 +357,7 @@ func (p *previewPanel) layout() fyne.CanvasObject {
 		}
 		body = p.pages.view
 	}
-	return container.NewStack(p.width, container.NewBorder(top, nil, nil, nil, body))
+	return container.NewStack(p.width, border(top, nil, nil, nil, body))
 }
 
 // modeChanged shows the text or the pages, as chosen (and keeps it).
@@ -482,5 +481,5 @@ func (w *MainWindow) printMarkdown() {
 			}
 		}
 	}
-	dialog.ShowError(fmt.Errorf(T("could not prepare the document to print: %v"), err), w.fyneWindow)
+	showErrorDialog(fmt.Errorf(T("could not prepare the document to print: %v"), err), w.fyneWindow)
 }

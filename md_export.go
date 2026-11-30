@@ -187,7 +187,7 @@ type markdownExportDialog struct {
 	dir      *widget.Entry
 	name     *widget.Entry
 	dirRow   fyne.CanvasObject
-	note     *widget.Label
+	note     *bidiLabel
 	status   *widget.Label
 	export   *widget.Button
 	settings *Settings
@@ -204,8 +204,7 @@ func newMarkdownExportDialog(w *MainWindow) *markdownExportDialog {
 	ed.dir = widget.NewEntry()
 	ed.dir.SetText(cmp.Or(ed.settings.GetString("export-directory"), defaultExportDir()))
 	ed.name = widget.NewEntry()
-	ed.note = widget.NewLabel("")
-	ed.note.Wrapping = fyne.TextWrapWord
+	ed.note = wrappedLabel("")
 	ed.status = widget.NewLabel("")
 	ed.format = widget.NewSelect(trAll(labels), func(string) { ed.formatChanged() })
 	browse := widget.NewButtonWithIcon("", theme.FolderOpenIcon(), func() {
@@ -233,12 +232,11 @@ func newMarkdownExportDialog(w *MainWindow) *markdownExportDialog {
 		ed.dirRow.Hide()
 	}
 	if !inBrowser && !hasPandoc() {
-		hint := widget.NewLabel(T("With pandoc installed, EPUB, RTF, LaTeX and more are offered too."))
-		hint.Wrapping = fyne.TextWrapWord
+		hint := wrappedLabel(T("With pandoc installed, EPUB, RTF, LaTeX and more are offered too."))
 		hint.Importance = widget.LowImportance
 		form.Add(hint)
 	}
-	content := container.NewBorder(nil, container.NewVBox(widget.NewSeparator(), container.NewHBox(layout.NewSpacer(), cancel, ed.export)),
+	content := border(nil, container.NewVBox(widget.NewSeparator(), hbox(layout.NewSpacer(), cancel, ed.export)),
 		nil, nil, container.NewPadded(form))
 	ed.dialog = dialog.NewCustomWithoutButtons(T("Export Document"), content, w.fyneWindow)
 	ed.dialog.SetOnEscape(func() { ed.dialog.Hide() })
@@ -319,16 +317,16 @@ func (ed *markdownExportDialog) run() {
 	}
 	name := strings.TrimSpace(ed.name.Text)
 	if dir == "" || name == "" {
-		dialog.ShowError(errors.New(T("choose a directory and a file name")), ed.w.fyneWindow)
+		showErrorDialog(errors.New(T("choose a directory and a file name")), ed.w.fyneWindow)
 		return
 	}
 	if _, err := os.Stat(dir); err != nil {
-		dialog.ShowError(fmt.Errorf(T("the directory %s does not exist"), dir), ed.w.fyneWindow)
+		showErrorDialog(fmt.Errorf(T("the directory %s does not exist"), dir), ed.w.fyneWindow)
 		return
 	}
 	out := filepath.Join(dir, name)
 	if ed.w.currentFile != "" && sameFile(out, ed.w.currentFile) {
-		dialog.ShowError(fmt.Errorf(T("%s is the document itself: choose another name or directory"), name), ed.w.fyneWindow)
+		showErrorDialog(fmt.Errorf(T("%s is the document itself: choose another name or directory"), name), ed.w.fyneWindow)
 		return
 	}
 	ed.settings.SetString("export-directory", dir)
@@ -356,7 +354,7 @@ func (ed *markdownExportDialog) run() {
 			ed.export.Enable()
 			if err != nil {
 				ed.status.SetText(T("Export failed"))
-				dialog.ShowError(fmt.Errorf(T("export failed: %v"), err), ed.w.fyneWindow)
+				showErrorDialog(fmt.Errorf(T("export failed: %v"), err), ed.w.fyneWindow)
 				return
 			}
 			ed.dialog.Hide()
@@ -367,7 +365,7 @@ func (ed *markdownExportDialog) run() {
 		})
 	}
 	if _, err := os.Stat(out); err == nil && !inBrowser {
-		dialog.ShowConfirm(T("Replace File"), T("%s exists. Replace it?", name), func(ok bool) {
+		showConfirmDialog(T("Replace File"), T("%s exists. Replace it?", name), func(ok bool) {
 			if ok {
 				start()
 			}

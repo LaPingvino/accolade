@@ -107,14 +107,13 @@ func shortened(s string, n int) string {
 type changesPanel struct {
 	w    *MainWindow
 	list *widget.List
-	none *widget.Label
+	none *bidiLabel
 	box  fyne.CanvasObject
 }
 
 func newChangesPanel(w *MainWindow) *changesPanel {
 	p := &changesPanel{w: w}
-	p.none = widget.NewLabel(T("No changes from others yet. Share the script (Collaboration > Edit Together…) to write it together."))
-	p.none.Wrapping = fyne.TextWrapWord
+	p.none = wrappedLabel(T("No changes from others yet. Share the script (Collaboration > Edit Together…) to write it together."))
 	p.none.Importance = widget.LowImportance
 	p.list = widget.NewList(
 		func() int { return len(w.changes) },

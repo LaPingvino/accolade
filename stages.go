@@ -290,7 +290,7 @@ func (w *MainWindow) lockSource(auto bool, done func(bool)) {
 		if was, err := readSourceLock(keptFiles(rec.kept.files), rec.kept.d); err == nil && sameString(was, src) {
 			w.putBackInStore(rec, func(err error) {
 				if err != nil {
-					dialog.ShowError(fmt.Errorf(T("could not lock the source: %v"), err), w.fyneWindow)
+					showErrorDialog(fmt.Errorf(T("could not lock the source: %v"), err), w.fyneWindow)
 					finish(false)
 					return
 				}
@@ -305,7 +305,7 @@ func (w *MainWindow) lockSource(auto bool, done func(bool)) {
 	name := T("Source %d", len(locks)+1)
 	w.addDraftLike(savedDraft{Name: name, Kind: kindSource}, false, func(d savedDraft, ok bool, err error) {
 		if err != nil {
-			dialog.ShowError(fmt.Errorf(T("could not lock the source: %v"), err), w.fyneWindow)
+			showErrorDialog(fmt.Errorf(T("could not lock the source: %v"), err), w.fyneWindow)
 			finish(false)
 			return
 		}
@@ -344,7 +344,7 @@ func (w *MainWindow) unlockSource() {
 	key := w.storeOf()
 	w.withdrawFromStore(rec, func(err error) {
 		if err != nil {
-			dialog.ShowError(fmt.Errorf(T("could not unlock the source: %v"), err), w.fyneWindow)
+			showErrorDialog(fmt.Errorf(T("could not unlock the source: %v"), err), w.fyneWindow)
 			return
 		}
 		w.stages.unlocked, w.stages.unlockedKey = rec, key
@@ -376,10 +376,9 @@ func (w *MainWindow) relinkFromHere() {
 		"Relink From Here looks at the links again from %s to the source as it is now (written only where that is certain) "+
 		"and locks the source as it is now as Source %d. %s stays in the drafts store, to compare.",
 		lock.Name, TN(n, "%d linked passage", "%d linked passages"), lock.Name, len(w.stages.locks)+1, lock.Name)
-	label := widget.NewLabel(msg)
-	label.Wrapping = fyne.TextWrapWord
+	label := wrappedLabel(msg)
 	compare := widget.NewButtonWithIcon(T("Compare the Source"), res(compareIcon)(), func() { w.compareStage(*lock) })
-	content := container.NewVBox(label, container.NewHBox(compare))
+	content := container.NewVBox(label, hbox(compare))
 	d := dialog.NewCustomConfirm(T("Relink From Here"), T("Relink From Here"), T("Cancel"), content, func(ok bool) {
 		if !ok {
 			return
@@ -406,7 +405,7 @@ func (w *MainWindow) compareStage(d savedDraft) {
 	w.afterBundleWrites(func() {
 		ds, err := readDrafts(w.extrasHome())
 		if err != nil {
-			dialog.ShowError(err, w.fyneWindow)
+			showErrorDialog(err, w.fyneWindow)
 			return
 		}
 		cv := showCompare(w, ds, d.ID, nowID)
@@ -449,7 +448,7 @@ func (w *MainWindow) showStages() {
 	w.afterBundleWrites(func() {
 		ds, err := readDrafts(w.extrasHome())
 		if err != nil {
-			dialog.ShowError(err, w.fyneWindow)
+			showErrorDialog(err, w.fyneWindow)
 			return
 		}
 		w.stagesDialog(ds).Show()
@@ -460,8 +459,7 @@ func (w *MainWindow) showStages() {
 func (w *MainWindow) stagesDialog(ds []savedDraft) dialog.Dialog {
 	st := w.stageNow()
 	head := widget.NewLabelWithStyle(T("Stage: %s", st.String()), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-	about := widget.NewLabel(st.about())
-	about.Wrapping = fyne.TextWrapWord
+	about := wrappedLabel(st.about())
 	rows := container.NewVBox()
 	var d dialog.Dialog
 	issued := false
@@ -470,8 +468,7 @@ func (w *MainWindow) stagesDialog(ds []savedDraft) dialog.Dialog {
 		s := s
 		first := s.Kind == kindIssue && !issued
 		issued = issued || s.Kind == kindIssue
-		name := widget.NewLabel(stageLabel(s, first))
-		name.Wrapping = fyne.TextWrapWord
+		name := wrappedLabel(stageLabel(s, first))
 		when := widget.NewLabel(s.Date.Local().Format("2 Jan 2006 15:04"))
 		when.SizeName = theme.SizeNameCaptionText
 		when.Importance = widget.LowImportance
@@ -480,7 +477,7 @@ func (w *MainWindow) stagesDialog(ds []savedDraft) dialog.Dialog {
 			w.compareStage(s)
 		})
 		fyne.SetAccessibleLabel(cmp, T("Compare %s with the script now", s.Name))
-		rows.Add(container.NewBorder(nil, nil, nil, cmp, container.NewVBox(name, when)))
+		rows.Add(border(nil, nil, nil, cmp, container.NewVBox(name, when)))
 	}
 	if len(stages) == 0 {
 		none := widget.NewLabel(T("Nothing is locked yet."))
@@ -513,7 +510,7 @@ func (w *MainWindow) stagesDialog(ds []savedDraft) dialog.Dialog {
 	body := container.NewVBox(head, about, widget.NewSeparator(),
 		caption(T("Locked, oldest first")), rows, widget.NewSeparator(), caption(T("Next")), acts)
 	scroll := container.NewVScroll(body)
-	d = dialog.NewCustom(T("Stages"), T("Close"), container.NewBorder(nil, nil, nil, nil, scroll), w.fyneWindow)
+	d = dialog.NewCustom(T("Stages"), T("Close"), border(nil, nil, nil, nil, scroll), w.fyneWindow)
 	d.Resize(fitDialog(w.fyneWindow, 520, 520))
 	return d
 }

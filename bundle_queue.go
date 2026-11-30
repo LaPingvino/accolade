@@ -6,8 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
-
-	"fyne.io/fyne/v2/dialog"
 )
 
 // Writing a zipped bundle means zipping it whole again (its drafts and
@@ -171,6 +169,6 @@ func (w *MainWindow) saveFailed(p string, err error) {
 	w.hasChanges = true
 	w.updateTitle()
 	if w.fyneWindow != nil {
-		dialog.ShowError(fmt.Errorf(T("could not save %s: %v"), filepath.Base(p), err), w.fyneWindow)
+		showErrorDialog(fmt.Errorf(T("could not save %s: %v"), filepath.Base(p), err), w.fyneWindow)
 	}
 }

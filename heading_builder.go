@@ -250,8 +250,7 @@ func headingBuilder(lang string, l rules.Language, list []string, change func([]
 		return true
 	}
 	if len(l.Scenes) > 0 { // Fountain's own, first: read by the scene words
-		ex := widget.NewLabel(exampleText(lang, l, rules.SceneForm))
-		ex.Wrapping = fyne.TextWrapWord
+		ex := wrappedLabel(exampleText(lang, l, rules.SceneForm))
 		items := []fyne.CanvasObject{chipRow(modelOf(rules.SceneForm), nil, nil), ex}
 		items = append(items, writtenSoRow(isForm(rules.SceneForm), func() { writeSo(rules.SceneForm) }))
 		box.Add(widget.NewCard("", T("Fountain's own: a scene word first, always read"), container.NewVBox(items...)))
@@ -259,8 +258,7 @@ func headingBuilder(lang string, l rules.Language, list []string, change func([]
 	for i := range list {
 		i := i
 		m := modelOf(list[i])
-		ex := widget.NewLabel(exampleText(lang, l, list[i]))
-		ex.Wrapping = fyne.TextWrapWord
+		ex := wrappedLabel(exampleText(lang, l, list[i]))
 		edit := func(n patternModel, structural bool) {
 			m = n
 			list[i] = n.String()
@@ -305,7 +303,7 @@ func headingBuilder(lang string, l rules.Language, list []string, change func([]
 		if i == len(list)-1 {
 			down.Disable()
 		}
-		tools := container.NewHBox(slotMenu, up, down, rm)
+		tools := hbox(slotMenu, up, down, rm)
 		title := T("Pattern %d", i+1)
 		if i == 0 && len(l.Scenes) == 0 {
 			title += T(": the language's first")
@@ -319,7 +317,7 @@ func headingBuilder(lang string, l rules.Language, list []string, change func([]
 		redraw()
 	})
 	add.Importance = widget.LowImportance
-	box.Add(container.NewHBox(add))
+	box.Add(hbox(add))
 	return box
 }
 
@@ -333,7 +331,7 @@ func writtenSoRow(is bool, make func()) fyne.CanvasObject {
 	}
 	b := widget.NewButtonWithIcon(T("Write New Scenes So"), theme.DocumentCreateIcon(), make)
 	b.Importance = widget.LowImportance
-	return container.NewHBox(b)
+	return hbox(b)
 }
 
 // chipRow is a pattern's slots as chips with the text between them as
@@ -403,6 +401,6 @@ func showMenuUnder(at fyne.CanvasObject, items []*fyne.MenuItem) {
 	if c == nil {
 		return
 	}
-	pos := fyne.CurrentApp().Driver().AbsolutePositionForObject(at).Add(fyne.NewPos(0, at.Size().Height))
-	widget.ShowPopUpMenuAtPosition(fyne.NewMenu("", items...), c, pos)
+	pos := belowObject(at)
+	showMenuAt(fyne.NewMenu("", items...), c, pos)
 }

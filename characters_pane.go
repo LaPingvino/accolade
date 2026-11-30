@@ -46,7 +46,7 @@ type charactersPane struct {
 	box    fyne.CanvasObject
 	filter *widget.Entry
 	list   *widget.List
-	none   *widget.Label
+	none   *bidiLabel
 	count  *widget.Label
 	body   *fyne.Container // the list, or a character opened
 	top    *fyne.Container // the filter and the count, over the list
@@ -69,8 +69,8 @@ type charactersPane struct {
 	detail struct {
 		box      *fyne.Container
 		name     *widget.Label
-		stats    *widget.Label
-		aliases  *widget.Label
+		stats    *bidiLabel
+		aliases  *bidiLabel
 		actions  *fyne.Container
 		note     *widget.Entry
 		photo    *canvas.Image // the cast photo, larger
@@ -79,7 +79,7 @@ type charactersPane struct {
 		noteRow  *widget.FormItem
 		form     *widget.Form
 		scenes   *fyne.Container
-		listed   *widget.Label
+		listed   *bidiLabel
 		updating bool
 	}
 }
@@ -101,8 +101,7 @@ func newCharactersPane(w *MainWindow) *charactersPane {
 	p.count.SizeName = theme.SizeNameCaptionText
 	p.count.Importance = widget.LowImportance
 	p.count.Truncation = fyne.TextTruncateEllipsis
-	p.none = widget.NewLabel("")
-	p.none.Wrapping = fyne.TextWrapWord
+	p.none = wrappedLabel("")
 	p.none.Importance = widget.LowImportance
 	p.list = widget.NewList(
 		func() int { return len(p.shown) },
@@ -129,7 +128,7 @@ func newCharactersPane(w *MainWindow) *charactersPane {
 	// at the list's foot, where the list runs out: the way to add who is
 	// missing (Joop: where a writer looks for it)
 	p.foot = container.NewVBox(widget.NewSeparator(), add)
-	p.box = container.NewStack(width, container.NewBorder(p.top, p.foot, nil, nil, p.body))
+	p.box = container.NewStack(width, border(p.top, p.foot, nil, nil, p.body))
 	return p
 }
 
@@ -474,7 +473,7 @@ func newCharRow(p *charactersPane) *charRow {
 	r.photo.Hide()
 	r.bg = canvas.NewRectangle(color.Transparent)
 	r.bg.CornerRadius = theme.InputRadiusSize()
-	r.open = widget.NewButtonWithIcon("", theme.NavigateNextIcon(), func() { p.openChar(r.key) })
+	r.open = widget.NewButtonWithIcon("", dirIcon(theme.NavigateNextIcon()), func() { p.openChar(r.key) })
 	r.open.Importance = widget.LowImportance
 	r.ExtendBaseWidget(r)
 	return r
@@ -525,10 +524,10 @@ func (r *charRow) show(p *charactersPane, i int) {
 }
 
 func (r *charRow) CreateRenderer() fyne.WidgetRenderer {
-	top := container.NewBorder(nil, nil, nil, r.cast, r.name)
+	top := border(nil, nil, nil, r.cast, r.name)
 	texts := container.New(layout.NewCustomPaddedVBoxLayout(-2*theme.Padding()), top, r.stats, r.aliases)
 	r.texts = texts
-	r.body = container.NewBorder(nil, nil, r.photo, r.open, texts)
+	r.body = border(nil, nil, r.photo, r.open, texts)
 	return widget.NewSimpleRenderer(container.NewStack(r.bg, r.body))
 }
 
@@ -537,25 +536,22 @@ func (r *charRow) CreateRenderer() fyne.WidgetRenderer {
 
 func (p *charactersPane) makeDetail() {
 	d := &p.detail
-	back := widget.NewButtonWithIcon("", theme.NavigateBackIcon(), p.closeDetail)
+	back := widget.NewButtonWithIcon("", dirIcon(theme.NavigateBackIcon()), p.closeDetail)
 	back.Importance = widget.LowImportance
 	fyne.SetAccessibleLabel(back, T("Back to the characters"))
 	d.name = widget.NewLabel("")
 	d.name.TextStyle = fyne.TextStyle{Bold: true}
 	d.name.Truncation = fyne.TextTruncateEllipsis
-	d.stats = widget.NewLabel("")
-	d.stats.Wrapping = fyne.TextWrapWord
+	d.stats = wrappedLabel("")
 	d.stats.SizeName = theme.SizeNameCaptionText
-	d.aliases = widget.NewLabel("")
-	d.aliases.Wrapping = fyne.TextWrapWord
+	d.aliases = wrappedLabel("")
 	d.aliases.SizeName = theme.SizeNameCaptionText
-	prev := widget.NewButtonWithIcon("", theme.NavigateBackIcon(), func() { p.next(p.open, -1) })
-	nextB := widget.NewButtonWithIcon(T("Next Cue"), theme.NavigateNextIcon(), func() { p.next(p.open, 1) })
+	prev := widget.NewButtonWithIcon("", dirIcon(theme.NavigateBackIcon()), func() { p.next(p.open, -1) })
+	nextB := widget.NewButtonWithIcon(T("Next Cue"), dirIcon(theme.NavigateNextIcon()), func() { p.next(p.open, 1) })
 	fyne.SetAccessibleLabel(prev, T("Previous cue"))
 	d.actions = container.New(layout.NewRowWrapLayout())
-	nav := container.NewHBox(prev, nextB)
-	d.listed = widget.NewLabel("")
-	d.listed.Wrapping = fyne.TextWrapWord
+	nav := hbox(prev, nextB)
+	d.listed = wrappedLabel("")
 	d.listed.SizeName = theme.SizeNameCaptionText
 	d.listed.Importance = widget.LowImportance
 	d.note = widget.NewMultiLineEntry()
@@ -594,7 +590,7 @@ func (p *charactersPane) makeDetail() {
 	scenesTitle := widget.NewLabel(T("Scenes"))
 	scenesTitle.TextStyle = fyne.TextStyle{Bold: true}
 	d.scenes = container.NewVBox()
-	d.box = container.NewVBox(container.NewBorder(nil, nil, back, nil, d.name), container.NewHBox(d.photo), d.stats, d.aliases, nav, d.actions, widget.NewSeparator(),
+	d.box = container.NewVBox(border(nil, nil, back, nil, d.name), hbox(d.photo), d.stats, d.aliases, nav, d.actions, widget.NewSeparator(),
 		d.form, d.listed, widget.NewSeparator(), scenesTitle, d.scenes)
 }
 
@@ -748,13 +744,13 @@ func (p *charactersPane) photoOf(c charInfo, size int) image.Image {
 func (p *charactersPane) choosePhoto(key string) {
 	w := p.w
 	if w.bundle == nil && (w.currentFile == "" || inBrowser) {
-		dialog.ShowError(errNoPictureHome, w.fyneWindow)
+		showErrorDialog(errNoPictureHome, w.fyneWindow)
 		return
 	}
 	chooseFileIn(w.fyneWindow, pictureExtensions, func(picked string) {
 		w.keepPicture(picked, w.pictureFolder(""), func(rel string, err error) {
 			if err != nil {
-				dialog.ShowError(fmt.Errorf(T("could not keep the photo: %v"), err), w.fyneWindow)
+				showErrorDialog(fmt.Errorf(T("could not keep the photo: %v"), err), w.fyneWindow)
 				return
 			}
 			p.writeEntry(key, fieldPhoto, func(e *charEntry) { e.Fields[fieldPhoto] = rel })
@@ -886,8 +882,7 @@ func (p *charactersPane) askRename(key string) {
 	if p.model.markdown {
 		what = T("%s stands in %s: each is renamed in its own case, in one undo step.", c.Name, TN(n, "%d place", "%d places"))
 	}
-	note := widget.NewLabel(what)
-	note.Wrapping = fyne.TextWrapWord
+	note := wrappedLabel(what)
 	items := []*widget.FormItem{widget.NewFormItem(T("New name"), entry), widget.NewFormItem("", note)}
 	inNotes, inSource := renameChecks(places)
 	label := T("Also in")
@@ -942,8 +937,7 @@ func (p *charactersPane) askMerge(key string) {
 	}
 	pick := widget.NewSelect(trAll(names), nil)
 	pick.SetSelected(T(names[0]))
-	note := widget.NewLabel(T("%s's cues take the other name, and their notes go together. Action and dialogue stay as written.", c.Name))
-	note.Wrapping = fyne.TextWrapWord
+	note := wrappedLabel(T("%s's cues take the other name, and their notes go together. Action and dialogue stay as written.", c.Name))
 	dialog.ShowForm(T("Merge %s Into…", c.Name), T("Merge"), T("Cancel"), []*widget.FormItem{
 		widget.NewFormItem(T("Into"), pick), widget.NewFormItem("", note),
 	}, func(ok bool) {
@@ -1006,8 +1000,7 @@ func (p *charactersPane) askAlias(key string) {
 	}
 	entry := widget.NewEntry()
 	entry.SetPlaceHolder(T("Annie, Miss Kovač"))
-	note := widget.NewLabel(T("Another name the story or a cue has for %s: kept in the learned notes, read by the source pane and the reports.", c.Name))
-	note.Wrapping = fyne.TextWrapWord
+	note := wrappedLabel(T("Another name the story or a cue has for %s: kept in the learned notes, read by the source pane and the reports.", c.Name))
 	dialog.ShowForm(T("Add an Alias of %s", c.Name), T("Add"), T("Cancel"), []*widget.FormItem{
 		widget.NewFormItem(T("Also called"), entry), widget.NewFormItem("", note),
 	}, func(ok bool) {

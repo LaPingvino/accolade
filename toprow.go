@@ -270,9 +270,9 @@ func (w *MainWindow) showTopRowMenu(id string, obj fyne.CanvasObject, pos fyne.P
 		c = w.fyneWindow.Canvas()
 	}
 	if pos == (fyne.Position{}) {
-		pos = fyne.CurrentApp().Driver().AbsolutePositionForObject(obj).AddXY(0, obj.Size().Height)
+		pos = belowObject(obj)
 	}
-	widget.ShowPopUpMenuAtPosition(fyne.NewMenu("", item), c, pos)
+	showMenuAt(fyne.NewMenu("", item), c, pos)
 }
 
 // topRank is how much id stays on the top row when it is too narrow:

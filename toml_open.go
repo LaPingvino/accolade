@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/dialog"
 )
 
 // Opening a .toml: File > Open, a file dropped on the window, Open Recent,
@@ -65,6 +64,6 @@ func openTOMLFile(app *Application, parent fyne.Window, path, text string) *toml
 // reporting a failure over it.
 func (w *MainWindow) openTOMLFrom(path string) {
 	if err := openTOMLPath(w.app, w.fyneWindow, path); err != nil {
-		dialog.ShowError(fmt.Errorf(T("failed to open %s: %v"), filepath.Base(path), err), w.fyneWindow)
+		showErrorDialog(fmt.Errorf(T("failed to open %s: %v"), filepath.Base(path), err), w.fyneWindow)
 	}
 }

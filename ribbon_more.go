@@ -302,5 +302,5 @@ func (r *ribbonBar) moreColumns(runs [][]fyne.CanvasObject) fyne.CanvasObject {
 			run = run[n:]
 		}
 	}
-	return container.New(layout.NewCustomPaddedHBoxLayout(theme.Padding()), cols...)
+	return container.New(rtlLayout(layout.NewCustomPaddedHBoxLayout(theme.Padding())), cols...)
 }

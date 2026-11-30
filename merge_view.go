@@ -7,7 +7,6 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
@@ -61,7 +60,7 @@ func (cv *compareView) chooseOutside() {
 	w.chooseFile(mergeExtensions(), func(p string) {
 		oc, err := w.readOutside(p)
 		if err != nil {
-			dialog.ShowError(err, w.fyneWindow)
+			showErrorDialog(err, w.fyneWindow)
 			return
 		}
 		cv.outside = oc
@@ -89,7 +88,7 @@ func (cv *compareView) newMergeBar() *fyne.Container {
 	leave := widget.NewButtonWithIcon(T("Leave"), theme.ContentClearIcon(), cv.leaveCurrent)
 	scene := widget.NewButtonWithIcon(T("Take Scene"), theme.ContentAddIcon(), cv.takeCurrentScene)
 	fyne.SetAccessibleLabel(scene, T("Take all from this scene"))
-	return container.NewHBox(take, leave, scene)
+	return hbox(take, leave, scene)
 }
 
 // newMergeRow is what merging adds over the compare: what it does, and
@@ -98,13 +97,12 @@ func (cv *compareView) newMergeRow() *fyne.Container {
 	cv.mergeBtn = widget.NewButtonWithIcon(T("Merge Taken Changes"), res(draftIcon)(), cv.doMerge)
 	cv.mergeBtn.Importance = widget.HighImportance
 	cv.mergeBtn.Disable()
-	note := widget.NewLabel(T("Into the script now: nothing is written until you take a change and merge. The script as it is is kept as a draft first; what is merged is a new draft."))
-	note.Wrapping = fyne.TextWrapWord
+	note := wrappedLabel(T("Into the script now: nothing is written until you take a change and merge. The script as it is is kept as a draft first; what is merged is a new draft."))
 	note.Importance = widget.LowImportance
 	if cv.narrow {
 		return container.NewVBox(note, cv.mergeBtn)
 	}
-	return container.NewBorder(nil, nil, nil, cv.mergeBtn, note)
+	return border(nil, nil, nil, cv.mergeBtn, note)
 }
 
 // showMerged merges the base and the copy chosen with the script now, in
@@ -184,11 +182,10 @@ func (cv *compareView) renderMerge() {
 				title += "  (new)"
 			}
 		}
-		h := widget.NewLabel(title)
+		h := wrappedLabel(title)
 		h.TextStyle.Bold = true
-		h.Wrapping = fyne.TextWrapWord
 		all := widget.NewButtonWithIcon(T("Take All From This Scene"), theme.ContentAddIcon(), func() { cv.takeScene(si) })
-		var head fyne.CanvasObject = container.NewBorder(nil, nil, nil, all, h)
+		var head fyne.CanvasObject = border(nil, nil, nil, all, h)
 		if cv.narrow {
 			head = container.NewVBox(h, all)
 		}
@@ -347,7 +344,7 @@ func bothWays(c scriptdiff.Change, side bool) fyne.CanvasObject {
 	}
 	yours, theirs := text(T("Yours"), old), text(T("Theirs"), nu)
 	if side {
-		return container.NewGridWithColumns(2, yours, theirs)
+		return gridCols(2, yours, theirs)
 	}
 	return container.NewVBox(yours, theirs)
 }
@@ -464,7 +461,7 @@ func (cv *compareView) doMerge() {
 	}
 	w.applyMerge(cv.merge, func(err error) {
 		if err != nil {
-			dialog.ShowError(err, w.fyneWindow)
+			showErrorDialog(err, w.fyneWindow)
 			return
 		}
 		if w.compare == cv {

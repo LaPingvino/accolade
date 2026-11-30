@@ -13,7 +13,6 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 
 	"github.com/LaPingvino/accolade/internal/collab"
 	"github.com/LaPingvino/accolade/internal/editor"
@@ -680,7 +679,7 @@ func (w *MainWindow) leaveDocs() {
 	w.closeMiddleDocs()
 	for _, d := range w.openDocs() {
 		if err := w.closeDoc(d); err != nil && w.fyneWindow != nil {
-			dialog.ShowError(err, w.fyneWindow)
+			showErrorDialog(err, w.fyneWindow)
 		}
 	}
 }

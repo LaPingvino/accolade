@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/theme"
@@ -34,7 +33,7 @@ func (w *MainWindow) newOpenedAsBar() *fyne.Container {
 	closeBar := widget.NewButtonWithIcon("", theme.CancelIcon(), w.hideOpenedAs)
 	closeBar.Importance = widget.LowImportance
 	fyne.SetAccessibleLabel(closeBar, T("Close"))
-	b.box = container.NewBorder(nil, nil, nil, container.NewHBox(b.other, closeBar), b.text)
+	b.box = border(nil, nil, nil, hbox(b.other, closeBar), b.text)
 	b.box.Hide()
 	w.openedAs = b
 	return b.box

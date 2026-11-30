@@ -12,7 +12,6 @@ import (
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
@@ -170,7 +169,7 @@ func (w *MainWindow) addTemplateKey(k rules.TitleKey) {
 	chooseFileIn(w.fyneWindow, pictureExtensions, func(picked string) {
 		w.keepPicture(picked, w.pictureFolder(""), func(rel string, err error) {
 			if err != nil {
-				dialog.ShowError(fmt.Errorf(T("could not add the picture: %v"), err), w.fyneWindow)
+				showErrorDialog(fmt.Errorf(T("could not add the picture: %v"), err), w.fyneWindow)
 				return
 			}
 			put(rel)

@@ -4,7 +4,6 @@ package main
 
 import (
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/widget"
 )
@@ -20,7 +19,7 @@ func shortcut(key fyne.KeyName, extra fyne.KeyModifier) fyne.Shortcut {
 func (w *MainWindow) reportErr(action func() error) func() {
 	return func() {
 		if err := action(); err != nil {
-			dialog.ShowError(err, w.fyneWindow)
+			showErrorDialog(err, w.fyneWindow)
 		}
 	}
 }

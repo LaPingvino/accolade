@@ -248,8 +248,7 @@ func (p *pictureSegment) Visual() fyne.CanvasObject {
 	fyne.SetAccessibleLabel(img, p.img.alt)
 	objs := []fyne.CanvasObject{container.NewCenter(img)}
 	if c := p.img.title; c != "" {
-		cap := widget.NewLabelWithStyle(c, fyne.TextAlignCenter, fyne.TextStyle{Italic: true})
-		cap.Wrapping = fyne.TextWrapWord
+		cap := wrappedLabelWithStyle(c, fyne.TextAlignCenter, fyne.TextStyle{Italic: true})
 		cap.SizeName = theme.SizeNameCaptionText
 		objs = append(objs, cap)
 	}
@@ -265,8 +264,7 @@ func picturePlaceholder(alt, src string, err error) fyne.CanvasObject {
 	} else if len([]rune(where)) > 80 {
 		where = string([]rune(where)[:77]) + "…"
 	}
-	label := widget.NewLabel(strings.TrimSpace("▨ " + strings.TrimSpace(alt) + "\n" + where + " (" + images.Why(err) + ")"))
-	label.Wrapping = fyne.TextWrapWord
+	label := wrappedLabel(strings.TrimSpace("▨ " + strings.TrimSpace(alt) + "\n" + where + " (" + images.Why(err) + ")"))
 	label.Importance = widget.LowImportance
 	label.SizeName = theme.SizeNameCaptionText
 	border := canvas.NewRectangle(color.Transparent)

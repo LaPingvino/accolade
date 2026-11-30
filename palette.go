@@ -234,7 +234,7 @@ func (w *MainWindow) openPalette(entries []paletteEntry, placeholder, name strin
 			home.Truncation = fyne.TextTruncateEllipsis
 			keys := widget.NewLabel("")
 			keys.Importance = widget.LowImportance
-			return newPaletteRow(p, container.NewBorder(nil, nil, nil, keys, container.NewVBox(label, home)))
+			return newPaletteRow(p, border(nil, nil, nil, keys, container.NewVBox(label, home)))
 		},
 		func(id widget.ListItemID, o fyne.CanvasObject) {
 			e := p.shown[id]
@@ -280,7 +280,7 @@ func (w *MainWindow) openPalette(entries []paletteEntry, placeholder, name strin
 	p.hint = hint
 	hint.SizeName = theme.SizeNameCaptionText
 	hint.Importance = widget.LowImportance
-	content := container.NewBorder(p.entry, hint, nil, nil, p.list)
+	content := border(p.entry, hint, nil, nil, p.list)
 	p.pop = widget.NewModalPopUp(content, c)
 	p.pop.OnEscape = func() bool { // Esc reaches the top overlay first
 		p.close()
@@ -432,7 +432,7 @@ func (r *paletteRow) TappedSecondary(e *fyne.PointEvent) {
 	}
 	act := item.Action
 	item.Action = func() { r.p.close(); act() }
-	widget.ShowPopUpMenuAtPosition(fyne.NewMenu("", item), r.p.w.fyneWindow.Canvas(), e.AbsolutePosition)
+	showMenuAt(fyne.NewMenu("", item), r.p.w.fyneWindow.Canvas(), e.AbsolutePosition)
 }
 
 // commandExName is c's name on the ':' line ("" if none): the palette

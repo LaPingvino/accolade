@@ -207,7 +207,7 @@ func (w *MainWindow) showStatistics() {
 	row := func(label, value string) fyne.CanvasObject {
 		v := widget.NewLabel(value)
 		v.Alignment = fyne.TextAlignTrailing
-		return container.NewBorder(nil, nil, widget.NewLabel(label), v)
+		return border(nil, nil, widget.NewLabel(label), v)
 	}
 	length := widget.NewCard(T("Length"), "", container.NewVBox(
 		row(T("Pages"), fmt.Sprint(d.Pages)),
@@ -244,7 +244,7 @@ func (w *MainWindow) showStatistics() {
 	}
 	roles := widget.NewCard(T("Characters"), "", cast)
 	content := container.NewVScroll(container.NewVBox(
-		container.NewGridWithColumns(3, length, duration, scenes), roles))
+		gridCols(3, length, duration, scenes), roles))
 	content.SetMinSize(fyne.NewSize(620, 460))
 	dialog.ShowCustom(T("Statistics"), T("Close"), content, w.fyneWindow)
 }

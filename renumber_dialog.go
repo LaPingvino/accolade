@@ -50,11 +50,11 @@ type renumberDlg struct {
 	from, to *widget.Select
 	list     *widget.RadioGroup
 	numbers  *widget.Entry
-	read     *widget.Label // how the list was read
-	bad      *widget.Label // what keeps the choice from being applied
+	read     *bidiLabel // how the list was read
+	bad      *bidiLabel // what keeps the choice from being applied
 	letters  *widget.RadioGroup
 	omitted  *widget.RadioGroup
-	summary  *widget.Label
+	summary  *bidiLabel
 	preview  *widget.List
 	boxes    []*fyne.Container // laid out again when a label shows, hides or grows
 	rows     []previewRow
@@ -102,12 +102,10 @@ func (w *MainWindow) newRenumberDialog() *renumberDlg {
 	r.numbers = widget.NewEntry()
 	r.numbers.SetPlaceHolder(T("5, 12A, 20-24 (a range: as the script has them)"))
 	r.numbers.OnChanged = func(string) { r.changed() }
-	r.read = widget.NewLabel("")
-	r.read.Wrapping = fyne.TextWrapWord
+	r.read = wrappedLabel("")
 	r.read.Importance = widget.LowImportance
 	r.read.Hide()
-	r.bad = widget.NewLabel("")
-	r.bad.Wrapping = fyne.TextWrapWord
+	r.bad = wrappedLabel("")
 	r.bad.Importance = widget.DangerImportance
 	r.bad.Hide()
 	r.letters = widget.NewRadioGroup(trAll(letterOptions), func(string) { r.changed() })
@@ -115,8 +113,7 @@ func (w *MainWindow) newRenumberDialog() *renumberDlg {
 	for _, g := range []*widget.RadioGroup{r.scope, r.list, r.letters, r.omitted} {
 		g.Required = true
 	}
-	r.summary = widget.NewLabel("")
-	r.summary.Wrapping = fyne.TextWrapWord
+	r.summary = wrappedLabel("")
 	r.preview = widget.NewList(func() int { return len(r.rows) },
 		func() fyne.CanvasObject {
 			mono := fyne.TextStyle{Monospace: true}
@@ -130,10 +127,10 @@ func (w *MainWindow) newRenumberDialog() *renumberDlg {
 			nw.Truncation = fyne.TextTruncateEllipsis
 			heading := widget.NewLabel("")
 			heading.Truncation = fyne.TextTruncateEllipsis
-			nums := container.NewHBox(
+			nums := hbox(
 				container.New(layout.NewGridWrapLayout(col("12A-14B")), old),
 				container.New(layout.NewGridWrapLayout(col(T("→ stays · 12A"))), nw))
-			return container.NewBorder(nil, nil, nums, nil, heading)
+			return border(nil, nil, nums, nil, heading)
 		},
 		func(id widget.ListItemID, o fyne.CanvasObject) {
 			c := o.(*fyne.Container)
@@ -156,18 +153,17 @@ func (w *MainWindow) newRenumberDialog() *renumberDlg {
 	}
 	var top []fyne.CanvasObject
 	if r.issued {
-		warn := widget.NewLabel(T("The script was issued: %s. Sides, schedules and printed pages that went out use the old numbers. Accolade's breakdown, schedule and locked pages follow the scenes, but nothing printed or sent does: save a draft first, so the script as numbered now can be found again (Collaboration > Drafts…).", what))
-		warn.Wrapping = fyne.TextWrapWord
+		warn := wrappedLabel(T("The script was issued: %s. Sides, schedules and printed pages that went out use the old numbers. Accolade's breakdown, schedule and locked pages follow the scenes, but nothing printed or sent does: save a draft first, so the script as numbered now can be found again (Collaboration > Drafts…).", what))
 		top = append(top, warn)
 	}
 	controls := container.NewVBox(append(top,
 		section(T("Preset")), r.preset,
-		section(T("Scenes")), r.scope, container.NewGridWithColumns(2, r.from, r.to),
+		section(T("Scenes")), r.scope, gridCols(2, r.from, r.to),
 		section(T("Numbers")), r.list, r.numbers, r.read, r.bad,
 		section(T("A-scenes")), r.letters,
 		section(T("OMITTED")), r.omitted,
 	)...)
-	preview := container.NewBorder(r.summary, nil, nil, nil, r.preview)
+	preview := border(r.summary, nil, nil, nil, r.preview)
 	r.boxes = []*fyne.Container{controls, preview}
 
 	cancel := widget.NewButton(T("Cancel"), func() { r.d.Hide() })
@@ -197,7 +193,7 @@ func (w *MainWindow) newRenumberDialog() *renumberDlg {
 		body = container.NewHSplit(container.NewVScroll(controls), preview)
 	}
 	body.Offset = 0.55
-	r.d = dialog.NewCustomWithoutButtons(T("Renumber Scenes"), container.NewBorder(nil, w.dialogButtons(cancel, buttons...), nil, nil, body), w.fyneWindow)
+	r.d = dialog.NewCustomWithoutButtons(T("Renumber Scenes"), border(nil, w.dialogButtons(cancel, buttons...), nil, nil, body), w.fyneWindow)
 	r.d.Resize(fitDialog(w.fyneWindow, 900, 640))
 
 	if r.issued {
@@ -322,7 +318,7 @@ func (r *renumberDlg) refresh() {
 			read = append(read, T("No scene has %s (%s)", strings.Join(set.Unknown, ", "), what))
 		}
 	}
-	setLabel := func(l *widget.Label, lines []string) {
+	setLabel := func(l *bidiLabel, lines []string) {
 		if len(lines) == 0 {
 			l.Hide()
 			return
@@ -423,7 +419,7 @@ func (r *renumberDlg) draftThenApply() {
 	w := r.w
 	w.addDraft(T("Before renumbering"), false, func(sd savedDraft, _ bool, err error) {
 		if err != nil {
-			dialog.ShowError(fmt.Errorf(T("could not save the draft, so the scenes are not renumbered: %v"), err), w.fyneWindow)
+			showErrorDialog(fmt.Errorf(T("could not save the draft, so the scenes are not renumbered: %v"), err), w.fyneWindow)
 			return
 		}
 		w.setStatus(T("Draft “%s” saved; %s", sd.Name, r.applyNow()))

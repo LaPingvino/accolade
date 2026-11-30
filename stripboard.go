@@ -49,7 +49,7 @@ type stripboardView struct {
 	box    *fyne.Container
 	list   *fyne.Container
 	scroll *container.Scroll
-	count  *widget.Label // the board's first line: how much is on a day
+	count  *bidiLabel // the board's first line: how much is on a day
 
 	state  stripState      // what the Stripboard tab's commands can do now (stripstab.go)
 	folded map[string]bool // the days folded to their head, by ID
@@ -80,8 +80,7 @@ type stripTarget struct {
 
 func newStripboard(w *MainWindow) *stripboardView {
 	sb := &stripboardView{w: w, selected: -1, list: container.NewVBox(), strips: map[int]*stripWidget{}, folded: map[string]bool{}}
-	sb.count = widget.NewLabel("")
-	sb.count.Wrapping = fyne.TextWrapWord
+	sb.count = wrappedLabel("")
 	sb.count.SizeName = theme.SizeNameCaptionText
 	// the strips the tab's whole height: the commands are the ribbon's
 	// (the Menus look's Production menu has them too), the way back the
@@ -449,7 +448,7 @@ func (sb *stripboardView) stripMenu(sc int) *fyne.Menu {
 
 // showStripMenu shows a strip's actions at pos.
 func (sb *stripboardView) showStripMenu(sc int, pos fyne.Position) {
-	widget.ShowPopUpMenuAtPosition(sb.stripMenu(sc), sb.w.fyneWindow.Canvas(), pos)
+	showMenuAt(sb.stripMenu(sc), sb.w.fyneWindow.Canvas(), pos)
 }
 
 // fold folds day d to its head, or unfolds it.
@@ -544,7 +543,7 @@ func (sb *stripboardView) checkSelected() {
 // removeLost asks, then takes a lost strip away.
 func (sb *stripboardView) removeLost(s schedStrip) {
 	w := sb.w
-	dialog.ShowConfirm(T("Remove the Lost Strip?"), T("Its scene is no longer in the script. Remove the strip?"), func(ok bool) {
+	showConfirmDialog(T("Remove the Lost Strip?"), T("Its scene is no longer in the script. Remove the strip?"), func(ok bool) {
 		if !ok {
 			return
 		}

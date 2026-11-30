@@ -391,7 +391,7 @@ func paperName(p string) string {
 type pageSetupLine struct {
 	w       *MainWindow
 	box     fyne.CanvasObject
-	summary *widget.Label
+	summary *bidiLabel
 	button  *widget.Button
 	format  func() string
 	changed func()
@@ -403,8 +403,7 @@ type pageSetupLine struct {
 
 func (w *MainWindow) newPageSetupLine(format func() string, changed func()) *pageSetupLine {
 	l := &pageSetupLine{w: w, format: format, changed: changed, markdown: func() bool { return w.markdown }}
-	l.summary = widget.NewLabel("")
-	l.summary.Wrapping = fyne.TextWrapWord
+	l.summary = wrappedLabel("")
 	l.button = widget.NewButtonWithIcon(T("Page Setup…"), theme.DocumentIcon(), func() {
 		done := func() {
 			l.refresh()
@@ -418,9 +417,9 @@ func (w *MainWindow) newPageSetupLine(format func() string, changed func()) *pag
 			w.showPageSetup(l.format(), done)
 		}
 	})
-	l.box = container.NewBorder(nil, nil, nil, container.NewVBox(l.button), l.summary)
+	l.box = border(nil, nil, nil, container.NewVBox(l.button), l.summary)
 	if c := w.fyneWindow.Canvas().Size(); c.Width > 0 && c.Width < 600 { // a phone: the button under the line
-		l.box = container.NewVBox(l.summary, container.NewHBox(l.button))
+		l.box = container.NewVBox(l.summary, hbox(l.button))
 	}
 	l.refresh()
 	return l
@@ -451,7 +450,7 @@ type pageSetupDlg struct {
 	formatSelect *widget.Select // whose settings show
 	box          *fyne.Container
 	scroll       *container.Scroll
-	note         *widget.Label // what the format does with none, or a lock
+	note         *bidiLabel // what the format does with none, or a lock
 
 	scriptFormatSelect *widget.Select
 	paperSelect        *widget.Select
@@ -480,7 +479,7 @@ type pageSetupDlg struct {
 	headerEntry, footerEntry *widget.Entry
 	headerOwn, footerOwn     bool
 	headerBox                fyne.CanvasObject
-	pageTextNote             *widget.Label
+	pageTextNote             *bidiLabel
 }
 
 // showPageSetup opens Page Setup with format's settings (an export
@@ -506,8 +505,7 @@ func (w *MainWindow) newPageSetup(format string, done func()) *pageSetupDlg {
 		labels = append(labels, pageFormatLabel(id))
 	}
 	p.formatSelect = widget.NewSelect(trAll(labels), func(string) { p.show() })
-	p.note = widget.NewLabel("")
-	p.note.Wrapping = fyne.TextWrapWord
+	p.note = wrappedLabel("")
 	p.note.Importance = widget.LowImportance
 
 	p.scriptFormatSelect = newScriptFormatSelect(w.lex, nil, func(string) { p.enable() })
@@ -549,15 +547,14 @@ func (w *MainWindow) newPageSetup(format string, done func()) *pageSetupDlg {
 	p.box = container.NewVBox()
 	p.formatSelect.SetSelected(T(pageFormatLabel(format)))
 
-	intro := widget.NewLabel(T("How the script prints: Export, Print and Preview PDF all use these."))
-	intro.Wrapping = fyne.TextWrapWord
+	intro := wrappedLabel(T("How the script prints: Export, Print and Preview PDF all use these."))
 	top := container.NewVBox(intro, labelled(T("Settings for:"), p.formatSelect), widget.NewSeparator())
 	cancel := widget.NewButton(T("Cancel"), func() { p.d.Hide() })
 	defaults := widget.NewButton(T("Defaults"), p.defaults)
 	ok := widget.NewButton(T("OK"), p.ok)
 	ok.Importance = widget.HighImportance
 	p.scroll = container.NewVScroll(container.NewVBox(top, p.box, p.note))
-	p.d = dialog.NewCustomWithoutButtons(T("Page Setup"), container.NewBorder(nil, w.dialogButtons(cancel, defaults, ok), nil, nil, p.scroll), w.fyneWindow)
+	p.d = dialog.NewCustomWithoutButtons(T("Page Setup"), border(nil, w.dialogButtons(cancel, defaults, ok), nil, nil, p.scroll), w.fyneWindow)
 	p.d.Resize(fitDialog(w.fyneWindow, 600, 640))
 	p.d.SetOnEscape(p.d.Hide)
 	return p
@@ -784,8 +781,7 @@ func (w *MainWindow) showPrint() *dialog.CustomDialog {
 		run = w.printMarkdown
 	}
 	line := w.newPageSetupLine(func() string { return printFormat }, nil)
-	about := widget.NewLabel(T("The browser's print dialog opens: choose a printer there, or Save as PDF."))
-	about.Wrapping = fyne.TextWrapWord
+	about := wrappedLabel(T("The browser's print dialog opens: choose a printer there, or Save as PDF."))
 	var d *dialog.CustomDialog
 	cancel := widget.NewButton(T("Cancel"), func() { d.Hide() })
 	print := widget.NewButtonWithIcon(T("Print"), theme.DocumentPrintIcon(), func() {
@@ -793,7 +789,7 @@ func (w *MainWindow) showPrint() *dialog.CustomDialog {
 		run()
 	})
 	print.Importance = widget.HighImportance
-	d = dialog.NewCustomWithoutButtons(T("Print"), container.NewBorder(nil, w.dialogButtons(cancel, print), nil, nil,
+	d = dialog.NewCustomWithoutButtons(T("Print"), border(nil, w.dialogButtons(cancel, print), nil, nil,
 		container.NewVBox(about, line.box)), w.fyneWindow)
 	d.Resize(fitDialog(w.fyneWindow, 540, 240))
 	d.SetOnEscape(d.Hide)

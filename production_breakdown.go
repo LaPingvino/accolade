@@ -10,8 +10,6 @@ import (
 	"strings"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
@@ -48,7 +46,7 @@ func (b *breakdownStage) make(p *productionPane) {
 	b.done = paneButton(w, "production.sceneDone")
 	b.tag = paneButton(w, "production.tag")
 	b.sheets = paneButton(w, "production.sheets")
-	b.grid = container.NewGridWithColumns(2, b.next, b.done, b.tag, b.sheets)
+	b.grid = gridCols(2, b.next, b.done, b.tag, b.sheets)
 	b.scene = -1
 }
 
@@ -417,7 +415,7 @@ func (w *MainWindow) markSceneDoneHere() {
 
 // removeLostTag asks, then takes a lost tag away.
 func (w *MainWindow) removeLostTag(t bdTag) {
-	dialog.ShowConfirm(T("Remove the Lost Tag?"), T("Its words are no longer in the script. Remove the tag? (Undo does not bring it back.)"),
+	showConfirmDialog(T("Remove the Lost Tag?"), T("Its words are no longer in the script. Remove the tag? (Undo does not bring it back.)"),
 		func(ok bool) {
 			if !ok {
 				return

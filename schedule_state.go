@@ -11,8 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"fyne.io/fyne/v2/dialog"
-
 	"github.com/LaPingvino/lexington/lex"
 	lexreport "github.com/LaPingvino/lexington/report"
 )
@@ -70,7 +68,7 @@ func (w *MainWindow) scheduleFound() (*scheduleFile, *bdText, schedPlaced) {
 func (w *MainWindow) changeSchedule(change func(f *scheduleFile, bt *bdText, p schedPlaced) bool) bool {
 	f, bt, p := w.scheduleFound()
 	if err := w.schedule.err; err != nil { // never written over what could not be read
-		dialog.ShowError(fmt.Errorf(T("the schedule could not be read, so it is not written over (%v): "+
+		showErrorDialog(fmt.Errorf(T("the schedule could not be read, so it is not written over (%v): "+
 			"mend or move %s first"), err, scheduleName), w.fyneWindow)
 		w.schedule.key = ""
 		return false
@@ -112,7 +110,7 @@ func (w *MainWindow) storeSchedule() {
 		f.Days = []schedDay{}
 	}
 	if err := w.writeExtra(scheduleName, f); err != nil {
-		dialog.ShowError(fmt.Errorf(T("could not keep the schedule: %v"), err), w.fyneWindow)
+		showErrorDialog(fmt.Errorf(T("could not keep the schedule: %v"), err), w.fyneWindow)
 	}
 	w.schedule.key = w.breakdownKey() // a kept copy made for it: the same schedule
 	w.scheduleFollow()
@@ -300,17 +298,17 @@ func (w *MainWindow) exportICS() {
 		return &r
 	}, func(r *lexreport.Report) {
 		if r == nil {
-			dialog.ShowError(errors.New(T("could not measure the script for the calendar")), w.fyneWindow)
+			showErrorDialog(errors.New(T("could not measure the script for the calendar")), w.fyneWindow)
 			return
 		}
 		data, skipped, err := w.icsOf(r)
 		if err != nil {
-			dialog.ShowError(err, w.fyneWindow)
+			showErrorDialog(err, w.fyneWindow)
 			return
 		}
 		dated := len(w.scheduleNow().Days) - skipped
 		if dated == 0 {
-			dialog.ShowInformation(T("No Dated Shoot Days"), T("Give the shoot days their dates (the stripboard's day header) to put them in a calendar."), w.fyneWindow)
+			showInfoDialog(T("No Dated Shoot Days"), T("Give the shoot days their dates (the stripboard's day header) to put them in a calendar."), w.fyneWindow)
 			return
 		}
 		name := T("%s - shoot days.ics", w.scheduleTitle())

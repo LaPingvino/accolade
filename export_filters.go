@@ -175,7 +175,7 @@ func (ed *ExportDialog) filterContent() fyne.CanvasObject {
 		if _, ok := noteRGB(lex.NoteColor("[[" + c.Text + "]]")); ok {
 			r := newSwatch()
 			showSwatch(r, lex.NoteColor("[["+c.Text+"]]"))
-			row = container.NewBorder(nil, nil, container.NewCenter(r), nil, c)
+			row = border(nil, nil, container.NewCenter(r), nil, c)
 		}
 		tags.Add(row)
 	}
@@ -183,11 +183,10 @@ func (ed *ExportDialog) filterContent() fyne.CanvasObject {
 	if len(ed.tagChecks) == 0 {
 		tagPart = hint(T("No tags yet: a note on a scene heading or section, such as [[London]] or a color, is one."))
 	}
-	ed.cueBox = container.NewHBox(widget.NewLabel(T("Cue:")), ed.cueRadio, container.NewGridWrap(fyne.NewSize(60, ed.cueWordsEntry.MinSize().Height), ed.cueWordsEntry))
+	ed.cueBox = hbox(widget.NewLabel(T("Cue:")), ed.cueRadio, container.NewGridWrap(fyne.NewSize(60, ed.cueWordsEntry.MinSize().Height), ed.cueWordsEntry))
 	ed.sidesBox = container.NewVBox(labelled(T("Sides:"), ed.sidesRadio), ed.cueBox)
 	ed.showSides()
-	tagged := widget.NewLabel(T("Only scenes and sections tagged (none: all of them):"))
-	tagged.Wrapping = fyne.TextWrapWord
+	tagged := wrappedLabel(T("Only scenes and sections tagged (none: all of them):"))
 	return container.NewVBox(
 		tagged,
 		tagPart,

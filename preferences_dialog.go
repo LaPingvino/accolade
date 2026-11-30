@@ -42,7 +42,7 @@ type PreferencesDialog struct {
 	productionCard        *widget.Card   // the Script tab's production settings: Production's only
 	themeSelect           *widget.Select
 	variantSelect         *widget.Select // light or dark (theme-variant)
-	themeModes            *widget.Label  // what the chosen theme has: light and dark, or one
+	themeModes            *bidiLabel     // what the chosen theme has: light and dark, or one
 	lookSelect            *widget.Select // the header's rows or the ribbon
 	toolbarVisibleCheck   *widget.Check
 	statusbarVisibleCheck *widget.Check
@@ -63,13 +63,13 @@ type PreferencesDialog struct {
 	// Script and export
 	languageSelect      *widget.Select
 	scriptFormatSelect  *widget.Select
-	scriptFormatDesc    *widget.Label
+	scriptFormatDesc    *bidiLabel
 	removeFormatButton  *widget.Button
 	exportFormatSelect  *widget.Select
 	exportDirEntry      *widget.Entry
 	libraryEntry        *widget.Entry // the main library for citations (citations.go)
 	yourNameEntry       *widget.Entry
-	pageSummary         *widget.Label // the page setup (Page Setup… sets it: pagesetup.go)
+	pageSummary         *bidiLabel // the page setup (Page Setup… sets it: pagesetup.go)
 	sceneLettersSelect  *widget.Select
 	revisionMarksSelect *widget.Select // the current revision's marks, or all issues'
 	revisionHeaderEntry *widget.Entry  // a changed page's header
@@ -155,8 +155,7 @@ func (pd *PreferencesDialog) createWidgets() {
 
 	pd.languageSelect = widget.NewSelect(nil, nil)
 	pd.offerLanguages()
-	pd.scriptFormatDesc = widget.NewLabel("")
-	pd.scriptFormatDesc.Wrapping = fyne.TextWrapWord
+	pd.scriptFormatDesc = wrappedLabel("")
 	pd.scriptFormatSelect = newScriptFormatSelect(machineLex, pd.scriptFormatDesc, func(string) { pd.showFormatButtons() })
 	fyne.SetAccessibleLabel(pd.scriptFormatSelect, T("Script format"))
 	pd.exportFormatSelect = widget.NewSelect(trAll(exportFormats), nil)
@@ -166,8 +165,7 @@ func (pd *PreferencesDialog) createWidgets() {
 	pd.exportDirEntry.SetPlaceHolder(T("Choose export directory..."))
 	pd.libraryEntry = widget.NewEntry()
 	pd.libraryEntry.SetPlaceHolder(T("~/Zotero/library.json"))
-	pd.pageSummary = widget.NewLabel("")
-	pd.pageSummary.Wrapping = fyne.TextWrapWord
+	pd.pageSummary = wrappedLabel("")
 	pd.sceneLettersSelect = widget.NewSelect(trAll(sceneLetterings), nil)
 	pd.revisionMarksSelect = widget.NewSelect(trAll(revisionMarkChoices), nil)
 	pd.revisionHeaderEntry = widget.NewEntry()
@@ -190,14 +188,14 @@ func (pd *PreferencesDialog) createContent() *fyne.Container {
 	pd.tabs = tabs
 
 	// below the tabs, which scroll: the buttons never cover a setting
-	buttons := container.NewHBox(
+	buttons := hbox(
 		widget.NewButton(T("Reset to Defaults"), pd.resetToDefaults),
 		layout.NewSpacer(),
 		widget.NewButton(T("Cancel"), pd.cancel),
 		widget.NewButton(T("Apply"), pd.apply),
 		widget.NewButton(T("OK"), pd.ok),
 	)
-	return container.NewBorder(nil, buttons, nil, nil, tabs)
+	return border(nil, buttons, nil, nil, tabs)
 }
 
 // lookChoices are the header's looks, as Preferences names them.
@@ -211,13 +209,12 @@ func labelled(label string, o fyne.CanvasObject) fyne.CanvasObject {
 // after it; screen readers call the field by the label.
 func labelledWith(label string, o, trailing fyne.CanvasObject) fyne.CanvasObject {
 	fyne.SetAccessibleLabel(o, strings.TrimSuffix(strings.TrimSpace(label), ":"))
-	return container.NewBorder(nil, nil, widget.NewLabel(label), trailing, o)
+	return border(nil, nil, bidiText(label), trailing, o)
 }
 
 // hint is a quiet line of explanation under a setting.
-func hint(text string) *widget.Label {
-	l := widget.NewLabel(text)
-	l.Wrapping = fyne.TextWrapWord
+func hint(text string) *bidiLabel {
+	l := wrappedLabel(text)
 	l.Importance = widget.LowImportance
 	return l
 }
@@ -247,7 +244,7 @@ func (pd *PreferencesDialog) createGeneralTab() fyne.CanvasObject {
 			labelled(T("Theme:"), pd.themeSelect),
 			labelled(T("Light or dark:"), pd.variantSelect),
 			pd.themeModes,
-			container.NewHBox(widget.NewButtonWithIcon(T("Customize Colours…"), theme.ColorPaletteIcon(), pd.customizeTheme)),
+			hbox(widget.NewButtonWithIcon(T("Customize Colours…"), theme.ColorPaletteIcon(), pd.customizeTheme)),
 			labelled(T("Look:"), pd.lookSelect),
 			hint(T("Menus: the menu bar and the toolbar's two rows. Ribbon: tabs of large buttons in their place, the menus under ☰ at the tab row's end (a Mac keeps its menu bar); F10, or Alt pressed alone, shows their keys.")),
 			pd.toolbarVisibleCheck,
@@ -347,9 +344,9 @@ func (pd *PreferencesDialog) createScriptTab() fyne.CanvasObject {
 	return container.NewVBox(
 		widget.NewCard(T("Script Format"), T("How the editor and the exports lay the script out"),
 			container.NewVBox(pd.scriptFormatSelect, pd.scriptFormatDesc,
-				container.NewHBox(widget.NewButton(T("Edit Format…"), pd.editFormat),
+				hbox(widget.NewButton(T("Edit Format…"), pd.editFormat),
 					widget.NewButton(T("New Format from This…"), pd.newFormat), pd.formatRemoveButton()),
-				container.NewHBox(widget.NewButton(T("Edit Lexington Settings…"), pd.editLexington), pd.addSettingsButton())),
+				hbox(widget.NewButton(T("Edit Lexington Settings…"), pd.editLexington), pd.addSettingsButton())),
 		),
 		widget.NewCard(T("Language"), T("Of a new script: its scene headings (INT./EXT., EN./EKST., BIN./BUI., ...). A file named like scene.eo.fountain says its own."),
 			labelled(T("Language:"), pd.languageSelect),
@@ -358,7 +355,7 @@ func (pd *PreferencesDialog) createScriptTab() fyne.CanvasObject {
 			labelled(T("Format:"), pd.exportFormatSelect),
 			labelledWith(T("Directory:"), pd.exportDirEntry, browse),
 		)),
-		widget.NewCard(T("Page Setup"), T("How Export, Print and Preview PDF lay the page out"), container.NewBorder(nil, nil, nil,
+		widget.NewCard(T("Page Setup"), T("How Export, Print and Preview PDF lay the page out"), border(nil, nil, nil,
 			container.NewVBox(widget.NewButtonWithIcon(T("Page Setup…"), theme.DocumentIcon(), pd.openPageSetup)), pd.pageSummary)),
 		pd.frameEditorsCard(),
 		widget.NewCard(T("Adapting"), T("A script made from a story beside it (View > Source)"), container.NewVBox(
@@ -526,12 +523,12 @@ func (pd *PreferencesDialog) formatRemoveButton() *widget.Button {
 		if builtinFormat(key) {
 			what = T("Forget your changes to %s, and use the built-in one?", scriptFormat(key).Name)
 		}
-		dialog.ShowConfirm(T("Remove"), what, func(ok bool) {
+		showConfirmDialog(T("Remove"), what, func(ok bool) {
 			if !ok {
 				return
 			}
 			if err := removeFormat(key); err != nil {
-				dialog.ShowError(err, pd.host)
+				showErrorDialog(err, pd.host)
 				return
 			}
 			if !builtinFormat(key) {
@@ -585,7 +582,7 @@ func (pd *PreferencesDialog) newFormat() {
 			}
 			key, err := newFormat(strings.TrimSpace(name.Text), from)
 			if err != nil {
-				dialog.ShowError(err, pd.host)
+				showErrorDialog(err, pd.host)
 				return
 			}
 			pd.formatsChanged(key)
@@ -697,7 +694,7 @@ func (pd *PreferencesDialog) openPageSetup() {
 }
 
 func (pd *PreferencesDialog) resetToDefaults() {
-	dialog.ShowConfirm(
+	showConfirmDialog(
 		T("Reset Settings"),
 		T("Are you sure you want to reset all settings to their defaults? This cannot be undone."),
 		func(confirmed bool) {
@@ -728,7 +725,7 @@ func (pd *PreferencesDialog) apply() {
 	if l := pd.languageSaid(); l != "" {
 		msg += "\n\n" + l
 	}
-	dialog.ShowInformation(T("Settings Applied"), msg, pd.host)
+	showInfoDialog(T("Settings Applied"), msg, pd.host)
 }
 
 // languageSaid is what Preferences says of an interface language just
@@ -761,7 +758,7 @@ func (pd *PreferencesDialog) ok() {
 		host = pd.app.windows[0].fyneWindow
 	}
 	if said != "" && host != nil {
-		dialog.ShowInformation(T("Interface Language"), said, host)
+		showInfoDialog(T("Interface Language"), said, host)
 	}
 }
 

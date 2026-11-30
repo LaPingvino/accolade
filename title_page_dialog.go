@@ -178,7 +178,7 @@ func (tpd *TitlePageDialog) createContent() fyne.CanvasObject {
 	)
 
 	// the buttons stay below the form, which scrolls
-	buttonContainer := container.NewHBox(
+	buttonContainer := hbox(
 		tpd.previewButton,
 		layout.NewSpacer(),
 		tpd.cancelButton,
@@ -186,7 +186,7 @@ func (tpd *TitlePageDialog) createContent() fyne.CanvasObject {
 	)
 	scrollContent := container.NewVScroll(container.NewVBox(titleSection, contactSection, optionsSection))
 	scrollContent.SetMinSize(fitDialog(tpd.window.fyneWindow, 480+dialogMargin, 480+dialogMargin).SubtractWidthHeight(dialogMargin, dialogMargin))
-	return container.NewBorder(nil, container.NewVBox(widget.NewSeparator(), buttonContainer), nil, nil, scrollContent)
+	return border(nil, container.NewVBox(widget.NewSeparator(), buttonContainer), nil, nil, scrollContent)
 }
 
 func (tpd *TitlePageDialog) insertTitlePage() {
@@ -232,7 +232,7 @@ func (tpd *TitlePageDialog) previewTitlePage() {
 	w := tpd.window
 	img, err := w.titlePageImage(tpd.fullTitlePageText(), w.chosenTitleTemplate(tpd.template), 1.0)
 	if err != nil {
-		dialog.ShowError(err, w.fyneWindow)
+		showErrorDialog(err, w.fyneWindow)
 		return
 	}
 	pic := canvas.NewImageFromImage(img)

@@ -163,8 +163,8 @@ type choiceRow struct {
 	i     int
 	bg    *canvas.Rectangle
 	mark  *widget.Icon
-	label *widget.Label
-	note  *widget.Label
+	label *bidiLabel
+	note  *bidiLabel
 }
 
 func newChoiceRow(l *choiceList, i int) *choiceRow {
@@ -172,11 +172,9 @@ func newChoiceRow(l *choiceList, i int) *choiceRow {
 	r.bg = canvas.NewRectangle(color.Transparent)
 	r.bg.CornerRadius = 4
 	r.mark = widget.NewIcon(theme.RadioButtonIcon())
-	r.label = widget.NewLabel("")
-	r.note = widget.NewLabel("")
+	r.label = wrappedLabel("")
+	r.note = wrappedLabel("")
 	r.note.SizeName = theme.SizeNameCaptionText
-	r.note.Wrapping = fyne.TextWrapWord
-	r.label.Wrapping = fyne.TextWrapWord
 	r.ExtendBaseWidget(r)
 	return r
 }
@@ -184,7 +182,7 @@ func newChoiceRow(l *choiceList, i int) *choiceRow {
 func (r *choiceRow) CreateRenderer() fyne.WidgetRenderer {
 	texts := container.New(&tightVBox{}, r.label, r.note)
 	return widget.NewSimpleRenderer(container.NewStack(r.bg,
-		container.NewBorder(nil, nil, container.NewCenter(r.mark), nil, texts)))
+		border(nil, nil, container.NewCenter(r.mark), nil, texts)))
 }
 
 func (r *choiceRow) show() {

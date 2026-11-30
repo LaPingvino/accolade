@@ -15,7 +15,6 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
-	"fyne.io/fyne/v2/widget"
 )
 
 // The Quick tab and the ribbon's order (Joop, 2026-11-22: "for mobile …
@@ -595,10 +594,10 @@ func (r *ribbonBar) showQuickMenu(b *ribbonButton, pos fyne.Position) bool {
 		return false
 	}
 	if pos == (fyne.Position{}) {
-		pos = fyne.CurrentApp().Driver().AbsolutePositionForObject(b).AddXY(0, b.Size().Height)
+		pos = belowObject(b)
 	}
 	b.hover.Out(r.w.tooltips, b.hoverTip())
-	widget.ShowPopUpMenuAtPosition(m, c, pos)
+	showMenuAt(m, c, pos)
 	return true
 }
 

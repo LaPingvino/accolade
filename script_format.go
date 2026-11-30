@@ -133,7 +133,7 @@ func (w *MainWindow) currentScriptFormat() rules.Set {
 // newScriptFormatSelect is a choice of the formats by name (conf's: the
 // machine's, or a script's), showing the chosen one's description in
 // desc; changed gets the chosen key.
-func newScriptFormatSelect(conf func() lexConf, desc *widget.Label, changed func(key string)) *widget.Select {
+func newScriptFormatSelect(conf func() lexConf, desc *bidiLabel, changed func(key string)) *widget.Select {
 	return widget.NewSelect(trAll(conf().formatNames()), func(name string) {
 		name = fromUI(name)
 

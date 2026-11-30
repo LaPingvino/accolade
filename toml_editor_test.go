@@ -38,6 +38,11 @@ func find[T fyne.CanvasObject](o fyne.CanvasObject, ok func(T) bool) T {
 	if x, is := o.(T); is && ok(x) {
 		return x
 	}
+	if b, is := o.(*bidiLabel); is { // a wrapped label: a *widget.Label too
+		if x, is := fyne.CanvasObject(&b.Label).(T); is && ok(x) {
+			return x
+		}
+	}
 	var kids []fyne.CanvasObject
 	switch c := o.(type) {
 	case *fyne.Container:

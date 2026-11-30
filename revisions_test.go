@@ -205,6 +205,8 @@ func dialogShows(w *MainWindow, s string) bool {
 		switch x := o.(type) {
 		case *widget.Label:
 			found = found || strings.Contains(x.Text, s)
+		case *bidiLabel:
+			found = found || strings.Contains(x.Text, s)
 		case *canvas.Text:
 			found = found || strings.Contains(x.Text, s)
 		case *fyne.Container:

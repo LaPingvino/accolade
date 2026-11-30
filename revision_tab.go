@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
 
 	"github.com/LaPingvino/accolade/internal/editor"
@@ -489,7 +488,7 @@ func (w *MainWindow) applyTextEdits(edits []textEdit) {
 // confirmCount asks before an action on n items, the count in the
 // question; yes runs it.
 func (w *MainWindow) confirmCount(title, question string, yes func()) {
-	dialog.ShowConfirm(title, question, func(ok bool) {
+	showConfirmDialog(title, question, func(ok bool) {
 		if ok {
 			yes()
 		}

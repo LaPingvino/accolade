@@ -445,7 +445,7 @@ func (w *MainWindow) setupUI() {
 	w.tabChip = newTabChip(w.takeHint)
 	w.tabChip.Hide()
 	w.statsLabel = small("")
-	w.statsLabel.Alignment = fyne.TextAlignTrailing
+	w.statsLabel.Alignment = alignEnd()
 	w.statsLabel.Truncation = fyne.TextTruncateEllipsis // a narrow window shows what fits
 	w.openLabel = newLinkLabel(w.showNotes)             // what is open: the Notes pane (notes_marks.go)
 	w.openLabel.Importance = widget.WarningImportance
@@ -456,7 +456,7 @@ func (w *MainWindow) setupUI() {
 	w.tipLabel.Hide()
 	w.statusBar = container.NewVBox(
 		widget.NewSeparator(),
-		container.New(&statusRow{}, w.tabChip, w.statusLabel, w.statsLabel, w.openLabel, w.tipLabel),
+		container.New(rtlLayout(&statusRow{}), w.tabChip, w.statusLabel, w.statsLabel, w.openLabel, w.tipLabel),
 	)
 	w.bottom = container.NewVBox(w.newLooseNotice(), w.newOpenedAsBar(), w.newDropLine(), w.statusBar)
 
@@ -516,7 +516,7 @@ func (w *MainWindow) setupCallbacks() {
 			return
 		}
 		if w.hasChanges || w.unsavedDocs() {
-			dialog.ShowConfirm(
+			showConfirmDialog(
 				T("Unsaved Changes"),
 				T("You have unsaved changes. Are you sure you want to close?"),
 				func(confirmed bool) {
@@ -891,12 +891,12 @@ func (w *MainWindow) readPDFInBackground(filePath, what string,
 				return // cancelled: nothing to show
 			}
 			if err != nil {
-				dialog.ShowError(fmt.Errorf(T("could not import %s: %v"), filepath.Base(filePath), err), w.fyneWindow)
+				showErrorDialog(fmt.Errorf(T("could not import %s: %v"), filepath.Base(filePath), err), w.fyneWindow)
 				return
 			}
 			done(text)
 			if len(skipped) > 0 {
-				dialog.ShowInformation(T("Some pages were left out"),
+				showInfoDialog(T("Some pages were left out"),
 					T("These pages could not be read:\n%s", strings.Join(skipped, "\n")), w.fyneWindow)
 			}
 		})
@@ -1080,7 +1080,7 @@ func (w *MainWindow) openPath(path string) {
 	}
 	w.withTarget(func(target *MainWindow) {
 		if err := target.LoadFile(path); err != nil {
-			dialog.ShowError(fmt.Errorf(T("failed to open %s: %v"), filepath.Base(path), err), target.fyneWindow)
+			showErrorDialog(fmt.Errorf(T("failed to open %s: %v"), filepath.Base(path), err), target.fyneWindow)
 		}
 	})
 }
@@ -1097,7 +1097,7 @@ func (w *MainWindow) withTarget(then func(*MainWindow)) {
 	case replaceable || w.app == nil:
 		then(w)
 	case inBrowser:
-		dialog.ShowConfirm(title, msg,
+		showConfirmDialog(title, msg,
 			func(ok bool) {
 				if ok {
 					then(w)
@@ -1137,7 +1137,7 @@ func (w *MainWindow) NewEmptyFile() { w.newFile(true) }
 func (w *MainWindow) newFile(empty bool) {
 	w.hideOpenedAs()
 	if w.hasChanges {
-		dialog.ShowConfirm(
+		showConfirmDialog(
 			T("Unsaved Changes"),
 			T("You have unsaved changes. Create a new file anyway?"),
 			func(confirmed bool) {
@@ -1638,7 +1638,7 @@ func (w *MainWindow) previewPDF() {
 func (w *MainWindow) makePreviewPDF() {
 	dir, err := previewTemp()
 	if err != nil {
-		dialog.ShowError(err, w.fyneWindow)
+		showErrorDialog(err, w.fyneWindow)
 		return
 	}
 	name := w.pdfName()
@@ -1703,7 +1703,7 @@ var printFile = func(path string) { openFile(path) }
 func (w *MainWindow) printScript() {
 	dir, err := os.MkdirTemp("", "accolade-print-")
 	if err != nil {
-		dialog.ShowError(err, w.fyneWindow)
+		showErrorDialog(err, w.fyneWindow)
 		return
 	}
 	out := filepath.Join(dir, "script.html")
@@ -1712,7 +1712,7 @@ func (w *MainWindow) printScript() {
 	w.setStatus(T("Preparing to print..."))
 	inBackground(func() error { return exportAs(content, out, "html", job) }, func(err error) {
 		if err != nil {
-			dialog.ShowError(fmt.Errorf(T("could not prepare the script to print: %v"), err), w.fyneWindow)
+			showErrorDialog(fmt.Errorf(T("could not prepare the script to print: %v"), err), w.fyneWindow)
 			return
 		}
 		w.setStatus(T("Print: choose a printer, or Save as PDF"))
@@ -1750,8 +1750,7 @@ func (w *MainWindow) relayout() {
 	if !w.scriptInMain() {
 		// another middle tab in front: w.mid.center below puts it there
 	} else if w.pagesVisible && w.pages != nil && !w.mid.has("pages") { // (a phone's are a tab of their own)
-		split := container.NewHSplit(center, w.pages)
-		split.Offset = 0.5
+		split := hsplit(center, w.pages, 0.5)
 		center = split
 	} else if w.previewVisible && w.previewPane != nil && w.narrow {
 		// a phone: the Live Preview under the text, still in sight while
@@ -1761,8 +1760,7 @@ func (w *MainWindow) relayout() {
 		split.Offset = 0.5
 		center = split
 	} else if w.previewVisible && w.previewPane != nil {
-		split := container.NewHSplit(center, w.previewPane.box)
-		split.Offset = 0.55
+		split := hsplit(center, w.previewPane.box, 0.55)
 		center = split
 	}
 	center = w.mid.center(center) // the tab in front, under the middle's tabs
@@ -1791,8 +1789,8 @@ func (w *MainWindow) relayout() {
 		if offset <= 0.05 || offset >= 0.9 {
 			offset = sidePaneDefault
 		}
-		w.sideSplit = container.NewHSplit(side, center)
-		w.sideSplit.Offset = offset
+		// (on the right, the start, in a right-to-left interface)
+		w.sideSplit = hsplit(side, center, offset)
 		center = w.sideSplit
 	} else {
 		w.sideSplit = nil
@@ -1814,7 +1812,7 @@ func (w *MainWindow) relayout() {
 		// a row of its own above the content, not floating over it: floating
 		// it sat on the top-right buttons of the views (Cards' and the
 		// Stripboard's "Back to the Script")
-		content = container.NewBorder(container.NewHBox(layout.NewSpacer(), leave), nil, nil, nil, content)
+		content = border(hbox(layout.NewSpacer(), leave), nil, nil, nil, content)
 	}
 	w.setContent(content)
 	w.docsOnStage()

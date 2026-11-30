@@ -214,7 +214,7 @@ type ribbonBar struct {
 func newRibbon(w *MainWindow) *ribbonBar {
 	// no tab chosen yet: the order's first (Quick in Smart, else Write)
 	r := &ribbonBar{w: w, stage: -1, byID: map[string][]*ribbonButton{}, ctxShown: map[string]bool{}}
-	r.tabBox = container.NewHBox()
+	r.tabBox = hbox()
 	for _, t := range commands().ribbon {
 		title := t.title
 		tb := newRibbonTabButton(r, title, func() { r.selectTab(title) })
@@ -246,14 +246,14 @@ func newRibbon(w *MainWindow) *ribbonBar {
 		}
 	})
 	fyne.SetAccessibleLabel(r.format, T("Script format"))
-	r.groupBox = container.NewHBox()
+	r.groupBox = hbox()
 	r.groups = container.NewHScroll(r.groupBox)
-	r.quickRow = container.NewHBox()
+	r.quickRow = hbox()
 	r.quickRowBox = container.NewVBox(widget.NewSeparator(), container.NewHScroll(r.quickRow))
 	r.quickRowBox.Hide()
 	r.phone = w.narrow
 	r.buildEnd()
-	r.tabRow = container.New(&tabRowLayout{r: r}, container.NewHScroll(r.tabBox), r.end.Container, r.switcher)
+	r.tabRow = container.New(rtlLayout(&tabRowLayout{r: r}), container.NewHScroll(r.tabBox), r.end.Container, r.switcher)
 	r.box = container.NewVBox(r.tabRow, widget.NewSeparator(), r.groups, r.quickRowBox)
 	return r
 }
@@ -295,6 +295,9 @@ func (l *tabRowLayout) Layout(objects []fyne.CanvasObject, size fyne.Size) {
 	tw = max(min(tw, size.Width-end.MinSize().Width), 0)
 	tabs.Move(fyne.NewPos(0, 0))
 	tabs.Resize(fyne.NewSize(tw, size.Height))
+	if s, ok := tabs.(*container.Scroll); ok {
+		scrollStart(s) // the first tabs in sight in a right-to-left interface
+	}
 	end.Move(fyne.NewPos(tw, 0))
 	end.Resize(fyne.NewSize(size.Width-tw, size.Height))
 }
@@ -597,7 +600,7 @@ func (r *ribbonBar) build() {
 	}
 	cell := canvas.NewRectangle(color.Transparent)
 	cell.SetMinSize(fyne.NewSize(1, float32(rows)))
-	h := container.NewBorder(nil, title, nil, nil, container.NewVBox(cell)).MinSize().Height
+	h := border(nil, title, nil, nil, container.NewVBox(cell)).MinSize().Height
 	if !r.phone {
 		h += 2 * theme.Padding() // the VBox's gaps between three
 	}
@@ -611,7 +614,7 @@ func (r *ribbonBar) build() {
 				r.groupBox.Add(widget.NewSeparator())
 			}
 			first = false
-			r.groupBox.Add(container.NewBorder(nil, groupTitle(mg.caption), nil, nil, mg.content))
+			r.groupBox.Add(border(nil, groupTitle(mg.caption), nil, nil, mg.content))
 		}
 	}
 	for _, g := range r.groupsOf(t) { // in Smart the most used first (quick.go)
@@ -632,14 +635,16 @@ func (r *ribbonBar) build() {
 		if more := r.groupLauncher(t, g, caption); more != nil {
 			r.add(more)  // after the group's buttons: the arrows and key tips reach it last
 			if r.phone { // no corner at a finger's size: the row's last button
-				content = container.NewHBox(content, more)
+				content = hbox(content, more)
 			} else {
-				under = container.New(groupCaption{}, title, more)
+				under = container.New(rtlLayout(groupCaption{}), title, more) // More in the end corner
 			}
 		}
-		r.groupBox.Add(container.NewBorder(nil, under, nil, nil, content))
+		r.groupBox.Add(border(nil, under, nil, nil, content))
 	}
 	r.groupBox.Refresh()
+	r.groups.Offset.X = 0
+	scrollStart(r.groups)
 	r.groups.Refresh()
 	r.showElement(w.currentElement)
 	if h := r.box.MinSize().Height; h != r.height { // the phone's Quick tab is a row taller
@@ -674,7 +679,7 @@ func (r *ribbonBar) groupContent(g ribbonGroup) fyne.CanvasObject {
 	var row []fyne.CanvasObject // compact buttons, side by side
 	flushRow := func() {
 		if len(row) > 0 {
-			smalls = append(smalls, container.New(layout.NewCustomPaddedHBoxLayout(2), row...))
+			smalls = append(smalls, container.New(rtlLayout(layout.NewCustomPaddedHBoxLayout(2)), row...))
 			row = nil
 		}
 	}
@@ -820,7 +825,7 @@ func (r *ribbonBar) groupContent(g ribbonGroup) fyne.CanvasObject {
 	if len(cols) == 0 {
 		return nil
 	}
-	return container.NewHBox(cols...)
+	return hbox(cols...)
 }
 
 // groupLauncher is g's launcher, the small ⋯ button in its corner (a
@@ -977,7 +982,7 @@ func (r *ribbonBar) tabMenu(keys bool) *fyne.Menu {
 
 // showTabMenu opens the switcher's menu under it.
 func (r *ribbonBar) showTabMenu(keys bool) {
-	widget.ShowPopUpMenuAtPosition(r.tabMenu(keys), r.w.fyneWindow.Canvas(), r.w.menuBelow(r.switcher))
+	showMenuAt(r.tabMenu(keys), r.w.fyneWindow.Canvas(), r.w.menuBelow(r.switcher))
 }
 
 // stepTab chooses the tab step from the chosen one (the switcher's ← →).
@@ -1611,7 +1616,7 @@ func newRibbonButton(r *ribbonBar, c *command, large bool) *ribbonButton {
 			}
 		}
 		if c.icon != nil {
-			b.icon = c.icon()
+			b.icon = dirIcon(c.icon())
 		}
 		b.name = c.labelIn(r.env) + c.keysTip()
 		if c.nameFor != nil {
@@ -2144,11 +2149,12 @@ type ribbonRenderer struct {
 func (r *ribbonRenderer) Layout(s fyne.Size) {
 	r.size = s
 	r.layout(s)
+	mirrorObjects(r.objects, s) // an icon right of its label, in a right-to-left interface
 }
 func (r *ribbonRenderer) MinSize() fyne.Size           { return r.min() }
 func (r *ribbonRenderer) Objects() []fyne.CanvasObject { return r.objects }
 func (r *ribbonRenderer) Destroy()                     {}
 func (r *ribbonRenderer) Refresh() {
 	r.refresh()
-	r.layout(r.size)
+	r.Layout(r.size)
 }

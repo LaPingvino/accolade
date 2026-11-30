@@ -103,15 +103,14 @@ func (v *learnedView) update(s *sourcePane) {
 	v.n = len(ls)
 	v.rows.Objects = nil
 	for _, ls := range ls {
-		label := widget.NewLabel(ls.text)
-		label.Wrapping = fyne.TextWrapWord
+		label := wrappedLabel(ls.text)
 		label.SizeName = theme.SizeNameCaptionText
 		forget := ls.forget
 		text := ls.text
 		del := widget.NewButtonWithIcon("", theme.ContentRemoveIcon(), func() { s.forgetLesson(text, forget) })
 		del.Importance = widget.LowImportance
 		fyne.SetAccessibleLabel(del, T("Forget: %s", text))
-		v.rows.Add(container.NewBorder(nil, nil, nil, del, label))
+		v.rows.Add(border(nil, nil, nil, del, label))
 	}
 	if v.n == 0 {
 		v.open = false

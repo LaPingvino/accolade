@@ -124,7 +124,7 @@ func (r *statusMarkRenderer) Refresh() {
 // left, a suggested link, starting from the source. Not a dialog:
 // writing goes on, and the next question replaces it.
 type statusPrompt struct {
-	label         *widget.Label
+	label         *bidiLabel
 	yes, skip, no *widget.Button
 	box           *fyne.Container
 	yesDo, skipDo func()
@@ -133,8 +133,7 @@ type statusPrompt struct {
 
 func newStatusPrompt(s *sourcePane) *statusPrompt {
 	p := &statusPrompt{}
-	p.label = widget.NewLabel("")
-	p.label.Wrapping = fyne.TextWrapWord
+	p.label = wrappedLabel("")
 	p.yes = widget.NewButton("", func() {
 		if do := p.yesDo; do != nil {
 			p.hide()
@@ -155,7 +154,7 @@ func newStatusPrompt(s *sourcePane) *statusPrompt {
 	fyne.SetAccessibleLabel(p.no, T("Not now: close the question"))
 	bg := canvas.NewRectangle(tint(theme.ColorNamePrimary, 0x20))
 	bg.CornerRadius = 4
-	p.box = container.NewStack(bg, container.NewPadded(container.NewVBox(p.label, container.NewHBox(p.yes, p.skip, p.no))))
+	p.box = container.NewStack(bg, container.NewPadded(container.NewVBox(p.label, hbox(p.yes, p.skip, p.no))))
 	p.box.Hide()
 	return p
 }

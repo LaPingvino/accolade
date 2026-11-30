@@ -56,7 +56,7 @@ func newReadingView(s *sourcePane) *readingView {
 	v.text.Wrapping = fyne.TextWrapWord
 	scroll := container.NewVScroll(v.text)
 	scroll.SetMinSize(fyne.NewSize(0, readingLeast))
-	v.box = container.NewBorder(container.NewBorder(widget.NewSeparator(), nil, nil, v.close, v.title), nil, nil, nil, scroll)
+	v.box = border(border(widget.NewSeparator(), nil, nil, v.close, v.title), nil, nil, nil, scroll)
 	v.box.Hide()
 	return v
 }

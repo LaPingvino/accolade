@@ -5,7 +5,6 @@ package main
 import (
 	"strings"
 
-	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
@@ -64,8 +63,7 @@ func cleanNote(f cli.Format) string {
 
 // createModeWidgets makes the mode's choice and its note.
 func (ed *ExportDialog) createModeWidgets() {
-	ed.modeNote = widget.NewLabel("")
-	ed.modeNote.Wrapping = fyne.TextWrapWord
+	ed.modeNote = wrappedLabel("")
 	ed.modeNote.SizeName = theme.SizeNameCaptionText
 	ed.modeNote.Importance = widget.LowImportance
 	ed.modeRadio = widget.NewRadioGroup(trAll([]string{modeKeepLabel, modeCleanLabel}), func(string) {

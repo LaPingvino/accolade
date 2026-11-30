@@ -15,8 +15,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"fyne.io/fyne/v2/dialog"
 )
 
 // Renaming a script, or saving it as another file, with every file that
@@ -610,14 +608,14 @@ func (w *MainWindow) undoRename() {
 			return
 		}
 		if j.wrote && j.print != w.extrasPrint() {
-			dialog.ShowInformation(T("Undo Rename"),
+			showInfoDialog(T("Undo Rename"),
 				T("Drafts, production files or the source changed since the rename: taking it back would lose that. Rename it back instead (File > Rename…)."), w.fyneWindow)
 			return
 		}
 		w.renameUndo = nil
 		name := filepath.Base(j.to)
 		if err := w.rollback(j); err != nil {
-			dialog.ShowError(err, w.fyneWindow)
+			showErrorDialog(err, w.fyneWindow)
 			return
 		}
 		w.setStatus(T("Rename taken back: %s is %s again", name, filepath.Base(cmp.Or(j.from, w.scriptName(), w.untitledName()))))

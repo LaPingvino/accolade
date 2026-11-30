@@ -128,15 +128,13 @@ func (p *planPanel) show(r relocation) {
 	w := p.w
 	p.rows.RemoveAll()
 	for _, row := range w.planRows(r) {
-		what := widget.NewLabel(row.what)
+		what := wrappedLabel(row.what)
 		what.TextStyle = fyne.TextStyle{Bold: true}
 		if row.fixed {
 			what.SetText(T("%s  · name fixed by the format", row.what))
 			what.TextStyle = fyne.TextStyle{Bold: true, Italic: true}
 		}
-		what.Wrapping = fyne.TextWrapWord
-		where := widget.NewLabel(row.now + "  →  " + row.after)
-		where.Wrapping = fyne.TextWrapWord
+		where := wrappedLabel(row.now + "  →  " + row.after)
 		if row.warn {
 			where.Importance = widget.WarningImportance
 		}
@@ -225,13 +223,11 @@ func (w *MainWindow) renameScript() {
 		}
 		kind.Refresh()
 	}
-	keeps := widget.NewLabel("")
-	keeps.Wrapping = fyne.TextWrapWord
+	keeps := wrappedLabel("")
 	result := widget.NewLabel("")
 	result.TextStyle = fyne.TextStyle{Bold: true}
 	result.Wrapping = fyne.TextWrapBreak
-	where := widget.NewLabel("")
-	where.Wrapping = fyne.TextWrapWord
+	where := wrappedLabel("")
 	if w.currentFile == "" {
 		where.SetText(T("Not saved yet: this is the name it will be saved by."))
 	} else {
@@ -342,7 +338,7 @@ func (w *MainWindow) renameScript() {
 		}
 		r := target()
 		if r.to == "" {
-			dialog.ShowError(errors.New(T("that is no name for a file")), w.fyneWindow)
+			showErrorDialog(errors.New(T("that is no name for a file")), w.fyneWindow)
 			return
 		}
 		w.doRename(r)
@@ -392,7 +388,7 @@ func (w *MainWindow) doRename(r relocation) {
 	from := w.scriptName()
 	err := w.relocate(r, func(err error) {
 		if err != nil {
-			dialog.ShowError(err, w.fyneWindow)
+			showErrorDialog(err, w.fyneWindow)
 			return
 		}
 		switch {
@@ -403,7 +399,7 @@ func (w *MainWindow) doRename(r relocation) {
 		}
 	})
 	if err != nil {
-		dialog.ShowError(err, w.fyneWindow)
+		showErrorDialog(err, w.fyneWindow)
 	}
 }
 

@@ -128,7 +128,7 @@ func (e *tomlEditor) generalPage() fyne.CanvasObject {
 		k, v := k, rules.DefaultExtensions()[k]
 		b := widget.NewButtonWithIcon(T("Override"), theme.ContentAddIcon(), func() { e.doAndRedraw(set(v, "Extensions", k)) })
 		b.Importance = widget.LowImportance
-		defaults.Add(container.NewBorder(nil, nil, nil, b, greyed("."+k+" → "+v+" (Lexington's)")))
+		defaults.Add(border(nil, nil, nil, b, greyed("."+k+" → "+v+" (Lexington's)")))
 	}
 	return pagePane(nil,
 		fieldBox(T("Standard"), docOf(fields, "Standard"), std),
@@ -220,7 +220,7 @@ func (e *tomlEditor) languagesPage() fyne.CanvasObject {
 		})
 	})
 	remove := widget.NewButtonWithIcon(T("Remove"), theme.DeleteIcon(), func() {
-		dialog.ShowConfirm(T("Remove %s?", cur), T("Take %s out of this file? What Lexington knows of it is its default again.", cur), func(ok bool) {
+		showConfirmDialog(T("Remove %s?", cur), T("Take %s out of this file? What Lexington knows of it is its default again.", cur), func(ok bool) {
 			if ok {
 				e.doAndRedraw(drop("Languages", cur), drop("Scenes", cur), drop("Matchups", cur), drop("Directions", cur))
 			}
@@ -303,8 +303,7 @@ func (e *tomlEditor) languageField(lang string, f rules.Field) fyne.CanvasObject
 			pick := widget.NewSelectEntry(choices)
 			pick.SetText(now.NewHeading)
 			pick.SetPlaceHolder(form)
-			example := widget.NewLabel(exampleText(lang, now, form))
-			example.Wrapping = fyne.TextWrapWord
+			example := wrappedLabel(exampleText(lang, now, form))
 			pick.OnChanged = func(v string) {
 				if strings.TrimSpace(v) == "" {
 					return
@@ -331,7 +330,7 @@ func (e *tomlEditor) languageField(lang string, f rules.Field) fyne.CanvasObject
 		return overridable(isSet, listText(def.Matchup), func() fyne.CanvasObject {
 			cur := make([]string, len(roles))
 			copy(cur, now.Matchup)
-			grid := container.NewGridWithColumns(2)
+			grid := gridCols(2)
 			for i, r := range roles {
 				i := i
 				en := widget.NewEntry()
@@ -399,7 +398,7 @@ func (e *tomlEditor) languageField(lang string, f rules.Field) fyne.CanvasObject
 			ends := widget.NewEntry()
 			ends.SetText(now.Shape.Ends)
 			ends.OnChanged = func(v string) { do(set(v, append(path, "Ends")...)) }
-			return container.NewGridWithColumns(2,
+			return gridCols(2,
 				widget.NewLabel(T("Words")), words, widget.NewLabel(TC("letters", "Characters")), chars, widget.NewLabel(T("Sentence ends")), ends)
 		}, func() {
 			e.langDo(lang, true, set(map[string]any{"Words": int64(d.Words), "Chars": int64(d.Chars), "Ends": d.Ends}, path...))
@@ -529,7 +528,7 @@ func (e *tomlEditor) setsPage() fyne.CanvasObject {
 		}, e.host)
 	})
 	remove := widget.NewButtonWithIcon(T("Remove"), theme.DeleteIcon(), func() {
-		dialog.ShowConfirm(T("Remove %s?", cur), T("Take the set %s out of this file?", cur), func(ok bool) {
+		showConfirmDialog(T("Remove %s?", cur), T("Take the set %s out of this file?", cur), func(ok bool) {
 			if ok {
 				e.doAndRedraw(drop("Elements", cur))
 			}
@@ -544,8 +543,8 @@ func (e *tomlEditor) setsPage() fyne.CanvasObject {
 		sample := newFormatSample(func() (rules.Set, bool) { return p.Elements, true }, p.Page)
 		e.sample = sample
 		form := container.NewVScroll(container.NewPadded(container.NewVBox(about,
-			fieldBox(p.Name, T("%s Lexington's own: Override copies it into this file, to change; it then takes the place of Lexington's.", p.Description), container.NewHBox(over)))))
-		return container.NewBorder(container.NewPadded(top), nil, nil, nil,
+			fieldBox(p.Name, T("%s Lexington's own: Override copies it into this file, to change; it then takes the place of Lexington's.", p.Description), hbox(over)))))
+		return border(container.NewPadded(top), nil, nil, nil,
 			container.New(&besideOrUnder{side: 400, under: 280}, form, sample.object()))
 	}
 	return e.elementsPane("set-"+cur, top, about, []string{"Elements", cur}, conf.Elements[cur], nil, "", func() (rules.Set, bool) {

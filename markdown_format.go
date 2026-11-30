@@ -343,7 +343,7 @@ func (w *MainWindow) askLink(image bool) {
 			chooseFileIn(w.fyneWindow, pictureExtensions, func(picked string) {
 				w.keepPicture(picked, w.pictureFolder(""), func(rel string, err error) {
 					if err != nil {
-						dialog.ShowError(err, w.fyneWindow)
+						showErrorDialog(err, w.fyneWindow)
 						return
 					}
 					url.SetText(rel)
@@ -424,8 +424,8 @@ func showMenuBy(w *MainWindow, anchor fyne.CanvasObject, m *fyne.Menu) {
 	if anchor != nil {
 		if ac := fyne.CurrentApp().Driver().CanvasForObject(anchor); ac != nil {
 			c = ac
-			pos = fyne.CurrentApp().Driver().AbsolutePositionForObject(anchor).AddXY(0, anchor.Size().Height)
+			pos = belowObject(anchor)
 		}
 	}
-	widget.ShowPopUpMenuAtPosition(m, c, pos)
+	showMenuAt(m, c, pos)
 }

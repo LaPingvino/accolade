@@ -43,7 +43,7 @@ type tomlEditor struct {
 	pages  []*editorPage
 	raw    *widget.Entry
 	rawTab *container.TabItem
-	status *widget.Label
+	status *bidiLabel
 	// sel are the pages' choices (the language shown, the element), by
 	// page, so a page drawn again shows the same
 	sel map[string]string
@@ -72,8 +72,7 @@ func (app *Application) tomlEditorOf(path string) *tomlEditor {
 // newTOMLEditor makes the editor of doc; pages are added, then show.
 func newTOMLEditor(app *Application, doc *tomlDoc) *tomlEditor {
 	e := &tomlEditor{app: app, doc: doc, sel: map[string]string{}}
-	e.status = widget.NewLabel("")
-	e.status.Wrapping = fyne.TextWrapWord
+	e.status = wrappedLabel("")
 	e.raw = widget.NewMultiLineEntry()
 	e.raw.TextStyle = fyne.TextStyle{Monospace: true}
 	e.raw.SetText(doc.text)
@@ -156,11 +155,10 @@ func (e *tomlEditor) content() fyne.CanvasObject {
 	}
 	e.tabs = container.NewAppTabs(items...)
 	e.tabs.OnSelected = func(*container.TabItem) { e.shown() }
-	about := widget.NewLabel(e.about())
-	about.Wrapping = fyne.TextWrapWord
+	about := wrappedLabel(e.about())
 	saveBtn := widget.NewButtonWithIcon(T("Save"), theme.DocumentSaveIcon(), e.saveNow)
 	saveBtn.Importance = widget.HighImportance
-	buttons := container.NewHBox(layout.NewSpacer(), widget.NewButton(T("Close"), e.close), saveBtn)
+	buttons := hbox(layout.NewSpacer(), widget.NewButton(T("Close"), e.close), saveBtn)
 	if e.doc.kind == tomlFormat && !inFormatFolder(e.doc.path) {
 		buttons.Objects = append([]fyne.CanvasObject{widget.NewButton(T("Add to My Formats"), e.addToMyFormats)}, buttons.Objects...)
 	}
@@ -172,7 +170,7 @@ func (e *tomlEditor) content() fyne.CanvasObject {
 		}
 	}
 	e.changed(err)
-	return container.NewBorder(about, container.NewVBox(e.status, buttons), nil, nil, e.tabs)
+	return border(about, container.NewVBox(e.status, buttons), nil, nil, e.tabs)
 }
 
 // show opens the editor: a window, or in the browser a dialog over
@@ -311,11 +309,11 @@ func (e *tomlEditor) rawChanged(text string) {
 func (e *tomlEditor) saveNow() {
 	if err := e.doc.check(e.doc.text); err != nil {
 		e.changed(err)
-		dialog.ShowError(fmt.Errorf(T("not saved: %w"), err), e.host)
+		showErrorDialog(fmt.Errorf(T("not saved: %w"), err), e.host)
 		return
 	}
 	if err := e.writeFile(e.doc.text); err != nil {
-		dialog.ShowError(err, e.host)
+		showErrorDialog(err, e.host)
 		return
 	}
 	e.doc.saved = e.doc.text
@@ -372,13 +370,13 @@ func (e *tomlEditor) afterSave() {
 // its file's name.
 func (e *tomlEditor) addToMyFormats() {
 	if err := e.doc.check(e.doc.text); err != nil {
-		dialog.ShowError(err, e.host)
+		showErrorDialog(err, e.host)
 		return
 	}
 	key := formatKey(e.doc.key)
 	add := func() {
 		if err := saveFormat(key, e.doc.text); err != nil {
-			dialog.ShowError(err, e.host)
+			showErrorDialog(err, e.host)
 			return
 		}
 		if e.app != nil {
@@ -390,7 +388,7 @@ func (e *tomlEditor) addToMyFormats() {
 		e.status.SetText(T("Added to your formats as %s.toml: every script can use it now.", key))
 	}
 	if userFormat(key) {
-		dialog.ShowConfirm(T("Replace Your Format?"), T("You have a format %s already. Replace it with this file?", key), func(ok bool) {
+		showConfirmDialog(T("Replace Your Format?"), T("You have a format %s already. Replace it with this file?", key), func(ok bool) {
 			if ok {
 				add()
 			}
@@ -416,7 +414,7 @@ func (e *tomlEditor) close() {
 		shut()
 		return
 	}
-	dialog.ShowConfirm(T("Close Without Saving?"), T("The changes to %s are not saved. Close anyway?", filepath.Base(e.doc.path)), func(ok bool) {
+	showConfirmDialog(T("Close Without Saving?"), T("The changes to %s are not saved. Close anyway?", filepath.Base(e.doc.path)), func(ok bool) {
 		if ok {
 			shut()
 		}

@@ -88,7 +88,7 @@ type reportsDialog struct {
 	reverse *widget.Button
 	desc    bool
 	body    *fyne.Container // the table, or the stacked rows
-	summary *widget.Label
+	summary *bidiLabel
 	narrow  bool
 	table   lexreport.Table // the report shown, sorted as shown
 }
@@ -117,7 +117,7 @@ func (w *MainWindow) showReports() {
 		return made{r, err}
 	}, func(m made) {
 		if m.err != nil {
-			dialog.ShowError(fmt.Errorf(T("could not make the reports: %v"), m.err), w.fyneWindow)
+			showErrorDialog(fmt.Errorf(T("could not make the reports: %v"), m.err), w.fyneWindow)
 			return
 		}
 		w.setStatus("")
@@ -185,8 +185,7 @@ func newReportsDialogWith(w *MainWindow, r lexreport.Report, bd lexreport.Breakd
 	for _, k := range reportKinds {
 		labels = append(labels, k.label)
 	}
-	rd.summary = widget.NewLabel("")
-	rd.summary.Wrapping = fyne.TextWrapWord
+	rd.summary = wrappedLabel("")
 	rd.summary.Importance = widget.LowImportance
 	rd.body = container.NewStack()
 	rd.sortBy = widget.NewSelect(nil, func(string) { rd.show() })
@@ -207,10 +206,10 @@ func newReportsDialogWith(w *MainWindow, r lexreport.Report, bd lexreport.Breakd
 	if rd.narrow {
 		top = container.NewVBox(labelled(T("Report:"), rd.kind), sortRow)
 	} else {
-		top = container.NewGridWithColumns(2, labelled(T("Report:"), rd.kind), sortRow)
+		top = gridCols(2, labelled(T("Report:"), rd.kind), sortRow)
 	}
-	buttons := container.NewHBox(csvButton, pdfButton, layout.NewSpacer(), closeButton)
-	content := container.NewBorder(container.NewVBox(top, rd.summary),
+	buttons := hbox(csvButton, pdfButton, layout.NewSpacer(), closeButton)
+	content := border(container.NewVBox(top, rd.summary),
 		container.NewVBox(widget.NewSeparator(), buttons), nil, nil, rd.body)
 	sized := container.NewStack(content)
 	rd.dialog = dialog.NewCustomWithoutButtons(T("Reports"), sized, w.fyneWindow)
@@ -452,10 +451,8 @@ func stackedRows(t lexreport.Table) fyne.CanvasObject {
 				rest = append(rest, t.Columns[i].Title+" "+v)
 			}
 		}
-		title := widget.NewLabelWithStyle(strings.Join(first, " · "), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-		title.Wrapping = fyne.TextWrapWord
-		more := widget.NewLabel(strings.Join(rest, " · "))
-		more.Wrapping = fyne.TextWrapWord
+		title := wrappedLabelWithStyle(strings.Join(first, " · "), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+		more := wrappedLabel(strings.Join(rest, " · "))
 		box.Add(container.NewVBox(title, more))
 		box.Add(widget.NewSeparator())
 	}
@@ -476,7 +473,7 @@ func (rd *reportsDialog) reportFileName(ext string) string {
 func (rd *reportsDialog) saveCSV() {
 	var b bytes.Buffer
 	if err := rd.table.WriteCSV(&b); err != nil {
-		dialog.ShowError(err, rd.w.fyneWindow)
+		showErrorDialog(err, rd.w.fyneWindow)
 		return
 	}
 	rd.saveFile(rd.reportFileName("csv"), func(p string) error { return writeFileAtomic(p, b.Bytes()) })
@@ -506,7 +503,7 @@ func (w *MainWindow) saveNamedFile(name string, write func(p string) error) {
 			err = write(p)
 		}
 		if err != nil {
-			dialog.ShowError(err, w.fyneWindow)
+			showErrorDialog(err, w.fyneWindow)
 			return
 		}
 		offerDownload(p)
@@ -519,7 +516,7 @@ func (w *MainWindow) saveNamedFile(name string, write func(p string) error) {
 		p := c.URI().Path()
 		c.Close()
 		if err := write(p); err != nil {
-			dialog.ShowError(fmt.Errorf(T("could not save %s: %v"), filepath.Base(p), err), w.fyneWindow)
+			showErrorDialog(fmt.Errorf(T("could not save %s: %v"), filepath.Base(p), err), w.fyneWindow)
 		}
 	}, w.fyneWindow)
 	d.SetFileName(name)
@@ -550,17 +547,17 @@ func (rd *reportsDialog) savePDF() {
 	}
 	page, err := rd.reportPage()
 	if err != nil {
-		dialog.ShowError(err, rd.w.fyneWindow)
+		showErrorDialog(err, rd.w.fyneWindow)
 		return
 	}
 	dir, err := os.MkdirTemp("", "accolade-report-")
 	if err != nil {
-		dialog.ShowError(err, rd.w.fyneWindow)
+		showErrorDialog(err, rd.w.fyneWindow)
 		return
 	}
 	htmlPath := filepath.Join(dir, "report.html")
 	if err := os.WriteFile(htmlPath, page, 0o644); err != nil {
-		dialog.ShowError(err, rd.w.fyneWindow)
+		showErrorDialog(err, rd.w.fyneWindow)
 		return
 	}
 	if pdfByPrinting() {
@@ -576,7 +573,7 @@ func (rd *reportsDialog) savePDF() {
 			return writeViaTemp(p, func(tmp string) error { return browserPDF(browser, htmlPath, tmp) })
 		}, func(err error) {
 			if err != nil {
-				dialog.ShowError(fmt.Errorf(T("could not make the PDF: %v"), err), w.fyneWindow)
+				showErrorDialog(fmt.Errorf(T("could not make the PDF: %v"), err), w.fyneWindow)
 				return
 			}
 			w.setStatus(T("Report saved as %s", filepath.Base(p)))
@@ -606,18 +603,18 @@ func (rd *reportsDialog) showReportPDF(kind string) {
 		d, err = lexreport.DrawDOODPDF(&b, w.scheduleTitle(), rd.rep, rd.bd, rd.sched, paper)
 	}
 	if err != nil {
-		dialog.ShowError(err, w.fyneWindow)
+		showErrorDialog(err, w.fyneWindow)
 		return
 	}
 	dir, err := previewTemp()
 	if err != nil {
-		dialog.ShowError(err, w.fyneWindow)
+		showErrorDialog(err, w.fyneWindow)
 		return
 	}
 	name := rd.reportFileName("pdf")
 	out := filepath.Join(dir, name)
 	if err := os.WriteFile(out, b.Bytes(), 0o644); err != nil {
-		dialog.ShowError(err, w.fyneWindow)
+		showErrorDialog(err, w.fyneWindow)
 		return
 	}
 	rd.dialog.Hide()

@@ -23,7 +23,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"fyne.io/fyne/v2/dialog"
 	"github.com/LaPingvino/lexington/lex"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
@@ -295,18 +294,18 @@ func (w *MainWindow) openFrame(src string) {
 		}
 	}
 	if err != nil {
-		dialog.ShowError(err, w.fyneWindow)
+		showErrorDialog(err, w.fyneWindow)
 		return
 	}
 	argv, t := w.frameCommand(abs)
 	if argv == nil {
-		dialog.ShowInformation(T("No Program for %s", filepath.Base(abs)),
+		showInfoDialog(T("No Program for %s", filepath.Base(abs)),
 			T("%s opens %s, and it was not found (on PATH, nor as the Flatpak %s). Install it, or name the program "+
 				"in Preferences › Script › Storyboard Frames.", t.name, filepath.Base(abs), t.flatpak), w.fyneWindow)
 		return
 	}
 	if err := startProgram(argv); err != nil {
-		dialog.ShowError(fmt.Errorf(T("could not start %s: %v"), t.name, err), w.fyneWindow)
+		showErrorDialog(fmt.Errorf(T("could not start %s: %v"), t.name, err), w.fyneWindow)
 		return
 	}
 	bundle := ""
@@ -341,12 +340,12 @@ func (w *MainWindow) frameUnderCursor() (frameLine, bool) {
 // editFrame is Edit Frame in…: the frame under the cursor in its program.
 func (w *MainWindow) editFrame() {
 	if inBrowser {
-		dialog.ShowInformation(T("Desktop Only"), errFramesDesktop.Error(), w.fyneWindow)
+		showInfoDialog(T("Desktop Only"), errFramesDesktop.Error(), w.fyneWindow)
 		return
 	}
 	f, ok := w.frameUnderCursor()
 	if !ok {
-		dialog.ShowInformation(T("No Frame Here"), T("Put the cursor on a frame's line ([[board: …]]), or tap a frame and choose Edit in…."), w.fyneWindow)
+		showInfoDialog(T("No Frame Here"), T("Put the cursor on a frame's line ([[board: …]]), or tap a frame and choose Edit in…."), w.fyneWindow)
 		return
 	}
 	w.openFrame(boardSrc(f.board, boardDataPath(w.textEditor.Text())))
@@ -383,11 +382,11 @@ func blankFrame(aspect float64) []byte {
 // under the cursor's line, opened in its program.
 func (w *MainWindow) newFrame() {
 	if inBrowser {
-		dialog.ShowInformation(T("Desktop Only"), errFramesDesktop.Error(), w.fyneWindow)
+		showInfoDialog(T("Desktop Only"), errFramesDesktop.Error(), w.fyneWindow)
 		return
 	}
 	if w.bundle == nil && w.currentFile == "" {
-		dialog.ShowError(errNoPictureHome, w.fyneWindow)
+		showErrorDialog(errNoPictureHome, w.fyneWindow)
 		return
 	}
 	text := w.textEditor.Text()
@@ -395,7 +394,7 @@ func (w *MainWindow) newFrame() {
 	name := fmt.Sprintf("frame-%02d.svg", len(findFrames(text[:bodyEndByte(text)]))+1)
 	w.keepFiles(w.pictureFolder(dataPath), []bundleFile{{name, blankFrame(boardAspect(text))}}, func(rels []string, err error) {
 		if err != nil {
-			dialog.ShowError(fmt.Errorf(T("could not make the frame: %v"), err), w.fyneWindow)
+			showErrorDialog(fmt.Errorf(T("could not make the frame: %v"), err), w.fyneWindow)
 			return
 		}
 		file := rels[0]

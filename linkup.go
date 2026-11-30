@@ -401,7 +401,7 @@ func (w *MainWindow) guessTagTapped(line int, t editor.Tag, at fyne.Position, ce
 		fyne.NewMenuItem(T("Adjust…"), func() { s.adjustGuess(line, g) }),
 		fyne.NewMenuItem(T("Not This"), func() { s.notThisGuess(g) }))
 	pos := fyne.CurrentApp().Driver().AbsolutePositionForObject(w.textEditor).Add(at).AddXY(0, cell.Height)
-	widget.ShowPopUpMenuAtPosition(menu, w.fyneWindow.Canvas(), pos)
+	showMenuAt(menu, w.fyneWindow.Canvas(), pos)
 	w.showEditorTip(t.Tip, at, cell)
 }
 
@@ -634,9 +634,8 @@ func (s *sourcePane) showLinkUp() {
 		w.setStatus(T("Link Up: no scene without a link reads surely enough like a part of the source"))
 		return
 	}
-	intro := widget.NewLabel(T("Guesses from the words and the scenes' order: rough. Nothing is written until Link Up; Undo takes it all back at once."))
-	intro.Wrapping = fyne.TextWrapWord
-	content := container.NewBorder(intro, nil, nil, nil, container.NewVScroll(rows))
+	intro := wrappedLabel(T("Guesses from the words and the scenes' order: rough. Nothing is written until Link Up; Undo takes it all back at once."))
+	content := border(intro, nil, nil, nil, container.NewVScroll(rows))
 	apply := func(ok bool) {
 		if !ok {
 			return
