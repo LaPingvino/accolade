@@ -394,9 +394,10 @@ func (app *Application) quit() {
 }
 
 func main() {
-	// options (accolade -i script.fountain -o script.pdf): Lexington's
+	// options (accolade -i script.fountain -o script.pdf) or one of its
+	// commands (accolade serve --celtx-render, accolade check): Lexington's
 	// command line, without a window
-	if len(os.Args) > 1 && strings.HasPrefix(os.Args[1], "-") && os.Args[1] != "-" {
+	if cliArgs(os.Args[1:]) {
 		if wantsVersion(os.Args[1:]) {
 			app.NewWithID(AppID) // the packaged metadata is read through the app
 		}
@@ -408,6 +409,20 @@ func main() {
 
 	// Run application
 	app.Run(os.Args)
+}
+
+// cliArgs reports whether accolade was started for the command line:
+// options, or a Lexington command word (a file to open is neither).
+func cliArgs(args []string) bool {
+	if len(args) == 0 {
+		return false
+	}
+	switch a := args[0]; {
+	case a == "serve" || a == "check":
+		return true
+	default:
+		return strings.HasPrefix(a, "-") && a != "-"
+	}
 }
 
 // runCLI is accolade with options: -version (Accolade's own version, and
