@@ -811,7 +811,7 @@ func (v *tableReadView) row(l trLine, side []trLine) fyne.CanvasObject {
 			seg.Style.ColorName = trNarratorColor
 		}
 		if l.NarratorStart {
-			segs = append(segs, &widget.TextSegment{Text: "NARRATOR", Style: widget.RichTextStyle{
+			segs = append(segs, &widget.TextSegment{Text: v.script.Narrator, Style: widget.RichTextStyle{
 				ColorName: trNarratorColor, SizeName: theme.SizeNameCaptionText, TextStyle: fyne.TextStyle{Bold: true}}})
 		}
 	}

@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/LaPingvino/accolade/internal/collab"
+	"github.com/LaPingvino/lexington/fountain"
+	"github.com/LaPingvino/lexington/rules"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -447,5 +449,20 @@ func TestTableReadFollow(t *testing.T) {
 	textIs(t, b, "b", strings.Replace(trSample, "Tea?", "Coffee?", 1))
 	if a.textEditor.Text() != strings.Replace(trSample, "Tea?", "Coffee?", 1) || a.language == "eo" {
 		t.Errorf("the viewer reached the leader: language %q", a.language)
+	}
+}
+
+// The narrator is marked in the script's language: कथावाचक in a Hindi
+// script, not NARRATOR; NARRATOR where the language has no word.
+func TestTableReadNarratorWord(t *testing.T) {
+	text := "फ़ेड इन\n\n1. नदी के बीच मगरमच्छ का घर/शाम/बाहर\n\nमगरमच्छ घर पहुँचता है।\n"
+	for lang, want := range map[string]string{"hi-Deva": "कथावाचक", "en": "NARRATOR", "tok": "NARRATOR"} {
+		s := readTable(text, nil, fountain.NewDialect(rules.DefaultConf().Language(lang)), nil)
+		if s.Narrator != want {
+			t.Errorf("%s: %q, want %q", lang, s.Narrator, want)
+		}
+	}
+	if s := readTable(text, nil, nil, nil); s.Narrator != "NARRATOR" {
+		t.Errorf("no dialect: %q", s.Narrator)
 	}
 }

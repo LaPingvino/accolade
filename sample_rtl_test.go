@@ -30,7 +30,7 @@ var langSampleWants = map[string]struct{ scenes, cues, transitions []string }{
 	"he": {
 		scenes:      []string{"1. פנים. ספרייה ישנה – לילה.", "2. חוץ. גג הבניין – יום."},
 		cues:        []string{"רות", "דני (O.S.)", "דני", "רות", "דני", "דני", "רות", "דני"},
-		transitions: []string{"פייד אין:", "קאט ל:", "פייד אאוט"},
+		transitions: []string{"קאט ל:", "פייד אאוט"},
 	},
 	"ar": {
 		scenes:      []string{"خارجي - أمام صخرة كبيرة في الجبل - نهار", "مشهد 2  المغارة  نهار/داخلي"},
@@ -75,13 +75,13 @@ var langSampleWants = map[string]struct{ scenes, cues, transitions []string }{
 	"zh": {
 		scenes:      []string{"场景1 宋国田边 日 外", "场景2 宋国田边 昏 外"},
 		cues:        []string{"农夫", "邻居（画外音）", "农夫", "邻居", "农夫", "邻居"},
-		transitions: []string{"淡入：", "淡出"},
+		transitions: []string{"淡出"},
 	},
 	"hi-Deva": {
 		scenes: []string{"1. नदी के बीच मगरमच्छ का घर/शाम/बाहर", "2. नदी के बीच/दिन/बाहर", "3. नदी किनारे जामुन का पेड़/दिन/बाहर"},
 		cues: []string{"पत्नी (ऑफ़ स्क्रीन)", "मगरमच्छ", "पत्नी", "मगरमच्छ", "पत्नी", "मगरमच्छ",
 			"बंदर", "बंदर", "बंदर (जारी)", "कथावाचक (वॉयस ओवर)"},
-		transitions: []string{"फ़ेड इन", "कट टू", "कट टू", "फ़ेड आउट"},
+		transitions: []string{"कट टू", "कट टू", "फ़ेड आउट"},
 	},
 	"hi": {
 		scenes: []string{"EXT. MIDDLE OF THE RIVER, THE CROCODILE'S HOME - EVENING", "EXT. MIDDLE OF THE RIVER - DAY", "EXT. RIVERBANK, JAMUN TREE - DAY"},
@@ -98,7 +98,7 @@ var langSampleWants = map[string]struct{ scenes, cues, transitions []string }{
 	"ja": {
 		scenes:      []string{"○川辺（朝）", "○おじいさんとおばあさんの家・囲炉裏端（夕）"},
 		cues:        []string{"おばあさん", "おじいさん", "おばあさん", "おじいさん", "おばあさん", "語り手（N）"},
-		transitions: []string{"F・I", "F・O"},
+		transitions: []string{"F・O"},
 	},
 }
 

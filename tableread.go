@@ -10,6 +10,7 @@ import (
 
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
+	"github.com/LaPingvino/lexington/rules"
 
 	"github.com/LaPingvino/accolade/internal/editor/syntax"
 )
@@ -91,6 +92,9 @@ type trScript struct {
 	// goes by it); Names: each one's name as shown
 	Cast  []string
 	Names map[string]string
+	// Narrator: the script's language's word for the narrator, what its
+	// narration is marked with (कथावाचक, NARRATOR)
+	Narrator string
 }
 
 // readTable reads a script's body for the table read; sb, if not nil, is
@@ -107,7 +111,10 @@ func readTableWith(text string, starts []string, d *fountain.Dialect, sb *sbProj
 	kinds := syntax.ClassifyIn(lines, starts, d)
 	dataPath := boardDataPath(text)
 	list := charListOf(text)
-	s := &trScript{Names: map[string]string{}}
+	s := &trScript{Names: map[string]string{}, Narrator: rules.Language{}.NarratorWord()}
+	if d != nil {
+		s.Narrator = d.Lang.NarratorWord()
+	}
 	var sc *trScene
 	counted := 0
 	speaker, narrating, inBoneyard := "", false, false
