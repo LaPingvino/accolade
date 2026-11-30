@@ -498,8 +498,12 @@ func TestI18nSwitch(t *testing.T) {
 	var tag, en string
 	var tr uiMessage
 	for tg, l := range langs {
+		shared := map[string]int{} // a translation two English strings share reads back as either
+		for _, m := range l.messages {
+			shared[m.text]++
+		}
 		for k, m := range l.messages {
-			if m.text != "" && !strings.Contains(k, "%") && m.text != k {
+			if m.text != "" && !strings.Contains(k, "%") && m.text != k && shared[m.text] == 1 {
 				tag, en, tr = tg, k, m
 				break
 			}
