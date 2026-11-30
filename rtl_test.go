@@ -8,8 +8,10 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
+	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/theme"
+	"fyne.io/fyne/v2/widget"
 )
 
 // inRTL runs a test in an Arabic interface, English after.
@@ -181,6 +183,12 @@ func TestRTLMirror(t *testing.T) {
 			if dirIcon(lockIcon) != lockIcon || dirIcon(numbersIcon) != numbersIcon {
 				t.Error("a picture's icon turned")
 			}
+			// the Table Read's previous and next are media controls: as ever
+			if c, ok := r.groupContent(tableReadTab().groups[0]).(*fyne.Container); !ok {
+				t.Error("no Table Read scenes group")
+			} else if _, m := c.Layout.(mirrorLayout); m {
+				t.Error("the Table Read's previous and next mirrored")
+			}
 			// a small ribbon button: its shortcut at the label's end
 			checked := false
 			for _, b := range r.buttons {
@@ -212,4 +220,28 @@ func TestRTLMirror(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestBidiLabelGrows: a wrapped label in a narrower window takes more
+// lines and pushes what is under it down, in Arabic as in English.
+func TestBidiLabelGrows(t *testing.T) {
+	for _, tag := range []string{"en", "ar"} {
+		setUILanguage(tag)
+		l := wrappedLabel("لغة قوائم Accolade وأزراره ورسائله؛ أما لغة السيناريو نفسه فتحت «السيناريو». تظهر من تشغيل Accolade التالي.")
+		b := widget.NewButton("x", nil)
+		win := test.NewWindow(container.NewVBox(l, b))
+		at := func(w float32) float32 {
+			win.Resize(fyne.NewSize(w, 400))
+			win.Content().Refresh()
+			return b.Position().Y
+		}
+		at(900)
+		wide := at(900)
+		narrow := at(220)
+		if narrow <= wide+10 {
+			t.Errorf("%s: the button at %v wide, %v narrow", tag, wide, narrow)
+		}
+		win.Close()
+	}
+	setUILanguage("en")
 }

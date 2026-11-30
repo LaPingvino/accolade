@@ -1284,6 +1284,9 @@ type ribbonGroup struct {
 	// opens the group's More tab: them and the group's settings, each
 	// submenu a group of its own (ribbon_more.go)
 	more []home
+	// ltr: its buttons keep their order in a right-to-left interface
+	// (the Table Read's previous and next: media controls, docs/RTL.md)
+	ltr bool
 }
 
 // menuOnly are the menu bar's commands that stay off the ribbon, and why

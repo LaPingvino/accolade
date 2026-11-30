@@ -91,7 +91,7 @@ func tableReadCommands() []*command {
 // tableReadTab is the Table Read tab's layout.
 func tableReadTab() ribbonTab {
 	return ribbonTab{title: "Table Read", when: tableReadInFront, contextual: true, forward: true, groups: []ribbonGroup{
-		{title: "Scenes", homes: []home{big("tableread.previous"), big("tableread.next")}},
+		{title: "Scenes", homes: []home{big("tableread.previous"), big("tableread.next")}, ltr: true},
 		{title: "Read", homes: []home{big("tableread.pick"), at("tableread.narrator"), at("tableread.storyboard"), at("tableread.beside"), at("tableread.tints")}},
 		{title: "Show", homes: []home{big("tableread.fullscreen")}},
 		{title: "Follow", homes: []home{at("tableread.follow"), at("tableread.followLink")}},

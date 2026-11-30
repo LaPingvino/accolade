@@ -825,6 +825,9 @@ func (r *ribbonBar) groupContent(g ribbonGroup) fyne.CanvasObject {
 	if len(cols) == 0 {
 		return nil
 	}
+	if g.ltr {
+		return container.NewHBox(cols...)
+	}
 	return hbox(cols...)
 }
 
