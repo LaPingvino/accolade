@@ -528,8 +528,13 @@ var fyneLoaded = map[string]bool{}
 // $LANGUAGE (on other systems it keeps the system's).
 func fyneLanguage(tag string) {
 	if tag == "" || tag == "en" {
+		if os.Getenv("LANGUAGE") != "" && fyneLoaded["en"] {
+			os.Setenv("LANGUAGE", "en") // back from another (Preferences' test)
+			_ = lang.AddTranslationsForLocale([]byte("{}"), fyne.Locale("en"))
+		}
 		return
 	}
+	fyneLoaded["en"] = true // asked for another once: English is asked for again
 	if !fyneLoaded[tag] {
 		fyneLoaded[tag] = true
 		words := map[string]string{}

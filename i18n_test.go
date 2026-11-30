@@ -556,6 +556,11 @@ func TestPreferencesInterfaceLanguage(t *testing.T) {
 
 	// in each language, Preferences saves the settings as they were
 	keys := []string{rolePref, "theme", themeVariantPref, lookPref, "export-format", "script-format", "script-language", revisionMarksPref, revisionDatePref, sceneNumberStylePref, "editor-keys"}
+	look, marks := w.settings.GetString(lookPref), w.settings.GetString(revisionMarksPref)
+	t.Cleanup(func() {
+		w.settings.SetString(lookPref, look)
+		w.settings.SetString(revisionMarksPref, marks)
+	})
 	w.settings.SetString(lookPref, "ribbon")
 	w.settings.SetString(revisionMarksPref, "all")
 	before := map[string]string{}
