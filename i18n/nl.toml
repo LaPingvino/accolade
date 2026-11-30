@@ -1871,7 +1871,7 @@ draft = true
 "Without Tesseract installed, the built-in OCR reads English only: install Tesseract and its languages' data to read others." = "Zonder Tesseract geïnstalleerd leest de ingebouwde OCR alleen Engels: installeer Tesseract en de gegevens van de talen om andere te lezen."
 "toki pona" = "toki pona"
 "Check" = "Controle"
-"Cut" = "Schrapping"
+"Cut" = "Knippen"
 "Revision" = "Revisie"
 "To do" = "Te doen"
 "Unsorted" = "Ongesorteerd"
@@ -3505,3 +3505,19 @@ draft = true
 "• %s (not saved yet)%s - Accolade" = "• %s (nog niet opgeslagen)%s - Accolade"
 "• %s - Accolade" = "• %s - Accolade"
 "• Untitled%s - Accolade" = "• Naamloos%s - Accolade"
+"%s cuts" = { one = "%s schrapping", other = "%s schrappingen" }
+"%s lines" = { one = "%s regel", other = "%s regels" }
+"%s links skipped" = { one = "%s link overgeslagen", other = "%s links overgeslagen" }
+"%s not characters" = { one = "%s geen personage", other = "%s geen personages" }
+"%s other names" = { one = "%s andere naam", other = "%s andere namen" }
+"%s paragraphs" = { one = "%s alinea", other = "%s alinea's" }
+"%s passages" = { one = "%s passage", other = "%s passages" }
+"%s places" = { one = "%s plek", other = "%s plekken" }
+"%s words" = { one = "%s woord", other = "%s woorden" }
+"%s is at the bottom already" = "%s staat al onderaan"
+"%s is at the top already" = "%s staat al bovenaan"
+"%s moved to the bottom" = "%s staat nu onderaan"
+"%s moved to the bottom of the side panes (on a wider window)" = "%s staat nu onderaan de zijpanelen (in een breder venster)"
+"%s moved to the top" = "%s staat nu bovenaan"
+"%s moved to the top of the side panes (on a wider window)" = "%s staat nu bovenaan de zijpanelen (in een breder venster)"
+"Cut@note" = "Schrapping"

@@ -3505,3 +3505,19 @@ draft = true
 "• %s (not saved yet)%s - Accolade" = "• %s (noch nicht gespeichert)%s - Accolade"
 "• %s - Accolade" = "• %s - Accolade"
 "• Untitled%s - Accolade" = "• Unbenannt%s - Accolade"
+"%s cuts" = { one = "%s Streichung", other = "%s Streichungen" }
+"%s lines" = { one = "%s Zeile", other = "%s Zeilen" }
+"%s links skipped" = { one = "%s Verknüpfung übersprungen", other = "%s Verknüpfungen übersprungen" }
+"%s not characters" = { one = "%s keine Figur", other = "%s keine Figuren" }
+"%s other names" = { one = "%s anderer Name", other = "%s andere Namen" }
+"%s paragraphs" = { one = "%s Absatz", other = "%s Absätze" }
+"%s passages" = { one = "%s Passage", other = "%s Passagen" }
+"%s places" = { one = "%s Ort", other = "%s Orte" }
+"%s words" = { one = "%s Wort", other = "%s Wörter" }
+"%s is at the bottom already" = "%s ist schon unten"
+"%s is at the top already" = "%s ist schon oben"
+"%s moved to the bottom" = "%s ist jetzt unten"
+"%s moved to the bottom of the side panes (on a wider window)" = "%s ist jetzt unten in den Seitenleisten (in einem breiteren Fenster)"
+"%s moved to the top" = "%s ist jetzt oben"
+"%s moved to the top of the side panes (on a wider window)" = "%s ist jetzt oben in den Seitenleisten (in einem breiteren Fenster)"
+"Cut@note" = "Streichung"

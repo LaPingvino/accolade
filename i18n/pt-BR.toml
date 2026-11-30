@@ -1298,7 +1298,7 @@ draft = true
 "Treatment (PDF): sections, synopses, headings and notes" = "Argumento (PDF): seções, sinopses, cabeçalhos e notas"
 "Treatment (Word, DOCX)" = "Argumento (Word, DOCX)"
 "%s export failed: %v" = "falha na exportação %s: %v"
-"Clean for %s drops or changes: %s." = "Limpar para %s tira ou muda: %s."
+"Clean for %s drops or changes: %s." = "Limpo para %s tira ou muda: %s."
 "Clean for the other app" = "Limpo para o outro app"
 "Export for:" = "Exportar para:"
 "Keep everything (markers where needed)" = "Manter tudo (marcadores onde preciso)"
@@ -1871,7 +1871,7 @@ draft = true
 "Without Tesseract installed, the built-in OCR reads English only: install Tesseract and its languages' data to read others." = "Sem o Tesseract instalado, o OCR embutido só lê inglês: instale o Tesseract e os dados dos seus idiomas para ler outros."
 "toki pona" = "toki pona"
 "Check" = "Verificação"
-"Cut" = "Corte"
+"Cut" = "Recortar"
 "Revision" = "Revisão"
 "To do" = "A fazer"
 "Unsorted" = "Soltas"
@@ -2162,7 +2162,7 @@ draft = true
 "Locked %s" = "Travado %s"
 "No changes since %s. Writing goes on as usual: each change is marked %s in the margin, and its scene listed here." = "Nenhuma alteração desde %s. A escrita continua como sempre: cada alteração é marcada %s na margem, e sua cena listada aqui."
 "Not locked yet" = "Ainda não travado"
-"Nothing issued yet: Issue White first" = "Nada emitido ainda: emita a Branca primeiro"
+"Nothing issued yet: Issue White first" = "Nada emitido ainda: use primeiro Emitir Branca"
 "Nothing to check: every scene has INT./EXT. and a time, the numbers are unique, every /* and [[ is closed, and no character has two cues." = "Nada para conferir: toda cena tem INT./EXT. e uma hora, os números são únicos, todo /* e [[ está fechado, e nenhum personagem tem dois nomes."
 "Nothing to revise yet: issuing White (the Lock stage) starts the revisions" = "Nada para revisar ainda: emitir a Branca (a etapa Travar) começa as revisões"
 "Numbers locked, not issued" = "Números travados, não emitidos"
@@ -2433,7 +2433,7 @@ draft = true
 "Dismiss takes out a [[note]], a to-do or a revision note; a cut or a beat goes with the Notes pane's bin" = "Dispensar retira uma [[nota]], uma tarefa ou uma nota de revisão; um corte ou um beat sai pela lixeira do painel Notas"
 "Dismissed (kept beside the document, where deleting its line brings it back): %s" = "Dispensado (guardado ao lado do documento, onde apagar a linha o traz de volta): %s"
 "Dismissed (kept in the notes at the end, where deleting its line brings it back): %s" = "Dispensado (guardado nas notas do fim, onde apagar a linha o traz de volta): %s"
-"Done is for a to-do: [[todo: …]]" = "Feita é para uma tarefa: [[todo: …]]"
+"Done is for a to-do: [[todo: …]]" = "Feito é para uma tarefa: [[todo: …]]"
 "Done: %s (Remove Done To-dos takes the done ones out)" = "Feita: %s (Remover Tarefas Feitas tira as feitas)"
 "Findings" = "Apontamentos"
 "Keep" = "Manter"
@@ -2443,7 +2443,7 @@ draft = true
 "New Scene from a beat: the cursor on a synopsis no scene grew from" = "Nova Cena a partir de um beat: o cursor numa sinopse da qual nenhuma cena nasceu"
 "Next Open Item" = "Próximo Item Aberto"
 "No cuts in this scene: a cut is a /* boneyard */ that reads as script" = "Nenhum corte nesta cena: um corte é um /* boneyard */ que se lê como roteiro"
-"No done to-dos: Done marks one ([[done: …]])" = "Nenhuma tarefa feita: Feita marca uma ([[done: …]])"
+"No done to-dos: Done marks one ([[done: …]])" = "Nenhuma tarefa feita: Feito marca uma ([[done: …]])"
 "None Open" = "Nenhum Aberto"
 "Nothing open of the kinds shown: no to-dos, cuts, notes, beats without a scene, revision notes or findings" = "Nada aberto dos tipos mostrados: nenhuma tarefa, corte, nota, beat sem cena, nota de revisão ou apontamento"
 "Open Items" = "Itens Abertos"
@@ -3015,7 +3015,7 @@ draft = true
 "Checked" = "Conferida"
 "Date" = "Data"
 "Day %d added: drag strips onto it, or select one and Move to Day %d" = "Dia %d adicionado: arraste tiras para ele, ou selecione uma e Mover para o Dia %d"
-"Done" = "Concluir"
+"Done" = "Feito"
 "Edit Day %d (date, call, notes)" = "Editar Dia %d (data, chamada, notas)"
 "Edit Day %d…" = "Editar Dia %d…"
 "End of Day %d — %s" = "Fim do Dia %d — %s"
@@ -3215,7 +3215,7 @@ draft = true
 "Blue" = "Azul"
 "Change a colour by its swatch or its #rrggbb. A ⚠ marks a colour that reads too faintly somewhere (WCAG AA: 4.5:1 for text, 3:1 for marks and edges)." = "Mude uma cor pela sua amostra ou pelo seu #rrggbb. Um ⚠ marca uma cor que fica fraca demais em algum lugar (WCAG AA: 4.5:1 para texto, 3:1 para marcas e bordas)."
 "Customize Colours" = "Personalizar Cores"
-"EXT. FIELD - NIGHT  · 3 lines" = "EXT. CAMPO - NOITE  · 3 linhas"
+"EXT. FIELD - NIGHT  · 3 lines" = "EXT. CAMPO - NIGHT  · 3 linhas"
 "Elements" = "Elementos"
 "Every pair of colours reads at WCAG AA or better (%d checked)." = "Todo par de cores atinge WCAG AA ou melhor (%d verificados)."
 "Home" = "Início"
@@ -3271,7 +3271,7 @@ draft = true
 ", only a synopsis" = ", só uma sinopse"
 "Move before %s" = "Mover para antes de %s"
 "Move to the end" = "Mover para o fim"
-"No scenes yet: a heading (INT. PLACE - DAY) starts one" = "Ainda não há cenas: um cabeçalho (INT. LUGAR - DIA) começa uma"
+"No scenes yet: a heading (INT. PLACE - DAY) starts one" = "Ainda não há cenas: um cabeçalho (INT. LUGAR - DAY) começa uma"
 "Scene %s of %s: %s · %s" = "Cena %s de %s: %s · %s"
 "Tap a scene to open it; drag it to move it; Alt+Up/Down moves the current one" = "Toque numa cena para abri-la; arraste-a para movê-la; Alt+Up/Down move a atual"
 "Tap a scene to open it; drag it, or Alt+Left/Right, to move it; Ctrl+wheel zooms" = "Toque numa cena para abri-la; arraste-a, ou use Alt+Left/Right, para movê-la; Ctrl+roda do mouse aplica zoom"
@@ -3505,3 +3505,19 @@ draft = true
 "• %s (not saved yet)%s - Accolade" = "• %s (ainda não salvo)%s - Accolade"
 "• %s - Accolade" = "• %s - Accolade"
 "• Untitled%s - Accolade" = "• Sem título%s - Accolade"
+"%s cuts" = { one = "%s corte", other = "%s cortes" }
+"%s lines" = { one = "%s linha", other = "%s linhas" }
+"%s links skipped" = { one = "%s vínculo pulado", other = "%s vínculos pulados" }
+"%s not characters" = { one = "%s não é personagem", other = "%s não são personagens" }
+"%s other names" = { one = "%s outro nome", other = "%s outros nomes" }
+"%s paragraphs" = { one = "%s parágrafo", other = "%s parágrafos" }
+"%s passages" = { one = "%s trecho", other = "%s trechos" }
+"%s places" = { one = "%s lugar", other = "%s lugares" }
+"%s words" = { one = "%s palavra", other = "%s palavras" }
+"%s is at the bottom already" = "%s já está embaixo"
+"%s is at the top already" = "%s já está em cima"
+"%s moved to the bottom" = "%s foi para baixo"
+"%s moved to the bottom of the side panes (on a wider window)" = "%s foi para baixo dos painéis laterais (numa janela mais larga)"
+"%s moved to the top" = "%s foi para cima"
+"%s moved to the top of the side panes (on a wider window)" = "%s foi para cima dos painéis laterais (numa janela mais larga)"
+"Cut@note" = "Corte"

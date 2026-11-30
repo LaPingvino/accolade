@@ -619,6 +619,7 @@ fallback = "pt-BR"
 "The script's language" = "O idioma do guião"
 "This PDF is scanned: text recognition (OCR) reads its %d pages, a page at a time, which takes a while." = "Este PDF é digitalizado: o reconhecimento de texto (OCR) lê as suas %d páginas, uma de cada vez, o que demora algum tempo."
 "This PDF's text looks garbled — read it with OCR instead? It is a scan with text of its own (made by the scanner), and on %d of its %d pages that text has stray marks and broken lines. Text recognition (OCR) reads the scanned pages again, a page at a time, which takes a while. Keep the Text reads the text as it is." = "O texto deste PDF parece corrompido — lê-lo com OCR em vez disso? É uma digitalização com texto próprio (feito pelo digitalizador), e em %d das suas %d páginas esse texto tem marcas soltas e linhas quebradas. O reconhecimento de texto (OCR) lê as páginas digitalizadas de novo, uma de cada vez, o que demora algum tempo. Manter o Texto lê o texto como está."
+"Cut" = "Cortar"
 "To do" = "Por fazer"
 "Imported from Celtx with its breakdown: %s, kept by their words" = "Importado do Celtx com a sua decupagem: %s, guardados pelas suas palavras"
 "Saved a copy as %s: %s; %s stays the script you write in" = "Cópia guardada como %s: %s; %s continua a ser o guião em que escreve"
@@ -1188,3 +1189,19 @@ fallback = "pt-BR"
 "the script is saved, but its drafts could not be kept: %v" = "o guião está guardado, mas não foi possível manter as suas versões: %v"
 "the script is saved, but its source could not be put beside it: %v" = "o guião está guardado, mas não foi possível pôr a fonte ao lado dele: %v"
 "• %s (not saved yet)%s - Accolade" = "• %s (ainda não guardado)%s - Accolade"
+"%s cuts" = { one = "%s corte", other = "%s cortes" }
+"%s lines" = { one = "%s linha", other = "%s linhas" }
+"%s links skipped" = { one = "%s ligação ignorada", other = "%s ligações ignoradas" }
+"%s not characters" = { one = "%s não é personagem", other = "%s não são personagens" }
+"%s other names" = { one = "%s outro nome", other = "%s outros nomes" }
+"%s paragraphs" = { one = "%s parágrafo", other = "%s parágrafos" }
+"%s passages" = { one = "%s excerto", other = "%s excertos" }
+"%s places" = { one = "%s local", other = "%s locais" }
+"%s words" = { one = "%s palavra", other = "%s palavras" }
+"%s is at the bottom already" = "%s já está em baixo"
+"%s is at the top already" = "%s já está em cima"
+"%s moved to the bottom" = "%s passou para baixo"
+"%s moved to the bottom of the side panes (on a wider window)" = "%s passou para baixo dos painéis laterais (numa janela mais larga)"
+"%s moved to the top" = "%s passou para cima"
+"%s moved to the top of the side panes (on a wider window)" = "%s passou para cima dos painéis laterais (numa janela mais larga)"
+"Cut@note" = "Corte"

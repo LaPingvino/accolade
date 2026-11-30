@@ -1871,7 +1871,7 @@ draft = true
 "Without Tesseract installed, the built-in OCR reads English only: install Tesseract and its languages' data to read others." = "Sen Tesseract instalita, la enkonstruita OCR legas nur la anglan: instalu Tesseract kaj la datumojn de ĝiaj lingvoj por legi aliajn."
 "toki pona" = "toki pona"
 "Check" = "Kontrolo"
-"Cut" = "Tranĉaĵo"
+"Cut" = "Eltondi"
 "Revision" = "Revizio"
 "To do" = "Farenda"
 "Unsorted" = "Neordigitaj"
@@ -3505,3 +3505,19 @@ draft = true
 "• %s (not saved yet)%s - Accolade" = "• %s (ankoraŭ ne konservita)%s - Accolade"
 "• %s - Accolade" = "• %s - Accolade"
 "• Untitled%s - Accolade" = "• Sentitola%s - Accolade"
+"%s cuts" = { one = "%s tranĉaĵo", other = "%s tranĉaĵoj" }
+"%s lines" = { one = "%s linio", other = "%s linioj" }
+"%s links skipped" = { one = "%s ligilo preterlasita", other = "%s ligiloj preterlasitaj" }
+"%s not characters" = { one = "%s ne rolulo", other = "%s ne roluloj" }
+"%s other names" = { one = "%s alia nomo", other = "%s aliaj nomoj" }
+"%s paragraphs" = { one = "%s alineo", other = "%s alineoj" }
+"%s passages" = { one = "%s fragmento", other = "%s fragmentoj" }
+"%s places" = { one = "%s loko", other = "%s lokoj" }
+"%s words" = { one = "%s vorto", other = "%s vortoj" }
+"%s is at the bottom already" = "%s jam estas malsupre"
+"%s is at the top already" = "%s jam estas supre"
+"%s moved to the bottom" = "%s moviĝis malsupren"
+"%s moved to the bottom of the side panes (on a wider window)" = "%s moviĝis al la malsupro de la flankaj paneloj (en pli larĝa fenestro)"
+"%s moved to the top" = "%s moviĝis supren"
+"%s moved to the top of the side panes (on a wider window)" = "%s moviĝis al la supro de la flankaj paneloj (en pli larĝa fenestro)"
+"Cut@note" = "Tranĉaĵo"

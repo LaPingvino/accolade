@@ -1871,7 +1871,7 @@ draft = true
 "Without Tesseract installed, the built-in OCR reads English only: install Tesseract and its languages' data to read others." = "Sans Tesseract installé, l'OCR intégré ne lit que l'anglais : installez Tesseract et les données de ses langues pour en lire d'autres."
 "toki pona" = "toki pona"
 "Check" = "Vérification"
-"Cut" = "Coupe"
+"Cut" = "Couper"
 "Revision" = "Révision"
 "To do" = "À faire"
 "Unsorted" = "Non classées"
@@ -3505,3 +3505,19 @@ draft = true
 "• %s (not saved yet)%s - Accolade" = "• %s (pas encore enregistré)%s - Accolade"
 "• %s - Accolade" = "• %s - Accolade"
 "• Untitled%s - Accolade" = "• Sans titre%s - Accolade"
+"%s cuts" = { one = "%s coupe", other = "%s coupes" }
+"%s lines" = { one = "%s ligne", other = "%s lignes" }
+"%s links skipped" = { one = "%s lien ignoré", other = "%s liens ignorés" }
+"%s not characters" = { one = "%s n'est pas un personnage", other = "%s ne sont pas des personnages" }
+"%s other names" = { one = "%s autre nom", other = "%s autres noms" }
+"%s paragraphs" = { one = "%s paragraphe", other = "%s paragraphes" }
+"%s passages" = { one = "%s passage", other = "%s passages" }
+"%s places" = { one = "%s lieu", other = "%s lieux" }
+"%s words" = { one = "%s mot", other = "%s mots" }
+"%s is at the bottom already" = "%s est déjà en bas"
+"%s is at the top already" = "%s est déjà en haut"
+"%s moved to the bottom" = "%s est passé en bas"
+"%s moved to the bottom of the side panes (on a wider window)" = "%s est passé en bas des volets latéraux (dans une fenêtre plus large)"
+"%s moved to the top" = "%s est passé en haut"
+"%s moved to the top of the side panes (on a wider window)" = "%s est passé en haut des volets latéraux (dans une fenêtre plus large)"
+"Cut@note" = "Coupe"

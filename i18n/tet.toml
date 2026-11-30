@@ -1871,7 +1871,7 @@ draft = true
 "Without Tesseract installed, the built-in OCR reads English only: install Tesseract and its languages' data to read others." = "La ho Tesseract instala, OCR iha laran lee Inglés de'it: instala Tesseract no ninia lian sira nia dadus atu lee seluk."
 "toki pona" = "toki pona"
 "Check" = "Verifika"
-"Cut" = "Korte"
+"Cut" = "Kota"
 "Revision" = "Revizaun"
 "To do" = "Atu halo"
 "Unsorted" = "La Arranja"
@@ -3505,3 +3505,19 @@ draft = true
 "• %s (not saved yet)%s - Accolade" = "• %s (seidauk rai)%s - Accolade"
 "• %s - Accolade" = "• %s - Accolade"
 "• Untitled%s - Accolade" = "• La ho Títulu%s - Accolade"
+"%s cuts" = { other = "%s korte" }
+"%s lines" = { other = "%s liña" }
+"%s links skipped" = { other = "%s ligasaun hakat liu" }
+"%s not characters" = { other = "%s la'os personajen" }
+"%s other names" = { other = "%s naran seluk" }
+"%s paragraphs" = { other = "%s parágrafu" }
+"%s passages" = { other = "%s pasajen" }
+"%s places" = { other = "%s fatin" }
+"%s words" = { other = "%s liafuan" }
+"%s is at the bottom already" = "%s iha okos ona"
+"%s is at the top already" = "%s iha leten ona"
+"%s moved to the bottom" = "%s muda ba okos"
+"%s moved to the bottom of the side panes (on a wider window)" = "%s muda ba okos painel sorin nian (iha janela luan liu)"
+"%s moved to the top" = "%s muda ba leten"
+"%s moved to the top of the side panes (on a wider window)" = "%s muda ba leten painel sorin nian (iha janela luan liu)"
+"Cut@note" = "Korte"

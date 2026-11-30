@@ -3505,3 +3505,19 @@ draft = true
 "• %s (not saved yet)%s - Accolade" = "• %s (ещё не сохранён)%s - Accolade"
 "• %s - Accolade" = "• %s - Accolade"
 "• Untitled%s - Accolade" = "• Без названия%s - Accolade"
+"%s cuts" = { one = "%s сокращение", few = "%s сокращения", many = "%s сокращений", other = "%s сокращения" }
+"%s lines" = { one = "%s строка", few = "%s строки", many = "%s строк", other = "%s строки" }
+"%s links skipped" = { one = "%s пропущенная связь", few = "%s пропущенные связи", many = "%s пропущенных связей", other = "%s пропущенные связи" }
+"%s not characters" = { one = "%s не персонаж", few = "%s не персонажа", many = "%s не персонажей", other = "%s не персонажа" }
+"%s other names" = { one = "%s другое имя", few = "%s других имени", many = "%s других имён", other = "%s других имени" }
+"%s paragraphs" = { one = "%s абзац", few = "%s абзаца", many = "%s абзацев", other = "%s абзаца" }
+"%s passages" = { one = "%s фрагмент", few = "%s фрагмента", many = "%s фрагментов", other = "%s фрагмента" }
+"%s places" = { one = "%s место", few = "%s места", many = "%s мест", other = "%s места" }
+"%s words" = { one = "%s слово", few = "%s слова", many = "%s слов", other = "%s слова" }
+"%s is at the bottom already" = "%s: уже внизу"
+"%s is at the top already" = "%s: уже наверху"
+"%s moved to the bottom" = "%s: теперь внизу"
+"%s moved to the bottom of the side panes (on a wider window)" = "%s: теперь внизу боковых панелей (в более широком окне)"
+"%s moved to the top" = "%s: теперь наверху"
+"%s moved to the top of the side panes (on a wider window)" = "%s: теперь наверху боковых панелей (в более широком окне)"
+"Cut@note" = "Сокращение"
