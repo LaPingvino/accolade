@@ -1090,13 +1090,11 @@ func (w *MainWindow) openPath(path string) {
 // with), else a new window; in the browser, which has one window, this
 // one after asking.
 func (w *MainWindow) withTarget(then func(*MainWindow)) {
-	// a shared script is never replaceable: it is the peers' too
-	replaceable := w.currentFile == "" && (!w.hasChanges || w.textEditor.Text() == w.filledWith) && w.shared == nil
-	title, msg := w.replaceQuestion()
-	switch {
-	case replaceable || w.app == nil:
+	switch w.targetFor(inBrowser) {
+	case targetHere:
 		then(w)
-	case inBrowser:
+	case targetAsk:
+		title, msg := w.replaceQuestion()
 		showConfirmDialog(title, msg,
 			func(ok bool) {
 				if ok {
@@ -1106,6 +1104,31 @@ func (w *MainWindow) withTarget(then func(*MainWindow)) {
 	default:
 		then(w.app.newWindow())
 	}
+}
+
+// Where something new goes (withTarget).
+const (
+	targetHere = iota // this window
+	targetAsk         // this window, after asking (the browser's one)
+	targetNew         // a new window
+)
+
+// targetFor is where something new goes, in the browser or not.
+func (w *MainWindow) targetFor(browser bool) int {
+	// a shared script is never replaceable: it is the peers' too
+	untouched := !w.hasChanges || w.currentFile == "" && w.textEditor.Text() == w.filledWith
+	switch {
+	case w.currentFile == "" && untouched && w.shared == nil || w.app == nil:
+		return targetHere
+	case browser && untouched && w.shared == nil:
+		// a file open as it was saved (a sample just opened): nothing to
+		// lose, and the browser has one window; asking about "changes not
+		// saved" was wrong
+		return targetHere
+	case browser:
+		return targetAsk
+	}
+	return targetNew
 }
 
 // replaceQuestion is what the browser asks before something else takes

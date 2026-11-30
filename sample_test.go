@@ -594,3 +594,31 @@ func TestSampleCopy(t *testing.T) {
 		t.Error("the changed copy was written over")
 	}
 }
+
+// A sample just opened, untouched, is no change: in the browser another
+// sample (or file) takes its place without asking about changes not
+// saved (the vim tester: "The script here has changes not saved. Replace
+// it?" over A Chameleon as it opened). Changed, it asks; shared, it asks;
+// on the desktop a window with a file of its own gives a new one.
+func TestOpenSampleIsNoChange(t *testing.T) {
+	w := sampleWindow(t, sampleAccolade)
+	if w.hasChanges {
+		t.Error("the sample just opened counts as changed")
+	}
+	if got := w.targetFor(true); got != targetHere {
+		t.Errorf("browser, the sample untouched: %d, want here", got)
+	}
+	app := w.app
+	w.app = &Application{} // a desktop with other windows possible
+	defer func() { w.app = app }()
+	if got := w.targetFor(false); got != targetNew {
+		t.Errorf("desktop, a file open: %d, want a new window", got)
+	}
+	w.textEditor.SetText(w.textEditor.Text() + "\nMore.\n")
+	if !w.hasChanges {
+		t.Fatal("an edit counts as no change")
+	}
+	if got := w.targetFor(true); got != targetAsk {
+		t.Errorf("browser, the sample changed: %d, want ask", got)
+	}
+}
