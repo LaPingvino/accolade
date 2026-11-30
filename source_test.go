@@ -617,10 +617,10 @@ func TestSourceEdit(t *testing.T) {
 func TestShortQuoteNested(t *testing.T) {
 	for in, want := range map[string]string{
 		`"So you bite, you damned brute?" Otchumyelov asks.`: `‘So you bite, you damned brute?’…`,
-		`“Hi,” said Tom.`:          `‘Hi,’ said Tom.`,
-		`»Nicht doch«, sagte sie.`: `»Nicht doch«, sagte sie.`,
-		`„Nicht doch“, sagte sie.`: `‚Nicht doch‘, sagte sie.`,
-		`He sat down.`:             `He sat down.`,
+		`“Hi,” said Tom.`:                                    `‘Hi,’ said Tom.`,
+		`»Nicht doch«, sagte sie.`:                           `»Nicht doch«, sagte sie.`,
+		`„Nicht doch“, sagte sie.`:                           `‚Nicht doch‘, sagte sie.`,
+		`He sat down.`:                                       `He sat down.`,
 	} {
 		if got := shortQuote(in); got != want {
 			t.Errorf("shortQuote(%q) = %q, want %q", in, got, want)
