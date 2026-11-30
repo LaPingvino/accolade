@@ -379,6 +379,18 @@ func (w *MainWindow) windows() []*MainWindow {
 // ribbon or in the palette), leaving the other fields as they are.
 func (pd *PreferencesDialog) followSetting(key string) {
 	s := pd.settings
+	pd.loading = true // shown, not changed here: nothing saved for it
+	defer func() {
+		pd.loading = false
+		if pd.seen != nil {
+			now := pd.fields()
+			for k := range now {
+				if k == key || key == "editor-keys" && k == "vim-mode" {
+					pd.seen[k] = now[k]
+				}
+			}
+		}
+	}()
 	switch key {
 	case rolePref:
 		pd.roleSelect.SetSelected(T(roleLabel(s.GetString(rolePref))))

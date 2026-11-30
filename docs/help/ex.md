@@ -1,6 +1,6 @@
 # Ex Commands
 
-With vim's or helix's keys (Preferences > Editor), **:** opens the command line at the window's foot. This page is made from Accolade's own table of its commands, so none is missing; `:help` opens it, `:h` and a command's name at that command's part.
+With vim's or helix's keys (Preferences > Look & Keys > Editor keys), **:** opens the command line at the window's foot. This page is made from Accolade's own table of its commands, so none is missing; `:help` opens it, `:h` and a command's name at that command's part.
 
 ## Finding a command
 

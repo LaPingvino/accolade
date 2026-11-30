@@ -630,8 +630,11 @@ func newRegistry() *registry {
 			icon: theme.DocumentIcon, when: screenplayOnly, run: func(w *MainWindow) { w.reportErr(func() error { return w.exExport("treatment-pdf") })() }},
 		pageSetupCommand(), // how it prints (pagesetup.go)
 		&command{id: "file.print", label: "Print…", icon: theme.DocumentPrintIcon, keys: []fyne.Shortcut{shortcut(fyne.KeyP, 0)}, run: (*MainWindow).print},
+		// found by its settings' words too: the interface's language, which
+		// someone in a language they cannot read looks for in English
 		&command{id: "app.preferences", label: "Preferences…", tip: "Preferences", keys: []fyne.Shortcut{shortcut(fyne.KeyComma, 0)}, icon: theme.SettingsIcon,
-			run: func(w *MainWindow) { w.app.showPreferences() }},
+			keywords: []string{"settings", "options", "interface language", "language", "interface"},
+			run:      func(w *MainWindow) { w.app.showPreferences() }},
 	)
 
 	// Edit: Ctrl+Z / Ctrl+Y reach the focused text field directly; the

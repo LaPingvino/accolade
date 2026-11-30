@@ -332,34 +332,24 @@ func TestRoleOfNewAndOldUsers(t *testing.T) {
 	}
 }
 
-// Preferences: the Production card only for Production; Reset to Defaults
-// as a writer keeps production's settings (out of sight) as they are.
+// Preferences: production's settings shown for a writer too, saying they
+// apply in the Production role (not hidden); Reset to Defaults as a
+// writer keeps them as they are.
 func TestRolePreferences(t *testing.T) {
 	w, app := newDialogTestWindow(t)
 	workAsFor(t, w, roleWriter)
 	w.settings.SetString(sceneNumberStylePref, "A11")
 	t.Cleanup(func() { w.settings.SetString(sceneNumberStylePref, "10A") })
 	pd := NewPreferencesDialog(app, w.fyneWindow)
-	if pd.roleSelect.Selected != "Writer" || pd.productionCard.Visible() {
-		t.Errorf("Writer: role %q, Production card shown %v", pd.roleSelect.Selected, pd.productionCard.Visible())
+	r := pd.row(sceneNumberStylePref)
+	if pd.roleSelect.Selected != "Writer" || r == nil || r.when == "" {
+		t.Errorf("Writer: role %q, the scene numbers' row %v (it says when it applies)", pd.roleSelect.Selected, r)
 	}
-	pd.roleSelect.SetSelected("Production")
-	if !pd.productionCard.Visible() {
-		t.Error("Production: no Production card")
-	}
-	pd.roleSelect.SetSelected("Writer")
-	defaults := &Settings{data: map[string]interface{}{}}
-	defaults.loadDefaults()
-	for _, k := range productionPrefs {
-		defaults.data[k] = pd.settings.get(k)
-	}
-	pd.loadFrom(defaults) // what the confirmed reset does as a writer
-	pd.saveSettings()
+	pd.reset() // the confirmed Reset to Defaults, as a writer
 	if w.settings.GetString(sceneNumberStylePref) != "A11" {
 		t.Error("Reset as a writer changed production's lettering")
 	}
-	pd.roleSelect.SetSelected("Production")
-	pd.saveSettings()
+	pd.roleSelect.SetSelected("Production") // applied at once
 	if w.settings.GetString(rolePref) != roleProduction {
 		t.Error("the role chosen was not saved")
 	}
@@ -497,11 +487,10 @@ func TestRoleScreenshots(t *testing.T) {
 		w.fyneWindow.Resize(fyne.NewSize(1100, 680))
 		pd := NewPreferencesDialog(app, w.fyneWindow)
 		pd.Show()
-		pd.tabs.SelectIndex(0)
 		pw := pd.win.Canvas()
-		pd.win.Resize(fyne.NewSize(640, 720))
-		for i, tab := range []string{"general", "script"} {
-			pd.tabs.SelectIndex([]int{0, 2}[i])
+		pd.win.Resize(fyne.NewSize(prefsWidth, 720))
+		for _, tab := range []string{"production", "script"} {
+			pd.showSection(pd.sectionByID(tab))
 			f, _ := os.Create(filepath.Join(dir, "role-"+role+"-preferences-"+tab+".png"))
 			png.Encode(f, pw.Capture())
 			f.Close()

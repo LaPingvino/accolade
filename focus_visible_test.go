@@ -128,9 +128,9 @@ func TestFocusIsVisible(t *testing.T) {
 
 	pd := NewPreferencesDialog(app, w.fyneWindow)
 	pd.win.Resize(fyne.NewSize(900, 1300)) // all of every page in view (the Script page grew with Adapting, then with the revisions)
-	for i := range pd.tabs.Items {
-		pd.tabs.SelectIndex(i)
-		check("Preferences, "+pd.tabs.Items[i].Text, pd.win.Canvas())
+	for i, s := range pd.sections {
+		pd.showSection(i)
+		check("Preferences, "+s.title, pd.win.Canvas())
 	}
-	pd.cancel()
+	pd.close()
 }

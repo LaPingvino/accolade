@@ -23,10 +23,10 @@ func settingsPage() string {
 		"**Use the Default** takes it out again. What you type is checked as you type: a change that would make the file wrong is not made, and the line under the pages says why.\n\n")
 
 	b.WriteString("## Accolade and the lexington command\n\n")
-	b.WriteString("- **Accolade** reads its own settings file, in its settings folder (Preferences > Script > Edit Lexington Settings… opens it). What the file leaves out is Lexington's default: every language Lexington knows, the screenplay and the presets.\n")
+	b.WriteString("- **Accolade** reads its own settings file, in its settings folder (Preferences > Script & Pages > Edit Lexington Settings… opens it). What the file leaves out is Lexington's default: every language Lexington knows, the screenplay and the presets.\n")
 	b.WriteString("- **The lexington command** reads `lexington.toml` in the folder it runs in, or the file `-config` names: `lexington -config ~/.config/accolade/lexington.toml -i film.fountain -o film.pdf` prints with Accolade's settings. " +
 		"It adds the presets to the file's element sets; a language the file leaves out is still read with Lexington's rules for it.\n")
-	b.WriteString("- **Format files** are read from folders: Accolade's own and yours (Preferences > Script > Edit Format…, New Format from This…). A format saved into your formats folder is a script format at once. The lexington command reads a folder with `-formats folder`, and a format by its file's name with `-e name`.\n\n")
+	b.WriteString("- **Format files** are read from folders: Accolade's own and yours (Preferences > Script & Pages > Edit Format…, New Format from This…). A format saved into your formats folder is a script format at once. The lexington command reads a folder with `-formats folder`, and a format by its file's name with `-e name`.\n\n")
 
 	b.WriteString("## lexington.toml\n\n")
 	b.WriteString("The settings editor has these pages: **General** (the standard language and file extensions), **Languages** (one language at a time) and **Element Sets** (one set at a time, with a sample Lexington draws).\n\n")

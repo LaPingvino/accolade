@@ -19,7 +19,7 @@ import (
 func modesSection(env cmdEnv, both bool) string {
 	var b strings.Builder
 	b.WriteString("\n## Vim and helix\n\n")
-	b.WriteString("Preferences > Editor > Keys gives the editor vim's or helix's keys; the menus' shortcuts above stay, and come first. All of them, with what differs from vim and helix: [Vim and Helix Modes](vim.md); the `:` line's commands, which it completes as you type: [Ex Commands](ex.md).\n")
+	b.WriteString("Preferences > Look & Keys > Editor keys gives the editor vim's or helix's keys; the menus' shortcuts above stay, and come first. All of them, with what differs from vim and helix: [Vim and Helix Modes](vim.md); the `:` line's commands, which it completes as you type: [Ex Commands](ex.md).\n")
 	modes := []string{"vim", "helix"}
 	if !both {
 		switch env.editorKeys {

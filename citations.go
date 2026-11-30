@@ -296,7 +296,7 @@ func (w *MainWindow) libraryNote() string {
 	case st.lib == nil && st.loading:
 		return T("Reading the library…")
 	case st.lib == nil:
-		return T("No library: name one in the front matter (bibliography: refs.bib), put a .bib or CSL-JSON .json beside the document, or choose a main library in Preferences > Editor.")
+		return T("No library: name one in the front matter (bibliography: refs.bib), put a .bib or CSL-JSON .json beside the document, or choose a main library in Preferences > Files & Sharing.")
 	}
 	n := len(st.lib.Entries)
 	s := T("%d entries in %s.", n, st.src)

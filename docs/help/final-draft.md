@@ -79,7 +79,7 @@ Esc puts a suggestion away for that line.
 
 ## Turning it off
 
-The flow follows Preferences > Editor > "Format the line on Enter (capitals for scene headings and transitions)". With it off, Enter only starts a new line, and Tab still takes a "Tab: …" offer but otherwise types spaces.
+The flow follows Preferences > Writing > "Format the line on Enter". With it off, Enter only starts a new line, and Tab still takes a "Tab: …" offer but otherwise types spaces.
 
 The flow is only for screenplays. A Markdown document keeps its own Enter (lists go on). In vim or helix keys, normal mode keeps Tab and Enter for itself; insert mode has the flow.
 

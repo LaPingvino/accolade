@@ -91,7 +91,7 @@ func TestDialogsHaveNoEmptyButton(t *testing.T) {
 	}
 	pd.win.Resize(fyne.NewSize(640, 420)) // smaller than its content: it scrolls, the buttons stay
 	capture(t, pd.win.Canvas(), "preferences.png")
-	pd.cancel()
+	pd.close()
 }
 
 // Opening or importing a file replaces a window that holds only what it

@@ -14,7 +14,7 @@ import (
 	"github.com/LaPingvino/accolade/internal/structure"
 )
 
-// A vim mode for the editor (Preferences > Editor): Escape leaves typing
+// A vim mode for the editor (Preferences > Look & Keys > Editor keys): Escape leaves typing
 // for normal mode, where letters move and edit. What is there:
 //
 //	motions     h j k l  w b e  0 ^ $  gg G   (with a count: 3w)
@@ -767,7 +767,7 @@ func (v *vim) edit(f func(b *buffer.Buffer, t []rune, c int)) {
 	})
 }
 
-// Helix keys (Preferences > Editor > Keys: helix): selection first.
+// Helix keys (Preferences > Look & Keys > Editor keys: helix): selection first.
 // Motions select what they pass over, commands act on the selection:
 //
 //	select      w b e (v: extend)  x (the line; again: the next)  % ;

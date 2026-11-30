@@ -568,7 +568,7 @@ func (e *tomlEditor) setsPage() fyne.CanvasObject {
 		}, e.host)
 	})
 	top := pickRow(T("Set:"), pick, add, remove)
-	about := pageNote(T("A set here is whole: an element it has no rule for is not printed. A set named like a preset takes its place. A format of your own is easier as a format file (Preferences > Script > New Format from This…), which changes only what differs."))
+	about := pageNote(T("A set here is whole: an element it has no rule for is not printed. A set named like a preset takes its place. A format of your own is easier as a format file (Preferences > Script & Pages > New Format from This…), which changes only what differs."))
 	if !slices.Contains(mine, cur) {
 		remove.Disable()
 		p, _ := rules.GetPreset(cur)

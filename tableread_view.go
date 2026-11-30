@@ -995,7 +995,7 @@ func (w *MainWindow) tableReadEdited() {
 
 // tableReadMidView is the Table Read's middle tab (middle.go).
 func tableReadMidView() *midView {
-	return &midView{title: T("Table Read"), why: T("The Table Read reads a screenplay"),
+	return &midView{title: TL("Table Read"), why: TL("The Table Read reads a screenplay"),
 		applies: func(w *MainWindow) bool { return !w.markdown },
 		box:     func(w *MainWindow) fyne.CanvasObject { return w.tableReadView().box },
 		focus:   func(w *MainWindow) fyne.Focusable { return w.tableReadView().area },

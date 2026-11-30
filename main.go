@@ -38,6 +38,8 @@ type Application struct {
 	// prefs is the Preferences window while it is open: a setting changed
 	// on the ribbon shows in it (ribbon_settings.go)
 	prefs *PreferencesDialog
+	// prefsSection is the Preferences section shown last: shown again
+	prefsSection int
 	// quick is the ribbon's usage counts and the session's Quick order (quick.go)
 	quick *quickStore
 	// scheme is the colour scheme last given to Fyne (setColorScheme;

@@ -19,7 +19,7 @@ func exHelpPage() string {
 	t := exCommands()
 	var b strings.Builder
 	b.WriteString("# Ex Commands\n\n")
-	b.WriteString("With vim's or helix's keys (Preferences > Editor), **:** opens the command line at the window's foot. " +
+	b.WriteString("With vim's or helix's keys (Preferences > Look & Keys > Editor keys), **:** opens the command line at the window's foot. " +
 		"This page is made from Accolade's own table of its commands, so none is missing; `:help` opens it, `:h` and a command's name at that command's part.\n\n")
 	b.WriteString("## Finding a command\n\n")
 	b.WriteString("- As you type, a list above the line shows the commands it may be, each with what it does: those it begins first, then those with its letters in order (`:nsp` finds `:next-source-passage`). An empty line lists the most useful ones.\n" +

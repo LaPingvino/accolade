@@ -2,7 +2,7 @@
 
 When a script goes into production, its scene numbers and pages must stop moving, changes must be marked, and the scenes broken down and scheduled. Accolade does this in the Production menu and the Production pane, on the same Fountain file.
 
-The Production menu is there for screenplays (not for Markdown documents), when you work as Production (Preferences > General > I am working as, or View > Working As). Working as a writer puts it away, with the pane and the production settings; the script keeps its locks, marks and tags, and prints the same.
+The Production menu is there for screenplays (not for Markdown documents), when you work as Production (Preferences > Production > I am working as, or View > Working As). Working as a writer puts it away, with the pane and the production settings; the script keeps its locks, marks and tags, and prints the same.
 
 ## The Production pane
 
@@ -38,7 +38,7 @@ scene numbers: locked, 10A
 */
 ```
 
-From then on a scene you write between 10 and 11 gets 10A once you leave its heading and stop typing. The next one after it is 10B; one between 10A and 10B is 10AA, one between 10 and 10A is 10aA. Preferences > Script > Production can give new scenes A11 instead of 10A, for scripts locked from then on.
+From then on a scene you write between 10 and 11 gets 10A once you leave its heading and stop typing. The next one after it is 10B; one between 10A and 10B is 10AA, one between 10 and 10A is 10aA. Preferences > Production can give new scenes A11 instead of 10A, for scripts locked from then on.
 
 Numbers are labels. Accolade numbers only labels like 10, 10A or A11, and never changes any other (`#I-1-A#`, `#PROLOGUE#`).
 
@@ -91,7 +91,7 @@ Another order is chosen in Lexington's settings (Preferences > Script: Edit Lexi
 - **White** is the first issue. It locks the scene numbers first, if they are not locked yet.
 - Every issue is kept in the drafts, and the production block notes the current one: `revision: Blue, 2026-11-20`.
 - **Changes are never marked in the text.** Accolade compares each issue with the one before. A changed line gets the colour of the issue it changed in; the changes since the last issue are the open revision, in the next colour.
-- The editor shows a changed line as a coloured bar in the margin. Preferences > Script > Production "Revision marks since" shows the last issue's changes only, or every issue's, each in its colour.
+- The editor shows a changed line as a coloured bar in the margin. Preferences > Production "Revision marks since" shows the last issue's changes only, or every issue's, each in its colour.
 
 Once issued, File > Page Setup… has three options for a PDF (Export, Preview PDF) that use the revisions:
 
@@ -101,7 +101,7 @@ Once issued, File > Page Setup… has three options for a PDF (Export, Preview P
 
 Production's Revised Pages PDF… exports the revised pages only, for that export, whatever Page Setup says.
 
-The header text is set in Preferences > Script > Production ("Revised page header", with `{set}` and `{date}`). FDX export can carry the revision marks too. File > Print…, which prints through a web page, has no marks.
+The header text is set in Preferences > Production ("Revised page header", with `{set}` and `{date}`). FDX export can carry the revision marks too. File > Print…, which prints through a web page, has no marks.
 
 In the pane's Revise stage, Revised Pages PDF… sets this up, and Compare with the Last Issue shows what changed.
 
@@ -130,7 +130,7 @@ Production > Lock Pages keeps the pages as the PDF prints them now. From then on
 
 Each page is found by its words, so an edit in another program does not move it. The lock is kept in the production block, with the paper and layout it was made in; the export and preview use that layout while the pages are locked. Every Issue locks the pages again with their A-pages. The first revision's Issue offers to lock them as White printed them.
 
-Production > Unlock Pages… takes the lock out. Preferences > Script > Production "CONTINUED where a scene breaks over pages (PDF)" prints (CONTINUED) and CONTINUED: where a scene goes over a page.
+Production > Unlock Pages… takes the lock out. Page Setup "CONTINUED where a scene breaks" prints (CONTINUED) and CONTINUED: where a scene goes over a page.
 
 ## Breakdown
 

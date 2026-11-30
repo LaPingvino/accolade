@@ -21,7 +21,7 @@ import (
 	"github.com/LaPingvino/accolade/internal/tooltip"
 )
 
-// The ribbon (Preferences > General > Look: Ribbon) is the header bar's
+// The ribbon (Preferences > Look & Keys > Look: Ribbon) is the header bar's
 // other look: a row of tabs and, under it, the chosen tab's groups of
 // buttons, icons with their labels, large for the common actions. All of
 // it comes from the command registry (commands.go: ribbonLayout), so a

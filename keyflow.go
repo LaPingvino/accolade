@@ -46,7 +46,7 @@ type keyFlow struct {
 }
 
 // flowOn reports whether the flow applies: a screenplay, auto-indent on
-// (Preferences > Editor), one cursor and no selection.
+// (Preferences > Look & Keys > Editor keys), one cursor and no selection.
 func (w *MainWindow) flowOn() bool {
 	if w == nil || w.markdown || w.textEditor == nil {
 		return false

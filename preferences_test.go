@@ -81,9 +81,9 @@ func TestAutoCloseBrackets(t *testing.T) {
 	}
 }
 
-// Reset to Defaults shows the defaults; nothing changes before OK or
-// Apply, and the recent files are no preference.
-func TestResetToDefaultsWaitsForOK(t *testing.T) {
+// Reset to Defaults, confirmed, applies the defaults at once (as every
+// change in Preferences does); the recent files are no preference.
+func TestResetToDefaults(t *testing.T) {
 	w, app := newDialogTestWindow(t)
 	w.settings.SetString("theme", "dark")
 	w.settings.SetStringSlice("recent-files", []string{"/tmp/a.fountain"})
@@ -92,36 +92,38 @@ func TestResetToDefaultsWaitsForOK(t *testing.T) {
 		w.settings.SetStringSlice("recent-files", nil)
 	})
 	pd := NewPreferencesDialog(app, w.fyneWindow)
-	defaults := &Settings{data: map[string]interface{}{}}
-	defaults.loadDefaults()
-	pd.loadFrom(defaults) // what the confirmed reset does
+	pd.reset() // what the confirmed Reset to Defaults does
 	if pd.themeSelect.Selected != "System" {
 		t.Errorf("shown theme %q", pd.themeSelect.Selected)
 	}
-	if w.settings.GetString("theme") != "dark" {
-		t.Error("reset changed the settings before OK")
-	}
-	pd.ok()
+	pd.close()
 	if w.settings.GetString("theme") != "system" || len(w.settings.GetStringSlice("recent-files")) != 1 {
 		t.Errorf("after OK: theme %q, recent %v", w.settings.GetString("theme"), w.settings.GetStringSlice("recent-files"))
 	}
 }
 
-// Keyboard: Ctrl+PageDown / PageUp turn the Preferences pages; Escape in
-// the Export dialog does what its Cancel does.
+// Keyboard: Ctrl+PageDown / PageUp turn the Preferences sections, Escape
+// empties the search before it closes; Escape in the Export dialog does
+// what its Cancel does.
 func TestKeyboardPagesAndEscape(t *testing.T) {
 	w, app := newDialogTestWindow(t)
 	pd := NewPreferencesDialog(app, w.fyneWindow)
+	pd.showSection(0)
 	pd.turnPage(1)
-	if pd.tabs.SelectedIndex() != 1 {
-		t.Errorf("Ctrl+PageDown: page %d", pd.tabs.SelectedIndex())
+	if pd.current != 1 {
+		t.Errorf("Ctrl+PageDown: section %d", pd.current)
 	}
 	pd.turnPage(-1)
 	pd.turnPage(-1)
-	if pd.tabs.SelectedIndex() != len(pd.tabs.Items)-1 {
-		t.Errorf("Ctrl+PageUp from the first: page %d", pd.tabs.SelectedIndex())
+	if pd.current != len(pd.sections)-1 {
+		t.Errorf("Ctrl+PageUp from the first: section %d", pd.current)
 	}
-	pd.cancel()
+	pd.search.SetText("font")
+	pd.escape()
+	if pd.search.Text != "" || pd.current != len(pd.sections)-1 {
+		t.Errorf("Escape in a search: %q, section %d", pd.search.Text, pd.current)
+	}
+	pd.escape()
 
 	ed := NewExportDialog(w)
 	ed.Show()
@@ -144,8 +146,8 @@ func TestPreferencesFontShot(t *testing.T) {
 	w, app := newDialogTestWindow(t)
 	pd := NewPreferencesDialog(app, w.fyneWindow)
 	pd.showFont("/fonts/Mine.ttf")
-	pd.tabs.SelectIndex(1)
-	pd.win.Resize(fyne.NewSize(640, 540))
+	pd.showSection(pd.sectionByID("look"))
+	pd.win.Resize(fyne.NewSize(prefsWidth, prefsHeight))
 	f, err := os.Create(filepath.Join(dir, "preferences-font.png"))
 	if err != nil {
 		t.Fatal(err)

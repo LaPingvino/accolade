@@ -67,11 +67,13 @@ func TestEverythingHasAName(t *testing.T) {
 	check("window with notes", w.fyneWindow.Canvas())
 
 	pd := NewPreferencesDialog(app, w.fyneWindow)
-	for i := range pd.tabs.Items {
-		pd.tabs.SelectIndex(i)
-		check("Preferences, "+pd.tabs.Items[i].Text, pd.win.Canvas())
+	for i, s := range pd.sections {
+		pd.showSection(i)
+		check("Preferences, "+s.title, pd.win.Canvas())
 	}
-	pd.cancel()
+	pd.search.SetText("language")
+	check("Preferences, searched", pd.win.Canvas())
+	pd.close()
 
 	ed := NewExportDialog(w)
 	ed.Show()

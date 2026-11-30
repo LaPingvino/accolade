@@ -128,7 +128,7 @@ func (e *tomlEditor) about() string {
 		if absPath(p) == absPath(lexingtonConfig()) {
 			return T("Accolade's Lexington settings: its exports and its scene headings read them. The lexington command reads them too with -config %s.", displayPath(p))
 		}
-		return T("The lexington command reads this file when run in %s (or with -config %s). Accolade reads its own: Preferences > Script > Edit Lexington Settings….", displayPath(filepath.Dir(p)), displayPath(p))
+		return T("The lexington command reads this file when run in %s (or with -config %s). Accolade reads its own: Preferences > Script & Pages > Edit Lexington Settings….", displayPath(filepath.Dir(p)), displayPath(p))
 	case tomlFormat:
 		switch {
 		case absPath(filepath.Dir(p)) == absPath(builtinFormatDir()):

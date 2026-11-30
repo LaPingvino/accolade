@@ -25,7 +25,7 @@ import (
 //	*/
 //
 // "10A" or "A11" is the lettering the script was locked with
-// (lex.NumberStyle; Preferences > Script > Production gives a new lock
+// (lex.NumberStyle; Preferences > Production gives a new lock
 // its style). The block's other lines are kept as they are: later steps
 // put more there. While locked, a scene written between two numbered ones
 // gets its letter (10A, A11) once the cursor has left its heading and

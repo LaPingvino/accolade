@@ -211,6 +211,14 @@ func (s *Settings) get(key string) any {
 }
 
 // String settings
+// set sets key to v, whatever its kind (Preferences' changed fields).
+func (s *Settings) set(key string, v any) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.data[key] = v
+	s.dirty = true
+}
+
 func (s *Settings) GetString(key string) string {
 	s.mu.RLock()
 	defer s.mu.RUnlock()

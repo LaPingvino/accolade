@@ -301,7 +301,7 @@ func (w *MainWindow) openFrame(src string) {
 	if argv == nil {
 		showInfoDialog(T("No Program for %s", filepath.Base(abs)),
 			T("%s opens %s, and it was not found (on PATH, nor as the Flatpak %s). Install it, or name the program "+
-				"in Preferences › Script › Storyboard Frames.", t.name, filepath.Base(abs), t.flatpak), w.fyneWindow)
+				"in Preferences › Files & Sharing › Storyboard Frames.", t.name, filepath.Base(abs), t.flatpak), w.fyneWindow)
 		return
 	}
 	if err := startProgram(argv); err != nil {

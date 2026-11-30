@@ -355,12 +355,12 @@ func TestPageSetupScreenshots(t *testing.T) {
 		w.app.windows = []*MainWindow{w}
 		pd.showPageSetup()
 		if pd.dlg != nil {
-			pd.tabs.SelectIndex(2)
+			pd.showSection(pd.sectionByID("script"))
 			pd.dlg.Show()
 			capture(t, w.fyneWindow.Canvas(), "preferences-pagesetup-"+size.name+".png")
 			pd.dlg.Hide()
 		} else if pd.win != nil {
-			pd.tabs.SelectIndex(2)
+			pd.showSection(pd.sectionByID("script"))
 			pd.win.Resize(size.size)
 			capture(t, pd.win.Canvas(), "preferences-pagesetup-"+size.name+".png")
 			pd.win.Close()

@@ -120,10 +120,10 @@ func adopt(choices []adoptChoice) (renamed map[string]string, err error) {
 	if nowText != text {
 		after, err := rules.Decode([]byte(nowText))
 		if err != nil {
-			return nil, fmt.Errorf(T("adding to your lexington.toml would break it (%v): nothing was added; add them yourself in Preferences > Script > Edit Lexington Settings…"), err)
+			return nil, fmt.Errorf(T("adding to your lexington.toml would break it (%v): nothing was added; add them yourself in Preferences > Script & Pages > Edit Lexington Settings…"), err)
 		}
 		if err := sameButFor(before, after, want); err != nil {
-			return nil, fmt.Errorf(T("your lexington.toml is written in a way Accolade cannot add to safely (%v): nothing was added; add them yourself in Preferences > Script > Edit Lexington Settings…"), err)
+			return nil, fmt.Errorf(T("your lexington.toml is written in a way Accolade cannot add to safely (%v): nothing was added; add them yourself in Preferences > Script & Pages > Edit Lexington Settings…"), err)
 		}
 	}
 	// formats: what they start from first, renamed bases followed

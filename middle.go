@@ -88,7 +88,7 @@ func makeMiddleViews() map[string]*midView {
 	return map[string]*midView{
 		// the stripboard (stripboard.go): Production > Stripboard, View >
 		// Stripboard, the Schedule stage's Open Stripboard and its rows
-		"strips": {title: T("Stripboard"), why: T("The stripboard is a screenplay's scenes, in the Production role"),
+		"strips": {title: TL("Stripboard"), why: TL("The stripboard is a screenplay's scenes, in the Production role"),
 			applies: func(w *MainWindow) bool { return !w.markdown && !w.writerView() },
 			box:     func(w *MainWindow) fyne.CanvasObject { return w.stripsBoard().box },
 			shown: func(w *MainWindow) {
@@ -100,8 +100,8 @@ func makeMiddleViews() map[string]*midView {
 			closed: func(w *MainWindow) { w.productionFollow() }},
 		// Compare (drafts_view.go): two drafts, or one and the script now;
 		// the ribbon's Compare tab while in front (compare_tab.go)
-		"compare": {title: T("Compare"), applies: func(w *MainWindow) bool { return w.compare != nil },
-			why: T("Nothing to compare: Collaboration > Compare…"),
+		"compare": {title: TL("Compare"), applies: func(w *MainWindow) bool { return w.compare != nil },
+			why: TL("Nothing to compare: Collaboration > Compare…"),
 			box: func(w *MainWindow) fyne.CanvasObject {
 				if w.compare == nil {
 					return layout.NewSpacer()
@@ -114,7 +114,7 @@ func makeMiddleViews() map[string]*midView {
 		// tab, so the way back to the script is a tap
 		// the Table Read, in the browser and on a phone (tableread_view.go)
 		"tableread": tableReadMidView(),
-		"pages": {title: T("Pages"), applies: func(*MainWindow) bool { return true },
+		"pages": {title: TL("Pages"), applies: func(*MainWindow) bool { return true },
 			box: func(w *MainWindow) fyne.CanvasObject {
 				if w.pages == nil {
 					return layout.NewSpacer()
@@ -149,7 +149,7 @@ func (m *middle) title(id string) string {
 		return T(p.cmd.label)
 	}
 	if v := middleView(id); v != nil {
-		return v.title
+		return T(v.title)
 	}
 	return T("Script")
 }
@@ -187,7 +187,7 @@ func (w *MainWindow) cardsFull() *cardsView {
 func (w *MainWindow) middleBlocked(id string) string {
 	if v := middleView(id); v != nil {
 		if !v.applies(w) {
-			return v.why
+			return T(v.why)
 		}
 		return ""
 	}
@@ -400,7 +400,7 @@ func (w *MainWindow) backToSide(id string) {
 		return
 	}
 	if v := middleView(id); v != nil {
-		w.setStatus(T("%s has no place in the side panes: the × on the tab row closes it", v.title))
+		w.setStatus(T("%s has no place in the side panes: the × on the tab row closes it", T(v.title)))
 		return
 	}
 	w.closeMiddle(id)

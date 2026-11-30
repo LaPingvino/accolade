@@ -60,7 +60,7 @@ More: [Adapting a Story](adapting.md).
 
 Pandoc's citations, as Zettlr writes them: `[@doe99]`, `[@doe99, p. 12]`, `[see @doe99; @roe01, ch. 2]`, `[-@doe99]` (the author left out), and `@doe99` in the text (`@doe99 [p. 12]`). An address like `me@example.org` is no citation; `@{a key, with spaces}` is one.
 
-- **The library** — the front matter's `bibliography: refs.bib` (the first, if it lists more), else a `.bib` or CSL-JSON `.json` in the bundle's `assets/` or beside the document (the document's own name first: `essay.json`, `essay.bib`), else **Preferences > Editor > Citations: Main library**. CSL-JSON (Zotero's Better BibTeX: *Better CSL JSON*, kept updated) or BibTeX/BibLaTeX. A file exported again is read again; one caught half-written keeps the library read before.
+- **The library** — the front matter's `bibliography: refs.bib` (the first, if it lists more), else a `.bib` or CSL-JSON `.json` in the bundle's `assets/` or beside the document (the document's own name first: `essay.json`, `essay.bib`), else **Preferences > Files & Sharing > Main library**. CSL-JSON (Zotero's Better BibTeX: *Better CSL JSON*, kept updated) or BibTeX/BibLaTeX. A file exported again is read again; one caught half-written keeps the library read before.
 - **@** — typing a key lists the library's entries (key, author, year, title): ↑↓ choose, Tab or Enter puts the key in, Esc closes; a tap on a phone. Keys, authors and titles match, without accents.
 - **The pointer over a citation** shows its entry (a tap on a phone); a key the library lacks says so.
 - **View > References** — what the document cites, in order, and the front matter's `nocite:`; a tap goes to the first citation.

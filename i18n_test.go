@@ -576,14 +576,14 @@ func TestPreferencesInterfaceLanguage(t *testing.T) {
 	if pd.uiLangSelect.SelectedIndex() != 0 {
 		t.Errorf("shown %q first, not the system's", pd.uiLangSelect.Selected)
 	}
-	pd.uiLangSelect.SetSelectedIndex(slices.Index(pd.uiLangTags, tag))
-	pd.saveSettings()
+	pd.uiLangSelect.SetSelectedIndex(slices.Index(pd.uiLangTags, tag)) // saved, and switched to, at once
 	if got := w.settings.GetString(uiLanguagePref); got != tag {
 		t.Fatalf("saved %q, want %q", got, tag)
 	}
-	if said := pd.languageSaid(); !strings.Contains(said, "next start") {
-		t.Errorf("said %q", said)
+	if uiLanguage() != tag {
+		t.Errorf("the interface is in %s, not %s", uiLanguage(), tag)
 	}
+	setUILanguage("en")
 
 	// in each language, Preferences saves the settings as they were
 	keys := []string{rolePref, "theme", themeVariantPref, lookPref, "export-format", "script-format", "script-language", revisionMarksPref, revisionDatePref, sceneNumberStylePref, "editor-keys"}

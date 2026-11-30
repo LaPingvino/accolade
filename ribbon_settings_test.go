@@ -48,7 +48,7 @@ func TestRibbonSettings(t *testing.T) {
 	})
 	pd := NewPreferencesDialog(w.app, w.fyneWindow)
 	w.app.prefs = pd
-	t.Cleanup(func() { w.app.prefs = nil; pd.cancel() })
+	t.Cleanup(func() { w.app.prefs = nil; pd.close() })
 
 	r.selectTab("View")
 	lines := buttonOf(r, "set.lineNumbers")
@@ -71,9 +71,7 @@ func TestRibbonSettings(t *testing.T) {
 	if !s.GetBoolean(quickRowPref) || !pd.quickRowCheck.Checked || !r.quickRowBox.Visible() {
 		t.Errorf("Quick Row: setting %v, Preferences %v, row %v", s.GetBoolean(quickRowPref), pd.quickRowCheck.Checked, r.quickRowBox.Visible())
 	}
-	pd.quickRowCheck.SetChecked(false)
-	pd.saveSettings()
-	w.app.applySettingsToWindows()
+	pd.quickRowCheck.SetChecked(false) // applied at once
 	if s.GetBoolean(quickRowPref) || r.quickRowBox.Visible() {
 		t.Error("Preferences' Quick row checkbox did not take the row away")
 	}
@@ -242,7 +240,7 @@ func TestRibbonMoreSettings(t *testing.T) {
 	})
 	pd := NewPreferencesDialog(w.app, w.fyneWindow)
 	w.app.prefs = pd
-	t.Cleanup(func() { w.app.prefs = nil; pd.cancel() })
+	t.Cleanup(func() { w.app.prefs = nil; pd.close() })
 
 	// editor keys, on Edit: switched mid-operator, the state starts again
 	r.selectTab("Edit")

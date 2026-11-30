@@ -63,7 +63,7 @@ func lexingtonSettingsText() string {
 
 // newLexingtonSettings is a new settings file.
 const newLexingtonSettings = "# Lexington's settings, Accolade's and the lexington command's (lexington -config this-file).\n" +
-	"# What is not here is Lexington's default. Edit in Preferences > Script > Edit Lexington Settings….\n"
+	"# What is not here is Lexington's default. Edit in Preferences > Script & Pages > Edit Lexington Settings….\n"
 
 // saveLexingtonSettings checks text as Lexington's settings and keeps it.
 func saveLexingtonSettings(text string) error {

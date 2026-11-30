@@ -164,7 +164,7 @@ With a source, Accolade offers the next piece of the story in the status bar as 
 - **On an empty line:** the next piece not yet in the scene, a line of dialogue with its cue, or the narration as action.
 - **Typing a scene heading:** INT. or EXT., the place and the time, as read from the passage.
 
-The suggestions come from the passages the scene links to, else the one Next picked. On a phone, a small "Tab" button before the hint does the same as Tab. Preferences > Script > Adapting "Suggest from the source while writing" turns them off.
+The suggestions come from the passages the scene links to, else the one Next picked. On a phone, a small "Tab" button before the hint does the same as Tab. Preferences > Writing > "Suggest from the source" turns them off.
 
 Accolade reads the story with word lists for English, Dutch, Portuguese, Spanish, French, German and Esperanto. It is a heuristic reader, with no AI: it gets most lines right, and some speakers wrong. It needs no network.
 
