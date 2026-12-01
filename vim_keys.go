@@ -71,9 +71,11 @@ var modeKeys = []modeKey{
 	{"vim", "Text objects and the structure", "aB iB", "a beat (a synopsis standing on its own, a section marked a beat or every section with Every Section Is a Beat) / its lines: daB, yaB", []string{"daB", "diB", "vaB", "viB"}},
 	{"vim", "Text objects and the structure", "an in", "a note with its [[ ]] / what it says: dan, cin", []string{"dan", "din", "van", "vin", "cin"}},
 	{"vim", "Text objects and the structure", "aa ia", "an action paragraph with the blank lines after it / alone: daa, yaa", []string{"daa", "dia", "vaa", "via"}},
+	{"vim", "Text objects and the structure", "iw aw", "a word (or the spaces between two) / with the spaces after it: ciw, daw, yiw, viw, 2daw", []string{"diw", "daw", "viw", "vaw", "ciw"}},
 	{"vim", "Text objects and the structure", "m + an object", "move it through the structure engine: mas opens :'<,'>move , then after 12 or before #Act Two; mad, maa and a synopsis's maB select it for Alt+j and Alt+k", []string{"m", "mas", "maS", "mis", "miS", "mad", "maa"}},
 	{"helix", "Text objects and the structure", "mas mis maS miS", "select a scene, its inside, a section, its inside; then d c y p, or : to move it", []string{"m", "mas", "mis", "maS", "miS"}},
 	{"helix", "Text objects and the structure", "mad mid mac mic maB miB man min maa mia", "select a speech, a cue, a beat, a note, an action paragraph (a: with its blank lines, extension or [[ ]]; i: inside); then d c y p", []string{"mad", "mid", "mac", "mic", "maB", "miB", "man", "min", "maa", "mia"}},
+	{"helix", "Text objects and the structure", "miw maw", "select a word / with the spaces after it; then d c y p", []string{"miw", "maw"}},
 	{"both", "Text objects and the structure", "]d [d", "the next / previous speech's cue, each of a pair (helix: select that speech)", []string{"]d", "[d"}},
 	{"both", "Text objects and the structure", "]B [B", "the next / previous beat (helix: select it)", []string{"]B", "[B"}},
 	{"both", "Text objects and the structure", "]n [n", "the next / previous note (helix: select it)", []string{"]n", "[n"}},
@@ -115,7 +117,7 @@ var modeKeys = []modeKey{
 // modeUnsupported is what Accolade's modes do not have, said on the page.
 var modeUnsupported = map[string]string{
 	"vim": "marks (m and ' with a letter: m is the structure's move), named registers (\" and a letter: one register), macros (q, @), " +
-		". after a change made in visual mode, %, * #, n N (the search bar's Find Next and Find Previous, Ctrl+G, do that), the word and paragraph objects (iw aw ip ap: the screenplay's ad aa aB stand in), " +
+		". after a change made in visual mode, %, * #, n N (the search bar's Find Next and Find Previous, Ctrl+G, do that), the paragraph objects (ip ap: the screenplay's ad aa aB stand in), " +
 		"block visual (Ctrl+V), > < ~, and :set",
 	"helix": "goto mode beyond gg (g and a letter: the outline's, as vim's), space mode, match mode beyond mi and ma with s and S (mm, ms), " +
 		"registers, macros, repeat (. and Alt+.), n N (the search bar does that), the tree-sitter objects (a function, a class)",
@@ -170,7 +172,8 @@ func vimHelpPage() string {
 	b.WriteString("The screenplay's own: a **scene** is a text object (`as`, `is`), so is a **section** with all it holds (`aS`, `iS`); `]]` and `[[` go from scene to scene, `]s` and `[s` from section to section. " +
 		"Inside a scene, a **speech** (`ad`, `id`), its **cue** (`ac`, `ic`), a **beat** (`aB`, `iB`), a **note** (`an`, `in`) and an **action paragraph** (`aa`, `ia`) are objects too, and `]d`, `]B` and `]n` go to the next speech, beat or note. " +
 		"They read the script as the window does, in its language: an Esperanto script's EN. and EKST. are its scene headings. " +
-		"A scene deleted or yanked as one (`das`, `yas`) is put back after or before the cursor's scene, never inside it; a speech or paragraph (`dad`, `yaa`) after or before the cursor's. Moving goes through the structure engine, as Alt+Up and View > Structure do: the links, tags, colours and locked numbers go with the scenes.\n")
+		"A scene deleted or yanked as one (`das`, `yas`) is put back after or before the cursor's scene, never inside it; a speech or paragraph (`dad`, `yaa`) after or before the cursor's. Moving goes through the structure engine, as Alt+Up and View > Structure do: the links, tags, colours and locked numbers go with the scenes. " +
+		"To try it on a script that is not locked for production, File > Open Sample > Hindi: " + langSamples()["hi"].title + " has three scenes, in English Fountain's words.\n")
 	for _, mode := range []string{"vim", "helix"} {
 		fmt.Fprintf(&b, "\n## %s\n", modeTitle(mode))
 		if mode == "helix" {

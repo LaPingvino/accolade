@@ -3557,3 +3557,4 @@ draft = true
 "Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "Ankoraŭ nenio ripetebla: . ripetas la lastan ŝanĝon (x, dd, dad, cic kaj nomo …)"
 "No %s further on this line" = "Neniu %s plu en ĉi tiu linio"
 "No f t F T yet for ; and , to repeat" = "Ankoraŭ neniu f t F T por ke ; kaj , ripetu"
+"No word here: the line is empty" = "Neniu vorto ĉi tie: la linio estas malplena"

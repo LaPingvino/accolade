@@ -622,3 +622,31 @@ func TestOpenSampleIsNoChange(t *testing.T) {
 		t.Errorf("browser, the sample changed: %d, want ask", got)
 	}
 }
+
+// A sample with several scenes, not locked, to try the structure's moves
+// on (mas, :move; the vim tester found only A Chameleon with more than
+// one, and it is locked for production): Hindi's, three scenes in
+// English Fountain's words, as the Vim and Helix Modes page says.
+func TestSampleToMoveScenes(t *testing.T) {
+	w := langSampleWindow(t, "hi")
+	if !strings.Contains(vimHelpPage(), "Hindi: "+langSamples()["hi"].title) {
+		t.Errorf("the vim page does not name the sample %q", "Hindi: "+langSamples()["hi"].title)
+	}
+	heads := func() []string {
+		var out []string
+		for _, l := range strings.Split(w.textEditor.Text(), "\n") {
+			if strings.HasPrefix(l, "EXT. ") {
+				out = append(out, l)
+			}
+		}
+		return out
+	}
+	before := heads()
+	if len(before) != 3 {
+		t.Fatalf("scenes: %q", before)
+	}
+	w.runEx("move 1 after 3")
+	if after := heads(); after[2] != before[0] || after[0] != before[1] {
+		t.Errorf(":move 1 after 3: %q (%s)", after, w.statusLabel.Text)
+	}
+}

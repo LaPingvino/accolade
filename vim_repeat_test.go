@@ -118,3 +118,38 @@ func TestVimFind(t *testing.T) {
 		}
 	}
 }
+
+// iw aw: a word, the spaces between, with a count; ciw and .; helix's
+// miw maw.
+func TestVimWordObjects(t *testing.T) {
+	const text = "INT. A - DAY\n\nRain falls, hard now.\n"
+	for _, c := range []struct{ from, keys, want string }{
+		{"falls", "diw", "INT. A - DAY\n\nRain , hard now.\n"},
+		{"falls", "daw", "INT. A - DAY\n\nRain, hard now.\n"},
+		{"alls", "ciwdrips<esc>", "INT. A - DAY\n\nRain drips, hard now.\n"},
+		{"now", "daw", "INT. A - DAY\n\nRain falls, hard.\n"}, // no spaces after: the ones before
+		{"Rain", "d2aw", "INT. A - DAY\n\n, hard now.\n"},
+		{"Rain", "d3iw", "INT. A - DAY\n\n, hard now.\n"}, // Rain, the space, falls
+		{" falls", "diw", "INT. A - DAY\n\nRainfalls, hard now.\n"},
+		{" falls", "daw", "INT. A - DAY\n\nRain, hard now.\n"},
+		{"Rain", "ciwSnow<esc>w.", "INT. A - DAY\n\nSnow Snow, hard now.\n"},
+		{"hard", "yiwP", "INT. A - DAY\n\nRain falls, hardhard now.\n"},
+	} {
+		e, _ := vimOn(text)
+		cursorTo(t, e, text, c.from)
+		vimKeys(e, c.keys)
+		if got := e.Text(); got != c.want {
+			t.Errorf("%s at %q: %q, want %q", c.keys, c.from, got, c.want)
+		}
+	}
+	for _, c := range []struct{ keys, sel string }{{"miw", "falls"}, {"maw", " falls"}} {
+		e, v := vimOn(text)
+		v.helix = func() bool { return true }
+		v.setMode(vimNormal)
+		cursorTo(t, e, text, "alls")
+		vimKeys(e, c.keys)
+		if got := e.SelectedText(); got != c.sel {
+			t.Errorf("helix %s: %q", c.keys, got)
+		}
+	}
+}

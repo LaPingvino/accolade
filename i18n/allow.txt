@@ -289,7 +289,7 @@ vim.go "-- NORMAL --"
 vim.go "-- VISUAL --"
 vim.go "-- VISUAL LINE --"
 vim_keys.go *
-vim_objects.go "as is aS iS ad id ac ic aB iB an in aa ia"
+vim_objects.go "as is aS iS ad id ac ic aB iB an in aa ia aw iw"
 watchdog_js.go *
 window.go "    Your Address"
 window.go "    Your Email"

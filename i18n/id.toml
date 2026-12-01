@@ -3557,3 +3557,4 @@ draft = true
 "Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "Belum ada yang bisa diulang: . mengulang perubahan terakhir (x, dd, dad, cic dan sebuah nama …)"
 "No %s further on this line" = "Tidak ada %s lagi di baris ini"
 "No f t F T yet for ; and , to repeat" = "Belum ada f t F T untuk diulang ; dan ,"
+"No word here: the line is empty" = "Tidak ada kata di sini: barisnya kosong"

@@ -174,6 +174,7 @@ Preferences > Editor > Keys gives the editor vim's or helix's keys; the menus' s
 - **aB iB** — a beat (a synopsis standing on its own, a section marked a beat or every section with Every Section Is a Beat) / its lines: daB, yaB
 - **an in** — a note with its [[ ]] / what it says: dan, cin
 - **aa ia** — an action paragraph with the blank lines after it / alone: daa, yaa
+- **iw aw** — a word (or the spaces between two) / with the spaces after it: ciw, daw, yiw, viw, 2daw
 - **m + an object** — move it through the structure engine: mas opens :'<,'>move , then after 12 or before #Act Two; mad, maa and a synopsis's maB select it for Alt+j and Alt+k
 - **]d [d** — the next / previous speech's cue, each of a pair (helix: select that speech)
 - **]B [B** — the next / previous beat (helix: select it)
@@ -235,6 +236,7 @@ Preferences > Editor > Keys gives the editor vim's or helix's keys; the menus' s
 - **]s [s** — the next / previous section heading (helix: select that section)
 - **mas mis maS miS** — select a scene, its inside, a section, its inside; then d c y p, or : to move it
 - **mad mid mac mic maB miB man min maa mia** — select a speech, a cue, a beat, a note, an action paragraph (a: with its blank lines, extension or [[ ]]; i: inside); then d c y p
+- **miw maw** — select a word / with the spaces after it; then d c y p
 - **]d [d** — the next / previous speech's cue, each of a pair (helix: select that speech)
 - **]B [B** — the next / previous beat (helix: select it)
 - **]n [n** — the next / previous note (helix: select it)

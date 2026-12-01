@@ -3557,3 +3557,4 @@ draft = true
 "Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "まだ繰り返すものがありません: . は最後の変更を繰り返します (x、dd、dad、cic と名前 …)"
 "No %s further on this line" = "この行にこれ以上 %s はありません"
 "No f t F T yet for ; and , to repeat" = "; と , で繰り返す f t F T がまだありません"
+"No word here: the line is empty" = "ここに単語はありません: 行が空です"

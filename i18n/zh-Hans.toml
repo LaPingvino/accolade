@@ -3557,3 +3557,4 @@ draft = true
 "Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "还没有可重复的：. 重复上一次修改（x、dd、dad、cic 加名字 …）"
 "No %s further on this line" = "本行后面没有 %s"
 "No f t F T yet for ; and , to repeat" = "还没有可供 ; 和 , 重复的 f t F T"
+"No word here: the line is empty" = "这里没有单词：这一行是空的"

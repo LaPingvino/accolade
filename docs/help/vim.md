@@ -4,7 +4,7 @@ Preferences > Editor > Keys makes the editor's keys vim's or helix's. This page 
 
 Both start in normal mode, where letters move and edit; i, a and the rest go to insert mode, where you write as ever — Tab and Enter there are the screenplay's ([Coming from Final Draft](final-draft.md)) — and Esc comes back. The menus' shortcuts work in every mode ([Keyboard Shortcuts](shortcuts.md)), and so do the command palette and the ribbon's key tips. **:** opens the command line, which completes every command as you type, Accolade's own (`:renumber`, `:move 3..5 after 9`, `:scene`) among vim's: [Ex Commands](ex.md).
 
-The screenplay's own: a **scene** is a text object (`as`, `is`), so is a **section** with all it holds (`aS`, `iS`); `]]` and `[[` go from scene to scene, `]s` and `[s` from section to section. Inside a scene, a **speech** (`ad`, `id`), its **cue** (`ac`, `ic`), a **beat** (`aB`, `iB`), a **note** (`an`, `in`) and an **action paragraph** (`aa`, `ia`) are objects too, and `]d`, `]B` and `]n` go to the next speech, beat or note. They read the script as the window does, in its language: an Esperanto script's EN. and EKST. are its scene headings. A scene deleted or yanked as one (`das`, `yas`) is put back after or before the cursor's scene, never inside it; a speech or paragraph (`dad`, `yaa`) after or before the cursor's. Moving goes through the structure engine, as Alt+Up and View > Structure do: the links, tags, colours and locked numbers go with the scenes.
+The screenplay's own: a **scene** is a text object (`as`, `is`), so is a **section** with all it holds (`aS`, `iS`); `]]` and `[[` go from scene to scene, `]s` and `[s` from section to section. Inside a scene, a **speech** (`ad`, `id`), its **cue** (`ac`, `ic`), a **beat** (`aB`, `iB`), a **note** (`an`, `in`) and an **action paragraph** (`aa`, `ia`) are objects too, and `]d`, `]B` and `]n` go to the next speech, beat or note. They read the script as the window does, in its language: an Esperanto script's EN. and EKST. are its scene headings. A scene deleted or yanked as one (`das`, `yas`) is put back after or before the cursor's scene, never inside it; a speech or paragraph (`dad`, `yaa`) after or before the cursor's. Moving goes through the structure engine, as Alt+Up and View > Structure do: the links, tags, colours and locked numbers go with the scenes. To try it on a script that is not locked for production, File > Open Sample > Hindi: Bandar aur Magarmachh has three scenes, in English Fountain's words.
 
 ## Vim
 
@@ -50,6 +50,7 @@ The screenplay's own: a **scene** is a text object (`as`, `is`), so is a **secti
 - **aB iB** — a beat (a synopsis standing on its own, a section marked a beat or every section with Every Section Is a Beat) / its lines: daB, yaB
 - **an in** — a note with its [[ ]] / what it says: dan, cin
 - **aa ia** — an action paragraph with the blank lines after it / alone: daa, yaa
+- **iw aw** — a word (or the spaces between two) / with the spaces after it: ciw, daw, yiw, viw, 2daw
 - **m + an object** — move it through the structure engine: mas opens :'<,'>move , then after 12 or before #Act Two; mad, maa and a synopsis's maB select it for Alt+j and Alt+k
 - **]d [d** — the next / previous speech's cue, each of a pair (helix: select that speech)
 - **]B [B** — the next / previous beat (helix: select it)
@@ -80,7 +81,7 @@ The screenplay's own: a **scene** is a text object (`as`, `is`), so is a **secti
 
 ### Not there
 
-Vim mode is not a full Vim: marks (m and ' with a letter: m is the structure's move), named registers (" and a letter: one register), macros (q, @), . after a change made in visual mode, %, * #, n N (the search bar's Find Next and Find Previous, Ctrl+G, do that), the word and paragraph objects (iw aw ip ap: the screenplay's ad aa aB stand in), block visual (Ctrl+V), > < ~, and :set.
+Vim mode is not a full Vim: marks (m and ' with a letter: m is the structure's move), named registers (" and a letter: one register), macros (q, @), . after a change made in visual mode, %, * #, n N (the search bar's Find Next and Find Previous, Ctrl+G, do that), the paragraph objects (ip ap: the screenplay's ad aa aB stand in), block visual (Ctrl+V), > < ~, and :set.
 
 ## Helix
 
@@ -117,6 +118,7 @@ Selection first: a motion selects what it passes over, then a command acts on th
 - **]s [s** — the next / previous section heading (helix: select that section)
 - **mas mis maS miS** — select a scene, its inside, a section, its inside; then d c y p, or : to move it
 - **mad mid mac mic maB miB man min maa mia** — select a speech, a cue, a beat, a note, an action paragraph (a: with its blank lines, extension or [[ ]]; i: inside); then d c y p
+- **miw maw** — select a word / with the spaces after it; then d c y p
 - **]d [d** — the next / previous speech's cue, each of a pair (helix: select that speech)
 - **]B [B** — the next / previous beat (helix: select it)
 - **]n [n** — the next / previous note (helix: select it)

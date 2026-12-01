@@ -3557,3 +3557,4 @@ draft = true
 "Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "Nog niets om te herhalen: . herhaalt de laatste wijziging (x, dd, dad, cic en een naam …)"
 "No %s further on this line" = "Geen %s verder op deze regel"
 "No f t F T yet for ; and , to repeat" = "Nog geen f t F T om met ; en , te herhalen"
+"No word here: the line is empty" = "Hier staat geen woord: de regel is leeg"

@@ -3557,3 +3557,4 @@ draft = true
 "Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "अभी दोहराने को कुछ नहीं: . पिछला बदलाव दोहराता है (x, dd, dad, cic और एक नाम …)"
 "No %s further on this line" = "इस पंक्ति में आगे कोई %s नहीं"
 "No f t F T yet for ; and , to repeat" = "; और , के दोहराने के लिए अभी कोई f t F T नहीं"
+"No word here: the line is empty" = "यहाँ कोई शब्द नहीं: पंक्ति ख़ाली है"

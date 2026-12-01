@@ -3557,3 +3557,4 @@ draft = true
 "Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "아직 반복할 것이 없습니다: .은 마지막 변경을 반복합니다 (x, dd, dad, cic와 이름 …)"
 "No %s further on this line" = "이 줄에 더 이상 %s이(가) 없습니다"
 "No f t F T yet for ; and , to repeat" = "; 와 , 로 반복할 f t F T가 아직 없습니다"
+"No word here: the line is empty" = "여기에 단어가 없습니다: 줄이 비어 있습니다"

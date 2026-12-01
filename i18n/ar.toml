@@ -3557,3 +3557,4 @@ draft = true
 "Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "لا شيء لتكراره بعد: . يكرر آخر تغيير (x، dd، dad، cic واسم …)"
 "No %s further on this line" = "لا %s بعد ذلك في هذا السطر"
 "No f t F T yet for ; and , to repeat" = "لا يوجد f t F T بعد ليكرره ; و ,"
+"No word here: the line is empty" = "لا كلمة هنا: السطر فارغ"

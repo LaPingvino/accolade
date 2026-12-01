@@ -41,10 +41,10 @@ type objSpan struct {
 }
 
 // objectWords name the objects' letters for messages.
-var objectWords = map[rune]string{'s': "scene", 'S': "section", 'd': "speech", 'c': "cue", 'B': "beat", 'n': "note", 'a': TL("action paragraph")}
+var objectWords = map[rune]string{'s': "scene", 'S': "section", 'd': "speech", 'c': "cue", 'B': "beat", 'n': "note", 'a': TL("action paragraph"), 'w': "word"}
 
 // objectLetters are the objects, as the message for an unknown one has them.
-const objectLetters = "as is aS iS ad id ac ic aB iB an in aa ia"
+const objectLetters = "as is aS iS ad id ac ic aB iB an in aa ia aw iw"
 
 // beatsNow are the script's beats, the window's way (its outline and
 // Every Section Is a Beat), else read plainly.
@@ -135,6 +135,12 @@ func (v *vim) objectSpan(ia, r rune, n int) (objSpan, string) {
 		return lineSpan(tr, first, last, a, unitIf(a, 'p')), ""
 	case 'B':
 		return v.beatSpan(tr, cur, a)
+	case 'w':
+		from, to, ok := wordSpan([]rune(v.e.Text()), v.curAt(), a, n)
+		if !ok {
+			return objSpan{}, T("No word here: the line is empty")
+		}
+		return objSpan{from: from, to: to, char: true}, ""
 	case 'c':
 		sp, ok := tr.SpeechAt(cur)
 		if !ok {
@@ -175,6 +181,55 @@ func (v *vim) objectSpan(ia, r rune, n int) (objSpan, string) {
 		return objSpan{}, T("Not in a note")
 	}
 	return objSpan{}, T("No text object %s%s: the screenplay's are %s", string(ia), string(r), objectLetters)
+}
+
+// wordSpan is the word object at c in t, n of them, on c's line, as
+// vim's: iw a word (a run of letters, or of other signs) or the spaces
+// between, each run counted; aw a word with the spaces after it (none
+// after it: the ones before), or on spaces the spaces and the word after.
+func wordSpan(t []rune, c int, a bool, n int) (from, to int, ok bool) {
+	s, e := lineBounds(t, c)
+	if s == e {
+		return 0, 0, false
+	}
+	c = min(c, e-1)
+	run := func(i int) int { // the end of the run at i
+		k := class(t[i])
+		for i < e && class(t[i]) == k {
+			i++
+		}
+		return i
+	}
+	from, to = c, run(c)
+	for from > s && class(t[from-1]) == class(t[c]) {
+		from--
+	}
+	if !a {
+		for ; n > 1 && to < e; n-- {
+			to = run(to)
+		}
+		return from, to, true
+	}
+	spaceFirst := class(t[c]) == 0
+	if spaceFirst { // the spaces, then the word after
+		if to < e {
+			to = run(to)
+		}
+	} else if to < e && class(t[to]) == 0 { // the word, then the spaces after
+		to = run(to)
+	}
+	for ; n > 1 && to < e; n-- { // the next words, each with its spaces
+		to = run(to)
+		if to < e && class(t[to]) == 0 {
+			to = run(to)
+		}
+	}
+	if !spaceFirst && class(t[to-1]) != 0 { // no spaces after: the ones before
+		for from > s && class(t[from-1]) == 0 {
+			from--
+		}
+	}
+	return from, to, true
 }
 
 func unitIf(a bool, r rune) rune {
@@ -469,7 +524,7 @@ func (v *vim) speechSpans(line int) ([]buffer.Span, string) {
 // helix's m, the status bar says what can come next.
 
 // objectOrder are the objects' letters in the hints' order.
-const objectOrder = "sSdcBna"
+const objectOrder = "sSdcBnaw"
 
 // objectHintLetters are the objects as a hint lists them.
 func objectHintLetters() string {

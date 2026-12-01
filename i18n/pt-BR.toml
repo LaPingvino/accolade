@@ -3557,3 +3557,4 @@ draft = true
 "Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "Nada para repetir ainda: . repete a última alteração (x, dd, dad, cic e um nome …)"
 "No %s further on this line" = "Nenhum %s adiante nesta linha"
 "No f t F T yet for ; and , to repeat" = "Ainda não há f t F T para ; e , repetirem"
+"No word here: the line is empty" = "Nenhuma palavra aqui: a linha está vazia"
