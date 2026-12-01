@@ -122,7 +122,7 @@ func (w *MainWindow) choosePDF(kind string, then func(path string)) {
 		{Name: T("Novel (PDF)"), Filter: pdf, Kind: kindNovel},
 	})
 	if pickerKinds {
-		d.SetFileKinds([]string{kindScreenplay, kindNovel}, func(u fyne.URI) string { return fileKindOf(u.Path()) })
+		d.SetFileKinds([]string{kindScreenplay, kindNovel}, func(u fyne.URI) string { return pickKind(u.Path(), kind) })
 		d.SelectFileKind(kind)
 	}
 	showPicker(d, w.fyneWindow)

@@ -22,7 +22,7 @@ func TestReachPalette(t *testing.T) {
 		{"add note", "write.note"}, {"comment", "write.note"},
 		{"section", "write.section"}, {"add section", "write.section"}, {"synopsis", "write.synopsis"},
 		{"tag", "production.tag"}, {"prop", "production.tag"}, {"tag a prop", "production.tag"},
-		{"export pdf", "file.export"}, {"fdx", "file.export"}, {"final draft", "file.export"},
+		{"export pdf", "file.exportPDF"}, {"pdf", "file.exportPDF"}, {"fdx", "file.export"}, {"final draft", "file.export"},
 		{"share", "file.share"}, {"collaborate", "file.share"},
 		{"stage play", "format.scriptFormat"}, {"comic", "format.scriptFormat"},
 		{"lock scenes", "production.lockNumbers"}, {"scene numbers", "production.lockNumbers"},

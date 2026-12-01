@@ -239,6 +239,9 @@ func TestOpenScannedPDF(t *testing.T) {
 		t.Fatal(err)
 	}
 	tapDialogButton(t, w, "Read") // the language asked: English, as guessed
+	if s := w.statusLabel.Text; !strings.Contains(s, "has no text layer: reading it with OCR") {
+		t.Errorf("the status line does not say OCR reads it: %q", s)
+	}
 	text := waitForText(t, w)
 	for _, want := range []string{"Title: BISCUITS", "INT. OFFICE KITCHEN - DAY", "\n" + "ANNA\n" + "Just one left.", "BRAM ^"} {
 		if !strings.Contains(text, want) {

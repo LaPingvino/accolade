@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -91,7 +92,16 @@ func (w *MainWindow) readPDFAsking(path, nameLang string, read func(lang string,
 		plain()
 		return
 	}
-	w.askOCRLanguage(n, w.guessOCRLanguage(nameLang, langs), langs, tesseract, read, plain)
+	withOCR := func(lang string, ocrText bool) {
+		switch {
+		case n.scanned > 0:
+			w.setStatus(T("%s has no text layer: reading it with OCR…", filepath.Base(path)))
+		case ocrText:
+			w.setStatus(T("Reading %s with OCR…", filepath.Base(path)))
+		}
+		read(lang, ocrText)
+	}
+	w.askOCRLanguage(n, w.guessOCRLanguage(nameLang, langs), langs, tesseract, withOCR, plain)
 }
 
 // askOCRLanguage asks, before scanned pages are read, what language they

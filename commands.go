@@ -611,6 +611,9 @@ func newRegistry() *registry {
 			run:     (*MainWindow).showTitlePageDialog},
 		&command{id: "file.export", label: "Export…", tip: "Export to PDF, HTML, FDX…", mdTip: "Export to Word, ODT, HTML, PDF…",
 			keys: []fyne.Shortcut{shortcut(fyne.KeyE, 0)}, icon: theme.DownloadIcon, run: (*MainWindow).showExportDialog},
+		// the Export dialog with PDF chosen: where a writer looks for it
+		&command{id: "file.exportPDF", label: "Export as PDF…", tip: "Export the script as a PDF", mdTip: "Export the document as a PDF",
+			icon: theme.DownloadIcon, run: func(w *MainWindow) { w.reportErr(func() error { return w.exExport("pdf") })() }},
 		// a copy without Accolade's data, for other apps (clean_fountain.go)
 		// the frames as an OpenTimelineIO timeline (otio.go)
 		&command{id: "file.exportBoards", label: "Export Storyboard Timeline (OTIO)…", text: "Export Storyboard (OTIO)",
@@ -969,7 +972,7 @@ func newRegistry() *registry {
 			at("file.open"), at("file.openFolder"), at("file.recent"), at("file.openSample"), at("file.newStructure"), at("file.newFromPDF"), at("file.mergeChanges"), at("file.import"), at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importPandoc"), at("file.importStoryboarder"), at("file.startScreenplay"),
 			at("file.startProduction"), at("file.backToWriting"),
 			sep(), at("file.save"), at("file.saveAs"), at("file.rename"), at("file.undoRename"), at("file.addSettings"),
-			sep(), at("file.export"), at("file.exportWriter"), at("file.exportShooting"), at("file.exportClean"), at("file.exportBoards"), at("file.exportOutline"), at("file.exportTreatment"), at("file.pageSetup"), at("file.print"),
+			sep(), at("file.export"), at("file.exportPDF"), at("file.exportWriter"), at("file.exportShooting"), at("file.exportClean"), at("file.exportBoards"), at("file.exportOutline"), at("file.exportTreatment"), at("file.pageSetup"), at("file.print"),
 			// Fyne appends Quit (Ctrl+Q) to the first menu itself.
 		}},
 		{title: "Edit", homes: []home{
