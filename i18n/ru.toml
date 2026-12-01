@@ -3555,3 +3555,5 @@ draft = true
 "%s: on" = "%s: вкл."
 "%s: off" = "%s: выкл."
 "Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "Пока нечего повторять: . повторяет последнее изменение (x, dd, dad, cic и имя …)"
+"No %s further on this line" = "Дальше в этой строке нет %s"
+"No f t F T yet for ; and , to repeat" = "Ещё не было f t F T, чтобы ; и , его повторили"

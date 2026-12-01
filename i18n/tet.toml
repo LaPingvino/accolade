@@ -3555,3 +3555,5 @@ draft = true
 "%s: on" = "%s: moris"
 "%s: off" = "%s: mate"
 "Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "Seidauk iha buat ruma atu repete: . repete mudansa ikus (x, dd, dad, cic no naran ida …)"
+"No %s further on this line" = "La iha %s tan iha liña ida-ne'e"
+"No f t F T yet for ; and , to repeat" = "Seidauk iha f t F T atu ; no , repete"

@@ -146,6 +146,8 @@ Preferences > Editor > Keys gives the editor vim's or helix's keys; the menus' s
 - **w b e** — the next word's start, the word's start before, the word's end (helix: selecting the word)
 - **0 ^ $** — the line's start, its first character, its end
 - **gg G** — the first line / the last
+- **f t F T + a character** — on the line, to the character's next place / to just before it; F T back (a count: its nth place; with d c y: dfa, ct.)
+- **; ,** — the last f t F T again / back the other way
 - **Enter, Backspace** — down a line to its start; left
 - **1 … 9** — a count before a motion or command: 3w, 2dd, 2]]
 
@@ -216,6 +218,7 @@ Preferences > Editor > Keys gives the editor vim's or helix's keys; the menus' s
 - **w b e** — the next word's start, the word's start before, the word's end (helix: selecting the word)
 - **0 ^ $** — the line's start, its first character, its end
 - **gg G** — the first line / the last
+- **f t F T + a character** — select from the cursor to the character's next place on the line / to just before it; F T back (in select mode the selection grows)
 - **Enter, Backspace** — down a line to its start; left
 - **1 … 9** — a count before a motion or command: 3w, 2dd, 2]]
 

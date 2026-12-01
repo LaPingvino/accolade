@@ -92,8 +92,10 @@ type vim struct {
 	// noticed is told what the keys did, for the status bar's tips
 	// (tips.go): "dd" and the line, an object's or a motion's keys
 	noticed func(what string, line int)
-	// find is a pending f t F or T (its character next)
-	find rune
+	// find is a pending f t F or T (its character next); lastFind the
+	// last, for ; and , (vim_find.go)
+	find     rune
+	lastFind [2]rune
 	// dot is the repeat's (., vim_repeat.go)
 	dot dotState
 }
@@ -240,6 +242,12 @@ func (v *vim) rune(r rune) bool {
 		return false
 	}
 	defer v.dotKey(r)()
+	if v.find != 0 { // f t F T: the character (vim_find.go)
+		k := v.find
+		v.find = 0
+		v.findChar(k, r, false)
+		return true
+	}
 	if v.replace {
 		v.replace = false
 		v.edit(func(b *buffer.Buffer, t []rune, c int) {
@@ -395,6 +403,10 @@ func (v *vim) normalKey(r rune) {
 		v.g = true
 	case 'm': // the structure's move: m with a scene or section object (vim_structure.go)
 		v.op, v.opCount, v.count = r, v.count, 0
+	case 'f', 't', 'F', 'T': // and a character (vim_find.go)
+		v.find = r
+	case ';', ',':
+		v.findAgain(r == ',')
 	case '.': // the last change again (vim_repeat.go)
 		n := v.count
 		v.count, v.opCount = 0, 0
@@ -534,6 +546,14 @@ func wordEnd(t []rune, c int) int {
 // operatorKey completes a pending d, c or y: dd/cc/yy take lines, other
 // keys are motions.
 func (v *vim) operatorKey(r rune) {
+	switch {
+	case findKind(r) && v.op != 'm': // df, ct …: the character next, the operator kept (vim_find.go)
+		v.find = r
+		return
+	case r == ';' || r == ',':
+		v.findAgain(r == ',')
+		return
+	}
 	op := v.op
 	v.op = 0
 	if op == 'm' { // m takes a scene or section object only (structureKey)
@@ -694,6 +714,10 @@ func (v *vim) visualKey(r rune) {
 		}
 	case 'g':
 		v.g = true
+	case 'f', 't', 'F', 'T': // and a character (vim_find.go)
+		v.find = r
+	case ';', ',':
+		v.findAgain(r == ',')
 	default:
 		v.motion(r)
 	}
@@ -876,5 +900,7 @@ func (v *vim) helixKey(r rune) {
 		v.normalKey(r)
 	case 'g':
 		v.g = true
+	case 'f', 't', 'F', 'T': // select to a character (vim_find.go)
+		v.find = r
 	}
 }

@@ -3555,3 +3555,5 @@ draft = true
 "%s: on" = "%s: li open"
 "%s: off" = "%s: li pini"
 "Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "ijo ala li ken sin: . li pali sin e ante pini (x, dd, dad, cic en nimi …)"
+"No %s further on this line" = "%s li lon ala lon linja ni"
+"No f t F T yet for ; and , to repeat" = "f t F T li lon ala la ; en , li ken ala pali sin"

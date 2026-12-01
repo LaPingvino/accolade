@@ -21,8 +21,8 @@ import (
 // selections, the mode and what is pending, and the hooks it called.
 func modeState(e *editor.ScriptEditor, v *vim, called string) string {
 	s, t := e.Buffer().Selection()
-	return fmt.Sprintf("%q|%d|%d-%d|%d|%v|%d|%c|%v|%v|%v|%c|%c|%v|%s|%q", e.Text(), e.CursorOffset(), s, t, len(e.Buffer().Spans()),
-		v.mode, v.count, v.op, v.g, v.z, v.replace, v.bracket, v.obj, v.match, called, v.reg)
+	return fmt.Sprintf("%q|%d|%d-%d|%d|%v|%d|%c|%v|%v|%v|%c|%c|%v|%s|%q|%c", e.Text(), e.CursorOffset(), s, t, len(e.Buffer().Spans()),
+		v.mode, v.count, v.op, v.g, v.z, v.replace, v.bracket, v.obj, v.match, called, v.reg, v.find)
 }
 
 // modeEditor is an editor in mode's normal mode, every hook a recorder,
@@ -83,7 +83,7 @@ func TestModeKeysDocumented(t *testing.T) {
 			}
 		}
 		// after a key that waits: the second keys
-		for _, p := range []string{"g", "z", "]", "[", "m", "d", "da", "di", "v", "va"} {
+		for _, p := range []string{"g", "z", "]", "[", "m", "d", "da", "di", "v", "va", "f"} {
 			if !waits(mode, p) {
 				continue
 			}
@@ -114,7 +114,7 @@ func TestModeKeysDocumented(t *testing.T) {
 		// selection, a register, a change to undo, two selections)
 		for _, d := range docs {
 			ok := false
-			for _, primer := range []string{"", "x", "yy", "xy", "xd", "xdu", "C", "jj", "jjjjj", "gg"} {
+			for _, primer := range []string{"", "x", "yy", "xy", "xd", "xdu", "C", "jj", "jjjjj", "gg", "kkk0fE", "kkk0fEfE"} {
 				e, v, called := modeEditor(mode)
 				vimKeys(e, primer)
 				before := modeState(e, v, *called)
@@ -133,7 +133,7 @@ func TestModeKeysDocumented(t *testing.T) {
 func waits(mode, p string) bool {
 	e, v, _ := modeEditor(mode)
 	vimKeys(e, p)
-	return v.g || v.z || v.bracket != 0 || v.obj != 0 || v.match || v.op != 0
+	return v.g || v.z || v.bracket != 0 || v.obj != 0 || v.match || v.op != 0 || v.find != 0
 }
 
 // genericSecond: the keys after p that the table writes as one line ("d
@@ -141,7 +141,9 @@ func waits(mode, p string) bool {
 func genericSecond(p string, r rune) bool {
 	switch p {
 	case "d", "c", "y", "v":
-		return strings.ContainsRune("hjklwbe0^$Gg", r) || p == "v"
+		return strings.ContainsRune("hjklwbe0^$Gg", r) || p == "v" || strings.ContainsRune("ftFT;,", r)
+	case "f": // f and any character
+		return true
 	}
 	return false
 }

@@ -65,3 +65,56 @@ func TestVimRepeat(t *testing.T) {
 		t.Errorf("u after .: %q", got)
 	}
 }
+
+// f t F T and a character on the line, with a count, ; and , after; as
+// d c y's motions, in visual mode, and . after dfa; helix's select.
+func TestVimFind(t *testing.T) {
+	const text = "a,b,c,d\nx,y\n"
+	for _, c := range []struct {
+		keys   string
+		want   string
+		cursor int
+	}{
+		{"f,", text, 1},
+		{"2f,", text, 3},
+		{"t,", text, 0},
+		{"f,;", text, 3},
+		{"f,;,", text, 1},
+		{"t,;", text, 2}, // ; after t steps over the comma beside it
+		{"$F,", text, 5},
+		{"$T,", text, 6},
+		{"$T,;", text, 4},
+		{"fz", text, 0},       // not on the line: stays
+		{"f,f,f,f,", text, 5}, // never past the line's end
+		{"df,", "b,c,d\nx,y\n", 0},
+		{"dt,", ",b,c,d\nx,y\n", 0},
+		{"fddF,", "a,b,cd\nx,y\n", 5},
+		{"ct,Z<esc>", "Z,b,c,d\nx,y\n", 0},
+		{"df,.", "c,d\nx,y\n", 0},
+		{"vf,d", "b,c,d\nx,y\n", 0},
+		{"f3", text, 0}, // a digit after f is the character, not a count
+	} {
+		e, _ := vimOn(text)
+		vimKeys(e, c.keys)
+		if got := e.Text(); got != c.want || e.CursorOffset() != c.cursor {
+			t.Errorf("%s: %q at %d, want %q at %d", c.keys, got, e.CursorOffset(), c.want, c.cursor)
+		}
+	}
+	// helix: f t F T select from the cursor
+	for _, c := range []struct{ keys, sel string }{
+		{"f,", "a,"},
+		{"2f,", "a,b,"},
+		{"t,", "a"},
+		{"fdF,", ",d"},
+		{"fdT,", "d"},
+		{"vf,f,", "a,b,"}, // select mode: it grows
+	} {
+		e, v := vimOn(text)
+		v.helix = func() bool { return true }
+		v.setMode(vimNormal)
+		vimKeys(e, c.keys)
+		if got := e.SelectedText(); got != c.sel {
+			t.Errorf("helix %s: %q selected, want %q", c.keys, got, c.sel)
+		}
+	}
+}

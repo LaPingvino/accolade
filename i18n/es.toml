@@ -3555,3 +3555,5 @@ draft = true
 "%s: on" = "%s: activado"
 "%s: off" = "%s: desactivado"
 "Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "Aún no hay nada que repetir: . repite el último cambio (x, dd, dad, cic y un nombre …)"
+"No %s further on this line" = "No hay más %s en esta línea"
+"No f t F T yet for ; and , to repeat" = "Aún no hay f t F T que ; y , puedan repetir"

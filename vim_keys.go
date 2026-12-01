@@ -42,6 +42,9 @@ var modeKeys = []modeKey{
 	{"both", "Moving", "w b e", "the next word's start, the word's start before, the word's end (helix: selecting the word)", []string{"w", "b", "e"}},
 	{"both", "Moving", "0 ^ $", "the line's start, its first character, its end", []string{"0", "^", "$"}},
 	{"both", "Moving", "gg G", "the first line / the last", []string{"gg", "G"}},
+	{"vim", "Moving", "f t F T + a character", "on the line, to the character's next place / to just before it; F T back (a count: its nth place; with d c y: dfa, ct.)", []string{"fa", "t.", "Fe", "TB"}},
+	{"vim", "Moving", "; ,", "the last f t F T again / back the other way", []string{";", ","}},
+	{"helix", "Moving", "f t F T + a character", "select from the cursor to the character's next place on the line / to just before it; F T back (in select mode the selection grows)", []string{"fa", "t.", "Fe", "TB"}},
 	{"both", "Moving", "Enter, Backspace", "down a line to its start; left", nil},
 	{"both", "Moving", "1 … 9", "a count before a motion or command: 3w, 2dd, 2]]", []string{"1", "2", "3", "4", "5", "6", "7", "8", "9"}},
 
@@ -112,10 +115,10 @@ var modeKeys = []modeKey{
 // modeUnsupported is what Accolade's modes do not have, said on the page.
 var modeUnsupported = map[string]string{
 	"vim": "marks (m and ' with a letter: m is the structure's move), named registers (\" and a letter: one register), macros (q, @), " +
-		". after a change made in visual mode, f t F T, %, * #, n N (the search bar's Find Next and Find Previous, Ctrl+G, do that), the word and paragraph objects (iw aw ip ap: the screenplay's ad aa aB stand in), " +
+		". after a change made in visual mode, %, * #, n N (the search bar's Find Next and Find Previous, Ctrl+G, do that), the word and paragraph objects (iw aw ip ap: the screenplay's ad aa aB stand in), " +
 		"block visual (Ctrl+V), > < ~, and :set",
 	"helix": "goto mode beyond gg (g and a letter: the outline's, as vim's), space mode, match mode beyond mi and ma with s and S (mm, ms), " +
-		"registers, macros, repeat (.), f t, n N (the search bar does that), the tree-sitter objects (a function, a class)",
+		"registers, macros, repeat (. and Alt+.), n N (the search bar does that), the tree-sitter objects (a function, a class)",
 }
 
 // keysOfMode are the table's lines for mode ("vim" or "helix").

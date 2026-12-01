@@ -3555,3 +3555,5 @@ draft = true
 "%s: on" = "%s: פועל"
 "%s: off" = "%s: כבוי"
 "Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "עדיין אין מה לחזור עליו: . חוזר על השינוי האחרון (x, dd, dad, cic ושם …)"
+"No %s further on this line" = "אין עוד %s בשורה הזו"
+"No f t F T yet for ; and , to repeat" = "עדיין אין f t F T ש־; ו־, יחזרו עליו"
