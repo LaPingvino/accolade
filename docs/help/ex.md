@@ -128,6 +128,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:add-to-my-settings** — File > Add to My Settings (not in the browser)
 - **:merge-changes** — File > Merge Changes
 - **:export** `[format]` — File > Export
+- **:export-as-pdf** — File > Export as PDF
 - **:export-storyboard-timeline-otio** — File > Export Storyboard Timeline (OTIO) (screenplay)
 - **:export-clean-fountain** — File > Export Clean Fountain (screenplay)
 - **:export-outline** — The sections, scenes' headings, synopses and notes as an outline (OPML) for an outliner: Workflowy, OmniOutliner, Dynalist… (File > Export Outline (OPML) — for Workflowy, OmniOutliner) (screenplay)
