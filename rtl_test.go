@@ -199,7 +199,7 @@ func TestRTLMirror(t *testing.T) {
 				for _, o := range test.WidgetRenderer(b).Objects() {
 					if tx, ok := o.(*canvas.Text); ok && tx.Visible() && tx.Text != "" {
 						switch {
-						case strings.HasPrefix(tx.Text, "Ctrl"):
+						case strings.HasPrefix(tx.Text, "Ctrl") || strings.ContainsAny(tx.Text, "⌘⌥⇧⌃"): // a Mac shows ⌘
 							key = tx
 						case label == nil || len(tx.Text) > len(label.Text):
 							label = tx
