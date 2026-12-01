@@ -3554,3 +3554,4 @@ draft = true
 "Done: %s" = "Selesai: %s"
 "%s: on" = "%s: aktif"
 "%s: off" = "%s: nonaktif"
+"Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "Belum ada yang bisa diulang: . mengulang perubahan terakhir (x, dd, dad, cic dan sebuah nama …)"

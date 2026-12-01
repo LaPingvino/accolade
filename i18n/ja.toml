@@ -3554,3 +3554,4 @@ draft = true
 "Done: %s" = "完了: %s"
 "%s: on" = "%s: オン"
 "%s: off" = "%s: オフ"
+"Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "まだ繰り返すものがありません: . は最後の変更を繰り返します (x、dd、dad、cic と名前 …)"

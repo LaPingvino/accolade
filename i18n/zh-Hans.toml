@@ -3554,3 +3554,4 @@ draft = true
 "Done: %s" = "已完成：%s"
 "%s: on" = "%s：开"
 "%s: off" = "%s：关"
+"Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "还没有可重复的：. 重复上一次修改（x、dd、dad、cic 加名字 …）"

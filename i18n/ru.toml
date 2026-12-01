@@ -3554,3 +3554,4 @@ draft = true
 "Done: %s" = "Готово: %s"
 "%s: on" = "%s: вкл."
 "%s: off" = "%s: выкл."
+"Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "Пока нечего повторять: . повторяет последнее изменение (x, dd, dad, cic и имя …)"

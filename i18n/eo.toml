@@ -3554,3 +3554,4 @@ draft = true
 "Done: %s" = "Farite: %s"
 "%s: on" = "%s: ŝaltita"
 "%s: off" = "%s: malŝaltita"
+"Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "Ankoraŭ nenio ripetebla: . ripetas la lastan ŝanĝon (x, dd, dad, cic kaj nomo …)"

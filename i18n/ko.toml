@@ -3554,3 +3554,4 @@ draft = true
 "Done: %s" = "완료: %s"
 "%s: on" = "%s: 켜짐"
 "%s: off" = "%s: 꺼짐"
+"Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "아직 반복할 것이 없습니다: .은 마지막 변경을 반복합니다 (x, dd, dad, cic와 이름 …)"

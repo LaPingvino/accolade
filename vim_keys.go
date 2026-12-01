@@ -55,6 +55,7 @@ var modeKeys = []modeKey{
 	{"vim", "Changing", "J", "join the line below onto this one", []string{"J"}},
 	{"both", "Changing", "r + a character", "replace the character under the cursor", []string{"r"}},
 	{"vim", "Changing", "u, Ctrl+R", "undo, redo (each command is one step)", []string{"u"}},
+	{"vim", "Changing", ".", "the last change again, at the cursor, one undo step: cic and a name, then ]d . renames the next cue too (its extension kept); dad then . deletes the next speech; a count takes the change's place", []string{"."}},
 	{"helix", "Changing", "u U, Ctrl+R", "undo, redo", []string{"u", "U"}},
 
 	// Text objects and the structure
@@ -110,8 +111,8 @@ var modeKeys = []modeKey{
 
 // modeUnsupported is what Accolade's modes do not have, said on the page.
 var modeUnsupported = map[string]string{
-	"vim": "marks (m and ' with a letter: m is the structure's move), named registers (\" and a letter: one register), macros (q, @), repeat (.), " +
-		"f t F T, %, * #, n N (the search bar's Find Next and Find Previous, Ctrl+G, do that), the word and paragraph objects (iw aw ip ap: the screenplay's ad aa aB stand in), " +
+	"vim": "marks (m and ' with a letter: m is the structure's move), named registers (\" and a letter: one register), macros (q, @), " +
+		". after a change made in visual mode, f t F T, %, * #, n N (the search bar's Find Next and Find Previous, Ctrl+G, do that), the word and paragraph objects (iw aw ip ap: the screenplay's ad aa aB stand in), " +
 		"block visual (Ctrl+V), > < ~, and :set",
 	"helix": "goto mode beyond gg (g and a letter: the outline's, as vim's), space mode, match mode beyond mi and ma with s and S (mm, ms), " +
 		"registers, macros, repeat (.), f t, n N (the search bar does that), the tree-sitter objects (a function, a class)",

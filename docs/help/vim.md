@@ -35,6 +35,7 @@ The screenplay's own: a **scene** is a text object (`as`, `is`), so is a **secti
 - **J** — join the line below onto this one
 - **r + a character** — replace the character under the cursor
 - **u, Ctrl+R** — undo, redo (each command is one step)
+- **.** — the last change again, at the cursor, one undo step: cic and a name, then ]d . renames the next cue too (its extension kept); dad then . deletes the next speech; a count takes the change's place
 
 ### Text objects and the structure
 
@@ -77,7 +78,7 @@ The screenplay's own: a **scene** is a text object (`as`, `is`), so is a **secti
 
 ### Not there
 
-Vim mode is not a full Vim: marks (m and ' with a letter: m is the structure's move), named registers (" and a letter: one register), macros (q, @), repeat (.), f t F T, %, * #, n N (the search bar's Find Next and Find Previous, Ctrl+G, do that), the word and paragraph objects (iw aw ip ap: the screenplay's ad aa aB stand in), block visual (Ctrl+V), > < ~, and :set.
+Vim mode is not a full Vim: marks (m and ' with a letter: m is the structure's move), named registers (" and a letter: one register), macros (q, @), . after a change made in visual mode, f t F T, %, * #, n N (the search bar's Find Next and Find Previous, Ctrl+G, do that), the word and paragraph objects (iw aw ip ap: the screenplay's ad aa aB stand in), block visual (Ctrl+V), > < ~, and :set.
 
 ## Helix
 

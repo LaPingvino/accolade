@@ -3554,3 +3554,4 @@ draft = true
 "Done: %s" = "تم: %s"
 "%s: on" = "%s: مفعّل"
 "%s: off" = "%s: معطّل"
+"Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "لا شيء لتكراره بعد: . يكرر آخر تغيير (x، dd، dad، cic واسم …)"

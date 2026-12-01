@@ -92,6 +92,10 @@ type vim struct {
 	// noticed is told what the keys did, for the status bar's tips
 	// (tips.go): "dd" and the line, an object's or a motion's keys
 	noticed func(what string, line int)
+	// find is a pending f t F or T (its character next)
+	find rune
+	// dot is the repeat's (., vim_repeat.go)
+	dot dotState
 }
 
 func newVim(e *editor.ScriptEditor) *vim {
@@ -107,7 +111,7 @@ func (v *vim) setMode(m vimMode) {
 		v.e.HoldCue(-1) // a cue's name typed again (cic): done
 	}
 	v.count, v.op, v.g, v.replace = 0, 0, false, false
-	v.bracket, v.obj, v.match = 0, 0, false
+	v.bracket, v.obj, v.match, v.find = 0, 0, false, 0
 	if v.helix != nil && v.helix() && m != vimInsert {
 		if v.status != nil {
 			v.status(T("-- HELIX NORMAL --"))
@@ -127,7 +131,8 @@ func (v *vim) setMode(m vimMode) {
 // typing.
 func (v *vim) reset(on bool) {
 	v.count, v.op, v.opCount, v.g, v.z, v.replace = 0, 0, 0, false, false, false
-	v.bracket, v.obj, v.match = 0, 0, false
+	v.bracket, v.obj, v.match, v.find = 0, 0, false, 0
+	v.dot.ins = nil
 	v.anchor, v.vcur = 0, 0
 	v.mode = vimInsert
 	if v.e != nil {
@@ -146,6 +151,9 @@ func (v *vim) key(k *fyne.KeyEvent) bool {
 		return false
 	}
 	if k.Name == fyne.KeyEscape {
+		if v.mode == vimInsert {
+			v.dotEsc() // a change's insert: what was typed is the change's
+		}
 		if v.mode == vimInsert && !v.e.Buffer().HasOthers() {
 			// as vim: back onto the character typed last
 			v.e.Navigate(func(b *buffer.Buffer) {
@@ -231,6 +239,7 @@ func (v *vim) rune(r rune) bool {
 	if !v.active() || v.mode == vimInsert {
 		return false
 	}
+	defer v.dotKey(r)()
 	if v.replace {
 		v.replace = false
 		v.edit(func(b *buffer.Buffer, t []rune, c int) {
@@ -386,6 +395,10 @@ func (v *vim) normalKey(r rune) {
 		v.g = true
 	case 'm': // the structure's move: m with a scene or section object (vim_structure.go)
 		v.op, v.opCount, v.count = r, v.count, 0
+	case '.': // the last change again (vim_repeat.go)
+		n := v.count
+		v.count, v.opCount = 0, 0
+		v.repeat(n)
 	default:
 		v.motion(r)
 	}

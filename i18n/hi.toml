@@ -3554,3 +3554,4 @@ draft = true
 "Done: %s" = "हो गया: %s"
 "%s: on" = "%s: चालू"
 "%s: off" = "%s: बंद"
+"Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "अभी दोहराने को कुछ नहीं: . पिछला बदलाव दोहराता है (x, dd, dad, cic और एक नाम …)"

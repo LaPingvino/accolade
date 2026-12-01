@@ -3554,3 +3554,4 @@ draft = true
 "Done: %s" = "בוצע: %s"
 "%s: on" = "%s: פועל"
 "%s: off" = "%s: כבוי"
+"Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "עדיין אין מה לחזור עליו: . חוזר על השינוי האחרון (x, dd, dad, cic ושם …)"

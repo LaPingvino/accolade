@@ -3554,3 +3554,4 @@ draft = true
 "Done: %s" = "pali li pini: %s"
 "%s: on" = "%s: li open"
 "%s: off" = "%s: li pini"
+"Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "ijo ala li ken sin: . li pali sin e ante pini (x, dd, dad, cic en nimi …)"

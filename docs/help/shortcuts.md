@@ -159,6 +159,7 @@ Preferences > Editor > Keys gives the editor vim's or helix's keys; the menus' s
 - **J** — join the line below onto this one
 - **r + a character** — replace the character under the cursor
 - **u, Ctrl+R** — undo, redo (each command is one step)
+- **.** — the last change again, at the cursor, one undo step: cic and a name, then ]d . renames the next cue too (its extension kept); dad then . deletes the next speech; a count takes the change's place
 
 #### Text objects and the structure
 

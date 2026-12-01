@@ -3554,3 +3554,4 @@ draft = true
 "Done: %s" = "Hecho: %s"
 "%s: on" = "%s: activado"
 "%s: off" = "%s: desactivado"
+"Nothing to repeat yet: . repeats the last change (x, dd, dad, cic and a name …)" = "Aún no hay nada que repetir: . repite el último cambio (x, dd, dad, cic y un nombre …)"
