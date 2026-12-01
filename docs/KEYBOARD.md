@@ -39,6 +39,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Join a Shared Script… | `file.join` |  |  |  | C J | :join-shared-script |
 | Title Page… | `file.titlePage` | Ctrl+Shift+T | Cmd+Shift+T | Ctrl+Shift+Alt+T | W G | :title-page |
 | Export… | `file.export` | Ctrl+E | Cmd+E | Ctrl+E | F X | :export |
+| Export as PDF… | `file.exportPDF` |  |  |  |  | :export-as-pdf |
 | Export Storyboard Timeline (OTIO)… | `file.exportBoards` |  |  |  |  | :export-storyboard-timeline-otio |
 | Export Clean Fountain… | `file.exportClean` |  |  |  | F C | :export-clean-fountain |
 | Export Outline (OPML) — for Workflowy, OmniOutliner… | `file.exportOutline` |  |  |  |  | :export-outline |

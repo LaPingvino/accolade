@@ -1031,15 +1031,15 @@ func TestGroupLauncher(t *testing.T) {
 			ids = append(ids, x.c.id)
 		}
 	}
-	if want := []string{"file.exportShooting", "file.exportTreatment", "file.exportOutline", "file.exportBoards"}; !slices.Equal(ids, want) {
+	if want := []string{"file.exportPDF", "file.exportShooting", "file.exportTreatment", "file.exportOutline", "file.exportBoards"}; !slices.Equal(ids, want) {
 		t.Errorf("More Output's commands: %q, want %q", ids, want)
 	}
-	if f, ok := c.Focused().(*ribbonButton); !ok || f.c == nil || f.c.id != "file.exportShooting" {
+	if f, ok := c.Focused().(*ribbonButton); !ok || f.c == nil || f.c.id != "file.exportPDF" {
 		t.Errorf("the focus on %T %v, not the More tab's first command", c.Focused(), c.Focused())
 	}
 	// the arrows and the key tips as on any tab
 	r.move(c.Focused(), 1)
-	if f, _ := c.Focused().(*ribbonButton); f == nil || f.c == nil || f.c.id != "file.exportTreatment" {
+	if f, _ := c.Focused().(*ribbonButton); f == nil || f.c == nil || f.c.id != "file.exportShooting" {
 		t.Errorf("→: the focus on %v", c.Focused())
 	}
 	r.tipsOn = true

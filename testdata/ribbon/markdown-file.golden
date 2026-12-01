@@ -23,5 +23,6 @@ tabs: [File] Write Edit Adaptation Revision Collaboration View
   L Export icon=foreground_download.svg name=Export… (Ctrl+E)
   S Print icon=foreground_document-print.svg name=Print… (Ctrl+P)
   S Page Setup icon=foreground_document.svg name=Page Setup…
+  T More Output icon=foreground_more-horizontal.svg name=More Output: the group's other commands and its settings, on a tab
 ## Adapt
   L Start Screenplay icon=foreground_document-create.svg name=Start a Screenplay from This Source

@@ -28,10 +28,6 @@ const (
 	kindScreenplay = "Screenplay"
 	kindNovel      = "Novel"
 	kindOutline    = "Outline"
-	// kindScan is a PDF of scans (no text layer): which kind it is, OCR
-	// tells when it is opened; the dialogs list it with the kind they
-	// show first (pickKind), so that it is never hidden
-	kindScan = "Scan"
 )
 
 // pickKinds are the kinds in the dialogs' order; "" is any other file.
@@ -216,11 +212,11 @@ func setPickFilters(d *dialog.FileDialog, exts []string, prefer string) {
 	filters, kinds, first := pickFilters(exts, prefer)
 	d.SetFilters(filters)
 	if len(kinds) > 0 && pickerKinds {
-		scanAs := prefer
-		if !slices.Contains(kinds, scanAs) {
-			scanAs = kinds[0]
+		pdfAs := prefer
+		if !slices.Contains(kinds, pdfAs) {
+			pdfAs = kinds[0]
 		}
-		d.SetFileKinds(kinds, func(u fyne.URI) string { return pickKind(u.Path(), scanAs) })
+		d.SetFileKinds(kinds, func(u fyne.URI) string { return pickKind(u.Path(), pdfAs) })
 	}
 	d.SelectFilter(first)
 }
@@ -314,12 +310,15 @@ func fileKindOf(path string) string {
 }
 
 // pickKind is the kind a file dialog lists the file at path with: its
-// kind, a scan (kindScan) scanAs, the kind the dialog shows first.
-func pickKind(path, scanAs string) string {
-	if k := fileKindOf(path); k != kindScan {
-		return k
+// kind; a PDF of no kind (a scan, which OCR reads when it is opened, one
+// too short to tell, one that could not be read in time) pdfAs, the kind
+// the dialog shows first, so that no PDF is hidden.
+func pickKind(path, pdfAs string) string {
+	k := fileKindOf(path)
+	if k == "" && strings.EqualFold(filepath.Ext(path), ".pdf") {
+		return pdfAs
 	}
-	return scanAs
+	return k
 }
 
 // sniffKind reads enough of a file to tell its kind.
@@ -428,16 +427,13 @@ func textIsScreenplay(text string) bool {
 
 // sniffPDF tells a PDF's kind as Lexington reads its first pages as a screenplay:
 // a script's lines come out as scene headings, names and their speeches;
-// a novel's mostly as action. A PDF with no text is a scan (kindScan):
-// OCR reads it when it is opened.
+// a novel's mostly as action. A PDF with no text (a scan) is of no kind:
+// OCR reads it when it is opened (pickKind lists it).
 func sniffPDF(path string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), sniffLimit)
 	defer cancel()
 	sp, err := pdfin.ReadFileWith(path, pdfin.Options{Context: ctx, MaxPages: sniffPages, Scenes: allSceneHeaders()})
 	if err != nil {
-		if scanned, pages, err := pdfin.ScannedPages(path); err == nil && pages > 0 && scanned == pages {
-			return kindScan
-		}
 		return ""
 	}
 	return screenplayKind(sp)

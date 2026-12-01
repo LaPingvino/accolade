@@ -1358,7 +1358,7 @@ var ribbonLabels = map[string]string{
 // the script format's own buttons and its list.
 func ribbonLayout() []ribbonTab {
 	// the exports for another use than the script's own (File > Output's launcher)
-	outputMore := []home{at("file.exportShooting"), at("file.exportTreatment"), at("file.exportOutline"), at("file.exportBoards")}
+	outputMore := []home{at("file.exportPDF"), at("file.exportShooting"), at("file.exportTreatment"), at("file.exportOutline"), at("file.exportBoards")}
 	noSource := func(e cmdEnv) bool { return !e.markdown && !e.source }
 	noMarkdown := func(e cmdEnv) bool { return !e.markdown }
 	markdownEnv := func(e cmdEnv) bool { return e.markdown }

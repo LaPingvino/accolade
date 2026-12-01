@@ -3,6 +3,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"fyne.io/fyne/v2"
@@ -10,18 +12,29 @@ import (
 	"fyne.io/fyne/v2/widget"
 )
 
-// A scanned PDF (no text layer) is a scan, which the PDF dialogs list
-// with the kind they show first, never hidden (the tester's report: Open
-// a PDF… hid it); OCR reads it when it is opened.
-func TestScannedPDFListed(t *testing.T) {
-	const scan = "testdata/scanned-tv-episode.pdf"
-	if k := fileKindOf(scan); k != kindScan {
-		t.Fatalf("a scan's kind %q, want %q", k, kindScan)
+// No PDF is hidden in the PDF dialogs (the tester's report: Open a PDF…
+// hid a scan): one of no kind — a scan (no text layer), which OCR reads
+// when it is opened, or one too short to tell — is listed with the kind
+// the dialog shows first. Another file of no kind stays so.
+func TestEveryPDFListed(t *testing.T) {
+	short := filepath.Join(t.TempDir(), "short.pdf")
+	if err := exportAs("INT. A - DAY\n\nAction.\n", short, "pdf", exportJob{}); err != nil {
+		t.Fatal(err)
 	}
-	for _, kind := range []string{kindScreenplay, kindNovel} {
-		if k := pickKind(scan, kind); k != kind {
-			t.Errorf("listed as %q in the %s dialog", k, kind)
+	for _, path := range []string{"testdata/scanned-tv-episode.pdf", short} {
+		if k := fileKindOf(path); k != "" {
+			t.Fatalf("%s: kind %q, want none", path, k)
 		}
+		for _, kind := range []string{kindScreenplay, kindNovel} {
+			if k := pickKind(path, kind); k != kind {
+				t.Errorf("%s listed as %q in the %s dialog", path, k, kind)
+			}
+		}
+	}
+	other := filepath.Join(t.TempDir(), "notes.xyz")
+	os.WriteFile(other, []byte("x"), 0o644)
+	if k := pickKind(other, kindScreenplay); k != "" {
+		t.Errorf("another file of no kind listed as %q", k)
 	}
 }
 

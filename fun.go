@@ -114,7 +114,7 @@ var funLines = map[string][]funLine{
 		{run: "production.reports", line: "Print the reports a first AD asks for"},
 	},
 	"Exporting": {
-		{run: "file.export", also: []string{"file.pageSetup", "set.sceneNumbers"}, line: "Export to PDF, Final Draft, Word, HTML or an e-book"},
+		{run: "file.export", also: []string{"file.exportPDF", "file.pageSetup", "set.sceneNumbers"}, line: "Export to PDF, Final Draft, Word, HTML or an e-book"},
 		{run: "file.saveAs", line: "Open a screenplay PDF and keep writing it in Celtx from 2010"},
 		{run: "file.print", line: "Print it, title page and all"},
 		{run: "file.exportWriter", also: []string{"file.exportShooting"}, line: "Export the writer's version and the shooting version from one script"},
