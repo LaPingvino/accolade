@@ -360,7 +360,8 @@ func (p *palette) run() {
 // closing alone looked as if nothing had happened.
 func (p *palette) confirm(e paletteEntry, was string) {
 	w := p.w
-	if w.statusLabel == nil || w.statusLabel.Text != was || w.fyneWindow.Canvas().Overlays().Top() != nil {
+	if w.statusLabel == nil || w.statusLabel.Text != was || w.fyneWindow.Canvas().Overlays().Top() != nil ||
+		strings.HasSuffix(e.label, "…") { // it opens something (Font > Font File…): that is the answer
 		return
 	}
 	switch {

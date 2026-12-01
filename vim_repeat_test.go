@@ -26,7 +26,9 @@ func TestVimRepeat(t *testing.T) {
 		{"Rain", "AOK<esc>kk.", strings.Replace(two, "Yo.\n\nRain.", "Yo.OK\n\nRain.OK", 1)},
 		{"BOB", "dd.", strings.Replace(two, "BOB (V.O.)\nHi.\n", "", 1)},
 		{"BOB", "rX.", strings.Replace(two, "BOB", "XOB", 1)},
-		{"BOB", "xu.", strings.Replace(two, "BOB", "OB", 1)}, // after undo, . still repeats the change
+		{"BOB", "xu.", strings.Replace(two, "BOB", "OB", 1)},            // after undo, . still repeats the change
+		{"Rain", "ru.", strings.Replace(two, "Rain.", "uain.", 1)},      // a change ending in u
+		{"Rain", "ct.X<esc>j.", strings.Replace(two, "Rain.", "X.", 1)}, // a change ending in .
 	} {
 		e, _ := vimOn(two)
 		cursorTo(t, e, two, c.from)

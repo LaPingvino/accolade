@@ -194,6 +194,7 @@ func TestPaletteFindsBeatTemplates(t *testing.T) {
 // (the vim tester's Editor Keys > Vim, typed in the top row's search).
 func TestPaletteClickChosenRuns(t *testing.T) {
 	w := newTestWindow(t, "INT. BARN - DAY\n\nRain falls.\n")
+	t.Cleanup(func() { w.settings.SetString("editor-keys", "standard") }) // the settings outlive the window
 	w.showPaletteWith("editor keys vim")
 	p := w.palette
 	if p == nil || len(p.shown) == 0 || p.shown[p.chosen].label != "Editor Keys > Vim" {
@@ -217,5 +218,40 @@ func TestPaletteClickChosenRuns(t *testing.T) {
 	}
 	if !strings.Contains(w.statusLabel.Text, "Vim") {
 		t.Errorf("status %q: no word of the change", w.statusLabel.Text)
+	}
+}
+
+// A toggle run from the palette that says nothing itself says on or off;
+// an entry that opens something (Font > Font File…) says nothing more.
+func TestPaletteConfirms(t *testing.T) {
+	w := newTestWindow(t, "INT. BARN - DAY\n\nRain falls.\n")
+	was := w.settings.GetBoolean("show-line-numbers")
+	t.Cleanup(func() { w.settings.SetBoolean("show-line-numbers", was) })
+	entry := func(label string) paletteEntry {
+		t.Helper()
+		for _, e := range w.paletteEntries(w.cmdEnv()) {
+			if e.label == label {
+				return e
+			}
+		}
+		t.Fatalf("no entry %q", label)
+		return paletteEntry{}
+	}
+	w.showPalette()
+	p := w.palette
+	w.setStatus("")
+	p.shown, p.chosen = []paletteEntry{entry("Line Numbers")}, 0
+	p.run()
+	want := "Line Numbers: on"
+	if was {
+		want = "Line Numbers: off"
+	}
+	if w.statusLabel.Text != want {
+		t.Errorf("a toggle: status %q, want %q", w.statusLabel.Text, want)
+	}
+	w.setStatus("")
+	p.confirm(entry("Font > Font File…"), "")
+	if w.statusLabel.Text != "" {
+		t.Errorf("Font File…: status %q", w.statusLabel.Text)
 	}
 }

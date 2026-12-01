@@ -320,6 +320,7 @@ func TestVimSpeechMovedAfterMad(t *testing.T) {
 func TestCicKeepsTheCue(t *testing.T) {
 	const text = "INT. A - DAY\n\nSCHUTTER (OFF)\nHalt!\n\nRain.\n"
 	w := newTestWindow(t, text)
+	t.Cleanup(func() { w.settings.SetString("editor-keys", "standard") })
 	e := w.textEditor
 	kindsOf := func(what string) (cue, dialogue syntax.Kind) {
 		t.Helper()

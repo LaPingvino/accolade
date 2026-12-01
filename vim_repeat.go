@@ -75,8 +75,11 @@ func (v *vim) dotDone() {
 	if !v.idle() || d.visual || len(d.keys) == 0 {
 		return // the command goes on, or no change of normal mode's
 	}
-	switch d.keys[len(d.keys)-1] {
-	case '.', 'u': // the repeat itself, undo
+	cmd := d.keys
+	for len(cmd) > 1 && cmd[0] >= '0' && cmd[0] <= '9' {
+		cmd = cmd[1:]
+	}
+	if len(cmd) == 1 && (cmd[0] == '.' || cmd[0] == 'u') { // the repeat itself, undo (ct. and ru are changes)
 		return
 	}
 	changed := v.e.Buffer().Rev() != d.rev

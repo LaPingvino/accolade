@@ -605,12 +605,12 @@ func TestOpenSampleIsNoChange(t *testing.T) {
 	if w.hasChanges {
 		t.Error("the sample just opened counts as changed")
 	}
+	app := w.app
+	w.app = &Application{} // an app with other windows possible (none: always this one)
+	defer func() { w.app = app }()
 	if got := w.targetFor(true); got != targetHere {
 		t.Errorf("browser, the sample untouched: %d, want here", got)
 	}
-	app := w.app
-	w.app = &Application{} // a desktop with other windows possible
-	defer func() { w.app = app }()
 	if got := w.targetFor(false); got != targetNew {
 		t.Errorf("desktop, a file open: %d, want a new window", got)
 	}
