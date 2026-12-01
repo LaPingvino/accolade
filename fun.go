@@ -53,6 +53,7 @@ var funLines = map[string][]funLine{
 		{run: "file.new", also: []string{"file.newEmpty", "file.newWindow", "file.newEmptyWindow", "set.newLanguage", "set.defaultLanguage"},
 			line: "Start a script in the language you write in: New brings a scene of its own"},
 		{run: "format.language", also: []string{"format.rtl"}, line: "Write in Hebrew, Arabic, Japanese or Esperanto: the cues and headings follow the language"},
+		{run: formatBlocksID, line: "Write a TV series (Write > Script: TV series): Act and End of Act number themselves, in the script's language"},
 		{run: "file.newStructure", also: []string{"write.insertStructure", "edit.pasteStructure"}, line: "Begin from a structure, Save the Cat or the hero's journey, and fill in the beats"},
 		{run: "set.everySectionBeat", line: "Plan in sections alone: turn on Every Section Is a Beat and each one waits in the Notes pane until a scene grows from it"},
 		{run: "format.element.Character", also: []string{"format.element.", "write.elementKind"}, line: "Make any line any element with Ctrl+1 to 8; mostly Tab and Enter guess it first"},

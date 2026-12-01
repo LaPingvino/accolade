@@ -116,7 +116,7 @@ func (w *MainWindow) cmdEnv() cmdEnv {
 		e.locked = sceneLockOf(text).locked
 		e.pages = pageLockOf(text) != nil
 		e.issued = w.scriptIssued()
-		e.blocks = len(w.lex().formatButtons(w.scriptFormatKey())) > 0
+		e.blocks = w.formatHasBlocks()
 	}
 	e.writer = w.writerView()
 	e.away = !w.scriptInMain()

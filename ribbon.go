@@ -942,10 +942,22 @@ func (r *ribbonBar) showElement(el string) {
 // widthKey is the window's width as far as the groups are made for it:
 // a format's own buttons fit to it (build), others need not.
 func (r *ribbonBar) widthKey(env cmdEnv) string {
-	if !env.blocks || r.phone {
+	if !env.blocks || r.phone || !r.tabHasBlocks() {
 		return ""
 	}
 	return strconv.Itoa(r.widthStep)
+}
+
+// tabHasBlocks reports whether the tab chosen shows the format's own
+// buttons (the Write tab).
+func (r *ribbonBar) tabHasBlocks() bool {
+	t, _ := tabOf(r.selected)
+	for _, g := range t.groups {
+		if containsHome(g.homes, "formatButtons") {
+			return true
+		}
+	}
+	return false
 }
 
 // widthChanged makes the groups again for a window's new width, in
@@ -953,7 +965,7 @@ func (r *ribbonBar) widthKey(env cmdEnv) string {
 func (r *ribbonBar) widthChanged(width float32) {
 	if step := int(width / 40); step != r.widthStep {
 		r.widthStep = step
-		if r.env.blocks && !r.phone && r.w.ribbonOn() {
+		if r.env.blocks && !r.phone && r.w.ribbonOn() && r.tabHasBlocks() {
 			r.refresh()
 		}
 	}
@@ -2208,9 +2220,10 @@ func (r *ribbonRenderer) Refresh() {
 }
 
 // wheelScroll is the groups' sideways scroll, which the mouse wheel
-// scrolls too: Fyne turns the wheel sideways only for content whose
-// height fits to the pixel and a wheel that does not slant (a browser's
-// fractional scale, a touchpad's slant had it stay put).
+// scrolls too, whatever its slant: Fyne turns the wheel sideways only
+// for content whose height fits to the pixel and a wheel with no sideways
+// part (the tester's wheel did not scroll the ribbon in the browser;
+// either may be why, neither was seen here).
 type wheelScroll struct{ container.Scroll }
 
 func newWheelScroll(content fyne.CanvasObject) *wheelScroll {

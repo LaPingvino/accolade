@@ -3,6 +3,7 @@
 package main
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 
@@ -93,5 +94,41 @@ func TestRibbonNarrowFormatBlocks(t *testing.T) {
 	r.groups.Scrolled(&fyne.ScrollEvent{Scrolled: fyne.Delta{DX: 1, DY: 40}}) // a touchpad's slant
 	if r.groups.Offset.X >= was {
 		t.Errorf("a slanted wheel did not scroll back: %v from %v", r.groups.Offset.X, was)
+	}
+}
+
+// A format made from TV series keeps its buttons whole (Of, Before, In,
+// Keywords), and the Buttons page's edits (a key set, a button moved, one
+// dropped) keep each button's In with it.
+func TestNewFormatFromSeries(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	key, err := newFormat("Mijn serie", "series")
+	if err != nil {
+		t.Fatal(err)
+	}
+	series, own := formatButtons("series"), formatButtons(key)
+	if !reflect.DeepEqual(own, series) {
+		t.Fatalf("its buttons:\n%+v\nwant\n%+v", own, series)
+	}
+	path := []string{"Accolade", "Buttons"}
+	text := formatText(key)
+	text, err = setInBlock(text, path, 2, "Restart", `"# COLD OPEN"`)
+	if err == nil {
+		text, err = moveBlock(text, path, 2, 0) // Act first
+	}
+	if err == nil {
+		text, err = dropBlock(text, path, 1) // Cold Open, now second
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := saveFormat(key, text); err != nil {
+		t.Fatal(err)
+	}
+	got := formatButtons(key)
+	want := []formatButton{series[2], series[1], series[3], series[4], series[5]}
+	want[0].Restart = "# COLD OPEN"
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("edited:\n%+v\nwant\n%+v\n%s", got, want, text)
 	}
 }

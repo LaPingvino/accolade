@@ -177,8 +177,10 @@ type MainWindow struct {
 	// ownFormat is the script's format when its .accolade names one
 	// (else the settings' "script-format"), scriptFormatKey
 	ownFormat string
-	// menuFormat is the format the menus' Format Blocks were made for
+	// menuFormat is the format the menus' Format Blocks were made for;
+	// blocks whether it has buttons (cmdEnv's, read once a format)
 	menuFormat string
+	blocks     *bool
 	// titleChoice is the script's title page template, chosen for it or
 	// come with its .accolade ("" none); titleKept the one kept for its
 	// file on this machine ("" none yet: it prints with the default),
@@ -606,6 +608,7 @@ func (w *MainWindow) applyScriptFormat() {
 	}
 	w.textEditor.Refresh()
 	w.shareMeta("format", w.scriptFormatKey())
+	w.blocks = nil                                       // read again (formatHasBlocks)
 	if key := w.scriptFormatKey(); key != w.menuFormat { // Format > Format Blocks: this format's
 		made := w.menuFormat != ""
 		w.menuFormat = key

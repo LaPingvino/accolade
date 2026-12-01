@@ -371,3 +371,14 @@ func (w *MainWindow) formatBlockEntries(c *command, home string, away bool) []pa
 	}
 	return out
 }
+
+// formatHasBlocks reports whether the script's format has buttons of its
+// own: read once a format (applyScriptFormat forgets it), not at each
+// cmdEnv.
+func (w *MainWindow) formatHasBlocks() bool {
+	if w.blocks == nil {
+		has := len(w.lex().formatButtons(w.scriptFormatKey())) > 0
+		w.blocks = &has
+	}
+	return *w.blocks
+}
