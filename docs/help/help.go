@@ -274,32 +274,74 @@ func Search(pages []Page, query string) []Hit {
 	return out
 }
 
-// snippet is the line of md with word, shortened around it.
+// snippet is the line of md with word, shortened around it at word
+// boundaries: read as text, its links their words alone (a link's
+// markup, [Write with Vim…](cmd:set.editorKeys), showed as typed, and a
+// cut in it left "[n and [").
 func snippet(md, word string) string {
+	first := ""
 	for _, l := range strings.Split(md, "\n") {
-		if headingLevel(l) > 0 {
+		if headingLevel(l) > 0 || strings.TrimSpace(l) == "" {
 			continue
+		}
+		l = plainText(linkWords(strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(l), "-*>"))))
+		if first == "" {
+			first = l
 		}
 		low := strings.ToLower(l)
 		i := strings.Index(low, word)
 		if i < 0 {
-			continue
+			continue // not here, or only in a link's target
 		}
-		l = strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(l), "-*>"))
-		r := []rune(l)
-		at := len([]rune(low[:i]))
-		from := max(0, at-30)
-		to := min(len(r), at+60)
-		s := string(r[from:to])
-		if from > 0 {
-			s = "…" + s
-		}
-		if to < len(r) {
-			s += "…"
-		}
-		return plainText(s)
+		return around([]rune(l), len([]rune(low[:i])), len([]rune(word)))
+	}
+	if first != "" { // the word in a link's target alone: the section's start
+		return around([]rune(first), 0, 0)
 	}
 	return ""
+}
+
+// around is r shortened to about 30 runes before at and 60 after, cut
+// between words.
+func around(r []rune, at, n int) string {
+	from := max(0, at-30)
+	to := min(len(r), max(at+60, at+n))
+	if from > 0 { // after a space, not in a word
+		for i := from; i < at; i++ {
+			if r[i] == ' ' {
+				from = i + 1
+				break
+			}
+		}
+	}
+	if to < len(r) {
+		for i := to; i > at+n; i-- {
+			if r[i] == ' ' {
+				to = i
+				break
+			}
+		}
+	}
+	s := strings.TrimSpace(string(r[from:to]))
+	if from > 0 {
+		s = "…" + s
+	}
+	if to < len(r) {
+		s += "…"
+	}
+	return s
+}
+
+// linkWordsRE is a Markdown link: its words, its target.
+var linkWordsRE = regexp.MustCompile(`\[([^\[\]]*)\]\(([^)\s]+)\)`)
+
+// linkWords is s with each link its words alone, code spans as they are.
+func linkWords(s string) string {
+	parts := strings.Split(s, "`")
+	for i := 0; i < len(parts); i += 2 { // outside the code spans
+		parts[i] = linkWordsRE.ReplaceAllString(parts[i], "$1")
+	}
+	return strings.Join(parts, "`")
 }
 
 // URL is page slug's web address, with the version of the app asking (so

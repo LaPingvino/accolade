@@ -182,3 +182,30 @@ func TestProblemURL(t *testing.T) {
 		t.Errorf("%s", raw)
 	}
 }
+
+// A snippet is text: a link its words alone, cut between words, never in
+// a link's markup (the helix tester saw "[Write with Vim…](cmd:set.editorKeys)"
+// and "[n and [").
+func TestSnippetPlain(t *testing.T) {
+	md := "## Writing\n\n- [Write with Vim or Helix keys, if your fingers want them](cmd:set.editorKeys) (Editor Keys)\n"
+	if got := snippet(md, "helix"); got != "Write with Vim or Helix keys, if your fingers want them (Editor Keys)" {
+		t.Errorf("a link: %q", got)
+	}
+	long := "With Vim or Helix keys, ]B and [B go from beat to beat and ]n and [n from note to note, and [the pane](structure.md) lists them all for you."
+	got := snippet(long, "helix")
+	if strings.Contains(got, "[n …") || strings.HasSuffix(strings.TrimSuffix(got, "…"), "[") || strings.Contains(got, "](") {
+		t.Errorf("cut in the markup: %q", got)
+	}
+	for _, h := range Search(All(), "helix") {
+		if strings.Contains(h.Snippet, "](") {
+			t.Errorf("%s › %s: %q", h.Page.Slug, h.Section.Heading, h.Snippet)
+		}
+	}
+	// the word only in a link's target: the line's words, no markup
+	if got := snippet("[Keys](cmd:set.editorKeys)\n", "editorkeys"); got != "Keys" {
+		t.Errorf("only in the target: %q", got)
+	}
+	if got := snippet("Use `[[todo: x]]` and `](`.\n", "todo"); !strings.Contains(got, "[[todo: x]]") {
+		t.Errorf("code kept: %q", got)
+	}
+}

@@ -358,3 +358,29 @@ func snapHelp(t *testing.T, w *MainWindow, dir, name string) {
 		t.Fatal(err)
 	}
 }
+
+// The search's results scroll with the wheel, as a page does, and their
+// snippets are text, no link markup (the helix tester: 23 hits for
+// "helix", the wheel did nothing, "[Write with Vim…](cmd:…)" shown).
+func TestHelpSearchScrolls(t *testing.T) {
+	w := helpWindow(t, "index")
+	w.fyneWindow.Resize(fyne.NewSize(1000, 600))
+	h := w.helpPane()
+	test.Type(h.search, "helix")
+	if len(h.content.Objects) < 10 {
+		t.Fatalf("hits: %d", len(h.content.Objects))
+	}
+	walk(h.content, func(o fyne.CanvasObject) {
+		if l, ok := o.(*bidiLabel); ok && strings.Contains(l.Text, "](") {
+			t.Errorf("markup in a snippet: %q", l.Text)
+		}
+	})
+	if h.scroll.Size().Height <= 0 || h.scroll.Content.MinSize().Height <= h.scroll.Size().Height {
+		t.Fatalf("nothing to scroll: view %v, content %v", h.scroll.Size(), h.scroll.Content.MinSize())
+	}
+	at := absPos(h.content.Objects[2]).Add(fyne.NewPos(20, 5))
+	test.Scroll(w.fyneWindow.Canvas(), at, 0, -120)
+	if h.scroll.Offset.Y <= 0 {
+		t.Errorf("the wheel over a hit: offset %v", h.scroll.Offset)
+	}
+}
