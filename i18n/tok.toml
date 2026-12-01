@@ -3558,3 +3558,6 @@ draft = true
 "No %s further on this line" = "%s li lon ala lon linja ni"
 "No f t F T yet for ; and , to repeat" = "f t F T li lon ala la ; en , li ken ala pali sin"
 "No word here: the line is empty" = "nimi li lon ala: linja li jo e ala"
+"Format Blocks" = "kipisi pi nasin lipu"
+"What the script's format inserts often: a TV series' acts, a comic's pages and panels, a play's blackouts" = "ijo pi nasin lipu li pana e ni lon tenpo mute: kipisi pi lipu sitelen tawa, lipu en leko pi lipu sitelen, tenpo pimeja pi musi lawa"
+"Insert %s (%s)" = "o pana e %s (%s)"

@@ -3558,3 +3558,6 @@ draft = true
 "No %s further on this line" = "لا %s بعد ذلك في هذا السطر"
 "No f t F T yet for ; and , to repeat" = "لا يوجد f t F T بعد ليكرره ; و ,"
 "No word here: the line is empty" = "لا كلمة هنا: السطر فارغ"
+"Format Blocks" = "كتل التنسيق"
+"What the script's format inserts often: a TV series' acts, a comic's pages and panels, a play's blackouts" = "ما يُدرجه تنسيق النص كثيرًا: فصول المسلسل، وصفحات القصة المصورة ولوحاتها، وإظلامات المسرحية"
+"Insert %s (%s)" = "إدراج %s (%s)"

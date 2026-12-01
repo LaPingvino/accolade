@@ -70,7 +70,11 @@ func settingsPage() string {
 		fmt.Fprintf(&b, "- **`%s`** — %s\n", f.Key, f.Doc)
 	}
 	b.WriteString("- **`[[Accolade.Buttons]]`** — Accolade's toolbar buttons for scripts in the format, in order (Lexington skips them): `Label`, `Insert` (what it inserts; `{n}` numbers it, `{N}` in words), " +
-		"`Restart` (counting starts again after a line starting with this) and `Line = true` (on the next line, not a paragraph of its own). The Buttons page moves them up and down; a button's comments move with it.\n")
+		"`Restart` (counting starts again after a line starting with this), `Line = true` (on the next line, not a paragraph of its own), " +
+		"`Of` (the label of the button whose part this one closes: End of Act numbers the act the cursor is in, as Act counts them), " +
+		"`Before = true` (with the cursor on a scene heading, it goes in before the scene), " +
+		"`In` (the Insert in other script languages, `In = { nl = \"# BEDRIJF {N}\" }`, `{N}` in that language's words: the script's language chooses) " +
+		"and `Keywords` (what the command palette finds it by). The Buttons page moves them up and down; a button's comments move with it.\n")
 	b.WriteString("\n## In the browser\n\n")
 	b.WriteString("The browser version opens a `.toml` you pick with File > Open the same way, in a dialog over the script. Its settings file and formats live in the browser's kept settings folder; a file you opened from your computer is offered back as a download when you save it.\n")
 	return b.String()

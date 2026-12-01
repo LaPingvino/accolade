@@ -3558,3 +3558,6 @@ draft = true
 "No %s further on this line" = "Tidak ada %s lagi di baris ini"
 "No f t F T yet for ; and , to repeat" = "Belum ada f t F T untuk diulang ; dan ,"
 "No word here: the line is empty" = "Tidak ada kata di sini: barisnya kosong"
+"Format Blocks" = "Blok format"
+"What the script's format inserts often: a TV series' acts, a comic's pages and panels, a play's blackouts" = "Yang sering disisipkan format naskah: babak serial TV, halaman dan panel komik, blackout drama panggung"
+"Insert %s (%s)" = "Sisipkan %s (%s)"

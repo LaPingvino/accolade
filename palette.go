@@ -57,6 +57,10 @@ func (w *MainWindow) paletteEntries(env cmdEnv) []paletteEntry {
 		if hs := homesOf(c.id); len(hs) > 0 {
 			home = hs[0]
 		}
+		if c.id == formatBlocksID { // each the format's: Insert Act (TV series)
+			out = append(out, w.formatBlockEntries(c, home, away)...)
+			continue
+		}
 		if c.submenu != nil {
 			for _, it := range flatItems(c.submenu(w).Items) {
 				if it.IsSeparator || it.Action == nil {

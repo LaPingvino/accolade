@@ -6,6 +6,8 @@ import (
 	"math"
 	"strings"
 
+	"fyne.io/fyne/v2"
+
 	"github.com/LaPingvino/lexington/layout"
 	"github.com/LaPingvino/lexington/rules"
 
@@ -71,4 +73,22 @@ func withoutIndents(text string, starts []string) string {
 		}
 	}
 	return strings.Join(lines, "\n")
+}
+
+// editorStyles are the styles a format gives the editor's elements as it
+// prints them: the centred lines' (a TV series' act titles, bold and
+// underlined). The others keep the editor's own look, which says what
+// each element is (a radio play's underlined action would hide that).
+func editorStyles(set rules.Set) func(syntax.Kind) fyne.TextStyle {
+	if set == nil {
+		return nil
+	}
+	style := strings.ToUpper(set.Get("center").Style)
+	ts := fyne.TextStyle{Bold: strings.Contains(style, "B"), Italic: strings.Contains(style, "I"), Underline: strings.Contains(style, "U")}
+	return func(k syntax.Kind) fyne.TextStyle {
+		if k == syntax.Centered {
+			return ts
+		}
+		return fyne.TextStyle{}
+	}
 }

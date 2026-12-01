@@ -219,6 +219,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:go-note** — Format > Go to Note or Reference (Markdown)
 - **:renumber-notes** — Format > Renumber Notes (Markdown)
 - **:structure** `item` — A structure's beats (sections and synopses) put in after the cursor's section (before the next # section), one undo step (Format > Insert Beats / Structure) (screenplay)
+- **:format-blocks** `item` — What the script's format inserts often: a TV series' acts, a comic's pages and panels, a play's blackouts (Format > Format Blocks) (screenplay; in a format with buttons of its own)
 - **:note** — A note at the cursor, never printed: [[…]] (Markdown: <!-- … -->); [[todo: …]] makes it a to-do (Format > Add Note)
 - **:unsorted-note** — A note about the whole script, not tied to a place: kept at its end, listed in the Notes pane (Format > New Unsorted Note)
 - **:new-character** — A character written in at the cursor: their cue and a sample line to type over (Format > New Character) (screenplay)

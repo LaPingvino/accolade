@@ -76,6 +76,8 @@ type cmdEnv struct {
 	// timeline: as their timeline; grouped: their grid grouped by other
 	// than section (cards_tab.go)
 	cards, timeline, grouped bool
+	// blocks: the script's format has buttons of its own (format_buttons.go)
+	blocks bool
 	// topEdited: the top row is not the standard one (toprow.go)
 	topEdited bool
 	// fixup: an imported script not saved yet, its Fix-Up tab there;
@@ -114,6 +116,7 @@ func (w *MainWindow) cmdEnv() cmdEnv {
 		e.locked = sceneLockOf(text).locked
 		e.pages = pageLockOf(text) != nil
 		e.issued = w.scriptIssued()
+		e.blocks = len(w.lex().formatButtons(w.scriptFormatKey())) > 0
 	}
 	e.writer = w.writerView()
 	e.away = !w.scriptInMain()
@@ -926,29 +929,30 @@ func newRegistry() *registry {
 	add(&command{id: "app.palette", label: "Command Palette…", tip: "Command palette: find any command", icon: func() fyne.Resource { return paletteIcon },
 		keys: []fyne.Shortcut{shortcut(fyne.KeyK, 0), plainKey(fyne.KeyF1, 0)}, run: (*MainWindow).showPalette})
 	add(&command{id: "help.about", label: "About Accolade", icon: theme.InfoIcon, run: func(w *MainWindow) { w.app.showAbout() }})
-	add(structureCommands()...)  // the structural moves (structure_window.go)
-	add(templateCommands()...)   // New from Structure, Insert Structure (structure_templates.go)
-	add(dockCommands()...)       // the side dock's panes and its own (dock.go)
-	add(notesCommands()...)      // Add Note, New Unsorted Note (notes_pane.go)
-	add(helpCommands()...)       // help_pane.go
-	add(settingCommands()...)    // ribbon_settings.go
-	add(tipCommands()...)        // the status bar's tips (tips.go)
-	add(kindCommands()...)       // Select All Character Cues … (helix_kinds.go)
-	add(previewCommands()...)    // the Preview tab's (previewtab.go)
-	add(stripsCommands()...)     // the Stripboard tab's (stripstab.go)
-	add(cardsCommands()...)      // the Cards tab's (cards_tab.go)
-	add(topRowCommands()...)     // the top row's own (toprow.go)
-	add(contextCommands()...)    // the Fix-Up and Title Page tabs' (contextual.go)
-	add(charactersCommands()...) // the Characters tab's (characters_tab.go)
-	add(revisionCommands()...)   // the Revision tab's (revision_tab.go)
-	add(beatCommands()...)       // its Beats group's: where the beats land (beat_place.go)
-	add(sessionCommands()...)    // the Session tab's (session_tab.go)
-	add(compareCommands()...)    // the Compare tab's (compare_tab.go)
-	add(stageCommands()...)      // the locked stages, the two versions (stages.go)
-	add(tableReadCommands()...)  // the Table Read's (tableread_tab.go)
-	add(quickCommands()...)      // the ribbon's order and the Quick row (quick.go)
-	add(funCommands()...)        // New from a PDF… (fun.go)
-	add(reachCommands()...)      // New Character…, New Section, Script Format (reach.go)
+	add(structureCommands()...)   // the structural moves (structure_window.go)
+	add(templateCommands()...)    // New from Structure, Insert Structure (structure_templates.go)
+	add(formatBlockCommands()...) // the script format's buttons (format_buttons.go)
+	add(dockCommands()...)        // the side dock's panes and its own (dock.go)
+	add(notesCommands()...)       // Add Note, New Unsorted Note (notes_pane.go)
+	add(helpCommands()...)        // help_pane.go
+	add(settingCommands()...)     // ribbon_settings.go
+	add(tipCommands()...)         // the status bar's tips (tips.go)
+	add(kindCommands()...)        // Select All Character Cues … (helix_kinds.go)
+	add(previewCommands()...)     // the Preview tab's (previewtab.go)
+	add(stripsCommands()...)      // the Stripboard tab's (stripstab.go)
+	add(cardsCommands()...)       // the Cards tab's (cards_tab.go)
+	add(topRowCommands()...)      // the top row's own (toprow.go)
+	add(contextCommands()...)     // the Fix-Up and Title Page tabs' (contextual.go)
+	add(charactersCommands()...)  // the Characters tab's (characters_tab.go)
+	add(revisionCommands()...)    // the Revision tab's (revision_tab.go)
+	add(beatCommands()...)        // its Beats group's: where the beats land (beat_place.go)
+	add(sessionCommands()...)     // the Session tab's (session_tab.go)
+	add(compareCommands()...)     // the Compare tab's (compare_tab.go)
+	add(stageCommands()...)       // the locked stages, the two versions (stages.go)
+	add(tableReadCommands()...)   // the Table Read's (tableread_tab.go)
+	add(quickCommands()...)       // the ribbon's order and the Quick row (quick.go)
+	add(funCommands()...)         // New from a PDF… (fun.go)
+	add(reachCommands()...)       // New Character…, New Section, Script Format (reach.go)
 
 	elements := make([]home, len(toolbarElements))
 	for i, el := range toolbarElements {
@@ -978,7 +982,7 @@ func newRegistry() *registry {
 			sep(), at("app.preferences"),
 		}},
 		{title: "Format", homes: append(append(elements,
-			at("format.rtl"), at("format.color"), at("format.scriptFormat"),
+			at("format.rtl"), at("format.color"), at("format.scriptFormat"), at(formatBlocksID),
 			sep(), at("format.bold"), at("format.italic"), at("format.underline"), at("md.strike"), at("md.code"),
 			sep()), append(headings,
 			sep(), at("write.newScene"), at("write.newCharacter"), at("write.section"), at("write.synopsis"), at("write.insertStructure"), at("format.numberScenes"), at("write.storyboardFrame"), at("write.newFrame"), at("write.editFrame"), at("write.include"), at("write.marker"), at("write.nextMarker"), at("write.previousMarker"), at("write.note"), at("write.unsortedNote"), at("md.link"), at("md.image"), at("md.footnote"), at("md.noteJump"), at("md.renumberNotes"),
@@ -1393,7 +1397,8 @@ func ribbonLayout() []ribbonTab {
 			{title: "Notes", homes: []home{at("md.noteJump"), at("md.renumberNotes")}},
 			{title: "Lists", homes: []home{at("md.bullets"), at("md.numbers"), at("md.tasks"), at("md.quote")}},
 			// the script's format, its title page, the format's own blocks
-			{title: "Script", homes: []home{{id: "scriptFormat"}, at("file.titlePage"), {id: "formatButtons"}}},
+			// (all of the format's buttons on its More too: a narrow window cuts the group)
+			{title: "Script", homes: []home{{id: "scriptFormat"}, at("file.titlePage"), {id: "formatButtons"}}, more: []home{at(formatBlocksID)}},
 		}},
 		{title: "Edit", groups: []ribbonGroup{
 			{title: "Undo", homes: []home{at("edit.undo"), at("edit.redo")}},

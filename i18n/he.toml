@@ -3558,3 +3558,6 @@ draft = true
 "No %s further on this line" = "אין עוד %s בשורה הזו"
 "No f t F T yet for ; and , to repeat" = "עדיין אין f t F T ש־; ו־, יחזרו עליו"
 "No word here: the line is empty" = "אין כאן מילה: השורה ריקה"
+"Format Blocks" = "רכיבי התבנית"
+"What the script's format inserts often: a TV series' acts, a comic's pages and panels, a play's blackouts" = "מה שתבנית התסריט מוסיפה לעיתים קרובות: מערכות של סדרה, עמודים ומסגרות של קומיקס, החשכות של מחזה"
+"Insert %s (%s)" = "הוספת %s (%s)"

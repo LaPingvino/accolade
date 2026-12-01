@@ -3558,3 +3558,6 @@ draft = true
 "No %s further on this line" = "Neniu %s plu en ĉi tiu linio"
 "No f t F T yet for ; and , to repeat" = "Ankoraŭ neniu f t F T por ke ; kaj , ripetu"
 "No word here: the line is empty" = "Neniu vorto ĉi tie: la linio estas malplena"
+"Format Blocks" = "Formataj blokoj"
+"What the script's format inserts often: a TV series' acts, a comic's pages and panels, a play's blackouts" = "Kion la formato de la scenaro ofte enmetas: la aktojn de televida serio, la paĝojn kaj kadrojn de bildstrio, la mallumiĝojn de teatraĵo"
+"Insert %s (%s)" = "Enmeti %s (%s)"

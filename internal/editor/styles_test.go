@@ -198,3 +198,35 @@ func TestLayoutKeepsUntouchedLines(t *testing.T) {
 		e.laid = got
 	}
 }
+
+// A format's style for an element is drawn over the editor's own: a TV
+// series' centred act titles bold and underlined, as they print; the
+// other lines as they were.
+func TestElementStyle(t *testing.T) {
+	e := newEditor(t, ">ACT ONE<\n\nRain.", 40)
+	e.FocusLost()
+	e.Syntax = true
+	e.ElementStyle = func(k syntax.Kind) fyne.TextStyle {
+		if k == syntax.Centered {
+			return fyne.TextStyle{Bold: true, Underline: true}
+		}
+		return fyne.TextStyle{}
+	}
+	e.changed(false)
+	var title widget.TextGridStyle
+	for _, c := range e.grid.Rows[0].Cells {
+		if c.Rune == 'A' {
+			title = c.Style
+			break
+		}
+	}
+	if title == nil || !title.Style().Underline || !title.Style().Bold {
+		t.Errorf("the act title: %#v", title)
+	}
+	for _, c := range e.grid.Rows[2].Cells {
+		if c.Style != nil && c.Style.Style().Underline {
+			t.Error("the action underlined")
+			break
+		}
+	}
+}

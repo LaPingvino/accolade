@@ -4,11 +4,16 @@ package main
 
 import (
 	"embed"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
+	"fyne.io/fyne/v2"
 	"github.com/BurntSushi/toml"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
@@ -77,6 +82,21 @@ type formatButton struct {
 	// Line: on the line after the cursor's, not as a paragraph of its own
 	// (lyrics go under the singer's name, line after line)
 	Line bool `toml:",omitempty"`
+	// Of, if set, is the label of the button whose part this one closes
+	// (End of Act's Act): it numbers the part the cursor is in, as that
+	// button counts them (ONE before any), not one more than its own
+	Of string `toml:",omitempty"`
+	// Before: with the cursor on a scene heading it goes in before the
+	// scene, not inside it (a cold open, an act start before their first
+	// scene)
+	Before bool `toml:",omitempty"`
+	// In is its Insert in other script languages, by language (nl = "#
+	// BEDRIJF {N}"), {N} in that language's words: the script's language
+	// chooses, not the interface's; English (Insert) for one not here
+	In map[string]string `toml:",omitempty"`
+	// Keywords are what the command palette finds it by beside its label
+	// ("act break")
+	Keywords []string `toml:",omitempty"`
 }
 
 // formatFile is the file of a format: one's own, else Accolade's ("" if
@@ -109,21 +129,48 @@ func (c lexConf) formatButtons(key string) []formatButton {
 	return f.Accolade.Buttons
 }
 
-var numberWords = strings.Fields("ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN ELEVEN TWELVE THIRTEEN FOURTEEN FIFTEEN SIXTEEN SEVENTEEN EIGHTEEN NINETEEN TWENTY")
-
 // numberWord is n in words, as acts and pages are numbered (ONE, TWO),
 // in figures past twenty.
-func numberWord(n int) string {
-	if n >= 1 && n <= len(numberWords) {
-		return numberWords[n-1]
+func numberWord(n int) string { return numberWordIn("en", n) }
+
+// numberWordIn is n in words in language lang (English's if it has none
+// here), in figures past twenty.
+func numberWordIn(lang string, n int) string {
+	words := numberWords
+	if _, w, ok := forLanguage(languageNumbers, lang); ok {
+		words = w
+	}
+	if n >= 1 && n <= len(words) {
+		return words[n-1]
 	}
 	return strconv.Itoa(n)
 }
 
+// forLanguage is what m has for language lang: its own, else its
+// language's without the last subtag (pt-BR, pt), and so on; the key it
+// was found by.
+func forLanguage[V any](m map[string]V, lang string) (string, V, bool) {
+	for t := lang; t != ""; {
+		if v, ok := m[t]; ok {
+			return t, v, true
+		}
+		i := strings.LastIndex(t, "-")
+		if i < 0 {
+			break
+		}
+		t = t[:i]
+	}
+	var zero V
+	return "", zero, false
+}
+
 // numbered reports whether rest (a line after a button's prefix) starts
-// with a number, in figures or words: "> 3. WHO" is a song, "> BLACKOUT."
-// is not.
+// with a number, in figures or words of any language here: "> 3. WHO" is
+// a song, "> BLACKOUT." is not.
 func numbered(rest string) bool {
+	if r, _ := utf8.DecodeRuneInString(rest); unicode.IsLetter(r) {
+		return false // ACTE after ACT: another word
+	}
 	word, _, _ := strings.Cut(strings.TrimSpace(rest), " ")
 	word = strings.TrimRight(word, ".:<")
 	if word == "" {
@@ -132,38 +179,98 @@ func numbered(rest string) bool {
 	if word[0] >= '0' && word[0] <= '9' {
 		return true
 	}
-	for _, w := range numberWords {
-		if strings.EqualFold(word, w) {
-			return true
+	for _, words := range languageNumbers {
+		for _, w := range words {
+			if first, _, _ := strings.Cut(w, " "); strings.EqualFold(word, first) {
+				return true
+			}
 		}
 	}
 	return false
 }
 
-// insertButton inserts a button's text as a paragraph of its own at the
-// cursor's line, numbered, with the cursor after it.
-func insertButton(b *buffer.Buffer, fb formatButton) {
-	line, _ := b.Position(b.Cursor())
-	n := 1
-	if i := numberAt(fb.Insert); i >= 0 {
-		prefix := strings.TrimSpace(strings.TrimPrefix(fb.Insert[:i], "===\n\n"))
-		for l := 0; l <= line; l++ {
-			t := strings.TrimSpace(b.Line(l))
-			switch {
-			case fb.Restart != "" && strings.HasPrefix(t, fb.Restart):
-				n = 1
-			case prefix != "" && strings.HasPrefix(t, prefix) && numbered(t[len(prefix):]):
-				n++
+// insertIn is the button's Insert in the script's language lang, and the
+// language it is in ("en" for its own).
+func (fb formatButton) insertIn(lang string) (string, string) {
+	if k, s, ok := forLanguage(fb.In, lang); ok && s != "" {
+		return s, k
+	}
+	return fb.Insert, "en"
+}
+
+// prefixes are what the lines a button inserts start with, up to their
+// number, in each language it has ("" for one without a number).
+func (fb formatButton) prefixes() []string {
+	var out []string
+	for _, s := range append([]string{fb.Insert}, slices.Sorted(maps.Values(fb.In))...) {
+		if i := numberAt(s); i >= 0 {
+			if p := strings.TrimSpace(strings.TrimPrefix(s[:i], "===\n\n")); p != "" && !slices.Contains(out, p) {
+				out = append(out, p)
 			}
 		}
 	}
-	text := strings.ReplaceAll(fb.Insert, "{n}", strconv.Itoa(n))
-	text = strings.ReplaceAll(text, "{N}", numberWord(n))
+	return out
+}
+
+// A buttonPlace is where a button inserts: the script's language and its
+// format's buttons (an Of's), and which lines are scene headings (a
+// Before's). The zero one is an English script, none.
+type buttonPlace struct {
+	lang    string
+	buttons []formatButton
+	heading func(line string) bool
+}
+
+// insertButton inserts a button's text as a paragraph of its own at the
+// cursor's line, numbered, with the cursor after it.
+func insertButton(b *buffer.Buffer, fb formatButton) { insertButtonAt(b, fb, buttonPlace{}) }
+
+// insertButtonAt is insertButton in a script's place: in its language,
+// numbered as the part the cursor is in for an Of, before the scene for
+// a Before on a scene heading.
+func insertButtonAt(b *buffer.Buffer, fb formatButton, p buttonPlace) {
+	line, _ := b.Position(b.Cursor())
+	insert, lang := fb.insertIn(p.lang)
+	n := 1
+	if numberAt(insert) >= 0 {
+		counted := fb
+		for _, o := range p.buttons {
+			if fb.Of != "" && o.Label == fb.Of {
+				counted = o
+			}
+		}
+		parts := 0
+		for l := 0; l <= line; l++ {
+			t := strings.TrimSpace(b.Line(l))
+			if counted.Restart != "" && strings.HasPrefix(t, counted.Restart) {
+				parts = 0
+				continue
+			}
+			for _, prefix := range counted.prefixes() {
+				if strings.HasPrefix(t, prefix) && numbered(t[len(prefix):]) {
+					parts++
+					break
+				}
+			}
+		}
+		n = parts + 1
+		if fb.Of != "" { // the part the cursor is in: the first before any
+			n = max(1, parts)
+		}
+	}
+	text := strings.ReplaceAll(insert, "{n}", strconv.Itoa(n))
+	text = strings.ReplaceAll(text, "{N}", numberWordIn(lang, n))
 	if n == 1 {
 		text = strings.TrimPrefix(text, "===\n\n")
 	}
 	at := b.LineEnd(line)
+	after := ""
 	switch {
+	case fb.Before && !fb.Line && p.heading != nil && p.heading(b.Line(line)):
+		at, after = b.LineStart(line), "\n\n" // before the scene, not inside it
+		if line > 0 && strings.TrimSpace(b.Line(line-1)) != "" {
+			text = "\n" + text
+		}
 	case fb.Line && strings.TrimSpace(b.Line(line)) != "":
 		text = "\n" + text
 	case strings.TrimSpace(b.Line(line)) == "":
@@ -175,7 +282,7 @@ func insertButton(b *buffer.Buffer, fb formatButton) {
 		text = "\n\n" + text
 	}
 	text, from, to := sampleIn(text)
-	b.Replace(at, at, text)
+	b.Replace(at, at, text+after)
 	if from >= 0 { // its words selected to type over
 		b.Select(at+from, at+to)
 		return
@@ -208,4 +315,59 @@ func sampleIn(text string) (string, int, int) {
 	out := text[:i] + words + text[i+j+1:]
 	from := len([]rune(text[:i]))
 	return out, from, from + len([]rune(words))
+}
+
+// insertFormatButton is a format button given (its toolbar button, the
+// command palette, the ribbon's More): inserted in the script, in its
+// language, the focus back on it.
+func (w *MainWindow) insertFormatButton(fb formatButton) {
+	if w.scriptAway(T(fb.Label)) { // another middle tab in front (middle.go)
+		return
+	}
+	p := w.buttonPlace()
+	w.textEditor.Edit(func(b *buffer.Buffer) { insertButtonAt(b, fb, p) })
+	w.fyneWindow.Canvas().Focus(w.textEditor)
+}
+
+// buttonPlace is the script's place for its format's buttons.
+func (w *MainWindow) buttonPlace() buttonPlace {
+	lc, lang := w.lex(), w.language
+	return buttonPlace{lang: lang, buttons: lc.formatButtons(w.scriptFormatKey()), heading: func(line string) bool {
+		_, _, _, ok := lc.headingLine(line, lang)
+		return ok
+	}}
+}
+
+// formatBlocksID is the command of the format's buttons: a menu of them
+// (the Format menu, the Script group's More, the ':' line), each found
+// in the command palette as Insert Act (TV series).
+const formatBlocksID = "write.formatBlocks"
+
+// formatBlockCommands are the format's buttons as a command.
+func formatBlockCommands() []*command {
+	return []*command{{id: formatBlocksID, label: "Format Blocks", ex: "format-blocks", icon: func() fyne.Resource { return insertBlockIcon },
+		tip:  "What the script's format inserts often: a TV series' acts, a comic's pages and panels, a play's blackouts",
+		when: func(e cmdEnv) bool { return !e.markdown && e.blocks }, editing: true,
+		submenu: func(w *MainWindow) *fyne.Menu {
+			var items []*fyne.MenuItem
+			for _, fb := range w.lex().formatButtons(w.scriptFormatKey()) {
+				items = append(items, fyne.NewMenuItem(T(fb.Label), func() { w.insertFormatButton(fb) }))
+			}
+			return fyne.NewMenu(T("Format Blocks"), items...)
+		}}}
+}
+
+// formatBlockEntries are the command palette's entries of the format's
+// buttons: "Insert Act (TV series)", found by its keywords too.
+func (w *MainWindow) formatBlockEntries(c *command, home string, away bool) []paletteEntry {
+	key := w.scriptFormatKey()
+	name := T(w.lex().format(key).Name)
+	var out []paletteEntry
+	for _, fb := range w.lex().formatButtons(key) {
+		words := append(trAll(fb.Keywords), fb.Keywords...)
+		words = append(words, fb.Label, "insert "+fb.Label)
+		out = append(out, paletteEntry{c: c, label: T("Insert %s (%s)", T(fb.Label), name), home: home,
+			action: func() { w.insertFormatButton(fb) }, away: away, words: words})
+	}
+	return out
 }

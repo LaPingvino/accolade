@@ -338,7 +338,7 @@ func TestRibbonPhone(t *testing.T) {
 			}
 		}
 	}
-	if _, ok := interface{}(r.groups).(*container.Scroll); !ok || r.groups.Direction != container.ScrollHorizontalOnly {
+	if r.groups.Direction != container.ScrollHorizontalOnly {
 		t.Error("the groups do not scroll sideways")
 	}
 	if r.title.Visible() && r.title.Size().Width < 80 {

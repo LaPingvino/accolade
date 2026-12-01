@@ -18,7 +18,6 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/LaPingvino/accolade/internal/editor/buffer"
 	"github.com/LaPingvino/accolade/internal/tooltip"
 )
 
@@ -175,7 +174,7 @@ type ribbonBar struct {
 	pinned   []*ribbonButton // added to the top row
 	search   *topSearch
 	groupBox *fyne.Container // the groups of the tab chosen
-	groups   *container.Scroll
+	groups   *wheelScroll
 	// the desktop's Quick row, under the groups (quick.go)
 	quickRow    *fyne.Container
 	quickRowBox *fyne.Container
@@ -195,7 +194,13 @@ type ribbonBar struct {
 	env           cmdEnv
 	stage         int    // the Production stage shown (stageLock …)
 	builtFor      string // what the groups were made for
-	phone         bool
+	// blocksShown are the format's own buttons on the Write tab's Script
+	// group, at most blocksMax (-1: all): a narrow window has room for
+	// fewer (build); widthStep is the window's width in steps, which
+	// fit again as it changes
+	blocksShown, blocksMax int
+	widthStep              int
+	phone                  bool
 
 	buttons  []*ribbonButton            // the groups' buttons, in order
 	elements map[string]*ribbonButton   // the element buttons, by element
@@ -247,7 +252,7 @@ func newRibbon(w *MainWindow) *ribbonBar {
 	})
 	fyne.SetAccessibleLabel(r.format, T("Script format"))
 	r.groupBox = hbox()
-	r.groups = container.NewHScroll(r.groupBox)
+	r.groups = newWheelScroll(r.groupBox)
 	r.quickRow = hbox()
 	r.quickRowBox = container.NewVBox(widget.NewSeparator(), container.NewHScroll(r.quickRow))
 	r.quickRowBox.Hide()
@@ -520,7 +525,7 @@ func (r *ribbonBar) refresh() {
 	key := strings.Join([]string{r.selected, boolKey(env.markdown), boolKey(env.source), boolKey(env.browser), boolKey(env.pandoc), boolKey(env.writer),
 		boolKey(env.away), boolKey(env.midDoc), boolKey(env.strips), boolKey(phone), boolKey(env.preview), boolKey(env.livePreview), boolKey(env.cards), boolKey(env.timeline),
 		boolKey(env.fixup), boolKey(env.fixupPDF), boolKey(env.titlePage), boolKey(env.characters), boolKey(env.shared), boolKey(env.compare), w.hereKey(), string(rune('0' + stage + 1)), w.scriptFormatKey(), w.language, w.newScriptLanguage(),
-		boolKey(env.smart), strconv.Itoa(w.quick().gen), boolKey(r.quickRowShown()), r.titleTemplateKey(env), r.moreKey()}, "\x00")
+		boolKey(env.smart), strconv.Itoa(w.quick().gen), boolKey(r.quickRowShown()), r.titleTemplateKey(env), r.moreKey(), r.widthKey(env)}, "\x00")
 	if key != r.builtFor {
 		r.builtFor = key
 		r.phone = phone
@@ -583,13 +588,37 @@ func boolKey(b bool) string {
 // build makes the chosen tab's groups.
 func (r *ribbonBar) build() {
 	w := r.w
+	t, _ := tabOf(r.selected)
+	r.blocksMax = -1
+	r.buildGroups(t)
+	// a narrow window: fewer of the format's own buttons, till the tab
+	// fits or none is left (the group's ⋯ has them all, in sight)
+	if room := w.fyneWindow.Canvas().Size().Width - 2*theme.Padding(); !r.phone && room > 0 {
+		for r.groupBox.MinSize().Width > room && r.blocksShown > 0 {
+			r.blocksMax = r.blocksShown - 1
+			r.buildGroups(t)
+		}
+	}
+	r.groups.Offset.X = 0
+	scrollStart(&r.groups.Scroll)
+	r.groups.Refresh()
+	r.showElement(w.currentElement)
+	if h := r.box.MinSize().Height; h != r.height { // the phone's Quick tab is a row taller
+		r.height = h
+		w.relayoutTop()
+	}
+}
+
+// buildGroups makes tab t's groups (and its More tab's) in the group box.
+func (r *ribbonBar) buildGroups(t ribbonTab) {
+	w := r.w
 	for _, b := range r.buttons { // going: a tip or a long press of theirs goes with them
 		b.stopPress()
 		b.hover.Out(w.tooltips, b.hoverTip())
 	}
 	r.buttons, r.byID, r.elements = nil, map[string][]*ribbonButton{}, map[string]*ribbonButton{}
 	r.groupBox.Objects = nil
-	t, _ := tabOf(r.selected)
+	r.blocksShown = 0
 	// every tab the same height (three small buttons and a title), so the
 	// script does not jump when another is chosen
 	title := widget.NewLabel("X")
@@ -643,14 +672,6 @@ func (r *ribbonBar) build() {
 		r.groupBox.Add(border(nil, under, nil, nil, content))
 	}
 	r.groupBox.Refresh()
-	r.groups.Offset.X = 0
-	scrollStart(r.groups)
-	r.groups.Refresh()
-	r.showElement(w.currentElement)
-	if h := r.box.MinSize().Height; h != r.height { // the phone's Quick tab is a row taller
-		r.height = h
-		w.relayoutTop()
-	}
 }
 
 // groupTitle is a group's title, under its buttons.
@@ -777,17 +798,21 @@ func (r *ribbonBar) groupContent(g ribbonGroup) fyne.CanvasObject {
 			if !scriptEditing(env) { // they write in the script, in the main editor
 				continue
 			}
-			for _, fb := range r.w.lex().formatButtons(r.w.scriptFormatKey()) {
+			fbs := r.w.lex().formatButtons(r.w.scriptFormatKey())
+			for _, fb := range fbs {
+				if r.blocksMax >= 0 && r.blocksShown >= r.blocksMax {
+					break // no room (build)
+				}
+				r.blocksShown++
 				fb := fb
 				b := newRibbonButton(r, nil, false)
-				b.label, b.icon = fb.Label, insertBlockIcon
-				b.onTap = func() {
-					if r.w.scriptAway(fb.Label) { // another middle tab in front (middle.go)
-						return
-					}
-					r.w.textEditor.Edit(func(b *buffer.Buffer) { insertButton(b, fb) })
-					r.w.fyneWindow.Canvas().Focus(r.w.textEditor)
-				}
+				b.label, b.icon = T(fb.Label), insertBlockIcon
+				b.onTap = func() { r.w.insertFormatButton(fb) }
+				r.add(b)
+				addSmall(b)
+			}
+			if r.blocksShown < len(fbs) { // the rest in a menu, under the others: in sight
+				b := newRibbonButton(r, cmd(formatBlocksID), false)
 				r.add(b)
 				addSmall(b)
 			}
@@ -911,6 +936,26 @@ func (r *ribbonBar) add(b *ribbonButton) {
 func (r *ribbonBar) showElement(el string) {
 	for e, b := range r.elements {
 		b.setSelected(e == el)
+	}
+}
+
+// widthKey is the window's width as far as the groups are made for it:
+// a format's own buttons fit to it (build), others need not.
+func (r *ribbonBar) widthKey(env cmdEnv) string {
+	if !env.blocks || r.phone {
+		return ""
+	}
+	return strconv.Itoa(r.widthStep)
+}
+
+// widthChanged makes the groups again for a window's new width, in
+// steps, when that changes how many of the format's buttons fit.
+func (r *ribbonBar) widthChanged(width float32) {
+	if step := int(width / 40); step != r.widthStep {
+		r.widthStep = step
+		if r.env.blocks && !r.phone && r.w.ribbonOn() {
+			r.refresh()
+		}
 	}
 }
 
@@ -2160,4 +2205,43 @@ func (r *ribbonRenderer) Destroy()                     {}
 func (r *ribbonRenderer) Refresh() {
 	r.refresh()
 	r.Layout(r.size)
+}
+
+// wheelScroll is the groups' sideways scroll, which the mouse wheel
+// scrolls too: Fyne turns the wheel sideways only for content whose
+// height fits to the pixel and a wheel that does not slant (a browser's
+// fractional scale, a touchpad's slant had it stay put).
+type wheelScroll struct{ container.Scroll }
+
+func newWheelScroll(content fyne.CanvasObject) *wheelScroll {
+	s := &wheelScroll{}
+	s.Content = content
+	s.Direction = container.ScrollHorizontalOnly
+	s.ExtendBaseWidget(s)
+	return s
+}
+
+// sideways is a wheel's turn as the sideways scroll it is here.
+func sideways(dx, dy float32) (float32, float32) {
+	if abs32(dy) > abs32(dx) {
+		return dy, 0
+	}
+	return dx, 0
+}
+
+func abs32(f float32) float32 {
+	if f < 0 {
+		return -f
+	}
+	return f
+}
+
+func (s *wheelScroll) Scrolled(e *fyne.ScrollEvent) {
+	turned := *e
+	turned.Scrolled.DX, turned.Scrolled.DY = sideways(e.Scrolled.DX, e.Scrolled.DY)
+	s.Scroll.Scrolled(&turned)
+}
+
+func (s *wheelScroll) CanScroll(dx, dy float32) bool {
+	return s.Scroll.CanScroll(sideways(dx, dy))
 }

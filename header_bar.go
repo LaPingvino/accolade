@@ -13,7 +13,6 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/LaPingvino/accolade/internal/editor/buffer"
 	"github.com/LaPingvino/accolade/internal/tooltip"
 )
 
@@ -370,13 +369,7 @@ func (hb *HeaderBar) showFormats() {
 	conf.selectFormat(hb.format, key)
 	hb.formatBox.RemoveAll()
 	for _, fb := range conf.formatButtons(key) {
-		b := widget.NewButton(fb.Label, func() {
-			if w.scriptAway(fb.Label) { // another middle tab in front (middle.go)
-				return
-			}
-			w.textEditor.Edit(func(b *buffer.Buffer) { insertButton(b, fb) })
-			w.fyneWindow.Canvas().Focus(w.textEditor)
-		})
+		b := widget.NewButton(T(fb.Label), func() { w.insertFormatButton(fb) })
 		b.Importance = widget.LowImportance
 		hb.formatBox.Add(b)
 	}

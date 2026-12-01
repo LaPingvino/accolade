@@ -3558,3 +3558,6 @@ draft = true
 "No %s further on this line" = "Дальше в этой строке нет %s"
 "No f t F T yet for ; and , to repeat" = "Ещё не было f t F T, чтобы ; и , его повторили"
 "No word here: the line is empty" = "Здесь нет слова: строка пуста"
+"Format Blocks" = "Блоки формата"
+"What the script's format inserts often: a TV series' acts, a comic's pages and panels, a play's blackouts" = "Что формат сценария часто вставляет: акты сериала, страницы и кадры комикса, затемнения пьесы"
+"Insert %s (%s)" = "Вставить %s (%s)"

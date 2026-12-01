@@ -2,32 +2,62 @@ Name = "TV series"
 Description = "A screenplay for television: cold open, acts in centred headings (with sections for the outline), a tag."
 Base = "default"
 
+# The act titles (and every centred line) bold and underlined, as Final
+# Draft's TV templates print them; the rest the screenplay's.
+[Elements.center]
+Left = 1.5
+Right = 1.0
+Align = "C"
+Style = "bu"
+
 # Accolade's buttons in the toolbar for this format (Lexington skips them):
 # Insert goes in as a paragraph of its own ({n} numbers it, {N} in words,
 # counting again after a line starting with Restart; {:words} are a sample,
 # selected to type over); Line = true puts it on the next line instead.
+# Of numbers the part the cursor is in, as the button it names counts
+# them; Before puts it before the scene when the cursor is on a scene
+# heading; In is the Insert in the script's language ({N} in its words);
+# Keywords are what the command palette finds it by.
 [Accolade]
 
   [[Accolade.Buttons]]
     Label = "Cold Open"
     Insert = "# COLD OPEN\n\n>COLD OPEN<"
+    Before = true
+    In = { nl = "# KOUDE OPENING\n\n>KOUDE OPENING<", de = "# COLD OPEN\n\n>COLD OPEN<", fr = "# PRÉ-GÉNÉRIQUE\n\n>PRÉ-GÉNÉRIQUE<", es = "# APERTURA EN FRÍO\n\n>APERTURA EN FRÍO<", pt = "# ABERTURA A FRIO\n\n>ABERTURA A FRIO<", it = "# PROLOGO\n\n>PROLOGO<", eo = "# MALVARMA MALFERMO\n\n>MALVARMA MALFERMO<" }
+    Keywords = ["teaser", "prologue", "cold open"]
 
   [[Accolade.Buttons]]
     Label = "Main Titles"
     Insert = ">MAIN TITLES<"
+    Before = true
+    In = { nl = ">BEGINTITELS<", de = ">VORSPANN<", fr = ">GÉNÉRIQUE<", es = ">CABECERA<", pt = ">GENÉRICO<", pt-BR = ">ABERTURA<", it = ">SIGLA<", eo = ">KOMENCAJ TITOLOJ<" }
+    Keywords = ["opening credits", "title sequence"]
 
   [[Accolade.Buttons]]
     Label = "Act"
     Insert = "# ACT {N}\n\n>ACT {N}<"
+    Before = true
+    In = { nl = "# BEDRIJF {N}\n\n>BEDRIJF {N}<", de = "# AKT {N}\n\n>AKT {N}<", fr = "# ACTE {N}\n\n>ACTE {N}<", es = "# ACTO {N}\n\n>ACTO {N}<", pt = "# ATO {N}\n\n>ATO {N}<", it = "# ATTO {N}\n\n>ATTO {N}<", eo = "# AKTO {N}\n\n>AKTO {N}<" }
+    Keywords = ["act break", "new act"]
 
   [[Accolade.Buttons]]
     Label = "End of Act"
     Insert = ">END OF ACT {N}<\n\n==="
+    Of = "Act"
+    Before = true
+    In = { nl = ">EINDE BEDRIJF {N}<\n\n===", de = ">ENDE AKT {N}<\n\n===", fr = ">FIN DE L'ACTE {N}<\n\n===", es = ">FIN DEL ACTO {N}<\n\n===", pt = ">FIM DO ATO {N}<\n\n===", it = ">FINE DELL'ATTO {N}<\n\n===", eo = ">FINO DE AKTO {N}<\n\n===" }
+    Keywords = ["act break", "act out"]
 
   [[Accolade.Buttons]]
     Label = "Tag"
     Insert = "# TAG\n\n>TAG<"
+    Before = true
+    In = { nl = "# EPILOOG\n\n>EPILOOG<", de = "# EPILOG\n\n>EPILOG<", fr = "# ÉPILOGUE\n\n>ÉPILOGUE<", es = "# EPÍLOGO\n\n>EPÍLOGO<", pt = "# EPÍLOGO\n\n>EPÍLOGO<", it = "# EPILOGO\n\n>EPILOGO<", eo = "# EPILOGO\n\n>EPILOGO<" }
+    Keywords = ["epilogue", "stinger", "button"]
 
   [[Accolade.Buttons]]
     Label = "Intercut"
     Insert = "> INTERCUT WITH:"
+    In = { nl = "> INTERCUT MET:", de = "> PARALLELMONTAGE MIT:", fr = "> MONTAGE ALTERNÉ AVEC :", es = "> MONTAJE PARALELO CON:", pt = "> MONTAGEM PARALELA COM:", it = "> MONTAGGIO ALTERNATO CON:", eo = "> ALTERNE KUN:" }
+    Keywords = ["phone call", "cross cut"]

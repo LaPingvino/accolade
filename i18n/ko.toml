@@ -3558,3 +3558,6 @@ draft = true
 "No %s further on this line" = "이 줄에 더 이상 %s이(가) 없습니다"
 "No f t F T yet for ; and , to repeat" = "; 와 , 로 반복할 f t F T가 아직 없습니다"
 "No word here: the line is empty" = "여기에 단어가 없습니다: 줄이 비어 있습니다"
+"Format Blocks" = "형식 블록"
+"What the script's format inserts often: a TV series' acts, a comic's pages and panels, a play's blackouts" = "대본 형식이 자주 넣는 것: TV 시리즈의 막, 만화의 페이지와 칸, 연극의 암전"
+"Insert %s (%s)" = "%s 삽입 (%s)"

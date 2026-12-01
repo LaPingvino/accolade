@@ -3558,3 +3558,6 @@ draft = true
 "No %s further on this line" = "Geen %s verder op deze regel"
 "No f t F T yet for ; and , to repeat" = "Nog geen f t F T om met ; en , te herhalen"
 "No word here: the line is empty" = "Hier staat geen woord: de regel is leeg"
+"Format Blocks" = "Formaatblokken"
+"What the script's format inserts often: a TV series' acts, a comic's pages and panels, a play's blackouts" = "Wat de vorm van het script vaak invoegt: de bedrijven van een tv-serie, de pagina's en panelen van een strip, de black-outs van een toneelstuk"
+"Insert %s (%s)" = "%s invoegen (%s)"

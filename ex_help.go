@@ -126,7 +126,7 @@ func exHelpLine(c *exCmd) string {
 			e    cmdEnv
 			note string
 		}{{cmdEnv{strips: true}, "while the stripboard is in front"}, {cmdEnv{preview: true}, "while a preview is shown"},
-			{cmdEnv{preview: true, livePreview: true}, "while a Live Preview is shown"}} {
+			{cmdEnv{preview: true, livePreview: true}, "while a Live Preview is shown"}, {cmdEnv{blocks: true}, "in a format with buttons of its own"}} {
 			if !rc.appliesForRole(cmdEnv{}) && !rc.appliesForRole(cmdEnv{markdown: true}) && view == "" &&
 				(rc.appliesForRole(v.e) || rc.appliesForRole(withMarkdown(v.e))) {
 				base, view = v.e, v.note

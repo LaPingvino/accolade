@@ -27,3 +27,4 @@ tabs: File [Write] Edit Revision Production Collaboration View
   S Intercut icon=foreground_insert-block.svg name=Intercut
   S Flashback icon=foreground_insert-block.svg name=Flashback
   S Super icon=foreground_insert-block.svg name=Super
+  T More Script icon=foreground_more-horizontal.svg name=More Script: the group's other commands and its settings, on a tab

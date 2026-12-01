@@ -365,7 +365,7 @@ func TestCommandsGolden(t *testing.T) {
 		if writer {
 			base += ".golden"
 		}
-		want := stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base)))))))))))))))))))))))))))))))))) // the moves write Linux keys too
+		want := formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
 		if writer {
 			want = writerMoves(base, want)
 			want = strings.Replace(want, "  Back to Writing\n", "  Start Production\n", 1) // a writer's way in (role.go)
@@ -1256,6 +1256,15 @@ func reachMoves(name, golden string) string {
 		return "Cut\nCopy\nPaste\n---\nAdd Note\n"
 	case strings.HasPrefix(name, "context-screenplay"):
 		return strings.Replace(golden, "---\nFix Lines Like This…\n", "---\nAdd Note\nFix Lines Like This…\n", 1)
+	}
+	return golden
+}
+
+// formatBlocksMoves: Format > Format Blocks after Script Format, the
+// format's own buttons (format_buttons.go): the screenplay's.
+func formatBlocksMoves(name, golden string) string {
+	if strings.HasPrefix(name, "menu-screenplay") {
+		return strings.Replace(golden, "    TV series\n", "    TV series\n  Format Blocks\n    Montage\n    Intercut\n    Flashback\n    Super\n", 1)
 	}
 	return golden
 }

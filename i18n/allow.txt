@@ -12,6 +12,8 @@
 #     the interface's (a structure in the script's language is for later)
 #   new_template.go, toml_sample.go, source_start.go: the text of a new
 #     script, a sample, a title page: the document's
+#   script_numbers.go: the number words a format's buttons write into the
+#     script (ACT ONE, BEDRIJF EEN), in the script's language
 #   vim_keys.go, fun.go, shortcuts_help.go, keyboard_help.go, ex_help.go:
 #     help pages made from the commands, English as docs/help is
 #   keyboard.go: key names (Ctrl, Shift+Alt+L), and what the browser
@@ -113,7 +115,6 @@ fixup_dialog.go "NARRATOR (V.O.)"
 format.go "A line of the song"
 format.go "CUT TO:"
 format.go "THE END"
-format_buttons.go "ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN ELEVEN TWELVE THIRTEEN FOURTEEN FIFTEEN SIXTEEN SEVENTEEN EIGHTEEN NINETEEN TWENTY"
 format_editor.go "Align"
 format_editor.go "Helvetica"
 format_editor.go "Hide"
@@ -204,6 +205,7 @@ screenplay_pages.go "%s%d looks right · #%s"
 screenplay_pages.go "Source page "
 screenplay_pages.go "Source, kept mine: "
 screenplay_source.go "(?i)^(\\(?more\\)?|\\(?continued\\)?:?|cont(inued|'d|’d)\\.?|-?\\s*\\d+[a-z]?\\s*-?\\.?|page \\d+( of \\d+)?)$"
+script_numbers.go *
 session_tab.go *
 settings.go "Copied settings from %s"
 settings.go "Could not copy settings from %s: %v"

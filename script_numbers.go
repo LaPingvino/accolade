@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
+package main
+
+import "strings"
+
+// The number words a format's buttons number with ({N}: ACT ONE, BEDRIJF
+// EEN), in the script's language: the document's text, not the
+// interface's (format_buttons.go).
+
+var numberWords = strings.Fields("ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN ELEVEN TWELVE THIRTEEN FOURTEEN FIFTEEN SIXTEEN SEVENTEEN EIGHTEEN NINETEEN TWENTY")
+
+// languageNumbers are the number words of the script languages a
+// format's In may be in, one to twenty, as {N} writes them (a draft of
+// Accolade's: a native writer's correction is welcome).
+var languageNumbers = map[string][]string{
+	"en":    numberWords,
+	"nl":    strings.Fields("EEN TWEE DRIE VIER VIJF ZES ZEVEN ACHT NEGEN TIEN ELF TWAALF DERTIEN VEERTIEN VIJFTIEN ZESTIEN ZEVENTIEN ACHTTIEN NEGENTIEN TWINTIG"),
+	"de":    strings.Fields("EINS ZWEI DREI VIER FÜNF SECHS SIEBEN ACHT NEUN ZEHN ELF ZWÖLF DREIZEHN VIERZEHN FÜNFZEHN SECHZEHN SIEBZEHN ACHTZEHN NEUNZEHN ZWANZIG"),
+	"fr":    strings.Fields("UN DEUX TROIS QUATRE CINQ SIX SEPT HUIT NEUF DIX ONZE DOUZE TREIZE QUATORZE QUINZE SEIZE DIX-SEPT DIX-HUIT DIX-NEUF VINGT"),
+	"es":    strings.Fields("UNO DOS TRES CUATRO CINCO SEIS SIETE OCHO NUEVE DIEZ ONCE DOCE TRECE CATORCE QUINCE DIECISÉIS DIECISIETE DIECIOCHO DIECINUEVE VEINTE"),
+	"pt":    strings.Fields("UM DOIS TRÊS QUATRO CINCO SEIS SETE OITO NOVE DEZ ONZE DOZE TREZE CATORZE QUINZE DEZASSEIS DEZASSETE DEZOITO DEZANOVE VINTE"),
+	"pt-BR": strings.Fields("UM DOIS TRÊS QUATRO CINCO SEIS SETE OITO NOVE DEZ ONZE DOZE TREZE QUATORZE QUINZE DEZESSEIS DEZESSETE DEZOITO DEZENOVE VINTE"),
+	"it":    strings.Fields("UNO DUE TRE QUATTRO CINQUE SEI SETTE OTTO NOVE DIECI UNDICI DODICI TREDICI QUATTORDICI QUINDICI SEDICI DICIASSETTE DICIOTTO DICIANNOVE VENTI"),
+	"eo": {"UNU", "DU", "TRI", "KVAR", "KVIN", "SES", "SEP", "OK", "NAŬ", "DEK", "DEK UNU", "DEK DU", "DEK TRI", "DEK KVAR",
+		"DEK KVIN", "DEK SES", "DEK SEP", "DEK OK", "DEK NAŬ", "DUDEK"},
+}

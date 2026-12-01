@@ -3558,3 +3558,6 @@ draft = true
 "No %s further on this line" = "この行にこれ以上 %s はありません"
 "No f t F T yet for ; and , to repeat" = "; と , で繰り返す f t F T がまだありません"
 "No word here: the line is empty" = "ここに単語はありません: 行が空です"
+"Format Blocks" = "書式ブロック"
+"What the script's format inserts often: a TV series' acts, a comic's pages and panels, a play's blackouts" = "台本の書式がよく挿入するもの：テレビシリーズの幕、漫画のページとコマ、舞台の暗転"
+"Insert %s (%s)" = "%sを挿入（%s）"

@@ -3558,3 +3558,6 @@ draft = true
 "No %s further on this line" = "इस पंक्ति में आगे कोई %s नहीं"
 "No f t F T yet for ; and , to repeat" = "; और , के दोहराने के लिए अभी कोई f t F T नहीं"
 "No word here: the line is empty" = "यहाँ कोई शब्द नहीं: पंक्ति ख़ाली है"
+"Format Blocks" = "फ़ॉर्मैट ब्लॉक"
+"What the script's format inserts often: a TV series' acts, a comic's pages and panels, a play's blackouts" = "स्क्रिप्ट का फ़ॉर्मैट अक्सर जो डालता है: टीवी सीरीज़ के अंक, कॉमिक के पन्ने और पैनल, नाटक के ब्लैकआउट"
+"Insert %s (%s)" = "%s डालें (%s)"

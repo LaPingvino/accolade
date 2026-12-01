@@ -86,6 +86,10 @@ type ScriptEditor struct {
 	// Format, when set, lays out each line as its element (its column,
 	// width and alignment), instead of by its leading spaces.
 	Format func(syntax.Kind) wrap.Format
+	// ElementStyle, when set, is a style the format gives an element on
+	// top of the editor's own (a TV series' centred act titles bold and
+	// underlined, as they print)
+	ElementStyle func(syntax.Kind) fyne.TextStyle
 	// Folds are the line ranges hidden (nil: none): the lines under a
 	// folded heading, or a block folded to one line. A fold the cursor
 	// gets into opens: its heading's line goes to OnUnfold.
@@ -924,6 +928,9 @@ func (e *ScriptEditor) rowCells(i int) (_ widget.TextGridRow, _ []cellCol, from,
 	var lineStyle widget.TextGridStyle
 	if r.Line < len(kinds) {
 		lineStyle = kindStyle(kinds[r.Line], th, v)
+		if e.ElementStyle != nil {
+			lineStyle = withTextStyle(lineStyle, e.ElementStyle(kinds[r.Line]), th.Color(theme.ColorNameForeground, v))
+		}
 	}
 	if first && e.blockAt[r.Line] { // a folded block: its summary, quiet
 		at := len(b.cells)
@@ -1278,6 +1285,22 @@ func inlineStyle(line widget.TextGridStyle, k syntax.InlineKind, th fyne.Theme, 
 	case syntax.Cite: // the theme's green, towards the text's colour to be read as text
 		out.FGColor = mix(th.Color(theme.ColorNameSuccess, v), th.Color(theme.ColorNameForeground, v), 0.35)
 	}
+	return out
+}
+
+// withTextStyle is a line style with bold, italic and underline added
+// as ts has them (fg its colour if it had none).
+func withTextStyle(s widget.TextGridStyle, ts fyne.TextStyle, fg color.Color) widget.TextGridStyle {
+	if !ts.Bold && !ts.Italic && !ts.Underline {
+		return s
+	}
+	out := &widget.CustomTextGridStyle{FGColor: fg}
+	if s != nil {
+		out.TextStyle, out.FGColor, out.BGColor = s.Style(), s.TextColor(), s.BackgroundColor()
+	}
+	out.TextStyle.Bold = out.TextStyle.Bold || ts.Bold
+	out.TextStyle.Italic = out.TextStyle.Italic || ts.Italic
+	out.TextStyle.Underline = out.TextStyle.Underline || ts.Underline
 	return out
 }
 

@@ -177,6 +177,8 @@ type MainWindow struct {
 	// ownFormat is the script's format when its .accolade names one
 	// (else the settings' "script-format"), scriptFormatKey
 	ownFormat string
+	// menuFormat is the format the menus' Format Blocks were made for
+	menuFormat string
 	// titleChoice is the script's title page template, chosen for it or
 	// come with its .accolade ("" none); titleKept the one kept for its
 	// file on this machine ("" none yet: it prints with the default),
@@ -598,8 +600,19 @@ func (w *MainWindow) applyScriptFormat() {
 	if w.markdown { // prose: a column of text, no screenplay layout
 		w.textEditor.Format, w.textEditor.PageColumns = nil, markdownColumns
 	}
+	w.textEditor.ElementStyle = editorStyles(w.currentScriptFormat())
+	if w.markdown {
+		w.textEditor.ElementStyle = nil
+	}
 	w.textEditor.Refresh()
 	w.shareMeta("format", w.scriptFormatKey())
+	if key := w.scriptFormatKey(); key != w.menuFormat { // Format > Format Blocks: this format's
+		made := w.menuFormat != ""
+		w.menuFormat = key
+		if made && w.fyneWindow != nil {
+			w.refreshMenu()
+		}
+	}
 }
 
 func setVisible(o fyne.CanvasObject, visible bool) {
@@ -1912,6 +1925,9 @@ const narrowWidth = 600
 
 // onWindowWidth lays the window out again when it turns narrow or wide.
 func (w *MainWindow) onWindowWidth(width float32) {
+	if w.ribbon != nil {
+		defer w.ribbon.widthChanged(width) // the format's own buttons: as many as fit
+	}
 	if narrow := width < narrowWidth; narrow != w.narrow {
 		w.narrow = narrow
 		if r := w.ribbon; narrow && r != nil && w.ribbonOrder == "" && !r.picked && !r.inContext() {

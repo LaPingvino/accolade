@@ -40,6 +40,7 @@ var keyEnvs = []struct {
 	{"merging", cmdEnv{away: true, midTabs: true, compare: true, compareChanged: true, merging: true, mergeTaken: true}},
 	{"the Table Read", cmdEnv{away: true, midTabs: true, tableRead: true, tableReadOpen: true}},
 	{"a phone", cmdEnv{phone: true}},
+	{"a format with buttons of its own", cmdEnv{blocks: true}},
 }
 
 // keyClashes are the clashes of commands' keys in env on p: a key two

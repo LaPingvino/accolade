@@ -3558,3 +3558,6 @@ draft = true
 "No %s further on this line" = "Pas de %s plus loin sur cette ligne"
 "No f t F T yet for ; and , to repeat" = "Pas encore de f t F T à répéter avec ; et ,"
 "No word here: the line is empty" = "Pas de mot ici : la ligne est vide"
+"Format Blocks" = "Blocs du format"
+"What the script's format inserts often: a TV series' acts, a comic's pages and panels, a play's blackouts" = "Ce que le format du scénario insère souvent : les actes d'une série, les planches et cases d'une BD, les noirs d'une pièce"
+"Insert %s (%s)" = "Insérer %s (%s)"
