@@ -70,6 +70,6 @@ require (
 	golang.org/x/time v0.14.0 // indirect
 )
 
-replace fyne.io/fyne/v2 => github.com/LaPingvino/fyne/v2 v2.8.2-0.20261130023602-f693ab821206 // glctx f693ab82: a nested RunWithContext keeps the GL context; a lost WebGL context comes back
+replace fyne.io/fyne/v2 => github.com/LaPingvino/fyne/v2 v2.8.2-0.20261202212518-ce9199501d09 // filekinds ce919950 (on glctx f693ab82): a file of several kinds, a badge of its own; a nested RunWithContext keeps the GL context; a lost WebGL context comes back
 
 replace github.com/fyne-io/glfw-js => github.com/LaPingvino/glfw-js v0.4.1-0.20261130023602-79e1e69f3306 // null-context 79e1e69
