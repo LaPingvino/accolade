@@ -121,6 +121,7 @@ func (w *MainWindow) choosePDF(kind string, then func(path string)) {
 	if pickerKinds {
 		// a scan is read as kind, with OCR: listed with it
 		d.SetFileKindsOf([]string{kindScreenplay, kindNovel}, func(u fyne.URI) dialog.FileKind { return pickFileKind(u.Path(), kind) }, unknownKinds)
+		d.SetFileKindLabels(kindLabel)
 		d.SelectFileKind(kind)
 	}
 	showPicker(d, w.fyneWindow)

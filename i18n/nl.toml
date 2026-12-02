@@ -1980,6 +1980,7 @@ draft = true
 "Screenplay (PDF)" = "Scenario (PDF)"
 "Scanned PDF (read with OCR, slower)" = "Gescande pdf (gelezen met OCR, trager)"
 "Needs OCR" = "Heeft OCR nodig"
+"Novel" = "Roman"
 "%s (not found)" = "%s (niet gevonden)"
 "10A, 10B (after 10)" = "10A, 10B (na 10)"
 "A command line; {file} is where the frame's file goes (else at the end). Empty: the program found on PATH or as a Flatpak." = "Een opdrachtregel; {file} is waar het bestand van het frame komt (anders aan het eind). Leeg: het programma dat op PATH of als Flatpak is gevonden."

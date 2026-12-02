@@ -1980,6 +1980,7 @@ draft = true
 "Screenplay (PDF)" = "سيناريو (PDF)"
 "Scanned PDF (read with OCR, slower)" = "PDF ممسوح ضوئيًا (يُقرأ بالتعرف الضوئي، أبطأ)"
 "Needs OCR" = "يحتاج إلى OCR"
+"Novel" = "رواية"
 "%s (not found)" = "%s (غير موجود)"
 "10A, 10B (after 10)" = "10A، 10B (بعد 10)"
 "A command line; {file} is where the frame's file goes (else at the end). Empty: the program found on PATH or as a Flatpak." = "سطر أوامر؛ {file} موضع ملف الإطار (وإلا ففي النهاية). فارغ: البرنامج الموجود في PATH أو كـ Flatpak."

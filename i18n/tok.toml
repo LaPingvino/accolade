@@ -1980,6 +1980,7 @@ draft = true
 "Screenplay (PDF)" = "lipu pi sitelen tawa (PDF)"
 "Scanned PDF (read with OCR, slower)" = "lipu PDF sitelen (ilo OCR li lukin, ona li tenpo mute)"
 "Needs OCR" = "ilo OCR li wile"
+"Novel" = "lipu toki"
 "%s (not found)" = "%s (mi lukin ala e ona)"
 "10A, 10B (after 10)" = "10A, 10B (monsi pi 10)"
 "A command line; {file} is where the frame's file goes (else at the end). Empty: the program found on PATH or as a Flatpak." = "linja pali; {file} li ma pi lipu sitelen (ante la lon pini). ala: ilo lon PATH anu Flatpak."

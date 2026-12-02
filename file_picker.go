@@ -39,6 +39,20 @@ const (
 // pickKinds are the kinds in the dialogs' order; "" is any other file.
 var pickKinds = []string{kindScreenplay, kindNovel, kindOutline, ""}
 
+// kindLabel is a kind's name on its toggle and on its files' badges, in
+// the interface's language (the kind itself stays as it is: an id).
+func kindLabel(kind string) string {
+	switch kind {
+	case kindScreenplay:
+		return T("Screenplay")
+	case kindNovel:
+		return T("Novel")
+	case kindOutline:
+		return T("Outline")
+	}
+	return kind
+}
+
 // kindGroup is the name of a kind's "All …" entry in the file type select.
 var kindGroup = map[string]string{
 	kindScreenplay: TL("All screenplay formats"),
@@ -221,6 +235,7 @@ func setPickFilters(d *dialog.FileDialog, exts []string, prefer, scanAs string) 
 	d.SetFilters(filters)
 	if len(kinds) > 0 && pickerKinds {
 		d.SetFileKindsOf(kinds, func(u fyne.URI) dialog.FileKind { return pickFileKind(u.Path(), scanAs) }, unknownKinds)
+		d.SetFileKindLabels(kindLabel)
 	}
 	d.SelectFilter(first)
 }
@@ -372,7 +387,7 @@ func pickFileKind(path, scanAs string) dialog.FileKind {
 	case k == "":
 		return dialog.FileKind{}
 	default:
-		return dialog.FileKind{Kinds: []string{k}, Badge: k}
+		return dialog.FileKind{Kinds: []string{k}, Badge: kindLabel(k)}
 	}
 }
 

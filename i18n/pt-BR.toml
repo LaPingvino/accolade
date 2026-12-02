@@ -1980,6 +1980,7 @@ draft = true
 "Screenplay (PDF)" = "Roteiro (PDF)"
 "Scanned PDF (read with OCR, slower)" = "PDF digitalizado (lido com OCR, mais lento)"
 "Needs OCR" = "Precisa de OCR"
+"Novel" = "Romance"
 "%s (not found)" = "%s (não encontrado)"
 "10A, 10B (after 10)" = "10A, 10B (depois da 10)"
 "A command line; {file} is where the frame's file goes (else at the end). Empty: the program found on PATH or as a Flatpak." = "Uma linha de comando; {file} é onde vai o arquivo do quadro (senão, no fim). Vazio: o programa encontrado no PATH ou como Flatpak."

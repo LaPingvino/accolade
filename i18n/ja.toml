@@ -1980,6 +1980,7 @@ draft = true
 "Screenplay (PDF)" = "脚本（PDF）"
 "Scanned PDF (read with OCR, slower)" = "スキャンした PDF（OCR で読み取り、時間がかかります）"
 "Needs OCR" = "OCR が必要"
+"Novel" = "小説"
 "%s (not found)" = "%s（見つかりません）"
 "10A, 10B (after 10)" = "10A、10B（10 の後）"
 "A command line; {file} is where the frame's file goes (else at the end). Empty: the program found on PATH or as a Flatpak." = "コマンドライン。{file} にコマのファイルが入ります（なければ末尾）。空欄：PATH または Flatpak で見つかったプログラム。"

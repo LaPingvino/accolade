@@ -259,3 +259,30 @@ func TestExportAsPDF(t *testing.T) {
 		t.Errorf("the format is not %q: %q", pdf, selected)
 	}
 }
+
+// The kinds' names on the dialogs' toggles and on their files' badges
+// are in the interface's language (they showed in English in every
+// one); the kinds themselves stay as they are, the dialog's ids.
+func TestKindLabelsTranslated(t *testing.T) {
+	defer setUILanguage("en")
+	text := filepath.Join(t.TempDir(), "script.pdf")
+	script := "Title: A Script\n\n"
+	for i := range 12 {
+		script += fmt.Sprintf("INT. ROOM %d - DAY\n\nShe waits.\n\nANNA\nHello, %d.\n\nBOB\n(quietly)\nHi.\n\n", i, i)
+	}
+	if err := exportAs(script, text, "pdf", exportJob{}); err != nil {
+		t.Fatal(err)
+	}
+	for tag, want := range map[string][3]string{"de": {"Drehbuch", "Roman", "Braucht OCR"}, "he": {"תסריט", "רומן", "דורש OCR"}} {
+		setUILanguage(tag)
+		if got := [2]string{kindLabel(kindScreenplay), kindLabel(kindNovel)}; got != [2]string{want[0], want[1]} {
+			t.Errorf("%s: kinds named %q", tag, got)
+		}
+		if k := pickFileKind(text, kindScreenplay); k.Badge != want[0] || !slices.Equal(k.Kinds, []string{kindScreenplay}) {
+			t.Errorf("%s: a screenplay's PDF listed as %+v", tag, k)
+		}
+		if k := pickFileKind("testdata/scanned-tv-episode.pdf", kindScreenplay); k.Badge != want[2] || !slices.Contains(k.Kinds, kindScan) {
+			t.Errorf("%s: a scan listed as %+v", tag, k)
+		}
+	}
+}
