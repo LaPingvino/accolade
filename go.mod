@@ -5,7 +5,7 @@ go 1.26.0
 require (
 	fyne.io/fyne/v2 v2.8.1
 	github.com/BurntSushi/toml v1.6.0
-	github.com/LaPingvino/lexington v1.71.0
+	github.com/LaPingvino/lexington v1.71.1
 	github.com/coder/websocket v1.8.15
 	github.com/pion/logging v0.2.4
 	github.com/pion/transport/v5 v5.1.1

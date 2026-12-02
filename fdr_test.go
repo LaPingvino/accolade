@@ -127,11 +127,20 @@ func TestFDRRoundTrip(t *testing.T) {
 			t.Errorf("missing %q:\n%s", s, text)
 		}
 	}
-	// Lexington 1.71's .fdr names its sets as Final Draft 7's blank
-	// script does (First Revision, Second Revision …), not as the
-	// script's (Blue Rev.): the mark's set is the file's first
+	// the .fdr names its sets as the script does (Lexington 1.71.1;
+	// 1.71.0 named them as Final Draft 7's blank script, First Revision
+	// …): the change after White's issue is in Blue
+	f, err := os.Open(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, sets, _, _, err := importFDRTagged(f, w.lex().Language(w.language))
+	f.Close()
+	if err != nil || len(sets) != 1 || sets[0].Name != "Blue" {
+		t.Errorf("the .fdr's sets %+v (%v), want the script's Blue", sets, err)
+	}
 	ds := draftsOf(t, w2)
-	if len(ds) != 1 || ds[0].Kind != kindIssue || ds[0].Colour == "" {
+	if len(ds) != 1 || ds[0].Kind != kindIssue || ds[0].Colour != "Blue" {
 		t.Fatalf("imported store %+v", ds)
 	}
 	if got := marked(w2); len(got) != 1 || got["Dry at last, and warm."] != ds[0].Colour {

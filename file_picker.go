@@ -28,8 +28,9 @@ const (
 	kindScreenplay = "Screenplay"
 	kindNovel      = "Novel"
 	kindOutline    = "Outline"
-	// kindScan is a PDF with no text in its first pages: a scan, which
-	// OCR reads when it is opened. It is no kind of the dialogs' own: they
+	// kindScan is a PDF whose first pages have no text, or a scanner's
+	// garbled text over scans (sniff_garbled.go): OCR reads it when it is
+	// opened. It is no kind of the dialogs' own: they
 	// list it with the kind the dialog reads a scan as (pickKind), and
 	// their "Scanned PDF" entry shows the scans alone (scanFilter).
 	kindScan = "Scan"
@@ -567,7 +568,8 @@ func textIsScreenplay(text string) bool {
 // sniffPDF tells a PDF's kind as Lexington reads its first pages as a screenplay:
 // a script's lines come out as scene headings, names and their speeches;
 // a novel's mostly as action. One whose pages were read and had no text
-// at all is a scan (kindScan), which OCR reads when it is opened; one
+// at all is a scan (kindScan), which OCR reads when it is opened, as is
+// one whose scanned pages have a scanner's garbled text; one
 // that could not be read (broken, or not in time) or has too little text
 // to tell is of no kind.
 func sniffPDF(path string) string {
@@ -585,7 +587,13 @@ func sniffPDF(path string) string {
 		}
 		return ""
 	}
-	return screenplayKind(sp)
+	k := screenplayKind(sp)
+	// a scan's garbled text layer reads as a novel, or as nothing
+	// (sniff_garbled.go)
+	if (k == kindNovel || k == "") && ocrDebris(sp) && scannedPages(ctx, path) {
+		return kindScan
+	}
+	return k
 }
 
 // screenplayKind is the kind of what Lexington read as a screenplay.

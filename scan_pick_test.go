@@ -17,6 +17,8 @@ import (
 	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/lexington/lex"
+	"github.com/LaPingvino/lexington/pdfin"
 )
 
 // No PDF is hidden in the PDF dialogs (the tester's report: Open a PDF…
@@ -154,7 +156,13 @@ func writeImagePDF(t *testing.T, path string, pages int) {
 // imagePDF is a PDF of image-only pages, 200×260 gray pixels each, its
 // pixels varied by seed (another seed, other pixels).
 func imagePDF(pages, seed int) []byte {
-	const w, h = 200, 260
+	return scanPDF(pages, seed, 200, 260, nil)
+}
+
+// scanPDF is a PDF of pages w×h gray images, varied by seed; with text,
+// each page has those lines too, invisible over the image, as a
+// scanner's OCR puts its text layer (no image if w is 0: the text alone).
+func scanPDF(pages, seed, w, h int, text []string) []byte {
 	var objs []string
 	kids := ""
 	for p := range pages {
@@ -162,20 +170,31 @@ func imagePDF(pages, seed int) []byte {
 		for i := range pix {
 			pix[i] = 255
 		}
-		for y := 40 + p*10; y < 60+p*10; y++ { // a dark bar, as a line of type
-			for x := 20 + seed; x < 180; x++ {
+		for y := 40 + p*10; y < 60+p*10 && w > 0; y++ { // a dark bar, as a line of type
+			for x := 20 + seed; x < w-20; x++ {
 				pix[y*w+x] = 0
 			}
 		}
-		n := 3 + 3*p // page, content, image
+		n := 4 + 3*p // page, content, image (3 is the font)
 		kids += fmt.Sprintf("%d 0 R ", n)
-		content := "q 612 0 0 792 0 0 cm /Im0 Do Q"
+		content := ""
+		if w > 0 {
+			content = "q 612 0 0 792 0 0 cm /Im0 Do Q\n"
+		}
+		for i, l := range text {
+			mode := 3 // invisible, over the scan
+			if w == 0 {
+				mode = 0
+			}
+			content += fmt.Sprintf("BT /F1 10 Tf %d Tr 1 0 0 1 72 %d Tm (%s) Tj ET\n", mode, 740-14*i, l)
+		}
 		objs = append(objs,
-			fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Im0 %d 0 R >> >> /Contents %d 0 R >>", n+2, n+1),
+			fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> /XObject << /Im0 %d 0 R >> >> /Contents %d 0 R >>", n+2, n+1),
 			fmt.Sprintf("<< /Length %d >>\nstream\n%s\nendstream", len(content), content),
-			fmt.Sprintf("<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceGray /BitsPerComponent 8 /Length %d >>\nstream\n%s\nendstream", w, h, len(pix), pix))
+			fmt.Sprintf("<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceGray /BitsPerComponent 8 /Length %d >>\nstream\n%s\nendstream", max(w, 1), max(h, 1), max(len(pix), 1), string(append(pix, make([]byte, 1-min(len(pix), 1))...))))
 	}
-	objs = append([]string{"<< /Type /Catalog /Pages 2 0 R >>", fmt.Sprintf("<< /Type /Pages /Kids [%s] /Count %d >>", kids, pages)}, objs...)
+	objs = append([]string{"<< /Type /Catalog /Pages 2 0 R >>", fmt.Sprintf("<< /Type /Pages /Kids [%s] /Count %d >>", kids, pages),
+		"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"}, objs...)
 	var b bytes.Buffer
 	b.WriteString("%PDF-1.4\n")
 	offsets := make([]int, len(objs))
@@ -190,6 +209,44 @@ func imagePDF(pages, seed int) []byte {
 	}
 	fmt.Fprintf(&b, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(objs)+1, xref)
 	return b.Bytes()
+}
+
+// A scan whose own text layer is a scanner's poor OCR reads as a novel:
+// it is a scan (the four Joop named). The same text printed, with no
+// scan under it (a PDF once OCRed and set again), stays a novel: OCR
+// would have nothing to read.
+func TestGarbledScan(t *testing.T) {
+	var lines []string
+	for i := range 45 {
+		l := "The room is quiet and th~ light falls across the long table where they sit"
+		if i%3 == 0 {
+			l = "He wa|ks to the window • and looks out at the street be_low for a while"
+		}
+		lines = append(lines, l)
+	}
+	dir := t.TempDir()
+	scan, printed := filepath.Join(dir, "garbled-scan.pdf"), filepath.Join(dir, "printed.pdf")
+	os.WriteFile(scan, scanPDF(2, 0, 850, 1100, lines), 0o644)
+	os.WriteFile(printed, scanPDF(2, 0, 0, 0, lines), 0o644)
+	if !ocrDebris(mustSniff(t, printed)) {
+		t.Fatal("the text has no debris to tell")
+	}
+	if k := fileKindOf(printed); k == kindScan {
+		t.Error("printed text with a scanner's debris, no scan under it, reads as a scan")
+	}
+	if k := fileKindOf(scan); k != kindScan {
+		t.Errorf("a scan with a garbled text layer reads as %q, want a scan", k)
+	}
+}
+
+// mustSniff is what the sniff reads of the PDF at path.
+func mustSniff(t *testing.T, path string) lex.Screenplay {
+	t.Helper()
+	sp, err := pdfin.ReadFileWith(path, pdfin.Options{MaxPages: sniffPages, Scenes: allSceneHeaders()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return sp
 }
 
 // File > Export as PDF… opens the Export dialog with PDF chosen, whatever
