@@ -28,11 +28,11 @@ const (
 	kindScreenplay = "Screenplay"
 	kindNovel      = "Novel"
 	kindOutline    = "Outline"
-	// kindScan is a PDF whose first pages have no text, or a scanner's
-	// garbled text over scans (sniff_garbled.go): OCR reads it when it is
-	// opened. It is no kind of the dialogs' own: they
-	// list it with the kind the dialog reads a scan as (pickKind), and
-	// their "Scanned PDF" entry shows the scans alone (scanFilter).
+	// kindScan is a PDF whose first pages have no text, or a scan's poor
+	// text layer (sniff_garbled.go): OCR reads it when it is opened. It has no
+	// toggle of its own: the dialogs list a scan with the kind their route
+	// reads one as, badged "Needs OCR" (pickFileKind), and their "Scanned
+	// PDF" entry shows the scans alone.
 	kindScan = "Scan"
 )
 
@@ -217,16 +217,10 @@ var pickerKinds = true
 // the kind the dialog's route reads a scanned PDF as ("": the kind shown
 // first): its "Scanned PDF" entry goes in that kind's group.
 func setPickFilters(d *dialog.FileDialog, exts []string, prefer, scanAs string) {
-	scans := &scanFilter{}
-	filters, kinds, first, scanAs := openPickFilters(exts, prefer, scanAs, scans)
+	filters, kinds, first, scanAs := openPickFilters(exts, prefer, scanAs)
 	d.SetFilters(filters)
 	if len(kinds) > 0 && pickerKinds {
-		pdfAs := prefer
-		if !slices.Contains(kinds, pdfAs) {
-			pdfAs = kinds[0]
-		}
-		d.SetFileKinds(kinds, func(u fyne.URI) string { return pickKind(u.Path(), pdfAs, scanAs) })
-		scans.relist = relistIn(d)
+		d.SetFileKindsOf(kinds, func(u fyne.URI) dialog.FileKind { return pickFileKind(u.Path(), scanAs) }, unknownKinds)
 	}
 	d.SelectFilter(first)
 }
@@ -235,10 +229,10 @@ func setPickFilters(d *dialog.FileDialog, exts []string, prefer, scanAs string) 
 // their own, read with OCR, a page at a time.
 func scanName() string { return T("Scanned PDF (read with OCR, slower)") }
 
-// openPickFilters are pickFilters with a "Scanned PDF" entry under the
-// PDF of scanAs's group (scanAs "": the kind shown first), its filter
-// scans; scanAs is the kind the entry is in.
-func openPickFilters(exts []string, prefer, scanAs string, scans storage.FileFilter) (filters []dialog.NamedFilter, kinds []string, first int, as string) {
+// openPickFilters are pickFilters with a "Scanned PDF" entry (the PDFs of
+// kindScan) under the PDF of scanAs's group (scanAs "": the kind shown
+// first); as is the group it is in.
+func openPickFilters(exts []string, prefer, scanAs string) (filters []dialog.NamedFilter, kinds []string, first int, as string) {
 	filters, kinds, first = pickFilters(exts, prefer)
 	if scanAs == "" {
 		scanAs = prefer
@@ -267,76 +261,12 @@ func openPickFilters(exts []string, prefer, scanAs string, scans storage.FileFil
 		return filters, kinds, first, scanAs
 	}
 	indent := filters[at].Name[:len(filters[at].Name)-len(strings.TrimLeftFunc(filters[at].Name, unicode.IsSpace))]
-	entry := dialog.NamedFilter{Name: indent + scanName(), Filter: scans, Kind: scanAs}
+	entry := dialog.NamedFilter{Name: indent + scanName(), Filter: storage.NewExtensionFileFilter([]string{".pdf"}), Kind: kindScan}
 	filters = slices.Insert(filters, at+1, entry)
 	if first > at {
 		first++
 	}
 	return filters, kinds, first, scanAs
-}
-
-// scanFilter lets the scanned PDFs through (the file type select's
-// "Scanned PDF"). A file dialog asks it on the UI goroutine, so it only
-// looks up kinds already known; a PDF not yet read is read in the
-// background, and if it is a scan, relist (if set) lists its folder
-// again, once for the scans found together.
-type scanFilter struct {
-	relist func(dir fyne.URI)
-
-	mu      sync.Mutex
-	dir     string // the folder listed last
-	pending bool   // a relist is waiting
-}
-
-func (s *scanFilter) Matches(u fyne.URI) bool {
-	if !strings.EqualFold(u.Extension(), ".pdf") {
-		return false
-	}
-	dir, err := storage.Parent(u)
-	if err == nil {
-		s.mu.Lock()
-		s.dir = dir.String()
-		s.mu.Unlock()
-	}
-	if k, ok := knownKind(u.Path()); ok {
-		return k == kindScan
-	}
-	if err != nil || s.relist == nil {
-		return false
-	}
-	go func() {
-		if fileKindOf(u.Path()) != kindScan {
-			return
-		}
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		if s.dir != dir.String() || s.pending { // another folder now, or one coming
-			return
-		}
-		s.pending = true
-		time.AfterFunc(scanRelistWait, func() {
-			s.mu.Lock()
-			s.pending = false
-			s.mu.Unlock()
-			s.relist(dir)
-		})
-	}()
-	return false
-}
-
-// scanRelistWait is how long the scans found in a folder wait to be
-// listed together.
-const scanRelistWait = 200 * time.Millisecond
-
-// relistIn lists a folder of the dialog d again (the folder it shows).
-func relistIn(d *dialog.FileDialog) func(dir fyne.URI) {
-	return func(dir fyne.URI) {
-		l, err := storage.ListerForURI(dir)
-		if err != nil {
-			return
-		}
-		uiDo(func() { d.SetLocation(l) })
-	}
 }
 
 // preferredKind is the kind a window's dialogs show first.
@@ -427,38 +357,33 @@ func fileKindOf(path string) string {
 	return kindCache.m[key]
 }
 
-// knownKind is the kind of the file at path if it is known without
-// reading the file (by its name, or read before).
-func knownKind(path string) (string, bool) {
-	ext := strings.ToLower(filepath.Ext(path))
-	if !readsKind(ext) {
-		_, kind := extFormat(ext)
-		return kind, true
+// pickFileKind is how a file dialog lists the file at path: under its
+// kind, badged with it; a scan under scanAs, the kind the dialog's route
+// reads one as (OCR reads it when it is opened), and under the "Scanned
+// PDF" entry, badged "Needs OCR"; a PDF of no kind (too short to tell,
+// or one that could not be read in time) under both a screenplay's and a
+// novel's, unbadged, so that no PDF is hidden.
+func pickFileKind(path, scanAs string) dialog.FileKind {
+	switch k := fileKindOf(path); {
+	case k == kindScan:
+		return dialog.FileKind{Kinds: []string{scanAs, kindScan}, Badge: T("Needs OCR")}
+	case k == "" && strings.EqualFold(filepath.Ext(path), ".pdf"):
+		return dialog.FileKind{Kinds: []string{kindScreenplay, kindNovel}}
+	case k == "":
+		return dialog.FileKind{}
+	default:
+		return dialog.FileKind{Kinds: []string{k}, Badge: k}
 	}
-	st, err := os.Stat(path)
-	if err != nil || !st.Mode().IsRegular() {
-		return "", true
-	}
-	kindCache.Lock()
-	defer kindCache.Unlock()
-	kind, ok := kindCache.m[kindKey{path, st.ModTime(), st.Size()}]
-	return kind, ok
 }
 
-// pickKind is the kind a file dialog lists the file at path with: its
-// kind; a scan scanAs, the kind the dialog's route reads one as (OCR
-// reads it when it is opened); a PDF of no kind (too short to tell, or
-// one that could not be read in time) pdfAs, the kind the dialog shows
-// first, so that no PDF is hidden.
-func pickKind(path, pdfAs, scanAs string) string {
-	k := fileKindOf(path)
-	switch {
-	case k == kindScan:
-		return scanAs
-	case k == "" && strings.EqualFold(filepath.Ext(path), ".pdf"):
-		return pdfAs
+// unknownKinds are the kinds a file is listed under until its content
+// tells its kind: a screenplay's and a novel's, for a file whose kind
+// its content tells (a PDF, a .txt); by its name, it is known at once.
+func unknownKinds(u fyne.URI) []string {
+	if readsKind(strings.ToLower(u.Extension())) {
+		return []string{kindScreenplay, kindNovel}
 	}
-	return k
+	return nil
 }
 
 // sniffKind reads enough of a file to tell its kind.

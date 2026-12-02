@@ -1979,6 +1979,7 @@ draft = true
 "Opened as a screenplay" = "Loke hanesan roteiru"
 "Screenplay (PDF)" = "Roteiru (PDF)"
 "Scanned PDF (read with OCR, slower)" = "PDF eskaneadu (lee ho OCR, neineik liu)"
+"Needs OCR" = "Presiza OCR"
 "%s (not found)" = "%s (la hetan)"
 "10A, 10B (after 10)" = "10A, 10B (depois 10)"
 "A command line; {file} is where the frame's file goes (else at the end). Empty: the program found on PATH or as a Flatpak." = "Liña komandu ida; {file} mak fatin kuadru nia ficheiru tama (se lae iha rohan). Mamuk: programa ne'ebé hetan iha PATH ka hanesan Flatpak."

@@ -1979,6 +1979,7 @@ draft = true
 "Opened as a screenplay" = "Abierto como guion"
 "Screenplay (PDF)" = "Guion (PDF)"
 "Scanned PDF (read with OCR, slower)" = "PDF escaneado (leído con OCR, más lento)"
+"Needs OCR" = "Necesita OCR"
 "%s (not found)" = "%s (no encontrado)"
 "10A, 10B (after 10)" = "10A, 10B (después de 10)"
 "A command line; {file} is where the frame's file goes (else at the end). Empty: the program found on PATH or as a Flatpak." = "Una línea de comandos; {file} es donde va el archivo de la viñeta (si no, al final). Vacío: el programa encontrado en el PATH o como Flatpak."

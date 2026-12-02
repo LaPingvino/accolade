@@ -10,7 +10,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/dialog"
@@ -24,8 +23,9 @@ import (
 // No PDF is hidden in the PDF dialogs (the tester's report: Open a PDF…
 // hid a scan). A scan (no text layer: OCR reads it when it is opened) is
 // a kind of its own, listed with the kind the dialog's route reads a scan
-// as; one too short to tell is of no kind, listed with the kind the
-// dialog shows first. Another file of no kind stays so.
+// as and badged "Needs OCR"; one too short to tell is of no kind, listed
+// as a screenplay's and a novel's, as is a PDF not read yet. Another file
+// of no kind stays so.
 func TestEveryPDFListed(t *testing.T) {
 	short := filepath.Join(t.TempDir(), "short.pdf")
 	if err := exportAs("INT. A - DAY\n\nAction.\n", short, "pdf", exportJob{}); err != nil {
@@ -37,21 +37,26 @@ func TestEveryPDFListed(t *testing.T) {
 		if k := fileKindOf(path); k != kindScan {
 			t.Fatalf("%s: kind %q, want a scan", path, k)
 		}
-		if k := pickKind(path, kindNovel, kindScreenplay); k != kindScreenplay {
-			t.Errorf("%s: a scan listed as %q, not as the dialog reads it", path, k)
+		if k := pickFileKind(path, kindScreenplay); !slices.Equal(k.Kinds, []string{kindScreenplay, kindScan}) || k.Badge != "Needs OCR" {
+			t.Errorf("%s: a scan listed as %+v", path, k)
 		}
 	}
 	if k := fileKindOf(short); k != "" {
 		t.Fatalf("short: kind %q, want none", k)
 	}
-	for _, kind := range []string{kindScreenplay, kindNovel} {
-		if k := pickKind(short, kind, kindScreenplay); k != kind {
-			t.Errorf("short listed as %q in the %s dialog", k, kind)
-		}
+	both := []string{kindScreenplay, kindNovel}
+	if k := pickFileKind(short, kindScreenplay); !slices.Equal(k.Kinds, both) || k.Badge != "" {
+		t.Errorf("short listed as %+v", k)
+	}
+	if k := unknownKinds(storage.NewFileURI(short)); !slices.Equal(k, both) {
+		t.Errorf("a PDF not read yet listed as %v", k)
+	}
+	if k := unknownKinds(storage.NewFileURI("a.fdx")); k != nil {
+		t.Errorf("an FDX, known by its name, listed as %v until read", k)
 	}
 	other := filepath.Join(t.TempDir(), "notes.xyz")
 	os.WriteFile(other, []byte("x"), 0o644)
-	if k := pickKind(other, kindScreenplay, kindScreenplay); k != "" {
+	if k := pickFileKind(other, kindScreenplay); len(k.Kinds) != 0 {
 		t.Errorf("another file of no kind listed as %q", k)
 	}
 }
@@ -77,19 +82,18 @@ func TestScanFilter(t *testing.T) {
 	}
 	fileKindOf(scan)
 
-	sf := &scanFilter{}
-	if !sf.Matches(storage.NewFileURI(scan)) {
+	if !slices.Contains(pickFileKind(scan, kindScreenplay).Kinds, kindScan) {
 		t.Error("the scan is not under Scanned PDF")
 	}
-	if sf.Matches(storage.NewFileURI(text)) {
-		t.Error("a PDF with text is under Scanned PDF")
+	if k := pickFileKind(text, kindScreenplay); slices.Contains(k.Kinds, kindScan) || k.Badge != kindScreenplay {
+		t.Errorf("a PDF with text listed as %+v", k)
 	}
 
 	// File > Open: in the screenplay group, whichever kind is shown first
 	for _, prefer := range []string{kindScreenplay, kindNovel} {
-		filters, _, first, as := openPickFilters(openExtensions(), prefer, kindScreenplay, sf)
+		filters, _, first, as := openPickFilters(openExtensions(), prefer, kindScreenplay)
 		i := slices.IndexFunc(filters, func(f dialog.NamedFilter) bool { return strings.TrimSpace(f.Name) == scanName() })
-		if i < 1 || as != kindScreenplay || filters[i].Kind != kindScreenplay || strings.TrimSpace(filters[i-1].Name) != "Screenplay (PDF)" || !strings.HasPrefix(filters[i].Name, filters[i-1].Name[:3]) {
+		if i < 1 || as != kindScreenplay || filters[i].Kind != kindScan || strings.TrimSpace(filters[i-1].Name) != "Screenplay (PDF)" || !strings.HasPrefix(filters[i].Name, filters[i-1].Name[:3]) {
 			t.Fatalf("prefer %s: Scanned PDF at %d (%v)", prefer, i, filters)
 		}
 		if want := map[string]string{kindScreenplay: "All screenplay formats", kindNovel: "All novel formats"}[prefer]; filters[first].Name != want {
@@ -100,49 +104,17 @@ func TestScanFilter(t *testing.T) {
 		}
 	}
 	// File > Import (to Markdown): in the novel group
-	filters, _, _, as := openPickFilters(importExtensions, "", "", sf)
+	filters, _, _, as := openPickFilters(importExtensions, "", "")
 	i := slices.IndexFunc(filters, func(f dialog.NamedFilter) bool { return strings.TrimSpace(f.Name) == scanName() })
 	if i < 1 || as != kindNovel || strings.TrimSpace(filters[i-1].Name) != "Novel (PDF)" {
 		t.Errorf("Import: Scanned PDF at %d as %s", i, as)
 	}
 	// Import PDF as Screenplay / as Markdown
 	for _, kind := range []string{kindScreenplay, kindNovel} {
-		fs := pdfPickFilters(kind, sf)
-		if j := slices.IndexFunc(fs, func(f dialog.NamedFilter) bool { return f.Name == scanName() }); j < 0 || fs[j].Kind != kind {
+		fs := pdfPickFilters(kind)
+		if j := slices.IndexFunc(fs, func(f dialog.NamedFilter) bool { return f.Name == scanName() }); j < 0 || fs[j].Kind != kindScan || fs[j-1].Kind != kind {
 			t.Errorf("Import PDF as %s: no Scanned PDF of its kind: %v", kind, fs)
 		}
-	}
-}
-
-// A PDF not read yet when the dialog lists its folder is read in the
-// background: a scan has the folder listed again (once), a PDF with text
-// not.
-func TestScanFilterColdFolder(t *testing.T) {
-	dir := t.TempDir()
-	writeImagePDF(t, filepath.Join(dir, "a.pdf"), 1)
-	writeImagePDF(t, filepath.Join(dir, "b.pdf"), 1)
-	relisted := make(chan fyne.URI, 4)
-	sf := &scanFilter{relist: func(d fyne.URI) { relisted <- d }}
-	for _, n := range []string{"a.pdf", "b.pdf"} {
-		if sf.Matches(storage.NewFileURI(filepath.Join(dir, n))) {
-			t.Errorf("%s shown before it was read", n)
-		}
-	}
-	select {
-	case d := <-relisted:
-		if filepath.Clean(d.Path()) != dir {
-			t.Errorf("relisted %s, not %s", d.Path(), dir)
-		}
-	case <-time.After(2 * sniffLimit):
-		t.Fatal("the folder was not listed again")
-	}
-	select {
-	case <-relisted:
-		t.Error("listed again twice for two scans found together")
-	case <-time.After(3 * scanRelistWait):
-	}
-	if !sf.Matches(storage.NewFileURI(filepath.Join(dir, "a.pdf"))) {
-		t.Error("the scan not shown once read")
 	}
 }
 

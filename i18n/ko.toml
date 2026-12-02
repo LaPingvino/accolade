@@ -1979,6 +1979,7 @@ draft = true
 "Opened as a screenplay" = "시나리오로 열었습니다"
 "Screenplay (PDF)" = "시나리오(PDF)"
 "Scanned PDF (read with OCR, slower)" = "스캔한 PDF (OCR로 읽음, 더 느림)"
+"Needs OCR" = "OCR 필요"
 "%s (not found)" = "%s(찾을 수 없음)"
 "10A, 10B (after 10)" = "10A, 10B(10 뒤)"
 "A command line; {file} is where the frame's file goes (else at the end). Empty: the program found on PATH or as a Flatpak." = "명령줄, {file}은 프레임 파일이 들어갈 자리(없으면 끝에). 비워 두면 PATH나 Flatpak에서 찾은 프로그램."

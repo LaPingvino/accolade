@@ -1979,6 +1979,7 @@ draft = true
 "Opened as a screenplay" = "已以剧本打开"
 "Screenplay (PDF)" = "剧本（PDF）"
 "Scanned PDF (read with OCR, slower)" = "扫描的 PDF（用 OCR 读取，较慢）"
+"Needs OCR" = "需要 OCR"
 "%s (not found)" = "%s（未找到）"
 "10A, 10B (after 10)" = "10A、10B（在 10 之后）"
 "A command line; {file} is where the frame's file goes (else at the end). Empty: the program found on PATH or as a Flatpak." = "命令行；{file} 为画面文件所在位置（否则放在末尾）。留空：使用在 PATH 中或作为 Flatpak 找到的程序。"
