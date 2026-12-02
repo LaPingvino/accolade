@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/LaPingvino/lexington/cli"
+	"github.com/LaPingvino/lexington/fdr"
 	"github.com/LaPingvino/lexington/fdx"
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
@@ -315,6 +316,30 @@ func importFDXTagged(r io.Reader, lang rules.Language) (text string, sets []lex.
 	return text, sets, marks, tags, nil
 }
 
+// importFDRTagged reads a Final Draft 5–7 script or template (.fdr,
+// .fdt) as importFDXTagged reads an FDX: Lexington's fdr package makes
+// Final Draft's FDX of it (its revision sets and marks, scene numbers,
+// dual dialogue, script notes, the title page and locked pages), which
+// is read the same way.
+func importFDRTagged(r io.Reader, lang rules.Language) (text string, sets []lex.RevisionSet, marks []importedMark, tags breakdownFile, err error) {
+	data, err := io.ReadAll(r)
+	if err != nil {
+		return "", nil, nil, tags, err
+	}
+	f, err := fdr.Decode(data)
+	if err != nil {
+		return "", nil, nil, tags, err
+	}
+	return importFDXTagged(bytes.NewReader(f.FDX()), lang)
+}
+
+// isFDRFile tells whether a file is Final Draft 5–7's (.fdr, .fdt), by
+// its name.
+func isFDRFile(path string) bool {
+	f, ok := cli.InputFor(path)
+	return ok && f.Key == "fdr"
+}
+
 // marksOnText are a screenplay's revised rows as lines of the Fountain
 // written from it: each row found in the next lines that hold its text.
 func marksOnText(s lex.Screenplay, text string) []importedMark {
@@ -349,7 +374,9 @@ func importPDF(ctx context.Context, path string, scenes []string, ocrLang string
 	if scenes == nil {
 		scenes = englishScenes
 	}
-	opts := pdfin.Options{Context: ctx, Progress: progress, Scenes: scenes, Skipped: func(page int, err error) {
+	// a cue's extensions in the headings' language (English's are known
+	// anyway): V.O. in English, OFF in German, HORS CHAMP in French …
+	opts := pdfin.Options{Context: ctx, Progress: progress, Scenes: scenes, Extensions: langFor(scenes).Extensions, Skipped: func(page int, err error) {
 		skipped = append(skipped, T("page %d: %v", page, err))
 	}}
 	if ocr, done := pdfOCR(ocrLang); ocr != nil {

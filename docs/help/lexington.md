@@ -19,7 +19,7 @@ It writes the formats below; the output format comes from the file name, or `-to
 
 <!-- formats -->
 
-- **Its own:** PDF (`pdf`), HTML (`html`), Word (DOCX) (`docx`), OpenDocument (ODT) (`odt`), Final Draft (FDX) (`fdx`), Fade In (`fadein`), Open Screenplay Format (OSF) (`osf`), Trelby (`trelby`), KIT Scenarist (`kitsp`), Celtx (`celtx`), Fountain (`fountain`), LaTeX (`latex`), Lexington's own (lex) (`lex`).
+- **Its own:** PDF (`pdf`), HTML (`html`), Word (DOCX) (`docx`), OpenDocument (ODT) (`odt`), Final Draft (FDX) (`fdx`), Final Draft 5–7 (FDR) (`fdr`), Fade In (`fadein`), Open Screenplay Format (OSF) (`osf`), Trelby (`trelby`), KIT Scenarist (`kitsp`), Celtx (`celtx`), Fountain (`fountain`), LaTeX (`latex`), Lexington's own (lex) (`lex`).
 - **With other programs installed:** PDF through HTML (`htmlpdf`), with wkhtmltopdf; PDF through LaTeX (`latexpdf`), with LaTeX; EPUB (`epub`), with pandoc; Kindle (AZW3) (`azw3`), with Calibre; Mobipocket (MOBI) (`mobi`), with Calibre; Mobipocket (PRC) (`prc`), with Calibre; FictionBook (FB2) (`fb2`), with Calibre; eReader (PDB) (`pdb`), with Calibre; Sony Reader (LRF) (`lrf`), with Calibre; Microsoft Reader (LIT) (`lit`), with Calibre; Rich Text (RTF) (`rtf`), with pandoc; Markdown (`markdown`), with pandoc; reStructuredText (`rst`), with pandoc; Pandoc JSON (`json`), with pandoc; Pandoc native (`native`), with pandoc; Manual page (`man`), with pandoc; Textile (`textile`), with pandoc; MediaWiki (`mediawiki`), with pandoc; Org mode (`org`), with pandoc; AsciiDoc (`asciidoc`), with pandoc.
 
 <!-- /formats -->
@@ -32,10 +32,10 @@ Made from Lexington's own list, so none is missing. `-i` and `-o` default to sta
 
 ### Input and output
 
-- `-i string` — Input from provided filename. - means standard input. A bundle (.accolade, .highland, .textbundle, .textpack, zipped or a folder) is read for its text; a .fadein too, zipped or a folder. (default "-")
-- `-o string` — Output to provided filename. - means standard output. A bundle (.accolade, .highland, .textbundle, .textpack) gets the script as Fountain, all else in it kept; a .fadein its OSF document. (default "-")
-- `-from string` — Input file type: fountain, fdx, pdf, fadein, osf, trelby, kitsp, celtx, lex (default: as the input's name, else its content, says).
-- `-to string` — Output file type. Choose from pdf, html, docx, odt, fdx, fadein, osf, trelby, kitsp, celtx, fountain, latex, lex, or external formats requiring other programs: htmlpdf, latexpdf, epub, azw3, mobi, prc, fb2, pdb, lrf, lit, rtf, markdown, rst, json, native, man, textile, mediawiki, org, asciidoc.
+- `-i value` — Input from provided filename. - means standard input. A bundle (.accolade, .highland, .textbundle, .textpack, zipped or a folder) is read for its text; a .fadein too, zipped or a folder. Many files at once: give -i more than once, a folder (its files; -r its subfolders too) or a glob in quotes ('old/*.fdr', 'old/**/*.fdr' in subfolders too), with -o a folder or a pattern; each file Lexington can read (by its name, else its content) is converted, the rest skipped, and a summary printed. (default -)
+- `-o string` — Output to provided filename. - means standard output. A bundle (.accolade, .highland, .textbundle, .textpack) gets the script as Fountain, all else in it kept; a .fadein its OSF document. For many inputs: a folder (made if missing; a folder input's subfolders mirrored, each file named as its input with -to's extension), or a pattern of ImageMagick's escapes: %d the input's folder, %t its name without extension, %e its extension, %f its name, %% a % ('out/%t.fountain', '%d/%t.fdx' beside the inputs; the format -to's, else the pattern's extension). Two inputs onto one name in a folder keep their extension in it (Film.fdr.fountain); with a pattern they fail. An existing file is not overwritten without -force. (default "-")
+- `-from string` — Input file type: fountain, fdx, fdr, pdf, fadein, osf, trelby, kitsp, celtx, lex (default: as the input's name, else its content, says).
+- `-to string` — Output file type. Choose from pdf, html, docx, odt, fdx, fdr, fadein, osf, trelby, kitsp, celtx, fountain, latex, lex, or external formats requiring other programs: htmlpdf, latexpdf, epub, azw3, mobi, prc, fb2, pdb, lrf, lit, rtf, markdown, rst, json, native, man, textile, mediawiki, org, asciidoc.
 - `-template string` — Path to a custom template file (e.g., for HTML, FDX, or LaTeX output).
 
 ### Format, paper and pagination
@@ -83,14 +83,20 @@ Made from Lexington's own list, so none is missing. `-i` and `-o` default to sta
 - `-version` — Show version information
 - `-contd string` — What the PDF prints after the name above a broken speech's rest (default: (CONT'D)).
 - `-footer string` — The page's footer for a script with no {{FOOTER: …}} of its own, as -header.
+- `-force` — With many inputs: overwrite output files that exist (else they are skipped).
 - `-form string` — The form of a bundle written: zip or folder (default: the bundle's own when rewritten, else zip, a .textbundle a folder).
 - `-header string` — The page's header for a script with no {{HEADER: …}} of its own, as Highland writes one: "Title | %p." (%p the page, %pp the last page, %# the section; left | centre | right).
 - `-keeploose` — Write the Fountain input so that it reads under the spec as Lexington before 1.19 read it (blank lines and force marks added), instead of converting it; says how many places changed.
 - `-loose` — Read Fountain as Lexington before 1.19 did: a scene word starts a heading anywhere, capitals after action are a name, any line ending in " TO:" is a transition, a line of spaces ends a speech.
 - `-mode value` — How Trelby, Celtx, Fade In, OSF and Final Draft get what they have no place for: roundtrip (the default), as Fountain's markers (**bold**, BOB ^, > THE END <) and the boneyard as notes (/* … */), which read back as they were; clean, only what that program shows as its own, to hand on (emphasis it cannot style dropped, dual dialogue as two speeches, centred text as its centring or action, no boneyard); or full, roundtrip with Accolade's end blocks (/* Notes, /* Source, …) as notes too, so that the whole file comes back.
 - `-more string` — What the PDF prints below a speech broken over a page (default: (MORE)).
+- `-nextrevision` — Write the name of the next revision set (after the input's latest, in -revisionorder) instead of the script.
 - `-notitlepage` — Leave the script's title page out.
+- `-ocr string` — A PDF's pages without a text layer (a scan): auto reads them with OCR (tesseract if it is installed, else the built-in one, English only); off leaves them out. (default "auto")
 - `-osfversion string` — The Open Screenplay Format version osf and fadein are written in: 5.0 (the default, Fade In 5's), 4.0, 2.0 or 1.2.
+- `-revisionorder string` — The order of the revision colours: wga (recommended: WGA), tan (WGA with Tan), finaldraft (Final Draft's defaults), double (Double White), ivory (Tan and Ivory), bbc (BBC, pink first), or one of the settings file's [RevisionOrders] (-revisionorders lists them; default: the settings file's RevisionOrder, else wga). See docs/revision-colours.md.
+- `-revisionorders` — List the revision orders for -revisionorder, the settings file's own too.
+- `-revisions` — Print the revisions the input has (an FDX's, or a PDF's marks, page headers and title page list): the PDF the marks and the changed pages' headers, the FDX its revision sets.
 - `-scenenumbers string` — Where the PDF prints scene numbers: left, right, both (the scenes without one numbered, as -number count) or none (default: both, for the scenes with a number).
 - `-script string` — The document to read of a Celtx project with several (a screenplay and its stage play, a novel's text): its number from 1 or its title (default: the first script; -scripts lists them).
 - `-scripts` — List the documents of the Celtx project IN (scripts, then text documents), for -script.

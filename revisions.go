@@ -17,14 +17,15 @@ import (
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 	"github.com/LaPingvino/accolade/internal/scriptdiff"
 	"github.com/LaPingvino/lexington/lex"
+	"github.com/LaPingvino/lexington/rules"
 )
 
 // Production, step 4 (docs/PRODUCTION.md §10): issues and revision sets.
 //
 // Production > Issue Draft… keeps the script as it is now in the drafts
 // store (drafts.go) as a draft of the kind "issue", in the next colour of
-// the WGA's order (lex.RevisionName: White, Blue, Pink … Cherry, Second
-// Blue …), with its date; the first, White, is the lock: it locks the
+// the chosen order (revisionOrder: Lexington's settings' RevisionOrder,
+// else the WGA's: White, Blue, Pink … Cherry, Second Blue …), with its date; the first, White, is the lock: it locks the
 // scene numbers first. The production block records it ("revision: Blue,
 // 2026-11-20").
 //
@@ -124,6 +125,9 @@ type issue struct {
 // revisionChain are the script's issues, oldest first.
 type revisionChain struct {
 	issues []issue
+	// order is the order the sets are named in (revisionOrder; none: the
+	// machine's, seq)
+	order lex.RevisionSequence
 	// lastMarks are the last issue's marks over all issues (computed once)
 	lastMarks []string
 }
@@ -178,28 +182,57 @@ func carry(old, oldMarks, new []string, set string) []string {
 // nextSet is the set after the last issue (White if none): the next in
 // the order after the last's colour.
 func (c *revisionChain) nextSet(now time.Time) lex.RevisionSet {
+	q := c.seq()
 	if c == nil || len(c.issues) == 0 {
-		return lex.RevisionSet{Name: lex.RevisionName(0), Date: now}
+		return lex.RevisionSet{Name: q.Name(0), Date: now}
 	}
 	last := c.issues[len(c.issues)-1].set.Name
-	n := lex.RevisionIndex(last)
+	n := q.Index(last)
 	if n < 0 {
-		n = lex.RevisionIndex(lex.RevisionColor(last))
+		n = q.Index(lex.RevisionColor(last))
 	}
 	if n < 0 {
 		n = len(c.issues) - 1
 	}
 	taken := map[string]bool{}
 	for _, is := range c.issues {
-		taken[strings.ToLower(is.set.Name)] = true
+		taken[lex.RevisionKey(is.set.Name)] = true
 		for _, s := range is.sets {
-			taken[strings.ToLower(s.Name)] = true
+			taken[lex.RevisionKey(s.Name)] = true
 		}
 	}
-	for taken[strings.ToLower(lex.RevisionName(n+1))] { // an imported file's names are its own
+	for taken[lex.RevisionKey(q.Name(n+1))] { // an imported file's names are its own
 		n++
 	}
-	return lex.RevisionSet{Name: lex.RevisionName(n + 1), Date: now}
+	return lex.RevisionSet{Name: q.Name(n + 1), Date: now}
+}
+
+// seq is the order c's sets are named in: its own, else the machine's
+// (revisionOrderOf).
+func (c *revisionChain) seq() lex.RevisionSequence {
+	if c == nil || len(c.order.Colors) == 0 {
+		return revisionOrderOf(lexSettings)
+	}
+	return c.order
+}
+
+// revisionOrderOf is the order of the revision sets Lexington's settings
+// choose (RevisionOrder: wga, tan, finaldraft, double, ivory, bbc, or one
+// of [RevisionOrders.*]); the WGA's when they choose none, or one that
+// cannot be read (no colours, a colour twice, an unknown Next).
+func revisionOrderOf(c rules.TOMLConf) lex.RevisionSequence {
+	q, err := c.RevisionSequence("")
+	if err != nil || len(q.Colors) == 0 {
+		return lex.RevisionSequences[0]
+	}
+	return q
+}
+
+// revisionOrder is the order the script's sets are named in: the
+// RevisionOrder of the script's Lexington settings (what it brought over
+// the machine's, lexington_carried.go).
+func (w *MainWindow) revisionOrder() lex.RevisionSequence {
+	return revisionOrderOf(w.lex().TOMLConf)
 }
 
 // allMarks are the last issue's marks over all issues.
@@ -426,6 +459,9 @@ func (w *MainWindow) revisionChainNow() (*revisionChain, error) {
 		c, err := readRevisionChain(w.extrasHome())
 		w.revisions = revisionState{key: key, chain: c, err: err}
 	}
+	if c := w.revisions.chain; c != nil { // the settings' order now (they may have changed)
+		c.order = w.revisionOrder()
+	}
 	return w.revisions.chain, w.revisions.err
 }
 
@@ -535,7 +571,7 @@ func (w *MainWindow) keepImportedRevisions(from string, sets []lex.RevisionSet, 
 		}
 		w.revisionGen++
 		w.updateRevisionMarks()
-		w.setStatus(T("Imported from Final Draft with its revisions (%s, up to %s): changes from now on are %s", TN(len(sets), "%d set", "%d sets"), last.Name, (&revisionChain{issues: []issue{{set: last}}}).nextSet(time.Now()).Name))
+		w.setStatus(T("Imported from Final Draft with its revisions (%s, up to %s): changes from now on are %s", TN(len(sets), "%d set", "%d sets"), last.Name, (&revisionChain{issues: []issue{{set: last}}, order: w.revisionOrder()}).nextSet(time.Now()).Name))
 	})
 }
 

@@ -202,7 +202,7 @@ func (w *MainWindow) layersJob(p pageSetup, format, text string, part func(*expo
 	case !layers:
 	case format == "pdf" && a.revisions && p.revisions:
 		j = w.withRevisions(j, text, p.revisedOnly, p.pageColours)
-	case format == "fdx" && a.revisions && p.revisions:
+	case (format == "fdx" || format == "fdr") && a.revisions && p.revisions:
 		j = w.withAllRevisions(j, text)
 	}
 	if (format == "fdx" || format == "celtx") && layers { // the scenes' lengths, and the breakdown's tags
@@ -269,7 +269,7 @@ func pageSetupApplies(format string, issued bool) pageApplies {
 		a.template = true
 	}
 	a.continueds = f.id == "pdf"
-	a.revisions = issued && (f.id == "pdf" || f.id == "fdx")
+	a.revisions = issued && (f.id == "pdf" || f.id == "fdx" || f.id == "fdr")
 	a.revisedPages = issued && f.id == "pdf"
 	return a
 }

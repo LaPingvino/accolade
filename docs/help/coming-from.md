@@ -21,7 +21,7 @@ Every screenwriting app prints a PDF, so this is the way in that always works: F
 
 ## Final Draft
 
-- **Open:** a `.fdx` opens with its scene numbers and colours, notes, revisions, locked pages and breakdown tags.
+- **Open:** a `.fdx` opens with its scene numbers and colours, notes, revisions, locked pages and breakdown tags; an `.fdr` or `.fdt` of Final Draft 5–7 opens the same way.
 - **Save:** File > Export… > Final Draft (FDX): a copy for Final Draft, your script staying the one you write in.
 - Final Draft's keys (Tab for a character, Enter for the dialogue) work here too: [Coming from Final Draft](final-draft.md).
 

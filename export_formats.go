@@ -32,7 +32,7 @@ func exportFormatList() []exportFormat {
 			label += T(" · needs %s", f.Needs)
 		}
 		list = append(list, exportFormat{id: f.Key, label: label, ext: f.Extension(), lexington: true, format: f})
-		if f.Key == "fdx" {
+		if f.Key == "fdr" { // after Final Draft's two, FDX and 5–7's .fdr
 			list = append(list,
 				exportFormat{id: "text-fountain", label: T("Fountain (as written)"), ext: "fountain"},
 				exportFormat{id: "txt", label: T("Plain text"), ext: "txt"})

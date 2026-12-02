@@ -121,6 +121,10 @@ What comes across:
 - locked pages, kept in the script's Production block;
 - breakdown tags, kept by their words.
 
+### Final Draft 5–7 (.fdr, .fdt)
+
+Final Draft 7 and earlier saved scripts as `.fdr` and templates as `.fdt`, a binary format today's Final Draft no longer opens. Accolade opens them as it opens an FDX, without Final Draft: File > Open… (its picker lists them under Final Draft 5–7), dropping the file on the window, Open Recent, or the palette ("fdr", "open final draft"). The paragraphs come across with their elements (the template's own as action, kept by their type), bold, italics, underlining and capitals, script notes, scene numbers, dual dialogue, revisions with their marks, locked pages and the title page. The text is read in Mac Roman or Windows-1252, as the file says. Like an FDX, the script opens unsaved.
+
 ## Saving for Final Draft
 
 File > Export… with Final Draft (FDX) writes an .fdx file:
@@ -136,6 +140,8 @@ File > Export… with Final Draft (FDX) writes an .fdx file:
 Sections, synopses and boneyard are left out: Final Draft has no place for them.
 
 Lexington writes the FDX the way Final Draft 13 sets up a new script. Check an important file in Final Draft itself before you send it on.
+
+For someone still on Final Draft 7 or earlier, File > Export… with Final Draft 5–7 (FDR) writes an `.fdr` around Final Draft 7's blank screenplay: elements, emphasis, notes, scene numbers, dual dialogue, the title page and, with "Revision marks" on, which lines changed (the sets are named as Final Draft 7 names them, First Revision and on). Save As… with the `.fdr` extension writes the same as a copy. Page breaks, header and footer are left out.
 
 File > Export… also writes PDF in the usual screenplay layout. [File Formats](formats.md) has every format.
 

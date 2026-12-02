@@ -15,6 +15,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
+	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/rules"
 )
 
@@ -133,7 +134,39 @@ func (e *tomlEditor) generalPage() fyne.CanvasObject {
 	return pagePane(nil,
 		fieldBox(T("Standard"), docOf(fields, "Standard"), std),
 		fieldBox(T("Extensions"), docOf(fields, "Extensions"), container.NewVBox(defaults, exts)),
+		fieldBox(T("Revision Order"), docOf(fields, "RevisionOrder"), e.revisionOrderField(conf)),
 	)
+}
+
+// revisionOrderField is RevisionOrder: the order Production > Issue
+// Draft names the revision sets in, one of Lexington's or of the file's
+// own [RevisionOrders.*] (edited in the file's text).
+func (e *tomlEditor) revisionOrderField(conf rules.TOMLConf) fyne.CanvasObject {
+	keys := conf.RevisionOrderNames()
+	label := func(k string) string {
+		q, err := conf.RevisionSequence(k)
+		if err != nil {
+			return k + " (" + err.Error() + ")"
+		}
+		return conf.RevisionOrderName(k) + " (" + k + "): " + q.Name(0) + ", " + q.Name(1) + ", " + q.Name(2) + " … " + q.Name(len(q.Colors))
+	}
+	labels := make([]string, len(keys))
+	for i, k := range keys {
+		labels[i] = label(k)
+	}
+	return overridable(e.doc.has("RevisionOrder"), label(lex.DefaultRevisionSequence), func() fyne.CanvasObject {
+		s := widget.NewSelect(labels, nil)
+		if i := slices.Index(keys, conf.RevisionOrder); i >= 0 {
+			s.SetSelected(labels[i])
+		}
+		s.OnChanged = func(v string) {
+			if i := slices.Index(labels, v); i >= 0 {
+				e.do(set(keys[i], "RevisionOrder"))
+			}
+		}
+		fyne.SetAccessibleLabel(s, T("Revision Order"))
+		return s
+	}, func() { e.doAndRedraw(set(lex.DefaultRevisionSequence, "RevisionOrder")) }, func() { e.doAndRedraw(drop("RevisionOrder")) })
 }
 
 // legacyOps move a language out of the older tables into [Languages.x]

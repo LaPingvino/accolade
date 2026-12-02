@@ -554,8 +554,8 @@ func (f *scheduleFile) changed(t *bdText, p schedPlaced, sc int) (bool, string) 
 }
 
 // sceneChangedIn is the latest revision set of a scene's lines (marks: all
-// issues' marks, a line each) newer than since ("" none).
-func sceneChangedIn(t *bdText, sc int, marks []string, since string) string {
+// issues' marks, a line each) newer than since ("" none), in the order q.
+func sceneChangedIn(t *bdText, sc int, marks []string, since string, q lex.RevisionSequence) string {
 	if len(marks) == 0 {
 		return ""
 	}
@@ -564,10 +564,10 @@ func sceneChangedIn(t *bdText, sc int, marks []string, since string) string {
 	if sc+1 < len(t.scenes) {
 		to = t.scenes[sc+1].line
 	}
-	best, bestN := "", lex.RevisionIndex(since)
+	best, bestN := "", q.Index(since)
 	for l := from; l < to && l < len(marks); l++ {
 		if m := marks[l]; m != "" {
-			if n := lex.RevisionIndex(m); n > bestN || (n < 0 && best == "") {
+			if n := q.Index(m); n > bestN || (n < 0 && best == "") {
 				best, bestN = m, max(n, bestN)
 			}
 		}

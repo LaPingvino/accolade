@@ -37,7 +37,7 @@ func (w *MainWindow) showIssueDraft() {
 		var what string
 		switch {
 		case first:
-			what = T("Issue the script as it is now as the White draft: the production draft, kept with the script. From now on each change is marked, in the next colour (%s), until it is issued too.", lex.RevisionName(1))
+			what = T("Issue the script as it is now as the White draft: the production draft, kept with the script. From now on each change is marked, in the next colour (%s), until it is issued too.", w.revisionOrder().Name(1))
 		default:
 			what = T("Issue the script as it is now as the %s revision: the lines changed since %s are its marks. The changes after it are %s.", set.Name, chain.issues[len(chain.issues)-1].set.Name, chain.nextSetAfter(set).Name)
 		}
@@ -111,9 +111,10 @@ func (w *MainWindow) showIssueDraft() {
 
 // nextSetAfter is the set after s.
 func (c *revisionChain) nextSetAfter(s lex.RevisionSet) lex.RevisionSet {
-	n := lex.RevisionIndex(s.Name)
+	q := c.seq()
+	n := q.Index(s.Name)
 	if n < 0 {
-		n = lex.RevisionIndex(lex.RevisionColor(s.Name))
+		n = q.Index(lex.RevisionColor(s.Name))
 	}
-	return lex.RevisionSet{Name: lex.RevisionName(n + 1)}
+	return lex.RevisionSet{Name: q.Name(n + 1)}
 }

@@ -254,7 +254,7 @@ func (w *MainWindow) flagOf(f *scheduleFile, bt *bdText, p schedPlaced, sc int) 
 	}
 	var in string
 	if w.scheduleMeasured() {
-		in = sceneChangedIn(bt, sc, w.schedule.marks, since)
+		in = sceneChangedIn(bt, sc, w.schedule.marks, since, w.revisionOrder())
 	}
 	return stripFlag{true, in}
 }

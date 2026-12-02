@@ -766,7 +766,8 @@ func bundleScriptText(b *textBundle, content []byte, text string) (now, before s
 	return theirs, native
 }
 
-// importFile opens a Final Draft document or a PDF of a screenplay
+// importFile opens a Final Draft document (an FDX, or Final Draft 5–7's
+// .fdr or .fdt) or a PDF of a screenplay
 // converted to Fountain. It has no file of its own until saved, so Save
 // asks where to put the .fountain file instead of overwriting the
 // original.
@@ -785,14 +786,19 @@ func (w *MainWindow) importFile(filePath string) error {
 			return fmt.Errorf(T("failed to read file: %v"), err)
 		}
 		defer f.Close()
-		text, sets, marks, tags, err = importFDXTagged(f, w.lex().Language(w.language))
+		read := importFDXTagged
 		from = T("Final Draft")
+		if isFDRFile(filePath) { // Final Draft 5–7's own, read as its FDX
+			read, from = importFDRTagged, T("Final Draft 5–7")
+		}
+		text, sets, marks, tags, err = read(f, w.lex().Language(w.language))
 	}
 	if err != nil {
 		return fmt.Errorf(T("could not import %s: %v"), filepath.Base(filePath), err)
 	}
 
 	w.showImported(filePath, text, from)
+	w.rememberRecent(filePath) // Open Recent imports it again
 	if len(sets) > 0 {
 		w.keepImportedRevisions(filepath.Base(filePath), sets, marks)
 	}

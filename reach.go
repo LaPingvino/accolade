@@ -87,6 +87,7 @@ var commandKeywords = map[string][]string{
 	"write.note":          {TL("add a note"), "comment"},
 	"production.tag":      {"prop", TL("tag a prop"), "wardrobe", "vehicle", TL("breakdown item")},
 	"file.export":         {"fdx", TL("final draft"), TL("export fdx"), "word", "docx"},
+	"file.open":           {"fdr", TL("open final draft"), TL("open fdx"), TL("final draft 7"), TL("old final draft"), "celtx", "trelby", TL("fade in")},
 	"file.exportPDF":      {"pdf", TL("export pdf")},
 	"file.share":          {"share", TL("share the script"), "collaborate", "invite", TL("write together")},
 	"file.openSample":     {"example", "demo", TL("sample script")},

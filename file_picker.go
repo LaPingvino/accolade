@@ -493,8 +493,9 @@ func saveExtensions() []string {
 	}
 	// other programs' formats: a copy written through Lexington
 	// (other_formats.go)
+	// (Final Draft 5–7's .fdt is a template: a script saves as .fdr)
 	for _, e := range otherFormatExts() {
-		if _, ok := otherSaveFormat("x" + e); ok && !slices.Contains(out, e) {
+		if _, ok := otherSaveFormat("x" + e); ok && e != ".fdt" && !slices.Contains(out, e) {
 			out = append(out, e)
 		}
 	}

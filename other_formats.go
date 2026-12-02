@@ -19,8 +19,9 @@ import (
 // Lexington reads next) open, import and save through Lexington's own
 // list of the formats it reads (cli.Inputs) and writes (cli.Formats):
 // a format Lexington learns shows up here by itself. Fountain, Final
-// Draft and PDF have ways in of their own (window.go's importFile), and
-// Lexington's lex is no one's script.
+// Draft and PDF have ways in of their own (window.go's importFile; Final
+// Draft 5–7's .fdr is one of these, but opens through importFile as its
+// FDX), and Lexington's lex is no one's script.
 
 // otherFormat is the other program's format a file is in, by its name.
 func otherFormat(path string) (cli.InputFormat, bool) {
@@ -69,14 +70,18 @@ func readOtherFormat(path string, lang rules.Language) (string, error) {
 // importOther opens another program's screenplay as a new, unsaved
 // script, as a Final Draft file opens.
 func (w *MainWindow) importOther(path string, f cli.InputFormat) error {
-	if f.Key == "celtx" {
+	switch f.Key {
+	case "celtx":
 		return w.importCeltx(path, f)
+	case "fdr": // Final Draft 5–7: as an FDX, its revisions and locked pages kept
+		return w.importFile(path)
 	}
 	text, err := readOtherFormat(path, w.lex().Language(w.language))
 	if err != nil {
 		return fmt.Errorf(T("could not import %s: %v"), filepath.Base(path), err)
 	}
 	w.showImported(path, text, f.Name)
+	w.rememberRecent(path) // Open Recent imports it again
 	return nil
 }
 
@@ -88,6 +93,7 @@ func (w *MainWindow) importCeltx(path string, f cli.InputFormat) error {
 		return fmt.Errorf(T("could not import %s: %v"), filepath.Base(path), err)
 	}
 	w.showImported(path, text, f.Name)
+	w.rememberRecent(path)
 	if len(tags.Tags) > 0 {
 		if n := w.keepImportedBreakdown(tags); n > 0 {
 			w.setStatus(T("Imported from Celtx with its breakdown: %s, kept by their words", TN(n, "%d tag", "%d tags")))

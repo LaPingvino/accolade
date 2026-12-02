@@ -100,6 +100,7 @@ Saving or renaming a plain script as .accolade carries them in, with its source.
 File > Open… (in the browser: Open from Your Computer…) also takes these. They open as a new, unsaved script; Save asks where to put the .fountain and leaves the original alone.
 
 - **Final Draft (.fdx)** — the whole script, with scene numbers and colours, notes, revisions, locked pages and breakdown tags. Details in [Coming from Final Draft](final-draft.md#opening-final-draft-files).
+- **Final Draft 5–7 (.fdr, .fdt)** — the binary files Final Draft saved before FDX, read as an FDX is: elements, emphasis, notes, scene numbers, dual dialogue, revisions, locked pages and the title page. Details in [Coming from Final Draft](final-draft.md#final-draft-57-fdr-fdt).
 - **PDF of a screenplay** — read back into Fountain by its layout (Lexington's own, Final Draft's, Highland's, Fade In's, Word's). A scanned PDF is read with OCR: Accolade asks what language the pages are in, and uses tesseract if it is installed, else its built-in OCR, which reads English. A scan whose own text layer looks garbled is offered to be read with OCR instead (the writer can keep the text). Check the result: a PDF only shows how a script looked. Lines of a kind it read wrong are set right all at once with Edit > Fix Lines Like This… ([Fixing an Imported Script](fixing-imports.md)).
 - **Fade In (.fadein, .osf), Trelby (.trelby), KIT Scenarist (.kitsp), Celtx (.celtx)** — read by Lexington: elements, emphasis, notes, the title page, as much as each app keeps (Celtx's breakdown tags too); Save As… writes a copy in each. Details in [Coming from Another App](coming-from.md).
 - **Beat** — a Fountain file from Beat opens as it is; Beat's breakdown tags in its data block are read into the breakdown.
@@ -121,7 +122,7 @@ File > Export… (Ctrl+E) writes:
 
 - **PDF** — the printed script.
 - **HTML**, **Word (DOCX)**, **OpenDocument (ODT)** — every element its own paragraph style, to restyle in Word or LibreOffice.
-- **Final Draft (FDX)** — see [Coming from Final Draft](final-draft.md#saving-for-final-draft).
+- **Final Draft (FDX)** and **Final Draft 5–7 (FDR)** — see [Coming from Final Draft](final-draft.md#saving-for-final-draft).
 - **Fountain (as written)** — a copy of the file; **Fountain (rewritten by Lexington)** — tidied, every element marked; **Plain text**.
 - **LaTeX** and **Lexington's own (lex)**.
 - With other programs installed: PDF through HTML (wkhtmltopdf), PDF through LaTeX, EPUB, RTF, Markdown, reStructuredText and other text formats (pandoc), Kindle and other e-book formats (Calibre). A format that needs a missing program says so.
@@ -170,7 +171,7 @@ See [Production](production.md).
 The browser version is the same program, with these differences:
 
 - **Files:** Open takes a file from the browser's file picker; Save, Save As and every export hand the file to the browser as a download. The script you are working on is kept in the browser, to come back to after a reload.
-- **Formats:** .fountain, .spmd, .txt, .md, .markdown, .highland, .accolade, .textpack, .fdx and .pdf open. A .textbundle folder does not.
+- **Formats:** .fountain, .spmd, .txt, .md, .markdown, .highland, .accolade, .textpack, .fdx, .fdr, .fdt and .pdf open. A .textbundle folder does not.
 - **No OCR:** scanned pages of a PDF are left out; the desktop app reads them.
 - **No other programs:** nothing that needs pandoc, Calibre, LaTeX or wkhtmltopdf. Import with pandoc… is not there.
 - **PDF of a Markdown document** goes through the browser's print dialog.
