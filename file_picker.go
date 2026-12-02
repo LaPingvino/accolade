@@ -334,7 +334,7 @@ func relistIn(d *dialog.FileDialog) func(dir fyne.URI) {
 		if err != nil {
 			return
 		}
-		fyne.Do(func() { d.SetLocation(l) })
+		uiDo(func() { d.SetLocation(l) })
 	}
 }
 
