@@ -1978,6 +1978,7 @@ draft = true
 "Opened as Markdown: it reads as a novel" = "נפתח כ-Markdown: הוא נקרא כרומן"
 "Opened as a screenplay" = "נפתח כתסריט"
 "Screenplay (PDF)" = "תסריט (PDF)"
+"Scanned PDF (read with OCR, slower)" = "PDF סרוק (נקרא ב-OCR, איטי יותר)"
 "%s (not found)" = "%s (לא נמצא)"
 "10A, 10B (after 10)" = "10A, 10B (אחרי 10)"
 "A command line; {file} is where the frame's file goes (else at the end). Empty: the program found on PATH or as a Flatpak." = "שורת פקודה; {file} הוא המקום שבו קובץ הפריים נכנס (אחרת בסוף). ריק: התוכנה שנמצאה ב-PATH או כ-Flatpak."

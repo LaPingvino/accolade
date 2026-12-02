@@ -1069,7 +1069,8 @@ func (w *MainWindow) OpenFile() {
 	}, w.fyneWindow)
 
 	// what Accolade opens: scripts, Markdown, Final Draft, PDF, by kind
-	setPickFilters(fileDialog, openExtensions(), w.preferredKind())
+	// a scan opens as a screenplay (openPDF): its entry is in that group
+	setPickFilters(fileDialog, openExtensions(), w.preferredKind(), kindScreenplay)
 	showPicker(fileDialog, w.fyneWindow)
 }
 

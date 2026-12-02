@@ -54,6 +54,8 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	os.Setenv("HOME", home)
+	// the pages OCR read, kept: in the test home, not the user's cache
+	ocrCacheDir = func() string { return filepath.Join(home, ".cache", "accolade", "ocr") }
 	// the browser that prints PDFs keeps the real home: Chrome on macOS
 	// does not start in an empty one (its own profile is a temp folder)
 	browserEnv = func() []string {

@@ -199,7 +199,7 @@ var chooseFileIn = func(win fyne.Window, exts []string, then func(path string)) 
 		r.Close()
 		then(r.URI().Path())
 	}, win)
-	setPickFilters(d, exts, "")
+	setPickFilters(d, exts, "", "")
 	showPicker(d, win)
 }
 

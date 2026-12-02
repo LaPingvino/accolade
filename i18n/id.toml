@@ -1978,6 +1978,7 @@ draft = true
 "Opened as Markdown: it reads as a novel" = "Dibuka sebagai Markdown: terbaca seperti novel"
 "Opened as a screenplay" = "Dibuka sebagai skenario"
 "Screenplay (PDF)" = "Skenario (PDF)"
+"Scanned PDF (read with OCR, slower)" = "PDF hasil pindaian (dibaca dengan OCR, lebih lambat)"
 "%s (not found)" = "%s (tidak ditemukan)"
 "10A, 10B (after 10)" = "10A, 10B (setelah 10)"
 "A command line; {file} is where the frame's file goes (else at the end). Empty: the program found on PATH or as a Flatpak." = "Baris perintah; {file} adalah tempat berkas bingkai diletakkan (selain itu di akhir). Kosong: program yang ditemukan di PATH atau sebagai Flatpak."

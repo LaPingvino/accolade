@@ -1978,6 +1978,7 @@ draft = true
 "Opened as Markdown: it reads as a novel" = "Markdown के रूप में खोला गया: यह उपन्यास जैसा पढ़ा जाता है"
 "Opened as a screenplay" = "पटकथा के रूप में खोला गया"
 "Screenplay (PDF)" = "पटकथा (PDF)"
+"Scanned PDF (read with OCR, slower)" = "स्कैन की गई PDF (OCR से पढ़ी जाती है, धीमी)"
 "%s (not found)" = "%s (नहीं मिला)"
 "10A, 10B (after 10)" = "10A, 10B (10 के बाद)"
 "A command line; {file} is where the frame's file goes (else at the end). Empty: the program found on PATH or as a Flatpak." = "एक कमांड लाइन; {file} वहाँ है जहाँ फ़्रेम की फ़ाइल जाती है (वरना अंत में)। ख़ाली: PATH पर या Flatpak के रूप में मिला प्रोग्राम।"

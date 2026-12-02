@@ -4,6 +4,7 @@ package main
 
 import (
 	"path/filepath"
+	"slices"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/dialog"
@@ -116,14 +117,28 @@ func (w *MainWindow) choosePDF(kind string, then func(path string)) {
 		r.Close()
 		then(r.URI().Path())
 	}, w.fyneWindow)
-	pdf := storage.NewExtensionFileFilter([]string{".pdf"})
-	d.SetFilters([]dialog.NamedFilter{
-		{Name: T("Screenplay (PDF)"), Filter: pdf, Kind: kindScreenplay},
-		{Name: T("Novel (PDF)"), Filter: pdf, Kind: kindNovel},
-	})
+	scans := &scanFilter{}
+	d.SetFilters(pdfPickFilters(kind, scans))
 	if pickerKinds {
-		d.SetFileKinds([]string{kindScreenplay, kindNovel}, func(u fyne.URI) string { return pickKind(u.Path(), kind) })
+		// a scan is read as kind, with OCR: listed with it
+		d.SetFileKinds([]string{kindScreenplay, kindNovel}, func(u fyne.URI) string { return pickKind(u.Path(), kind, kind) })
+		scans.relist = relistIn(d)
 		d.SelectFileKind(kind)
 	}
 	showPicker(d, w.fyneWindow)
+}
+
+// pdfPickFilters are the PDF dialogs' file types: a screenplay's, a
+// novel's, and the scans (scans), read as kind with OCR.
+func pdfPickFilters(kind string, scans storage.FileFilter) []dialog.NamedFilter {
+	pdf := storage.NewExtensionFileFilter([]string{".pdf"})
+	filters := []dialog.NamedFilter{
+		{Name: T("Screenplay (PDF)"), Filter: pdf, Kind: kindScreenplay},
+		{Name: T("Novel (PDF)"), Filter: pdf, Kind: kindNovel},
+	}
+	at := 1
+	if kind == kindNovel {
+		at = 2
+	}
+	return slices.Insert(filters, at, dialog.NamedFilter{Name: scanName(), Filter: scans, Kind: kind})
 }

@@ -103,6 +103,7 @@ ex_table.go "save quit exit"
 ex_table.go "save quit"
 export_dialog.go "Documents"
 file_picker.go "Novel"
+file_picker.go "Scan"
 fixup.go "<CAPITALS> #<number>#"
 fixup.go "<CAPITALS> TO:"
 fixup.go "<int/ext> <text> #<number>#"
@@ -169,6 +170,8 @@ new_template.go *
 notes.go *
 omitted_runs.go "omitted runs"
 omitted_runs.go "print as one"
+ocr_cache.go "accolade-ocr 1\n%s\n%.3f\n%v\n"
+ocr_other.go "built-in, Lexington "
 open_items.go "Omitted"
 open_items.go "to do"
 otio.go *

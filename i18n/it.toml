@@ -1978,6 +1978,7 @@ draft = true
 "Opened as Markdown: it reads as a novel" = "Aperto come Markdown: si legge come un romanzo"
 "Opened as a screenplay" = "Aperto come sceneggiatura"
 "Screenplay (PDF)" = "Sceneggiatura (PDF)"
+"Scanned PDF (read with OCR, slower)" = "PDF scansionato (letto con OCR, più lento)"
 "%s (not found)" = "%s (non trovato)"
 "10A, 10B (after 10)" = "10A, 10B (dopo la 10)"
 "A command line; {file} is where the frame's file goes (else at the end). Empty: the program found on PATH or as a Flatpak." = "Una riga di comando; {file} è dove va il file della vignetta (altrimenti alla fine). Vuota: il programma trovato nel PATH o come Flatpak."

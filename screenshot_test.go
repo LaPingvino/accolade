@@ -606,7 +606,7 @@ func TestFilePickerScreenshots(t *testing.T) {
 		w, _ := newDialogTestWindow(t)
 		w.fyneWindow.Resize(fyne.NewSize(size.w, size.h))
 		d := dialog.NewFileOpen(func(fyne.URIReadCloser, error) {}, w.fyneWindow)
-		setPickFilters(d, openExtensions(), w.preferredKind())
+		setPickFilters(d, openExtensions(), w.preferredKind(), kindScreenplay)
 		d.SetLocation(loc)
 		d.SetView(dialog.ListView)
 		showPicker(d, w.fyneWindow)

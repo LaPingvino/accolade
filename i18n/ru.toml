@@ -1978,6 +1978,7 @@ draft = true
 "Opened as Markdown: it reads as a novel" = "Открыто как Markdown: читается как роман"
 "Opened as a screenplay" = "Открыто как сценарий"
 "Screenplay (PDF)" = "Сценарий (PDF)"
+"Scanned PDF (read with OCR, slower)" = "Отсканированный PDF (читается через OCR, медленнее)"
 "%s (not found)" = "%s (не найдено)"
 "10A, 10B (after 10)" = "10A, 10B (после 10)"
 "A command line; {file} is where the frame's file goes (else at the end). Empty: the program found on PATH or as a Flatpak." = "Командная строка; {file} — место для файла кадра (иначе в конце). Пусто: программа, найденная в PATH или как Flatpak."

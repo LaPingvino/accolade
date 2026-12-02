@@ -6,10 +6,10 @@ package main
 
 import "github.com/LaPingvino/lexington/pdfin"
 
-// pdfOCR: none in the web version (OCR is a WebAssembly program itself,
-// several megabytes); scanned pages are left out, the desktop app reads
-// them.
-func pdfOCR(string) (pdfin.OCR, func()) { return nil, nil }
+// ocrEngine: none in the web version (OCR is a WebAssembly program
+// itself, several megabytes); scanned pages are left out, the desktop app
+// reads them.
+func ocrEngine(string) (pdfin.OCR, string, func()) { return nil, "", nil }
 
 // ocrLanguages: none, as there is no OCR.
 func ocrLanguages() ([]string, bool) { return nil, false }
