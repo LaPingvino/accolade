@@ -103,25 +103,52 @@ func showsOtherwise(bs []*prose.Block) bool {
 // punctuation go; a dash or an ellipsis parts words).
 func normWords(text string) []string {
 	var words []string
+	scanWords(text, func(w string, _, _ int) { words = append(words, w) })
+	return words
+}
+
+// textWord is a word of a text as normWords reads it, and where it is
+// in the text: runes [Start, End).
+type textWord struct {
+	Word       string
+	Start, End int
+}
+
+// wordsAt are text's words (normWords) with their places in it.
+func wordsAt(text string) []textWord {
+	var out []textWord
+	scanWords(text, func(w string, start, end int) { out = append(out, textWord{w, start, end}) })
+	return out
+}
+
+// scanWords tells each of text's words (normWords) to f, with its
+// first rune and the rune after its last.
+func scanWords(text string, f func(word string, start, end int)) {
 	var w strings.Builder
+	start, at, last := -1, 0, 0
 	flush := func() {
 		if w.Len() > 0 {
-			words = append(words, w.String())
+			f(w.String(), start, last+1)
 			w.Reset()
 		}
+		start = -1
 	}
 	for _, r := range text {
 		switch {
 		case unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.Is(unicode.Mn, r):
+			if start < 0 {
+				start = at
+			}
 			w.WriteRune(unicode.ToLower(r))
+			last = at
 		case strings.ContainsRune(`'’‘‛ʼ"“”„«»‹›`, r), r == '*' || r == '_' || r == '`':
 			// inside a word: part of it (don't); quotes and emphasis marks
 		default:
 			flush()
 		}
+		at++
 	}
 	flush()
-	return words
 }
 
 // sourceLink is a [[from: …]] note in the script, or one directive of
@@ -231,7 +258,25 @@ type linkMatch struct {
 	Kind     matchKind
 	Passages []int
 	Last     int // found: the last passage of its range
+	// found: the word of its first passage it starts at, and the word of
+	// its last it stops before (0: it runs to that passage's end); both 0
+	// for whole passages (fragIndex's words: the passages as shown)
+	From, To int
 }
+
+// srcSpan is a stretch of the source: from word From of passage First to
+// before word To of passage Last (To 0: to Last's end). Whole passages
+// have From and To 0.
+type srcSpan struct{ First, From, Last, To int }
+
+// wholeSpan is passages [i, j], whole.
+func wholeSpan(i, j int) srcSpan { return srcSpan{First: i, Last: j} }
+
+// whole reports whether the span is whole passages.
+func (sp srcSpan) whole() bool { return sp.From == 0 && sp.To == 0 }
+
+// span is what a found link names.
+func (m linkMatch) span() srcSpan { return srcSpan{m.Passages[0], m.From, m.last(), m.To} }
 
 // found reports whether the link has its one passage (or range).
 func (m linkMatch) found() bool { return m.Kind == linkFound || m.Kind == linkNear }

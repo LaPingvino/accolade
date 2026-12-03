@@ -76,7 +76,7 @@ func TestRelinkReanchors(t *testing.T) {
 func TestRelinkLengthens(t *testing.T) {
 	old := passagesOf(sourceStory)
 	at := passageNamed(t, old, "She opened")
-	d, _ := fragmentFor(newLinkMatcher(old), at, at)
+	d, _ := fragmentFor(newLinkMatcher(old), wholeSpan(at, at))
 	script := "INT. HOUSE - NIGHT\n\n" + fragmentNote("", []textDirective{d}) + "\n"
 	story := strings.Replace(sourceStory, "## Chapter 1\n", "## Chapter 1\n\nShe waited for the rain.\n", 1)
 	nw := passagesOf(story)
@@ -104,7 +104,7 @@ func TestRelinkLengthens(t *testing.T) {
 func TestRelinkImpossible(t *testing.T) {
 	story := "Morning came.\n\nShe opened the door to the rain.\n\nHe slept.\n"
 	old := passagesOf(story)
-	d, unique := fragmentFor(newLinkMatcher(old), 1, 1)
+	d, unique := fragmentFor(newLinkMatcher(old), wholeSpan(1, 1))
 	if !unique {
 		t.Fatal("not unique to start with")
 	}
@@ -146,7 +146,7 @@ func TestRelinkWeakLeavesScript(t *testing.T) {
 	script.WriteString("INT. HOUSE - DAY\n\n")
 	lm := newLinkMatcher(old)
 	for _, p := range []int{2, 3} {
-		d, _ := fragmentFor(lm, p, p)
+		d, _ := fragmentFor(lm, wholeSpan(p, p))
 		script.WriteString(fragmentNote("", []textDirective{d}) + "\n\n")
 	}
 	text := script.String()
@@ -215,7 +215,7 @@ func TestRelinkRewordedRun(t *testing.T) {
 	lm := newLinkMatcher(old)
 	var script strings.Builder
 	for k := range old {
-		d, _ := fragmentFor(lm, k, k)
+		d, _ := fragmentFor(lm, wholeSpan(k, k))
 		script.WriteString(fragmentNote("", []textDirective{d}) + "\n\n")
 	}
 	text := script.String()
@@ -268,7 +268,7 @@ func TestRelinkAnotherSource(t *testing.T) {
 	var script strings.Builder
 	script.WriteString("INT. HOUSE - DAY\n\n")
 	for k := range 10 { // half-adapted: the first ten passages linked
-		d, _ := fragmentFor(lm, k, k)
+		d, _ := fragmentFor(lm, wholeSpan(k, k))
 		script.WriteString(fragmentNote("", []textDirective{d}) + "\n\n")
 	}
 	w, p := sourceWindow(t, script.String(), story)
@@ -485,7 +485,7 @@ func TestRelinkProperty(t *testing.T) {
 		var script strings.Builder
 		var linkIDs []int
 		for i := range ps {
-			if d, unique := fragmentFor(lm, i, i); unique {
+			if d, unique := fragmentFor(lm, wholeSpan(i, i)); unique {
 				script.WriteString(fragmentNote("", []textDirective{d}) + "\n\n")
 				linkIDs = append(linkIDs, paras[i].id)
 			}

@@ -4,6 +4,8 @@ package main
 
 import (
 	"strings"
+
+	"github.com/LaPingvino/lexington/fountain"
 )
 
 // Planning on the cards: a synopsis written on a card, and new scenes.
@@ -46,7 +48,18 @@ func setSynopsis(text string, starts []string, i int, syn string) string {
 		drop[n] = true
 	}
 	syn = strings.Join(strings.Fields(syn), " ") // one line
-	at := items[i].Line                          // the new line goes after this one
+	var keep []string                            // its source links stay with it (adapt_tree.go)
+	for _, n := range old {
+		for _, note := range noteRun.FindAllString(lines[n], -1) {
+			if fountain.IsSourceLink(note[2 : len(note)-2]) {
+				keep = append(keep, note)
+			}
+		}
+	}
+	if syn == "" && len(keep) > 0 { // its links need a line: the synopsis goes, they stay
+		syn = " "
+	}
+	at := items[i].Line // the new line goes after this one
 	if len(old) > 0 {
 		at = old[0] - 1
 	}
@@ -56,7 +69,7 @@ func setSynopsis(text string, starts []string, i int, syn string) string {
 			out = append(out, l)
 		}
 		if n == at && syn != "" {
-			out = append(out, "= "+syn)
+			out = append(out, strings.TrimSpace("= "+strings.TrimSpace(strings.Join(append([]string{strings.TrimSpace(syn)}, keep...), " "))))
 		}
 	}
 	if len(old) > 0 && syn == "" && old[0] > 0 && old[len(old)-1]+1 < len(lines) &&

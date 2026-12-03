@@ -291,7 +291,7 @@ func (d *adaptDialog) block(c adaptCtx) string {
 		}
 		return sceneBlock(c, d.p, d.placeNow(planAdapt(c, d.p)).Line, d.heading.Text, body)
 	case howAddHere:
-		note, _ := linkNoteFor(matcherFor(c.ps), d.p, d.p)
+		note, _ := linkNoteFor(matcherFor(c.ps), wholeSpan(d.p, d.p))
 		return note
 	case howCut:
 		return T("(nothing in the scenes: the passage goes under cut: in the script's Adaptation block)")

@@ -1634,7 +1634,7 @@ func (w *MainWindow) linkToSource() {
 // step, with its cut entry taken away if it was cut.
 func (s *sourcePane) linkPassage(p int) {
 	w := s.w
-	d, unique := fragmentFor(matcherFor(s.passages), p, p)
+	d, unique := fragmentFor(matcherFor(s.passages), wholeSpan(p, p))
 	note, quote := fragmentNote("", []textDirective{d}), d.Start
 	e := w.textEditor
 	at, insert, after := insertLink(e.Text(), e.CursorOffset(), note, w.sceneStarts())

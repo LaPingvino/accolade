@@ -438,9 +438,9 @@ func (lm *linkMatcher) suffixOK(p, e int, suf []string) bool {
 	return q >= 0 && runAt(lm.fi.words[q], 0, suf)
 }
 
-// findEnd is the passage of the first end at or after word e of passage
-// p, followed by suf; -1 if none.
-func (lm *linkMatcher) findEnd(p, e int, end, suf []string) int {
+// findEnd is where the first end at or after word e of passage p,
+// followed by suf, is: its passage and the word after it; -1 if none.
+func (lm *linkMatcher) findEnd(p, e int, end, suf []string) (q, after int) {
 	list := lm.fi.at[end[0]]
 	k := sort.Search(len(list), func(k int) bool {
 		a := list[k]
@@ -448,10 +448,21 @@ func (lm *linkMatcher) findEnd(p, e int, end, suf []string) int {
 	})
 	for _, a := range list[k:] {
 		if runAt(lm.fi.words[a.p], int(a.w), end) && lm.suffixOK(int(a.p), int(a.w)+len(end), suf) {
-			return int(a.p)
+			return int(a.p), int(a.w) + len(end)
 		}
 	}
-	return -1
+	return -1, 0
+}
+
+// endWord is where a span that ends with end at word after of passage q
+// ends: 0 (the passage's end) when the passage ends with those words, as
+// a link to whole passages has them, else after.
+func (lm *linkMatcher) endWord(q, after int, end []string) int {
+	ws := lm.fi.words[q]
+	if after >= len(ws) || len(end) > 0 && runAt(ws, len(ws)-len(end), end) {
+		return 0
+	}
+	return after
 }
 
 // nearSpan is how far after its start a near end is looked for.
@@ -481,8 +492,9 @@ func (lm *linkMatcher) nearEnd(p int, end []string) int {
 	return at
 }
 
-// span is a range of passages a directive found.
-type span struct{ first, last int }
+// span is what a directive found: passages first to last, from word
+// from of the first to word to of the last (to excluded; 0: to its end).
+type span struct{ first, last, from, to int }
 
 // findDir matches a directive on the passages (see the top of the file).
 func (lm *linkMatcher) findDir(d normDir) linkMatch {
@@ -492,8 +504,8 @@ func (lm *linkMatcher) findDir(d normDir) linkMatch {
 	lm.index()
 	var exact []span
 	var loose []wordAt     // textStart found, its context or end not: the first in each passage
-	add := func(sp span) { // (in order: the same one comes in a row)
-		if n := len(exact); n == 0 || exact[n-1] != sp {
+	add := func(sp span) { // (in order: one passage's come in a row, the first kept)
+		if n := len(exact); n == 0 || exact[n-1].first != sp.first {
 			exact = append(exact, sp)
 		}
 	}
@@ -508,11 +520,15 @@ func (lm *linkMatcher) findDir(d normDir) linkMatch {
 		switch {
 		case len(d.end) == 0:
 			if withContext && lm.suffixOK(p, e, d.suf) {
-				add(span{p, p})
+				to := 0 // textStart alone opening a passage: the whole passage (as links to passages are written)
+				if w > 0 {
+					to = lm.endWord(p, e, nil)
+				}
+				add(span{p, p, w, to})
 			}
 		case withContext && !endMissed:
-			if q := lm.findEnd(p, e, d.end, d.suf); q >= 0 {
-				add(span{p, q})
+			if q, after := lm.findEnd(p, e, d.end, d.suf); q >= 0 {
+				add(span{p, q, w, lm.endWord(q, after, d.end)})
 				continue
 			}
 			endMissed = true
@@ -523,7 +539,8 @@ func (lm *linkMatcher) findDir(d normDir) linkMatch {
 	}
 	switch {
 	case len(exact) == 1:
-		return linkMatch{Kind: linkFound, Passages: []int{exact[0].first}, Last: exact[0].last}
+		x := exact[0]
+		return linkMatch{Kind: linkFound, Passages: []int{x.first}, Last: x.last, From: x.from, To: x.to}
 	case len(exact) > 1:
 		return ambiguousOf(exact, linkFound)
 	case len(loose) > 1:
@@ -534,15 +551,19 @@ func (lm *linkMatcher) findDir(d normDir) linkMatch {
 		return mt
 	case len(loose) == 1:
 		// the context or the end changed: the end as it is, else near, else the start's passage alone
-		p, last := int(loose[0].p), int(loose[0].p)
+		p, last, from, to := int(loose[0].p), int(loose[0].p), int(loose[0].w), 0
 		if len(d.end) > 0 {
-			q := lm.findEnd(p, int(loose[0].w)+len(d.start), d.end, nil)
-			if q < 0 {
+			q, after := lm.findEnd(p, from+len(d.start), d.end, nil)
+			if q >= 0 {
+				to = lm.endWord(q, after, d.end)
+			} else {
 				q = lm.nearEnd(p, d.end)
 			}
 			last = max(q, p)
+		} else if from > 0 {
+			to = lm.endWord(p, from+len(d.start), nil)
 		}
-		return linkMatch{Kind: linkNear, Passages: []int{p}, Last: last}
+		return linkMatch{Kind: linkNear, Passages: []int{p}, Last: last, From: from, To: to}
 	}
 	// textStart edited: near a passage's opening, as the old form's
 	mt := matchIn(d.start, lm.ps, lm.byFirst, &lm.row)
@@ -551,18 +572,20 @@ func (lm *linkMatcher) findDir(d normDir) linkMatch {
 	}
 	p := mt.Passages[0]
 	last := p
+	to := 0
 	if len(d.end) > 0 {
-		if q := lm.findEnd(p, 0, d.end, nil); q >= 0 {
-			last = q
+		if q, after := lm.findEnd(p, 0, d.end, nil); q >= 0 {
+			last, to = q, lm.endWord(q, after, d.end)
 		} else if q := lm.nearEnd(p, d.end); q >= 0 {
 			last = q
 		}
 	}
-	return linkMatch{Kind: linkNear, Passages: []int{p}, Last: last}
+	return linkMatch{Kind: linkNear, Passages: []int{p}, Last: last, To: to}
 }
 
-// ambiguousOf is what spans found: ambiguous if they start in more than
-// one passage, else kind (one passage, ends apart: the nearer end).
+// ambiguousOf is what spans found (one per passage they start in, the
+// first there): ambiguous if they start in more than one passage, else
+// kind.
 func ambiguousOf(spans []span, kind matchKind) linkMatch {
 	var ps []int
 	for _, s := range spans {
@@ -572,11 +595,8 @@ func ambiguousOf(spans []span, kind matchKind) linkMatch {
 	}
 	slices.Sort(ps)
 	if len(ps) == 1 {
-		last := spans[0].last
-		for _, s := range spans {
-			last = min(last, s.last)
-		}
-		return linkMatch{Kind: kind, Passages: ps, Last: last}
+		x := spans[0]
+		return linkMatch{Kind: kind, Passages: ps, Last: x.last, From: x.from, To: x.to}
 	}
 	return linkMatch{Kind: linkAmbiguous, Passages: ps}
 }
@@ -797,11 +817,19 @@ func (lm *linkMatcher) endFinds(end []string, i, n, j int, later wordAt, suf []s
 	return true
 }
 
-// fragmentFor is the shortest link to passages [i, j] (see Writing,
-// above), written as the source has the words (the browser compares the
-// text). unique is false if nothing tells them apart; the directive then
-// has a few words of each end and all the context there is.
-func fragmentFor(lm *linkMatcher, i, j int) (d textDirective, unique bool) {
+// fragmentFor is the shortest link to the span (see Writing, above),
+// written as the source has the words (the browser compares the text).
+// unique is false if nothing tells it apart; the directive then has a
+// few words of each end and all the context there is.
+func fragmentFor(lm *linkMatcher, sp srcSpan) (d textDirective, unique bool) {
+	if sp.whole() {
+		return wholeFragment(lm, sp.First, sp.Last)
+	}
+	return partFragment(lm, sp)
+}
+
+// wholeFragment is fragmentFor whole passages [i, j].
+func wholeFragment(lm *linkMatcher, i, j int) (d textDirective, unique bool) {
 	ps := lm.ps
 	bi, bj := blockFields(ps[i].shown()), blockFields(ps[j].shown())
 	if len(bi) == 0 || len(bj) == 0 {
@@ -918,10 +946,10 @@ func blockFields(plain string) [][]string {
 	return out
 }
 
-// linkNoteFor is the note that links to passages [i, j], and whether it
-// tells them from any other place.
-func linkNoteFor(lm *linkMatcher, i, j int) (note string, unique bool) {
-	d, unique := fragmentFor(lm, i, j)
+// linkNoteFor is the note that links to the span, and whether it tells
+// it from any other place.
+func linkNoteFor(lm *linkMatcher, sp srcSpan) (note string, unique bool) {
+	d, unique := fragmentFor(lm, sp)
 	return fragmentNote("", []textDirective{d}), unique
 }
 
@@ -955,4 +983,111 @@ func runsOf(ps []passage, list []int) [][2]int {
 		out = append(out, [2]int{p, p})
 	}
 	return out
+}
+
+// partFragment is fragmentFor a span that starts or ends inside a
+// passage (a sentence, a few paragraphs from the middle of one): textStart
+// from its first word, textEnd to its last, each as short as finds the
+// span alone, a prefix or a suffix when the words alone do not. A span
+// that opens a passage always has a textEnd (textStart alone there is the
+// whole passage).
+func partFragment(lm *linkMatcher, sp srcSpan) (d textDirective, unique bool) {
+	ps := lm.ps
+	lm.index()
+	first, last := wordsAt(ps[sp.First].shown()), wordsAt(ps[sp.Last].shown())
+	to := sp.To
+	if to == 0 {
+		to = len(last)
+	}
+	if sp.From >= len(first) || to > len(last) || to <= 0 || sp.First == sp.Last && to <= sp.From {
+		return textDirective{Start: ps[sp.First].Plain}, false
+	}
+	term := func(text string, ws []textWord, a, b int) string { // words [a, b) as written
+		r := []rune(text)
+		return strings.Join(strings.Fields(string(r[ws[a].Start:ws[b-1].End])), " ")
+	}
+	ft, lt := ps[sp.First].shown(), ps[sp.Last].shown()
+	want := sp
+	if want.To == len(last) {
+		want.To = 0
+	}
+	ok := func(d textDirective) bool {
+		mt := lm.matchRef(linkRef{Dir: d})
+		return mt.Kind == linkFound && mt.span() == want
+	}
+	single := sp.First == sp.Last
+	n := to - sp.From // a single passage's words in the span
+	try := func(pre, suf string) (textDirective, bool) {
+		if single && sp.From > 0 && n <= 8 { // a few words: quoted whole
+			d := textDirective{Prefix: pre, Start: term(ft, first, sp.From, to), Suffix: suf}
+			if ok(d) {
+				return d, true
+			}
+		}
+		maxS := len(first) - sp.From
+		if single {
+			maxS = n - 1
+		}
+		for ns := 1; ns <= min(maxS, 8); ns++ {
+			maxE := to
+			if single {
+				maxE = n - ns
+			}
+			for ne := 1; ne <= min(maxE, 8); ne++ {
+				d := textDirective{Prefix: pre, Start: term(ft, first, sp.From, sp.From+ns), End: term(lt, last, to-ne, to), Suffix: suf}
+				if ok(d) {
+					return d, true
+				}
+			}
+		}
+		return textDirective{}, false
+	}
+	if d, good := try("", ""); good {
+		return d, true
+	}
+	// the words before and after, as written
+	var pre, suf string
+	if sp.From > 0 {
+		pre = term(ft, first, max(0, sp.From-maxContext), sp.From)
+	} else if q := lm.fi.prev[sp.First]; q >= 0 {
+		pw := wordsAt(ps[q].shown())
+		if len(pw) > 0 {
+			pre = term(ps[q].shown(), pw, max(0, len(pw)-maxContext), len(pw))
+		}
+	}
+	if to < len(last) {
+		suf = term(lt, last, to, min(len(last), to+maxContext))
+	} else if q := lm.fi.next[sp.Last]; q >= 0 {
+		nw := wordsAt(ps[q].shown())
+		if len(nw) > 0 {
+			suf = term(ps[q].shown(), nw, 0, min(len(nw), maxContext))
+		}
+	}
+	short := func(t string, fromEnd bool, k int) string { // its last (or first) k words
+		ws := wordsAt(t)
+		if len(ws) <= k {
+			return t
+		}
+		if fromEnd {
+			return term(t, ws, len(ws)-k, len(ws))
+		}
+		return term(t, ws, 0, k)
+	}
+	for k := 1; k <= maxContext; k++ {
+		if pre != "" {
+			if d, good := try(short(pre, true, k), ""); good {
+				return d, true
+			}
+		}
+		if suf != "" {
+			if d, good := try("", short(suf, false, k)); good {
+				return d, true
+			}
+		}
+	}
+	if d, good := try(pre, suf); good {
+		return d, true
+	}
+	d = textDirective{Prefix: pre, Start: term(ft, first, sp.From, min(len(first), sp.From+4)), End: term(lt, last, max(0, to-3), to), Suffix: suf}
+	return d, ok(d)
 }

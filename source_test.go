@@ -175,18 +175,18 @@ func TestFragmentForUnique(t *testing.T) {
 	src := "The door was open and the wind came in from the sea.\n\nThe door was open and the wind came in from the hills.\n\nShort.\n\nShort.\n"
 	ps := passagesOf(src)
 	lm := newLinkMatcher(ps)
-	d, unique := fragmentFor(lm, 1, 1)
+	d, unique := fragmentFor(lm, wholeSpan(1, 1))
 	if !unique || d != (textDirective{Start: "The door was open and the wind came in from the hills."}) {
 		t.Errorf("fragment %+v %v", d, unique)
 	}
 	if m := lm.matchRef(linkRef{Dir: d}); m.Kind != linkFound || m.Passages[0] != 1 {
 		t.Errorf("found as %+v", m)
 	}
-	d, _ = fragmentFor(newLinkMatcher(passagesOf(sourceStory)), 2, 2)
+	d, _ = fragmentFor(newLinkMatcher(passagesOf(sourceStory)), wholeSpan(2, 2))
 	if d.Start != "She" || d.End != "rain." {
 		t.Errorf("the fewest first and last words: %+v", d)
 	}
-	if d, unique := fragmentFor(lm, 3, 3); !unique || d.Prefix != "Short." || d.Start != "Short." {
+	if d, unique := fragmentFor(lm, wholeSpan(3, 3)); !unique || d.Prefix != "Short." || d.Start != "Short." {
 		t.Errorf("the second Short. by its prefix: %+v %v", d, unique)
 	}
 	if note := fragmentNote("", []textDirective{{Start: `a "b" ]] c, d-e & 5%`}}); note != `[[from: #:~:text=a "b" %5D%5D c%2C d-e %26 5%25]]` {

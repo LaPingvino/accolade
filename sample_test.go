@@ -103,7 +103,7 @@ func makeSample(t *testing.T) []byte {
 		}
 		// a span of passages: written as the command writes one, over them all
 		j, _ := strconv.Atoi(text[m[4]:m[5]])
-		d, unique := fragmentFor(matcherFor(s.passages), i, j)
+		d, unique := fragmentFor(matcherFor(s.passages), wholeSpan(i, j))
 		if !unique {
 			t.Fatalf("passages %d-%d: no link tells them apart", i, j)
 		}

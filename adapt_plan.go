@@ -444,7 +444,7 @@ func sceneBlock(c adaptCtx, p, line int, heading, body string) string {
 			}
 		}
 	}
-	note, _ := linkNoteFor(matcherFor(c.ps), p, p)
+	note, _ := linkNoteFor(matcherFor(c.ps), wholeSpan(p, p))
 	parts = append(parts, strings.TrimSpace(heading), note)
 	if b := strings.TrimSpace(body); b != "" {
 		parts = append(parts, b)

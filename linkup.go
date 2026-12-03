@@ -441,7 +441,7 @@ func (s *sourcePane) acceptGuess(line int, g sceneGuess) {
 	}
 	e := s.w.textEditor
 	text := e.Text()
-	note, _ := linkNoteFor(matcherFor(s.passages), g.First, g.Last)
+	note, _ := linkNoteFor(matcherFor(s.passages), wholeSpan(g.First, g.Last))
 	b := e.Buffer()
 	_, end := lineBounds([]rune(text), b.LineStart(line))
 	at, insert, _ := insertLink(text, end, note, s.w.sceneStarts())
@@ -475,7 +475,7 @@ func (s *sourcePane) notThisGuess(g sceneGuess) {
 	if g.Last >= len(s.passages) {
 		return
 	}
-	d, _ := fragmentFor(matcherFor(s.passages), g.First, g.Last)
+	d, _ := fragmentFor(matcherFor(s.passages), wholeSpan(g.First, g.Last))
 	l := learnedOf(s.w.textEditor.Text())
 	l.addSkip(g.Heading, cutOf(linkRef{Dir: d}))
 	s.w.writeLearned(l, false)
@@ -547,7 +547,7 @@ func (s *sourcePane) cutSection(sec sourceSection) {
 	cuts := slices.Clone(m.cuts)
 	lm := matcherFor(s.passages)
 	for _, r := range runs {
-		d, _ := fragmentFor(lm, r[0], r[1])
+		d, _ := fragmentFor(lm, wholeSpan(r[0], r[1]))
 		cuts = append(cuts, cutOf(linkRef{Dir: d}))
 	}
 	e := s.w.textEditor
@@ -692,7 +692,7 @@ func (s *sourcePane) linkUpWrite(lines []int, gs []sceneGuess, cuts []sourceSect
 					j = k
 				}
 			}
-			d, _ := fragmentFor(lm, i, j)
+			d, _ := fragmentFor(lm, wholeSpan(i, j))
 			allCuts = append(allCuts, cutOf(linkRef{Dir: d}))
 			i = j + 1
 		}
@@ -706,7 +706,7 @@ func (s *sourcePane) linkUpWrite(lines []int, gs []sceneGuess, cuts []sourceSect
 		b.Group(func() {
 			for _, k := range order {
 				text := b.Text()
-				note, _ := linkNoteFor(lm, gs[k].First, gs[k].Last)
+				note, _ := linkNoteFor(lm, wholeSpan(gs[k].First, gs[k].Last))
 				_, end := lineBounds([]rune(text), b.LineStart(lines[k]))
 				at, insert, _ := insertLink(text, end, note, starts)
 				b.Replace(at, at, insert)

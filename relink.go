@@ -198,7 +198,7 @@ func relinkFixes(script string, old, nw []passage) (edits []linkEdit, c relinkCo
 			if now := cutAt(e, nowMt); now.first == i && now.last == j && nowMt.Kind != linkNear {
 				return e, false // it names them still
 			}
-			d, unique := fragmentFor(after, i, j)
+			d, unique := fragmentFor(after, wholeSpan(i, j))
 			if !unique {
 				return e, false
 			}
@@ -248,6 +248,14 @@ func sameWords(before, after *linkMatcher, r linkRef, d textDirective) bool {
 	return true
 }
 
+// sameEnds reports whether the passages a part of passages starts and
+// ends in (was, in before) have the same words at i and j in after: its
+// words are where they were.
+func sameEnds(before, after *linkMatcher, was linkMatch, i, j int) bool {
+	b, a := before.index(), after.index()
+	return slices.Equal(b.words[was.Passages[0]], a.words[i]) && slices.Equal(b.words[was.last()], a.words[j])
+}
+
 // relinkHow is what is done with a link.
 type relinkHow int
 
@@ -267,9 +275,9 @@ func relinkLook(r linkRef, now linkMatch, before, after *linkMatcher, to []int, 
 	if r.Bad != "" {
 		return textDirective{}, relinkNone, linkGuess{}
 	}
-	guess := func(i, j int, why string) (textDirective, relinkHow, linkGuess) {
-		if d, unique := fragmentFor(after, i, j); unique {
-			return textDirective{}, relinkGuess, linkGuess{Target: true, I: i, J: j, Dir: d, Why: why}
+	guess := func(sp srcSpan, why string) (textDirective, relinkHow, linkGuess) {
+		if d, unique := fragmentFor(after, sp); unique {
+			return textDirective{}, relinkGuess, linkGuess{Target: true, I: sp.First, J: sp.Last, Dir: d, Why: why}
 		}
 		return textDirective{}, relinkNone, linkGuess{}
 	}
@@ -278,16 +286,23 @@ func relinkLook(r linkRef, now linkMatch, before, after *linkMatcher, to []int, 
 		switch {
 		case was.found():
 			i, j := to[was.Passages[0]], to[was.last()]
+			sp := srcSpan{First: i, From: was.From, Last: j, To: was.To}
 			switch {
 			case i < 0 || j < i:
 				if now.found() {
 					return textDirective{}, relinkGuess, linkGuess{Why: T("its passage was taken out of the source; its words fit another passage now")}
 				}
 				return textDirective{}, relinkNone, linkGuess{}
-			case now.Kind == linkFound && now.Passages[0] == i && now.last() == j:
+			case now.Kind == linkFound && now.span() == sp:
 				return textDirective{}, relinkKept, linkGuess{} // it finds them still
+			case !sp.whole() && !sameEnds(before, after, was, i, j):
+				// a part of a passage that changed: its words are not known to be where they were
+				if now.found() {
+					return textDirective{}, relinkKept, linkGuess{}
+				}
+				return textDirective{}, relinkNone, linkGuess{}
 			case sure[was.Passages[0]] && sure[was.last()]:
-				if d, unique := fragmentFor(after, i, j); unique {
+				if d, unique := fragmentFor(after, sp); unique {
 					return d, relinkFix, linkGuess{}
 				}
 				if now.found() { // another passage: say so
@@ -295,7 +310,7 @@ func relinkLook(r linkRef, now linkMatch, before, after *linkMatcher, to []int, 
 				}
 				return textDirective{}, relinkNone, linkGuess{}
 			}
-			return guess(i, j, T("its passage changed: this one seems to be it now, by its place and its words"))
+			return guess(sp, T("its passage changed: this one seems to be it now, by its place and its words"))
 		case was.Kind == linkMissing && now.found():
 			return textDirective{}, relinkGuess, linkGuess{Why: T("it was not found before the source changed, and finds a passage now")}
 		case was.Kind == linkAmbiguous && now.found():
@@ -308,7 +323,7 @@ func relinkLook(r linkRef, now linkMatch, before, after *linkMatcher, to []int, 
 		}
 	}
 	if now.Kind == linkNear {
-		return guess(now.Passages[0], now.last(), T("its passage's words changed since it was linked: it nearly fits this one"))
+		return guess(now.span(), T("its passage's words changed since it was linked: it nearly fits this one"))
 	}
 	return textDirective{}, relinkNone, linkGuess{}
 }

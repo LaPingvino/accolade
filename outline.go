@@ -14,6 +14,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
+	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
@@ -78,7 +79,7 @@ func outlineOf(text string, starts []string) []outlineItem {
 			own, inSyn = true, false
 		case isSynopsisLine(t) && len(items) > 0:
 			it := &items[len(items)-1]
-			s := strings.TrimSpace(t[1:])
+			s := strings.TrimSpace(withoutSourceLinks(t[1:])) // a beat's link is the beat's, not its words (adapt_tree.go)
 			switch {
 			case own:
 				it.Synopsis = strings.TrimSpace(it.Synopsis + " " + s)
@@ -101,6 +102,19 @@ func outlineOf(text string, starts []string) []outlineItem {
 		}
 	}
 	return items
+}
+
+// withoutSourceLinks is a line without its source links ([[from: …]]).
+func withoutSourceLinks(line string) string {
+	if !strings.Contains(line, "[[") {
+		return line
+	}
+	return noteRun.ReplaceAllStringFunc(line, func(n string) string {
+		if fountain.IsSourceLink(n[2 : len(n)-2]) {
+			return ""
+		}
+		return n
+	})
 }
 
 // looseText is item it's loose synopses, a line each (for finding them).

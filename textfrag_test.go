@@ -188,18 +188,18 @@ func TestFragmentDisambiguation(t *testing.T) {
 		t.Errorf("a prefix apart: %+v", mt)
 	}
 	// written: the prefix only when needed, and the first passage by its suffix
-	if d, u := fragmentFor(lm, 4, 4); !u || d != (textDirective{Prefix: "shrugged.", Start: "Yes."}) {
+	if d, u := fragmentFor(lm, wholeSpan(4, 4)); !u || d != (textDirective{Prefix: "shrugged.", Start: "Yes."}) {
 		t.Errorf("written for the second: %+v %v", d, u)
 	}
 	src2 := "Yes.\n\nOne.\n\nYes.\n\nTwo.\n"
 	lm2 := newLinkMatcher(passagesOf(src2))
-	if d, u := fragmentFor(lm2, 0, 0); !u || d != (textDirective{Start: "Yes.", Suffix: "One."}) {
+	if d, u := fragmentFor(lm2, wholeSpan(0, 0)); !u || d != (textDirective{Start: "Yes.", Suffix: "One."}) {
 		t.Errorf("the first passage: %+v %v", d, u)
 	}
 	// twins whose neighbours are alike too: no link tells them apart
 	src3 := "Rain.\n\nYes.\n\nRain.\n\nRain.\n\nYes.\n\nRain.\n"
 	lm3 := newLinkMatcher(passagesOf(src3))
-	d, u := fragmentFor(lm3, 1, 1)
+	d, u := fragmentFor(lm3, wholeSpan(1, 1))
 	if u {
 		t.Errorf("twins told apart: %+v", d)
 	}
@@ -245,7 +245,7 @@ func TestFragmentRange(t *testing.T) {
 		t.Errorf("linked %v, position %d", m.linked(2), m.position(2))
 	}
 	// written: the first passage's words to the last's
-	d, u := fragmentFor(lm, 1, 3)
+	d, u := fragmentFor(lm, wholeSpan(1, 3))
 	if !u || d.Start != "She opened" || d.End != "rain." { // "She" alone opens a passage before the last: a range of its own
 		t.Errorf("written range %+v %v", d, u)
 	}
@@ -412,7 +412,7 @@ func TestFragmentOpensInExportedSource(t *testing.T) {
 		if !p.linkable() {
 			continue
 		}
-		d, unique := fragmentFor(lm, i, i)
+		d, unique := fragmentFor(lm, wholeSpan(i, i))
 		if !unique {
 			t.Errorf("passage %d %q: not unique", i, p.Plain)
 			continue
@@ -657,7 +657,7 @@ func TestShortLinksUnique(t *testing.T) {
 				continue
 			}
 			linkable++
-			d, unique := fragmentFor(lm, i, i)
+			d, unique := fragmentFor(lm, wholeSpan(i, i))
 			if !unique {
 				alike++ // a passage that reads as another one does, word for word
 				continue

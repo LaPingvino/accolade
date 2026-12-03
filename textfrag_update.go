@@ -39,7 +39,7 @@ func updateLinksEdits(text string, lm *linkMatcher) (edits []linkEdit, updated, 
 				dir = textDirective{Start: l.Ref.Quote}
 			}
 			if mt := lm.matchRef(l.Ref); l.Ref.Bad == "" && (mt.Kind == linkNear || l.Ref.Old && mt.Kind == linkFound) {
-				if d, unique := fragmentFor(lm, mt.Passages[0], mt.last()); unique {
+				if d, unique := fragmentFor(lm, mt.span()); unique {
 					dir, changed = d, true
 					updated++
 					dirs = append(dirs, dir)
@@ -67,7 +67,7 @@ func updateLinksEdits(text string, lm *linkMatcher) (edits []linkEdit, updated, 
 				left++
 				return c, false
 			}
-			d, unique := fragmentFor(lm, sp.first, sp.last)
+			d, unique := fragmentFor(lm, wholeSpan(sp.first, sp.last))
 			if !unique {
 				left++
 				return c, false

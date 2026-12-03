@@ -493,7 +493,7 @@ func cutAt(c cutMark, mt linkMatch) cutSpan {
 // (its neighbours alike too), the old form's, which counts: its first
 // words and which of the passages opening so it is, "(2)".
 func cutFor(ps []passage, i int) cutMark {
-	if d, unique := fragmentFor(matcherFor(ps), i, i); unique {
+	if d, unique := fragmentFor(matcherFor(ps), wholeSpan(i, i)); unique {
 		return cutOf(linkRef{Dir: d})
 	}
 	words := strings.Fields(ps[i].Plain)
