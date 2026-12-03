@@ -522,7 +522,7 @@ func (r *ribbonBar) refresh() {
 		stage = w.productionStage()
 	}
 	r.stage = stage
-	key := strings.Join([]string{r.selected, boolKey(env.markdown), boolKey(env.source), boolKey(env.browser), boolKey(env.pandoc), boolKey(env.writer),
+	key := strings.Join([]string{r.selected, boolKey(env.markdown), boolKey(env.source), boolKey(env.browser), boolKey(env.pandoc), boolKey(env.writer), boolKey(env.rigid),
 		boolKey(env.away), boolKey(env.midDoc), boolKey(env.strips), boolKey(phone), boolKey(env.preview), boolKey(env.livePreview), boolKey(env.cards), boolKey(env.timeline),
 		boolKey(env.fixup), boolKey(env.fixupPDF), boolKey(env.titlePage), boolKey(env.characters), boolKey(env.shared), boolKey(env.compare), w.hereKey(), string(rune('0' + stage + 1)), w.scriptFormatKey(), w.language, w.newScriptLanguage(),
 		boolKey(env.smart), strconv.Itoa(w.quick().gen), boolKey(r.quickRowShown()), r.titleTemplateKey(env), r.moreKey(), r.widthKey(env)}, "\x00")

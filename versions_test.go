@@ -240,6 +240,24 @@ func TestFlexibleChangesSince(t *testing.T) {
 	}
 }
 
+// Switching the style while the Versions tab is in front brings the
+// Rigid group, or takes it away, at once.
+func TestVersionsTabFollowsStyle(t *testing.T) {
+	w := newTestWindow(t, "INT. BARN - DAY\n\nRain.\n")
+	w.settings.SetString(revisionStylePref, styleRigid)
+	t.Cleanup(func() { w.settings.SetString(revisionStylePref, styleRigid) })
+	r := ribbonOnFor(t, w)
+	r.selectTab("Versions")
+	if buttonOf(r, "versions.issue") == nil {
+		t.Fatal("Rigid: no Issue Revision…")
+	}
+	w.setStyle(styleFlexible)
+	w.ribbonRefresh()
+	if buttonOf(r, "versions.issue") != nil || buttonOf(r, "versions.since") == nil {
+		t.Error("Flexible chosen on the tab: the Rigid group stays, or no Changes Since")
+	}
+}
+
 // As Writer: Record as Sent Out, Issue Revision… and Lock Pages work
 // without the Production role, and the version recorded is the one
 // given back.

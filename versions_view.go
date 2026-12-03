@@ -226,7 +226,7 @@ func (vv *versionsView) chosen() (savedDraft, bool) {
 // title is a version's first line: its name, ★ on the official line.
 func (vv *versionsView) title(d savedDraft) string {
 	s := d.Name
-	if vv.official != "" && d.Line == vv.official && !vv.w.markdown {
+	if vv.official != "" && d.Line == vv.official && sentOut(d) && !vv.w.markdown { // a revision set
 		s += " ★"
 	}
 	return s
