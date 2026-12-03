@@ -493,3 +493,29 @@ func TestHistorySentOutOnOfficialLine(t *testing.T) {
 		t.Errorf("the official line's sets: %d", len(is))
 	}
 }
+
+// An FDX's imported issue marked withdrawn keeps that it was received,
+// and from whom, when history.toml is written and read again.
+func TestHistoryWithdrawnReceived(t *testing.T) {
+	m := oldStore(t)
+	files, err := withWithdrawn(m, "01-blue-imported", "2026-12-03")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.write(files)
+	for range 2 { // written, read, written again
+		h, err := readHistory(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, _ := h.byID("01-blue-imported")
+		if !d.Received || d.From != "office.fdx" || d.Withdrawn != "2026-12-03" || historyKind(d) != tomlWithdrawn || d.Colour != "Blue" {
+			t.Fatalf("withdrawn import: %+v\n%s", d, m[historyName])
+		}
+		files, err := h.files()
+		if err != nil {
+			t.Fatal(err)
+		}
+		m.write(files)
+	}
+}

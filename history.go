@@ -317,6 +317,9 @@ func historyVersionOf(t map[string]any) (savedDraft, error) {
 	default:
 		return d, fmt.Errorf(T("version “%s”: the kind %q is one of saved, sent, received, withdrawn"), d.ID, kind)
 	}
+	if r, ok := t["received"].(bool); ok && r { // withdrawn after it was received
+		d.Received = true
+	}
 	if m, ok := t["made"].(map[string]any); ok {
 		made := &issueMade{}
 		made.Revision, _ = m["revision"].(string)
@@ -327,7 +330,7 @@ func historyVersionOf(t map[string]any) (savedDraft, error) {
 	}
 	known := map[string]bool{"id": true, "name": true, "kind": true, "line": true, "from": true, "to": true, "date": true,
 		"sent": true, "colour": true, "withdrawn": true, "parents": true, "snapshot": true, "source": true,
-		"merged_from": true, "base": true, "made": true}
+		"merged_from": true, "base": true, "made": true, "received": true}
 	for k, v := range t {
 		if !known[k] {
 			if d.extra == nil {

@@ -100,6 +100,9 @@ func (h *history) encode() []byte {
 		kv("sent", d.Issued)
 		kv("colour", d.Colour)
 		kv("withdrawn", d.Withdrawn)
+		if d.Received && historyKind(d) != tomlReceived { // its kind says withdrawn: received kept beside it
+			fmt.Fprintf(&b, "%-9s = true\n", "received")
+		}
 		ps := make([]string, len(d.Parents))
 		for i, p := range d.Parents {
 			ps[i] = tomlStr(p)
