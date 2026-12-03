@@ -235,7 +235,7 @@ func cardsSideways(op structure.Op, dir int) func(w *MainWindow, key bool) {
 func (w *MainWindow) openCurrentCard() {
 	items := w.outlineItems(w.textEditor.Text())
 	if i := w.cardsCurrent(items); i >= 0 {
-		w.goToScript(items[i].Line)
+		w.goToFull(items[i].Line) // the whole script, as a card's Jump (zoom.go)
 		return
 	}
 	w.showMiddle("")

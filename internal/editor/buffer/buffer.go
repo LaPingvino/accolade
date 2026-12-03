@@ -124,6 +124,9 @@ func (b *Buffer) Selection() (start, end int) {
 	return b.cursor, b.anchor
 }
 
+// Anchor is where the selection started: its other end from the cursor.
+func (b *Buffer) Anchor() int { return b.anchor }
+
 // HasSelection reports whether some text is selected.
 func (b *Buffer) HasSelection() bool { return b.cursor != b.anchor }
 

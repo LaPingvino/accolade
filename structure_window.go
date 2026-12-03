@@ -136,6 +136,7 @@ func (w *MainWindow) structDo(op structure.Op) {
 // following; what moved is selected again if it was, else the cursor
 // stays where it was in it.
 func (w *MainWindow) applyStruct(text string, res structure.Result, sel bool, cur, col int) {
+	defer w.zoomAcross()() // a part open alone goes with the cursor, once it is put (zoom.go)
 	e := w.textEditor
 	after := structure.Text(res.Lines)
 	held := w.keepingInStep // the numbers in step after the move, below, not meanwhile

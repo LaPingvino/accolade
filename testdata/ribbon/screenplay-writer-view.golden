@@ -21,6 +21,7 @@ tabs: File Write Edit Revision Versions Collaboration [View]
   S Unfold All icon=foreground_unfold.svg name=Unfold All
   S Strip icon=foreground_story-strip.svg name=Timeline Strip
   S Stages icon=foreground_history.svg name=Stages…
+  T More Story icon=foreground_more-horizontal.svg name=More Story: the group's other commands and its settings, on a tab
 ## Window
   S Fullscreen icon=foreground_view-fullscreen.svg name=Fullscreen (Ctrl+Shift+F)
   S Document Type icon=foreground_file.svg name=Document Type

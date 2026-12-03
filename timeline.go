@@ -505,8 +505,8 @@ func (t *timelineView) TypedKey(e *fyne.KeyEvent) {
 	case fyne.KeyEnd:
 		t.toScene(n - 1)
 	case fyne.KeyReturn, fyne.KeyEnter, fyne.KeySpace:
-		if t.lit >= 0 {
-			t.w.goToScript(t.m.scenes[t.lit].line)
+		if t.lit >= 0 { // as a tap on it: the Cards' switch (zoom_parts.go)
+			t.w.cardTapped(t.m.scenes[t.lit].line)
 		}
 	}
 }

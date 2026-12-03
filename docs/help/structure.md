@@ -24,7 +24,7 @@ Everything below works on these lines. There is no separate board to keep in ste
 - **Dialogue Only** shows a scene as its speeches alone, each cue with its parentheticals and its dialogue, the action folded away; Next and Previous then go speech by speech, on into the next scene. Going into the action (a search, an undo) shows the scene whole again.
 - **Zoom In a Level** goes the other way, a level at a time from where the cursor is: the act, the sequence in it, the scene, its dialogue.
 - **From the outline, the cards and the source**: each part has **Go To** (the line, in the whole script) and **Open Alone**. In the Adaptation source pane, **Open Alone** (Ctrl+Shift+Alt+O) opens the deepest part that uses the words at the source's cursor; the source's cursor resting elsewhere does not move what is open.
-- **Hide Title Page** (View) keeps the title page out of sight in this script, remembered for it; it still prints. Going to the very top, or finding words in it, shows it while the cursor is there.
+- **Hide Title Page** (View) keeps the title page out of sight in this script, remembered for it; it still prints. Ctrl+Home goes to the first line shown; finding words in the title page shows it while the cursor is there.
 - **Keys**: with vim's or helix's keys, `zi` zooms in a level, `zu` out, `zU` shows all, and `]z` and `[z` page; from the `:` line, `:open-alone`, `:zoom-in-level`, `:zoom-out-level`, `:show-all`, `:next-part`, `:previous-part`, `:dialogue-only` and `:hide-title-page`.
 
 The folds work inside a part open alone, and a part open alone is the folds' kind of view: lines out of sight. Open, New and another script show the whole script again.

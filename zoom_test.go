@@ -3,6 +3,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -325,4 +327,154 @@ func TestHideTitlePage(t *testing.T) {
 		t.Error("Go To left the zoom on")
 	}
 	zoomShows(t, w, []string{"INT. BARN", "Dark."}, nil)
+}
+
+// A scene heading typed at the end of a scene open alone starts a new
+// scene, written as typed; the zoom goes along to it.
+func TestZoomNewHeadingTyped(t *testing.T) {
+	w := zoomWindow(t)
+	e := w.textEditor
+	putCursor(t, w, "Rain on the roof.")
+	w.openAloneHere()
+	at := e.Buffer().LineEnd(lineWith(t, w, "Not here."))
+	e.Replace(at, at, "\n\n")
+	e.SetCursorOffset(at + 2)
+	for _, r := range "INT. NEW PLACE - DAY" {
+		e.TypedRune(r)
+	}
+	if !strings.Contains(e.Text(), "Not here.\n\nINT. NEW PLACE - DAY\n") {
+		t.Fatalf("typed: %q", e.Text())
+	}
+	if zoomCursorText(w) != "INT. NEW PLACE - DAY" {
+		t.Errorf("the cursor on %q", zoomCursorText(w))
+	}
+	zoomShows(t, w, []string{"INT. NEW PLACE - DAY"}, []string{"EXT. FIELD"})
+}
+
+// A match found from the part's last line, in the next part: the zoom
+// goes there with the match selected, and typing replaces the match only.
+func TestZoomFindFromTheEdge(t *testing.T) {
+	w := zoomWindow(t)
+	e := w.textEditor
+	putCursor(t, w, "Rain on the roof.")
+	w.openAloneHere()
+	e.SetCursorOffset(e.Buffer().LineEnd(lineWith(t, w, "Not here.")))
+	search(w, "Wind")
+	w.searchBar.findNext()
+	if e.SelectedText() != "Wind" {
+		t.Fatalf("found %q", e.SelectedText())
+	}
+	zoomShows(t, w, []string{"EXT. FIELD", "Wind."}, []string{"INT. BARN"})
+	w.searchBar.Hide()
+	e.TypedRune('G')
+	if !strings.Contains(e.Text(), "\nG.\n") || !strings.Contains(e.Text(), "BOB\nNot here.\n\n## Sequence Two") {
+		t.Errorf("typing over the match: %q", e.Text())
+	}
+	// at the dialogue level, a match in the action shows the scene whole
+	putCursor(t, w, "INT. BARN")
+	w.zoomDialogue()
+	search(w, "Anna looks up")
+	w.searchBar.findNext()
+	if w.zoom.dialogue {
+		t.Error("still at the dialogue level, the match in the action")
+	}
+	zoomShows(t, w, []string{"Anna looks up."}, nil)
+}
+
+// An undo on the script's last line, out of sight, shows it; a scene
+// moved while open alone stays open, and so after Undo.
+func TestZoomUndoLastLineAndMoves(t *testing.T) {
+	w := zoomWindow(t)
+	e := w.textEditor
+	e.SetCursorOffset(e.Buffer().LineEnd(lineWith(t, w, "Who is there?")))
+	e.TypedRune('!')
+	putCursor(t, w, "Rain on the roof.")
+	w.openAloneHere()
+	e.Undo()
+	zoomShows(t, w, []string{"INT. HOUSE", "Who is there?"}, []string{"INT. BARN"})
+
+	w.zoomShowAll()
+	e.SetText("INT. ALPHA - DAY\n\nOne.\n\nINT. BETA - DAY\n\nTwo.\n\nINT. GAMMA - DAY\n\nThree.\n")
+	putCursor(t, w, "INT. BETA")
+	w.openAloneHere()
+	w.fyneWindow.Canvas().Focus(e)
+	typeShortcut(w, cmd("structure.up").keys[0]) // Alt+Up: Beta before Alpha, the cursor with it
+	if !strings.HasPrefix(e.Text(), "INT. BETA") {
+		t.Fatalf("not moved (%q): %q", w.statusText(), e.Text())
+	}
+	zoomShows(t, w, []string{"INT. BETA", "Two."}, []string{"INT. ALPHA", "Three."})
+	e.Undo()
+	zoomShows(t, w, []string{"INT. BETA", "Two."}, []string{"INT. ALPHA", "Three."})
+}
+
+// Zoomed, the file saved, the export and the margin's marks are the
+// whole script's, as unzoomed.
+func TestZoomSaveExportMarks(t *testing.T) {
+	w := zoomWindow(t)
+	e := w.textEditor
+	e.SetText(strings.Replace(zoomScript, "Wind.", "Wind. [[todo: more wind]]", 1))
+	w.updateOpen()
+	marks := w.marksShown()
+	dir := t.TempDir()
+	html := func(name string) string {
+		out := filepath.Join(dir, name)
+		if err := exportAs(e.Text(), out, "html", exportJob{format: "default"}); err != nil {
+			t.Fatal(err)
+		}
+		data, _ := os.ReadFile(out)
+		return string(data)
+	}
+	whole := html("whole.html")
+	putCursor(t, w, "Dark.")
+	w.openAloneHere()
+	path := filepath.Join(dir, "zoomed.fountain")
+	if err := w.saveToFile(path); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(path); !strings.Contains(string(data), "Rain on the roof.") || !strings.Contains(string(data), "Title: Zoom Test") {
+		t.Errorf("saved zoomed: %q", data)
+	}
+	if html("zoomed.html") != whole {
+		t.Error("the export differs while zoomed")
+	}
+	if got := w.marksShown(); len(got) != len(marks) || len(marks) == 0 {
+		t.Errorf("marks %v, unzoomed %v", got, marks)
+	}
+}
+
+// Hide Title Page is kept for each saved script, carried by Save As.
+func TestHideTitlePagePerScript(t *testing.T) {
+	w := zoomWindow(t)
+	dir := t.TempDir()
+	a, b, c := filepath.Join(dir, "a.fountain"), filepath.Join(dir, "b.fountain"), filepath.Join(dir, "c.fountain")
+	for _, p := range []string{a, b} {
+		if err := os.WriteFile(p, []byte(zoomScript), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := w.LoadFile(a); err != nil {
+		t.Fatal(err)
+	}
+	w.toggleTitleHidden()
+	if err := w.LoadFile(b); err != nil {
+		t.Fatal(err)
+	}
+	if w.titleHidden() {
+		t.Error("b's title page hidden too")
+	}
+	zoomShows(t, w, []string{"Title:"}, nil)
+	if err := w.LoadFile(a); err != nil {
+		t.Fatal(err)
+	}
+	if !w.titleHidden() {
+		t.Fatal("a's choice not kept")
+	}
+	zoomShows(t, w, []string{"# Act One"}, []string{"Title:"})
+	w.saveAs(c)
+	if !w.titleHidden() {
+		t.Error("not carried to the new name")
+	}
+	search(w, "Zoom Test") // found in the title page: shown while the cursor is there
+	w.searchBar.findNext()
+	zoomShows(t, w, []string{"Title: Zoom Test"}, nil)
 }

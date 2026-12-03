@@ -94,6 +94,7 @@ func (w *MainWindow) scriptChange() func() {
 		w.changing--
 		if w.changing == 0 {
 			w.epoch++
+			w.titleHiddenFollow() // this script's Hide Title Page (zoom.go)
 			w.mainDocChanged()
 		}
 	}

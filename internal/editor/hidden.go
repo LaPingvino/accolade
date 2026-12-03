@@ -7,18 +7,22 @@ package editor
 // page). The cursor never rests on one: a step into one goes on to the
 // next line shown, and a jump into one asks OnHidden first.
 
-// keepShown takes the cursor out of the hidden lines, before a layout: a
-// step into them (an arrow past the last line shown, a word motion, the
-// text's very start or end) goes on to the next line shown that way, the
-// selection's anchor kept (back if there is none that way); taken further
-// (a search, Go to Line, Undo), OnHidden is asked first, which may show
-// the line.
+// keepShown takes the cursor out of the hidden lines, before a layout. A
+// step into them goes on to the next line shown that way (back if there
+// is none that way), a selection's anchor kept: an arrow or a word motion
+// past the last line shown, the text's very start or end (Ctrl+Home,
+// vim's G), the text as it was and the anchor shown. Anything else that
+// takes the cursor there (a search's match, Undo, an edit that made its
+// line another part's, Go to Line further off) asks OnHidden first,
+// which may show the line.
 func (e *ScriptEditor) keepShown() {
 	e.hidden = nil
 	if e.Hidden == nil {
 		return
 	}
 	e.hidden = e.Hidden()
+	same := e.buf.Rev() == e.shownRev
+	e.shownRev = e.buf.Rev()
 	line, _ := e.buf.Position(e.buf.Cursor())
 	if !inRanges(e.hidden, line) {
 		e.shownLine = line
@@ -26,7 +30,13 @@ func (e *ScriptEditor) keepShown() {
 	}
 	prev := e.shownLine
 	last := e.buf.LineCount() - 1
-	step := line == 0 || line == last || !e.shownBetween(prev, line)
+	anchorShown := true
+	if e.buf.HasSelection() {
+		a := e.buf.Anchor()
+		al, _ := e.buf.Position(a)
+		anchorShown = !inRanges(e.hidden, al)
+	}
+	step := same && anchorShown && (line == 0 || line == last || !e.shownBetween(prev, line))
 	if !step && e.OnHidden != nil && e.OnHidden(line) {
 		e.hidden = e.Hidden()
 		if !inRanges(e.hidden, line) {
@@ -49,7 +59,7 @@ func (e *ScriptEditor) keepShown() {
 	if end {
 		off = e.buf.LineEnd(to)
 	}
-	e.buf.SetCursor(off, e.buf.HasSelection())
+	e.buf.SetCursor(off, e.buf.HasSelection() && anchorShown)
 	e.shownLine = to
 }
 

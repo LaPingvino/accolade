@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -40,11 +41,12 @@ func modeEditor(mode string) (*editor.ScriptEditor, *vim, *string) {
 	v.ex = func([2]int) { rec("ex") }
 	v.exWith = func([2]int, string) { rec("exWith") }
 	v.prompt = func(string, []string, func(string)) { rec("prompt") }
-	v.fold = func(r rune) { // as the window's: these alone fold (editor.go)
-		if strings.ContainsRune("acoRM", r) {
+	v.fold = func(r rune) { // as the window's: these alone fold or zoom (editor.go)
+		if strings.ContainsRune("acoRMiuU", r) {
 			rec("fold" + string(r))
 		}
 	}
+	v.zoomPage = func(dir int) { rec("zoomPage" + strconv.Itoa(dir)) } // ]z [z (zoom.go)
 	v.org = func(c string) bool { rec("org" + c); return true }
 	at := len([]rune(text[:strings.Index(text, "Beta.")])) + 2
 	e.Navigate(func(b *buffer.Buffer) { b.SetCursor(at, false) })

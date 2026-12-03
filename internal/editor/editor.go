@@ -215,6 +215,7 @@ type ScriptEditor struct {
 	foldRoom            []wrap.Row                          // room for the rows the folds leave
 	hidden              [][2]int                            // the lines out of sight (Hidden), as asked last
 	shownLine           int                                 // the cursor's line when last laid out, shown
+	shownRev            uint64                              // the text's revision then
 	headings            map[int]bool                        // the lines that can fold (Headings)
 	marks               map[int]*widget.CustomTextGridStyle // the lines' marks (Marks), as drawn
 	inks                map[int][]Ink                       // the lines' inked words (Inks)

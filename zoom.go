@@ -66,6 +66,8 @@ type zoomState struct {
 	titleHide bool
 	bar       *zoomBar
 	view      *fyne.Container // the editor with the bar over it (scriptView)
+	pinRev    uint64          // the text's revision the part open was found for
+	held      int             // inside a move (zoomAcross): nothing hidden meanwhile
 }
 
 // zoomKey is what the hidden lines depend on.
@@ -183,18 +185,39 @@ func (w *MainWindow) zoomPart() int {
 	}
 	t := z.read.tree
 	b := w.textEditor.Buffer()
+	k, pinLine := -1, -1
 	if pins := b.Pins(); len(pins) > 0 {
-		line, _ := b.Position(pins[0])
-		for k := 1; k < len(t.nodes); k++ {
-			if t.nodes[k].Line == line && z.fits(t, k, false) {
-				if n := t.nodes[k]; n.Kind == nodeSection {
+		pinLine, _ = b.Position(pins[0])
+		for i := 1; i < len(t.nodes); i++ {
+			if t.nodes[i].Line == pinLine && z.fits(t, i, false) {
+				if n := t.nodes[i]; n.Kind == nodeSection {
 					z.level = t.items[n.Item].Level
 				}
-				return k
+				k = i
+				break
 			}
 		}
 	}
-	return -1
+	if z.pinRev == z.read.rev { // no edit since the part was found: it holds
+		return k
+	}
+	// an edit: the part is the one the cursor is in, the cursor having
+	// been in it (a scene moved by Alt+Up carries it; a heading typed
+	// in the part starts another, the cursor in it)
+	z.pinRev = z.read.rev
+	cur, _ := b.Position(b.Cursor())
+	if k >= 0 {
+		if from, to := partExtent(t, k, z.read.body); cur >= from && cur < to {
+			return k
+		}
+	} else if cur == pinLine {
+		return -1 // its heading being retyped (ghostExtent)
+	}
+	if h := z.holding(t, cur); h >= 0 {
+		w.pinPart(h)
+		return h
+	}
+	return k
 }
 
 // ghostExtent is where the part open alone runs while its first line is
@@ -231,6 +254,7 @@ func (w *MainWindow) ghostExtent() (from, to int, ok bool) {
 func (w *MainWindow) pinPart(k int) {
 	b := w.textEditor.Buffer()
 	b.SetPins([]int{b.LineStart(w.zoom.read.tree.nodes[k].Line)})
+	w.zoom.pinRev = w.zoom.read.rev // chosen for this text
 }
 
 // titleHidden reports whether the script's title page is hidden (View >
@@ -256,7 +280,7 @@ const hideTitlePref = "hide-title-page"
 func (w *MainWindow) zoomHidden() [][2]int {
 	z := &w.zoom
 	title := w.titleHidden()
-	if !z.on && !title {
+	if !z.on && !title || z.held > 0 {
 		return nil
 	}
 	w.zoomRead()
@@ -347,7 +371,9 @@ func dialogueHidden(ss []structure.Speech, text string, from, to int) [][2]int {
 func (w *MainWindow) zoomReach(line int) bool {
 	z := w.zoomRead()
 	if !z.on {
-		if w.titleHidden() && line < z.read.title {
+		// words found there (a selection) show it; the cursor put at the
+		// very start (a file opened, Undo) goes on to the first line shown
+		if w.titleHidden() && line < z.read.title && w.textEditor.Buffer().HasSelection() {
 			z.peek = true
 			return true
 		}
@@ -453,7 +479,7 @@ func (w *MainWindow) zoomTo(k int, dialogue bool) {
 // the command).
 func (w *MainWindow) zoomOff() {
 	z := &w.zoom
-	z.on, z.dialogue, z.laid.ok = false, false, false
+	z.on, z.dialogue, z.laid.ok, z.peek = false, false, false, false
 	if w.textEditor != nil {
 		w.textEditor.Buffer().SetPins(nil)
 	}
@@ -922,4 +948,43 @@ func (w *MainWindow) titleHiddenAfterRename(from, to string) {
 		w.keepPerScript(hideTitlePref, to, true, false)
 	}
 	w.zoom.titleFor = "" // read again
+}
+
+// titleHiddenFollow shows the script's title page as the script has it
+// hidden or not, after another script came (Open, New, Save As).
+func (w *MainWindow) titleHiddenFollow() {
+	z := &w.zoom
+	was := z.titleHide
+	z.titleFor = "-" // read again
+	if w.textEditor != nil && w.titleHidden() != was {
+		z.laid.ok = false
+		w.textEditor.Refresh()
+	}
+}
+
+// zoomAcross brackets a change made in steps (a structure move: the text
+// replaced, then the cursor put where the moved part went): nothing is
+// hidden meanwhile, and after it the part open alone is the cursor's.
+// defer w.zoomAcross()()
+func (w *MainWindow) zoomAcross() func() {
+	z := &w.zoom
+	if !z.on {
+		return func() {}
+	}
+	z.held++
+	return func() {
+		z.held--
+		if z.held > 0 || !z.on || w.textEditor == nil {
+			return
+		}
+		w.zoomRead()
+		b := w.textEditor.Buffer()
+		cur, _ := b.Position(b.Cursor())
+		if k := z.holding(z.read.tree, cur); k >= 0 {
+			w.pinPart(k)
+		}
+		z.laid.ok = false
+		w.textEditor.Refresh()
+		w.zoomShowCursor()
+	}
 }
