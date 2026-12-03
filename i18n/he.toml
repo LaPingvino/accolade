@@ -3652,3 +3652,4 @@ draft = true
 "Mark %s Withdrawn" = "לסמן את %s כנמשכה"
 "\n\nNothing was exported, printed or shared since %s was issued, so it can be taken out, and its colour is free again." = "\n\nדבר לא יוצא, הודפס או שותף מאז ש-%s הופצה, ולכן אפשר להוציא אותה, והצבע שלה מתפנה שוב."
 "%s marked withdrawn: kept in the drafts store with its colour; changes are marked %s now" = "%s סומנה כנמשכה: שמורה בארכיון הגרסאות עם הצבע שלה; השינויים מסומנים עכשיו %s"
+"%s was marked withdrawn: it may have gone out, so it stays" = "%s סומנה כנמשכה: ייתכן שכבר יצאה, ולכן היא נשארת"

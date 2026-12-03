@@ -3652,3 +3652,4 @@ draft = true
 "Mark %s Withdrawn" = "%s als ingetrokken markeren"
 "\n\nNothing was exported, printed or shared since %s was issued, so it can be taken out, and its colour is free again." = "\n\nSinds %s werd uitgegeven is er niets geëxporteerd, afgedrukt of gedeeld, dus hij kan worden teruggenomen, en zijn kleur komt weer vrij."
 "%s marked withdrawn: kept in the drafts store with its colour; changes are marked %s now" = "%s gemarkeerd als ingetrokken: bewaard in het versiearchief met zijn kleur; wijzigingen worden nu gemarkeerd als %s"
+"%s was marked withdrawn: it may have gone out, so it stays" = "%s is als ingetrokken gemarkeerd: hij is misschien al verstuurd, dus hij blijft"

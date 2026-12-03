@@ -3652,3 +3652,4 @@ draft = true
 "Mark %s Withdrawn" = "Marki %s retirita"
 "\n\nNothing was exported, printed or shared since %s was issued, so it can be taken out, and its colour is free again." = "\n\nNenio estis eksportita, presita aŭ kunhavigita de kiam %s estis eldonita, do ĝi povas esti forprenita, kaj ĝia koloro denove estas libera."
 "%s marked withdrawn: kept in the drafts store with its colour; changes are marked %s now" = "%s markita retirita: konservita en la versiarkivo kun sia koloro; ŝanĝoj nun estas markitaj %s"
+"%s was marked withdrawn: it may have gone out, so it stays" = "%s estis markita retirita: ĝi eble jam eliris, do ĝi restas"

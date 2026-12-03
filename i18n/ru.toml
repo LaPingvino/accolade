@@ -3652,3 +3652,4 @@ draft = true
 "Mark %s Withdrawn" = "Отметить %s как отозванную"
 "\n\nNothing was exported, printed or shared since %s was issued, so it can be taken out, and its colour is free again." = "\n\nПосле выпуска %s ничего не экспортировали, не печатали и не открывали для других, поэтому её можно убрать, и её цвет снова свободен."
 "%s marked withdrawn: kept in the drafts store with its colour; changes are marked %s now" = "%s отмечена как отозванная: хранится в хранилище версий со своим цветом; изменения теперь отмечаются %s"
+"%s was marked withdrawn: it may have gone out, so it stays" = "%s отмечена как отозванная: возможно, она уже ушла, поэтому остаётся"

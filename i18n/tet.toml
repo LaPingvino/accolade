@@ -3652,3 +3652,4 @@ draft = true
 "Mark %s Withdrawn" = "Marka %s Foti Fila"
 "\n\nNothing was exported, printed or shared since %s was issued, so it can be taken out, and its colour is free again." = "\n\nLa iha buat ida esporta, imprime ka fahe husi %s fó sai, entaun bele hasai nia, no ninia kór livre fali."
 "%s marked withdrawn: kept in the drafts store with its colour; changes are marked %s now" = "%s marka ona foti fila: rai iha arkivu versaun ho ninia kór; mudansa sira agora hetan marka %s"
+"%s was marked withdrawn: it may have gone out, so it stays" = "%s hetan ona marka foti fila: karik sai ona, entaun nia hela"

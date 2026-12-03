@@ -234,3 +234,37 @@ func lockIssued(t *testing.T, w *MainWindow) {
 		t.Fatal("not lettering once issued")
 	}
 }
+
+// An issue marked withdrawn is never deleted, whichever way in: Undo of
+// its issue step, even with nothing output since, keeps the entry and
+// its text.
+func TestUndoNeverDeletesWithdrawn(t *testing.T) {
+	w, _ := scriptWindow(t, revScript)
+	issueNow(t, w, "White", time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local))
+	ds := draftsOf(t, w)
+	files, err := withWithdrawn(w.extrasHome(), ds[0].ID, "2026-12-03") // marked behind the step's back
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.extrasHome().dir.write(files); err != nil {
+		t.Fatal(err)
+	}
+	w.undo()
+	ds = draftsOf(t, w)
+	if len(ds) != 1 || ds[0].Withdrawn == "" {
+		t.Fatalf("store after Undo %+v", ds)
+	}
+	if _, err := w.extrasHome().readExtra(ds[0].Text); err != nil {
+		t.Fatalf("White's text is gone: %v", err)
+	}
+}
+
+// Sharing counts as going out, also once the sharing stopped.
+func TestSharingCountsAsOutput(t *testing.T) {
+	n := outputsMade.Load()
+	a, _, _ := sharedPair(t, lockScript)
+	if outputsMade.Load() == n {
+		t.Error("sharing is not noted as an output")
+	}
+	_ = a
+}

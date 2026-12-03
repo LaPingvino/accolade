@@ -3652,3 +3652,4 @@ draft = true
 "Mark %s Withdrawn" = "%s を撤回済みにする"
 "\n\nNothing was exported, printed or shared since %s was issued, so it can be taken out, and its colour is free again." = "\n\n%s の発行後、エクスポート・印刷・共有は何もされていないので、取り消すことができ、その色も再び空きます。"
 "%s marked withdrawn: kept in the drafts store with its colour; changes are marked %s now" = "%s を撤回済みにしました：色ごと稿の保管庫に残しています。変更は今後 %s で印が付きます"
+"%s was marked withdrawn: it may have gone out, so it stays" = "%s は撤回済みです：すでに外に出ているかもしれないため、残します"

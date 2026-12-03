@@ -270,7 +270,7 @@ Storyboarder's boards are read too, never written: it numbers each heading `#3-x
 
 ### Scene numbers and locks
 
-Once you lock the scene numbers (Production > Lock Scene Numbers), every heading carries its number, and a scene written later between 10 and 11 gets 10A (or A11, as Preferences > Production says). Numbers are labels: Accolade only counts on from numbers like 10, 10A or A11, and leaves any other label (`#I-1-A#`, `#PROLOGUE#`) exactly as it is.
+Once you lock the scene numbers (Production > Lock Scene Numbers), every heading carries its number, and once the script is issued, a scene written later between 10 and 11 gets 10A (or A11, as Preferences > Production says); before the first issue the PDF shows the letter and the issue writes it. Numbers are labels: Accolade only counts on from numbers like 10, 10A or A11, and leaves any other label (`#I-1-A#`, `#PROLOGUE#`) exactly as it is.
 
 ### OMITTED scenes
 

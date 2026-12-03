@@ -3652,3 +3652,4 @@ draft = true
 "Mark %s Withdrawn" = "Tandai %s Ditarik"
 "\n\nNothing was exported, printed or shared since %s was issued, so it can be taken out, and its colour is free again." = "\n\nTidak ada yang diekspor, dicetak, atau dibagikan sejak %s diterbitkan, jadi versi itu bisa dikeluarkan, dan warnanya bebas lagi."
 "%s marked withdrawn: kept in the drafts store with its colour; changes are marked %s now" = "%s ditandai ditarik: disimpan di arsip versi dengan warnanya; perubahan sekarang ditandai %s"
+"%s was marked withdrawn: it may have gone out, so it stays" = "%s sudah ditandai ditarik: mungkin sudah keluar, jadi tetap disimpan"

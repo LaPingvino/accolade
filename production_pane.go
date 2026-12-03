@@ -605,7 +605,7 @@ func (w *MainWindow) compareWithLastIssue() {
 		}
 		last := ""
 		for _, d := range ds {
-			if d.Kind == kindIssue {
+			if d.Kind == kindIssue && d.Withdrawn == "" { // the marks' last issue
 				last = d.ID
 			}
 		}

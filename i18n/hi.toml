@@ -3652,3 +3652,4 @@ draft = true
 "Mark %s Withdrawn" = "%s को वापस लिया चिह्नित करें"
 "\n\nNothing was exported, printed or shared since %s was issued, so it can be taken out, and its colour is free again." = "\n\n%s जारी होने के बाद कुछ भी एक्सपोर्ट, प्रिंट या साझा नहीं हुआ, इसलिए उसे निकाला जा सकता है, और उसका रंग फिर से खाली हो जाता है।"
 "%s marked withdrawn: kept in the drafts store with its colour; changes are marked %s now" = "%s वापस लिया चिह्नित: अपने रंग के साथ ड्राफ़्ट भंडार में रखा गया; बदलाव अब %s चिह्नित होते हैं"
+"%s was marked withdrawn: it may have gone out, so it stays" = "%s वापस लिया चिह्नित है: शायद वह बाहर जा चुका है, इसलिए वह रहता है"

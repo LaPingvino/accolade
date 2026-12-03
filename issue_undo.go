@@ -518,7 +518,10 @@ func (w *MainWindow) withdrawDialog(wd *withdrawal) dialog.Dialog {
 // markWithdrawnNow keeps the issue, marked withdrawn: the text stays as
 // it is.
 func (w *MainWindow) markWithdrawnNow(wd *withdrawal) {
-	rec := &issueRecord{name: wd.d.Name, id: wd.d.ID, inStore: true}
+	rec := w.sessionRecord(wd.d.ID) // the issue step's own, so that its Undo knows the mark
+	if rec == nil {
+		rec = &issueRecord{name: wd.d.Name, id: wd.d.ID, inStore: true}
+	}
 	w.markWithdrawn(rec, time.Now().Format("2006-01-02"), func(err error) {
 		if err != nil {
 			showErrorDialog(fmt.Errorf(T("could not mark %s withdrawn: %v"), wd.d.Name, err), w.fyneWindow)

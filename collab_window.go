@@ -214,6 +214,7 @@ func (w *MainWindow) startSharing(key collab.Key, joining bool) {
 	ctx, cancel := context.WithCancel(context.Background())
 	s.stop = cancel
 	w.shared = s
+	noteOutput() // a peer has the script: an issue made before may have gone out (issue_undo.go)
 	if joining {
 		var text string
 		s.session.Do(func(d *collab.Doc) { text = d.Text() })

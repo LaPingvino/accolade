@@ -3652,3 +3652,4 @@ draft = true
 "Mark %s Withdrawn" = "o sitelen e weka %s"
 "\n\nNothing was exported, printed or shared since %s was issued, so it can be taken out, and its colour is free again." = "\n\ntan pana %s la ala li tawa, li sitelen ala, li kulupu ala. ni la ona li ken weka, la kule ona li ken kepeken sin."
 "%s marked withdrawn: kept in the drafts store with its colour; changes are marked %s now" = "%s li jo e sitelen weka: ona li awen lon poki lipu kepeken kule ona; tenpo ni la ante li jo e kule %s"
+"%s was marked withdrawn: it may have gone out, so it stays" = "%s li jo e sitelen weka: ona li ken tawa jan ante, la ona li awen"

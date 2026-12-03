@@ -409,6 +409,9 @@ func withoutDraft(r extrasReader, id string) (files []bundleFile, gone []string,
 		return nil, nil, kept, fmt.Errorf(T("the drafts store has no %s"), id)
 	}
 	kept.d = ds[at]
+	if kept.d.Withdrawn != "" { // it may have gone out: never deleted (issue_undo.go)
+		return nil, nil, kept, fmt.Errorf(T("%s was marked withdrawn: it may have gone out, so it stays"), kept.d.Name)
+	}
 	if kept.d.Kind == kindIssue && slices.ContainsFunc(ds[at+1:], func(d savedDraft) bool { return d.Kind == kindIssue }) {
 		return nil, nil, kept, errLaterIssue
 	}

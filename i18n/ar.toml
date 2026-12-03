@@ -3652,3 +3652,4 @@ draft = true
 "Mark %s Withdrawn" = "وسم %s بأنها مسحوبة"
 "\n\nNothing was exported, printed or shared since %s was issued, so it can be taken out, and its colour is free again." = "\n\nلم يُصدَّر أو يُطبع أو يُشارَك شيء منذ إصدار %s، لذلك يمكن إخراجها، ويصبح لونها حرًا من جديد."
 "%s marked withdrawn: kept in the drafts store with its colour; changes are marked %s now" = "وُسمت %s بأنها مسحوبة: محفوظة في مخزن النسخ بلونها؛ تُعلَّم التغييرات الآن %s"
+"%s was marked withdrawn: it may have gone out, so it stays" = "وُسمت %s بأنها مسحوبة: ربما خرجت بالفعل، لذلك تبقى"

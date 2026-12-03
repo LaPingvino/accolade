@@ -3652,3 +3652,4 @@ draft = true
 "Mark %s Withdrawn" = "将 %s 标记为已撤回"
 "\n\nNothing was exported, printed or shared since %s was issued, so it can be taken out, and its colour is free again." = "\n\n自 %s 发行以来没有任何导出、打印或共享，所以可以将它取出，它的颜色也重新空出。"
 "%s marked withdrawn: kept in the drafts store with its colour; changes are marked %s now" = "%s 已标记为已撤回：连同颜色保存在稿件库中；修改现在标记为 %s"
+"%s was marked withdrawn: it may have gone out, so it stays" = "%s 已标记为已撤回：它可能已经发出，所以保留"
