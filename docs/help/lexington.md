@@ -82,6 +82,7 @@ Made from Lexington's own list, so none is missing. `-i` and `-o` default to sta
 - `-help` — Show this help message
 - `-version` — Show version information
 - `-contd string` — What the PDF prints after the name above a broken speech's rest (default: (CONT'D)).
+- `-dualnames` — In the PDF, print dual dialogue whose two sides have the same name (a speech and its translation, NAME and NAME ^) with the name once, where a speech's name stands; what differs goes above each column, an opening parenthetical both have prints once, and a side marked (SUBTITLE) or (TRANSLATION) prints without its name.
 - `-footer string` — The page's footer for a script with no {{FOOTER: …}} of its own, as -header.
 - `-force` — With many inputs: overwrite output files that exist (else they are skipped).
 - `-form string` — The form of a bundle written: zip or folder (default: the bundle's own when rewritten, else zip, a .textbundle a folder).
@@ -92,8 +93,9 @@ Made from Lexington's own list, so none is missing. `-i` and `-o` default to sta
 - `-more string` — What the PDF prints below a speech broken over a page (default: (MORE)).
 - `-nextrevision` — Write the name of the next revision set (after the input's latest, in -revisionorder) instead of the script.
 - `-notitlepage` — Leave the script's title page out.
-- `-ocr string` — A PDF's pages without a text layer (a scan): auto reads them with OCR (tesseract if it is installed, else the built-in one, English only); off leaves them out. (default "auto")
+- `-ocr string` — A PDF's pages without a text layer (a scan): auto reads them with OCR (tesseract if it is installed, else the built-in one, English only); redo reads a scan's own text layer again with OCR too (a poor OCR's, made with the scan: slow, a few seconds a page); off leaves them out. (default "auto")
 - `-osfversion string` — The Open Screenplay Format version osf and fadein are written in: 5.0 (the default, Fade In 5's), 4.0, 2.0 or 1.2.
+- `-parenmerge string` — When a parenthetical both sides of dual dialogue have at the same place in the middle is one across both columns: never (the default), speaker (only when both sides have the same name) or always. The PDF prints it once, at the parenthetical's indent; a PDF read gives such a one, across both columns, to both sides.
 - `-revisionorder string` — The order of the revision colours: wga (recommended: WGA), tan (WGA with Tan), finaldraft (Final Draft's defaults), double (Double White), ivory (Tan and Ivory), bbc (BBC, pink first), or one of the settings file's [RevisionOrders] (-revisionorders lists them; default: the settings file's RevisionOrder, else wga). See docs/revision-colours.md.
 - `-revisionorders` — List the revision orders for -revisionorder, the settings file's own too.
 - `-revisions` — Print the revisions the input has (an FDX's, or a PDF's marks, page headers and title page list): the PDF the marks and the changed pages' headers, the FDX its revision sets.
