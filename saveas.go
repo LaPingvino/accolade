@@ -48,7 +48,7 @@ func saveAsName(current, suggested, untitled string, production, markdown bool) 
 
 // offeredName is the name Save As offers for the window's script.
 func (w *MainWindow) offeredName() string {
-	return saveAsName(w.currentFile, w.suggestedName, w.untitledName(), w.hasProductionData(), w.markdown)
+	return saveAsName(w.currentFile, w.suggestedName, w.untitledName(), w.hasProductionData() || w.hasLocalFormats(), w.markdown)
 }
 
 // browserSavePath is where the browser keeps a file named name.

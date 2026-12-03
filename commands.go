@@ -1008,6 +1008,8 @@ func newRegistry() *registry {
 	add(quickCommands()...)       // the ribbon's order and the Quick row (quick.go)
 	add(funCommands()...)         // New from a PDF… (fun.go)
 	add(reachCommands()...)       // New Character…, New Section, Script Format (reach.go)
+	add(pageCommands()...)        // the Page tab's (page_tab.go)
+	add(newFormatCommand())       // File > New as: (format_local.go)
 
 	elements := make([]home, len(toolbarElements))
 	for i, el := range toolbarElements {
@@ -1020,7 +1022,7 @@ func newRegistry() *registry {
 	headings = append(headings, at("md.heading0"))
 	r.menuBar = []menuDef{
 		{title: "File", homes: []home{
-			at("file.new"), at("file.newEmpty"), at("file.newWindow"), at("file.newEmptyWindow"), at("file.newMarkdown"), at("set.newLanguage"),
+			at("file.new"), at("file.newEmpty"), at("file.newWindow"), at("file.newEmptyWindow"), at("file.newMarkdown"), at("set.newLanguage"), at("set.newFormat"),
 			at("file.open"), at("file.openFolder"), at("file.recent"), at("file.openSample"), at("file.newStructure"), at("file.newFromPDF"), at("file.mergeChanges"), at("file.import"), at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importPandoc"), at("file.importStoryboarder"), at("file.startScreenplay"),
 			at("file.startProduction"), at("file.backToWriting"),
 			sep(), at("file.save"), at("file.saveAs"), at("file.rename"), at("file.undoRename"), at("file.addSettings"),
@@ -1044,6 +1046,15 @@ func newRegistry() *registry {
 			sep(), at("md.bullets"), at("md.numbers"), at("md.tasks"), at("md.quote"),
 			sep(), at("md.codeBlock"), at("md.rule"), at("md.table"),
 		)...)},
+		// how the script prints (page_tab.go): the Page tab's
+		{title: "Page", when: screenplayOnly, homes: []home{
+			at("format.scriptFormat"), at("page.paper"), at("page.breaks"),
+			sep(), at("page.titlePage"), at("page.titleTemplate"),
+			sep(), at("set.sceneNumbers"), at("set.continueds"), at("page.more"),
+			sep(), at("page.revisions"), at("page.colors"), at("page.colorStyle"),
+			sep(), at("page.nameOnce"), at("page.paren"),
+			sep(), at("file.pageSetup"),
+		}},
 		{title: "Adaptation", when: screenplayOnly, homes: []home{
 			at("source.choose"), at("source.saveAs"), at("source.keepInside"), as("view.source", "Source Pane"), at("source.middle"),
 			sep(), at("source.link"), at("source.newScene"), at("source.show"), at("source.goScene"), at("source.openAlone"),
@@ -1368,8 +1379,6 @@ var menuOnly = func() map[string]string {
 			m[h.id] = T("Help: the Help menu, under the ribbon's ☰ (Menus…), and the palette (F1)")
 		}
 	}
-	// the ribbon has the format's list itself, on Write > Script
-	m["format.scriptFormat"] = T("the ribbon's Write > Script has the script format's list itself")
 	return m
 }()
 
@@ -1414,8 +1423,11 @@ var ribbonLabels = map[string]string{
 	"app.palette":      TL("Commands"),
 	// the settings (ribbon_settings.go)
 	"set.suggest":       TL("Suggest While Writing"),
-	"set.revisionMarks": TL("Revision Marks"), "set.lettering": TL("Scene Lettering"), "set.continueds": TL("CONTINUEDs"),
+	"set.revisionMarks": TL("Marks Since"), "set.lettering": TL("Scene Lettering"), "set.continueds": TL("CONTINUEDs"),
 	"set.sceneNumbers": TL("Scene Numbers"), "set.draftsSide": TL("Side by Side"),
+	// the Page tab (page_tab.go)
+	"page.titlePage": TL("Include"), "page.more": TL("MORE/CONT'D"), "page.revisions": TL("Revision Marks"),
+	"page.colors": TL("Colours"), "page.nameOnce": TL("Name Once"),
 }
 
 // panesMore are the View tab's panes kept under the Panes group's More.
@@ -1436,9 +1448,9 @@ func ribbonLayout() []ribbonTab {
 		{title: quickTab, when: func(e cmdEnv) bool { return e.smart }, groups: []ribbonGroup{
 			{title: quickTab, homes: []home{{id: quickHome}}}}},
 		{title: "File", groups: []ribbonGroup{
-			{title: "New", homes: []home{big("file.new"), at("file.newEmpty"), at("file.newMarkdown"), at("file.newWindow"), at("file.newEmptyWindow"),
-				at("set.newLanguage"), at("file.openSample")}, // "New in: English": the language they are in; the sample to try things on
-				more: []home{at("file.newStructure"), at("file.newFromPDF")}},
+			{title: "New", homes: []home{big("file.new"), at("file.newEmpty"), at("file.newMarkdown"), at("file.newWindow"),
+				at("set.newLanguage"), at("set.newFormat"), at("file.openSample")}, // "New in: English", "New as: Screenplay": the language and format they start in; the sample to try things on
+				more: []home{at("file.newStructure"), at("file.newFromPDF"), at("file.newEmptyWindow")}}, // (Empty Window: Shift+Alt and New)
 			{title: "Open", homes: []home{big("file.open"), at("file.recent"), at("file.import"), at("file.importPandoc")},
 				more: []home{at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importStoryboarder"), at("file.openFolder")}},
 			{title: "Save", homes: []home{big("file.save"), at("file.saveAs"), at("file.rename"), at("file.undoRename")}},
@@ -1470,7 +1482,20 @@ func ribbonLayout() []ribbonTab {
 			{title: "Lists", homes: []home{at("md.bullets"), at("md.numbers"), at("md.tasks"), at("md.quote")}},
 			// the script's format, its title page, the format's own blocks
 			// (all of the format's buttons on its More too: a narrow window cuts the group)
-			{title: "Script", homes: []home{{id: "scriptFormat"}, at("file.titlePage"), {id: "formatButtons"}}, more: []home{at(formatBlocksID)}},
+			// the script's title page, the format's own blocks (the format
+			// itself is the Page tab's: how the script prints)
+			{title: "Script", homes: []home{at("file.titlePage"), {id: "formatButtons"}}, more: []home{at(formatBlocksID)}},
+		}},
+		// how the script prints (page_tab.go): each a toggle or a picker
+		// showing what it is, Page Setup… for the rest
+		{title: "Page", groups: []ribbonGroup{
+			{title: "Format", when: noMarkdown, homes: []home{big("format.scriptFormat"), at("page.paper"), at("page.breaks")}},
+			{title: "Title Page", when: noMarkdown, homes: []home{at("page.titlePage"), at("page.titleTemplate"), atShort("file.titlePage", T("Edit"))}},
+			{title: "Numbers", when: noMarkdown, homes: []home{at("set.sceneNumbers"), at("set.continueds"), at("page.more")}, more: []home{at("set.lettering")}},
+			{title: "Marks", when: noMarkdown, homes: []home{at("page.revisions"), at("page.colors"), at("page.colorStyle")}, more: []home{at("set.revisionMarks")}},
+			{title: "Translations", when: noMarkdown, homes: []home{at("page.nameOnce"), at("page.paren")}},
+			// (Print is the File tab's, beside Export)
+			{title: "Print", homes: []home{big("view.preview"), big("file.pageSetup")}},
 		}},
 		{title: "Edit", groups: []ribbonGroup{
 			{title: "Undo", homes: []home{at("edit.undo"), at("edit.redo")}},

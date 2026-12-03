@@ -1,4 +1,4 @@
-tabs: File Write Edit Revision [Production] Versions Collaboration View
+tabs: File Write Page Edit Revision [Production] Versions Collaboration View
 ## Lock
   L Lock Numbers icon=foreground_lock.svg name=Lock Scene Numbers
   S Unlock icon=foreground_unlock.svg (disabled) name=Unlock Scene Numbers… · The scene numbers are not locked: Lock Scene Numbers first
@@ -16,7 +16,7 @@ tabs: File Write Edit Revision [Production] Versions Collaboration View
 ## Reports
   L Reports icon=foreground_reports.svg name=Reports…
 ## Options
-  S Revision Marks icon=foreground_marks.svg name=Revision Marks Since
+  S Marks Since icon=foreground_marks.svg name=Revision Marks Since
   S Scene Lettering icon=foreground_lettering.svg name=A New Scene's Number
   S CONTINUEDs icon=foreground_continued.svg name=CONTINUED Where a Scene Breaks
   S Scene Numbers icon=foreground_scene-numbers.svg name=Number the Scenes in Exports

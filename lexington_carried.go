@@ -174,19 +174,23 @@ func carryFor(c lexConf, lang, format, titlePage string) *carriedConf {
 		keep = keep.With(mine)
 	}
 	out := &carriedConf{lex: keep}
-	// the format and what it starts from, as long as they are one's own
-	for k := format; k != "" && out.formats[k] == nil; {
-		data := c.formatFile(k)
-		if data == nil {
-			break
+	// the format and what it starts from, as long as they are one's own;
+	// and the script's file-local formats, the one in use or not, so that
+	// switching to a standard one and back loses nothing (format_local.go)
+	for _, from := range append([]string{format}, c.localFormatKeys()...) {
+		for k := from; k != "" && out.formats[k] == nil; {
+			data := c.formatFile(k)
+			if data == nil {
+				break
+			}
+			if out.formats == nil {
+				out.formats = map[string][]byte{}
+			}
+			out.formats[k] = data
+			var spec formatSpec
+			_, _ = toml.Decode(string(data), &spec)
+			k = spec.Base
 		}
-		if out.formats == nil {
-			out.formats = map[string][]byte{}
-		}
-		out.formats[k] = data
-		var spec formatSpec
-		_, _ = toml.Decode(string(data), &spec)
-		k = spec.Base
 	}
 	if out.empty() {
 		return nil

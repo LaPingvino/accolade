@@ -186,6 +186,9 @@ type MainWindow struct {
 	// ownFormat is the script's format when its .accolade names one
 	// (else the settings' "script-format"), scriptFormatKey
 	ownFormat string
+	// newFormat is the format picked on File > New as: (format_local.go):
+	// New's, here only ("" the settings')
+	newFormat string
 	// menuFormat is the format the menus' Format Blocks were made for;
 	// blocks whether it has buttons (cmdEnv's, read once a format)
 	menuFormat string
@@ -695,7 +698,7 @@ func (w *MainWindow) LoadFile(filePath string) error {
 	if bundle != nil && carriesConf(filePath) {
 		w.setCarried(bundle.carried, bundle.ours.Format)
 	} else {
-		w.setCarried(nil, "")
+		w.setCarried(w.keptFormatsOf(filePath)) // its own formats, kept for it on this machine (format_local.go)
 	}
 	w.openTitleChoice(filePath, bundle)
 	w.openDualNames(filePath, bundle)
@@ -794,25 +797,25 @@ func (w *MainWindow) importFile(filePath string) error {
 	if strings.EqualFold(filepath.Ext(filePath), ".pdf") {
 		w.openPDF(filePath)
 		return nil
-	} else {
-		var f *os.File
-		if f, err = os.Open(filePath); err != nil {
-			return fmt.Errorf(T("failed to read file: %v"), err)
-		}
-		defer f.Close()
-		read := importFDXTagged
-		from = T("Final Draft")
-		if isFDRFile(filePath) { // Final Draft 5–7's own, read as its FDX
-			read, from = importFDRTagged, T("Final Draft 5–7")
-		}
-		text, sets, marks, tags, err = read(f, w.lex().Language(w.language))
 	}
+	f, err := os.Open(filePath)
+	if err != nil {
+		return fmt.Errorf(T("failed to read file: %v"), err)
+	}
+	defer f.Close()
+	read := importFDXTagged
+	from = T("Final Draft")
+	if isFDRFile(filePath) { // Final Draft 5–7's own, read as its FDX
+		read, from = importFDRTagged, T("Final Draft 5–7")
+	}
+	text, sets, marks, tags, err = read(f, w.lex().Language(w.language))
 	if err != nil {
 		return fmt.Errorf(T("could not import %s: %v"), filepath.Base(filePath), err)
 	}
 
 	w.showImported(filePath, text, from)
-	w.rememberRecent(filePath) // Open Recent imports it again
+	w.importFormatOf(filePath, f) // its layout, a format of its own (format_local.go)
+	w.rememberRecent(filePath)    // Open Recent imports it again
 	if len(sets) > 0 {
 		w.keepImportedRevisions(filepath.Base(filePath), sets, marks)
 	}
@@ -985,6 +988,7 @@ func (w *MainWindow) saveToFile(filePath string) error {
 	}
 	w.pinTitleChoice(filePath) // the template it prints with is its own from now on
 	w.keepFor(dualNamesChoicesPref, filePath, w.dualNames)
+	w.keepFormatsFor(filePath) // its own formats, a plain file's (format_local.go)
 	if err := w.writeScript(filePath, data, nativeData); err != nil {
 		return fmt.Errorf(T("failed to write file: %v"), err)
 	}
@@ -1315,7 +1319,7 @@ func (w *MainWindow) createNewFile(empty bool) {
 	w.looseUnsaved, w.cardsUnsaved, w.hideTitleUnsaved = "", "", false
 	w.hideLooseNotice()
 	w.setBundle(nil)
-	w.setCarried(nil, "")
+	w.setCarried(nil, w.newFormat) // New as:'s, else the settings' (format_local.go)
 	w.hasChanges = false
 	w.roleChanged(false) // the preferences' role again (role.go)
 }

@@ -1,4 +1,4 @@
-tabs: File Write [Edit] Revision Production Versions Collaboration View
+tabs: File Write Page [Edit] Revision Production Versions Collaboration View
 ## Undo
   S Undo icon=foreground_content-undo.svg name=Undo (Ctrl+Z)
   S Redo icon=foreground_content-redo.svg name=Redo (Ctrl+Shift+Z)

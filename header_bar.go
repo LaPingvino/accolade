@@ -26,7 +26,8 @@ type HeaderBar struct {
 
 	buttons                    map[string]*tooltip.Button // the icon buttons, by command id
 	titleLabel                 *scriptTitle               // the file's name; click to rename it
-	element, format            *widget.Select
+	element                    *widget.Select
+	format                     *formatPicker             // the script format's list (format_local.go)
 	elementBox                 *fyne.Container           // the list, or the buttons
 	elementMarks               *fyne.Container           // the buttons
 	place                      *widget.Button            // inside, outside or both
@@ -89,14 +90,7 @@ func NewHeaderBar(window *MainWindow) *HeaderBar {
 	hb.elementMarks = marks
 	hb.elementBox = container.NewStack()
 	hb.showElementKind()
-	hb.format = newScriptFormatSelect(window.lex, nil, func(key string) {
-		if !hb.showing {
-			window.setScriptFormat(key)
-			_ = window.settings.Save()
-			window.app.applySettingsToWindows()
-		}
-	})
-	fyne.SetAccessibleLabel(hb.format, T("Script format"))
+	hb.format = window.newFormatPicker(window.lex, window.scriptFormatKey(), true, window.chooseScriptFormat)
 	hb.formatBox = hbox()
 	hb.showFormats()
 
@@ -109,7 +103,7 @@ func NewHeaderBar(window *MainWindow) *HeaderBar {
 	// in a menu
 	top := hb.newTop(env)
 	editing := newOverflowRow(tips, hb.rowItems(commands().screenplayRow, env, false), nil, 0)
-	hb.screenplayRow = border(nil, nil, nil, hb.format, editing.Container)
+	hb.screenplayRow = border(nil, nil, nil, hb.format.button, editing.Container)
 	hb.markdownRow = newOverflowRow(tips, hb.rowItems(commands().markdownRow, cmdEnv{markdown: true, browser: inBrowser}, false), nil, 0).Container
 	// a screenplay's own source or notes: Markdown's row without Start a
 	// Screenplay (the window has one)
@@ -365,8 +359,7 @@ func (hb *HeaderBar) showFormats() {
 	defer func() { hb.showing = false }()
 	w := hb.window
 	key, conf := w.scriptFormatKey(), w.lex()
-	hb.format.SetOptions(trAll(conf.formatNames()))
-	conf.selectFormat(hb.format, key)
+	hb.format.set(key)
 	hb.formatBox.RemoveAll()
 	for _, fb := range conf.formatButtons(key) {
 		b := widget.NewButton(T(fb.Label), func() { w.insertFormatButton(fb) })

@@ -47,7 +47,9 @@ func reachCommands() []*command {
 		{id: "format.scriptFormat", label: "Script Format", icon: theme.DocumentIcon, when: screenplayOnly,
 			tip:      "How the script is laid out: a screenplay, a stage play, a comic …",
 			keywords: []string{"stage play", "comic", "radio", "teleplay", "sitcom", "layout"},
-			submenu:  (*MainWindow).scriptFormatMenu},
+			// the Page tab's picker: the format in use on it (format_local.go)
+			ribbonLabelFor: (*MainWindow).scriptFormatLabel,
+			submenu:        (*MainWindow).scriptFormatMenu},
 	}
 }
 
@@ -60,24 +62,11 @@ func (w *MainWindow) writeSample(text string) {
 	w.fyneWindow.Canvas().Focus(w.textEditor)
 }
 
-// scriptFormatMenu is Format > Script Format: the formats, the script's
-// ticked; choosing one is the format list's choice on the ribbon.
+// scriptFormatMenu is Format > Script Format and the Page tab's picker:
+// the formats, the script's ticked, its file-local ones after a line
+// (format_local.go).
 func (w *MainWindow) scriptFormatMenu() *fyne.Menu {
-	var items []*fyne.MenuItem
-	cur := w.scriptFormatKey()
-	for _, p := range w.lex().formats() {
-		key := p.Key
-		it := fyne.NewMenuItem(p.Name, func() {
-			w.setScriptFormat(key)
-			_ = w.settings.Save()
-			if w.app != nil {
-				w.app.applySettingsToWindows()
-			}
-		})
-		it.Checked = key == cur
-		items = append(items, it)
-	}
-	return fyne.NewMenu(T("Script Format"), items...)
+	return fyne.NewMenu(T("Script Format"), w.formatMenuItems(w.lex(), w.scriptFormatKey(), w.chooseScriptFormat, true)...)
 }
 
 // commandKeywords are the words a writer types for a command that its
@@ -96,6 +85,22 @@ var commandKeywords = map[string][]string{
 	"source.choose":       {"adapt", TL("adapt a story"), TL("adapt a book"), TL("start adapting")},
 	"file.titlePage":      {TL("cover page"), "author", TL("written by")},
 	"format.numberScenes": {TL("number scenes"), TL("scene numbers")},
+	// how the script prints (page_tab.go): the words for its settings
+	"file.pageSetup":      {"print settings", "header", "footer", "margins", TL("page layout")},
+	"format.scriptFormat": {"margins", "layout", TL("page format")},
+	"page.paper":          {"a4", "letter", "a5", TL("paper size")},
+	"page.titlePage":      {TL("title page"), TL("cover page")},
+	"page.breaks":         {"widows", "orphans", TL("keep together")},
+	"page.more":           {"more", "cont'd", "contd", TL("continued speech")},
+	"set.continueds":      {"continued", TL("scene continued")},
+	"set.sceneNumbers":    {TL("print scene numbers"), TL("scene numbers in print")},
+	"page.revisions":      {TL("revision marks"), TL("asterisks"), TL("changed lines")},
+	"page.colors":         {"colors", "colours", TL("scene colours")},
+	"page.colorStyle":     {"colors", "colours", "highlight"},
+	"page.nameOnce":       {TL("translation"), TL("dual names"), TL("bilingual")},
+	"page.paren":          {TL("dual dialogue"), "parenthetical"},
+	"set.newFormat":       {TL("new script format")},
+	"file.addSettings":    {TL("copy format"), TL("my formats"), TL("keep the format")},
 }
 
 // offReasons say why a command is greyed, by its enabled rule: on its

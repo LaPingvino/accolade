@@ -188,7 +188,7 @@ func TestBrowserMenus(t *testing.T) {
 	w := newTestWindow(t, "")
 	desktopBar := w.menuBar(cmdEnv{pandoc: true})
 	browserBar := w.menuBar(cmdEnv{browser: true, pandoc: true})
-	if !slices.Equal(menuTitles(browserBar), []string{"File", "Edit", "Format", "Adaptation", "Production", "Versions", "Collaboration", "View", "Help"}) {
+	if !slices.Equal(menuTitles(browserBar), []string{"File", "Edit", "Format", "Page", "Adaptation", "Production", "Versions", "Collaboration", "View", "Help"}) {
 		t.Errorf("browser menus %q", menuTitles(browserBar))
 	}
 	gone := []string{"New Window", "New Empty Window", "Open Bundle Folder…", "Import with pandoc…"}
@@ -224,7 +224,7 @@ func TestBrowserMenus(t *testing.T) {
 func TestAdaptationMenu(t *testing.T) {
 	w := newTestWindow(t, "INT. BARN - DAY\n\nRain.\n")
 	m := w.fyneWindow.MainMenu()
-	if !slices.Equal(menuTitles(m), []string{"File", "Edit", "Format", "Adaptation", "Production", "Versions", "Collaboration", "View", "Help"}) {
+	if !slices.Equal(menuTitles(m), []string{"File", "Edit", "Format", "Page", "Adaptation", "Production", "Versions", "Collaboration", "View", "Help"}) {
 		t.Fatalf("menus %q", menuTitles(m))
 	}
 	want := []string{"Choose Source…", "Save Source As…", "Keep Source in the Script", "Source Pane", "Source in the Middle", "---",

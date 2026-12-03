@@ -13,23 +13,23 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | New | `file.new` | Ctrl+N | Cmd+N | Ctrl+Alt+N | F N | :new |
 | New Empty | `file.newEmpty` | Ctrl+Alt+N | Cmd+Option+N | Ctrl+Shift+Alt+N | F E | :new-empty |
 | New Window | `file.newWindow` | Ctrl+Shift+N | Cmd+Shift+N | — | F W | :new-window |
-| New Empty Window | `file.newEmptyWindow` | Ctrl+Shift+Alt+N | Cmd+Shift+Option+N | — | F P | :new-empty-window |
+| New Empty Window | `file.newEmptyWindow` | Ctrl+Shift+Alt+N | Cmd+Shift+Option+N | — |  | :new-empty-window |
 | New Markdown Document | `file.newMarkdown` |  |  |  | F M | :new-markdown-document |
 | Open… | `file.open` | Ctrl+O | Cmd+O | Ctrl+O | F O | :open |
 | Open Bundle Folder… | `file.openFolder` |  |  | — |  | :open-bundle-folder |
 | Open Recent | `file.recent` |  |  |  | F R | :recent |
 | Open Sample | `file.openSample` |  |  |  | F S | :open-sample |
-| Import as Markdown… | `file.import` |  |  |  | F T | :import-as-markdown |
+| Import as Markdown… | `file.import` |  |  |  | F P | :import-as-markdown |
 | Import Storyboarder Boards… | `file.importStoryboarder` |  |  |  |  | :import-storyboarder-boards |
 | Import PDF as Screenplay… | `file.importPDFScreenplay` |  |  |  |  | :import-pdf-as-screenplay |
 | Import PDF as Markdown… | `file.importPDFMarkdown` |  |  |  |  | :import-pdf-as-markdown |
-| Import with pandoc… | `file.importPandoc` |  |  | — | F H | :import-with-pandoc |
+| Import with pandoc… | `file.importPandoc` |  |  | — | F T | :import-with-pandoc |
 | Start a Screenplay from This Source | `file.startScreenplay` |  |  |  |  | :start-screenplay-from-this-source |
 | Start Production | `file.startProduction` |  |  | — |  | :start-production |
 | Back to Writing | `file.backToWriting` |  |  |  |  | :back-to-writing |
-| Save | `file.save` | Ctrl+S | Cmd+S | Ctrl+S | F A | :write |
-| Save As… | `file.saveAs` | Ctrl+Shift+S | Cmd+Shift+S | Ctrl+Shift+S | F V | :save-as |
-| Rename… | `file.rename` |  |  |  | F 1 | :rename |
+| Save | `file.save` | Ctrl+S | Cmd+S | Ctrl+S | F V | :write |
+| Save As… | `file.saveAs` | Ctrl+Shift+S | Cmd+Shift+S | Ctrl+Shift+S | F 1 | :save-as |
+| Rename… | `file.rename` |  |  |  | F 2 | :rename |
 | Undo Rename | `file.undoRename` |  |  |  |  | :undo-rename |
 | Add to My Settings… | `file.addSettings` |  |  |  |  | :add-to-my-settings |
 | Save Version… | `file.saveDraft` |  |  |  | S S | :draft |
@@ -45,7 +45,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Export Outline (OPML) — for Workflowy, OmniOutliner… | `file.exportOutline` |  |  |  |  | :export-outline |
 | Export Treatment (PDF, Word)… | `file.exportTreatment` |  |  |  |  | :export-treatment |
 | Page Setup… | `file.pageSetup` |  |  |  | F G | :page-setup |
-| Print… | `file.print` | Ctrl+P | Cmd+P | Ctrl+P | F 2 | :print |
+| Print… | `file.print` | Ctrl+P | Cmd+P | Ctrl+P | F 3 | :print |
 | Preferences… | `app.preferences` | Ctrl+, | Cmd+, | Ctrl+, | E 2 | :preferences |
 | Undo | `edit.undo` | Ctrl+Z |  |  | E U | :undo |
 | Redo | `edit.redo` | Ctrl+Shift+Z | Cmd+Shift+Z | Ctrl+Shift+Z | E R | :redo |
@@ -157,7 +157,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Issue Revision… | `versions.issue` |  |  |  | S I | :issue-revision |
 | Lock Pages | `versions.lockPages` |  |  |  | S L | :lock-pages-rigid |
 | Versions Style | `versions.style` |  |  |  | S R | :versions-style |
-| Preview PDF | `view.preview` | Ctrl+Shift+P | Cmd+Shift+P | Ctrl+Shift+P | V P | :preview |
+| Preview PDF | `view.preview` | Ctrl+Shift+P | Cmd+Shift+P | Ctrl+Shift+P | G V | :preview |
 | Fold or Unfold Here | `view.foldHere` | Ctrl+Shift+. | Cmd+Shift+. | Ctrl+Shift+. | V F | :fold |
 | Fold All (Sections Only) | `view.foldSections` |  |  |  | V L | :fold-sections |
 | Headings Only | `view.headingsOnly` |  |  |  |  | :headings-only |
@@ -255,15 +255,15 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Status Bar | `set.statusBar` |  |  |  |  | :status-bar |
 | Ribbon | `set.ribbon` |  |  |  | V B | :ribbon |
 | Suggest from the Source While Writing | `set.suggest` |  |  |  | A W | :suggest-from-source-while-writing |
-| Revision Marks Since | `set.revisionMarks` |  |  |  | P V | :revision-marks-since |
+| Revision Marks Since | `set.revisionMarks` |  |  |  | P K | :revision-marks-since |
 | A New Scene's Number | `set.lettering` |  |  |  | P L | :new-scenes-number |
-| CONTINUED Where a Scene Breaks | `set.continueds` |  |  |  | P N | :continued-where-scene-breaks |
+| CONTINUED Where a Scene Breaks | `set.continueds` |  |  |  | G C | :continued-where-scene-breaks |
 | Editor Keys | `set.editorKeys` |  |  |  | E K | :editor-keys |
 | Font | `set.font` |  |  |  | V 2 | :font |
 | Language for New Scripts | `set.newLanguage` |  |  |  | F I | :language-for-new-scripts |
 | Script's Language for New Scripts by Default | `set.defaultLanguage` |  |  |  |  | :scripts-language-for-new-scripts-by-default |
 | Toolbar | `set.toolbar` |  |  |  |  | :toolbar |
-| Number the Scenes in Exports | `set.sceneNumbers` |  |  |  | P 1 | :number-scenes-in-exports |
+| Number the Scenes in Exports | `set.sceneNumbers` |  |  |  | G N | :number-scenes-in-exports |
 | Compare Versions Side by Side | `set.draftsSide` |  |  |  | S B | :compare-versions-side-by-side |
 | Show a Tip | `view.tip` |  |  |  |  | :tip |
 | Tips in the Status Bar | `set.tips` |  |  |  |  | :tips-in-status-bar |
@@ -383,7 +383,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Lock Source | `source.lock` |  |  |  |  | :lock-source |
 | Unlock Source | `source.unlock` |  |  |  |  | :unlock-source |
 | Relink From Here… | `source.relinkFromHere` |  |  |  |  | :relink-from-here |
-| Export Writer's Version… | `file.exportWriter` |  |  |  | F 3 | :export-writer |
+| Export Writer's Version… | `file.exportWriter` |  |  |  | F 4 | :export-writer |
 | Export Shooting Version… | `file.exportShooting` |  |  |  |  | :export-shooting |
 | Table Read | `view.tableRead` |  |  |  | C T | :table-read |
 | Previous Scene Read | `tableread.previous` |  |  |  |  | :table-read-previous |
@@ -403,7 +403,18 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | New Character… | `write.newCharacter` |  |  |  |  | :new-character |
 | Add Section | `write.section` |  |  |  |  | :section |
 | Add Synopsis | `write.synopsis` |  |  |  |  | :synopsis |
-| Script Format | `format.scriptFormat` |  |  |  |  | :script-format |
+| Script Format | `format.scriptFormat` |  |  |  | G S | :script-format |
+| Paper | `page.paper` |  |  |  | G P | :paper |
+| Print the Title Page | `page.titlePage` |  |  |  | G I | :print-title-page |
+| Title Page Template | `page.titleTemplate` |  |  |  | G L | :title-page-template |
+| Speeches Split with (MORE) and (CONT'D) | `page.more` |  |  |  | G M | :speeches-split-with-more-and-contd |
+| Page Breaks | `page.breaks` |  |  |  | G B | :page-breaks |
+| Revision Marks in Print | `page.revisions` |  |  |  | G R | :revision-marks-in-print |
+| Scene Colours in Print | `page.colors` |  |  |  | G O | :scene-colours-in-print |
+| Colour Style | `page.colorStyle` |  |  |  | G U | :colour-style |
+| A Translation Under the Same Name | `page.nameOnce` |  |  |  | G A | :translation-under-same-name |
+| Parenthetical in Dual Dialogue | `page.paren` |  |  |  | G H | :parenthetical-in-dual-dialogue |
+| Format for New Scripts | `set.newFormat` |  |  |  | F A | :format-for-new-scripts |
 
 ## The keys each platform keeps
 

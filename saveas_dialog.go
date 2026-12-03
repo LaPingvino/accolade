@@ -42,7 +42,7 @@ func (w *MainWindow) showSaveAs() {
 	offered := w.offeredName()
 	now := cmp.Or(w.scriptName(), offered)
 	types := scriptTypes(w.lex(), w.markdown, inBrowser, now, w.language)
-	rec := recommendedType(w.markdown, w.hasProductionData())
+	rec := recommendedType(w.markdown, w.hasProductionData() || w.hasLocalFormats())
 	current := w.nowType(now)
 	if w.currentFile == "" && w.suggestedName == "" { // nothing yet: the recommended one
 		current = rec

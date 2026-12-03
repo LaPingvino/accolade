@@ -1,4 +1,4 @@
-tabs: File [Write] Edit Revision Production Versions Collaboration View
+tabs: File [Write] Page Edit Revision Production Versions Collaboration View
 ## Element
   S Scene Heading mark=. keys (Ctrl+1) name=Scene Heading (Ctrl+1)
   S Action mark=! keys (Ctrl+2) name=Action (Ctrl+2)
@@ -21,7 +21,6 @@ tabs: File [Write] Edit Revision Production Versions Collaboration View
   T Frame icon=foreground_image.svg name=Storyboard Frame…
   T Color icon=foreground_color-palette.svg name=Scene or Section Color… (Ctrl+Shift+L)
 ## Script
-  select Script format
   S Title Page icon=foreground_document.svg name=Title Page… (Ctrl+Shift+T)
   S Montage icon=foreground_insert-block.svg name=Montage
   S Intercut icon=foreground_insert-block.svg name=Intercut

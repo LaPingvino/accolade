@@ -739,7 +739,13 @@ func templateCommands() []*command {
 		{id: "file.newStructure", label: "New from Structure", icon: theme.DocumentCreateIcon,
 			keywords: []string{"beats", "beat sheet", "structure template", "story structure", "plot outline"},
 			tip:      "A new script laid out as a structure: three acts, sequences, a beat sheet…, its parts as sections and synopses",
-			submenu:  func(w *MainWindow) *fyne.Menu { return templateMenu("New from Structure", w.newFromStructure) }},
+			submenu: func(w *MainWindow) *fyne.Menu { // the structures, then the format it starts in (format_local.go)
+				m := templateMenu("New from Structure", w.newFromStructure)
+				as := fyne.NewMenuItem(T("New as: %s", T(machineLex().format(w.newFileFormat()).Name)), nil)
+				as.ChildMenu = w.newFormatMenu()
+				m.Items = append(m.Items, fyne.NewMenuItemSeparator(), as)
+				return m
+			}},
 		{id: "write.insertStructure", label: "Insert Beats / Structure", ex: "structure", icon: theme.ListIcon, when: screenplayOnly,
 			keywords: []string{"beats", "beat sheet", "structure template", "story structure", "plot outline"},
 			tip:      "A structure's beats (sections and synopses) put in after the cursor's section (before the next # section), one undo step",

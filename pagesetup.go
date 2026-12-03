@@ -286,8 +286,8 @@ func pageSetupApplies(format string, issued bool) pageApplies {
 	}
 	a.script = true
 	switch f.id {
-	case "pdf", "html", "docx", "odt", "latex", "htmlpdf", "latexpdf":
-		a.scriptFormat = true
+	case "pdf", "html", "docx", "odt", "latex", "htmlpdf", "latexpdf", "fdx", "fdr":
+		a.scriptFormat = true // (Final Draft's element settings: Lexington's FDXWriter.Elements, FDRWriter.Elements)
 	}
 	switch f.id {
 	case "pdf", "docx", "odt":
@@ -484,9 +484,9 @@ type pageSetupDlg struct {
 	scroll       *container.Scroll
 	note         *bidiLabel // what the format does with none, or a lock
 
-	scriptFormatSelect *widget.Select
-	paperSelect        *widget.Select
-	templateEntry      *widget.Entry
+	scriptFormat  *formatPicker // (format_local.go)
+	paperSelect   *widget.Select
+	templateEntry *widget.Entry
 
 	includeTitlePageCheck *widget.Check
 	titleTemplateSelect   *widget.Select // the title page's template
@@ -545,8 +545,7 @@ func (w *MainWindow) newPageSetup(format string, done func()) *pageSetupDlg {
 	p.note = wrappedLabel("")
 	p.note.Importance = widget.LowImportance
 
-	p.scriptFormatSelect = newScriptFormatSelect(w.lex, nil, func(string) { p.enable() })
-	fyne.SetAccessibleLabel(p.scriptFormatSelect, T("Script format"))
+	p.scriptFormat = w.newFormatPicker(w.lex, w.scriptFormatKey(), false, func(string) { p.enable() })
 	p.paperSelect = widget.NewSelect(trAll(documentPages), nil)
 	p.templateEntry = widget.NewEntry()
 	p.templateEntry.SetPlaceHolder(T("Lexington's own"))
@@ -581,7 +580,6 @@ func (w *MainWindow) newPageSetup(format string, done func()) *pageSetupDlg {
 	p.headerBox = p.pageTextWidgets()
 	p.dualBox = p.dualWidgets()
 	p.load(w.pageSetup())
-	w.lex().selectFormat(p.scriptFormatSelect, w.scriptFormatKey())
 	p.box = container.NewVBox()
 	p.formatSelect.SetSelected(T(pageFormatLabel(format)))
 
@@ -610,7 +608,7 @@ func (p *pageSetupDlg) show() {
 	a := pageSetupApplies(p.format(), p.w.scriptIssued())
 	var objs []fyne.CanvasObject
 	if a.scriptFormat {
-		objs = append(objs, labelled(T("Script format:"), p.scriptFormatSelect))
+		objs = append(objs, labelled(T("Script format:"), p.scriptFormat.button))
 	}
 	if a.paper {
 		objs = append(objs, labelled(T("Paper:"), p.paperSelect))
@@ -739,8 +737,8 @@ func (p *pageSetupDlg) defaults() {
 // ok saves the page setup and the script format, if another.
 func (p *pageSetupDlg) ok() {
 	w := p.w
-	if key := w.lex().selectedFormat(p.scriptFormatSelect); key != w.scriptFormatKey() {
-		w.setScriptFormat(key)
+	if key := p.scriptFormat.key; key != w.scriptFormatKey() {
+		w.chooseScriptFormat(key)
 	}
 	w.setPageSetup(p.chosen())
 	p.savePageTexts()

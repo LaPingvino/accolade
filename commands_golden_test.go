@@ -365,10 +365,11 @@ func TestCommandsGolden(t *testing.T) {
 		if writer {
 			base += ".golden"
 		}
-		want := zoomMoves(base, freeSpanMoves(base, versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base))))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
+		want := pageTabMoves(base, zoomMoves(base, freeSpanMoves(base, versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base)))))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
 		if writer {
 			want = writerMoves(base, want)
 			want = strings.Replace(want, "  Back to Writing\n", "  Start Production\n", 1) // a writer's way in (role.go)
+			want = strings.Replace(want, "  CONTINUED Where a Scene Breaks\n", "", 1)      // production's, on the Page menu (pageTabMoves)
 		}
 		want = onThisSystem(want)
 		if s != want {
@@ -1394,4 +1395,35 @@ func zoomMoves(name, golden string) string {
 		return sorted("Primary+Alt+Next", "Primary+Alt+Prior", "Primary+Alt+Return", "Primary+Shift+Alt+O", "Primary+Shift+Alt+Return")
 	}
 	return golden
+}
+
+// pageTabMoves: the Page menu (page_tab.go) after Format, a screenplay's,
+// and File > Format for New Scripts after Language for New Scripts, also
+// at New from Structure's end as New as: (format_local.go).
+func pageTabMoves(name, golden string) string {
+	if !strings.HasPrefix(name, "menu-") {
+		return golden
+	}
+	formats := []string{"Screenplay (checked)", "AV script (two-column)", "Animated half-hour", "Bande dessinée (European)", "Comic script (full script)",
+		"Continuité dialoguée (French)", "Daytime serial", "Inverse (Character: text)", "Multi-camera sitcom", "Musical (stage and school)",
+		"One-hour TV drama", "Radio drama (BBC, hoorspel)", "Screenplay (UK)", "Stage play (UK)", "Stage play (US)", "Transcript",
+		"UK continuing drama", "UK serial (double-spaced)", "TV series"}
+	list := func(indent string) string {
+		return indent + strings.Join(formats, "\n"+indent) + "\n"
+	}
+	golden = strings.Replace(golden, "    Use for New Scripts by Default (checked)\n", "    Use for New Scripts by Default (checked)\n  Format for New Scripts\n"+list("    "), 1)
+	golden = strings.Replace(golden, "    Beats First\n", "    Beats First\n    ---\n    New as: Screenplay\n"+list("      "), 1)
+	if !strings.HasPrefix(name, "menu-screenplay") {
+		return golden
+	}
+	continueds := "  CONTINUED Where a Scene Breaks\n" // production's: writerMoves' writer has none
+	page := "# Page\n  Script Format\n" + list("    ") +
+		"  Paper\n    Letter (the format's) (checked)\n    Letter\n    A4\n    A5\n" +
+		"  Page Breaks\n    Script format's (checked)\n    All (as screenplay software)\n    None (as before)\n" +
+		"  ---\n  Print the Title Page (checked)\n  Title Page Template\n    Standard (checked)\n    Bold\n    Poster\n" +
+		"  ---\n  Number the Scenes in Exports\n" + continueds + "  Speeches Split with (MORE) and (CONT'D) (checked)\n" +
+		"  ---\n  Revision Marks in Print (checked)\n  Scene Colours in Print\n  Colour Style\n    Line in the margin (checked)\n    Marker\n    Background\n    Text color\n" +
+		"  ---\n  A Translation Under the Same Name\n  Parenthetical in Dual Dialogue\n    In each column (checked)\n    Once across both, for a speech and its translation\n    Once across both, always\n" +
+		"  ---\n  Page Setup…\n"
+	return strings.Replace(golden, "# Adaptation\n", page+"# Adaptation\n", 1)
 }

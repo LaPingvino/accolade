@@ -44,7 +44,7 @@ type fileJournal struct {
 }
 
 // journalKeys are the settings a rename changes.
-var journalKeys = []string{"source-files", "production-files", "document-types", "recent-files", scriptRolesPref, looseReadingPref, cardsLookPref, titleChoicesPref}
+var journalKeys = []string{"source-files", "production-files", "document-types", "recent-files", scriptRolesPref, looseReadingPref, cardsLookPref, titleChoicesPref, localFormatsPref}
 
 // windowState is the window's part in a rename.
 type windowState struct {
@@ -588,6 +588,7 @@ func (w *MainWindow) afterNewName(oldName, oldPath, newName string) {
 	w.titleHiddenAfterRename(oldPath, newPath)
 	w.keepTitleChoice(newPath, cmp.Or(w.titleChoice, w.titleKept))
 	w.keepFor(dualNamesChoicesPref, newPath, w.dualNames)
+	w.keepFormatsFor(newPath)
 	w.updateTitle()
 }
 

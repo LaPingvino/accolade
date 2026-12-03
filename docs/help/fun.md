@@ -78,6 +78,8 @@ Made from Accolade's own list of commands, so nothing is left out. In the app ea
 - Export to PDF, Final Draft, Word, HTML or an e-book (Export) — **Ctrl+E**
 - Open a screenplay PDF and keep writing it in Celtx from 2010 (Save As) — **Ctrl+Shift+S**
 - Print it, title page and all (Print) — **Ctrl+P**
+- Set how it prints from one tab: Page has the paper, the title page, scene numbers, (MORE)s, revision marks and colours, one click each (Speeches Split with (MORE) and (CONT'D))
+- Open a Final Draft script and it prints in its own layout; copy that format to yours and start new scripts in it (File > New as:) (Script Format)
 - Export the writer's version and the shooting version from one script (Export Writer's Version)
 - Hand over a clean Fountain, without the notes and marks (Export Clean Fountain)
 - Turn the synopses into a treatment, ready to send (Export Treatment (PDF, Word))

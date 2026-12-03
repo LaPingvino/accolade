@@ -642,13 +642,20 @@ func (w *MainWindow) planRows(r relocation) []planRow {
 	// the Lexington settings the script uses that are not the defaults:
 	// only an .accolade carries them (lexington_carried.go)
 	if lang, _ := w.langAfter(r); !w.markdown && carryFor(w.lex(), lang, w.scriptFormatKey(), w.titleTemplate()) != nil {
+		carry := carryFor(w.lex(), lang, w.scriptFormatKey(), w.titleTemplate())
 		row := planRow{what: T("Lexington settings it uses (%s)", bundleLexDir), now: T("your settings")}
 		if w.bundle != nil && len(w.bundle.carriedNames) > 0 && carriesConf(r.from) {
 			row.now = inside(old)
 		}
-		if carriesConf(r.to) {
+		switch {
+		case carriesConf(r.to):
 			row.after, row.fixed = inside(newName), true
-		} else {
+		case w.localFormatsNote() != "": // its own format: kept, said where (format_local.go)
+			row.after = w.localFormatsNote()
+			if len(carry.lex.Items()) > 0 {
+				row.after, row.warn = row.after+"; "+T("the rest left out: only an .accolade takes it along"), true
+			}
+		default:
 			row.after, row.warn = T("left out: only an .accolade takes them along"), true
 		}
 		rows = append(rows, row)

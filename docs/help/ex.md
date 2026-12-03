@@ -140,6 +140,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:export-writer** — The writer's draft as locked, without production's layers (File > Export Writer's Version) (screenplay)
 - **:export-shooting** — The shooting script: scene numbers, OMITTED, revisions (File > Export Shooting Version) (screenplay)
 - **:new-from-pdf** — File > New from a PDF
+- **:format-for-new-scripts** `item` — File > Format for New Scripts
 
 ### Versions
 
@@ -294,10 +295,6 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:day-out-of-days** — Production > Schedule > Day Out of Days (screenplay; working as Production)
 - **:export-shoot-days-ics** — Production > Export Shoot Days (.ics) (screenplay; working as Production)
 - **:reports** — Production > Reports (screenplay; working as Production)
-- **:revision-marks-since** `item` — Production > Options > Revision Marks Since (screenplay)
-- **:new-scenes-number** `item` — Production > Options > A New Scene's Number (screenplay; working as Production)
-- **:continued-where-scene-breaks** — Production > Options > CONTINUED Where a Scene Breaks (screenplay; working as Production)
-- **:number-scenes-in-exports** — Production > Options > Number the Scenes in Exports (screenplay; working as Production)
 - **:unschedule-strip** — Production > Unschedule Strip (working as Production; while the stripboard is in front)
 - **:undo-board-change** — Take the board's last change back (Production > Undo Board Change) (working as Production; while the stripboard is in front)
 - **:edit-day** — Production > Edit Day (working as Production; while the stripboard is in front)
@@ -366,6 +363,23 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:cheat-sheet** `item` — Help > Cheat Sheets
 - **:online-help** — Help > Online Help
 - **:report-problem** — Help > Report a Problem
+
+### Page
+
+- **:revision-marks-since** `item` — Page > Marks > More… > Revision Marks Since (screenplay)
+- **:new-scenes-number** `item` — Page > Numbers > More… > A New Scene's Number (screenplay; working as Production)
+- **:continued-where-scene-breaks** — Page > CONTINUED Where a Scene Breaks (screenplay; working as Production)
+- **:number-scenes-in-exports** — Page > Number the Scenes in Exports (screenplay)
+- **:paper** `item` — Page > Paper (screenplay)
+- **:print-title-page** — Page > Print the Title Page (screenplay)
+- **:title-page-template** `item` — Page > Title Page Template (screenplay)
+- **:speeches-split-with-more-and-contd** — Page > Speeches Split with (MORE) and (CONT'D) (screenplay)
+- **:page-breaks** `item` — Page > Page Breaks (screenplay)
+- **:revision-marks-in-print** — Page > Revision Marks in Print (screenplay)
+- **:scene-colours-in-print** — Page > Scene Colours in Print (screenplay)
+- **:colour-style** `item` — Page > Colour Style (screenplay)
+- **:translation-under-same-name** — Page > A Translation Under the Same Name (screenplay)
+- **:parenthetical-in-dual-dialogue** `item` — Page > Parenthetical in Dual Dialogue (screenplay)
 
 ### Preview
 

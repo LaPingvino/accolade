@@ -1,11 +1,11 @@
-tabs: [File] Write Edit Adaptation Revision Versions Collaboration View
+tabs: [File] Write Page Edit Adaptation Revision Versions Collaboration View
 ## New
   L New Screenplay icon=foreground_document-create.svg name=New Screenplay (Ctrl+N)
   S Empty icon=foreground_file.svg name=New Empty Screenplay (Ctrl+Alt+N)
   S Markdown icon=foreground_file-text.svg name=New Markdown Document
   S Window icon=foreground_computer.svg name=New Window (Ctrl+Shift+N)
-  S Empty Window icon=foreground_desktop.svg name=New Empty Window (Ctrl+Shift+Alt+N)
   S New in: English icon=foreground_language.svg name=Language for New Scripts
+  S New as: Screenplay icon=foreground_document.svg name=Format for New Scripts
   S Sample icon=foreground_document.svg name=Open Sample
   T More New icon=foreground_more-horizontal.svg name=More New: the group's other commands and its settings, on a tab
 ## Open

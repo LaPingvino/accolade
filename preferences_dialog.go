@@ -349,7 +349,9 @@ func (pd *PreferencesDialog) makeSections() []*prefSection {
 				words:   []string{"screenplay", "stage play", "lexington", "format"},
 				control: pd.scriptFormatSelect, below: container.NewVBox(pd.scriptFormatDesc, formatButtons)},
 			{key: pageSetupPref, label: TL("Page Setup"), hint: TL("How Export, Print and Preview PDF lay the page out"),
-				words: []string{"paper", "margins", "a4", "letter", "pdf"}, control: pageSetup, focus: pageSetup, natural: true, below: pd.pageSummary},
+				// (the Page tab's words too: someone looking here finds the button)
+				words: []string{"paper", "margins", "a4", "letter", "pdf", "print", "title page", "scene numbers", "continued", "more", "cont'd",
+					TL("page breaks"), "colours", "colors", "revision marks", "header", "footer", "dual dialogue", "translation", "template"}, control: pageSetup, focus: pageSetup, natural: true, below: pd.pageSummary},
 			{key: "export-format", label: TL("Export format"), hint: TL("The Export dialog starts with these"),
 				control: pd.exportFormatSelect},
 			{key: "export-directory", label: TL("Export directory"), hint: TL("The Export dialog starts with these"),

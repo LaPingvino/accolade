@@ -175,8 +175,8 @@ func TestPageSetupPerFormat(t *testing.T) {
 		t.Error("PDF: paper and title page, no template, no revisions before an issue")
 	}
 	p.formatSelect.SetSelected(pageFormatLabel("fdx"))
-	if shown(p, p.paperSelect) || !shown(p, p.templateEntry) || shown(p, p.scriptFormatSelect) {
-		t.Error("FDX: a template, no paper, no script format")
+	if shown(p, p.paperSelect) || !shown(p, p.templateEntry) || !shown(p, p.scriptFormat.button) {
+		t.Error("FDX: a template, no paper, the script format (Final Draft's element settings)")
 	}
 	p.formatSelect.SetSelected(pageFormatLabel(printFormat))
 	if shown(p, p.paperSelect) || !shown(p, p.colorsCheck) {

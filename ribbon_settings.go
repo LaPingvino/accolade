@@ -141,7 +141,7 @@ func settingCommands() []*command {
 		c.when, c.role = screenplayOnly, productionRole
 	}
 	numbers := toggleSetting("set.sceneNumbers", T("Number the Scenes in Exports"), "fountain-scene-numbers", sceneNumbersIcon, nil)
-	numbers.when, numbers.role = screenplayOnly, productionRole
+	numbers.when = screenplayOnly // (every role: the Page tab's too)
 	toolbar := toggleSetting("set.toolbar", T("Toolbar"), "toolbar-visible", toolbarIcon, func(w *MainWindow) {
 		if !w.settings.GetBoolean("toolbar-visible") {
 			w.setStatus(T("Toolbar hidden: View > Toolbar shows it again"))

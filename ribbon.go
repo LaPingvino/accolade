@@ -204,9 +204,7 @@ type ribbonBar struct {
 
 	buttons  []*ribbonButton            // the groups' buttons, in order
 	elements map[string]*ribbonButton   // the element buttons, by element
-	format   *widget.Select             // the script format, on the Write tab
 	titleTpl *widget.Select             // the title page's template, on the Title Page tab
-	showing  bool                       // the format select shows, not chooses
 	byID     map[string][]*ribbonButton // the buttons by command id
 
 	tipsOn   bool
@@ -243,14 +241,6 @@ func newRibbon(w *MainWindow) *ribbonBar {
 	r.menus = newRibbonButton(r, cmd(end[2].id), false)
 	r.menus.iconOnly = true
 	r.menus.homeLabel = T("Menus")
-	r.format = newScriptFormatSelect(w.lex, nil, func(key string) {
-		if !r.showing {
-			w.setScriptFormat(key)
-			_ = w.settings.Save()
-			w.app.applySettingsToWindows()
-		}
-	})
-	fyne.SetAccessibleLabel(r.format, T("Script format"))
 	r.groupBox = hbox()
 	r.groups = newWheelScroll(r.groupBox)
 	r.quickRow = hbox()
@@ -757,17 +747,6 @@ func (r *ribbonBar) groupContent(g ribbonGroup) fyne.CanvasObject {
 				addSmall(b)
 			}
 			continue
-		case "scriptFormat":
-			if env.markdown {
-				continue
-			}
-			r.showing = true
-			conf := r.w.lex()
-			r.format.SetOptions(trAll(conf.formatNames()))
-			conf.selectFormat(r.format, r.w.scriptFormatKey())
-			r.showing = false
-			addSmall(r.format)
-			continue
 		case titleTemplateHome: // the Title Page tab's template (titlepage_template.go)
 			addSmall(r.titleTemplateSelect())
 			continue
@@ -1128,8 +1107,9 @@ func keyTipsFor(labels []string) []string {
 
 // tipsLast are tabs that take their key tip after every other tab and
 // button: tabs added later, so that the tabs before them keep their
-// letters (Versions after View, which keeps V).
-var tipsLast = map[string]bool{"Versions": true}
+// letters (Versions after View, which keeps V; Page after Production,
+// which keeps P).
+var tipsLast = map[string]bool{"Versions": true, "Page": true}
 
 // tabKeyTips are keyTipsFor labels (the tabs' first, then the rest's),
 // the tabs of tipsLast choosing last.

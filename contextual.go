@@ -164,6 +164,9 @@ func fixUpTab() ribbonTab {
 	return ribbonTab{title: "Fix-Up", contextual: true, forward: true, when: fixingUp, groups: []ribbonGroup{
 		{title: "Fix", homes: []home{big("edit.fixLines"), at("fixup.applyRules")}},
 		{title: "PDF", when: fixingUpPDF, homes: []home{big("fixup.ocrAgain"), at("fixup.checkText")}},
+		// an import's own layout (a Final Draft file's), or the standard
+		// nearest to it (format_local.go): where one looks right after
+		{title: "Format", homes: []home{at("format.scriptFormat")}},
 		{title: "Done", homes: []home{big("file.save"), big("fixup.done")}},
 	}}
 }
