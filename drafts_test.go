@@ -294,6 +294,13 @@ func TestContinueFromHere(t *testing.T) {
 	if w.textEditor.Text() != bundleScript+"Newest line.\n" {
 		t.Errorf("undone: %q", w.textEditor.Text())
 	}
+	// the head with it: back on the version the text is (Before continuing)
+	waitFor(t, "head back", func() bool { h, _ := readHistory(w.extrasHome()); return h.Head == ds[2].ID })
+	w.redo()
+	waitFor(t, "head again", func() bool { h, _ := readHistory(w.extrasHome()); return h.Head == d1.ID })
+	if w.textEditor.Text() != bundleScript {
+		t.Errorf("redone: %q", w.textEditor.Text())
+	}
 	w.textEditor.SetText(bundleScript + "Another way.\n")
 	d4, _ := saveDraftNow(t, w, "Another way")
 	if len(d4.Parents) != 1 || d4.Parents[0] != d1.ID {

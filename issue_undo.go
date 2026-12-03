@@ -108,6 +108,9 @@ var errLaterIssue = errors.New(TL("a later issue is built on it"))
 // way keeps the step (try again in a moment); otherwise the text always
 // goes, and the status line says when the store could not follow.
 func (w *MainWindow) onTaggedStep(tag any, redo bool) bool {
+	if hs, ok := tag.(*headStep); ok { // Continue from Here's (versions_view.go)
+		return w.headStepTaken(hs, redo)
+	}
 	st, ok := tag.(*issueStep)
 	if !ok {
 		return true

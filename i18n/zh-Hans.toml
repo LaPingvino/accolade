@@ -3793,3 +3793,4 @@ draft = true
 "the script continues from here" = "剧本从这里继续"
 "to %s" = "发给 %s"
 "withdrawn %s" = "已撤回 %s"
+"The versions are still being written: try again in a moment" = "版本仍在写入：请稍后再试"

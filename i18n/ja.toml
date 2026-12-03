@@ -3793,3 +3793,4 @@ draft = true
 "the script continues from here" = "台本はここから続いています"
 "to %s" = "宛先：%s"
 "withdrawn %s" = "取り下げ %s"
+"The versions are still being written: try again in a moment" = "版をまだ書き込んでいます。少ししてからもう一度お試しください"

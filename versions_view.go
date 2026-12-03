@@ -366,16 +366,69 @@ func (w *MainWindow) continueFrom(d savedDraft, done func(error)) {
 			finish(err)
 			return
 		}
+		before := ""
+		if h, err := readHistory(w.extrasHome()); err == nil {
+			before = h.Head
+		}
 		e := w.textEditor
+		mark := e.UndoSteps()
 		e.Replace(0, utf8.RuneCountInString(e.Text()), text)
+		step := &headStep{store: w.storeKey(), before: before, after: d.ID, pending: true}
+		if e.UndoSteps() > mark {
+			e.TagLastStep(step) // Undo takes the head back with the text
+		}
 		w.writeHistory(func(h *history) error {
 			if _, ok := h.byID(d.ID); !ok {
 				return fmt.Errorf(T("the drafts store has no %s"), d.ID)
 			}
 			h.Head = d.ID
 			return nil
-		}, finish)
+		}, func(err error) {
+			step.pending = false
+			finish(err)
+		})
 	})
+}
+
+// headStep tags Continue from Here's undo step: Undo puts the history's
+// head back where it was, Redo on the version continued from, so the
+// next version is based on what the text is.
+type headStep struct {
+	store         string // the store it was made in (storeKey)
+	before, after string // the head before and after
+	pending       bool   // the head is being written
+}
+
+// headStepTaken follows a Continue from Here step being undone (redo
+// false) or redone: the head with the text. false keeps the step (its
+// write is still under way).
+func (w *MainWindow) headStepTaken(st *headStep, redo bool) bool {
+	if st.pending {
+		w.setStatus(T("The versions are still being written: try again in a moment"))
+		return false
+	}
+	if st.store != w.storeKey() {
+		return true
+	}
+	head := st.before
+	if redo {
+		head = st.after
+	}
+	st.pending = true
+	w.writeHistory(func(h *history) error {
+		if _, ok := h.byID(head); !ok && head != "" {
+			return nil // gone since: the head stays
+		}
+		h.Head = head
+		return nil
+	}, func(err error) {
+		st.pending = false
+		if err != nil {
+			showErrorDialog(fmt.Errorf(T("could not change the version: %v"), err), w.fyneWindow)
+		}
+		w.versionsChanged()
+	})
+	return true
 }
 
 // chooseContinue is Versions > Continue from Here… from a menu: which

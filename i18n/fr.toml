@@ -3793,3 +3793,4 @@ draft = true
 "the script continues from here" = "le script reprend d’ici"
 "to %s" = "à %s"
 "withdrawn %s" = "retirée %s"
+"The versions are still being written: try again in a moment" = "Les versions sont encore en cours d’écriture : réessayez dans un instant"
