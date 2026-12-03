@@ -1,8 +1,10 @@
 # Production
 
-When a script goes into production, its scene numbers and pages must stop moving, changes must be marked, and the scenes broken down and scheduled. Accolade does this in the Production menu and the Production pane, on the same Fountain file.
+When a script goes into production, its scene numbers must stop moving, and the scenes must be broken down and scheduled. Accolade does this in the Production menu and the Production pane, on the same Fountain file.
 
-The Production menu is there for screenplays (not for Markdown documents), when you work as Production (Preferences > Production > I am working as, or View > Working As). Working as a writer puts it away, with the pane and the production settings; the script keeps its locks, marks and tags, and prints the same.
+Versions, what went out, revision colours and locked pages are on the **Versions** menu and tab, for everyone: see [Versions and Revisions](versions.md). This page is about what a production office does with the script.
+
+The Production menu is there for screenplays (not for Markdown documents), when you work as Production (Preferences > Versions & Production > I am working as, or View > Working As). Working as a writer puts it away, with the pane and the production settings; the script keeps its locks, marks and tags, and prints the same.
 
 ## The Production pane
 
@@ -38,7 +40,7 @@ scene numbers: locked, 10A
 */
 ```
 
-Once the script is issued (Issue Draft…, below), a scene you write between 10 and 11 gets 10A once you leave its heading and stop typing. Before the first issue, and while you work as Writer, nothing is written into your text: a new scene stays bare, the PDF and FDX still show its 10A, and the next issue writes it into the heading. The next one after it is 10B; one between 10A and 10B is 10AA, one between 10 and 10A is 10aA. Preferences > Production can give new scenes A11 instead of 10A, for scripts locked from then on.
+Once a version of the script has been recorded as sent out or issued ([Versions and Revisions](versions.md)), a scene you write between 10 and 11 gets 10A once you leave its heading and stop typing. Before the first issue, and while you work as Writer, nothing is written into your text: a new scene stays bare, the PDF and FDX still show its 10A, and the next issue writes it into the heading. The next one after it is 10B; one between 10A and 10B is 10AA, one between 10 and 10A is 10aA. Preferences > Versions & Production can give new scenes A11 instead of 10A, for scripts locked from then on.
 
 Numbers are labels. Accolade numbers only labels like 10, 10A or A11, and never changes any other (`#I-1-A#`, `#PROLOGUE#`).
 
@@ -59,7 +61,7 @@ Production > Renumber Scenes… numbers the scenes again, with a preview of old 
 - **A-scenes:** fold them into whole numbers, or keep the letters.
 - **OMITTED:** drop them and close the gaps, keep them with their numbers, or keep them and print each run as one line ("12-14 OMITTED").
 
-After an issue, the dialog warns that sides, schedules and pages that went out use the old numbers, and offers "Save a Draft, Then Renumber". The breakdown, the schedule and locked pages follow the scenes to their new numbers. One undo step.
+After an issue, the dialog warns that sides, schedules and pages that went out use the old numbers, and offers "Save a Version, Then Renumber". The breakdown, the schedule and locked pages follow the scenes to their new numbers. One undo step.
 
 ### Numbers in the headings
 
@@ -73,67 +75,17 @@ It is on by default for languages whose headings have a number, unless the scrip
 
 In a locked script, a cut scene keeps its number. Production > Omit Scene, with the cursor in the scene, turns its heading into `.OMITTED #12#` and keeps the scene in a boneyard under it. Production > Restore Scene brings it back.
 
-## Drafts
+## Issues, revisions and locked pages
 
-Collaboration > Save Draft… keeps the script as it is now under a name, at any time. Collaboration > Drafts… lists the drafts:
+Production > Issue Draft…, Withdraw Last Issue…, Lock Pages, Unlock Pages… and Revised Pages PDF… work as before. They are explained, with the Rigid style's Issue Revision… and Lock Pages on the Versions tab, in [Versions and Revisions](versions.md#rigid-locked-pages-and-issued-revisions). Page Setup "CONTINUED where a scene breaks" prints (CONTINUED) and CONTINUED: where a scene goes over a page.
 
-- **Compare** two drafts, or one with the script now, scene by scene and word by word, in a middle tab of its own beside the script's. Collaboration > Compare… goes straight there, the newest draft with the script now. The ribbon's Compare tab goes from one changed scene to the next (Next and Previous Change) and closes it. Compare only shows: restoring a whole draft is in Drafts….
-- **Restore…** makes the script that draft's text again. The script as it was is saved as a draft first, and Undo takes it back.
-
-A text or source that is the same as one already stored is not stored twice. The drafts are kept with the script; see [where it is all kept](#where-it-is-all-kept).
-
-## Issues and revisions
-
-Production > Issue Draft… issues the script as it is now, with a date, as the next colour in the usual order: White, Blue, Pink, Yellow, Green, Goldenrod, Buff, Salmon, Cherry, then Second Blue and on. The colours are in the [Revision Colours](cheat-revisions.md) cheat sheet.
-
-Another order is chosen in Preferences > Production > Revision Order (the line under it shows the order's colours), or in Lexington's settings (Preferences > Script & Pages: Edit Lexington Settings…, its General page's Revision Order, or `RevisionOrder` in lexington.toml; see [Settings Files](settings.md)); both write the same `RevisionOrder`, and a script that brought a `RevisionOrder` of its own keeps it: `tan` (… Cherry, Tan, Second Blue), `finaldraft` (… Tan, 2nd White, 2nd Blue), `double` (… Tan, Double White), `ivory` (… Tan, Ivory, Double White), `bbc` (Pink before Blue), or an order of your own written as `[RevisionOrders.name]` with its `Colours` and `Next` (Second, 2nd or Double). Issue Draft…, the Revise view and the margin's next colour follow it. An order that cannot be read (a colour twice, no colours) falls back to the usual one.
-
-- **White** is the first issue. It locks the scene numbers first, if they are not locked yet.
-- Every issue is kept in the drafts, and the production block notes the current one: `revision: Blue, 2026-11-20`.
-- **Changes are never marked in the text.** Accolade compares each issue with the one before. A changed line gets the colour of the issue it changed in; the changes since the last issue are the open revision, in the next colour.
-- The editor shows a changed line as a coloured bar in the margin. Preferences > Production "Revision marks since" shows the last issue's changes only, or every issue's, each in its colour.
-
-Once issued, File > Page Setup… has three options for a PDF (Export, Preview PDF) that use the revisions:
-
-- **Revision marks:** a `*` at the right of every changed line, and the revision's name and date at the top of each changed page.
-- **Revised pages only:** just the pages with a change.
-- **Changed pages on their colour's paper.**
-
-Production's Revised Pages PDF… exports the revised pages only, for that export, whatever Page Setup says.
-
-The header text is set in Preferences > Production ("Revised page header", with `{set}` and `{date}`). FDX export can carry the revision marks too. File > Print…, which prints through a web page, has no marks.
-
-In the pane's Revise stage, Revised Pages PDF… sets this up, and Compare with the Last Issue shows what changed.
-
-### Stages and the two versions
+## Stages and the two versions
 
 Each stage locks what came before and adds on top of it: the source (locked when you start adapting: [Adapting a Story](adapting.md#the-source-locked)), the **writer's draft** (locked by the White issue), and the **shooting script**, the writer's draft with production's layers: scene numbers, OMITTED scenes, the later issues, the breakdown and the schedule. The window's title says where the script is: **Source**, **Writing**, **Locked** (White issued, nothing changed since) or **Shooting** (a revision after it). A script without a source and with nothing issued shows none.
 
 View > Stages… lists what is locked, oldest first, each with **Compare** (with the script now), and what can be done next.
 
 One script exports both versions. File > Export Writer's Version… is the writer's draft as White locked it (before any issue, the script now), without scene numbers, OMITTED scenes, revision marks, locked pages or Accolade's data; the file's name ends in "- writer". File > Export Shooting Version… is the script now with all of it, as Export… always made. The Export dialog has the same choice (Version), and says what each one is.
-
-### Taking an issue back
-
-- **Undo** right after Issue Draft… takes the whole issue back in one step: its entry in the drafts, the revision line, the page lock it wrote, and the scene lock the White issue made. **Redo** issues it again, as it was.
-- A version that went out is never deleted, and its colour is never given to other changes: the pages people hold must keep meaning what they said. Accolade only knows an issue has *not* gone out when it was issued in this session and nothing was exported, printed, saved in another format, saved from the page view or shared since.
-- If Undo finds the issue may have gone out, it still takes its text back, but the issue stays in the drafts, **marked withdrawn**. Redo takes the mark off again.
-- **Production > Withdraw Last Issue…** works on the newest issue only, since an older one has a later issue built on it. It asks first.
-  - If the issue is known not to have gone out, it takes back what the issue made and is still there, as Undo does. A page lock or revision line you changed since stays, and the dialog says so.
-  - Otherwise it marks the issue **withdrawn**. The issue stays in the drafts as it was issued and keeps its colour, so the next issue gets the colour after it. Its changes are no longer a set of their own: they are marked again with the next set. The script's text stays as it is, because its scene numbers, locked pages and revision line went out with it.
-- A script imported from Final Draft with its revisions keeps them as its first issue: that one cannot be withdrawn.
-
-## Locked pages
-
-Production > Lock Pages keeps the pages as the PDF prints them now. From then on:
-
-- text that grows goes on to an A-page (12A, 12B);
-- a page whose text is gone gives its number to the page before (12-13);
-- a page that gets shorter stays short.
-
-Each page is found by its words, so an edit in another program does not move it. The lock is kept in the production block, with the paper and layout it was made in; the export and preview use that layout while the pages are locked. Every Issue locks the pages again with their A-pages. The first revision's Issue offers to lock them as White printed them.
-
-Production > Unlock Pages… takes the lock out. Page Setup "CONTINUED where a scene breaks" prints (CONTINUED) and CONTINUED: where a scene goes over a page.
 
 ## Breakdown
 
@@ -185,8 +137,8 @@ File > Export… can print one character's sides: choose the character, then Ful
 ## Where it is all kept
 
 - **In the script,** in the `/* Production` block: the scene number lock, the current revision, the page lock and the OMITTED print setting. Undo works on them like on any text, and they survive any other Fountain app.
-- **In a bundle** (.accolade, .highland, .textbundle, .textpack): the drafts, issues, breakdown and schedule, inside it under `assets/`.
+- **In a bundle** (.accolade, .highland, .textbundle, .textpack): the versions (with `history.toml`, their relations), the breakdown and schedule, inside it under `assets/`.
 - **For a plain .fountain:** the same files in a copy Accolade keeps in its data folder for that script, which follows a rename or Save As.
 - **In a folder beside it:** when you save a bundle as a plain .fountain on the desktop, you can have them in `Name.production/` next to it, to take along or put in version control.
 
-File > Save As… offers .accolade once a script has drafts or a lock. More in [File Formats](formats.md#bundles).
+File > Save As… offers .accolade once a script has versions or a lock. More in [File Formats](formats.md#bundles).

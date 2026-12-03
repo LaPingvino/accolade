@@ -1,0 +1,105 @@
+# Versions and Revisions
+
+Accolade keeps earlier versions of a script or a Markdown document with it, so you can go back to one, compare two, and know exactly what went out to whom. Each version is a snapshot: once kept, its text never changes. What changes is only what is compared with what.
+
+The **Versions** menu and ribbon tab are there for every screenplay and every Markdown document, in any role.
+
+## Two styles
+
+Preferences > Versions & Production > **Versions style** (also on the Versions tab, under Options) chooses how a screenplay's revisions work. It is your own setting, so a writer and a production office can each keep theirs on the same file.
+
+- **Flexible:** write freely; sent-out versions stay strict and comparable.
+- **Rigid:** lock pages, issue Blue pages, A-pages, as in Final Draft.
+
+Both styles use the same versions underneath, and you can switch at any time. A Markdown document always works the Flexible way. New users start Flexible; if you worked as Production before, you start Rigid.
+
+## Saving a version
+
+**Versions > Save Version…** keeps the document as it is now, under a name. Use it before a big change, or to mark where a draft stands. A text that is already kept is not stored twice.
+
+## Recording what went out
+
+**Versions > Record as Sent Out…** keeps the document as it is now as the version that went to someone: a producer, an editor, a contest. It asks for its name (a screenplay's next colour, such as Blue), who it went to, and its date. A sent-out version is strict: it is never deleted, and its colour is never reused.
+
+The Export dialog has the same as a box, **Record as sent out**. Ticked, a screenplay's export first records the version, then writes exactly that text; a Markdown document is recorded once its export has succeeded. The box stays as you last left it. If a screenplay's export fails, Undo takes the recording back.
+
+For a screenplay, recording a version as sent out writes the scene numbers into the headings (`#12#`), so other programs see them too. From then on a new scene gets its letter (10A) when the next version is recorded.
+
+## The Versions view
+
+**Versions > Versions…** opens the view as a tab beside the script. It lists the versions, newest first. Each line shows its name, its colour, what kind it is (saved, sent out, received, withdrawn), when, from and to whom, and what it is based on. A ★ marks the official line (see below). With a version chosen:
+
+- **Open** shows its text, read only.
+- **Compare with Now** compares it with the document as it is now.
+- **Continue from Here…** makes it the document's text again. The document as it was is saved as a version first, so nothing is lost, and Undo takes the text back. The next version you keep is based on this one.
+- **Details…** changes its name, colour, who it came from and went to, its date, what it is based on and its line. Its text never changes.
+- **Withdraw…** (the newest sent-out version) is explained under [Taking a version back](#taking-a-version-back).
+
+**Versions > Continue from Here…** asks which version to continue from.
+
+## Comparing
+
+**Versions > Compare…** opens the Compare tab: any two versions, a version and the script now, or a file. The changed scenes are shown with their changed elements, word by word. See [Compare and Merging](merging.md).
+
+## Changes in the margin
+
+The editor marks each changed line with a coloured bar in the margin. The PDF prints a `*` at the right of the line, and the revision's name and date at the top of a changed page (File > Page Setup…).
+
+- **Flexible:** the marks are the changes since one version. That is your last sent-out version, unless you choose another under Versions > **Changes Since**. Changes since a sent-out version are in the next colour.
+- **Rigid:** the marks are the official line's revision sets, each in its colour. Preferences > Versions & Production > "Revision marks since" shows the current set only, or every set.
+
+## Rigid: locked pages and issued revisions
+
+In the Rigid style the Versions tab has a **Rigid** group:
+
+- **Issue Revision…** issues the next set (White, Blue, Pink…): the script as it is now, dated, in its colour. White locks the scene numbers first. It offers to lock the pages as the previous set printed them.
+- **Lock Pages** keeps the pages as the PDF prints them now. From then on text that grows goes on to an A-page (12A), and a page whose text is gone gives its number to the page before (12-13). Every issue locks the pages again with their A-pages.
+
+The colours follow the revision order (Preferences > Versions & Production > Revision Order; [Revision Colours](cheat-revisions.md)). On output (PDF, FDX), the colours, the locked pages and the A-pages come from the official line. When the script's `/* Production` block has lost its copy of the page lock, the PDF still prints the pages as the last sent-out version locked them.
+
+The Production menu keeps its Lock, Issue and Withdraw commands too, for anyone used to them.
+
+## Lines and the official line
+
+Every version is on a **line**: the versions from one place, such as yours, a producer's, or a production office's. Your versions go on your own line unless you choose another in Details….
+
+One line can be **official**: its sent-out versions are the revision sets, the colours on the pages. The first version you record as sent out makes its line official. Details… can make another line official. Versions on other lines are kept and compared, but they do not set colours.
+
+## The relations file
+
+The relations between versions live in a file, `history.toml`, next to the snapshots: inside an .accolade, or in the folder Accolade keeps for a plain script ([where it is kept](production.md#where-it-is-all-kept)). **Versions > Edit Relations File…** opens it. It is plain text, meant to be read and edited:
+
+```toml
+version = 1
+official = "me"   # the line whose sent-out versions are the revision sets
+head = "04-blue"  # the version the script now continues from
+
+[[versions]]
+id        = "04-blue"
+name      = "Blue"
+kind      = "sent"
+line      = "me"
+from      = "me"
+to        = "Production office"
+date      = 2026-11-20T14:03:00Z
+sent      = "2026-11-20"
+colour    = "Blue"
+parents   = ["03-merged"]
+snapshot  = "assets/drafts/04-blue/text.fountain"
+```
+
+Change `parents` to change what a version is based on, `line` to move it to another line, and `official` to choose the official line. Names, colours and dates may be edited too. The snapshots never change, so no text can be lost.
+
+Accolade checks the file every time it reads it. A version based on one that is not there, versions based on each other in a circle, a missing snapshot, two versions with one id, or versions sent out on two lines with none named official: each is shown with the line of the file. Nothing writes over the file until it is right again.
+
+A script from before Versions keeps its drafts and issues. Accolade reads its old `drafts.json` as one line of versions, each based on the one before, with the issues as the sent-out versions on the official line. It writes `history.toml` the first time you keep a version, and leaves `drafts.json` as it was.
+
+## Taking a version back
+
+- **Undo** right after recording a screenplay's version, or issuing one, takes it back in one step, with what it wrote into the script. **Redo** records it again.
+- A version that may have gone out is never deleted. Accolade only knows it has *not* gone out when it was made in this session and nothing was exported, printed, saved in another format, or shared since. If it may have gone out, Undo takes its text back but keeps the version, **marked withdrawn**, with its colour.
+- **Withdraw…** (the Versions view, or Production > Withdraw Last Issue…) works on the newest sent-out version only. If it is known not to have gone out, it is taken back as Undo does. Otherwise it is marked withdrawn: it keeps its text and its colour, and its changes are marked again with the next set.
+
+## Where versions are kept
+
+In an .accolade (or another bundle) the versions live inside the file. For a plain .fountain or .md, Accolade keeps them in its data folder for that file, and they follow a rename or Save As. See [File Formats](formats.md#bundles).

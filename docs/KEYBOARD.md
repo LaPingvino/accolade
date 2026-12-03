@@ -216,8 +216,9 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Coming from Another App | `help.page.coming-from` |  |  |  |  | :help coming-from |
 | Adapting a Story | `help.page.adapting` |  |  |  |  | :help adapting |
 | Fixing an Imported Script | `help.page.fixing-imports` |  |  |  |  | :help fixing-imports |
+| Versions and Revisions | `help.page.versions` |  |  |  |  | :help versions |
 | Production Help | `help.page.production` |  |  |  |  | :help production |
-| Drafts, Compare and Merging | `help.page.merging` |  |  |  |  | :help merging |
+| Compare and Merging | `help.page.merging` |  |  |  |  | :help merging |
 | The Table Read | `help.page.table-read` |  |  |  |  | :help table-read |
 | Writing Together | `help.page.together` |  |  |  |  | :help together |
 | Keyboard Shortcuts | `help.page.shortcuts` |  |  |  |  | :help shortcuts |
