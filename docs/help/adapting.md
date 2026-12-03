@@ -38,7 +38,7 @@ With a story open as a Markdown document, File > Start a Screenplay from This So
 
 Then work from the top down. Rename the sections, merge three chapters into one act, split one in two, move them: each keeps its link, so it still knows its stretch of the story (an act merged from three chapters: select the three in the source and Link again, see below). Within an act, add beats and scenes and link each to the part of the act's block it adapts, as far down as you like.
 
-A saved .md on the desktop stays the source itself, so you can go on writing the story. A script that has a source but nothing written yet gets the same offer in the source pane. Adaptation > Source Headings as Sections does the same in a script you have: the chapters it does not have yet, as linked sections.
+A saved .md on the desktop stays the source itself, so you can go on writing the story. A script that has a source but nothing written yet gets the same offer in the source pane. Adaptation > Source Headings as Sections does the same in a script you have: the chapters it does not have yet, as linked sections, between its scenes where they link to the story (see below).
 
 ## The source pane
 
@@ -133,7 +133,13 @@ Earlier versions of Accolade worked through the source passage by passage, with 
 
 ## Sections from the source
 
-Adaptation > Source Headings as Sections writes the story's headings into the script as Fountain sections (`## Chapter 3`), at the same levels, each linked to its chapter. If the script has none of them yet, they all go in as an outline at the cursor's line. Otherwise each missing one goes in its place among those already there. A heading is never written twice. One undo step.
+Adaptation > Source Headings as Sections writes the story's headings into the script as Fountain sections (`## Chapter 3`), at the same levels, each linked to its chapter, never in or before the title page:
+
+- when scenes already link to the source, each heading goes before the first scene whose link falls in its chapter, so the chapters interleave with the scenes in the source's order;
+- a heading already in the script stays where it is, and a missing one with no scene of its own goes before the next one placed;
+- whatever is left goes after the script's text (before the notes and other blocks at its end): with no links at all, that is where they all go.
+
+A heading is never written twice. One undo step.
 
 ## Suggestions while writing
 

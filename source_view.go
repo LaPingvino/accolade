@@ -826,7 +826,7 @@ func (w *MainWindow) sectionsFromSourceHere() {
 		return
 	}
 	e := w.textEditor
-	edits := sectionsFromSource(e.Text(), w.sceneStarts(), sourceHeadings(s.passages), e.CursorOffset())
+	edits := sectionsFromSource(e.Text(), w.sceneStarts(), sourceHeadings(s.passages), s.current())
 	if len(edits) == 0 {
 		w.setStatus(T("The source's headings are all in the script already"))
 		return

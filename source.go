@@ -653,6 +653,8 @@ type sourceHeading struct {
 	Level int
 	Text  string
 	Link  string // [[from: …]], to go on the section's heading
+	First int    // its chapter's passages, [First, Last] (the heading's own first)
+	Last  int
 }
 
 // sourceHeadings are the source's headings, as passages.
@@ -674,7 +676,7 @@ func sourceHeadings(ps []passage) []sourceHeading {
 		if !unique { // its words are elsewhere too, alike: no link rather than a wrong one (select it and Link by hand)
 			note = ""
 		}
-		out = append(out, sourceHeading{Level: max(p.Level, 1), Text: p.Plain, Link: note})
+		out = append(out, sourceHeading{Level: max(p.Level, 1), Text: p.Plain, Link: note, First: i, Last: j})
 	}
 	return out
 }
@@ -693,15 +695,28 @@ type sectionEdit struct {
 // sectionsFromSource carries the source's headings over to the script as
 // Fountain sections (# Part, ## Chapter 3), at the same levels, without
 // those already there (the same words, at any level; each section in the
-// script stands for one heading). If none is there yet they go in as an
-// outline, at the line the cursor is on; otherwise each goes in its
-// place among those already there: after the one before it in the
-// source, before the next (the end of the script, before its notes, if
-// none follows, before its notes and other blocks). The edits are in order, last first, to make one by one.
-func sectionsFromSource(text string, starts []string, hs []sourceHeading, cursor int) []sectionEdit {
+// script stands for one heading). Never in or before the title page
+// (Joop: "It should insert in a meaningful way, mostly past the current
+// text or possibly interleaving where that makes more sense"):
+//
+//   - a heading some scene's link falls under (m: the script's links, nil
+//     for none) goes before the first such scene, in the script's order;
+//   - one already there stays where it is;
+//   - a missing one with neither goes before the next heading placed (in
+//     the source's order), after the ones before it;
+//   - what is left at the end goes after the script's text (before the
+//     notes and other blocks at its end).
+//
+// The edits are in order, last first, to make one by one.
+func sectionsFromSource(text string, starts []string, hs []sourceHeading, m *sourceModel) []sectionEdit {
+	lines := strings.Split(text, "\n")
+	body := text[:bodyEndByte(text)]
 	var sections []outlineItem
-	for _, it := range outlineOf(text, starts) {
-		if !it.Scene {
+	var scenes []outlineItem
+	for _, it := range outlineOf(body, starts) {
+		if it.Scene {
+			scenes = append(scenes, it)
+		} else {
 			sections = append(sections, it)
 		}
 	}
@@ -718,6 +733,49 @@ func sectionsFromSource(text string, starts []string, hs []sourceHeading, cursor
 			}
 		}
 	}
+	// each scene's first passage linked, in the script's order
+	var sceneAt []int
+	if m != nil {
+		spans := sceneSpans(text, starts)
+		for _, sc := range scenes {
+			first := -1
+			for k, l := range m.links {
+				if mt := m.matches[k]; mt.found() && spanAt(spans, l.Line).Line == sc.Line && (first < 0 || mt.Passages[0] < first) {
+					first = mt.Passages[0]
+				}
+			}
+			sceneAt = append(sceneAt, first)
+		}
+	}
+	tp := titlePageEnd(lines)
+	// where a missing heading goes: before line pos (-1: not known yet)
+	pos := make([]int, len(hs))
+	for i, h := range hs {
+		pos[i] = -1
+		if at[i] >= 0 {
+			continue
+		}
+		for k, sc := range scenes {
+			if k < len(sceneAt) && sceneAt[k] >= h.First && sceneAt[k] <= h.Last && sc.Line >= tp {
+				pos[i] = sc.Line
+				break
+			}
+		}
+	}
+	// the rest: before the next one placed, else at the end
+	end := len(lines) // the end, as a line: appended
+	next := end
+	for i := len(hs) - 1; i >= 0; i-- {
+		switch {
+		case at[i] >= 0:
+			next = at[i]
+		case pos[i] >= 0:
+			pos[i] = min(pos[i], next) // never after a later one placed
+			next = pos[i]
+		default:
+			pos[i] = next
+		}
+	}
 	r := []rune(text)
 	lineStart := func(line int) int {
 		off := 0
@@ -730,38 +788,34 @@ func sectionsFromSource(text string, starts []string, hs []sourceHeading, cursor
 	}
 	section := sourceHeading.line
 	var edits []sectionEdit
-	if !slices.ContainsFunc(at, func(l int) bool { return l >= 0 }) {
-		if len(hs) == 0 {
-			return nil
-		}
-		s, _ := lineBounds(r, min(cursor, len(r)))
-		var b strings.Builder
-		for _, h := range hs {
-			b.WriteString(section(h) + "\n\n")
-		}
-		return []sectionEdit{{At: s, Text: b.String()}}
-	}
-	end := len([]rune(strings.TrimRight(string(r[:bodyEnd(text)]), "\n")))
+	bodyAt := len([]rune(strings.TrimRight(string(r[:bodyEnd(text)]), "\n")))
 	for i := 0; i < len(hs); {
 		if at[i] >= 0 {
 			i++
 			continue
 		}
-		j := i // the missing run [i, j)
-		for j < len(hs) && at[j] < 0 {
+		j := i // the missing ones going to the same place
+		for j < len(hs) && at[j] < 0 && pos[j] == pos[i] {
 			j++
 		}
 		var b strings.Builder
-		if j < len(hs) { // before the next one there
+		if pos[i] < end {
 			for _, h := range hs[i:j] {
 				b.WriteString(section(h) + "\n\n")
 			}
-			edits = append(edits, sectionEdit{At: lineStart(at[j]), Text: b.String()})
-		} else { // at the end
-			for _, h := range hs[i:j] {
-				b.WriteString("\n\n" + section(h))
+			edits = append(edits, sectionEdit{At: lineStart(max(pos[i], tp)), Text: b.String()})
+		} else {
+			lead := "\n\n"
+			if bodyAt == 0 {
+				lead = ""
 			}
-			edits = append(edits, sectionEdit{At: end, Text: b.String()})
+			for k, h := range hs[i:j] {
+				if k > 0 {
+					lead = "\n\n"
+				}
+				b.WriteString(lead + section(h))
+			}
+			edits = append(edits, sectionEdit{At: bodyAt, Text: b.String()})
 		}
 		i = j
 	}

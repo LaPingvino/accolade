@@ -590,21 +590,39 @@ func TestSourceCursorGoesToScene(t *testing.T) {
 	}
 }
 
-// The source's headings become sections: all of them at the cursor in a
-// script without any, else only those missing, in their places; never
-// twice.
+// The source's headings become sections, never in or before the title
+// page (Joop: "mostly past the current text or possibly interleaving
+// where that makes more sense"): after the text when no scene links the
+// source; before the first scene linking into a heading's part when some
+// do; else in their places among those there; never twice.
 func TestSectionsFromSource(t *testing.T) {
 	w, _ := sourceWindow(t, "Title: The Garden\n\nINT. HOUSE - NIGHT\n\nRain.\n", sourceStory)
-	w.textEditor.SetCursorOffset(w.textEditor.Buffer().LineStart(2))
+	w.textEditor.SetCursorOffset(0) // as just opened: the cursor plays no part
 	w.sectionsFromSourceHere()
 	hs := sourceHeadings(w.sourcePane().passages)
-	want := "Title: The Garden\n\n" + hs[0].line() + "\n\n" + hs[1].line() + "\n\n" + hs[2].line() + "\n\nINT. HOUSE - NIGHT\n\nRain.\n"
+	want := "Title: The Garden\n\nINT. HOUSE - NIGHT\n\nRain.\n\n" + hs[0].line() + "\n\n" + hs[1].line() + "\n\n" + hs[2].line() + "\n"
 	if got := w.textEditor.Text(); got != want {
-		t.Fatalf("outline:\n%s\nwant\n%s", got, want)
+		t.Fatalf("appended:\n%s\nwant\n%s", got, want)
 	}
 	w.sectionsFromSourceHere()
 	if got := w.textEditor.Text(); got != want || !strings.Contains(w.statusLabel.Text, "all in the script") {
 		t.Errorf("twice:\n%s", got)
+	}
+	// scenes linking the source: each heading before the first scene in its part
+	linked := "Title: The Garden\n\nINT. HOUSE - NIGHT\n\n[[from: #:~:text=She,rain.]]\n\nEXT. GARDEN - DAY\n\n[[from: #:~:text=The next,open.]]\n\nINT. LATER - NIGHT\n\nNo link.\n"
+	w.textEditor.SetText(linked)
+	w.sectionsFromSourceHere()
+	want = "Title: The Garden\n\n" + hs[0].line() + "\n\n" + hs[1].line() + "\n\nINT. HOUSE - NIGHT\n\n[[from: #:~:text=She,rain.]]\n\n" +
+		hs[2].line() + "\n\nEXT. GARDEN - DAY\n\n[[from: #:~:text=The next,open.]]\n\nINT. LATER - NIGHT\n\nNo link.\n"
+	if got := w.textEditor.Text(); got != want {
+		t.Errorf("interleaved:\n%s\nwant\n%s", got, want)
+	}
+	// a title page alone: after it
+	w.textEditor.SetText("Title: The Garden\nAuthor: Me\n")
+	w.textEditor.SetCursorOffset(0)
+	w.sectionsFromSourceHere()
+	if got := w.textEditor.Text(); !strings.HasPrefix(got, "Title: The Garden\nAuthor: Me\n\n"+hs[0].line()) {
+		t.Errorf("after the title page:\n%s", got)
 	}
 	// some there: the rest in their places
 	script := "INT. START - DAY\n\n## Chapter 1\n\nINT. HOUSE - NIGHT\n\nRain.\n\n/* Notes\nkeep\n*/\n"
