@@ -282,11 +282,11 @@ func TestWhatAccoladeLearned(t *testing.T) {
 	}
 }
 
-// The Adaptation menu's shortcuts: Ctrl+Alt+L links the selection,
+// The Adaptation menu's shortcuts: Ctrl+Alt+K links the selection,
 // Ctrl+Alt+J still steps (to the next difference from a screenplay).
 func TestAdaptationShortcutKept(t *testing.T) {
 	w := newTestWindow(t, "INT. BARN - DAY\n\nRain.\n")
-	for label, keys := range map[string]string{"Link Selection Here": "Primary+Alt+L", "New Scene from Selection": "Primary+Alt+A",
+	for label, keys := range map[string]string{"Link Selection Here": "Primary+Alt+K", "New Scene from Selection": "Primary+Alt+A",
 		"Show in the Source": "Primary+Alt+S", "Go to the Script from the Source": "Primary+Alt+O", "Next Difference from the Source": "Primary+Alt+J"} {
 		it := menuItemByLabel(t, w, label)
 		if it.Shortcut == nil || shortcutText(it.Shortcut) != keys {

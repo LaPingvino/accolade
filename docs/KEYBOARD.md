@@ -111,12 +111,12 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Choose Source… | `source.choose` |  |  |  | A C | :choose-source |
 | Save Source As… | `source.saveAs` |  |  |  | A A | :save-source-as |
 | Keep Source in the Script | `source.keepInside` |  |  |  | A K | :keep-source-in-script |
-| Link Selection Here | `source.link` | Ctrl+Alt+L | Cmd+Option+L | Ctrl+Alt+L | A L | :link-selection-here |
+| Link Selection Here | `source.link` | Ctrl+Alt+K | Cmd+Option+K | Ctrl+Alt+K | A L | :link-selection-here |
 | New Scene from Selection | `source.newScene` | Ctrl+Alt+A | Cmd+Option+A | Ctrl+Alt+A | A N | :new-scene-from-selection |
 | Show in the Source | `source.show` | Ctrl+Alt+S | Cmd+Option+S | Ctrl+Alt+S | A T | :show-in-source |
 | Go to the Script from the Source | `source.goScene` | Ctrl+Alt+O | Cmd+Option+O | Ctrl+Alt+O | A O | :go-to-script |
 | Next Difference from the Source | `source.next` | Ctrl+Alt+J | Cmd+Option+J | Ctrl+Alt+J |  | :next-difference |
-| Previous Difference from the Source | `source.previous` | Ctrl+Alt+K | Cmd+Option+K | Ctrl+Alt+K |  | :previous-difference |
+| Previous Difference from the Source | `source.previous` | Ctrl+Shift+Alt+J | Cmd+Shift+Option+J | Ctrl+Shift+Alt+J |  | :previous-difference |
 | Link Up the Script… | `source.linkUp` |  |  |  |  | :link-up-script |
 | Link Guess for This Scene… | `source.linkGuess` | Ctrl+Alt+G | Cmd+Option+G | Ctrl+Alt+G |  | :link-guess-for-this-scene |
 | Update Source Links | `source.update` |  |  |  |  | :update-source-links |
@@ -420,7 +420,7 @@ Found and fixed by this audit:
 - The Table Read's reading area took the focus and did not show it: a line round it now.
 - helix's `/` did nothing (vim's opened the search bar): it opens the search bar.
 
-Left as they are: Ctrl+Alt+L/A/S/O/J/K/G (Adaptation) are AltGr+L/A/S/O/J/K/G on Windows with a keyboard layout that has AltGr (Polish, German …): a letter typed there may be taken by them; there is no Ctrl+Alt key free of that, and Joop chose these. Fyne's file dialogs (Open, Import, Save PDF) are Fyne's own and not audited.
+Left as they are: Ctrl+Alt+K/A/S/O/J/G (Adaptation) are AltGr+K/A/S/O/J/G on Windows with a keyboard layout that has AltGr (Polish, German …): a letter typed there may be taken by them; there is no Ctrl+Alt key free of that, and Joop chose these. Fyne's file dialogs (Open, Import, Save PDF) are Fyne's own and not audited.
 
 ## Tab order and focus in the dialogs, views and panes
 

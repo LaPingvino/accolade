@@ -670,7 +670,10 @@ func sourceHeadings(ps []passage) []sourceHeading {
 		if lm == nil {
 			lm = matcherFor(ps)
 		}
-		note, _ := linkNoteFor(lm, wholeSpan(i, j))
+		note, unique := linkNoteFor(lm, wholeSpan(i, j))
+		if !unique { // its words are elsewhere too, alike: no link rather than a wrong one (select it and Link by hand)
+			note = ""
+		}
 		out = append(out, sourceHeading{Level: max(p.Level, 1), Text: p.Plain, Link: note})
 	}
 	return out

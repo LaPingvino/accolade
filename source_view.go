@@ -32,7 +32,7 @@ import (
 //     already (so a scene inside an act can be linked to a sentence of
 //     the act's block: the cursor stays in the scene).
 //
-// A selection is linked with Link (Ctrl+Alt+L), to the part the script's
+// A selection is linked with Link (Ctrl+Alt+K), to the part the script's
 // cursor is in; New Scene (Ctrl+Alt+A) starts a scene for it. A quiet
 // mark beside each paragraph some part uses, and a tag naming the parts
 // whose stretch starts there, are the map: what nothing uses is simply

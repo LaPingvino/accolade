@@ -28,22 +28,22 @@ func TestPaletteSearch(t *testing.T) {
 		return m[0]
 	}
 	for q, want := range map[string]string{
-		"next source": "Next Source Passage",
-		"nsp":         "Next Source Passage",
-		"lock pages":  "Lock Pages",
-		"bold":        "Bold",
-		"title pa":    "Title Page…",
-		"prefs":       "Preferences…",
-		"fullscr":     "Fullscreen",
-		"src":         "Source",
+		"link sel":   "Link Selection Here",
+		"lsh":        "Link Selection Here",
+		"lock pages": "Lock Pages",
+		"bold":       "Bold",
+		"title pa":   "Title Page…",
+		"prefs":      "Preferences…",
+		"fullscr":    "Fullscreen",
+		"src":        "Source",
 	} {
 		if got := first(q).label; got != want {
 			t.Errorf("%q: %q first, want %q", q, got, want)
 		}
 	}
-	e := first("next source")
-	if e.home != "Adaptation > Next Source Passage" || e.keys != "Ctrl+Alt+J" {
-		t.Errorf("Next Source Passage: home %q, keys %q", e.home, e.keys)
+	e := first("link sel")
+	if e.home != "Adaptation > Link Selection Here" || e.keys != "Ctrl+Alt+K" {
+		t.Errorf("Link Selection Here: home %q, keys %q", e.home, e.keys)
 	}
 	if e := first("revised pages"); e.home != "Production > Revise > Revised Pages PDF…" {
 		t.Errorf("a ribbon-only command's home: %q", e.home)

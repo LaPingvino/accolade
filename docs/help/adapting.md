@@ -57,7 +57,7 @@ On a narrow screen (a phone), the side panes go under the script as one row of t
 
 ## Linking at any level
 
-Select the words in the source, put the cursor in the part of the script that adapts them, and choose **Link Selection Here** (the pane's Link, Ctrl+Alt+L, or the right-click menu). The selection can be a few words of a paragraph, a paragraph, or a rough block over several paragraphs or chapters. Where the cursor is decides whose link it is:
+Select the words in the source, put the cursor in the part of the script that adapts them, and choose **Link Selection Here** (the pane's Link, Ctrl+Alt+K, or the right-click menu). The selection can be a few words of a paragraph, a paragraph, or a rough block over several paragraphs or chapters. Where the cursor is decides whose link it is:
 
 - **On a section's heading** (an act, a sequence, a chapter): on the heading's line, `# Act One [[from: …]]`. The section's link covers everything inside it.
 - **On a beat or synopsis** (`= …`): at the end of its line, so the beat carries it when it moves, and a scene grown from it (New Scene on the beat) keeps it as its own.

@@ -6,6 +6,9 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/LaPingvino/accolade/internal/prose"
 )
 
 // chameleonStory is the sample's source, Chekhov's chameleon.
@@ -179,5 +182,45 @@ func TestSetSynopsisKeepsLink(t *testing.T) {
 	got := setSynopsis(script, nil, 0, "New words.")
 	if !strings.Contains(got, "= New words. [[from: #:~:text=She opened]]") {
 		t.Fatalf("%q", got)
+	}
+}
+
+// Start a Screenplay on real novels: each chapter's section is linked to
+// exactly its chapter, or not at all (never to another stretch), quickly.
+func TestChapterLinksOnNovels(t *testing.T) {
+	for _, name := range []string{"christmas-carol", "jane-eyre"} {
+		b, err := os.ReadFile("testdata/adapt-bench/" + name + "/source.md")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ps := passagesOf(string(b))
+		start := time.Now()
+		hs := sourceHeadings(ps)
+		took := time.Since(start)
+		lm := newLinkMatcher(ps)
+		k, linked := 0, 0
+		for i, p := range ps {
+			if p.Kind != prose.Heading || p.Plain == "" {
+				continue
+			}
+			h := hs[k]
+			k++
+			j := i
+			for j+1 < len(ps) && !(ps[j+1].Kind == prose.Heading && max(ps[j+1].Level, 1) <= max(p.Level, 1)) {
+				j++
+			}
+			if h.Link == "" {
+				continue
+			}
+			linked++
+			refs := fragmentRefs(strings.TrimSuffix(strings.TrimPrefix(h.Link, "[[from: "), "]]"))
+			if mt := lm.matchRef(refs[0]); mt.Kind != linkFound || mt.span() != wholeSpan(i, j) {
+				t.Errorf("%s: %q links %+v, its chapter is %d–%d", name, h.Text, mt, i, j)
+			}
+		}
+		t.Logf("%s: %d of %d headings linked to their chapters, in %v (%d passages)", name, linked, len(hs), took, len(ps))
+		if linked < len(hs)*9/10 || took > 5*time.Second {
+			t.Errorf("%s: %d of %d linked, %v", name, linked, len(hs), took)
+		}
 	}
 }

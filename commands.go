@@ -820,7 +820,7 @@ func newRegistry() *registry {
 		&command{id: "source.keepInside", label: "Keep Source in the Script", icon: res(keepInsideIcon), when: screenplayOnly, enabled: withSource, run: (*MainWindow).toggleSourceInside,
 			checked: func(w *MainWindow) bool { return w.textEditor != nil && w.sourceRef().Origin == sourceInside }},
 		// any stretch of the source, to the cursor's part at any level (source_view.go)
-		&command{id: "source.link", label: "Link Selection Here", keys: []fyne.Shortcut{shortcut(fyne.KeyL, fyne.KeyModifierAlt)}, icon: func() fyne.Resource { return linkIcon }, when: screenplayOnly, enabled: withSource,
+		&command{id: "source.link", label: "Link Selection Here", keys: []fyne.Shortcut{shortcut(fyne.KeyK, fyne.KeyModifierAlt)}, icon: func() fyne.Resource { return linkIcon }, when: screenplayOnly, enabled: withSource,
 			keywords: []string{"adapt", "link source", "source passage", "link to source"},
 			tip:      "The words selected in the source, linked to the cursor's part of the script: a section, a beat or a scene", run: (*MainWindow).linkToSource},
 		&command{id: "source.newScene", label: "New Scene from Selection", keys: []fyne.Shortcut{shortcut(fyne.KeyA, fyne.KeyModifierAlt)}, icon: res(adaptIcon), when: screenplayOnly, enabled: withSource,
@@ -835,7 +835,7 @@ func newRegistry() *registry {
 		// a screenplay as the source (a conversion to fix up): the scenes that differ (screenplay_source.go)
 		&command{id: "source.next", label: "Next Difference from the Source", keys: []fyne.Shortcut{shortcut(fyne.KeyJ, fyne.KeyModifierAlt)}, icon: theme.NavigateNextIcon, when: screenplayOnly, enabled: withSource,
 			run: func(w *MainWindow) { w.stepDifference(1) }},
-		&command{id: "source.previous", label: "Previous Difference from the Source", keys: []fyne.Shortcut{shortcut(fyne.KeyK, fyne.KeyModifierAlt)}, icon: theme.NavigateBackIcon, when: screenplayOnly, enabled: withSource,
+		&command{id: "source.previous", label: "Previous Difference from the Source", keys: []fyne.Shortcut{shortcut(fyne.KeyJ, fyne.KeyModifierShift|fyne.KeyModifierAlt)}, icon: theme.NavigateBackIcon, when: screenplayOnly, enabled: withSource,
 			run: func(w *MainWindow) { w.stepDifference(-1) }},
 		&command{id: "source.linkUp", label: "Link Up the Script…", icon: func() fyne.Resource { return suggestIcon }, when: screenplayOnly, enabled: withSource,
 			tip: "The scenes' links as the source's words and their order suggest them, and the parts skipped, in one list to check: nothing is written until Link Up", run: (*MainWindow).linkUpScript},

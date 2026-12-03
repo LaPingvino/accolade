@@ -28,7 +28,7 @@ Everything Accolade does can be done without a mouse. This page walks through a 
 
 ## Adapting
 
-- **Ctrl+Alt+L** — link the words selected in the source to the cursor's section, beat or scene; **Ctrl+Alt+A** — a new scene for them.
+- **Ctrl+Alt+K** — link the words selected in the source to the cursor's section, beat or scene; **Ctrl+Alt+A** — a new scene for them.
 - **Ctrl+Alt+S** — the cursor's part's stretch selected in the source; **Ctrl+Alt+O** (or **Enter** in the source) — from the source's cursor to the part that adapts it.
 - **Ctrl+Alt+G** — the scene's guessed link to the source.
 - **F6** reaches the Source pane beside the script: the arrows move through it, **Shift** with them selects.

@@ -66,10 +66,13 @@ Ctrl is Cmd on a Mac. All of them: [Keyboard Shortcuts](shortcuts.md).
 
 ## Adaptation
 
-- **Ctrl+Alt+J** Next Source Passage
-- **Ctrl+Alt+K** Previous Source Passage
-- **Ctrl+Alt+A** Adapt Source Passage
+- **Ctrl+Alt+K** Link Selection Here
+- **Ctrl+Alt+A** New Scene from Selection
+- **Ctrl+Alt+S** Show in the Source
+- **Ctrl+Alt+O** Go to the Script from the Source
 - **Ctrl+Alt+G** Link Guess for This Scene
+- **Ctrl+Alt+J** Next Difference from the Source
+- **Ctrl+Shift+Alt+J** Previous Difference from the Source
 
 ## Production
 

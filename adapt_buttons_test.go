@@ -28,7 +28,7 @@ func TestAdaptLikelyButtons(t *testing.T) {
 		ex    string   // its `:` name
 		menu  string
 	}{
-		{"source.link", "Link Selection Here", []string{"link selection", "link source", "link to source"}, "Primary+Alt+L", "link-selection-here", "Adaptation"},
+		{"source.link", "Link Selection Here", []string{"link selection", "link source", "link to source"}, "Primary+Alt+K", "link-selection-here", "Adaptation"},
 		{"source.newScene", "New Scene from Selection", []string{"new scene from", "scene from selection"}, "Primary+Alt+A", "new-scene-from-selection", "Adaptation"},
 		{"source.show", "Show in the Source", []string{"show in source", "in the source"}, "Primary+Alt+S", "show-in-source", "Adaptation"},
 		{"source.goScene", "Go to the Script from the Source", []string{"go to script", "from the source"}, "Primary+Alt+O", "go-to-script", "Adaptation"},
@@ -177,7 +177,14 @@ func TestAdaptGoRoutes(t *testing.T) {
 			w, _ := sourceWindow(t, script, sourceStory)
 			s := w.sourcePane()
 			w.textEditor.SetCursorOffset(w.textEditor.Buffer().LineStart(lineWith(t, w, "Rain.")))
-			caretSource(t, s, "Anna called")
+			caretSource(t, s, "Anna called") // at rest: it may take the script there already
+			rain := lineWith(t, w, "Rain.")
+			s.jumping = true // the script's cursor put back, the source's left where it is
+			w.textEditor.SetCursorOffset(w.textEditor.Buffer().LineStart(rain))
+			s.jumping = false
+			if cursorLine(w) != rain || !slices.Contains(s.usedHere(), s.tree.at(lineWith(t, w, "INT. HOUSE"))) {
+				t.Fatalf("not set up: line %d, used %v", cursorLine(w), s.usedHere())
+			}
 			w.fyneWindow.Canvas().Focus(s.reader)
 			route(w, s)
 			if got := cursorLine(w); got != lineWith(t, w, "INT. HOUSE") {
@@ -224,6 +231,7 @@ func TestAdaptRefineAct(t *testing.T) {
 	if len(lit) != 1 || lit[0] != "stepped out into the rain." || len(soft) != 1 || !strings.HasPrefix(soft[0], "She opened") {
 		t.Errorf("the scene lights %q, around it %q", lit, soft)
 	}
+	shotAdapt(t, w, "refine-scene") // the scene's sentence, the act's block around it
 	// the act's heading lights its whole block, the scene's sentence in it
 	w.textEditor.SetCursorOffset(w.textEditor.Buffer().LineStart(lineWith(t, w, "# Act One")))
 	if lit, _ := litText(s); len(lit) != 2 {
@@ -250,7 +258,6 @@ func TestAdaptRefineAct(t *testing.T) {
 	if k := s.tree.at(lineWith(t, w, "= The frost")); s.tree.nodes[k].Kind != nodeBeat || len(s.tree.nodes[k].Links) != 1 {
 		t.Errorf("the beat owns %+v", s.tree.nodes[k])
 	}
-	shotAdapt(t, w, "refine")
 }
 
 // Starting top-down: the story's chapters as sections, each linked to
@@ -292,7 +299,7 @@ func shotAdapt(t *testing.T, w *MainWindow, name string) {
 	if dir == "" {
 		return
 	}
-	w.fyneWindow.Resize(fyne.NewSize(1280, 760))
+	w.fyneWindow.Resize(fyne.NewSize(1280, 1000))
 	if !w.paneInSight("outline") {
 		w.togglePane("outline")
 	}

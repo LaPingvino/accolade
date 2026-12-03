@@ -1,205 +1,58 @@
 # File
-  New Screenplay [Primary+N]
-  New Empty Screenplay [Primary+Alt+N]
+  New [Primary+N]
+  New Empty [Primary+Alt+N]
   New Window [Primary+Shift+N]
   New Empty Window [Primary+Shift+Alt+N]
   New Markdown Document
-  Language for New Scripts
-    العربية (ar)
-    Deutsch (de)
-    English (en) (default) (checked)
-    esperanto (eo)
-    français (fr)
-    עברית (he)
-    Hindi (hi)
-    italiano (it)
-    日本語 (ja)
-    한국어 (ko)
-    Nederlands (nl)
-    русский (ru)
-    toki pona (tok)
-    中文 (zh)
-    ---
-    More variants…
-      Hindi (Devanagari, hi-Deva)
-      Hindi (Latin, hi-Latn)
-    ---
-    Use for New Scripts by Default (checked)
   Open… [Primary+O]
-  Open Bundle Folder…
   Open Recent
     No recent scripts (disabled) (no action)
-  Open Sample
-    A Chameleon (English)
-    ---
-    Deutsch: Die Bremer Stadtmusikanten
-    Esperanto: La unua kongreso
-    Français: Le Corbeau et le Renard
-    Hindi: Bandar aur Magarmachh
-    Hindi (Devanagari): बंदर और मगरमच्छ
-    Hindi (Latin): Bandar aur Magarmachh
-    Italiano: Pinocchio
-    Nederlands: De Nachtwacht
-    Toki pona: pipi pali en pipi kalama
-    Русский: Квартет
-    עברית: המגדל
-    العربية: افتح يا سمسم
-    中文: 守株待兔
-    日本語: 桃太郎
-  New from Structure
-    Three Acts
-    Sequences
-    Hero's Journey
-    Story Circle
-    Kishōtenketsu
-    Beat Sheet (15 Beats)
-    Freytag's Pyramid
-    Seven Key Steps
-    Six Stages
-    Beats First
-  New from a PDF…
-  Merge Changes…
   Import as Markdown…
-  Import PDF as Screenplay…
-  Import PDF as Markdown…
   Import with pandoc…
   Start a Screenplay from This Source
   ---
   Save [Primary+S]
   Save As… [Primary+Shift+S]
-  Rename…
-  Undo Rename
+  Save Draft…
+  Drafts…
+  ---
+  Edit Together…
+  Join a Shared Script…
   ---
   Export… [Primary+E]
-  Export as PDF…
-  Page Setup…
   Print… [Primary+P]
+  ---
+  Preferences… [Primary+,]
 # Edit
   Undo
   Redo [Primary+Shift+Z]
-  ---
-  Cut
-  Copy
-  Paste
-  Select All
   ---
   Find… [Primary+F]
   Replace… [Primary+H]
   Find Next [Primary+G]
   Find Previous [Primary+Shift+G]
-  ---
-  Preferences… [Primary+,]
 # Format
   Right to Left Line
   ---
   Bold [Primary+B]
   Italic [Primary+I]
-  Strikethrough
-  Inline Code
   ---
-  Heading 1 [Primary+1]
-  Heading 2 [Primary+2]
-  Heading 3 [Primary+3]
-  Heading 4 [Primary+4]
-  Heading 5 [Primary+5]
-  Heading 6 [Primary+6]
-  Normal Text [Primary+0]
+  Move Line Up [Alt+Up]
+  Move Line Down [Alt+Down]
   ---
-  Add Note [Primary+Shift+K]
-  New Unsorted Note
-  Link… [Primary+L]
-  Image…
-  Footnote
-  Go to Note or Reference
-  Renumber Notes
-  ---
-  Bulleted List
-  Numbered List
-  Task List
-  Quote
-  ---
-  Code Block
-  Horizontal Rule
-  Table…
-# Versions
-  Save Version…
-  Record as Sent Out…
-  Versions…
-  ---
-  Compare…
-  Continue from Here…
-  ---
-  Edit Relations File…
-# Collaboration
-  Edit Together…
-  Join a Shared Script…
 # View
-  Live Preview [Primary+Shift+P]
+  Preview [Primary+Shift+P]
+  Outline [Primary+Shift+O]
   Fold or Unfold Here [Primary+Shift+.]
   Fold All (Sections Only)
   Headings Only
   Unfold All
-  Structure
-    Move Up [Alt+Up]
-    Move Down [Alt+Down]
-  ---
-  Outline [Primary+Shift+O]
-  Notes
-  Characters
-  References
-  Help
+  Notes [Primary+Shift+K]
   Changes [Primary+Shift+H]
-  Side Panes
-  Move Pane to Top
-  Move Pane to Bottom
-  Open Pane in the Middle
-  Middle Tab Back to the Side
-  Next Middle Tab [Primary+Next]
-  Previous Middle Tab [Primary+Prior]
-  ---
-  Ribbon
   Fullscreen [Primary+Shift+F]
-  Toolbar (checked)
-  Add to the Top Row…
-  Reset the Top Row
   ---
   Document Type
     Screenplay
     Markdown (checked)
 # Help
-  Command Palette… [Primary+K]
-  ---
-  Help Contents
-  Fun Things to Try
-  Fountain Reference
-  Structure: Sections, Synopses and Notes
-  Coming from Final Draft
-  Coming from Another App
-  Adapting a Story
-  Fixing an Imported Script
-  Versions and Revisions
-  Production Help
-  Compare and Merging
-  The Table Read
-  Writing Together
-  Keyboard Shortcuts
-  Keyboard Only
-  File Formats
-  Settings Files
-  Lexington on the Command Line
-  Vim and Helix Modes
-  Ex Commands
-  Cheat Sheets
-    Markdown Syntax
-    Keyboard Shortcuts
-    Accolade Blocks & Links
-    Fountain Syntax
-    Revision Colours
-    Breakdown Categories
-    Day Out of Days Codes
-    Lexington Flags
-  ---
-  Online Help
-  Report a Problem…
-  ---
   About Accolade

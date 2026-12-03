@@ -482,6 +482,7 @@ func (s *sourcePane) follow() {
 	}
 	s.setInfo(info)
 	s.lightHere(k)
+	s.showUsed() // the links may have changed under the source's cursor
 }
 
 // followPause is how long typing pauses before the source pane follows

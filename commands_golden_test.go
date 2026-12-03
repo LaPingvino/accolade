@@ -365,7 +365,7 @@ func TestCommandsGolden(t *testing.T) {
 		if writer {
 			base += ".golden"
 		}
-		want := versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
+		want := freeSpanMoves(base, versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base)))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
 		if writer {
 			want = writerMoves(base, want)
 			want = strings.Replace(want, "  Back to Writing\n", "  Start Production\n", 1) // a writer's way in (role.go)
@@ -1320,6 +1320,41 @@ func versionsMoves(name, golden string) string {
 func funMoves(name, golden string) string {
 	if strings.HasPrefix(name, "menu-") {
 		return strings.Replace(golden, "  Merge Changes…\n", "  New from a PDF…\n  Merge Changes…\n", 1)
+	}
+	return golden
+}
+
+// freeSpanMoves: adapting at any level (source_view.go): Next and
+// Previous Source Passage, Adapt…, Mark as Cut and Go to the Passage's
+// Scene gone for Link Selection Here (Ctrl+Alt+K), New Scene from
+// Selection (Ctrl+Alt+A), Show in the Source (Ctrl+Alt+S) and Go to the
+// Script from the Source (Ctrl+Alt+O); Ctrl+Alt+J and Shift+Ctrl+Alt+J
+// step through a screenplay source's differences.
+func freeSpanMoves(name, golden string) string {
+	switch {
+	case strings.HasPrefix(name, "menu-screenplay"):
+		golden = strings.Replace(golden, `  Next Source Passage [Primary+Alt+J]
+  Previous Source Passage [Primary+Alt+K]
+  Adapt Source Passage… [Primary+Alt+A]
+  Mark Source Passage as Cut
+  Go to the Passage's Scene
+  ---
+  Link to Source Passage
+`, `  Link Selection Here [Primary+Alt+K]
+  New Scene from Selection [Primary+Alt+A]
+  Show in the Source [Primary+Alt+S]
+  Go to the Script from the Source [Primary+Alt+O]
+  ---
+`, 1)
+		return strings.Replace(golden, "  Source Headings as Sections\n  ---\n", "  Source Headings as Sections\n  ---\n  Next Difference from the Source [Primary+Alt+J]\n  Previous Difference from the Source [Primary+Shift+Alt+J]\n  ---\n", 1)
+	case strings.HasPrefix(name, "shortcuts-screenplay"):
+		golden = strings.Replace(golden, "Primary+Alt+A = Adapt Source Passage…\n", "Primary+Alt+A = New Scene from Selection\n", 1)
+		golden = strings.Replace(golden, "Primary+Alt+J = Next Source Passage\nPrimary+Alt+K = Previous Source Passage\n", "Primary+Alt+J = Next Difference from the Source\nPrimary+Alt+K = Link Selection Here\n", 1)
+		golden = strings.Replace(golden, "Primary+Alt+N = New Empty\n", "Primary+Alt+N = New Empty\nPrimary+Alt+O = Go to the Script from the Source\nPrimary+Alt+S = Show in the Source\n", 1)
+		return strings.Replace(golden, "Primary+Shift+Alt+M = Previous Marker\n", "Primary+Shift+Alt+J = Previous Difference from the Source\nPrimary+Shift+Alt+M = Previous Marker\n", 1)
+	case strings.HasPrefix(name, "fullscreen-screenplay"):
+		golden = strings.Replace(golden, "Primary+Alt+N\n", "Primary+Alt+N\nPrimary+Alt+O\nPrimary+Alt+S\n", 1)
+		return strings.Replace(golden, "Primary+Shift+Alt+M\n", "Primary+Shift+Alt+J\nPrimary+Shift+Alt+M\n", 1)
 	}
 	return golden
 }

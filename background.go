@@ -199,28 +199,3 @@ func inBackground[T any](work func() T, done func(T)) {
 		uiDo(func() { done(r) })
 	}()
 }
-
-// stretchGap is the pause between the stretches of work repeat does on
-// the UI goroutine: a frame, for the page to draw and take input.
-const stretchGap = 16 * time.Millisecond
-
-// repeat runs step on the UI goroutine again and again, a pause between,
-// until it reports there is nothing left; the slot holds the next run
-// (a new repeat in it, or cancel, stops it).
-func (w *MainWindow) repeat(slot **uiTimer, step func() bool) {
-	cancel(slot)
-	if debounceAtOnce {
-		for step() {
-		}
-		return
-	}
-	var run func()
-	run = func() { // the slot is empty only once it is all done
-		if step() {
-			*slot = w.after(stretchGap, run)
-		} else {
-			*slot = nil
-		}
-	}
-	*slot = w.after(0, run)
-}

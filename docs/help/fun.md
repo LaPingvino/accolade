@@ -50,7 +50,7 @@ Made from Accolade's own list of commands, so nothing is left out. In the app ea
 
 - Choose a story as the source and keep it beside the script (Choose Source)
 - Start from the story's chapters as sections, then reshape them as you like (Start a Screenplay from This Source)
-- Select a third of the novel and link it to Act One; refine it scene by scene later (Link Selection Here) — **Ctrl+Alt+L**
+- Select a third of the novel and link it to Act One; refine it scene by scene later (Link Selection Here) — **Ctrl+Alt+K**
 - Zoom with the cursor: an act lights its block of the story, a scene its sentence (Show in the Source) — **Ctrl+Alt+S**
 - Let Accolade guess which passage a scene came from (Link Guess for This Scene) — **Ctrl+Alt+G**
 - See what Accolade learned from the way you adapt (What Accolade Learned)

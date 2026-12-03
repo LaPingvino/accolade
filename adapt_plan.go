@@ -46,14 +46,6 @@ func runeLineOf(text string, at int) int {
 	return strings.Count(string(r[:max(0, min(at, len(r)))]), "\n")
 }
 
-// spanHeading is a span's heading after its label: " · INT. HOUSE".
-func spanHeading(s sceneSpan) string {
-	if s.Heading == "" {
-		return ""
-	}
-	return " · " + s.Heading
-}
-
 // scriptBodyLines is how many lines the script has before its blocks (the
 // Adaptation, Source and notes blocks at its end): a scene put "at the
 // end" goes before them.
