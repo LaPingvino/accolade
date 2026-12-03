@@ -228,8 +228,9 @@ func TestAdaptationMenu(t *testing.T) {
 		t.Fatalf("menus %q", menuTitles(m))
 	}
 	want := []string{"Choose Source…", "Save Source As…", "Keep Source in the Script", "Source Pane", "Source in the Middle", "---",
-		"Next Source Passage", "Previous Source Passage", "Adapt Source Passage…", "Mark Source Passage as Cut", "Go to the Passage's Scene", "---",
-		"Link to Source Passage", "Link Guess for This Scene…", "Link Up the Script…", "Update Source Links", "Source Headings as Sections", "---", "Lock Source", "Unlock Source", "Relink From Here…", "---", "What Accolade Learned…", "Fix Lines Like This…"}
+		"Link Selection Here", "New Scene from Selection", "Show in the Source", "Go to the Script from the Source", "---",
+		"Link Guess for This Scene…", "Link Up the Script…", "Update Source Links", "Source Headings as Sections", "---",
+		"Next Difference from the Source", "Previous Difference from the Source", "---", "Lock Source", "Unlock Source", "Relink From Here…", "---", "What Accolade Learned…", "Fix Lines Like This…"}
 	if got := labelsOf(m, "Adaptation"); !slices.Equal(got, want) {
 		t.Errorf("Adaptation %q", got)
 	}
@@ -281,13 +282,16 @@ func TestWhatAccoladeLearned(t *testing.T) {
 	}
 }
 
-// The Adaptation menu's shortcut still works: Ctrl+Alt+J, the next
-// source passage, as the Format menu had it.
+// The Adaptation menu's shortcuts: Ctrl+Alt+L links the selection,
+// Ctrl+Alt+J still steps (to the next difference from a screenplay).
 func TestAdaptationShortcutKept(t *testing.T) {
 	w := newTestWindow(t, "INT. BARN - DAY\n\nRain.\n")
-	it := menuItemByLabel(t, w, "Next Source Passage")
-	if it.Shortcut == nil || shortcutText(it.Shortcut) != "Primary+Alt+J" {
-		t.Errorf("Next Source Passage's shortcut %v", it.Shortcut)
+	for label, keys := range map[string]string{"Link Selection Here": "Primary+Alt+L", "New Scene from Selection": "Primary+Alt+A",
+		"Show in the Source": "Primary+Alt+S", "Go to the Script from the Source": "Primary+Alt+O", "Next Difference from the Source": "Primary+Alt+J"} {
+		it := menuItemByLabel(t, w, label)
+		if it.Shortcut == nil || shortcutText(it.Shortcut) != keys {
+			t.Errorf("%s's shortcut %v", label, it.Shortcut)
+		}
 	}
 }
 

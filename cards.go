@@ -41,6 +41,7 @@ var (
 // section's group ending with a card that adds a scene to it; or, as its
 // other arrangement, the timeline (timeline.go).
 type cardsView struct {
+	spans   map[int]string // where the parts with links are in the source, by line (source_view.go)
 	w       *MainWindow
 	of      docKey // the script it shows (state.go)
 	items   []outlineItem
@@ -173,6 +174,7 @@ func (c *cardsView) at() int {
 func (c *cardsView) update(text string) {
 	c.of = c.w.scriptKey()
 	c.items = c.w.outlineItems(text)
+	c.spans = c.w.sourceSpanLabels()
 	if _, typing := c.w.fyneWindow.Canvas().Focused().(*synopsisEntry); typing {
 		return
 	}
@@ -529,6 +531,9 @@ func newCard(c *cardsView, i int, it outlineItem, preview string, folded bool, b
 	if len(beats) > 0 { // its beats no scene grew from yet: a tap steps through them
 		head = container.NewVBox(head, beatsLink(c.w, beats))
 	}
+	if l := c.spans[it.Line]; l != "" { // the stretch of the source it adapts
+		head = container.NewVBox(head, sourceSpanLink(c.w, it.Line, l))
+	}
 	var inside fyne.CanvasObject = border(head, bottom, nil, nil, syn)
 	if folded { // its heading and how it starts
 		if bottom == nil {
@@ -614,7 +619,11 @@ func newSynopsisCard(c *cardsView, l looseSynopsis) *synopsisCard {
 	paper.StrokeColor = theme.Color(theme.ColorNameInputBorder)
 	paper.StrokeWidth = 1
 	paper.CornerRadius = theme.InputRadiusSize()
-	k := &synopsisCard{c: c, line: l.Line, body: container.NewStack(paper, container.NewPadded(border(mark, nil, nil, nil, text)))}
+	var src fyne.CanvasObject
+	if s := c.spans[l.Line]; s != "" { // the stretch of the source the beat adapts
+		src = sourceSpanLink(c.w, l.Line, s)
+	}
+	k := &synopsisCard{c: c, line: l.Line, body: container.NewStack(paper, container.NewPadded(border(mark, src, nil, nil, text)))}
 	// dragged, it moves as Alt+Up and Shift+Alt+Down move it (synopsisDrop)
 	k.dragged = dragged{board: synopsisDrop{c: c, line: l.Line}, i: -1, self: k}
 	k.ExtendBaseWidget(k)
@@ -652,6 +661,9 @@ func newSectionHeader(c *cardsView, i int, it outlineItem, beats []int, land bea
 	}
 	if len(beats) > 0 { // the beats no scene grew from yet: a tap steps through them
 		rows = append(rows, beatsLink(c.w, beats))
+	}
+	if l := c.spans[it.Line]; l != "" { // the stretch of the source it adapts
+		rows = append(rows, sourceSpanLink(c.w, it.Line, l))
 	}
 	var indent fyne.CanvasObject // nested sections a little in
 	if it.Level > 1 {

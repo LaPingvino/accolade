@@ -245,12 +245,11 @@ func TestSourceScreenshots(t *testing.T) {
 	w, _ := sourceWindow(t, sourceScript, sourceStory)
 	w.fyneWindow.Resize(fyne.NewSize(1200, 700))
 	s := w.sourcePane()
-	s.selected = passageNamed(t, s.passages, "The next morning")
 	w.textEditor.SetCursorOffset(w.textEditor.Buffer().LineStart(lineWith(t, w, "ANNA")))
+	selectSource(t, s, "The next morning")
 	for _, scheme := range []string{"light", "dark"} {
 		w.app.setColorScheme(scheme)
 		w.fyneWindow.Content().Refresh()
-		s.list.Refresh()
 		f, err := os.Create(filepath.Join(dir, "accolade-source-"+scheme+".png"))
 		if err != nil {
 			t.Fatal(err)

@@ -57,16 +57,18 @@ func pagingKeepsHeight(t *testing.T, size fyne.Size) {
 		}
 	}
 	report("start")
-	for i := 0; i < 30; i++ {
-		w.nextSourcePassage()
-		report(fmt.Sprintf("Next %d (status %q)", i+1, w.statusText()))
-		if i%2 == 0 { // adapt every other one: Adapt… accepted with its defaults
-			w.adaptSourcePassage()
-			if d := w.sourcePane().adapting; d != nil {
-				report(fmt.Sprintf("Adapt dialog %d", i+1))
-				d.accept()
-				report(fmt.Sprintf("Adapted %d (status %q)", i+1, w.statusText()))
-			}
+	s := w.sourcePane()
+	for i := 0; i < 30; i++ { // through the source: a paragraph selected, every other one a scene
+		p := min(2+i*3, len(s.passages)-1)
+		a, b := s.text.offsets(wholeSpan(p, p))
+		s.reader.Select(a, b)
+		report(fmt.Sprintf("Selected %d (status %q)", i+1, w.statusText()))
+		if i%2 == 0 {
+			w.newSceneFromSource()
+			report(fmt.Sprintf("New scene %d (status %q)", i+1, w.statusText()))
+		} else {
+			w.linkToSource()
+			report(fmt.Sprintf("Linked %d (status %q)", i+1, w.statusText()))
 		}
 	}
 	if worstW > size.Width {

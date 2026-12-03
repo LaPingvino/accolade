@@ -305,28 +305,6 @@ func adaptBenchPair(t *testing.T, dir string) {
 		t.Logf("%s scenes  kind %-16s %d right, %d wrong, %d silent; invented %d silent, %d guessed",
 			filepath.Base(dir), k, s.right, s.wrong, s.silent, s.noneSilent, s.noneGuessed)
 	}
-	// cuts: the sections the pane would offer as cut; one the mapping
-	// says a scene adapts is wrong
-	allToDo := newSourceModel(ps, script, starts).status
-	var cutRight, cutWrong int
-	for _, sec := range sectionsOf(ps, allToDo, guesses) {
-		if !sec.skipped {
-			continue
-		}
-		wrong := false
-		for _, r := range rows {
-			for _, rg := range r.ranges {
-				wrong = wrong || rg[0] <= sec.last && rg[1] >= sec.first
-			}
-		}
-		if wrong {
-			cutWrong++
-		} else {
-			cutRight++
-		}
-		t.Logf("cut?    %-60s %d–%d: wrong %v", sec.name, sec.first, sec.last, wrong)
-	}
-	t.Logf("%s cuts offered: %d right, %d wrong (adapted by the mapping)", filepath.Base(dir), cutRight, cutWrong)
 	start := time.Now()
 	for range 5 {
 		alignScenes(scenes, ps, nil)

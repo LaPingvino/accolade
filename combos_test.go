@@ -178,8 +178,8 @@ func selected(w *MainWindow) string {
 }
 
 // No source: the pane says what to do (it was blank), with nothing to
-// count or go to; a source chosen for an empty script offers to start
-// from it, its chapters as sections and the first scene.
+// link or go to; a source chosen for an empty script offers to start
+// from it, its chapters as sections, each linked to its chapter.
 func TestComboNoSource(t *testing.T) {
 	t.Run("new", func(t *testing.T) {
 		w, _ := newDialogTestWindow(t)
@@ -203,16 +203,10 @@ func TestComboNoSource(t *testing.T) {
 		comboShot(t, w, "kept-new")
 		s.prompt.yes.OnTapped()
 		text := w.textEditor.Text()
-		for _, want := range []string{"# The Lighthouse", "## Chapter 1", "## Chapter 2", "## Chapter 3", `[[from: #:~:text=Mara,`} {
+		for _, want := range []string{"# The Lighthouse [[from: #:~:text=", "## Chapter 1 [[from: #:~:text=", "## Chapter 2 [[from: #:~:text=", "## Chapter 3 [[from: #:~:text="} {
 			if !strings.Contains(text, want) {
 				t.Errorf("no %q in\n%s", want, text)
 			}
-		}
-		if !textAfter(t, w, "## Chapter 1", "[[from: #:~:text=Mara,") || textAfter(t, w, "## Chapter 2", "[[from: #:~:text=Mara,") {
-			t.Errorf("the first scene is not under Chapter 1:\n%s", text)
-		}
-		if sel := selected(w); sel == "" || !strings.Contains(text, ". "+sel+"\n") {
-			t.Errorf("selected %q", sel)
 		}
 		// a new script after it does not keep its source
 		w.createNewFile(true)
@@ -233,7 +227,7 @@ func TestComboNoSource(t *testing.T) {
 
 // Only a source, open as Markdown (opened, or just imported): Start a
 // Screenplay makes a script with it as the source, its title page naming
-// the story, its chapters as sections, the first scene started.
+// the story, its chapters as sections, each linked to its chapter.
 func TestComboSourceOnly(t *testing.T) {
 	t.Run("opened", func(t *testing.T) {
 		w, app := newDialogTestWindow(t)
@@ -280,36 +274,42 @@ func TestComboSourceOnly(t *testing.T) {
 	})
 }
 
-// checkStarted checks a script started from comboStory.
+// checkStarted checks a script started from comboStory: each chapter a
+// section linked to the whole chapter (the act to refine, top down),
+// and a scene for a sentence of Chapter 2 under its section.
 func checkStarted(t *testing.T, w *MainWindow) {
 	t.Helper()
 	text := w.textEditor.Text()
-	for _, want := range []string{"Title: The Lighthouse", "Source: Based on “The Lighthouse”", "## Chapter 1", "## Chapter 3"} {
+	for _, want := range []string{"Title: The Lighthouse", "Source: Based on “The Lighthouse”", "## Chapter 1 [[from:", "## Chapter 3 [[from:"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("no %q in\n%s", want, text)
 		}
 	}
-	if !textAfter(t, w, "## Chapter 1", "[[from: #:~:text=Mara,") || textAfter(t, w, "## Chapter 2", "[[from: #:~:text=Mara,") {
-		t.Errorf("the first scene is not under Chapter 1:\n%s", text)
+	if w.suggestedName != "lighthouse.fountain" || !w.sourcePane().shown() {
+		t.Errorf("name %q, shown %v", w.suggestedName, w.sourcePane().shown())
 	}
-	// the heading the story suggests, its words after INT. selected to write over
-	if sel := selected(w); sel == "" || !strings.Contains(text, ". "+sel+"\n") || w.suggestedName != "lighthouse.fountain" || !w.sourcePane().shown() {
-		t.Errorf("selected %q, name %q, shown %v", selected(w), w.suggestedName, w.sourcePane().shown())
-	}
-	// a scene for a later chapter goes under its section, wherever the cursor is
 	s := w.sourcePane()
-	w.textEditor.SetCursorOffset(len([]rune(w.textEditor.Text())))
-	adaptNew(s, passageNamed(t, s.passages, "The storm came"))
-	if !textAfter(t, w, "## Chapter 2", "[[from: #:~:text=The storm,") || textAfter(t, w, "## Chapter 3", "[[from: #:~:text=The storm,") {
+	ch2 := lineWith(t, w, "## Chapter 2")
+	w.textEditor.SetCursorOffset(w.textEditor.Buffer().LineStart(ch2))
+	if lit, _ := litText(s); len(lit) != 1 || !strings.HasPrefix(lit[0], "Chapter 2") || !strings.Contains(lit[0], "The storm came") || strings.Contains(lit[0], "Chapter 3") {
+		t.Errorf("Chapter 2 lights %q", lit)
+	}
+	selectSource(t, s, "The storm came")
+	w.newSceneFromSource()
+	if !textAfter(t, w, "## Chapter 2", "[[from: #:~:text=The storm") || textAfter(t, w, "## Chapter 3", "[[from: #:~:text=The storm") {
 		t.Errorf("Chapter 2's scene is not under it:\n%s", w.textEditor.Text())
+	}
+	// in the scene: its sentence lit, the chapter around it fainter
+	lit, soft := litText(s)
+	if len(lit) != 1 || lit[0] != "The storm came" || len(soft) != 1 || !strings.HasPrefix(soft[0], "Chapter 2") {
+		t.Errorf("the scene lights %q, around it %q", lit, soft)
 	}
 }
 
 // A script written without links, the source added: each scene the
 // source reads like gets a faint "↗ link?" tag after its heading, the one
 // from nowhere in the story none; nothing is written until one is
-// accepted (one undo step); Not This is remembered; the source pane
-// labels the chapters adapted, and Next goes on after the last.
+// accepted (one undo step); Not This is remembered.
 func TestComboNoLinks(t *testing.T) {
 	w, _ := sourceWindow(t, comboNoLinks, comboStory)
 	s := w.sourcePane()
@@ -334,24 +334,6 @@ func TestComboNoLinks(t *testing.T) {
 			t.Errorf("line %d: %s %q, %q … %q", line, g.Heading, tag.Label, ps[g.First].Plain, ps[g.Last].Plain)
 		}
 	}
-	// the chapters: the first two adapted (by a guess), the third not yet
-	labels := map[string]string{}
-	for p, l := range s.up.labelAt {
-		labels[ps[p].Plain] = l
-	}
-	if labels["Chapter 1"] != "adapted? (scenes 1–2)" || labels["Chapter 2"] != "adapted? (scene 3)" || labels["Chapter 3"] != "not adapted yet" {
-		t.Errorf("sections %q", labels)
-	}
-	if os.Getenv("SHOT_DIR") != "" {
-		s.scrollToTop(passageNamed(t, ps, "Chapter 1"))
-		comboShot(t, w, "linkup-sections")
-	}
-	// Next goes on after the last scene placed, not from the top
-	toEnd(w)
-	w.nextSourcePassage()
-	if s.selected < 0 || !strings.HasPrefix(ps[s.selected].Plain, "In the morning") {
-		t.Errorf("Next went to %d", s.selected)
-	}
 	comboShot(t, w, "beside-nolinks")
 	if os.Getenv("SHOT_DIR") != "" { // the tag's menu, from the keyboard (Ctrl+Alt+G)
 		w.textEditor.SetCursorOffset(w.textEditor.Buffer().LineStart(lineWith(t, w, "INT. LAMP ROOM")))
@@ -370,15 +352,8 @@ func TestComboNoLinks(t *testing.T) {
 	if _, still := w.guessTags()[stairs]; still {
 		t.Error("the linked scene keeps its tag")
 	}
-	if c := countOf(s.statuses); c.Adapted != 1 {
-		t.Errorf("count %+v", c)
-	}
-	labels = map[string]string{}
-	for p, l := range s.up.labelAt {
-		labels[ps[p].Plain] = l
-	}
-	if labels["Chapter 1"] != "adapted (scenes 1–2)" {
-		t.Errorf("with a link: %q", labels)
+	if n := foundLinks(s); n != 1 {
+		t.Errorf("%d links found", n)
 	}
 	w.textEditor.Undo()
 	if w.textEditor.Text() != comboNoLinks {
@@ -473,32 +448,21 @@ func TestLinkUpLeavesScript(t *testing.T) {
 	}
 }
 
-// A long part of the story before the first adapted chapter is offered
-// as cut, once, on a line of its own; Mark as Cut cuts its passages, one
-// undo step.
-func TestLinkUpOffersCut(t *testing.T) {
+// A long part of the story no scene uses is not offered as cut, nor
+// counted: it is simply not used yet.
+func TestLinkUpOffersNoCut(t *testing.T) {
 	filler := strings.Repeat("A paragraph of the prologue, which the script does not adapt yet.\n\n", 9)
 	story := strings.Replace(comboStory, "## Chapter 1\n", "## Prologue\n\n"+filler+"## Chapter 1\n", 1)
 	w, _ := sourceWindow(t, comboNoLinks, story)
 	s := w.sourcePane()
-	if !s.prompt.box.Visible() || s.prompt.label.Text != "Prologue (9 paragraphs) isn't in the script. Mark as Cut?" {
+	s.follow()
+	if s.prompt.box.Visible() || w.textEditor.Text() != comboNoLinks {
 		t.Fatalf("asked %q", s.prompt.label.Text)
 	}
-	if w.textEditor.Text() != comboNoLinks {
-		t.Fatal("asking wrote")
-	}
-	comboShot(t, w, "linkup-cut")
-	s.prompt.yes.OnTapped()
-	if c := countOf(s.statuses); c.Cut != 9 {
-		t.Errorf("count %+v", c)
-	}
-	w.textEditor.Undo()
-	if w.textEditor.Text() != comboNoLinks {
-		t.Errorf("undo:\n%s", w.textEditor.Text())
-	}
-	s.follow()
-	if s.prompt.box.Visible() {
-		t.Errorf("asked again: %q", s.prompt.label.Text)
+	for _, said := range []string{"cut", "to go", "%"} {
+		if strings.Contains(s.where.Text+s.info.Text, said) {
+			t.Errorf("the pane counts: %q %q", s.where.Text, s.info.Text)
+		}
 	}
 }
 
@@ -552,9 +516,8 @@ var comboOrigins = []struct {
 }
 
 // The source wherever it is kept, a script covering its first chapter:
-// the statuses at once, the list on where the adapting goes on, and
-// Next, from the top of the script as it opens, goes on after the last
-// passage covered, its scene after the scene that covers it.
+// nothing asked or counted; a sentence of Chapter 2 selected becomes a
+// scene after the cursor's, the source where it was.
 func TestComboPartial(t *testing.T) {
 	for _, c := range comboOrigins {
 		t.Run(c.name, func(t *testing.T) {
@@ -562,19 +525,15 @@ func TestComboPartial(t *testing.T) {
 			s := w.sourcePane()
 			w.textEditor.SetCursorOffset(0)
 			s.follow()
-			if got := s.count.Text; got != "42% adapted · 0 cut · 4 to go" {
-				t.Errorf("count %q", got)
-			}
 			if s.prompt.box.Visible() {
 				t.Errorf("asked %q of a script with links", s.prompt.label.Text)
 			}
 			comboShot(t, w, c.name+"-partial")
-			w.textEditor.SetCursorOffset(0)
-			s.stepPassage(1)
-			adaptNew(s, s.selected)
-			if !textAfter(t, w, "Only the gulls. Come up", "[[from: #:~:text=The storm,") ||
-				!textAfter(t, w, "Only the gulls. Come up", "## Chapter 2") || !textAfter(t, w, "## Chapter 2", "[[from: #:~:text=The storm,") {
-				t.Errorf("Next from the top, then Adapt…:\n%s", w.textEditor.Text())
+			w.textEditor.SetCursorOffset(w.textEditor.Buffer().LineStart(lineWith(t, w, "TOMAS")))
+			selectSource(t, s, "The storm came")
+			w.newSceneFromSource()
+			if !textAfter(t, w, "Only the gulls. Come up", "[[from: #:~:text=The storm") {
+				t.Errorf("New Scene after the cursor's:\n%s", w.textEditor.Text())
 			}
 			if c.name == "inside" && w.sourceRef().Origin != sourceInside {
 				t.Errorf("the source left the script: %+v", w.sourceRef())
@@ -585,7 +544,7 @@ func TestComboPartial(t *testing.T) {
 
 // The source wherever it is kept, a script with only its title page:
 // offered to start from the source, which puts the chapters in as
-// sections and starts the first scene, the source where it was.
+// sections, each linked to its chapter, the source where it was.
 func TestComboEmptyScript(t *testing.T) {
 	for _, c := range comboOrigins {
 		t.Run(c.name, func(t *testing.T) {
@@ -599,8 +558,7 @@ func TestComboEmptyScript(t *testing.T) {
 			}
 			origin := w.sourceRef().Origin
 			s.prompt.yes.OnTapped()
-			if !textAfter(t, w, "Title: The Lighthouse", "## Chapter 1") || !textAfter(t, w, "## Chapter 1", "[[from: #:~:text=Mara,") ||
-				textAfter(t, w, "## Chapter 2", "[[from: #:~:text=Mara,") {
+			if !textAfter(t, w, "Title: The Lighthouse", "## Chapter 1 [[from:") || !textAfter(t, w, "## Chapter 1", "## Chapter 2 [[from:") {
 				t.Errorf("started:\n%s", w.textEditor.Text())
 			}
 			if w.sourceRef().Origin != origin {
@@ -610,9 +568,8 @@ func TestComboEmptyScript(t *testing.T) {
 				t.Errorf("the sections are not before the source:\n%s", w.textEditor.Text())
 			}
 			w.textEditor.Undo()
-			w.textEditor.Undo()
 			if got := w.textEditor.Text(); !strings.HasPrefix(got, "Title: The Lighthouse\n") || strings.Contains(got[:bodyEndByte(got)], "## Chapter") {
-				t.Errorf("two undos:\n%s", got)
+				t.Errorf("undone:\n%s", got)
 			}
 		})
 	}
@@ -631,26 +588,10 @@ func TestComboNoLinksOrigins(t *testing.T) {
 				t.Fatalf("not guessed: %+v", s.up.guesses)
 			}
 			s.acceptGuess(stairs, g)
-			if c := countOf(s.statuses); c.Adapted != 1 {
-				t.Errorf("count %+v in\n%s", c, w.textEditor.Text())
+			if n := foundLinks(s); n != 1 {
+				t.Errorf("%d links found in\n%s", n, w.textEditor.Text())
 			}
 		})
-	}
-}
-
-// A script just opened, its source long: the list is on where the
-// adapting goes on, not at the story's start.
-func TestComboScrollsToNext(t *testing.T) {
-	filler := strings.Repeat("A paragraph of the prologue, which the script does not adapt yet.\n\n", 40)
-	story := strings.Replace(comboStory, "## Chapter 1\n", filler+"## Chapter 1\n", 1)
-	w, _ := sourceWindow(t, comboPartial, story)
-	s := w.sourcePane()
-	if s.list.GetScrollOffset() == 0 {
-		t.Error("the list is at the start")
-	}
-	storm := passageNamed(t, s.passages, "The storm came")
-	if !s.inSight(map[int]bool{storm: true}) {
-		t.Error("the next passage to adapt is not in sight")
 	}
 }
 
@@ -669,43 +610,20 @@ func TestComboStoryLanguage(t *testing.T) {
 	if w.language != "nl" || !strings.Contains(w.statusLabel.Text, "nl (Edit > Script Language…)") {
 		t.Errorf("language %q, status %q", w.language, w.statusLabel.Text)
 	}
-	if start, _ := headingPlaceholder(w.sceneStarts()); start == "INT." || !strings.Contains(w.textEditor.Text(), "\n"+start+" ") {
-		t.Errorf("the first scene's heading is not Dutch (%q):\n%s", start, w.textEditor.Text())
+	if start, _ := headingPlaceholder(w.sceneStarts()); start == "INT." {
+		t.Errorf("the scene headings are not Dutch (%q)", start)
 	}
 }
 
-// A passage under the story's title, before its first chapter (an
-// epigraph): its scene goes under the title's section, before Chapter 1.
-func TestComboEpigraph(t *testing.T) {
-	w, _ := newDialogTestWindow(t)
-	t.Setenv("XDG_DATA_HOME", t.TempDir())
-	story := strings.Replace(comboStory, "## Chapter 1\n", "An old song of the coast, sung by the keepers' wives.\n\n## Chapter 1\n", 1)
-	w.showImportedMarkdown("lighthouse.md", story, "Markdown", 0)
-	w.startScreenplayFromSource()
-	if !textAfter(t, w, "# The Lighthouse", "[[from: #:~:text=An,") || !textAfter(t, w, "[[from: #:~:text=An,", "## Chapter 1") {
-		t.Errorf("the epigraph's scene:\n%s", w.textEditor.Text())
-	}
-}
-
-// A source still being written: what is added later appears and Next
-// finds it, the links hold, and a linked passage changed since says so.
+// A source still being written: what is added later appears, the links
+// hold, and a linked passage changed since says so.
 func TestComboGrowing(t *testing.T) {
 	half := comboStory[:strings.Index(comboStory, "## Chapter 2")]
 	w, p := sourceWindow(t, comboPartial, half)
 	s := w.sourcePane()
 	w.textEditor.SetCursorOffset(len([]rune(w.textEditor.Text())))
 	s.follow()
-	if got := s.count.Text; got != "100% adapted · 0 cut · 0 to go" {
-		t.Errorf("count %q", got)
-	}
 	comboShot(t, w, "growing-partial")
-	s.stepPassage(1)
-	if s.selected >= 0 && s.statusOf(s.selected) == statusToDo {
-		adaptNew(s, s.selected)
-	}
-	if st := w.statusLabel.Text; !strings.Contains(st, "added to the source later") {
-		t.Errorf("Next at the end of a source being written: %q", st)
-	}
 	// the story goes on, its first paragraph reworded in the words a link
 	// quotes, Tomas's after them
 	grown := strings.Replace(comboStory, "Mara climbed the stairs of the old lighthouse", "Mara climbed the narrow stairs of the old lighthouse", 1)
@@ -715,33 +633,26 @@ func TestComboGrowing(t *testing.T) {
 	later := time.Now().Add(time.Minute)
 	os.Chtimes(story, later, later)
 	s.follow()
-	c := countOf(s.statuses)
-	if c.Adapted != 3 || c.ToDo != 4 {
-		t.Errorf("after the story grew: %+v", c)
-	}
-	if !strings.Contains(s.count.Text, "2 changed since linked") {
-		t.Errorf("count %q", s.count.Text)
-	}
-	first := passageNamed(t, s.passages, "Mara climbed")
-	row := newPassageRow()
-	s.show(row, first)
-	if m := rowParts(row).mark; m.status != statusAdapted || !m.changed {
-		t.Errorf("the changed passage's mark: %v %v", m.status, m.changed)
+	if n := foundLinks(s); n != 3 || !strings.Contains(s.reader.Text(), "The storm came") {
+		t.Errorf("after the story grew: %d links found", n)
 	}
 	w.textEditor.SetCursorOffset(w.textEditor.Buffer().LineStart(lineWith(t, w, "Mara climbs")))
 	s.follow()
-	if !strings.Contains(s.info.Text, "changed since it was linked") {
+	if !strings.Contains(s.info.Text, "changed since it was linked") || !strings.Contains(s.info.Text, "changed since the script was linked") {
 		t.Errorf("info %q", s.info.Text)
 	}
 	comboShot(t, w, "growing-changed")
-	w.textEditor.SetCursorOffset(len([]rune(w.textEditor.Text())))
-	s.stepPassage(1)
-	if s.selected >= 0 && s.statusOf(s.selected) == statusToDo {
-		adaptNew(s, s.selected)
+}
+
+// foundLinks is how many of the script's links find their words.
+func foundLinks(s *sourcePane) int {
+	n := 0
+	for _, mt := range s.current().matches {
+		if mt.found() {
+			n++
+		}
 	}
-	if !strings.Contains(w.textEditor.Text(), `[[from: #:~:text=The storm,`) {
-		t.Errorf("Next did not go on into what was added:\n%s", w.textEditor.Text())
-	}
+	return n
 }
 
 // A source with nothing in it yet says how to write it, not a blank list.
@@ -757,43 +668,5 @@ func TestComboEmptySource(t *testing.T) {
 	s.toggleEdit()
 	if s.body.Objects[0] == s.blank || len(s.passages) != 2 {
 		t.Errorf("written: body %T, %d passages", s.body.Objects[0], len(s.passages))
-	}
-}
-
-// Start Screenplay: the first passage's scene is started, not adapted
-// (only its heading went in); Next goes on to the second; a line written
-// under the heading makes the first adapted.
-func TestComboStartNotAdapted(t *testing.T) {
-	w, _ := newDialogTestWindow(t)
-	t.Setenv("XDG_DATA_HOME", t.TempDir())
-	w.showImportedMarkdown("lighthouse.md", comboStory, "Markdown", 0)
-	w.startScreenplayFromSource()
-	s := w.sourcePane()
-	s.follow()
-	m := s.current()
-	first := m.wrapTo(1)
-	var started []int
-	for i, st := range m.status {
-		if st == statusAdapted {
-			t.Errorf("passage %d adapted with only a heading written", i)
-		}
-		if st == statusStarted {
-			started = append(started, i)
-		}
-	}
-	if len(started) != 1 || strings.HasPrefix(s.count.Text, "100%") || !strings.HasPrefix(s.count.Text, "0% adapted") {
-		t.Fatalf("started %v, count %q", started, s.count.Text)
-	}
-	w.nextSourcePassage()
-	if s.selected == started[0] || s.selected != first {
-		t.Errorf("Next picked %d (started %d, next to do %d)", s.selected, started[0], first)
-	}
-	// written in: adapted
-	text := w.textEditor.Text()
-	at := strings.Index(text, "]]\n") + 3 // after the first scene's link
-	w.textEditor.SetText(text[:at] + "\nThe lamp turns.\n" + text[at:])
-	s.follow()
-	if st := s.current().status[started[0]]; st != statusAdapted {
-		t.Errorf("after a line written: %v\n%s", st, w.textEditor.Text())
 	}
 }

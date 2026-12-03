@@ -4,10 +4,6 @@ package main
 
 import (
 	"slices"
-
-	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/theme"
-	"fyne.io/fyne/v2/widget"
 )
 
 // What "changed since the script was linked" is measured from
@@ -93,17 +89,6 @@ func (s *sourcePane) baseDiff() map[int]bool {
 		return b.diff // made at once (tests)
 	}
 	return nil
-}
-
-// noticed tells whether row id shows the notice: a linked passage changed
-// since.
-func (s *sourcePane) noticed(id int) bool { return s.changed[id] }
-
-// changedNotice is the notice over a changed passage's text.
-func changedNotice() widget.RichTextSegment {
-	return &widget.TextSegment{Text: T("Changed since the script was linked"), Style: widget.RichTextStyle{
-		ColorName: theme.ColorNameWarning, SizeName: theme.SizeNameCaptionText, TextStyle: fyne.TextStyle{Italic: true},
-	}}
 }
 
 // linksSeen follows whether the script links its source: the first link

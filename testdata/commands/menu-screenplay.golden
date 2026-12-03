@@ -4,34 +4,103 @@
   New Window [Primary+Shift+N]
   New Empty Window [Primary+Shift+Alt+N]
   New Markdown Document
+  Language for New Scripts
+    العربية (ar)
+    Deutsch (de)
+    English (en) (default) (checked)
+    esperanto (eo)
+    français (fr)
+    עברית (he)
+    Hindi (hi)
+    italiano (it)
+    日本語 (ja)
+    한국어 (ko)
+    Nederlands (nl)
+    русский (ru)
+    toki pona (tok)
+    中文 (zh)
+    ---
+    More variants…
+      Hindi (Devanagari, hi-Deva)
+      Hindi (Latin, hi-Latn)
+    ---
+    Use for New Scripts by Default (checked)
   Open… [Primary+O]
+  Open Bundle Folder…
   Open Recent
     No recent scripts (disabled) (no action)
+  Open Sample
+    A Chameleon (English)
+    ---
+    Deutsch: Die Bremer Stadtmusikanten
+    Esperanto: La unua kongreso
+    Français: Le Corbeau et le Renard
+    Hindi: Bandar aur Magarmachh
+    Hindi (Devanagari): बंदर और मगरमच्छ
+    Hindi (Latin): Bandar aur Magarmachh
+    Italiano: Pinocchio
+    Nederlands: De Nachtwacht
+    Toki pona: pipi pali en pipi kalama
+    Русский: Квартет
+    עברית: המגדל
+    العربية: افتح يا سمسم
+    中文: 守株待兔
+    日本語: 桃太郎
+  New from Structure
+    Three Acts
+    Sequences
+    Hero's Journey
+    Story Circle
+    Kishōtenketsu
+    Beat Sheet (15 Beats)
+    Freytag's Pyramid
+    Seven Key Steps
+    Six Stages
+    Beats First
+  New from a PDF…
+  Merge Changes…
   Import as Markdown…
-  Choose Source…
-  Save Source As…
+  Import PDF as Screenplay…
+  Import PDF as Markdown…
+  Import Storyboarder Boards…
+  Back to Writing
   ---
   Save [Primary+S]
   Save As… [Primary+Shift+S]
-  Save Draft…
-  Drafts…
+  Rename…
+  Undo Rename
   ---
-  Edit Together…
-  Join a Shared Script…
-  ---
-  Title Page… [Primary+Shift+T]
   Export… [Primary+E]
+  Export as PDF…
+  Export Writer's Version…
+  Export Shooting Version…
+  Export Clean Fountain…
+  Export Storyboard Timeline (OTIO)…
+  Export Outline (OPML) — for Workflowy, OmniOutliner…
+  Export Treatment (PDF, Word)…
+  Page Setup…
   Print… [Primary+P]
-  ---
-  Preferences… [Primary+,]
 # Edit
   Undo
   Redo [Primary+Shift+Z]
+  ---
+  Cut
+  Copy
+  Paste
+  Paste as Structure
+  Select All
   ---
   Find… [Primary+F]
   Replace… [Primary+H]
   Find Next [Primary+G]
   Find Previous [Primary+Shift+G]
+  Fix Lines Like This…
+  ---
+  Title Page… [Primary+Shift+T]
+  Script Language…
+  Script's Language for New Scripts by Default (checked)
+  ---
+  Preferences… [Primary+,]
 # Format
   Scene Heading [Primary+1]
   Action [Primary+2]
@@ -42,32 +111,90 @@
   Centered [Primary+7]
   Lyrics [Primary+8]
   Right to Left Line
-  Script Language…
   Scene or Section Color… [Primary+Shift+L]
+  Script Format
+    Screenplay (checked)
+    AV script (two-column)
+    Bande dessinée (European)
+    Comic script (full script)
+    Inverse (Character: text)
+    Musical (stage and school)
+    Radio drama (BBC, hoorspel)
+    Stage play (UK)
+    Stage play (US)
+    Transcript
+    TV series
+  Format Blocks
+    Montage
+    Intercut
+    Flashback
+    Super
   ---
   Bold [Primary+B]
   Italic [Primary+I]
   Underline [Primary+U]
   ---
-  Move Line Up [Alt+Up]
-  Move Line Down [Alt+Down]
-  ---
-  Link to Source Passage
-  Next Source Passage [Primary+Alt+J]
-  Mark Source Passage as Cut
-  Source Headings as Sections
-  Suggest Links to the Source
-  Update Source Links
+  New Scene…
+  New Character…
+  Add Section
+  Add Synopsis
+  Insert Beats / Structure
+    Three Acts
+    Sequences
+    Hero's Journey
+    Story Circle
+    Kishōtenketsu
+    Beat Sheet (15 Beats)
+    Freytag's Pyramid
+    Seven Key Steps
+    Six Stages
+    Beats First
+  Number Scenes in Headings
+  Storyboard Frame…
+  New Storyboard Frame
+  Edit Frame in…
+  Include File…
+  Marker… [Primary+M]
+  Next Marker [Primary+Alt+M]
+  Previous Marker [Primary+Shift+Alt+M]
+  Add Note [Primary+Shift+K]
+  New Unsorted Note
+# Adaptation
+  Choose Source…
+  Save Source As…
   Keep Source in the Script
+  Source Pane
+  Source in the Middle
+  ---
+  Link Selection Here [Primary+Alt+L]
+  New Scene from Selection [Primary+Alt+A]
+  Show in the Source [Primary+Alt+S]
+  Go to the Script from the Source [Primary+Alt+O]
+  ---
+  Link Guess for This Scene… [Primary+Alt+G]
+  Link Up the Script…
+  Update Source Links
+  Source Headings as Sections
+  ---
+  Next Difference from the Source [Primary+Alt+J]
+  Previous Difference from the Source [Primary+Alt+K]
+  ---
+  Lock Source
+  Unlock Source
+  Relink From Here…
+  ---
+  What Accolade Learned…
+  Fix Lines Like This…
 # Production
   Lock Scene Numbers
   Unlock Scene Numbers…
-  Renumber Scenes
+  Renumber Scenes…
   ---
   Omit Scene
   Restore Scene
   ---
   Issue Draft…
+  Withdraw Last Issue…
   Lock Pages
   Unlock Pages…
   ---
@@ -80,23 +207,121 @@
   Export Shoot Days (.ics)…
   ---
   Reports…
+# Versions
+  Save Version…
+  Record as Sent Out…
+  Versions…
+  ---
+  Compare…
+  Continue from Here…
+  ---
+  Issue Revision…
+  Lock Pages
+  ---
+  Versions Style
+    Flexible
+    Rigid (checked)
+  Edit Relations File…
+# Collaboration
+  Edit Together…
+  Join a Shared Script…
+  Copy the Follow Link
 # View
   Preview PDF [Primary+Shift+P]
-  Outline [Primary+Shift+O]
-  Cards [Primary+Shift+D]
+  Table Read
   Fold or Unfold Here [Primary+Shift+.]
   Fold All (Sections Only)
   Headings Only
   Unfold All
-  Notes [Primary+Shift+K]
+  Structure
+    Move Up [Alt+Up]
+    Move Down [Alt+Down]
+    Promote [Alt+Left]
+    Demote [Alt+Right]
+    ---
+    Into the One Before [Shift+Alt+Up]
+    Into the Next One [Shift+Alt+Down]
+    Pass the Last Speech On [Shift+Alt+Left]
+    Take In the Next Speech [Shift+Alt+Right]
+    ---
+    Swap Speakers' Lines [Alt+T]
+    Line to Action
+    Action into the Speech
+    ---
+    Expand Selection [Alt+O]
+    Shrink Selection [Alt+I]
+    ---
+    Swap…
+    Move…
+  Timeline Strip
+  ---
+  Outline [Primary+Shift+O]
+  Notes
+  Characters
+  Cards [Primary+Shift+D]
   Source
   Production
+  Help
   Changes [Primary+Shift+H]
+  Stripboard
+  Side Panes
+  Move Pane to Top
+  Move Pane to Bottom
+  Open Pane in the Middle
+  Middle Tab Back to the Side
+  Next Middle Tab [Primary+Next]
+  Previous Middle Tab [Primary+Prior]
+  ---
+  Ribbon
   Statistics…
+  Stages…
   Fullscreen [Primary+Shift+F]
+  Toolbar (checked)
+  Add to the Top Row…
+  Reset the Top Row
   ---
   Document Type
     Screenplay (checked)
     Markdown
+  Working As
+    Writer
+    Production (checked)
+    ---
+    Only for This Script
 # Help
+  Command Palette… [Primary+K]
+  ---
+  Help Contents
+  Fun Things to Try
+  Fountain Reference
+  Structure: Sections, Synopses and Notes
+  Coming from Final Draft
+  Coming from Another App
+  Adapting a Story
+  Fixing an Imported Script
+  Versions and Revisions
+  Production Help
+  Compare and Merging
+  The Table Read
+  Writing Together
+  Keyboard Shortcuts
+  Keyboard Only
+  File Formats
+  Settings Files
+  Lexington on the Command Line
+  Vim and Helix Modes
+  Ex Commands
+  Cheat Sheets
+    Keyboard Shortcuts
+    Fountain Syntax
+    Accolade Blocks & Links
+    Revision Colours
+    Breakdown Categories
+    Day Out of Days Codes
+    Markdown Syntax
+    Lexington Flags
+  ---
+  Online Help
+  Report a Problem…
+  ---
   About Accolade

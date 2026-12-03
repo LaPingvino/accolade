@@ -160,12 +160,12 @@ func TestReachScriptFormatMenu(t *testing.T) {
 func TestReachOffReasons(t *testing.T) {
 	w, _ := scriptWindow(t, "INT. ROOM - DAY\n\nRain.\n")
 	env := w.cmdEnv()
-	if got := cmd("source.adapt").offWhy(env); !strings.Contains(got, "Choose Source") {
-		t.Errorf("Adapt Source Passage without a source: %q", got)
+	if got := cmd("source.link").offWhy(env); !strings.Contains(got, "Choose Source") {
+		t.Errorf("Link Selection Here without a source: %q", got)
 	}
 	for _, e := range w.paletteEntries(env) {
-		if e.c.id == "source.adapt" && (!e.off || !strings.Contains(e.home, "Choose Source")) {
-			t.Errorf("the palette's Adapt: off %v, %q", e.off, e.home)
+		if e.c.id == "source.link" && (!e.off || !strings.Contains(e.home, "Choose Source")) {
+			t.Errorf("the palette's Link: off %v, %q", e.off, e.home)
 		}
 	}
 	if cmd("source.choose").offWhy(env) != "" {

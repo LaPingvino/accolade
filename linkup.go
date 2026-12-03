@@ -3,10 +3,7 @@
 package main
 
 import (
-	"maps"
 	"slices"
-	"strconv"
-	"strings"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
@@ -15,7 +12,6 @@ import (
 
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/accolade/internal/prose"
 )
 
 // Linking up a free adaptation: a script written from its source before
@@ -23,16 +19,10 @@ import (
 // the script from a guess: guesses live beside it, a faint "↗ link?" tag
 // after a scene's heading and the source pane's section labels, until
 // the writer accepts one (one undo step); (R2) quiet: only confident
-// guesses show (scene_align.go stays silent otherwise), one cut offered
-// at a time, no dialog full of suggestions unless asked for (Link Up the
-// Script…).
+// guesses show (scene_align.go stays silent otherwise), no dialog full
+// of suggestions unless asked for (Link Up the Script…). Nothing is
+// offered as cut: what no scene adapts is simply not used.
 //
-// What the pane shows: the source in sections (its chapters, else the
-// runs the scenes come from), each labelled with the scenes adapting it,
-// "not adapted yet" after the last of them, where Next goes on from; a
-// section skipped before or between adapted ones is offered as cut, one
-// at a time.
-
 // linkUp is the pane's guesses and what they were made from.
 type linkUp struct {
 	guesses []sceneGuess
@@ -46,200 +36,8 @@ type linkUp struct {
 	byLine  map[int]sceneGuess
 	lineFor string
 
-	sections []sourceSection
-	labelAt  map[int]string  // the section labels, by passage (the row they show on)
-	asked    map[string]bool // sections offered as cut this session, by their first words
-
 	checks []*widget.Check // Link Up the Script…'s, as shown
 	apply  func()          // its Link Up
-}
-
-// sourceSection is a stretch of the source: a chapter (from its heading
-// to the next), or a run of passages; the scenes adapting it, linked or
-// guessed (their numbers, from 1).
-type sourceSection struct {
-	head        int // the passage its label goes on: its heading, or its first passage
-	first, last int // its counted passages (first -1: none)
-	scenes      []int
-	linked      bool // one of its scenes is linked to it, not only guessed
-	notYet      bool // after the last adapted section
-	skipped     bool // before or between adapted sections, with passages still to do
-	name        string
-	toDo        int // its passages still to do
-}
-
-// sectionsOf are the source's sections: by its headings at the level
-// its chapters are (the highest level found more than once), what comes
-// before the first a section too; with no such headings, runs: those the
-// scenes come from, and those between them.
-func sectionsOf(ps []passage, st []passageStatus, gs []sceneGuess) []sourceSection {
-	count := map[int]int{}
-	for _, p := range ps {
-		if p.Kind == prose.Heading && p.linkable() {
-			count[p.Level]++
-		}
-	}
-	level := 0
-	for l := 1; l <= 6; l++ {
-		if count[l] > 1 {
-			level = l
-			break
-		}
-	}
-	var out []sourceSection
-	add := func(head, from, to int, name string) {
-		sec := sourceSection{head: head, first: -1, last: -1, name: name}
-		for i := from; i <= to && i < len(ps); i++ {
-			if ps[i].counted() {
-				if sec.first < 0 {
-					sec.first = i
-				}
-				sec.last = i
-				if i < len(st) && st[i] == statusToDo {
-					sec.toDo++
-				}
-			}
-		}
-		if sec.first >= 0 {
-			if sec.head < 0 {
-				sec.head = sec.first
-			}
-			out = append(out, sec)
-		}
-	}
-	if level > 0 {
-		start, head := 0, -1
-		for i, p := range ps {
-			if p.Kind == prose.Heading && p.Level <= level && p.linkable() {
-				if head >= 0 || i > start {
-					add(head, start, i-1, sectionName(ps, head, start))
-				}
-				start, head = i+1, i
-			}
-		}
-		add(head, start, len(ps)-1, sectionName(ps, head, start))
-	} else {
-		// runs: each scene's stretch, and the stretches between
-		var cuts []int // where a run starts
-		for _, g := range gs {
-			if g.First >= 0 {
-				cuts = append(cuts, g.First, g.Last+1)
-			}
-		}
-		cuts = append(cuts, 0, len(ps))
-		slices.Sort(cuts)
-		cuts = slices.Compact(cuts)
-		for k := 0; k+1 < len(cuts); k++ {
-			add(-1, cuts[k], cuts[k+1]-1, sectionName(ps, -1, cuts[k]))
-		}
-	}
-	// the scenes in each
-	adapted := -1
-	for k := range out {
-		sec := &out[k]
-		for _, g := range gs {
-			if g.First >= 0 && g.First <= sec.last && g.Last >= sec.first {
-				sec.scenes = append(sec.scenes, g.Scene+1)
-				sec.linked = sec.linked || g.Linked
-				if !g.Unordered {
-					adapted = k // a scene out of the order is no sign the script got this far
-				}
-			}
-		}
-	}
-	// the scene numbers in a section placed in the order (for what lies
-	// around a section with none)
-	ordered := func(sec sourceSection) []int {
-		var ns []int
-		for _, n := range sec.scenes {
-			if !gs[n-1].Unordered {
-				ns = append(ns, n)
-			}
-		}
-		return ns
-	}
-	for k := range out {
-		sec := &out[k]
-		switch {
-		case k > adapted:
-			sec.notYet = adapted >= 0
-		case len(sec.scenes) == 0:
-			// skipped: only when no scene of the script can be from it, a
-			// scene with no place between the ones around it (silent: it
-			// may well come from here)
-			before, after := 0, len(gs)+1 // the scene numbers around it
-			for j := k - 1; j >= 0; j-- {
-				if ns := ordered(out[j]); len(ns) > 0 {
-					before = slices.Max(ns)
-					break
-				}
-			}
-			for j := k + 1; j < len(out); j++ {
-				if ns := ordered(out[j]); len(ns) > 0 {
-					after = slices.Min(ns)
-					break
-				}
-			}
-			unplaced := false
-			for n := before + 1; n < after && n <= len(gs); n++ {
-				unplaced = unplaced || gs[n-1].First < 0
-			}
-			sec.skipped = sec.toDo > 0 && !unplaced
-		}
-	}
-	return out
-}
-
-// sectionName is how a section is named: its heading, else its first
-// words.
-func sectionName(ps []passage, head, start int) string {
-	if head >= 0 {
-		return shortQuote(ps[head].Plain)
-	}
-	for i := start; i < len(ps); i++ {
-		if ps[i].counted() {
-			return "“" + shortQuote(ps[i].Plain) + "”"
-		}
-	}
-	return ""
-}
-
-// label is what a section's row says (empty: nothing).
-func (sec sourceSection) label() string {
-	switch {
-	case len(sec.scenes) > 0:
-		mark := "adapted"
-		if !sec.linked {
-			mark = "adapted?" // guessed only
-		}
-		return mark + " (" + sceneNumbers(sec.scenes) + ")"
-	case sec.notYet:
-		return T("not adapted yet")
-	}
-	return ""
-}
-
-// sceneNumbers is "scene 4", "scenes 3–9", or "scenes 2, 5–6".
-func sceneNumbers(ns []int) string {
-	ns = slices.Compact(slices.Sorted(slices.Values(ns)))
-	var parts []string
-	for i := 0; i < len(ns); {
-		j := i
-		for j+1 < len(ns) && ns[j+1] == ns[j]+1 {
-			j++
-		}
-		if j > i {
-			parts = append(parts, strconv.Itoa(ns[i])+"–"+strconv.Itoa(ns[j]))
-		} else {
-			parts = append(parts, strconv.Itoa(ns[i]))
-		}
-		i = j + 1
-	}
-	word := "scenes "
-	if len(ns) == 1 {
-		word = "scene "
-	}
-	return word + strings.Join(parts, ", ")
 }
 
 // updateGuesses looks at the script against the source again when
@@ -247,11 +45,9 @@ func sceneNumbers(ns []int) string {
 // tags. Nothing is written.
 func (s *sourcePane) updateGuesses() {
 	if s.loading != nil || s.ref.Origin == sourceNone || !slices.ContainsFunc(s.passages, passage.counted) || s.w.markdown {
-		if s.up.guesses != nil || s.up.labelAt != nil {
-			s.up = linkUp{asked: s.up.asked}
+		if s.up.guesses != nil {
+			s.up = linkUp{}
 			s.w.textEditor.RedrawMarks()
-			s.syncActs()
-			s.list.Refresh()
 		}
 		return
 	}
@@ -285,18 +81,6 @@ func (s *sourcePane) updateGuesses() {
 		}
 		s.up.guesses, s.up.forText, s.up.forPS = gs, text, ps
 		s.up.lineFor = ""
-		s.up.sections = sectionsOf(ps, m.status, gs)
-		labels := map[int]string{}
-		for _, sec := range s.up.sections {
-			if l := sec.label(); l != "" {
-				labels[sec.head] = l
-			}
-		}
-		if !maps.Equal(labels, s.up.labelAt) {
-			s.up.labelAt = labels
-			s.syncActs()
-			s.list.Refresh()
-		}
 		s.w.textEditor.RedrawMarks() // the tags
 		s.model = nil                // its anchors (guessEnd) again
 		if s.up.again {
@@ -307,10 +91,6 @@ func (s *sourcePane) updateGuesses() {
 		if then := s.up.then; then != nil {
 			s.up.then = nil
 			then()
-		}
-		if s.shown() {
-			s.showAnchor(s.current())
-			s.offerCut()
 		}
 	})
 }
@@ -463,10 +243,16 @@ func (s *sourcePane) adjustGuess(line int, g sceneGuess) {
 	s.jumping = true
 	w.textEditor.Navigate(func(b *buffer.Buffer) { b.SetCursor(b.LineStart(line), false) })
 	s.jumping = false
-	s.setPicked(g.First)
-	s.scrollToTop(max(g.First-1, 0))
 	s.follow()
-	w.setStatus(T("The guess is picked in the source: pick the passage this scene adapts, then Link to Source Passage"))
+	if g.Last < len(s.passages) && s.text != nil {
+		a, b := s.text.offsets(wholeSpan(g.First, g.Last))
+		s.jumping = true
+		s.reader.Select(a, b)
+		s.jumping = false
+		s.readSelection()
+		s.syncButtons()
+	}
+	w.setStatus(T("The guess is selected in the source: select the words this scene adapts, then Link Selection Here"))
 }
 
 // notThisGuess remembers a guess turned down (the adaptation block's
@@ -493,76 +279,6 @@ func (s *sourcePane) guessEnd() map[int]int {
 		}
 	}
 	return out
-}
-
-// offerCut asks about the first section skipped (before the first
-// adapted one, or between two) not asked about yet: one at a time, the
-// question's own line in the pane; nothing is written unless the writer
-// says so.
-func (s *sourcePane) offerCut() {
-	if s.prompt.box.Visible() || s.adapting != nil {
-		return
-	}
-	for _, sec := range s.up.sections {
-		if !sec.skipped {
-			continue
-		}
-		key := wordsKey(s.passages[sec.head].Plain) + "\x00" + strconv.Itoa(sec.toDo)
-		if s.up.asked[key] {
-			continue
-		}
-		if s.up.asked == nil {
-			s.up.asked = map[string]bool{}
-		}
-		s.up.asked[key] = true
-		text := T("%s (%s) isn't in the script. Mark as Cut?", sec.name, TN(sec.toDo, "%d paragraph", "%d paragraphs"))
-		sec := sec
-		s.prompt.askSkip(text, T("Mark as Cut"), func() { s.cutSection(sec) }, T("Next"), func() {
-			s.prompt.hide()
-			s.offerCut()
-		})
-		return
-	}
-}
-
-// cutSection marks a section's passages still to do as cut: one entry
-// for the run (or one per run between the adapted ones in it), one undo
-// step.
-func (s *sourcePane) cutSection(sec sourceSection) {
-	m := s.current()
-	var runs [][2]int
-	for i := sec.first; i <= sec.last && i < len(m.status); i++ {
-		if m.status[i] != statusToDo {
-			continue
-		}
-		if n := len(runs); n > 0 && runs[n-1][1] == prevCounted(s.passages, i) {
-			runs[n-1][1] = i
-		} else {
-			runs = append(runs, [2]int{i, i})
-		}
-	}
-	if len(runs) == 0 {
-		return
-	}
-	cuts := slices.Clone(m.cuts)
-	lm := matcherFor(s.passages)
-	for _, r := range runs {
-		d, _ := fragmentFor(lm, wholeSpan(r[0], r[1]))
-		cuts = append(cuts, cutOf(linkRef{Dir: d}))
-	}
-	e := s.w.textEditor
-	inside, _ := adaptationBlock(e.Text())
-	start, end, block := withAdaptationBlock(e.Text(), withCuts(inside, cuts))
-	e.Edit(func(b *buffer.Buffer) {
-		cursor := b.Cursor()
-		b.Group(func() { b.Replace(start, end, block) })
-		if cursor > start {
-			cursor = min(cursor, start)
-		}
-		b.SetCursor(cursor, false)
-	})
-	s.w.setStatus(T("%s: cut on purpose (Undo takes it back)", sec.name))
-	s.follow()
 }
 
 // linkUpScript is Adaptation > Link Up the Script…: the guesses and the
@@ -599,7 +315,6 @@ func (s *sourcePane) showLinkUp() {
 		check *widget.Check
 		line  int
 		g     sceneGuess
-		sec   *sourceSection
 	}
 	var items []item
 	rows := container.NewVBox()
@@ -609,7 +324,7 @@ func (s *sourcePane) showLinkUp() {
 		lines = append(lines, l)
 	}
 	slices.Sort(lines)
-	labels := spanLabelsFor(s)
+	labels := spanLabels(w.textEditor.Text(), w.sceneStarts())
 	for _, l := range lines {
 		g := byLine[l]
 		if !g.guessed() {
@@ -619,15 +334,6 @@ func (s *sourcePane) showLinkUp() {
 		c := widget.NewCheck(labels[l]+": "+g.Heading+" ↗ "+q, nil)
 		c.SetChecked(true)
 		items = append(items, item{check: c, line: l, g: g})
-		rows.Add(c)
-	}
-	for i := range s.up.sections {
-		sec := &s.up.sections[i]
-		if !sec.skipped {
-			continue
-		}
-		c := widget.NewCheck(T("Mark as cut: %s (%s)", sec.name, TN(sec.toDo, "%d paragraph", "%d paragraphs")), nil)
-		items = append(items, item{check: c, sec: sec})
 		rows.Add(c)
 	}
 	if len(items) == 0 {
@@ -641,14 +347,8 @@ func (s *sourcePane) showLinkUp() {
 			return
 		}
 		var links []item
-		var cuts []sourceSection
 		for _, it := range items {
-			if !it.check.Checked {
-				continue
-			}
-			if it.sec != nil {
-				cuts = append(cuts, *it.sec)
-			} else {
+			if it.check.Checked {
 				links = append(links, it)
 			}
 		}
@@ -657,7 +357,7 @@ func (s *sourcePane) showLinkUp() {
 		for k, it := range links {
 			gs[k], ls[k] = it.g, it.line
 		}
-		s.linkUpWrite(ls, gs, cuts)
+		s.linkUpWrite(ls, gs)
 	}
 	d := dialog.NewCustomConfirm(T("Link Up the Script"), T("Link Up"), T("Cancel"), content, apply, w.fyneWindow)
 	s.linkUpDialog = d
@@ -669,34 +369,15 @@ func (s *sourcePane) showLinkUp() {
 	d.Show()
 }
 
-// linkUpWrite writes the links of the scenes at lines (their guesses gs)
-// and the cuts of sections: one undo step.
-func (s *sourcePane) linkUpWrite(lines []int, gs []sceneGuess, cuts []sourceSection) {
-	if len(lines)+len(cuts) == 0 {
+// linkUpWrite writes the links of the scenes at lines (their guesses
+// gs): one undo step.
+func (s *sourcePane) linkUpWrite(lines []int, gs []sceneGuess) {
+	if len(lines) == 0 {
 		return
 	}
 	e := s.w.textEditor
 	starts := s.w.sceneStarts()
 	lm := matcherFor(s.passages)
-	m := s.current()
-	allCuts := slices.Clone(m.cuts)
-	for _, sec := range cuts {
-		for i := sec.first; i <= sec.last && i < len(m.status); {
-			if m.status[i] != statusToDo {
-				i++
-				continue
-			}
-			j := i
-			for k := i + 1; k <= sec.last && k < len(m.status) && !m.status[k].linked(); k++ {
-				if m.status[k] == statusToDo {
-					j = k
-				}
-			}
-			d, _ := fragmentFor(lm, wholeSpan(i, j))
-			allCuts = append(allCuts, cutOf(linkRef{Dir: d}))
-			i = j + 1
-		}
-	}
 	order := make([]int, len(lines)) // bottom up: the earlier offsets stay
 	for k := range order {
 		order[k] = k
@@ -711,18 +392,9 @@ func (s *sourcePane) linkUpWrite(lines []int, gs []sceneGuess, cuts []sourceSect
 				at, insert, _ := insertLink(text, end, note, starts)
 				b.Replace(at, at, insert)
 			}
-			if len(cuts) > 0 {
-				text := b.Text()
-				inside, _ := adaptationBlock(text)
-				start, end, block := withAdaptationBlock(text, withCuts(inside, allCuts))
-				b.Replace(start, end, block)
-			}
 		})
 	})
 	say := T("Linked up: %s", TN(len(lines), "%d scene", "%d scenes"))
-	if len(cuts) > 0 {
-		say += ", " + TN(len(cuts), "%d section", "%d sections") + " cut"
-	}
 	s.w.setStatus(T("%s (Undo takes it back)", say))
 	s.follow()
 }

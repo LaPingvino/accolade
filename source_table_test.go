@@ -4,18 +4,12 @@ package main
 
 import (
 	"fmt"
-	"image/png"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/test"
-	"fyne.io/fyne/v2/theme"
-	"fyne.io/fyne/v2/widget"
 )
 
 // wideStory is a source with what an HTML import brings: a table of 12
@@ -50,80 +44,44 @@ func wideStory() string {
 
 // A wide, long table (an HTML import's) stopped the source pane from
 // scrolling on a phone: Fyne put it in a scroller of its own, which took
-// the finger's drag. No row holds a scroller now, none is wider than the
-// pane, a long one is cut with Show All, and a drag over it scrolls the
-// list.
+// the finger's drag. The source is one text to read now, wrapped to the
+// pane: nothing in it is wider than the pane, the table's cells are in
+// it, and a scroll over it scrolls it.
 func TestSourceWideTable(t *testing.T) {
 	w, _ := sourceWindow(t, sourceScript, wideStory())
 	w.fyneWindow.Resize(fyne.NewSize(380, 800))
 	s := w.sourcePane()
 	s.follow()
-	table := -1
-	for i, p := range s.passages {
-		if strings.HasPrefix(p.Markdown, "|") {
-			table = i
-		}
-	}
-	if table < 0 {
-		t.Fatal("no table passage")
-	}
-	width := s.list.Size().Width
+	width := s.readerV.Size().Width
 	if width <= 0 || width > 380 {
-		t.Fatalf("list width %v", width)
+		t.Fatalf("reader width %v", width)
 	}
-	check := func(id int) *fyne.Container {
-		t.Helper()
-		row := newPassageRow()
-		s.show(row, id)
-		row.Resize(fyne.NewSize(width, row.MinSize().Height))
-		if mw := row.MinSize().Width; mw > width {
-			t.Errorf("row %d (%.20q) is %v wide, the pane %v", id, s.passages[id].Markdown, mw, width)
+	if mw := s.readerV.MinSize().Width; mw > width {
+		t.Errorf("the reader is %v wide, the pane %v", mw, width)
+	}
+	if !strings.Contains(s.reader.Text(), "cell 80.12") {
+		t.Error("the table's last cell is not in the source as read")
+	}
+	n := 0
+	walk(s.body, func(o fyne.CanvasObject) {
+		if _, ok := o.(fyne.Scrollable); ok {
+			n++
 		}
-		walk(row, func(o fyne.CanvasObject) {
-			if _, ok := o.(fyne.Scrollable); ok {
-				t.Errorf("row %d (%.20q) has a scroller %T", id, s.passages[id].Markdown, o)
-			}
-		})
-		return row
+	})
+	if n != 1 {
+		t.Errorf("%d scrollers in the pane's body, want the reader's alone", n)
 	}
-	for id := range s.passages { // the table, the code, the long URL, the rest
-		check(id)
-	}
-	// the table: short, with Show All; in full, every row, still no scroller
-	row := check(table)
-	r := rowParts(row)
-	if !r.more.Visible() || r.more.Text != "Show All" || !strings.Contains(r.text.String(), "Table, 12 columns × 80 rows") {
-		t.Errorf("short table: more %v %q, text %.80q", r.more.Visible(), r.more.Text, r.text.String())
-	}
-	short := row.MinSize().Height
-	s.toggleFull(table)
-	row = check(table)
-	r = rowParts(row)
-	if r.more.Text != "Show Less" || !strings.Contains(r.text.String(), "cell 80.12") || row.MinSize().Height <= short*3 {
-		t.Errorf("full table: %q, %v high (short %v)", r.more.Text, row.MinSize().Height, short)
-	}
-	if s.heights[table] != row.MinSize().Height {
-		t.Errorf("the list keeps %v for the full row, it is %v", s.heights[table], row.MinSize().Height)
-	}
-	s.toggleFull(table)
-
-	// a drag over the table's row scrolls the list: the browser makes it a
-	// wheel scroll at the finger, a phone's driver a drag
-	y := float32(0)
-	for i := range table {
-		y += s.heights[i] + theme.Padding()
-	}
-	s.list.ScrollToOffset(y)
-	over := absPos(s.list).Add(fyne.NewPos(width/2, 30))
-	off := s.list.GetScrollOffset()
+	var sc *container.Scroll
+	walk(s.readerV, func(o fyne.CanvasObject) {
+		if x, ok := o.(*container.Scroll); ok && sc == nil {
+			sc = x
+		}
+	})
+	over := absPos(s.readerV).Add(fyne.NewPos(width/2, 60))
+	off := sc.Offset
 	test.Scroll(w.fyneWindow.Canvas(), over, 0, -100)
-	if got := s.list.GetScrollOffset(); got <= off {
-		t.Errorf("a scroll over the table left the list at %v (was %v)", got, off)
-	}
-	off = s.list.GetScrollOffset()
-	test.Drag(w.fyneWindow.Canvas(), over, 0, -100)
-	if _, mobile := any(container.NewVScroll(widget.NewLabel(""))).(fyne.Draggable); mobile && s.list.GetScrollOffset() <= off {
-		t.Errorf("a drag over the table left the list at %v (was %v)", s.list.GetScrollOffset(), off)
+	if sc.Offset.Y <= off.Y {
+		t.Errorf("a scroll over the source left it at %v (was %v)", sc.Offset, off)
 	}
 }
 
@@ -213,86 +171,4 @@ func walk(o fyne.CanvasObject, f func(fyne.CanvasObject)) {
 
 func absPos(o fyne.CanvasObject) fyne.Position {
 	return fyne.CurrentApp().Driver().AbsolutePositionForObject(o)
-}
-
-// A row's Show All sat over its text in a short dock slot: the list sized
-// the row before filling it, and showing the button did not lay the row
-// out again, so it stayed at the row's top, over the table's note. It
-// goes below the text, at every slot height.
-func TestSourceShowAllBelowText(t *testing.T) {
-	w, _ := sourceWindow(t, sourceScript, wideStory())
-	keepDockSettings(t, w)
-	run := func(id string) { cmd(id).run(w) }
-	run("view.source") // sourceWindow showed it: hidden again
-	w.fyneWindow.Resize(fyne.NewSize(1200, 720))
-	run("view.outline")
-	run("view.notes")
-	run("view.source") // below the outline, in a short slot
-	s := w.sourcePane()
-	table := -1
-	for i, p := range s.passages {
-		if strings.HasPrefix(p.Markdown, "|") {
-			table = i
-		}
-	}
-	check := func(when string) {
-		t.Helper()
-		w.fyneWindow.Content().Refresh()
-		seen := false
-		walk(s.list, func(o fyne.CanvasObject) {
-			c, ok := o.(*fyne.Container)
-			if !ok || len(c.Objects) != 2 || !c.Visible() {
-				return
-			}
-			if _, ok := c.Objects[0].(*canvas.Rectangle); !ok {
-				return
-			}
-			r, ok := asRow(c)
-			if !ok || !r.more.Visible() {
-				return
-			}
-			seen = true
-			bottom := absPos(r.text).Y + r.text.MinSize().Height
-			if top := absPos(r.more).Y; top < bottom-0.5 || r.more.Size().Height <= 0 {
-				t.Errorf("%s: %q at %v (%v high), the text ends at %v: %.40q", when, r.more.Text, top, r.more.Size().Height, bottom, r.text.String())
-			}
-		})
-		if !seen {
-			t.Errorf("%s: no row with Show All in view", when)
-		}
-	}
-	s.list.ScrollTo(table) // the caption under the count (where Next goes on from) takes a line of the short slot
-	check("slot as opened")
-	for _, off := range []float64{0.5, 0.65, 0.8} {
-		w.dock.split.SetOffset(off)
-		s.list.ScrollTo(table)
-		check(fmt.Sprintf("split at %v", off))
-	}
-	if dir := os.Getenv("SHOT_DIR"); dir != "" { // the table row's end in a short slot
-		w.dock.split.SetOffset(0.45)
-		y := float32(0)
-		for i := range table {
-			y += s.heights[i] + theme.Padding()
-		}
-		s.list.ScrollToOffset(y + s.heights[table] - s.list.Size().Height)
-		check("shot")
-		f, err := os.Create(filepath.Join(dir, "source-show-all.png"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer f.Close()
-		if err := png.Encode(f, w.fyneWindow.Canvas().Capture()); err != nil {
-			t.Fatal(err)
-		}
-	}
-}
-
-// asRow is c's parts if it is a passage's row.
-func asRow(c *fyne.Container) (r passageRow, ok bool) {
-	defer func() {
-		if recover() != nil {
-			ok = false
-		}
-	}()
-	return rowParts(c), true
 }

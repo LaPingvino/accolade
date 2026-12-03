@@ -47,7 +47,7 @@ const funSamplePDF = "file.importPDFScreenplay"
 
 var funLines = map[string][]funLine{
 	"Writing": {
-		{run: funSamplePDF, also: []string{"file.importPDFMarkdown", "file.newFromPDF", "fixup."},
+		{run: funSamplePDF, also: []string{"file.importPDFMarkdown", "file.newFromPDF", "fixup.", "source.next", "source.previous"},
 			line: "Open any screenplay PDF and keep writing: Accolade reads it back into a script (try it on the sample's, printed by Lexington)"},
 		{run: "file.openSample", line: "Open the sample, Chekhov's chameleon half adapted, and break whatever you like"},
 		{run: "file.new", also: []string{"file.newEmpty", "file.newWindow", "file.newEmptyWindow", "set.newLanguage", "set.defaultLanguage"},
@@ -95,10 +95,10 @@ var funLines = map[string][]funLine{
 	"Adapting": {
 		{run: "source.choose", also: []string{"source.saveAs", "source.keepInside", "view.source", "source.middle", "source.sections", "file.startScreenplay"},
 			line: "Choose a story as the source and keep it beside the script"},
-		{run: "source.next", also: []string{"source.previous", "source.goScene"}, line: "Step through the source passage by passage"},
-		{run: "source.adapt", line: "Turn a passage into a scene draft to rewrite"},
-		{run: "source.linkGuess", also: []string{"source.link", "source.linkUp", "source.update"}, line: "Let Accolade guess which passage a scene came from"},
-		{run: "source.cut", line: "Mark a passage as cut, so leaving it out was a choice"},
+		{run: "file.startScreenplay", line: "Start from the story's chapters as sections, then reshape them as you like"},
+		{run: "source.link", also: []string{"source.newScene"}, line: "Select a third of the novel and link it to Act One; refine it scene by scene later"},
+		{run: "source.show", also: []string{"source.goScene"}, line: "Zoom with the cursor: an act lights its block of the story, a scene its sentence"},
+		{run: "source.linkGuess", also: []string{"source.linkUp", "source.update"}, line: "Let Accolade guess which passage a scene came from"},
 		{run: "source.learned", line: "See what Accolade learned from the way you adapt"},
 		{run: "source.lock", also: []string{"source.unlock", "source.relinkFromHere"}, sample: true, line: "Lock the source, and relink only what changed in it"},
 	},

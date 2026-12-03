@@ -127,7 +127,7 @@ func dockPanes() []*dockPane {
 				}
 				return w.sourceDoc()
 			},
-			toMiddle: func(w *MainWindow) { w.sourcePane().measuring++ }}, // its rows out of sight: measured again when back
+		},
 		{id: "production", slot: dockBottom, width: sourceWidth, focusOnShow: true,
 			cmd: &command{label: "Production", tip: "Production: lock, revise, and the stages to the shoot", icon: func() fyne.Resource { return productionIcon },
 				when: screenplayOnly, role: productionRole},

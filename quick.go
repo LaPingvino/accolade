@@ -190,8 +190,8 @@ func quickPriority(env cmdEnv) map[string]float64 {
 		"edit.find": 75, "view.preview": 72, elementCommandID(elementParenthetical): 70, "edit.redo": 55,
 		"write.character": 50, elementCommandID(elementTransition): 45, "file.export": 42, "format.bold": 40,
 	}
-	if env.source { // adapting: the next passage, and its step
-		p["source.next"], p["source.adapt"] = 80, 78
+	if env.source { // adapting: linking the selection, and its new scene
+		p["source.link"], p["source.newScene"] = 80, 78
 	}
 	if !env.writer { // production's (the role puts them away in Writer)
 		p["production.tag"], p["view.production"] = 62, 60
@@ -433,7 +433,7 @@ func (w *MainWindow) toggleRibbonOrder() {
 // quickLabels are the Quick tab's labels where a tab's short one needs
 // its group ("Next" is Adaptation > Passages' next source passage).
 var quickLabels = map[string]string{
-	"source.next": TL("Next Passage"), "source.previous": TL("Previous Passage"), "source.adapt": TL("Adapt"),
+	"source.newScene": TL("New Scene from Source"), "source.goScene": TL("To the Script"), "source.show": TL("In the Source"),
 	"edit.findNext": TL("Find Next"), "edit.findPrevious": TL("Find Previous"), "source.update": TL("Update Links"),
 	"source.linkUp": TL("Link Up"), "source.link": TL("Link"), "production.nextScene": TL("Next Scene"),
 	"view.production": TL("Production"), "file.newEmpty": TL("New Empty"),

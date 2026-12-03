@@ -40,15 +40,9 @@ func (w *MainWindow) litScenes(items []outlineItem, seen *linesSeen) (lit map[in
 				}
 			}
 			q := "“" + shortQuote(m.passages[p].Plain) + "”"
-			switch st := statusOf(m, p); {
-			case len(lines) > 0:
+			info = q
+			if len(lines) > 0 {
 				info = T("%s: %s from it", q, TN(len(lines), "%d scene", "%d scenes"))
-			case st == statusCut:
-				info = T("%s: cut on purpose", q)
-			case st == statusNone:
-				info = q
-			default:
-				info = T("%s: not adapted yet", q)
 			}
 		}
 	} else {
@@ -65,14 +59,6 @@ func (w *MainWindow) litScenes(items []outlineItem, seen *linesSeen) (lit map[in
 		}
 	}
 	return lit, info, true
-}
-
-// statusOf is passage p's status in the model.
-func statusOf(m *sourceModel, p int) passageStatus {
-	if p >= 0 && p < len(m.status) {
-		return m.status[p]
-	}
-	return statusNone
 }
 
 // passageLines are the lines of a source's Markdown each passage starts

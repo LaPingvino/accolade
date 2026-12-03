@@ -102,7 +102,7 @@ func keyboardOnlyPage() string {
 	p("Everything Accolade does can be done without a mouse. This page walks through a day's work by the keys alone; its keys are looked up in Accolade's own list of commands as the page is made, so they are the ones the app has. Ctrl is Cmd on a Mac; a few keys are others there and in the browser ([Keyboard Shortcuts](shortcuts.md) says which).\n\n")
 
 	p("## Finding anything\n\n")
-	p("- %s or **F1** — the command palette: type a few letters of any command (the letters in order: “nsp” is Next Source Passage), **Enter** runs it. Every command of the menus and the ribbon is there.\n", k("app.palette"))
+	p("- %s or **F1** — the command palette: type a few letters of any command (the letters in order: “lsh” is Link Selection Here), **Enter** runs it. Every command of the menus and the ribbon is there.\n", k("app.palette"))
 	p("- %s, or **Alt** pressed and let go (not on a Mac) — the ribbon's key tips: a letter on each tab, then on each button.\n", k("view.keyTips"))
 	p("- %s and %s — from the script to each pane in turn and back; **Esc** in a pane goes back to the script.\n", k("view.nextPane"), k("view.previousPane"))
 	p("- %s and %s — the middle tabs (the script, the cards, the stripboard, the Table Read).\n", k("view.midNext"), k("view.midPrev"))
@@ -123,9 +123,10 @@ func keyboardOnlyPage() string {
 	p("- With vim's or helix's keys: `]]` and `[[` from scene to scene, `das` deletes a scene and `p` puts it after the next, `mas` then `after 12` moves it; `:move 3..5 after 9` and `:swap 3 with #Act Two` do the same by the scenes' labels ([Vim and Helix Modes](vim.md)).\n\n")
 
 	p("## Adapting\n\n")
-	p("- %s and %s — the next and previous passage still to adapt; %s — Adapt…: how and where it goes in, **Enter** takes the likely choice.\n", k("source.next"), k("source.previous"), k("source.adapt"))
-	p("- %s — the scene's guessed link to the source; %s — link the selection to the source passage.\n", k("source.linkGuess"), k("source.link"))
-	p("- %s reaches the Source pane beside the script, Tab its passages' buttons.\n\n", k("view.nextPane"))
+	p("- %s — link the words selected in the source to the cursor's section, beat or scene; %s — a new scene for them.\n", k("source.link"), k("source.newScene"))
+	p("- %s — the cursor's part's stretch selected in the source; %s (or **Enter** in the source) — from the source's cursor to the part that adapts it.\n", k("source.show"), k("source.goScene"))
+	p("- %s — the scene's guessed link to the source.\n", k("source.linkGuess"))
+	p("- %s reaches the Source pane beside the script: the arrows move through it, **Shift** with them selects.\n\n", k("view.nextPane"))
 
 	p("## Production\n\n")
 	p("- %s, then %s or `:renumber keep 5,12A` — the numbers locked, then renumbered by a strategy; %s and %s (`:omit 4..6`, `:restore 5`).\n", k("production.lockNumbers"), k("production.renumber"), k("production.omit"), k("production.restore"))

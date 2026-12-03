@@ -212,7 +212,9 @@ var exNames = map[string]string{
 	"help.cheats":       "cheat-sheet",
 	"md.headings":       "", // :heading (a window command)
 	"source.middle":     "source-in-middle",
-	"source.goScene":    "go-passage-scene",
+	"source.goScene":    "go-to-script",
+	"source.next":       "next-difference",
+	"source.previous":   "previous-difference",
 	"md.noteJump":       "go-note",
 	"write.elementKind": "elements-list-or-buttons",
 	"write.place":       "inside-outside",
@@ -235,7 +237,7 @@ var exKeywords = map[string]string{
 
 	"structure.swap": TL("move swap scenes sections"), "structure.move": TL("scenes sections"),
 	"strips.up": TL("move stripboard"), "strips.down": TL("move stripboard"), "strips.moveTo": TL("move stripboard day"), "strips.unschedule": "stripboard",
-	"source.next": TL("go move jump"), "source.previous": TL("go move jump"), "source.goScene": TL("move jump"),
+	"source.goScene": TL("go move jump"), "source.show": TL("go move jump"), "source.next": TL("go move jump"), "source.previous": TL("go move jump"),
 	"preview.nextPage": TL("go move"), "preview.previousPage": TL("go move"), "md.noteJump": TL("move jump"),
 	"edit.findNext": TL("go move"), "edit.findPrevious": TL("go move"),
 	"view.nextPane": "go", "view.previousPane": "go", "view.midNext": "go", "view.midPrev": "go",

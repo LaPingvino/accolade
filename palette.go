@@ -16,7 +16,7 @@ import (
 // The command palette (Help > Command Palette…, Ctrl+K or F1; not
 // Ctrl+Shift+P, which is Preview): a search over every command of the
 // registry that applies to the document open, each with its shortcut and
-// where it lives ("Adaptation > Next Source Passage"). Typing narrows the
+// where it lives ("Adaptation > Link Selection Here"). Typing narrows the
 // list by a fuzzy match (the letters in order, word starts first); Up and
 // Down choose, Enter runs, Esc closes. A command that cannot be given now
 // is greyed and, run, says why on the status line, as from its menu. Open

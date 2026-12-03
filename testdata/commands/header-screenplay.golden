@@ -14,8 +14,8 @@
     menu:Outline icon=foreground_list.svg
   button foreground_grid.svg tip=Cards (Ctrl+Shift+D)
     menu:Cards icon=foreground_grid.svg
-  button foreground_file-text.svg tip=Notes (Ctrl+Shift+K)
-    menu:Notes icon=foreground_file-text.svg
+  button foreground_file-text.svg tip=Notes: the script's notes, cuts, to-dos and beats in its order, and its unsorted notes
+    menu:Notes: the script's notes, cuts, to-dos and beats in its order, and its unsorted notes icon=foreground_file-text.svg
   button foreground_source.svg tip=Source: the story the script adapts (kept)
     menu:Source: the story the script adapts icon=foreground_source.svg
   button foreground_production.svg tip=Production: lock, revise, and the stages to the shoot
@@ -23,6 +23,8 @@
   gap
   button foreground_search.svg tip=Find and replace (Ctrl+F)
     menu:Find and replace icon=foreground_search.svg
+  box[*widget.Entry; button foreground_palette.svg tip=Command palette: find any command (Ctrl+K)]
+    menu:Command palette: find any command icon=foreground_palette.svg
   button foreground_visibility.svg tip=Preview PDF (Ctrl+Shift+P)
     menu:Preview PDF icon=foreground_visibility.svg
   button foreground_download.svg tip=Export to PDF, HTML, FDX… (Ctrl+E)
@@ -63,3 +65,8 @@
     menu:Intercut
     menu:Flashback
     menu:Super
+  gap
+  button foreground_storage.svg tip=Show the production tools: breakdown tags, locked scene numbers, the schedule
+    menu:Show the production tools: breakdown tags, locked scene numbers, the schedule icon=foreground_storage.svg
+  button foreground_document-create.svg tip=Put the production tools away and work as a writer
+    menu:Put the production tools away and work as a writer icon=foreground_document-create.svg

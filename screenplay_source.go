@@ -335,14 +335,42 @@ type screenplayView struct {
 	pagesIn bool       // read for it (false: read them again, keepSourcePages wrote them)
 	shown   string     // what the rows show (their key)
 	rows    *fyne.Container
+	summary *widget.Label // how much of the scene is still to fix
 	box     fyne.CanvasObject
 }
 
 func newScreenplayView(s *sourcePane) *screenplayView {
 	v := &screenplayView{s: s}
 	v.rows = container.NewVBox()
-	v.box = container.NewVScroll(v.rows)
+	v.summary = widget.NewLabel("")
+	v.summary.SizeName = theme.SizeNameCaptionText
+	v.summary.TextStyle.Bold = true
+	v.summary.Wrapping = fyne.TextWrapWord
+	next := widget.NewButtonWithIcon(T("Next"), dirIcon(theme.NavigateNextIcon()), func() { s.w.stepDifference(1) })
+	next.Importance = widget.LowImportance
+	next.IconPlacement = widget.ButtonIconTrailingText
+	fyne.SetAccessibleLabel(next, T("Next scene that differs from the source"))
+	prev := widget.NewButtonWithIcon("", dirIcon(theme.NavigateBackIcon()), func() { s.w.stepDifference(-1) })
+	prev.Importance = widget.LowImportance
+	fyne.SetAccessibleLabel(prev, T("Previous scene that differs from the source"))
+	v.box = border(border(nil, nil, nil, hbox(prev, next), v.summary), nil, nil, nil, container.NewVScroll(v.rows))
 	return v
+}
+
+// stepDifference is Adaptation > Next (dir 1) or Previous (-1)
+// Difference from the Source: with a screenplay as the source, the next
+// scene that differs from it.
+func (w *MainWindow) stepDifference(dir int) {
+	s := w.sourcePane()
+	if !s.shown() {
+		w.showPane("source", false)
+	}
+	s.load()
+	if !s.screenplay {
+		w.setStatus(T("Next Difference is for a screenplay as the source (a conversion to fix up); a story's is read, not stepped through"))
+		return
+	}
+	s.sp.step(dir)
 }
 
 // follow compares again if the script or the source changed (in the
@@ -428,7 +456,7 @@ func (v *screenplayView) show() {
 		return
 	}
 	decided := v.decided()
-	s.count.SetText(sc.summary(decided))
+	v.summary.SetText(sc.summary(decided))
 	line, _ := w.textEditor.Buffer().Position(w.textEditor.CursorOffset())
 	ids, head := v.openInScene(sc, line, decided)
 	where := strings.TrimSpace(head)
@@ -778,10 +806,7 @@ func (s *sourcePane) useScreenplay(r *sourceRead) {
 	s.passages = nil
 	s.model, s.modelFor, s.matcher = nil, "", nil
 	s.reading = nil
-	s.selected, s.selWords, s.pickFresh = -1, nil, false
-	s.offered, s.offeredWords = -1, nil
-	s.linkedBy, s.statuses, s.full = nil, nil, nil
-	s.lit, s.doubt = map[int]bool{}, map[int]bool{}
+	s.selOK, s.offered, s.tree, s.text = false, -1, nil, nil
 	s.showBody()
 	s.showReading(false)
 }
@@ -793,11 +818,5 @@ func (s *sourcePane) followScreenplay() {
 	s.learned.box.Hide()
 	s.learned.ok = false
 	s.prompt.hide()
-	s.anchorLine.SetText(T("Next and Previous go to the scenes that differ from the source"))
-	s.adapt.Hide()
-	s.next.Enable()
-	s.prev.Enable()
-	fyne.SetAccessibleLabel(s.next, T("Next scene that differs from the source"))
-	fyne.SetAccessibleLabel(s.prev, T("Previous scene that differs from the source"))
 	s.sp.follow()
 }

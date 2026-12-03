@@ -55,7 +55,7 @@ func updateLinksEdits(text string, lm *linkMatcher) (edits []linkEdit, updated, 
 			edits = append(edits, linkEdit{note[0].Start, note[0].End, fragmentNote(note[0].Ref.File, dirs)})
 		}
 	}
-	// the block: cut: and skipped links:
+	// the block's skipped links:
 	inside, ok := adaptationBlock(text)
 	if ok {
 		entry := func(c cutMark) (cutMark, bool) {
@@ -75,19 +75,9 @@ func updateLinksEdits(text string, lm *linkMatcher) (edits []linkEdit, updated, 
 			updated++
 			return cutOf(linkRef{Dir: d}), true
 		}
-		nu := inside
-		cuts := parseCuts(inside)
-		changed := false
-		for i, c := range cuts {
-			if c2, ok := entry(c); ok {
-				cuts[i], changed = c2, true
-			}
-		}
-		if changed {
-			nu = withCuts(nu, cuts)
-		}
+		nu := inside // (its cut: entries are left as written: cuts stopped mattering)
 		l := parseLearned(nu)
-		changed = false
+		changed := false
 		for i, s := range l.Skipped {
 			if c2, ok := entry(s.Link); ok {
 				l.Skipped[i].Link, changed = c2, true

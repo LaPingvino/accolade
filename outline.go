@@ -214,6 +214,7 @@ type outlinePanel struct {
 	// script's: notes_marks.go)
 	beats map[int][]int
 	lands map[int]beatPlace // where the sections land (beat_place.go), as last laid out
+	spans map[int]string    // where the parts with links are in the source, by line (source_view.go)
 
 	oneLine, twoLines float32 // row heights without and with a synopsis
 }
@@ -263,6 +264,9 @@ func newOutlinePanel(w *MainWindow) *outlinePanel {
 			if p, ok := o.lands[it.Line]; ok && p.off() { // off its range: a flag (the row goes there; the Cards say more)
 				label += "  ⚑ " + p.landWord() + " (" + p.rng().kind() + ")"
 			}
+			if sp := o.spans[it.Line]; sp != "" { // the stretch of the source it adapts
+				label += "  " + sp
+			}
 			title.SetText(label)
 			title.TextStyle = fyne.TextStyle{Bold: !it.Scene}
 			title.Refresh()
@@ -272,7 +276,7 @@ func newOutlinePanel(w *MainWindow) *outlinePanel {
 			} else {
 				syn.Show()
 			}
-			showLoose(box.Objects[2].(*fyne.Container), it)
+			showLoose(box.Objects[2].(*fyne.Container), it, o.spans)
 			o.showBeats(box.Objects[3].(*linkLabel), it)
 			box.Refresh() // laid out again: the rows are reused
 		},
@@ -409,9 +413,10 @@ func (o *outlinePanel) show() {
 	} else {
 		o.items = unfolded(o.all, o.folded)
 	}
-	o.dots = nil
+	o.dots, o.spans = nil, nil
 	if o.ofScript() {
 		o.dots = o.w.peersInScenes(o.items) // who is in which (collab_cursors.go)
+		o.spans = o.w.sourceSpanLabels()
 	}
 	// rows without a synopsis are one line high
 	if o.oneLine == 0 {
@@ -451,7 +456,7 @@ func (o *outlinePanel) showEmpty() {
 
 // showLoose shows item it's loose synopses in box, a line each ("= …"),
 // as its synopsis is shown.
-func showLoose(box *fyne.Container, it outlineItem) {
+func showLoose(box *fyne.Container, it outlineItem, spans map[int]string) {
 	if len(it.Loose) == 0 {
 		box.Hide()
 		return
@@ -470,7 +475,11 @@ func showLoose(box *fyne.Container, it outlineItem) {
 			l.Hide()
 			continue
 		}
-		l.SetText(strings.Repeat("  ", max(0, it.Level)) + "= " + it.Loose[k].Text)
+		text := strings.Repeat("  ", max(0, it.Level)) + "= " + it.Loose[k].Text
+		if sp := spans[it.Loose[k].Line]; sp != "" { // the stretch of the source the beat adapts
+			text += "  " + sp
+		}
+		l.SetText(text)
 		l.Show()
 	}
 }

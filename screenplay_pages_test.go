@@ -63,8 +63,8 @@ func TestScreenplaySourceKeepMineKept(t *testing.T) {
 		w.dismissed = nil // read again, as a new session does
 		s.sp = newScreenplayView(s)
 		s.sp.follow() // the pane, shown again after the tab, follows by itself
-		if !strings.Contains(s.count.Text, "1 difference kept as yours") {
-			t.Errorf("in the document %v: after reopening %q", inDoc, s.count.Text)
+		if !strings.Contains(s.sp.summary.Text, "1 difference kept as yours") {
+			t.Errorf("in the document %v: after reopening %q", inDoc, s.sp.summary.Text)
 		}
 		if left, _ := s.sp.inScene(s.sp.current(), deck); len(left) != len(ids)-1 {
 			t.Errorf("%d open after reopening, want %d", len(left), len(ids)-1)
@@ -118,8 +118,8 @@ func TestScreenplaySourcePageTick(t *testing.T) {
 		if left, _ := s.sp.inScene(s.sp.current(), deck); len(left) != 0 {
 			t.Errorf("%d left on a page that looks right", len(left))
 		}
-		if !strings.Contains(s.count.Text, "on pages that look right") {
-			t.Errorf("summary %q", s.count.Text)
+		if !strings.Contains(s.sp.summary.Text, "on pages that look right") {
+			t.Errorf("summary %q", s.sp.summary.Text)
 		}
 		side, _ := os.ReadFile(dismissedSidecar(absPath(w.currentFile)))
 		if !strings.Contains(string(side), pageRightHead) {

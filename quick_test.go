@@ -61,7 +61,7 @@ func TestQuickScoring(t *testing.T) {
 		t.Errorf("a screenplay's picks:\n got %q\nwant %q", got, want)
 	}
 	src := s.picks(cmdEnv{source: true})
-	if !slices.Contains(src, "source.next") || !slices.Contains(src, "source.adapt") || len(src) != quickSize {
+	if !slices.Contains(src, "source.link") || !slices.Contains(src, "source.newScene") || len(src) != quickSize {
 		t.Errorf("adapting: %q", src)
 	}
 	if prod := s.picks(cmdEnv{}); !slices.Contains(prod, "production.tag") {
@@ -127,7 +127,7 @@ func TestQuickStableInSession(t *testing.T) {
 	if got := quickIDs(r); !slices.Equal(got, first) {
 		t.Errorf("moved after another tab: %q", got)
 	}
-	// a source: Next Passage and Adapt at the end
+	// a source: Link and New Scene from Source at the end
 	p := filepath.Join(t.TempDir(), "story.md")
 	if err := os.WriteFile(p, []byte(suggestStory), 0o644); err != nil {
 		t.Fatal(err)
@@ -137,11 +137,11 @@ func TestQuickStableInSession(t *testing.T) {
 	}
 	w.ribbonRefresh()
 	got := quickIDs(r)
-	if !slices.Equal(got[:len(first)], first) || !slices.Contains(got[len(first):], "source.next") {
+	if !slices.Equal(got[:len(first)], first) || !slices.Contains(got[len(first):], "source.link") {
 		t.Errorf("a source's commands not at the end:\n %q\n %q", first, got)
 	}
-	if b := buttonOf(r, "source.next"); b == nil || b.label != "Next Passage" {
-		t.Errorf("Next Source Passage on Quick: %+v", b)
+	if b := buttonOf(r, "source.newScene"); b == nil || b.label != "New Scene from Source" {
+		t.Errorf("New Scene from Selection on Quick: %+v", b)
 	}
 	// started again: the uses count
 	restartQuick(w)

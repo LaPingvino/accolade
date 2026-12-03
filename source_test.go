@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/LaPingvino/lexington/layout"
 
@@ -427,22 +428,55 @@ func adaptationItems(w *MainWindow) []string {
 	return out
 }
 
-// Link to Source Passage puts the link for the picked passage at the
-// cursor: on an empty line as that line, after a line of dialogue on it,
-// below a heading.
+// selectSource selects words in the source pane's reader, where they
+// first are, as a drag over them would.
+func selectSource(t *testing.T, s *sourcePane, words string) {
+	t.Helper()
+	at := strings.Index(s.text.text, words)
+	if at < 0 {
+		t.Fatalf("no %q in the source", words)
+	}
+	a := utf8.RuneCountInString(s.text.text[:at])
+	s.reader.Select(a, a+utf8.RuneCountInString(words))
+}
+
+// caretSource puts the reader's cursor in the words, as a tap would.
+func caretSource(t *testing.T, s *sourcePane, words string) {
+	t.Helper()
+	at := strings.Index(s.text.text, words)
+	if at < 0 {
+		t.Fatalf("no %q in the source", words)
+	}
+	s.reader.SetCursorOffset(utf8.RuneCountInString(s.text.text[:at]) + 1)
+}
+
+// litText is what the reader lights, strong and faint.
+func litText(s *sourcePane) (lit, soft []string) {
+	r := []rune(s.text.text)
+	l, f := s.reader.Lit()
+	for _, x := range l {
+		lit = append(lit, string(r[x[0]:x[1]]))
+	}
+	for _, x := range f {
+		soft = append(soft, string(r[x[0]:x[1]]))
+	}
+	return lit, soft
+}
+
+// Link Selection Here puts the link for the words selected in the source
+// at the cursor: on an empty line as that line, after a line of dialogue
+// on it, below a scene heading; part of a paragraph is linked as such.
 func TestLinkInserted(t *testing.T) {
 	script := "INT. HOUSE - NIGHT\n\nShe looks out.\n\n\n\nANNA\nWho's there?\n"
 	w, _ := sourceWindow(t, script, sourceStory)
 	s := w.sourcePane()
-	door := passageNamed(t, s.passages, "She opened")
-	who := passageNamed(t, s.passages, `"Who's`)
 
 	w.linkToSource()
-	if w.textEditor.Text() != script || !strings.Contains(w.statusLabel.Text, "Pick the passage") {
-		t.Fatalf("linked with nothing picked: %q", w.statusLabel.Text)
+	if w.textEditor.Text() != script || !strings.Contains(w.statusLabel.Text, "Select the words") {
+		t.Fatalf("linked with nothing selected: %q", w.statusLabel.Text)
 	}
-	// an empty line between two others
-	s.list.Select(door)
+	// an empty line between two others: a whole paragraph
+	selectSource(t, s, "She opened the door to the garden and stepped out into the rain.")
 	w.textEditor.SetCursorOffset(w.textEditor.Buffer().LineStart(4))
 	w.linkToSource()
 	note := `[[from: #:~:text=She,rain.]]`
@@ -450,29 +484,35 @@ func TestLinkInserted(t *testing.T) {
 	if got := w.textEditor.Text(); got != want {
 		t.Fatalf("on an empty line:\n%q\nwant\n%q", got, want)
 	}
-	// dialogue: on its line, so it stays with its character
-	s.list.Select(who)
+	// dialogue: on its line, so it stays with its character; a part of a paragraph
+	selectSource(t, s, "Anna called")
 	w.textEditor.SetCursorOffset(w.textEditor.Buffer().LineEnd(lineWith(t, w, "Who's there?")))
 	w.linkToSource()
-	if l := w.textEditor.Buffer().Line(lineWith(t, w, "Who's there?")); l != `Who's there? [[from: #:~:text="Who's,answered.]]` {
-		t.Errorf("after dialogue: %q", l)
+	l := w.textEditor.Buffer().Line(lineWith(t, w, "Who's there?"))
+	if !strings.HasPrefix(l, "Who's there? [[from: #:~:text=") {
+		t.Fatalf("after dialogue: %q", l)
+	}
+	m := s.current()
+	last := m.matches[len(m.matches)-1]
+	if last.Kind != linkFound || last.span().whole() {
+		t.Errorf("a part linked as %+v (%q)", last, l)
 	}
 	// a scene heading: below it
-	s.list.Select(door)
+	selectSource(t, s, "She opened the door to the garden and stepped out into the rain.")
 	w.textEditor.SetCursorOffset(3)
 	w.linkToSource()
 	if lines := strings.Split(w.textEditor.Text(), "\n"); lines[0] != "INT. HOUSE - NIGHT" || lines[1] != "" || lines[2] != note || lines[3] != "" {
 		t.Errorf("below a heading: %q", lines[:4])
 	}
-	// every link is found again, and lights its passage
-	m := s.current()
+	// every link is found again, and lights its words
+	m = s.current()
 	for i, mt := range m.matches {
 		if mt.Kind != linkFound {
 			t.Errorf("link %q: %+v", m.links[i].Quote, mt)
 		}
 	}
-	if !s.lit[door] {
-		t.Error("the new link's passage is not lit")
+	if lit, _ := litText(s); !slices.Contains(lit, "She opened the door to the garden and stepped out into the rain.") {
+		t.Errorf("the new link's words are not lit: %q", lit)
 	}
 	// the output does not print the links
 	for _, l := range layout.Lay(exportJob{}.script(w.textEditor.Text()), nil) {
@@ -482,28 +522,25 @@ func TestLinkInserted(t *testing.T) {
 	}
 }
 
-// The cursor in a scene lights the passages it links to; ambiguous and
-// missing links are said, their candidates marked as doubtful.
+// The cursor in a scene lights the words it links to; ambiguous and
+// missing links are said.
 func TestCursorLightsPassages(t *testing.T) {
 	w, _ := sourceWindow(t, sourceScript, sourceStory)
 	s := w.sourcePane()
-	door := passageNamed(t, s.passages, "She opened")
-	who := passageNamed(t, s.passages, `"Who's`)
-	morning := passageNamed(t, s.passages, "The next morning")
 	at := func(line int) {
 		w.textEditor.SetCursorOffset(w.textEditor.Buffer().LineStart(line))
 	}
 	at(lineWith(t, w, "Anna at the door"))
-	if !sameSet(s.lit, map[int]bool{door: true}) || len(s.doubt) != 0 {
-		t.Errorf("INT. HOUSE: lit %v doubt %v", s.lit, s.doubt)
+	if lit, _ := litText(s); len(lit) != 1 || !strings.HasPrefix(lit[0], "She opened") {
+		t.Errorf("INT. HOUSE: lit %q", lit)
 	}
 	at(lineWith(t, w, "ANNA"))
-	if !sameSet(s.lit, map[int]bool{who: true}) {
-		t.Errorf("EXT. GARDEN - NIGHT: lit %v", s.lit)
+	if lit, _ := litText(s); len(lit) != 1 || !strings.Contains(lit[0], "Anna called") {
+		t.Errorf("EXT. GARDEN - NIGHT: lit %q", lit)
 	}
 	at(lineWith(t, w, "EXT. GARDEN - DAY"))
-	if !sameSet(s.lit, map[int]bool{morning: true}) || len(s.doubt) != 2 {
-		t.Errorf("EXT. GARDEN - DAY: lit %v doubt %v", s.lit, s.doubt)
+	if lit, _ := litText(s); len(lit) != 1 || !strings.HasPrefix(lit[0], "The next morning") {
+		t.Errorf("EXT. GARDEN - DAY: lit %q", lit)
 	}
 	for _, said := range []string{"fits 2 places", "is not in the source", "1 not found"} {
 		if !strings.Contains(s.info.Text, said) {
@@ -511,49 +548,45 @@ func TestCursorLightsPassages(t *testing.T) {
 		}
 	}
 	at(0) // the title page: before any scene, nothing
-	if len(s.lit) != 0 {
-		t.Errorf("title page: lit %v", s.lit)
+	if lit, soft := litText(s); len(lit)+len(soft) != 0 {
+		t.Errorf("title page: lit %q %q", lit, soft)
 	}
 	// a source changed on disk is read again
 	os.WriteFile(s.ref.Path, []byte("New text.\n"), 0o644)
 	s.modTime = s.modTime.Add(-1) // as if it were written later
 	at(lineWith(t, w, "Anna at the door"))
-	if len(s.passages) != 1 || len(s.lit) != 0 || !strings.Contains(s.info.Text, "is not in the source") {
-		t.Errorf("after the source changed: %d passages, lit %v, %q", len(s.passages), s.lit, s.info.Text)
+	if lit, _ := litText(s); len(s.passages) != 1 || len(lit) != 0 || !strings.Contains(s.info.Text, "is not in the source") {
+		t.Errorf("after the source changed: %d passages, lit %q, %q", len(s.passages), lit, s.info.Text)
 	}
 }
 
-// Tapping a passage picks it, the cursor staying; the → under it (Go
-// to the Passage's Scene) goes to the scene linking to it, with several
-// the next each time.
-func TestTapPassageJumps(t *testing.T) {
+// The source's cursor in words a scene adapts: its buttons go there, Go
+// to the Script goes to each in turn, and at rest the script follows,
+// unless its cursor is in one of them already.
+func TestSourceCursorGoesToScene(t *testing.T) {
 	script := sourceScript + "\nINT. HOUSE - LATER\n\nAgain. [[from: \"She opened the door to the garden\"]]\n"
 	w, _ := sourceWindow(t, script, sourceStory)
 	s := w.sourcePane()
-	door := passageNamed(t, s.passages, "She opened")
 	first, second := lineWith(t, w, "INT. HOUSE - NIGHT"), lineWith(t, w, "INT. HOUSE - LATER")
-	w.textEditor.SetCursorOffset(len([]rune(script)))
-	s.list.Select(door)
-	if got := cursorLine(w); got != strings.Count(script, "\n") || s.selected != door {
-		t.Errorf("a tap went to line %d, picked %d", got, s.selected)
+	w.textEditor.SetCursorOffset(w.textEditor.Buffer().LineStart(lineWith(t, w, "ANNA")))
+	caretSource(t, s, "door to the garden")
+	if got := cursorLine(w); got != first {
+		t.Errorf("at rest: the script at line %d, want %d", got, first)
 	}
-	for _, want := range []int{first, second, first} {
-		w.goToPassageScene()
+	if n := len(s.used.Objects); n != 3 { // "Used in:" and the two scenes
+		t.Errorf("used: %d objects", n)
+	}
+	for _, want := range []int{second, first, second} {
+		w.goToScriptFromSource()
 		if got := cursorLine(w); got != want {
 			t.Errorf("to its scene: line %d, want %d", got, want)
 		}
-		if s.selected != door {
-			t.Errorf("picked %d", s.selected)
-		}
 	}
-	if !s.lit[door] {
-		t.Error("its passage is not lit in its scene")
-	}
-	// a passage no scene links to: picked, the cursor stays
+	// in words no part uses: the cursor stays
 	before := w.textEditor.CursorOffset()
-	s.list.Select(passageNamed(t, s.passages, "a list item"))
-	if w.textEditor.CursorOffset() != before || !strings.Contains(w.statusLabel.Text, "Adapt…") {
-		t.Errorf("unlinked: moved %v, %q", w.textEditor.CursorOffset() != before, w.statusLabel.Text)
+	caretSource(t, s, "a list item")
+	if w.textEditor.CursorOffset() != before || len(s.used.Objects) != 0 {
+		t.Errorf("unlinked: moved %v, used %d", w.textEditor.CursorOffset() != before, len(s.used.Objects))
 	}
 }
 
@@ -564,7 +597,8 @@ func TestSectionsFromSource(t *testing.T) {
 	w, _ := sourceWindow(t, "Title: The Garden\n\nINT. HOUSE - NIGHT\n\nRain.\n", sourceStory)
 	w.textEditor.SetCursorOffset(w.textEditor.Buffer().LineStart(2))
 	w.sectionsFromSourceHere()
-	want := "Title: The Garden\n\n# Part One\n\n## Chapter 1\n\n## Chapter 2\n\nINT. HOUSE - NIGHT\n\nRain.\n"
+	hs := sourceHeadings(w.sourcePane().passages)
+	want := "Title: The Garden\n\n" + hs[0].line() + "\n\n" + hs[1].line() + "\n\n" + hs[2].line() + "\n\nINT. HOUSE - NIGHT\n\nRain.\n"
 	if got := w.textEditor.Text(); got != want {
 		t.Fatalf("outline:\n%s\nwant\n%s", got, want)
 	}
@@ -577,7 +611,7 @@ func TestSectionsFromSource(t *testing.T) {
 	w.textEditor.SetText(script)
 	w.textEditor.SetCursorOffset(len([]rune(script)))
 	w.sectionsFromSourceHere()
-	want = "INT. START - DAY\n\n# Part One\n\n## Chapter 1\n\nINT. HOUSE - NIGHT\n\nRain.\n\n## Chapter 2\n\n/* Notes\nkeep\n*/\n"
+	want = "INT. START - DAY\n\n" + hs[0].line() + "\n\n## Chapter 1\n\nINT. HOUSE - NIGHT\n\nRain.\n\n" + hs[2].line() + "\n\n/* Notes\nkeep\n*/\n"
 	if got := w.textEditor.Text(); got != want {
 		t.Errorf("in their places:\n%s\nwant\n%s", got, want)
 	}

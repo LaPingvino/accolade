@@ -33,9 +33,9 @@ func sameModel(t *testing.T, what string, got, want *sourceModel) {
 			t.Errorf("%s: link %q %+v, want %+v", what, got.links[i].Quote, g, x)
 		}
 	}
-	for i := range got.status {
-		if got.status[i] != want.status[i] {
-			t.Errorf("%s: passage %d %v, want %v", what, i, got.status[i], want.status[i])
+	for i := range got.matches {
+		if g, x := got.matches[i], want.matches[i]; g.found() && g.span() != x.span() {
+			t.Errorf("%s: link %q spans %+v, want %+v", what, got.links[i].Quote, g.span(), x.span())
 		}
 	}
 }

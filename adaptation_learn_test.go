@@ -418,22 +418,21 @@ func TestLearnPlace(t *testing.T) {
 	if b := learnedBlock(w2); b != "" {
 		t.Errorf("as read: %q", b)
 	}
-	// Adapt…'s new scene, its placeholder heading written over
+	// New Scene from Selection, its suggested heading written over
 	w3, _ := sourceWindow(t, suggestScript, learnStory)
 	toEnd(w3)
-	w3.nextSourcePassage()
-	w3.adaptSourcePassage()
-	d := w3.sourcePane().adapting
-	d.how.choose(0)
-	d.heading.SetText("INT. PLACE - DAY")
-	d.accept()
-	if sel := w3.textEditor.Buffer().SelectedText(); sel != "PLACE - DAY" {
-		t.Fatalf("Adapt… selected %q", sel)
+	selectSource(t, w3.sourcePane(), "The next morning the street was white")
+	w3.newSceneFromSource()
+	sel := w3.textEditor.Buffer().SelectedText()
+	head := w3.textEditor.Buffer().Line(lineWith(t, w3, sel))
+	start, _, _ := strings.Cut(head, " ")
+	if sel == "" || head != start+" "+sel {
+		t.Fatalf("New Scene selected %q of %q", sel, head)
 	}
 	typeText(w3, "KOVAČ ROAD - MORNING")
 	moveTo(t, w3, "Title")
-	if b := learnedBlock(w3); b != "places: street = INT. KOVAČ ROAD" {
-		t.Errorf("after Adapt…: %q", b)
+	if b := learnedBlock(w3); b != "places: street = "+start+" KOVAČ ROAD" {
+		t.Errorf("after New Scene: %q", b)
 	}
 	forgetRow(t, w, "street: EXT. KOVAČ ROAD")
 	if b := learnedBlock(w); b != "" {
@@ -478,23 +477,21 @@ func TestLearnNotFromAnotherScenesLinks(t *testing.T) {
 	if b := learnedBlock(w2); b != "places: kitchen = INT. KOVAČ KITCHEN" {
 		t.Errorf("renamed: %q", b)
 	}
-	// and Adapt…'s placeholder written over after the cursor was in its scene
+	// and New Scene's heading written over after the cursor was in its scene
 	w3, _ := sourceWindow(t, suggestScript, learnStory)
 	toEnd(w3)
-	w3.nextSourcePassage()
-	w3.adaptSourcePassage()
-	d := w3.sourcePane().adapting
-	d.how.choose(0)
-	d.heading.SetText("INT. PLACE - DAY")
-	d.accept()
+	selectSource(t, w3.sourcePane(), "The next morning the street was white")
+	w3.newSceneFromSource()
+	l := cursorLine(w3)
+	head := w3.textEditor.Buffer().Line(l)
+	start, _, _ := strings.Cut(head, " ")
 	moveTo(t, w3, "#:~:text=The next")
-	l := lineWith(t, w3, "INT. PLACE - DAY")
-	w3.textEditor.Navigate(func(b *buffer.Buffer) { b.Select(b.LineStart(l)+5, b.LineEnd(l)) })
+	w3.textEditor.Navigate(func(b *buffer.Buffer) { b.Select(b.LineStart(l)+len([]rune(start))+1, b.LineEnd(l)) })
 	w3.onCursorChanged()
 	typeText(w3, "KOVAČ ROAD - MORNING")
 	moveTo(t, w3, "Title")
-	if b := learnedBlock(w3); b != "places: street = INT. KOVAČ ROAD" {
-		t.Errorf("the placeholder written over later: %q", b)
+	if b := learnedBlock(w3); b != "places: street = "+start+" KOVAČ ROAD" {
+		t.Errorf("the heading written over later: %q", b)
 	}
 }
 

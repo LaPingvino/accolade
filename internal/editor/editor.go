@@ -179,6 +179,12 @@ type ScriptEditor struct {
 	// Markdown: the text is Markdown, coloured as such and wrapped as
 	// prose (Format is not used)
 	Markdown bool
+	// ReadOnly: the text is to read and select, not to change: typing,
+	// deleting, pasting, cutting and undoing do nothing (Enter and Tab
+	// still go to OnEnter and OnTab); the cursor moves and selects as ever
+	ReadOnly bool
+	// lit and soft are ranges lit in the primary colour, soft fainter (SetLit)
+	lit, soft [][2]int
 	// lineNumbers shows each line's number in a gutter (SetLineNumbers)
 	lineNumbers bool
 
@@ -256,7 +262,7 @@ type drawing struct {
 	selected, cursor, highlight, number      *widget.CustomTextGridStyle
 	fold                                     *widget.CustomTextGridStyle // the fold marks and a folded block's summary
 	chip, chipWarn                           *widget.CustomTextGridStyle // a chip's label; a warning chip's
-	flash                                    color.Color
+	flash, soft                              color.Color
 	selStart, selEnd, curRow, curCol, gutter int
 	others                                   []buffer.Span // more selections
 	otherCursors                             map[int][]int // their cursors' columns by row
@@ -327,6 +333,17 @@ func (e *ScriptEditor) SetHighlights(ranges [][2]int) {
 	e.highlights = ranges
 	e.relayout()
 }
+
+// SetLit lights ranges in the primary colour (a source's stretch that a
+// scene adapts), and soft ones fainter (what is around them: the act's
+// block around the scene's sentence); nil clears them.
+func (e *ScriptEditor) SetLit(lit, soft [][2]int) {
+	e.lit, e.soft = lit, soft
+	e.relayout()
+}
+
+// Lit are the ranges SetLit lit, and the soft ones.
+func (e *ScriptEditor) Lit() (lit, soft [][2]int) { return e.lit, e.soft }
 
 // Highlights are the ranges SetHighlights marked.
 func (e *ScriptEditor) Highlights() [][2]int { return e.highlights }
@@ -610,12 +627,13 @@ func (e *ScriptEditor) relayout() {
 	}
 	fr, fg, fb, _ := th.Color(theme.ColorNamePrimary, v).RGBA()
 	flash := color.NRGBA{R: uint8(fr >> 8), G: uint8(fg >> 8), B: uint8(fb >> 8), A: 0x50}
+	soft := color.NRGBA{R: uint8(fr >> 8), G: uint8(fg >> 8), B: uint8(fb >> 8), A: 0x1c}
 	chip := &widget.CustomTextGridStyle{FGColor: th.Color(theme.ColorNamePrimary, v),
 		BGColor: color.NRGBA{R: uint8(fr >> 8), G: uint8(fg >> 8), B: uint8(fb >> 8), A: 0x28}}
 	wr, wg, wb, _ := th.Color(theme.ColorNameWarning, v).RGBA()
 	chipWarn := &widget.CustomTextGridStyle{FGColor: th.Color(theme.ColorNameWarning, v),
 		BGColor: color.NRGBA{R: uint8(wr >> 8), G: uint8(wg >> 8), B: uint8(wb >> 8), A: 0x28}}
-	e.draw = drawing{chip: chip, chipWarn: chipWarn, flash: flash, text: text, kinds: kinds, inline: inline, lineStart: lineStart, th: th, v: v, selected: selected, cursor: cursor,
+	e.draw = drawing{chip: chip, chipWarn: chipWarn, flash: flash, soft: soft, text: text, kinds: kinds, inline: inline, lineStart: lineStart, th: th, v: v, selected: selected, cursor: cursor,
 		highlight: highlight, number: number, fold: fold, selStart: selStart, selEnd: selEnd,
 		curRow: curRow, curCol: curCol, gutter: g, others: others, otherCursors: otherCursors, peers: e.drawPeers()}
 	e.drawRows()
@@ -882,14 +900,15 @@ func (e *ScriptEditor) rowCells(i int) (_ widget.TextGridRow, _ []cellCol, from,
 	text, kinds, th, v, g := d.text, d.kinds, d.th, d.v, d.gutter
 	selStart, selEnd, curRow, curCol := d.selStart, d.selEnd, d.curRow, d.curCol
 	selected, cursor, highlight, number, fold := d.selected, d.cursor, d.highlight, d.number, d.fold
-	highlighted := func(off int) bool {
-		for _, h := range e.highlights {
+	in := func(rs [][2]int, off int) bool {
+		for _, h := range rs {
 			if off >= h[0] && off < h[1] {
 				return true
 			}
 		}
 		return false
 	}
+	highlighted := func(off int) bool { return in(e.highlights, off) }
 	r := e.layout.Rows[i]
 	size := g + r.Indent + r.End - r.Start + 1
 	b := rowBuilder{cells: make([]widget.TextGridCell, 0, size), cols: make([]cellCol, 0, size)}
@@ -982,8 +1001,10 @@ func (e *ScriptEditor) rowCells(i int) (_ widget.TextGridRow, _ []cellCol, from,
 			cell.Style = withBackground(cell.Style, selected.BGColor)
 		case highlighted(off):
 			cell.Style = withBackground(cell.Style, highlight.BGColor)
-		case off >= e.flash[0] && off < e.flash[1]:
+		case off >= e.flash[0] && off < e.flash[1], in(e.lit, off):
 			cell.Style = withBackground(cell.Style, d.flash)
+		case in(e.soft, off):
+			cell.Style = withBackground(cell.Style, d.soft)
 		case len(d.peers.sels) > 0 && d.peers.peerSelAt(off) != nil: // a co-writer's selection
 			cell.Style = withBackground(cell.Style, d.peers.peerSelAt(off))
 		}
@@ -1783,6 +1804,9 @@ func (e *ScriptEditor) TypedRune(r rune) {
 		e.goalCol = -1
 		return
 	}
+	if e.ReadOnly {
+		return
+	}
 	e.insert(string(r))
 	e.goalCol = -1
 	e.changed(true)
@@ -1900,14 +1924,14 @@ func (e *ScriptEditor) Key(name fyne.KeyName, extend bool) {
 		move(e.layout.Offset(row, 0))
 	case fyne.KeyEnd:
 		move(e.layout.Offset(row, math.MaxInt32))
-	case fyne.KeyBackspace:
-		e.deleteAt(true)
-		e.changed(true)
-	case fyne.KeyDelete:
-		e.deleteAt(false)
+	case fyne.KeyBackspace, fyne.KeyDelete:
+		if e.ReadOnly {
+			return
+		}
+		e.deleteAt(name == fyne.KeyBackspace)
 		e.changed(true)
 	case fyne.KeyReturn, fyne.KeyEnter:
-		if !e.buf.HasOthers() && e.OnEnter != nil && e.OnEnter() {
+		if !e.buf.HasOthers() && e.OnEnter != nil && e.OnEnter() || e.ReadOnly {
 			return
 		}
 		e.insert("\n")
@@ -1916,7 +1940,7 @@ func (e *ScriptEditor) Key(name fyne.KeyName, extend bool) {
 		if e.shift && e.OnShiftTab != nil && e.OnShiftTab() {
 			return
 		}
-		if e.OnTab != nil && e.OnTab() {
+		if e.OnTab != nil && e.OnTab() || e.ReadOnly {
 			return
 		}
 		e.buf.Insert("    ")
@@ -1949,6 +1973,12 @@ func (e *ScriptEditor) TypedShortcut(s fyne.Shortcut) {
 				c.FocusPrevious()
 				return
 			}
+		}
+	}
+	if e.ReadOnly {
+		switch s.(type) {
+		case *fyne.ShortcutCut, *fyne.ShortcutPaste, *fyne.ShortcutUndo, *fyne.ShortcutRedo:
+			return
 		}
 	}
 	switch sc := s.(type) {

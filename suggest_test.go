@@ -406,9 +406,9 @@ func TestSuggestNextShown(t *testing.T) {
 	if h := status(w); strings.HasPrefix(h, "Tab: ") {
 		t.Fatalf("no link, nothing shown, still: %q", h)
 	}
-	w.nextSourcePassage()
+	pickPassage(w.sourcePane(), passageNamed(t, w.sourcePane().passages, "“Out,”")) // selected in the source
 	if p := w.sourcePane().offeredPassage(); p < 0 || !strings.HasPrefix(w.sourcePane().passages[p].Plain, "“Out,”") {
-		t.Fatalf("Next showed %d", p)
+		t.Fatalf("the selection is %d", p)
 	}
 	toEnd(w)
 	w.showSuggestionHint()

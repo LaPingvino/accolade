@@ -40,11 +40,11 @@ func TestWhatTheSourceShows(t *testing.T) {
 	}
 	view := func(opening string) string {
 		t.Helper()
-		s.pick(passageNamed(t, s.passages, opening))
+		pickPassage(s, passageNamed(t, s.passages, opening))
 		if !s.view.box.Visible() {
 			t.Fatal("the view is not shown")
 		}
-		return readingMarkdown(s.currentReading(), s.selected, "INT.", "EXT.", "INT./EXT.")
+		return readingMarkdown(s.currentReading(), s.sel.First, s.sel.Last, "INT.", "EXT.", "INT./EXT.")
 	}
 	for _, c := range []struct{ opening, want string }{
 		{"Anna stood", "INT. KITCHEN"},
@@ -99,8 +99,7 @@ func TestReadingScreenshot(t *testing.T) {
 	for _, scheme := range []string{"light", "dark"} {
 		w.app.setColorScheme(scheme)
 		id := passageNamed(t, s.passages, "“My dear Mr. Bennet,” said his lady")
-		s.pick(id)
-		s.list.ScrollTo(id)
+		pickPassage(s, id)
 		w.fyneWindow.Content().Refresh()
 		f, err := os.Create(filepath.Join(dir, "accolade-source-reading-"+scheme+".png"))
 		if err != nil {
@@ -112,16 +111,22 @@ func TestReadingScreenshot(t *testing.T) {
 }
 
 // A passage that names its own place shows it beside its scene's: the
-// heading Adapt… suggests for it.
+// heading New Scene suggests for it.
 func TestWhatTheSourceShowsHere(t *testing.T) {
 	ps := []storyread.Passage{{Text: "Anna walked across the market square."},
 		{Text: "Later she sat at the inn in Meryton, and in Meryton she stayed."}}
 	r := storyread.Read(ps, "en", storyread.Hints{})
-	md := readingMarkdown(r, 1, "INT.", "EXT.", "INT./EXT.")
+	md := readingMarkdown(r, 1, 1, "INT.", "EXT.", "INT./EXT.")
 	if !strings.Contains(md, "**Scene** EXT. MARKET SQUARE") || !strings.Contains(md, "**Here** INT. MERYTON") {
 		t.Errorf("%s", md)
 	}
-	if md := readingMarkdown(r, 0, "INT.", "EXT.", "INT./EXT."); strings.Contains(md, "**Here**") {
+	if md := readingMarkdown(r, 0, 0, "INT.", "EXT.", "INT./EXT."); strings.Contains(md, "**Here**") {
 		t.Errorf("the scene's own: %s", md)
 	}
+}
+
+// pickPassage selects passage p in the source pane's reader.
+func pickPassage(s *sourcePane, p int) {
+	a, b := s.text.offsets(wholeSpan(p, p))
+	s.reader.Select(a, b)
 }

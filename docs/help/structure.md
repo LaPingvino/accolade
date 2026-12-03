@@ -202,6 +202,10 @@ New Scene… (Format menu, Write on the ribbon, `:new-scene`) with the cursor on
 
 Fountain never closes a section or a scene: whatever you write after a heading belongs to it until the next heading. So once a beat has grown into a scene, the beats still below it are in that scene. They stay visible as lines of their own, in the outline and on the cards, and New Scene on each of them starts the next scene there.
 
+## Adapting a story: the structure and the source together
+
+With a source, every part of the structure can carry the stretch of the story it adapts: an act a block of chapters (the link on its heading, `# Act One [[from: …]]`), a beat a few paragraphs (at the end of its `= …` line), a scene a sentence. Start a Screenplay from This Source gives the story's chapters as linked sections to rename and reshape; then refine as far down as you like, in any order. The cursor's level lights its stretch in the Source pane, the outline and the cards show each part's stretch after its name, and moving through the source brings you to the part that adapts it. See [Adapting a Story](adapting.md#linking-at-any-level).
+
 ## Printing
 
 The PDF, Print, Word, ODT, HTML and Final Draft exports leave sections and synopses out, and notes too, so the structure can stay in the script while you write the scenes. To have it on paper or to share it, export a Treatment (PDF or Word: the structure alone, see below), an Outline (OPML), Fountain (as written), or one of the text formats made with pandoc (Markdown, RTF, Org…), which keep it; Export Clean Fountain… asks whether to keep the sections and synopses.

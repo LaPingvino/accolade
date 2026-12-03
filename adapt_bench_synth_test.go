@@ -341,30 +341,3 @@ func TestAlignUnordered(t *testing.T) {
 		}
 	}
 }
-
-// A script written as far as stave III, with the flash-forward from stave
-// V before its last scene: stave IV is not yet, not cut.
-func TestUnorderedNoCuts(t *testing.T) {
-	src, err := os.ReadFile(filepath.Join("testdata", "adapt-bench", "christmas-carol", "source.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	ps := passagesOf(string(src))
-	script, _ := synthCarol(ps)
-	cut := strings.Index(script, "INT. FEZZIWIG'S")
-	from := strings.Index(script, "EXT. A LONDON STREET")
-	to := strings.Index(script, "EXT. CITY STREETS")
-	kitchen := strings.Index(script, "INT. THE CRATCHITS'")
-	end := strings.Index(script, "INT. SCROOGE AND MARLEY'S COUNTING-HOUSE - MORNING")
-	script = script[:cut] + script[from:to] + script[kitchen:end]
-	starts := []string{"INT.", "EXT.", "INT./EXT.", "I/E"}
-	gs := alignScenes(scenesOf(script, starts), ps, nil)
-	if !gs[3].Unordered || !gs[4].guessed() {
-		t.Fatalf("the flash-forward, the kitchen: %+v %+v", gs[3], gs[4])
-	}
-	for _, sec := range sectionsOf(ps, newSourceModel(ps, script, starts).status, gs) {
-		if sec.skipped && sec.first > 366 {
-			t.Errorf("%s (%d–%d) offered as cut", sec.name, sec.first, sec.last)
-		}
-	}
-}

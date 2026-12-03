@@ -143,8 +143,12 @@ func (t *adaptTree) inside(a, b int) bool {
 	return false
 }
 
-// under are the links of part k and of every part inside it.
+// under are the links of part k and of every part inside it; the
+// script's own (before its first heading) alone: not all of it.
 func (t *adaptTree) under(k int) []int {
+	if k == 0 {
+		return t.nodes[0].Links
+	}
 	var out []int
 	for i := k; i < len(t.nodes); i++ {
 		if i == k || t.inside(i, k) {

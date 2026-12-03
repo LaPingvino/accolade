@@ -96,14 +96,7 @@ func TestReadmeScreenshots(t *testing.T) {
 		atScene(w)
 		s := sampleSource(w)
 		w.sideSplit.SetOffset(0.4)
-		s.follow()
-		first := -1
-		for i := range s.lit {
-			if first < 0 || i < first {
-				first = i
-			}
-		}
-		s.scrollToTop(first) // the scene's first passage at the top
+		s.follow() // the scene's words lit, scrolled to
 		shot(w.fyneWindow, "adapting.png")
 	})
 

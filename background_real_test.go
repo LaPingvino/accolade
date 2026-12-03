@@ -49,8 +49,8 @@ func TestFollowAfterTypingPause(t *testing.T) {
 	uiSleep(50 * time.Millisecond) // the follow done
 	// a cursor move alone follows at once
 	e.SetCursorOffset(0)
-	if w.followTimer != nil || len(s.lit) != 0 {
-		t.Errorf("cursor move: pending %v, lit %v", w.followTimer != nil, s.lit)
+	if lit, soft := s.reader.Lit(); w.followTimer != nil || len(lit)+len(soft) != 0 {
+		t.Errorf("cursor move: pending %v, lit %v", w.followTimer != nil, lit)
 	}
 }
 
@@ -70,17 +70,7 @@ func TestLongSourceReadInBackground(t *testing.T) {
 	w.togglePane("source")
 	s := w.sourcePane()
 	waitFor(t, "the passages", func() bool { return s.loading == nil && len(s.passages) > 2000 })
-	waitFor(t, "every row measured", func() bool {
-		if s.measureT != nil || len(s.exact) != len(s.passages) {
-			return false
-		}
-		for _, ok := range s.exact {
-			if !ok {
-				return false
-			}
-		}
-		return true
-	})
+	waitFor(t, "the reader filled", func() bool { return s.text != nil && s.reader.Text() == s.text.text && len(s.text.at) > 2000 })
 }
 
 // Choose Source and Import read in the background.

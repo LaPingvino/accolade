@@ -156,7 +156,7 @@ func TestScreenplaySourceLeavesScript(t *testing.T) {
 	if w.textEditor.Text() != spConverted || w.textEditor.Buffer().CanUndo() || w.hasChanges {
 		t.Errorf("the script changed (changes %v)", w.hasChanges)
 	}
-	if got, want := s.count.Text, "1 scene matches · 1 differs · 1 missing"; got != want {
+	if got, want := s.sp.summary.Text, "1 scene matches · 1 differs · 1 missing"; got != want {
 		t.Errorf("summary %q, want %q", got, want)
 	}
 	spCursorTo(t, w, "INT. FERRY CABIN")
@@ -232,8 +232,8 @@ func TestScreenplaySourceTake(t *testing.T) {
 	if left, _ := s.sp.inScene(sc, lineWith(t, w, "EXT. FERRY DECK")); len(left) != len(ids)-1 {
 		t.Errorf("%d left after Keep Mine, want %d", len(left), len(ids)-1)
 	}
-	if !strings.Contains(s.count.Text, "1 difference kept as yours") {
-		t.Errorf("summary %q", s.count.Text)
+	if !strings.Contains(s.sp.summary.Text, "1 difference kept as yours") {
+		t.Errorf("summary %q", s.sp.summary.Text)
 	}
 }
 
@@ -243,18 +243,18 @@ func TestScreenplaySourceStep(t *testing.T) {
 	w := spWindow(t)
 	s := w.sourcePane()
 	spCursorTo(t, w, "Title: The Ferry")
-	w.nextSourcePassage()
+	w.stepDifference(1)
 	line, _ := w.textEditor.Buffer().Position(w.textEditor.CursorOffset())
 	if deck := lineWith(t, w, "EXT. FERRY DECK"); line < deck {
 		t.Errorf("Next went to line %d, before the deck scene (%d)", line, deck)
 	}
-	w.nextSourcePassage() // the end: the missing office scene goes after the last
-	w.nextSourcePassage() // round to the start
+	w.stepDifference(1) // the end: the missing office scene goes after the last
+	w.stepDifference(1) // round to the start
 	line, _ = w.textEditor.Buffer().Position(w.textEditor.CursorOffset())
 	if deck := lineWith(t, w, "EXT. FERRY DECK"); line < deck {
 		t.Errorf("round: line %d", line)
 	}
-	w.previousSourcePassage()
+	w.stepDifference(-1)
 	sc := s.sp.current()
 	var added int = -1
 	for _, c := range sc.m.Changes {

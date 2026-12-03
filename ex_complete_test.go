@@ -62,7 +62,7 @@ func TestExTable(t *testing.T) {
 		"co": "copy", "t": "t", "m": "move", "mo": "move", "u": "undo", "w": "write", "x": "xit", "exi": "exit",
 		"q": "quit", "e": "edit", "h": "help", "el": "element", "sc": "scene", "g": "global", "v": "vglobal",
 		"move-up": "move-up", "slurp": "slurp", "promote": "promote", "preview": "preview", "outline": "outline", "cards": "cards",
-		"source": "source", "fold": "fold", "export": "export", "next-source": "next-source-passage", "pre": ""} {
+		"source": "source", "fold": "fold", "export": "export", "link-sel": "link-selection-here", "pre": ""} {
 		got, _ := tab.lookup(typed)
 		if want == "" {
 			if got != nil {
@@ -133,7 +133,7 @@ func TestExComplete(t *testing.T) {
 		t.Errorf("an empty line: %v", n)
 	}
 	for line, want := range map[string]string{"s": "substitute", "d": "delete", "w": "write", "q": "quit", "pre": "preview",
-		"out": "outline", "car": "cards", "sc": "scene", "exp": "export", "fo": "fold", "h": "help", "nsp": "next-source-passage",
+		"out": "outline", "car": "cards", "sc": "scene", "exp": "export", "fo": "fold", "h": "help", "lsh": "link-selection-here",
 		"'<,'>": "substitute", "%s": "substitute", "/barn/d": "delete"} {
 		if f := first(line); f != want {
 			t.Errorf("%q: first %q, want %q (%v)", line, f, want, got(line)[:min(5, len(got(line)))])

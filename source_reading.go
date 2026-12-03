@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -116,14 +117,14 @@ func (s *sourcePane) readingKey() (string, storyread.Hints) {
 	return s.w.language + "\x00" + key + "\x00" + s.src, l.hints()
 }
 
-// showReading shows what the picked passage shows, or hides the view
-// when none is picked.
+// showReading shows what the selected stretch of the source shows (or
+// the passage the source's cursor is in), or hides the view without one.
 func (s *sourcePane) showReading(picked bool) {
 	v := s.view
 	if picked {
 		v.closed = false
 	}
-	if s.selected < 0 || s.selected >= len(s.passages) || s.ref.Origin == sourceNone || s.editing || v.closed {
+	if !s.selOK || s.sel.Last >= len(s.passages) || s.ref.Origin == sourceNone || s.editing || v.closed {
 		v.box.Hide()
 		return
 	}
@@ -131,17 +132,23 @@ func (s *sourcePane) showReading(picked bool) {
 	if !ok {
 		in, out, either = "INT.", "EXT.", "INT./EXT."
 	}
-	v.text.Segments = richMarkdown(readingMarkdown(s.currentReading(), s.selected, in, out, either), nil) // (pictures.go)
+	v.text.Segments = richMarkdown(readingMarkdown(s.currentReading(), s.sel.First, s.sel.Last, in, out, either), nil) // (pictures.go)
 	v.text.Refresh()
 	v.box.Show()
 	v.box.Refresh()
 }
 
+// readingPassages is how many passages of a selection the view reads.
+const readingPassages = 6
+
 // mdEscape keeps text from reading as Markdown.
 var mdEscape = strings.NewReplacer(`\`, `\\`, "*", `\*`, "_", `\_`, "`", "\\`", "[", `\[`, "]", `\]`, "#", `\#`, "<", `\<`)
 
-// readingMarkdown is what passage p shows, as the view's Markdown.
-func readingMarkdown(r *storyread.Reading, p int, in, out, either string) string {
+// readingMarkdown is what passages [p, last] show, as the view's
+// Markdown: the scene the first is in, then who says what, what a camera
+// cannot see and the names, of them all (at most readingPassages).
+func readingMarkdown(r *storyread.Reading, p, last int, in, out, either string) string {
+	last = min(last, p+readingPassages-1, len(r.Passages)-1)
 	pr := r.Passages[p]
 	sc := r.Scenes[pr.Scene]
 	var b strings.Builder
@@ -150,12 +157,30 @@ func readingMarkdown(r *storyread.Reading, p int, in, out, either string) string
 		where = T("a scene starts here: %s", pr.SceneStart)
 	}
 	fmt.Fprintf(&b, T("**Scene** %s\n\n*%s*\n\n"), mdEscape.Replace(sc.Heading(in, out, either)), mdEscape.Replace(where))
-	if pl := pr.Place; pl.Place != "" { // it names its own place: what Adapt… suggests
+	if pl := pr.Place; pl.Place != "" { // it names its own place: what New Scene suggests
 		own := storyread.Scene{Setting: pl.Setting, Place: pl.Place, Given: pl.Given, Time: sc.Time}.Heading(in, out, either)
 		if own != sc.Heading(in, out, either) {
 			fmt.Fprintf(&b, T("**Here** %s\n\n"), mdEscape.Replace(own))
 		}
 	}
+	var lines []storyread.Line
+	var flags []storyread.Flag
+	var named, places []string
+	for q := p; q <= last; q++ {
+		pq := r.Passages[q]
+		lines, flags = append(lines, pq.Lines...), append(flags, pq.Flags...)
+		for _, n := range pq.Names {
+			if !slices.Contains(named, n) {
+				named = append(named, n)
+			}
+		}
+		for _, n := range pq.Places {
+			if !slices.Contains(places, n) {
+				places = append(places, n)
+			}
+		}
+	}
+	pr.Lines, pr.Flags, pr.Names, pr.Places = lines, flags, named, places
 	if len(pr.Lines) > 0 {
 		b.WriteString(T("**Who says what**\n\n"))
 		for _, l := range pr.Lines {

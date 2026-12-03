@@ -11,7 +11,6 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/dialog"
-	"fyne.io/fyne/v2/theme"
 )
 
 // TestPhoneScreenshots renders the window at a phone's size (380×800):
@@ -45,13 +44,11 @@ func TestPhoneScreenshots(t *testing.T) {
 	s := w.sourcePane()
 	s.follow()
 	snap("2-source")
-	y := float32(0) // the table's row at the top
-	for i, p := range s.passages {
+	for i, p := range s.passages { // the table at the cursor
 		if len(p.Markdown) > 0 && p.Markdown[0] == '|' {
-			s.list.ScrollToOffset(y)
+			s.reader.SetCursorOffset(s.text.at[i])
 			break
 		}
-		y += s.heights[i] + theme.Padding()
 	}
 	snap("3-source-table")
 	w.togglePane("notes")

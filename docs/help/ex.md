@@ -4,7 +4,7 @@ With vim's or helix's keys (Preferences > Look & Keys > Editor keys), **:** open
 
 ## Finding a command
 
-- As you type, a list above the line shows the commands it may be, each with what it does: those it begins first, then those with its letters in order (`:nsp` finds `:next-source-passage`). An empty line lists the most useful ones.
+- As you type, a list above the line shows the commands it may be, each with what it does: those it begins first, then those with its letters in order (`:lsh` finds `:link-selection-here`). An empty line lists the most useful ones.
 - **Tab** writes the chosen one in and goes on to the next; **Shift+Tab** back. A command alone in the list is taken, and what it takes listed: scene headings for `:scene`, elements for `:element`, formats for `:export`, files and folders for `:w` and `:e`, a menu's items for a command with a submenu (`:theme`, `:recent`).
 - **Up** and **Down** choose without writing it in; **Enter** runs the line as typed, or the one chosen. On an empty line **Up** goes back through the commands run before.
 - **Esc** closes the line. On a phone, tap a row: it is completed, and run if it wants nothing more.
@@ -100,7 +100,7 @@ The pages: `index`, `fun`, `fountain`, `structure`, `final-draft`, `coming-from`
 
 ## Accolade's commands
 
-Every command of the menus, the ribbon and the palette, by a name made from its label (Next Source Passage is `:next-source-passage`), shorter for the common ones. Where it lives is said after it.
+Every command of the menus, the ribbon and the palette, by a name made from its label (Link Selection Here is `:link-selection-here`), shorter for the common ones. Where it lives is said after it.
 
 ### File
 
@@ -248,12 +248,12 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:choose-source** — Adaptation > Choose Source (screenplay)
 - **:save-source-as** — Adaptation > Save Source As (screenplay)
 - **:keep-source-in-script** — Adaptation > Keep Source in the Script (screenplay)
-- **:link-to-source-passage** — Adaptation > Link to Source Passage (screenplay)
-- **:next-source-passage** — Adaptation > Next Source Passage (screenplay)
-- **:previous-source-passage** — Adaptation > Previous Source Passage (screenplay)
-- **:adapt-source-passage** — Adaptation > Adapt Source Passage (screenplay)
-- **:go-passage-scene** — Adaptation > Go to the Passage's Scene (screenplay)
-- **:mark-source-passage-as-cut** — Adaptation > Mark Source Passage as Cut (screenplay)
+- **:link-selection-here** — Adaptation > Link Selection Here (screenplay)
+- **:new-scene-from-selection** — Adaptation > New Scene from Selection (screenplay)
+- **:show-in-source** — Adaptation > Show in the Source (screenplay)
+- **:go-to-script** — Adaptation > Go to the Script from the Source (screenplay)
+- **:next-difference** — Adaptation > Next Difference from the Source (screenplay)
+- **:previous-difference** — Adaptation > Previous Difference from the Source (screenplay)
 - **:link-up-script** — Adaptation > Link Up the Script (screenplay)
 - **:link-guess-for-this-scene** — Adaptation > Link Guess for This Scene (screenplay)
 - **:update-source-links** — Adaptation > Update Source Links (screenplay)

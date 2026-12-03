@@ -17,9 +17,9 @@ import (
 // Starting a screenplay from a source (docs/ADAPTATION.md): a story open
 // as Markdown (opened, imported, or written here) becomes the source of a
 // new script, which starts with a title page naming the story, the
-// story's chapters as its sections, and the first scene for its first
-// passage, ready to write (Next, as the source pane does it). A script
-// with a source but nothing written yet is offered the same in the pane.
+// story's chapters as its sections, each linked to its chapter (an act
+// to rename, merge, split and fill in from the top down). A script with a
+// source but nothing written yet is offered the same in the pane.
 
 // startScreenplayLabel is the File menu's item, and the Markdown
 // toolbar's button says the same.
@@ -59,7 +59,7 @@ func scriptFromSource(title string, ps []passage, now time.Time) string {
 		"",
 	}
 	for _, h := range sourceHeadings(ps) {
-		lines = append(lines, strings.Repeat("#", h.Level)+" "+h.Text, "")
+		lines = append(lines, h.line(), "")
 	}
 	return strings.Join(lines, "\n")
 }
@@ -117,33 +117,12 @@ func (w *MainWindow) newScriptFromSource(md, name, file string) {
 	w.updateTitle()
 	w.updateStatusBar()
 	w.showSource()
-	w.sourcePane().firstScene()
-	w.setStatus(T("A screenplay from “%s”: its chapters as sections, the first scene started; write its heading%s", title, langNote))
-}
-
-// firstScene starts the script's first scene, for the source's first
-// passage still to do (the writer asked to start from the source: no
-// Adapt… between), in the story's order, with the heading the source
-// suggests, its words after INT. selected to write over.
-func (s *sourcePane) firstScene() {
-	s.load()
-	if !slices.ContainsFunc(s.passages, passage.counted) {
-		return
-	}
-	p := s.current().wrapTo(1)
-	if p < 0 {
-		return
-	}
-	c := s.adaptCtx(p)
-	pl := planAdapt(c, p)
-	place, heading := pl.Wheres[0], pl.Headings[0]
-	s.offer(p)
-	s.putScene(p, place, sceneBlock(c, p, place.Line, heading, ""), heading, true)
+	w.setStatus(T("A screenplay from “%s”: its chapters as sections, each linked to its chapter; rename, merge and move them as you like%s", title, langNote))
 }
 
 // seedScript puts the source's headings in an unwritten script as its
-// sections, after its title page, and starts the first scene: one undo
-// step with the sections; the scene its own.
+// sections, each linked to its chapter, after its title page: one undo
+// step.
 func (s *sourcePane) seedScript() {
 	e := s.w.textEditor
 	text := e.Text()
@@ -152,34 +131,36 @@ func (s *sourcePane) seedScript() {
 	}
 	var b strings.Builder
 	for _, h := range sourceHeadings(s.passages) {
-		b.WriteString(strings.Repeat("#", h.Level) + " " + h.Text + "\n\n")
+		b.WriteString(h.line() + "\n\n")
 	}
-	if b.Len() > 0 {
-		end := len([]rune(strings.TrimRight(string([]rune(text)[:bodyEnd(text)]), "\n")))
-		lead := ""
-		if end > 0 {
-			lead = "\n\n"
-		}
-		e.Edit(func(buf *buffer.Buffer) {
-			buf.Group(func() {
-				buf.Replace(end, end, lead+strings.TrimRight(b.String(), "\n"))
-				buf.SetCursor(end+len([]rune(lead+strings.TrimRight(b.String(), "\n"))), false)
-			})
+	if b.Len() == 0 {
+		s.w.setStatus(T("The source has no chapters: select a stretch of it and Link it to a section or a scene"))
+		return
+	}
+	end := len([]rune(strings.TrimRight(string([]rune(text)[:bodyEnd(text)]), "\n")))
+	lead := ""
+	if end > 0 {
+		lead = "\n\n"
+	}
+	e.Edit(func(buf *buffer.Buffer) {
+		buf.Group(func() {
+			buf.Replace(end, end, lead+strings.TrimRight(b.String(), "\n"))
+			buf.SetCursor(end+len([]rune(lead)), false)
 		})
-	}
-	s.firstScene()
+	})
+	s.follow()
 }
 
 // offerStart asks, once per source, whether a script with nothing
 // written yet starts from the source. One with scenes gets its guesses
 // beside it instead (linkup.go): no question.
 func (s *sourcePane) offerStart(m *sourceModel) {
-	if s.seedAsked || s.prompt.box.Visible() || !slices.ContainsFunc(s.passages, passage.counted) || len(m.links) > 0 {
+	if s.seedAsked || s.prompt.box.Visible() || !slices.ContainsFunc(s.passages, passage.linkable) || len(m.links) > 0 {
 		return
 	}
 	if len(m.spans) == 1 && m.spans[0].Heading == "" { // no scene, no section
 		s.seedAsked = true
-		s.prompt.ask(T("Nothing written yet. Start from the source: its chapters as sections, and the first scene?"),
+		s.prompt.ask(T("Nothing written yet. Start from the source: its chapters as sections, each linked to its chapter?"),
 			T("Start from the Source"), s.seedScript)
 	}
 }

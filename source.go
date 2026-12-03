@@ -517,10 +517,7 @@ type sourceModel struct {
 	links    []sourceLink
 	matches  []linkMatch // the links'
 	spans    []sceneSpan
-	cuts     []cutMark       // the adaptation block's cut: entries
-	cutAt    []cutSpan       // the passages each names (first -1: none)
-	status   []passageStatus // the passages' (adaptation.go)
-	guessEnd map[int]int     // by span line, the last passage a scene with no link is guessed to adapt (linkup.go)
+	guessEnd map[int]int // by span line, the last passage a scene with no link is guessed to adapt (linkup.go)
 }
 
 func newSourceModel(ps []passage, script string, starts []string) *sourceModel {
@@ -539,17 +536,6 @@ func newSourceModelWith(lm *linkMatcher, script string, starts []string) *source
 			m.matches = append(m.matches, lm.matchRef(l.Ref))
 		}
 	}
-	if inside, ok := adaptationBlock(script); ok {
-		m.cuts = parseCuts(inside)
-	}
-	for _, c := range m.cuts {
-		if r := c.ref(); r.Old {
-			m.cutAt = append(m.cutAt, cutAt(c, lm.match(c.Words)))
-		} else {
-			m.cutAt = append(m.cutAt, cutAt(c, lm.matchRef(r)))
-		}
-	}
-	m.status = statusesOf(ps, m.matches, m.cutAt, startedLinks(script, m.links, starts))
 	return m
 }
 
@@ -661,21 +647,38 @@ func insertLink(text string, cursor int, note string, starts []string) (at int, 
 	return end, insert, end + len([]rune(insert))
 }
 
-// sourceHeading is a heading of the source.
+// sourceHeading is a heading of the source, and the link to its
+// chapter: from the heading to the next one at its level or above.
 type sourceHeading struct {
 	Level int
 	Text  string
+	Link  string // [[from: …]], to go on the section's heading
 }
 
 // sourceHeadings are the source's headings, as passages.
 func sourceHeadings(ps []passage) []sourceHeading {
 	var out []sourceHeading
-	for _, p := range ps {
-		if p.Kind == prose.Heading && p.Plain != "" {
-			out = append(out, sourceHeading{Level: max(p.Level, 1), Text: p.Plain})
+	var lm *linkMatcher
+	for i, p := range ps {
+		if p.Kind != prose.Heading || p.Plain == "" {
+			continue
 		}
+		j := i
+		for j+1 < len(ps) && !(ps[j+1].Kind == prose.Heading && max(ps[j+1].Level, 1) <= max(p.Level, 1)) {
+			j++
+		}
+		if lm == nil {
+			lm = matcherFor(ps)
+		}
+		note, _ := linkNoteFor(lm, wholeSpan(i, j))
+		out = append(out, sourceHeading{Level: max(p.Level, 1), Text: p.Plain, Link: note})
 	}
 	return out
+}
+
+// line is the heading as a section of the script, its link on it.
+func (h sourceHeading) line() string {
+	return strings.TrimSpace(strings.Repeat("#", h.Level) + " " + h.Text + " " + h.Link)
 }
 
 // sectionEdit is a piece of text to put in the script, at a rune offset.
@@ -722,7 +725,7 @@ func sectionsFromSource(text string, starts []string, hs []sourceHeading, cursor
 		}
 		return off
 	}
-	section := func(h sourceHeading) string { return strings.Repeat("#", h.Level) + " " + h.Text }
+	section := sourceHeading.line
 	var edits []sectionEdit
 	if !slices.ContainsFunc(at, func(l int) bool { return l >= 0 }) {
 		if len(hs) == 0 {

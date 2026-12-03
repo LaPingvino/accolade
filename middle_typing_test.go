@@ -239,9 +239,8 @@ func TestMiddleFolds(t *testing.T) {
 	}
 }
 
-// An entry alone: no link quotes the passage, its cut: entry does; the
-// cursor leaving the passage edited in the source's tab writes it again,
-// one undo step.
+// An old cut: entry alone (no link quotes the passage): the source
+// edited in its tab writes nothing for it, cuts having stopped mattering.
 func TestRelinkCutOnly(t *testing.T) {
 	var kept []string
 	for _, l := range strings.Split(sourceScript, "\n") {
@@ -258,20 +257,9 @@ func TestRelinkCutOnly(t *testing.T) {
 	w.openMiddle("source")
 	d := w.midDoc()
 	at := runeAt(t, d.Text(), "The next morning")
-	before := w.textEditor.Text()
 	d.ed.Edit(func(b *buffer.Buffer) { b.Replace(at+4, at+8, "following") }) // "The following morning"
 	d.ed.SetCursorOffset(0)
-	if !strings.Contains(w.statusText(), "1 entry of the adaptation block written again") {
-		t.Errorf("status %q", w.statusText())
-	}
-	inside, _ := adaptationBlock(w.textEditor.Text())
-	cuts := parseCuts(inside)
-	nw := passagesOf(d.Text())
-	if p := passageNamed(t, nw, "The following morning"); len(cuts) != 1 || resolveCut(cuts[0], nw) != (cutSpan{p, p}) {
-		t.Errorf("the entry %q", inside)
-	}
-	w.textEditor.Undo()
-	if w.textEditor.Text() != before {
-		t.Error("the update is not one undo step")
+	if w.textEditor.Text() != script {
+		t.Errorf("the script was written:\n%s", w.textEditor.Text())
 	}
 }

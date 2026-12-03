@@ -22,7 +22,7 @@ func exHelpPage() string {
 	b.WriteString("With vim's or helix's keys (Preferences > Look & Keys > Editor keys), **:** opens the command line at the window's foot. " +
 		"This page is made from Accolade's own table of its commands, so none is missing; `:help` opens it, `:h` and a command's name at that command's part.\n\n")
 	b.WriteString("## Finding a command\n\n")
-	b.WriteString("- As you type, a list above the line shows the commands it may be, each with what it does: those it begins first, then those with its letters in order (`:nsp` finds `:next-source-passage`). An empty line lists the most useful ones.\n" +
+	b.WriteString("- As you type, a list above the line shows the commands it may be, each with what it does: those it begins first, then those with its letters in order (`:lsh` finds `:link-selection-here`). An empty line lists the most useful ones.\n" +
 		"- **Tab** writes the chosen one in and goes on to the next; **Shift+Tab** back. A command alone in the list is taken, and what it takes listed: scene headings for `:scene`, elements for `:element`, formats for `:export`, files and folders for `:w` and `:e`, a menu's items for a command with a submenu (`:theme`, `:recent`).\n" +
 		"- **Up** and **Down** choose without writing it in; **Enter** runs the line as typed, or the one chosen. On an empty line **Up** goes back through the commands run before.\n" +
 		"- **Esc** closes the line. On a phone, tap a row: it is completed, and run if it wants nothing more.\n" +
@@ -62,7 +62,7 @@ func exHelpPage() string {
 			b.WriteString("\nThe pages: " + strings.Join(names, ", ") + ".\n")
 		}
 	}
-	b.WriteString("\n## " + exGroupMenus + "\n\nEvery command of the menus, the ribbon and the palette, by a name made from its label (Next Source Passage is `:next-source-passage`), shorter for the common ones. Where it lives is said after it.\n")
+	b.WriteString("\n## " + exGroupMenus + "\n\nEvery command of the menus, the ribbon and the palette, by a name made from its label (Link Selection Here is `:link-selection-here`), shorter for the common ones. Where it lives is said after it.\n")
 	var menus []string
 	byMenu := map[string][]*exCmd{}
 	for _, c := range t.cmds {

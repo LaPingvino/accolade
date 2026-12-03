@@ -31,8 +31,8 @@ func withEdits(text string, edits []linkEdit) string {
 }
 
 // A passage's words edited: the links that found it are written again
-// for it (re-anchored), the adaptation block's entries with them; the
-// others are left as they are, and nothing changed writes nothing.
+// for it (re-anchored); the adaptation block's old cut: entries are left
+// as written (cuts stopped mattering), and nothing changed writes nothing.
 func TestRelinkReanchors(t *testing.T) {
 	old := passagesOf(sourceStory)
 	start, end, block := withAdaptationBlock(sourceScript, "cut:\n  \"She opened the door\"\n  \"The next morning\"")
@@ -40,7 +40,7 @@ func TestRelinkReanchors(t *testing.T) {
 	text := string(script[:start]) + block + string(script[end:])
 	nw := passagesOf(strings.Replace(sourceStory, "She opened the door to the garden", "She pushed open the door of the garden", 1))
 	edits, c, moved, _ := relinkFixes(text, old, nw)
-	if c.reanchored != 1 || c.entries != 1 || c.lengthened != 0 || c.check != 0 || len(moved) == 0 {
+	if c.reanchored != 1 || c.entries != 0 || c.lengthened != 0 || c.check != 0 || len(moved) == 0 {
 		t.Fatalf("%+v, moved %v: %v", c, moved, edits)
 	}
 	got := withEdits(text, edits)
@@ -53,7 +53,7 @@ func TestRelinkReanchors(t *testing.T) {
 		t.Errorf("the new link finds %v", lines)
 	}
 	inside, _ := adaptationBlock(got)
-	if cuts := parseCuts(inside); len(cuts) != 2 || resolveCut(cuts[0], nw) != (cutSpan{at, at}) || cuts[1].String() != `"The next morning"` {
+	if cuts := parseCuts(inside); len(cuts) != 2 || cuts[0].String() != `"She opened the door"` || cuts[1].String() != `"The next morning"` {
 		t.Errorf("the entries: %q", inside)
 	}
 	if !strings.Contains(c.String(), "1 link re-anchored") {

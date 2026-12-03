@@ -179,15 +179,6 @@ func (w *MainWindow) docViews() []docView {
 			}
 			return w.source.of, true
 		}, follow: func() { w.source.follow() }},
-		{name: "adapt dialog", script: true, shows: func() (docKey, bool) {
-			if w.source == nil || w.source.adapting == nil {
-				return docKey{}, false
-			}
-			return w.source.adapting.of, true
-		}, follow: func() {
-			w.source.adapting.close()
-			w.setStatus(T("Adapt… closed: the script changed under it"))
-		}},
 		{name: "status bar", shows: func() (docKey, bool) { return w.statusOf, w.statsLabel != nil },
 			follow: func() { w.updateCurrentElement(); w.updateStatusBar() }},
 		{name: "title", shows: func() (docKey, bool) { return w.titleOf, true }, follow: w.updateTitle},

@@ -563,8 +563,8 @@ func (sg *suggester) sceneOf(s *sourcePane, line int, head bool) *sceneCtx {
 }
 
 // nextAfterLinks is the passage a new scene at line goes on with: the
-// first to do after the last one linked above it (the first of the
-// source without a link above).
+// first after the last one linked above it (the first of the source
+// without a link above).
 func (sg *suggester) nextAfterLinks(s *sourcePane, line int) int {
 	last := -1
 	for i := line - 1; i >= 0 && last < 0; i-- {
@@ -576,9 +576,6 @@ func (sg *suggester) nextAfterLinks(s *sourcePane, line int) int {
 	}
 	for p := last + 1; p < len(s.passages); p++ {
 		if !s.passages[p].counted() {
-			continue
-		}
-		if len(s.statuses) == len(s.passages) && s.statuses[p] != statusToDo {
 			continue
 		}
 		return p

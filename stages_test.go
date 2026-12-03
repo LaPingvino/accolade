@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/theme"
 )
 
 // The stage as the facts tell it.
@@ -152,28 +151,11 @@ func TestSourceChangedSinceLinked(t *testing.T) {
 	if len(s.changed) != 1 || !s.changed[1] {
 		t.Fatalf("changed %v (passages %d)", s.changed, len(s.passages))
 	}
-	if !strings.Contains(s.count.Text, "1 changed since linked") {
-		t.Errorf("count %q", s.count.Text)
-	}
-	if a := s.rowActs(1); !a.changed || a.relink {
-		t.Errorf("not picked: %+v", a)
-	}
-	s.setPicked(1)
-	if a := s.rowActs(1); !a.changed || !a.relink {
-		t.Errorf("picked: %+v", a)
+	if !strings.Contains(s.info.Text, "1 link's words changed since the script was linked") {
+		t.Errorf("info %q", s.info.Text)
 	}
 	if !cmd("source.relinkFromHere").enabled(w.cmdEnv()) {
 		t.Error("Relink From Here not offered")
-	}
-	// the row shows the notice over its text
-	row := newPassageRow()
-	fill(rowParts(row), s.passages[1].Markdown, false, s.rowActs(1))
-	if segs := rowParts(row).text.Segments; len(segs) == 0 || !strings.Contains(segs[0].Textual(), "Changed since the script was linked") {
-		t.Errorf("no notice in the row")
-	}
-	if a, b := s.measured(s.passages[1].Markdown, false, lineActs(rowShape{line: true, note: true}), 300),
-		s.measured(s.passages[1].Markdown, false, lineActs(rowShape{line: true}), 300); a <= b {
-		t.Errorf("the notice takes no room: %v, %v", a, b)
 	}
 
 	_, lockSrc := w.sourceLock()
@@ -187,8 +169,8 @@ func TestSourceChangedSinceLinked(t *testing.T) {
 		t.Fatalf("locks %+v", locks)
 	}
 	s.follow()
-	if len(s.changed) != 0 || strings.Contains(s.count.Text, "changed since") {
-		t.Errorf("after Relink From Here: %v, %q", s.changed, s.count.Text)
+	if len(s.changed) != 0 || strings.Contains(s.info.Text, "changed since") {
+		t.Errorf("after Relink From Here: %v, %q", s.changed, s.info.Text)
 	}
 }
 
@@ -280,10 +262,8 @@ func TestStagesScreenshots(t *testing.T) {
 		later := time.Now().Add(time.Minute)
 		os.Chtimes(story, later, later)
 		s.follow()
-		s.setPicked(1)
-		s.list.Refresh()
-		s.view.close.OnTapped() // room for the list on a phone
-		s.list.ScrollToOffset(s.heights[0] + theme.Padding())
+		pickPassage(s, 1)
+		s.view.close.OnTapped() // room for the reader on a phone
 		shotTo(t, w, "stages-notice-"+size.name)
 		w.afterBundleWrites(func() {})
 		w.stagesDialog(draftsOf(t, w)).Show()

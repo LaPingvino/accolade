@@ -205,15 +205,7 @@ func relinkFixes(script string, old, nw []passage) (edits []linkEdit, c relinkCo
 			c.entries++
 			return cutOf(linkRef{Dir: d}), true
 		}
-		cuts, changed := parseCuts(inside), false
-		for k, e := range cuts {
-			if e2, ok := fix(e); ok {
-				cuts[k], changed = e2, true
-			}
-		}
-		if changed {
-			nu = withCuts(nu, cuts)
-		}
+		// (its cut: entries, from before cuts stopped mattering, are left as written)
 		l, changed := parseLearned(nu), false
 		for k, s := range l.Skipped {
 			if e2, ok := fix(s.Link); ok {

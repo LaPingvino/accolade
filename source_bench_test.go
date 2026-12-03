@@ -481,31 +481,7 @@ func BenchmarkPaneOpen(b *testing.B) {
 		for b.Loop() {
 			r := &sourceRead{ref: s.ref, modTime: s.modTime, size: s.size, src: s.src}
 			s.use(r, ps)
-			cancel(&s.measureT)
 			s.follow()
-		}
-	})
-}
-
-// A width change (a split drag's step): the rows estimated again at
-// once; measuring them all, which goes on a stretch at a time after.
-func BenchmarkPaneWidth(b *testing.B) {
-	b.Run("ui", func(b *testing.B) {
-		_, s, _ := benchWindow(b, false)
-		realTimers(b)
-		i := 0
-		for b.Loop() {
-			s.measure(300 + float32(i%2)*10)
-			cancel(&s.measureT)
-			i++
-		}
-	})
-	b.Run("all", func(b *testing.B) {
-		_, s, _ := benchWindow(b, false)
-		i := 0
-		for b.Loop() {
-			s.measure(300 + float32(i%2)*10)
-			i++
 		}
 	})
 }

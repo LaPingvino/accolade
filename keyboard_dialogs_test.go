@@ -289,7 +289,7 @@ func TestDialogTabOrder(t *testing.T) {
 // the sample as it opens: they need a state it is not in (a character
 // opened, an import, a strip chosen, a passage picked, the pages in
 // front …) or show a bar or pane the window's own tests check.
-var openedNothing = []string{"edit.find", "edit.replace", "source.adapt", "source.linkUp", "source.linkGuess", "source.learned",
+var openedNothing = []string{"edit.find", "edit.replace", "source.linkUp", "source.linkGuess", "source.learned",
 	"production.tag", "production.breakdown", "production.schedule", "preview.pageSetup", "strips.moveTo", "strips.editDay",
 	"view.topRowAdd", "fixup.applyRules", "fixup.ocrAgain", "chars.rename", "chars.merge", "chars.alias",
 	"revision.removeDone", "revision.restoreScene", "source.relinkFromHere"}
@@ -297,7 +297,7 @@ var openedNothing = []string{"edit.find", "edit.replace", "source.adapt", "sourc
 // openedNothingWhy says why, for docs/KEYBOARD.md.
 var openedNothingWhy = map[string]string{
 	"edit.find": "the search bar (TestFocusIsVisible checks it)", "edit.replace": "the search bar (TestFocusIsVisible checks it)",
-	"source.adapt": "a passage picked in the Source pane", "source.linkUp": "unlinked scenes that read like the source",
+	"source.linkUp":    "unlinked scenes that read like the source",
 	"source.linkGuess": "a guess for the cursor's scene", "source.learned": "the Source pane's list (the panes are audited)",
 	"production.tag": "words selected", "production.breakdown": "the Production pane's Break Down stage (the panes are audited)",
 	"production.schedule": "the Production pane's Schedule stage (the panes are audited)", "preview.pageSetup": "the pages in front (File > Page Setup… is audited)",

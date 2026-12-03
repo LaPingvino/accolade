@@ -18,7 +18,7 @@ go test -run 'TestSample' .                         # checks it, and checks a fr
 ```
 
 The generator saves the script as an .accolade, chooses the source (kept in the bundle), puts in each link with
-Link to Source Passage, marks a passage as cut, fills in the Characters pane, writes what Accolade learned and the
+Link Selection Here, fills in the Characters pane, writes what Accolade learned and the
 Notes, saves a draft, locks the scene numbers, omits a scene, types a scene in after the lock, locks the pages, tags
 the breakdown, puts the scenes on two shoot days, issues White, makes Blue's changes and issues Blue, then saves.
 `TestSample` opens the embedded file as File > Open Sample does, in a window with new settings and data, and checks
@@ -53,8 +53,7 @@ USA, check your own country's law before using it. The script's Notes say the sa
 | A range link | `textStart,textEnd` within one passage |
 | A link over two passages | Prohor's arrival, passages 22–23 |
 | A twin told apart by a prefix | `"Yes."` also opens `"Yes, your honour."`: `text=visit?-,"Yes."` |
-| Passages cut | "Do you know that for a fact?" and "Yes, your honour." |
-| Passages still to adapt | the last two, for Next Source Passage |
+| Source not used yet | the last two paragraphs: not lit, nothing owed |
 | Learned: an alias | `/* Adaptation */`: YELDYRIN = the policeman |
 | Learned: not characters | Petersburg, Moscow |
 | Learned: a place | the timber-yard = EXT. PITCHUGIN'S TIMBER-YARD |

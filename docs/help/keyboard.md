@@ -4,7 +4,7 @@ Everything Accolade does can be done without a mouse. This page walks through a 
 
 ## Finding anything
 
-- **Ctrl+K** or **F1** — the command palette: type a few letters of any command (the letters in order: “nsp” is Next Source Passage), **Enter** runs it. Every command of the menus and the ribbon is there.
+- **Ctrl+K** or **F1** — the command palette: type a few letters of any command (the letters in order: “lsh” is Link Selection Here), **Enter** runs it. Every command of the menus and the ribbon is there.
 - **F10**, or **Alt** pressed and let go (not on a Mac) — the ribbon's key tips: a letter on each tab, then on each button.
 - **F6** and **Shift+F6** — from the script to each pane in turn and back; **Esc** in a pane goes back to the script.
 - **Ctrl+PgDn** and **Ctrl+PgUp** — the middle tabs (the script, the cards, the stripboard, the Table Read).
@@ -28,9 +28,10 @@ Everything Accolade does can be done without a mouse. This page walks through a 
 
 ## Adapting
 
-- **Ctrl+Alt+J** and **Ctrl+Alt+K** — the next and previous passage still to adapt; **Ctrl+Alt+A** — Adapt…: how and where it goes in, **Enter** takes the likely choice.
-- **Ctrl+Alt+G** — the scene's guessed link to the source; Adaptation > Link to Source Passage — link the selection to the source passage.
-- **F6** reaches the Source pane beside the script, Tab its passages' buttons.
+- **Ctrl+Alt+L** — link the words selected in the source to the cursor's section, beat or scene; **Ctrl+Alt+A** — a new scene for them.
+- **Ctrl+Alt+S** — the cursor's part's stretch selected in the source; **Ctrl+Alt+O** (or **Enter** in the source) — from the source's cursor to the part that adapts it.
+- **Ctrl+Alt+G** — the scene's guessed link to the source.
+- **F6** reaches the Source pane beside the script: the arrows move through it, **Shift** with them selects.
 
 ## Production
 

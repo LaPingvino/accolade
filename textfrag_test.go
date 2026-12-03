@@ -206,15 +206,10 @@ func TestFragmentDisambiguation(t *testing.T) {
 	if mt := lm3.matchRef(linkRef{Dir: d}); mt.Kind != linkAmbiguous {
 		t.Errorf("the twins' link: %+v", mt)
 	}
-	// cut, they are told apart in the old form's way, "(2)", still read
+	// an old entry telling them apart in the old form's way, "(2)", still read
 	ps3 := passagesOf(src3)
-	for _, i := range []int{1, 4} {
-		if c := cutFor(ps3, i); !c.Ref.Old || resolveCut(c, ps3) != (cutSpan{i, i}) {
-			t.Errorf("twin %d cut as %q", i, c.String())
-		}
-	}
-	if c := cutFor(ps3, 4); c.String() != `"Yes." (2)` {
-		t.Errorf("the second twin's entry: %q", c.String())
+	if c, ok := parseCutEntry(`"Yes." (2)`); !ok || resolveCut(c, ps3) != (cutSpan{4, 4}) {
+		t.Errorf("the second twin's entry: %+v", c)
 	}
 }
 
@@ -238,11 +233,11 @@ func TestFragmentRange(t *testing.T) {
 	}
 	script := "INT. GARDEN - DAY\n\n[[from: #:~:text=She opened the door,stepped out]]\n\nRain.\n"
 	m := newSourceModel(ps, script, nil)
-	if !slices.Equal(m.status, []passageStatus{statusNone, statusAdapted, statusAdapted, statusAdapted, statusToDo}) {
-		t.Errorf("statuses %v", m.status)
+	if sp := m.matches[0].span(); sp != (srcSpan{First: 1, Last: 3, To: 3}) { // to "out", as a browser marks it
+		t.Errorf("span %+v", sp)
 	}
-	if !slices.Equal(m.linked(2), []int{0}) || m.position(2) != 3 {
-		t.Errorf("linked %v, position %d", m.linked(2), m.position(2))
+	if !slices.Equal(m.linked(2), []int{0}) {
+		t.Errorf("linked %v", m.linked(2))
 	}
 	// written: the first passage's words to the last's
 	d, u := fragmentFor(lm, wholeSpan(1, 3))
@@ -333,11 +328,10 @@ func TestFragmentBlockEntries(t *testing.T) {
 	if !strings.Contains(got, "  INT. KITCHEN - NIGHT = #:~:text=a=b,c\n  EXT. YARD = #:~:text=Anna%2C at last\n  INT. HALL = \"Old quote\"") {
 		t.Errorf("skipped written:\n%s", got)
 	}
-	// resolved: a range cut cuts each
+	// resolved: a range entry names each
 	ps := passagesOf("One two three.\n\nFour five.\n\nSix.\n")
-	m := newSourceModel(ps, "INT. A\n\n/* Adaptation\ncut:\n  #:~:text=One two,five\n*/\n", nil)
-	if !slices.Equal(m.status, []passageStatus{statusCut, statusCut, statusToDo}) {
-		t.Errorf("range cut %v", m.status)
+	if c, ok := parseCutEntry("#:~:text=One two,five"); !ok || resolveCut(c, ps) != (cutSpan{0, 1}) {
+		t.Errorf("range entry %+v", c)
 	}
 }
 
@@ -360,13 +354,13 @@ func TestUpdateSourceLinks(t *testing.T) {
 		"[[from: #:~:text=“Who's,answered.]]",  // near: re-anchored to its passage's words
 		"[[from: \"Not in the story at all\"]]",
 		"skipped links:\n  INT. HOUSE - NIGHT = #:~:text=It,late.",
-		"cut:\n  #:~:text=late.-,The,falling.",
+		"cut:\n  \"The rain kept falling.\" (2)", // cuts stopped mattering: left as written
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("no %q in\n%s", want, text)
 		}
 	}
-	if !strings.Contains(w.statusLabel.Text, "Updated 4 source links") || !strings.Contains(w.statusLabel.Text, "2 left") {
+	if !strings.Contains(w.statusLabel.Text, "Updated 3 source links") || !strings.Contains(w.statusLabel.Text, "2 left") {
 		t.Errorf("status %q", w.statusLabel.Text)
 	}
 	after := s.current()
@@ -377,9 +371,6 @@ func TestUpdateSourceLinks(t *testing.T) {
 		if a, b := after.matches[i], before.matches[i]; a.Kind != b.Kind && !(b.Kind == linkNear && a.Kind == linkFound) || !slices.Equal(a.Passages, b.Passages) {
 			t.Errorf("link %d: %+v, was %+v", i, a, b)
 		}
-	}
-	if !slices.Equal(after.status, before.status) || !slices.Equal(after.cutAt, before.cutAt) {
-		t.Errorf("statuses %v, were %v; cuts %v, were %v", after.status, before.status, after.cutAt, before.cutAt)
 	}
 	// once more: nothing to do (the ambiguous and missing still left)
 	w.updateSourceLinks()
@@ -585,7 +576,7 @@ func TestFragmentFileNames(t *testing.T) {
 		s.follow()
 		return s.info.Text
 	}
-	if info := follow(2); strings.Contains(info, "names") || !strings.Contains(info, "1 passage") {
+	if info := follow(2); strings.Contains(info, "names") {
 		t.Errorf("story.md: %q", info)
 	}
 	if info := follow(6); !strings.Contains(info, "names other.md, not this script's source") {

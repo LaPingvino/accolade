@@ -27,7 +27,7 @@ import (
 // one spans passages i to j. TestMakeSample (UPDATE_SAMPLE=1) builds
 // examples/sample.accolade from them through Accolade's own commands, as
 // a writer would: Save As .accolade, Choose Source, Link to Source
-// Passage, Mark as Cut, the Characters pane, Lock Scene Numbers, Omit
+// Selection Here, the Characters pane, Lock Scene Numbers, Omit
 // Scene, Save Draft, Lock Pages, Issue, Tag Selection, the stripboard.
 // TestSampleFresh builds it again and checks it, so the generator keeps
 // working as the formats change; TestSample checks the one the app
@@ -44,7 +44,7 @@ const sampleNotes = `This is Accolade's sample script (File > Open Sample), made
 
 The story: "A Chameleon" by Anton Chekhov, in Constance Garnett's English translation (The Cook's Wedding and Other Stories, The Tales of Chekhov vol. 12). Text from Project Gutenberg eBook #13417, whose catalogue record says: "Public domain in the USA." Outside the USA, check your country's law before using it.
 
-Partly adapted on purpose: the last two passages are still to adapt (Adaptation > Next Source Passage), and two are marked as cut.`
+Partly adapted on purpose: the story's last two paragraphs are not used yet. Select words in the source and Link them (Adaptation > Link Selection Here) to the cursor's scene, beat or section.`
 
 // sampleMarker is where a link goes in the adaptation as typed.
 var sampleMarker = regexp.MustCompile(` ?\{\{(\d+)(?:-(\d+))?\}\}`)
@@ -79,7 +79,7 @@ func makeSample(t *testing.T) []byte {
 		t.Fatalf("the source is not in the bundle: %+v", r)
 	}
 
-	// Link to Source Passage at each marker, the passage picked in the pane
+	// Link Selection Here at each marker, the passage selected in the pane
 	w.showPane("source", false)
 	s := w.sourcePane()
 	s.load()
@@ -92,11 +92,12 @@ func makeSample(t *testing.T) []byte {
 		from, to := len([]rune(text[:m[0]])), len([]rune(text[:m[1]]))
 		i, _ := strconv.Atoi(text[m[2]:m[3]])
 		e.Replace(from, to, "")
-		if m[4] < 0 { // one passage: the command itself
-			s.list.Select(i)
+		if m[4] < 0 { // one passage: the command itself, the passage selected in the pane
+			a, b := s.text.offsets(wholeSpan(i, i))
+			s.reader.Select(a, b)
 			e.SetCursorOffset(from)
 			w.linkToSource()
-			if !strings.HasPrefix(w.statusText(), "Linked to") {
+			if !strings.HasPrefix(w.statusText(), "Linked ") {
 				t.Fatalf("passage %d: %q", i, w.statusText())
 			}
 			continue
@@ -109,12 +110,6 @@ func makeSample(t *testing.T) []byte {
 		}
 		at, insert, _ := insertLink(e.Text(), from, fragmentNote("", []textDirective{d}), w.sceneStarts())
 		e.Replace(at, at, insert)
-	}
-	// Mark Source Passage as Cut: "Do you know that for a fact?" and its answer
-	s.load()
-	for _, i := range []int{16, 17} {
-		s.list.Select(i)
-		s.toggleCut()
 	}
 
 	// the Characters pane: notes and fields, an alias, a name listed who
@@ -386,13 +381,9 @@ var sampleFeatures = []struct {
 			return l.Ref.Dir.Prefix != "" && l.Ref.Dir.Start == `"Yes."`
 		}), "no prefix- link to the second \"Yes.\"")
 	}},
-	{"passages cut", func(w *MainWindow) error {
+	{"source not used yet", func(w *MainWindow) error {
 		s := sampleSource(w)
-		return want(s.statusOf(16) == statusCut && s.statusOf(17) == statusCut, "passages 16, 17 are %v %v", s.statusOf(16), s.statusOf(17))
-	}},
-	{"passages still to adapt", func(w *MainWindow) error {
-		s := sampleSource(w)
-		return want(s.statusOf(29) == statusToDo && s.statusOf(30) == statusToDo, "the last two are %v %v", s.statusOf(29), s.statusOf(30))
+		return want(len(s.coveringAt(29, 0))+len(s.coveringAt(30, 0)) == 0, "the last two are used")
 	}},
 	{"learned: an alias", func(w *MainWindow) error {
 		l := sampleLearned(w)

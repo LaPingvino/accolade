@@ -273,11 +273,13 @@ func TestRibbonSourceTab(t *testing.T) {
 	if r.selected != "Adaptation" {
 		t.Fatal("no Adaptation tab with a source")
 	}
-	if b := buttonOf(r, "source.adapt"); b == nil || b.Disabled() || !b.large {
-		t.Error("Adapt Source Passage: not a large enabled button")
+	if b := buttonOf(r, "source.link"); b == nil || b.Disabled() || !b.large {
+		t.Error("Link Selection Here: not a large enabled button")
 	}
-	if b := buttonOf(r, "source.next"); b == nil || b.Disabled() {
-		t.Error("Next Source Passage: not an enabled button")
+	for _, id := range []string{"source.newScene", "source.show", "source.goScene"} {
+		if b := buttonOf(r, id); b == nil || b.Disabled() {
+			t.Errorf("%s: not an enabled button", id)
+		}
 	}
 }
 
@@ -777,13 +779,13 @@ func TestRibbonShortLabels(t *testing.T) {
 	t.Cleanup(func() { tooltip.Delay = old })
 	w.setDocumentType(false)
 	r.selectTab("Adaptation")
-	next := buttonOf(r, "source.next")
-	if next.label != "Next" {
-		t.Fatalf("Next Source Passage shows %q", next.label)
+	next := buttonOf(r, "source.goScene")
+	if next.label != "To the Script" {
+		t.Fatalf("Go to the Script from the Source shows %q", next.label)
 	}
 	next.MouseIn(nil)
 	waitFor(t, "the tooltip", func() bool { return w.tooltips.Text() == next.AccessibilityLabel() })
-	if !strings.HasPrefix(w.tooltips.Text(), "Next Source Passage") {
+	if !strings.HasPrefix(w.tooltips.Text(), "Go to the Script from the Source") {
 		t.Errorf("tooltip %q", w.tooltips.Text())
 	}
 	next.MouseOut()

@@ -26,7 +26,6 @@
 #   state.go, watchdog_js.go: names in a debugging report
 #   (and, one by one below, log lines, regular expressions, CSS, dates,
 #   the Fountain the script is written in, TOML keys, ids)
-adapt_plan.go "Scene "
 adaptation.go "PLACE - DAY"
 adaptation_learned.go "no characters"
 adaptation_learned.go "no one"
@@ -273,7 +272,6 @@ settings_titlepages.go "Title: The Lighthouse Keeper\nCredit: Written by\nAuthor
 settings_titlepages.go "TitlePages"
 settings_titlepages.go "\n\n.THE SCRIPT\n"
 shortcuts_help.go *
-source_pane.go "The quick brown fox jumps over the lazy dog. "
 source_start.go *
 spell_checker.go "Added word to dictionary: %s"
 spell_checker.go "Spell checker disabled"
