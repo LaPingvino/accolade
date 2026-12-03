@@ -77,13 +77,14 @@ A language or a script format of your own (Preferences > Script & Pages: Edit Le
 
 - `assets/lexington/lexington.toml` — the script's language's scene words and matchup, which language is standard Fountain's (`Standard`) and its words, in full — even when they are Lexington's own, so the script reads the same on a machine whose words for that language were changed — and a format kept in your Lexington settings if it differs from Lexington's defaults;
 - `assets/lexington/formats/name.toml` — the script's format, if it is one of your own, and any of your own it starts from (`Base`);
-- `info.json` names the format (Accolade's entry, `"format": "my-radio"`): an .accolade keeps its own format, whatever the one chosen for new scripts.
+- `info.json` names the format (Accolade's entry, `"format": "my-radio"`): an .accolade keeps its own format, whatever the one chosen for new scripts;
+- its file-local formats, a Final Draft import's look among them, whether in use or not, so switching to a standard format and back loses nothing (see [Script formats](#script-formats-the-standard-ones-yours-the-scripts-own)).
 
 Opening it, these are used for that script only, over your own settings: its own wins for it, other scripts and windows keep yours, and nothing in your settings changes. Saving it again takes them along again. If it brought something you do not have, or have otherwise under the same name, the status line says so.
 
 **File > Add to My Settings…** (also on Preferences > Script & Pages while such a script is open) lists what the script brought and copies it into your settings. Something you have none of is added (untick it to leave it out). Something you have under the same name but otherwise shows both, yours and theirs, with a choice: **Keep mine** (the default: nothing of yours changes), **Take theirs** (replaces yours), or **Keep both** (theirs added under another name, `xq-2`, which this script then uses). Nothing is overwritten without that choice. Your lexington.toml is changed as text, its comments and the rest left as they are; if it is written in a way Accolade cannot add to safely, nothing is changed and you are told so.
 
-Only an .accolade carries them: a .highland, .textpack, .textbundle or plain .fountain made from it leaves them out (the script there reads your settings), and Save As or a rename to one of those writes the file anew without them. In the browser, your settings are the ones it keeps.
+Only an .accolade carries them: a .highland, .textpack, .textbundle or plain .fountain made from it leaves them out (but keeps the script's file-local formats for that file on this machine) (the script there reads your settings), and Save As or a rename to one of those writes the file anew without them. In the browser, your settings are the ones it keeps.
 
 ### Saving a bundle as plain Fountain
 
@@ -129,9 +130,25 @@ File > Export… (Ctrl+E) writes:
 
 The dialog has the format, the folder and the file name, and what part of the script: only the scenes with a tag or colour, or one character's sides. How the pages look is File > Page Setup…'s, which the dialog shows in a line with a Page Setup… button.
 
+### The Page tab
+
+The ribbon's **Page** tab (in the Menus look, the **Page** menu) has how the script prints in one place, each a toggle that shows whether it is on or a list that shows what is chosen: Format, Paper, Page Breaks; Title Page (print it, its look, Edit…); Scene Numbers, CONTINUEDs (as Production), MORE/CONT'D; Revision Marks in print (once a revision is issued), Colours and their style; Name Once and the shared parenthetical of dual dialogue; Preview and Page Setup…. They are Page Setup's settings: a change here shows in Page Setup and in Export's, Print's and the preview's line at once, and a preview shown is made again. The title page's look and Name Once are the script's own choices, as in Page Setup. The palette finds each by the words one would type (paper, a4, cont'd, widows, dual dialogue, translation, colours or colors), and Preferences' search finds Page Setup by them.
+
+### Script formats: the standard ones, yours, the script's own
+
+Every list of formats (Page > Format, Format > Script Format, the Page menu, the toolbar's in the Menus look, Page Setup, the Fix-Up tab after an import) is laid out the same: the standard formats and your own first, then a thin line, then the script's own **file-local** formats, the one in use ticked.
+
+- **A Final Draft script brings its look.** An `.fdr`, `.fdt` or `.fdx` opened is laid out in its own element definitions (margins, case, bold, underlining, spacing), read by Lexington as a format named after the file, *From CSI.fdr*: it prints as Final Draft printed it, and the status line says which standard format is nearest. Final Draft 7's own screenplay template is such a look (headings not bold, the cue at 3.5"). A file whose look is the same as a standard format's (an FDX without element settings) simply uses that format.
+- **The nearest standard, one click away.** With a file-local format in use, the list ends with *Switch to the Standard: Screenplay* (the nearest one) and *Copy to My Formats…*. Switching keeps the file-local format with the script, under the line: choose it again to switch back, nothing lost.
+- **Copy to My Formats…** makes it one of your own (your formats folder, as Add to My Settings… keeps a format an .accolade brought), in every script's list above the line. **File > New as:** (on the ribbon File > New, and at the end of File > New from Structure) chooses the format File > New and New from Structure start a script in, and starts in the copy at once: scan or import a script, copy its format over, start a new script in it.
+- **Where the script keeps it.** An .accolade keeps it inside, `assets/lexington/formats/from-csi.toml`, `info.json` naming it, so it prints the same anywhere and with Lexington's command line too. Any other file (.fountain, .highland, .textbundle) keeps it for that file on this machine (in the browser, in the settings it keeps), following a rename or Save As; Save As offers .accolade for such a script, and its list of the script's files says where the format goes. Nothing is dropped without saying so.
+- **Exports.** An FDX or FDR export writes the format's look as Final Draft's element settings, so Final Draft opens it laid out the same; Page Setup shows the format for them.
+
+What the editor shows: each element in its format's column and width, as before. Lexington 1.73's same-line elements (a format's `Join`, as the French continuité puts the parenthetical on the name's line) and its two-column AV script are the printed page's: the editor keeps each Fountain line on a line of its own, and the preview shows the page as it prints.
+
 ### Page Setup
 
-File > Page Setup… (also on the ribbon by Print, and in Production > Options) sets how the script prints, for Export, Print and Preview PDF alike: the script format and paper, the title page, scene numbers, CONTINUEDs (Production), colours from the scenes' colour notes and how they show, page breaks, revision marks (once issued), revised pages only and their colour's paper, and FDX's and LaTeX's template. It shows only what the format at its top uses: open from Export, that export's format; from Print, Print; from Preview PDF, the PDF. Export, Print and Preview PDF each show the page setup in a line, with a Page Setup… button; Preview PDF makes the pages again after a change. Locked pages keep the layout they were locked in. The ribbon's Scene Numbers and CONTINUEDs are the same settings.
+File > Page Setup… (also on the ribbon's Page tab, by Print, and in Production > Options) sets how the script prints, for Export, Print and Preview PDF alike: the script format and paper, the title page, scene numbers, CONTINUEDs (Production), colours from the scenes' colour notes and how they show, page breaks, revision marks (once issued), revised pages only and their colour's paper, and FDX's and LaTeX's template. It shows only what the format at its top uses: open from Export, that export's format; from Print, Print; from Preview PDF, the PDF. Export, Print and Preview PDF each show the page setup in a line, with a Page Setup… button; Preview PDF makes the pages again after a change. Locked pages keep the layout they were locked in. The Page tab's toggles and lists are the same settings.
 
 ### Preview PDF
 

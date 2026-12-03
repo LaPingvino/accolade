@@ -125,6 +125,10 @@ What comes across:
 
 Final Draft 7 and earlier saved scripts as `.fdr` and templates as `.fdt`, a binary format today's Final Draft no longer opens. Accolade opens them as it opens an FDX, without Final Draft: File > Open… (its picker lists them under Final Draft 5–7), dropping the file on the window, Open Recent, or the palette ("fdr", "open final draft"). The paragraphs come across with their elements (the template's own as action, kept by their type), bold, italics, underlining and capitals, script notes, scene numbers, dual dialogue, revisions with their marks, locked pages and the title page. The text is read in Mac Roman or Windows-1252, as the file says. Like an FDX, the script opens unsaved.
 
+### Its look comes along
+
+An FDX, `.fdr` or `.fdt` also brings its element definitions: the script is laid out in them, as a format of its own named after the file (*From CSI.fdr*), listed under a line in Page > Format and on the Fix-Up tab, the nearest standard format named in the status line. One click (*Switch to the Standard: …* at the end of the list) prints it as that standard instead, and choosing the file's format again brings its look back. **Copy to My Formats…** keeps the look as one of your formats, and **File > New as:** starts new scripts in it. Saved as an .accolade the format goes inside; saved as .fountain it is kept for that file on this machine. See [File Formats](formats.md#script-formats-the-standard-ones-yours-the-scripts-own).
+
 ## Saving for Final Draft
 
 File > Export… with Final Draft (FDX) writes an .fdx file:
@@ -135,7 +139,8 @@ File > Export… with Final Draft (FDX) writes an .fdx file:
 - each scene's length and page;
 - the breakdown's tags, with the cast taken from the cues;
 - with "Revision marks" on, the revision sets and which lines changed;
-- locked pages, when the script has them.
+- locked pages, when the script has them;
+- the script format's look as Final Draft's element settings (margins, case, bold, spacing): a format of your own or a Final Draft script's own comes back laid out the same.
 
 Sections, synopses and boneyard are left out: Final Draft has no place for them.
 
