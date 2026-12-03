@@ -92,7 +92,7 @@ Change `parents` to change what a version is based on, `line` to move it to anot
 
 Accolade checks the file every time it reads it. A version based on one that is not there, versions based on each other in a circle, a missing snapshot, two versions with one id, or versions sent out on two lines with none named official: each is shown with the line of the file. Nothing writes over the file until it is right again.
 
-A script from before Versions keeps its drafts and issues. Accolade reads its old `drafts.json` as one line of versions, each based on the one before, with the issues as the sent-out versions on the official line. It writes `history.toml` the first time you keep a version, and leaves `drafts.json` as it was.
+A script from before Versions keeps its drafts and issues. Accolade reads its old `drafts.json` as one line of versions, each based on the one before, with the issues as the sent-out versions on the official line. It writes `history.toml` the first time you keep a version. From then on `history.toml` is the one Accolade reads; `drafts.json` is written again from it each time, so an older Accolade (0.19) still finds every draft and issue.
 
 ## Taking a version back
 

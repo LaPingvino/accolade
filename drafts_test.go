@@ -117,7 +117,7 @@ func TestDraftsInBundle(t *testing.T) {
 			names = append(names, strings.TrimPrefix(a.name, "Script.textbundle/"))
 		}
 	}
-	want := []string{"assets/drafts/01-first-draft/text.fountain", "assets/drafts/history.toml",
+	want := []string{"assets/drafts/01-first-draft/text.fountain", "assets/drafts/history.toml", "assets/drafts/drafts.json",
 		"assets/drafts/03-uber-cafe/text.fountain", "assets/drafts/03-uber-cafe/source.md", "assets/drafts/04-fourth/text.fountain"}
 	slices.Sort(names)
 	slices.Sort(want)
@@ -211,7 +211,7 @@ func TestDraftsOfPlainScript(t *testing.T) {
 	}
 	w.typeAfterRename(q, q, a, a)
 	w.currentFile = a
-	if w.bundle == nil || len(w.bundle.extras) != 2 {
+	if w.bundle == nil || len(w.bundle.extras) != 3 { // its text, history.toml, drafts.json
 		t.Fatalf("bundle %+v", w.bundle)
 	}
 	if ds := draftsOf(t, w); len(ds) != 1 || ds[0].Name != "One" {
@@ -313,7 +313,7 @@ func TestNewDraftSkipSame(t *testing.T) {
 	dir := extrasFolder(t.TempDir())
 	now := time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC)
 	_, files, ok, err := newDraft(dir, "", "", []byte("A"), ".fountain", nil, now, false)
-	if err != nil || !ok || len(files) != 2 {
+	if err != nil || !ok || len(files) != 3 { // its text, history.toml, drafts.json
 		t.Fatalf("%v %v %v", files, ok, err)
 	}
 	dir.write(files)

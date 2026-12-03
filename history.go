@@ -40,8 +40,8 @@ import (
 //
 // A store from before (drafts.json alone) is read as a history in
 // memory (migrateDrafts) and written as history.toml the first time the
-// store is written to; drafts.json stays as it was, for an older
-// Accolade.
+// store is written to. drafts.json is written again with every write,
+// made from the history (projection), for an older Accolade.
 
 const (
 	historyName = draftsDir + "history.toml"
@@ -375,7 +375,23 @@ func (h *history) files() ([]bundleFile, error) {
 	if err := h.check(data, nil); err != nil {
 		return nil, err
 	}
-	return []bundleFile{{historyName, data}}, nil
+	proj, err := h.projection()
+	if err != nil {
+		return nil, err
+	}
+	return []bundleFile{{historyName, data}, proj}, nil
+}
+
+// projection is drafts.json made from the history, written with it so
+// that an Accolade from before history.toml (0.19) still finds every
+// draft and issue. Once history.toml is there it is never read back:
+// history.toml is the source, drafts.json only follows it.
+func (h *history) projection() (bundleFile, error) {
+	idx, err := json.MarshalIndent(draftsIndex{Version: 1, Drafts: h.Versions}, "", "  ")
+	if err != nil {
+		return bundleFile{}, err
+	}
+	return bundleFile{draftsIndexName, append(idx, '\n')}, nil
 }
 
 // Checking.

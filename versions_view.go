@@ -640,7 +640,11 @@ func (w *MainWindow) editHistoryFile() {
 				if err != nil {
 					return nil, err
 				}
-				return []bundleFile{{historyName, text}}, nil
+				proj, err := h.projection() // drafts.json follows, for an older Accolade
+				if err != nil {
+					return nil, err
+				}
+				return []bundleFile{{historyName, text}, proj}, nil
 			}, func(err error) {
 				if err != nil {
 					problem.SetText(err.Error())

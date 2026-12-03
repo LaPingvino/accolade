@@ -173,7 +173,7 @@ func TestFlushBundleWrites(t *testing.T) {
 		t.Errorf("draft %q", got)
 	}
 	uiSleep(50 * time.Millisecond) // a late result changes nothing
-	if w.bundleBusy() || w.bundle == nil || len(w.bundle.extras) != 2 {
+	if w.bundleBusy() || w.bundle == nil || len(w.bundle.extras) != 3 { // the draft, history.toml, drafts.json
 		t.Errorf("after: busy %v bundle %+v", w.bundleBusy(), w.bundle)
 	}
 }

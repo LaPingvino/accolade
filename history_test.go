@@ -64,7 +64,8 @@ func oldStore(t *testing.T) memExtras {
 }
 
 // A store from before is read as a history without losing a field, and
-// history.toml written from it reads back the same; drafts.json stays.
+// history.toml written from it reads back the same; drafts.json is
+// written again from it, every draft as it was, for an older Accolade.
 func TestHistoryMigration(t *testing.T) {
 	m := oldStore(t)
 	old := string(m[draftsIndexName])
@@ -113,8 +114,26 @@ func TestHistoryMigration(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.write(files)
-	if string(m[draftsIndexName]) != old {
-		t.Error("drafts.json was changed")
+	var proj draftsIndex
+	if err := json.Unmarshal(m[draftsIndexName], &proj); err != nil {
+		t.Fatal(err)
+	}
+	var was draftsIndex
+	json.Unmarshal([]byte(old), &was)
+	if len(proj.Drafts) != len(was.Drafts) {
+		t.Fatalf("drafts.json: %d drafts, was %d", len(proj.Drafts), len(was.Drafts))
+	}
+	for i, d := range was.Drafts {
+		p := proj.Drafts[i]
+		if p.ID != d.ID || p.Name != d.Name || !p.Date.Equal(d.Date) || p.Kind != d.Kind || p.Text != d.Text || p.Source != d.Source ||
+			p.Colour != d.Colour || p.Issued != d.Issued || p.Withdrawn != d.Withdrawn || p.Base != d.Base || !reflect.DeepEqual(p.Made, d.Made) {
+			t.Errorf("drafts.json's %s: %+v, was %+v", d.ID, p, d)
+		}
+	}
+	// and only history.toml is read: drafts.json changed by hand is not
+	m[draftsIndexName] = []byte(`{"version":1,"drafts":[]}`)
+	if h3, err := readHistory(m); err != nil || len(h3.Versions) != 6 {
+		t.Errorf("drafts.json read back over history.toml: %v", err)
 	}
 	h2, err := readHistory(m)
 	if err != nil {
@@ -148,7 +167,7 @@ func TestHistoryImmutable(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, f := range files {
-		if _, was := before[f.name]; was && f.name != historyName {
+		if _, was := before[f.name]; was && f.name != historyName && f.name != draftsIndexName {
 			t.Errorf("%s written over", f.name)
 		}
 	}
@@ -168,12 +187,12 @@ func TestHistoryImmutable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(files) != 1 || files[0].name != historyName {
+	if len(files) != 2 || files[0].name != historyName || files[1].name != draftsIndexName {
 		t.Errorf("an edit writes %v", files)
 	}
 	m.write(files)
 	for k, v := range before {
-		if k != historyName && string(m[k]) != v {
+		if k != historyName && k != draftsIndexName && string(m[k]) != v {
 			t.Errorf("%s changed", k)
 		}
 	}
