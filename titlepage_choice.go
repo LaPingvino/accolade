@@ -4,7 +4,6 @@ package main
 
 import (
 	"cmp"
-	"strings"
 
 	"github.com/LaPingvino/lexington/rules"
 )
@@ -34,33 +33,13 @@ const titleChoicesPref = "title-page-templates"
 
 // titleChoiceOf is the template key kept for the script at path, "" for
 // none.
-func (w *MainWindow) titleChoiceOf(path string) string {
-	if path == "" || w.settings == nil {
-		return ""
-	}
-	path = absPath(path)
-	for _, e := range w.settings.GetStringSlice(titleChoicesPref) {
-		if key, p, ok := strings.Cut(e, "\t"); ok && p == path {
-			return key
-		}
-	}
-	return ""
-}
+func (w *MainWindow) titleChoiceOf(path string) string { return w.keptFor(titleChoicesPref, path) }
 
 // keepTitleChoice keeps key as the template of the script at path.
 func (w *MainWindow) keepTitleChoice(path, key string) {
-	if path == "" || key == "" || w.settings == nil || w.titleChoiceOf(path) == key {
-		return
+	if key != "" {
+		w.keepFor(titleChoicesPref, path, key)
 	}
-	path = absPath(path)
-	list := []string{key + "\t" + path}
-	for _, e := range w.settings.GetStringSlice(titleChoicesPref) {
-		if _, p, _ := strings.Cut(e, "\t"); p != path && len(list) < maxDocumentTypes {
-			list = append(list, e)
-		}
-	}
-	w.settings.SetStringSlice(titleChoicesPref, list)
-	_ = w.settings.Save()
 }
 
 // titleChoiceKey is a template's key as a choice is kept: the standard

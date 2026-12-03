@@ -651,13 +651,17 @@ func (ed *ExportDialog) finishExport(err error, outputPath string) {
 		}
 		ed.statusLabel.SetText(T("Export completed successfully"))
 
-		// Show success dialog with option to open file
+		if inBrowser { // no folder to open there: the download is offered (above)
+			ed.window.setStatus(T("Exported to %s", filepath.Base(outputPath)))
+			ed.dialog.Hide()
+			return
+		}
 		confirmDialog := dialog.NewConfirm(
 			T("Export Complete"),
 			T("Document exported successfully to:\n%s\n\nWould you like to open the containing folder?", outputPath),
 			func(open bool) {
 				if open {
-					ed.openContainingFolder(outputPath)
+					openFolder(filepath.Dir(outputPath))
 				}
 				ed.dialog.Hide()
 			},
@@ -665,13 +669,6 @@ func (ed *ExportDialog) finishExport(err error, outputPath string) {
 		)
 		confirmDialog.Show()
 	}
-}
-
-func (ed *ExportDialog) openContainingFolder(filePath string) {
-	dir := filepath.Dir(filePath)
-	// This is platform-specific and simplified
-	// In a real implementation, you'd want to handle different operating systems
-	showInfoDialog(T("Folder Location"), T("File saved to: %s", dir), ed.window.fyneWindow)
 }
 
 func (ed *ExportDialog) cancel() {

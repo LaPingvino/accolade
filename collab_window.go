@@ -328,6 +328,7 @@ func (w *MainWindow) newDocument() {
 	w.setStatus("")                     // the last document's message is not this one's (what opens it says its own after)
 	w.fixupFrom = ""                    // another document: no import to fix up (contextual.go)
 	w.titleChoice, w.titleKept = "", "" // its title page template: the default until it has its own
+	w.dualNames = ""                    // and the name once for a translation likewise
 	w.leaveDocs()                       // the script back in the main editor, its documents written (document.go)
 	w.closeCompare()                    // its drafts are the script's going
 	w.zoomOff()                         // another script: nothing of it open alone

@@ -143,7 +143,7 @@ BIZIMA ^
 Welcome!
 ```
 
-The pair counts as one speech (the Characters tab, Details, the Table Read, which shows its name once), and a cue marked `(TRANSLATION)` or `(SUBTITLE)` as none of its own. In **Page Setup** (PDF), **A speech and its translation: the name once** prints the name once over both columns, and **Dual dialogue's shared parenthetical** prints a parenthetical both sides have in the middle once, across both columns. Both are Lexington's settings (`DualNames`, `ParenMerge`), so the `lexington` command prints the same way, and a PDF import reads a shared parenthetical back by the same setting.
+The pair counts as one speech (the Characters tab, Details, the Table Read, which shows its name once), and a cue marked `(TRANSLATION)` or `(SUBTITLE)` as none of its own. In **Page Setup** (PDF), **A speech and its translation: the name once** prints the name once over both columns, and **Dual dialogue's shared parenthetical** prints a parenthetical both sides have in the middle once, across both columns. The name once is the script's own choice: a PDF that prints its translations under one name (as Hope Talks does) is imported with it on, and Page Setup switches it off for that script. An .accolade keeps the choice in its info.json, any other file on this computer. Changed in Page Setup, it is also the default for scripts without a choice of their own, which is Lexington's setting `DualNames`; the shared parenthetical is Lexington's `ParenMerge`, so the `lexington` command prints the same way, and a PDF import reads a shared parenthetical back by the same setting.
 
 ### Lyrics
 

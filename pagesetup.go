@@ -64,7 +64,8 @@ type pageSetup struct {
 	// standard one): titlepage_template.go
 	titleTemplate string
 	// dualNames and parenMerge: a speech and its translation side by side
-	// (PDF), Lexington's settings, not these (export_dual.go)
+	// (PDF), Lexington's settings, not these (export_dual.go); the window's
+	// dualNames is its script's (dualnames_choice.go)
 	dualNames  bool
 	parenMerge string
 }
@@ -122,32 +123,46 @@ func (p pageSetup) writeTo(s *Settings) {
 const pageSetupPref = "page-setup"
 
 // pageSetup is the window's page setup: the settings', with the script's
-// own title page template (titlepage_choice.go).
+// own title page template (titlepage_choice.go) and its name once for a
+// speech and its translation (dualnames_choice.go).
 func (w *MainWindow) pageSetup() pageSetup {
 	p := pageSetupOf(w.settings)
 	p.titleTemplate = w.scriptTitleTemplate()
+	p.dualNames = w.scriptDualNames()
 	return p
 }
 
 // setPageSetup saves p and shows it everywhere: the ribbon's Scene
-// Numbers and CONTINUEDs, Preferences, the other windows.
+// Numbers and CONTINUEDs, Preferences, the other windows, the preview's
+// pages (all of it inside changeSetting, which compares the page setup
+// before with after: Accolade 0.20.0 took the name once in before it, and
+// the preview never followed).
 //
 // The title page template is the script's (titlepage_choice.go): a new
 // one chosen here becomes the script's, and the settings' default for
-// new scripts unless only the script has that template.
+// new scripts unless only the script has that template. The name once
+// likewise (dualnames_choice.go): changed, the script's and Lexington's
+// settings' default.
 func (w *MainWindow) setPageSetup(p pageSetup) {
-	if key := strings.TrimSpace(p.titleTemplate); key != w.titleTemplate() { // (one not here shows as the standard one)
-		w.chooseTitleTemplate(key)
-		if _, mine := machineLex().TitlePage(key); !mine {
+	w.changeSetting(pageSetupPref, func(s *Settings) {
+		if key := strings.TrimSpace(p.titleTemplate); key != w.titleTemplate() { // (one not here shows as the standard one)
+			w.chooseTitleTemplate(key)
+			if _, mine := machineLex().TitlePage(key); !mine {
+				p.titleTemplate = w.defaultTitleTemplate()
+			}
+		} else {
 			p.titleTemplate = w.defaultTitleTemplate()
 		}
-	} else {
-		p.titleTemplate = w.defaultTitleTemplate()
-	}
-	if err := setDualDialogue(p.dualNames, p.parenMerge); err != nil {
-		showErrorDialog(err, w.fyneWindow)
-	}
-	w.changeSetting(pageSetupPref, p.writeTo)
+		dualNames := lexSettings.DualNames // (the default as it is, unless changed)
+		if p.dualNames != w.scriptDualNames() {
+			w.chooseDualNames(p.dualNames)
+			dualNames = p.dualNames
+		}
+		if err := setDualDialogue(dualNames, p.parenMerge); err != nil {
+			showErrorDialog(err, w.fyneWindow)
+		}
+		p.writeTo(s)
+	})
 }
 
 // layoutJob is an export laid out as the page setup says, without what
@@ -157,9 +172,11 @@ func (w *MainWindow) setPageSetup(p pageSetup) {
 func (w *MainWindow) layoutJob() exportJob { return w.layoutJobOf(w.pageSetup()) }
 
 func (w *MainWindow) layoutJobOf(p pageSetup) exportJob {
+	conf := w.lex()
+	conf.DualNames = p.dualNames // the script's (not a layer: Lexington's can only switch it on)
 	return exportJob{
 		format:        w.scriptFormatKey(),
-		conf:          w.lex(),
+		conf:          conf,
 		page:          p.paper,
 		omitTitlePage: !p.titlePage,
 		numberScenes:  p.numberScenes,

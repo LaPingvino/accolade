@@ -13,7 +13,9 @@ import (
 // A speech and its translation side by side (Lexington 1.72): dual
 // dialogue whose two sides have the same name, NAME and NAME ^, as Hope
 // Talks prints its Esperanto with the English beside it. Page Setup's
-// two choices for the PDF are Lexington's settings, DualNames and
+// two choices for the PDF: the name once is the script's own choice
+// (dualnames_choice.go), Lexington's settings' DualNames the default for
+// a script without one; the shared parenthetical is Lexington's
 // ParenMerge in lexington.toml, not Accolade's: the PDF import reads a
 // parenthetical across both columns by the same ParenMerge, so a PDF
 // printed so reads back as it was, and the lexington command prints as

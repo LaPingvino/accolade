@@ -124,6 +124,10 @@ type accoladeInfo struct {
 	// rules.StandardTitlePage for Fountain's; one of one's own is carried
 	// in an .accolade (lexington_carried.go).
 	TitlePage string `json:"titlePage,omitempty"`
+	// DualNames is an .accolade's choice of a speech and its translation
+	// with the name once, "on" or "off" (dualnames_choice.go); none, and
+	// it prints as Lexington's settings say
+	DualNames string `json:"dualNames,omitempty"`
 	// EverySectionBeat: every section of the script is a beat, marked
 	// [[beat]] or not (beatsOf; the script's setting)
 	EverySectionBeat bool `json:"everySectionBeat,omitempty"`
@@ -131,7 +135,7 @@ type accoladeInfo struct {
 
 func (a accoladeInfo) empty() bool {
 	return a.DocumentType == "" && a.Source == "" && a.Drafts == "" && !a.HighlandWarned &&
-		a.Language == "" && a.FountainHash == "" && !a.NoFountainCopy && a.Format == "" && a.TitlePage == "" && !a.EverySectionBeat
+		a.Language == "" && a.FountainHash == "" && !a.NoFountainCopy && a.Format == "" && a.TitlePage == "" && a.DualNames == "" && !a.EverySectionBeat
 }
 
 // textBundle is a bundle as read (Lexington's: where it is, its form and
@@ -366,6 +370,8 @@ type bundleSave struct {
 	format string
 	// titlePage is the script's title page template (titlepage_choice.go)
 	titlePage string
+	// dualNames is the script's choice of the name once (dualnames_choice.go)
+	dualNames string
 	// everySectionBeat is the script's Every Section Is a Beat
 	everySectionBeat bool
 	// form is the form asked for (Save As's Accolade folder; notBundle:
@@ -385,11 +391,11 @@ func (s bundleSave) lex() lexConf {
 // old ones gone (all of them for another kind of bundle); ours names the
 // format and the title page template.
 func (s bundleSave) carried(ours *accoladeInfo, dst string, old []string) (files []bundleFile, gone []string) {
-	ours.Format, ours.TitlePage = "", ""
+	ours.Format, ours.TitlePage, ours.DualNames = "", "", ""
 	if !carriesConf(dst) || s.markdown {
 		return nil, old
 	}
-	ours.TitlePage = s.titlePage
+	ours.TitlePage, ours.DualNames = s.titlePage, s.dualNames
 	if s.format != rules.ScreenplayPreset {
 		ours.Format = s.format
 	}

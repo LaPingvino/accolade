@@ -195,6 +195,9 @@ type MainWindow struct {
 	// file on this machine ("" none yet: it prints with the default),
 	// titlepage_choice.go
 	titleChoice, titleKept string
+	// dualNames is the script's choice of a speech and its translation
+	// with the name once: "on", "off", "" none (dualnames_choice.go)
+	dualNames string
 	// adoptAsked is the Add to My Settings dialog shown last (for tests)
 	adoptAsked *adoptDialog
 	// languageSaid: the script's language was said (by its file, or chosen
@@ -695,6 +698,7 @@ func (w *MainWindow) LoadFile(filePath string) error {
 		w.setCarried(nil, "")
 	}
 	w.openTitleChoice(filePath, bundle)
+	w.openDualNames(filePath, bundle)
 
 	// as stored: Windows-1252, a byte order mark, CR LF are kept for saving
 	text, format := decodeScript(content)
@@ -882,6 +886,15 @@ func (w *MainWindow) readPDF(filePath, lang, ocrLang string, ocrText bool) {
 		}
 		w.setLanguage(lang)
 		w.showImported(filePath, text, T("a PDF: check the result, a PDF only shows how the script looked"))
+		// a speech and its translation under one name, as the PDF has
+		// them: the script's own look (dualnames_choice.go)
+		if hasNamePairs(text, w.sceneHeaders()) {
+			w.dualNames = dualNamesOn
+			if w.statusLabel != nil {
+				w.setStatus(w.statusLabel.Text + " " + T("A speech and its translation print under one name, as in the PDF (Page Setup)."))
+			}
+			w.pagesAgain()
+		}
 		if !named && lang != "en" { // saved, it keeps the language its headings are in
 			w.suggestedName = strings.TrimSuffix(w.suggestedName, ".fountain") + "." + lang + ".fountain"
 			w.updateTitle()
@@ -971,6 +984,7 @@ func (w *MainWindow) saveToFile(filePath string) error {
 		utf8Instead = utf8Instead || also
 	}
 	w.pinTitleChoice(filePath) // the template it prints with is its own from now on
+	w.keepFor(dualNamesChoicesPref, filePath, w.dualNames)
 	if err := w.writeScript(filePath, data, nativeData); err != nil {
 		return fmt.Errorf(T("failed to write file: %v"), err)
 	}
@@ -998,7 +1012,7 @@ func (w *MainWindow) writeScript(filePath string, data, native []byte) error {
 			return errors.New(T("a bundle folder cannot be saved in the browser: use .accolade or .textpack"))
 		}
 		markdown, gen, lang, noCopy := w.markdown, w.bundleGen, w.language, !w.keepsFountainCopy(filePath)
-		conf, format, titlePage := w.lex(), w.scriptFormatKey(), w.bundleTitlePage()
+		conf, format, titlePage, dualNames := w.lex(), w.scriptFormatKey(), w.bundleTitlePage(), w.dualNames
 		everyBeat := w.everySectionBeat
 		carry := carryFor(conf, lang, format, w.titleTemplate())
 		var extra []bundleFile
@@ -1019,7 +1033,7 @@ func (w *MainWindow) writeScript(filePath string, data, native []byte) error {
 		w.queueBundle(bundleJob{
 			run: func(b *textBundle) (*textBundle, error) {
 				return saveBundleText(b, filePath, bundleSave{text: data, markdown: markdown, extra: extra, source: source,
-					highlandWarned: warn, native: native, lang: lang, noCopy: noCopy, conf: conf, carry: carry, format: format, titlePage: titlePage, form: form, everySectionBeat: everyBeat})
+					highlandWarned: warn, native: native, lang: lang, noCopy: noCopy, conf: conf, carry: carry, format: format, titlePage: titlePage, dualNames: dualNames, form: form, everySectionBeat: everyBeat})
 			},
 			done: func(err error) {
 				if err == nil && warn {
@@ -1780,12 +1794,26 @@ func (w *MainWindow) printScript() {
 // openFile opens a file in the system's viewer for that kind of file.
 var openFile = func(path string) { systemOpen(path) }
 
-// systemOpen opens a file in the system's viewer for its kind.
+// systemOpen opens a file in the system's viewer for its kind, a folder
+// in its file manager (Fyne's OpenURL: xdg-open, open, or Windows'
+// handler for file:// addresses).
 func systemOpen(path string) {
-	if u, err := url.Parse("file://" + filepath.ToSlash(path)); err == nil {
-		fyne.CurrentApp().OpenURL(u)
-	}
+	fyne.CurrentApp().OpenURL(fileAddress(path))
 }
+
+// fileAddress is the file:// address of an absolute path: the path escaped as an
+// address's (a space, #, % in a name), a Windows drive's as /C:/….
+func fileAddress(path string) *url.URL {
+	p := filepath.ToSlash(path)
+	if !strings.HasPrefix(p, "/") {
+		p = "/" + p // C:/Users/… (a network share's //server/… already has it)
+	}
+	return &url.URL{Scheme: "file", Path: p}
+}
+
+// openFolder opens a folder in the system's file manager (none in the
+// browser, which has no folders to show: never offered there).
+var openFolder = func(dir string) { systemOpen(dir) }
 
 // setContent shows content in the window, with the tooltip layer over it.
 func (w *MainWindow) setContent(content fyne.CanvasObject) {

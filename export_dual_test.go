@@ -9,6 +9,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"fyne.io/fyne/v2"
+
+	"github.com/LaPingvino/lexington/pdf"
+	"github.com/LaPingvino/lexington/pdfin"
 )
 
 // Page Setup's choices for a speech and its translation side by side
@@ -100,4 +105,83 @@ func TestPageSetupDualDialogue(t *testing.T) {
 	if lexSettings.DualNames || lexSettings.ParenMerge != "" || strings.Contains(string(b), "DualNames") || strings.Contains(string(b), "ParenMerge") {
 		t.Errorf("at the defaults: %v %q\n%s", lexSettings.DualNames, lexSettings.ParenMerge, b)
 	}
+}
+
+// dualScript is a speech and its translation side by side (NAME and
+// NAME ^), as Hope Talks prints them.
+const dualScript = "INT. CAFÉ - DAY\n\nThe café is full.\n\n" +
+	"BIZIMA\n(in Esperanto)\nBonvenon al la kafejo, kie ni trinkas kafon kaj parolas Esperanton kun la tuta mondo.\n\n" +
+	"BIZIMA ^\n(in Esperanto)\nWelcome to the café, where we drink coffee and speak Esperanto with the whole world.\n\n" +
+	"She sits.\n"
+
+// namesPrinted counts the cue BIZIMA in a drawing's pages.
+func namesPrinted(d pdf.Drawing) int {
+	n := 0
+	for _, p := range drawnTexts(d) {
+		for _, s := range strings.Split(p, "|") {
+			if strings.TrimSpace(s) == "BIZIMA" {
+				n++
+			}
+		}
+	}
+	return n
+}
+
+// Page Setup's "the name once" changes the open preview at once, and
+// the PDF the preview saves and the Export dialog's: OK took the setting
+// in before the preview's check for a change in the page setup, which
+// then saw none (Accolade 0.20.0).
+func TestPageSetupDualNamesInThePreview(t *testing.T) {
+	w := newTestWindow(t, dualScript)
+	old := lexSettings
+	reloadLexingtonSettings() // (this test's empty configuration)
+	t.Cleanup(func() { lexSettings = old })
+	w.fyneWindow.Resize(fyne.NewSize(1200, 800))
+	v := previewAndWait(t, w)
+	if n := namesPrinted(*v.d); n != 2 {
+		t.Fatalf("before: the name printed %d times", n)
+	}
+	ed := w.newPageSetup("pdf", nil)
+	ed.dualNamesCheck.SetChecked(true)
+	v = pagesAfter(t, ed.ok)
+	if n := namesPrinted(*v.d); n != 1 {
+		t.Errorf("the preview: the name printed %d times", n)
+	}
+	// the PDF Save PDF… and Open in Viewer give
+	var saved string
+	v.withFreshPDF(func() { saved = v.pdfPath })
+	if text := pdfText(t, saved); strings.Count(text, "BIZIMA") != 1 {
+		t.Errorf("the preview's PDF:\n%s", text)
+	}
+	// the Export dialog's
+	out := filepath.Join(t.TempDir(), "out.pdf")
+	if err := exportAs(dualScript, out, "pdf", w.outputJob(w.pageSetup(), "pdf", dualScript, nil)); err != nil {
+		t.Fatal(err)
+	}
+	if text := pdfText(t, out); strings.Count(text, "BIZIMA") != 1 {
+		t.Errorf("the exported PDF:\n%s", text)
+	}
+	// and off again
+	ed = w.newPageSetup("pdf", nil)
+	ed.dualNamesCheck.SetChecked(false)
+	v = pagesAfter(t, ed.ok)
+	if n := namesPrinted(*v.d); n != 2 {
+		t.Errorf("off again: the name printed %d times", n)
+	}
+}
+
+// pdfText is the text of a PDF's pages.
+func pdfText(t *testing.T, path string) string {
+	t.Helper()
+	pages, err := pdfin.Pages(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b strings.Builder
+	for _, p := range pages {
+		for _, l := range p {
+			b.WriteString(l.Text + "\n")
+		}
+	}
+	return b.String()
 }
