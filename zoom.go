@@ -315,7 +315,7 @@ func (w *MainWindow) zoomHidden() [][2]int {
 			hide = append(hide, [2]int{0, from})
 		}
 		if z.dialogue && z.kind == nodeScene {
-			hide = append(hide, dialogueHidden(w.zoomSpeeches(), w.textEditor.Text(), from, to)...)
+			hide = append(hide, dialogueHidden(w.sceneSpeeches(from, to), w.textEditor.Text(), from, to)...)
 		}
 		if to < n {
 			hide = append(hide, [2]int{to, n})
@@ -987,4 +987,25 @@ func (w *MainWindow) zoomAcross() func() {
 		w.textEditor.Refresh()
 		w.zoomShowCursor()
 	}
+}
+
+// sceneSpeeches are the speeches of the scene in lines [from, to), read
+// from its lines alone (at each key while its dialogue shows: the whole
+// script's parse would be a long script's cost every key).
+func (w *MainWindow) sceneSpeeches(from, to int) []structure.Speech {
+	lines := strings.Split(w.textEditor.Text(), "\n")
+	to = min(to, len(lines))
+	if from >= to {
+		return nil
+	}
+	tr, _ := w.structTree(strings.Join(lines[from:to], "\n"))
+	ss := tr.Speeches()
+	for i := range ss {
+		ss[i].Cue += from
+		ss[i].Last += from
+		ss[i].InnerFirst += from
+		ss[i].Block[0] += from
+		ss[i].Block[1] += from
+	}
+	return ss
 }
