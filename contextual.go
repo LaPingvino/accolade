@@ -37,7 +37,7 @@ func (w *MainWindow) contextEnv(e *cmdEnv) {
 	e.fixup = w.fixupFrom != "" && !w.markdown
 	e.fixupPDF = e.fixup && strings.EqualFold(filepath.Ext(w.fixupFrom), ".pdf")
 	if e.fixup && w.textEditor != nil {
-		e.fixupRules = len(fixRulesOf(w.textEditor.Text())) > 0
+		e.fixupRules = len(scriptCorrections(w.textEditor.Text())) > 0
 	}
 	e.titlePage = w.inTitlePage && !w.markdown && !e.away
 }
@@ -70,14 +70,15 @@ func (w *MainWindow) doneFixing() {
 	w.setStatus(T("Done fixing up: Fix Lines Like This… stays in the Edit menu and on the Edit tab"))
 }
 
-// applyKeptRules applies the rules the script keeps again, asking first.
+// applyKeptRules applies the corrections the script keeps again, asking
+// first.
 func (w *MainWindow) applyKeptRules() {
-	rs := fixRulesOf(w.textEditor.Text())
-	if len(rs) == 0 {
-		w.setStatus(T("The script keeps no fix-up rules yet: Fix Lines Like This… makes one"))
+	cs := scriptCorrections(w.textEditor.Text())
+	if len(cs) == 0 {
+		w.setStatus(T("The script keeps no corrections yet: Fix Lines Like This… makes one"))
 		return
 	}
-	w.askApplySaved(rs, nil)
+	w.askApplySaved(cs, nil)
 }
 
 // pdfOfImport is the PDF the script was imported from, if it is still
@@ -353,8 +354,8 @@ func titleKeyID(std string) string {
 // contextCommands are the Fix-Up and Title Page tabs' commands.
 func contextCommands() []*command {
 	cs := []*command{
-		{id: "fixup.applyRules", label: "Apply the Kept Rules Again…", ribbonLabel: "Kept Rules", icon: res(theme.MediaReplayIcon()),
-			tip:  "The rules the script keeps in its Fix-Up block applied again: how many places each changes first, one undo step",
+		{id: "fixup.applyRules", label: "Apply the Script's Corrections Again…", ribbonLabel: "Its Corrections", icon: res(theme.MediaReplayIcon()),
+			tip:  "The corrections the script keeps in its Fix-Up block applied again: how many places each changes first, one undo step",
 			when: fixingUp, enabled: keptFixRules, run: (*MainWindow).applyKeptRules},
 		{id: "fixup.ocrAgain", label: "Read with OCR Again…", ribbonLabel: "OCR Again", icon: res(theme.ViewRefreshIcon()),
 			tip:  "The PDF read again, its scans and its garbled pages with OCR (the language asked first)",

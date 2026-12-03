@@ -4,27 +4,43 @@ A script read from a PDF, a scan or another app's file comes out as well as Acco
 
 ## Fix Lines Like This
 
-Put the cursor on one line of the kind and choose **Edit > Fix Lines Like This…** (also in the editor's right-click menu, the Adaptation menu, and on the ribbon under Edit > Fix-Up). Right after an import from a PDF or Final Draft, the ribbon has a **Fix-Up** tab in front, until the script is saved or you choose Done Fixing: Fix Lines Like This…, Apply the Kept Rules Again…, the script's **Format** (a Final Draft file comes in its own layout, *From CSI.fdr*; its list has the nearest standard format one click away, and back), and for a PDF Read with OCR Again… and Check for Garbled Text, which says how many pages are scans and how many have text that looks garbled.
+Put the cursor on one line of the kind and choose **Edit > Fix Lines Like This…** (also in the editor's right-click menu, the Adaptation menu, and on the ribbon under Edit > Fix-Up). Right after an import from a PDF or Final Draft, the ribbon has a **Fix-Up** tab in front, until the script is saved or you choose Done Fixing: Fix Lines Like This…, Apply the Script's Corrections Again…, the script's **Format** (a Final Draft file comes in its own layout, *From CSI.fdr*; its list has the nearest standard format one click away, and back), and for a PDF Read with OCR Again… and Check for Garbled Text, which says how many pages are scans and how many have text that looks garbled.
 
-1. **Line like this** is the cursor's line. Change it to start from another.
-2. **Pattern** is the shape Accolade proposes for it, in plain words: `Scene <number> - <text>` for "Scene 6 - int. day -". It is matched against each whole line, its marks (`!`, `.`, `@`, `>`) taken off, words in any case, any dash for a dash. Edit it: the count under it and the lines lit in the script follow as you type.
-3. **Make them** is what the matching lines become, proposed from the line:
-   - **Scene headings**, written from **Result** (`<text> #<number>#` makes "Scene 6 - int. day -" into `INT. DAY #6#`); in capitals, with a point in front when the heading starts with no INT or EXT, as Fountain needs.
-   - **Character cues**: the name in capitals, a parenthetical after it put on its own line (an extension, V.O. or CONT'D, stays with the name), the blank line between the name and its speech taken out and the speech's centring with it.
-   - **Split glued cues NAME(paren)**: the same, for `THE WOMAN(very calmly)`.
-   - **Transitions**, in capitals (`>` in front unless it ends in TO:).
-   - **Narration (V.O.)**: a speech without a name gets one, from Result (`NARRATOR (V.O.)` at first).
-   - **Rewrite them from Result**: the line's text written from Result, as it is, the line staying what it was (a transition's `>` kept): `_<text>_` with Result `<text>` takes the underline off.
-   - **Remove emphasis**: the `_underline_`, `*italic*`, `**bold**` and `***bold italic***` taken off the line, around all of it or parts of it, the line staying what it was (an escaped `\*` stays). A line in emphasis as a whole is proposed so: for `> _CUT TO:_`, which an import from a template that underlines every transition writes, the pattern `_<text>_` takes in every underlined line, and `**<text>**` every heading in bold (`**<text>** #<number>#` with its scene number). Chosen for a line with emphasis in its parts, its pattern is `<text>`: every line, those without emphasis left as they are.
-   - **Drop them (page debris)**: page numbers, (MORE), a running title; one blank line is left where they stood.
-   - **Join across blank lines**: a paragraph or a speech typed double-spaced made one again. The line and the next after a blank line are joined while the line does not end a sentence (`<unfinished>`) and the next is not a heading, a cue or a transition.
-   - **Join words broken by hyphens**: "sol- diers" as an import joins its lines; the script's own words say how: a word it has whole elsewhere is joined, one whose second part it has as a word of its own keeps its hyphen (self-portrait).
-   - **Collapse runs of spaces**: words spread by a justified typescript, one space apart again.
-4. **Preview** lists each change, the line as it is and what it becomes. Nothing changes until **Apply**, and one Undo takes all of it back.
+What the dialog works with is a **correction**: a rule that says which lines it matches and what it does to them. Nothing in it is guessed when it is applied; it is shown in plain words at the top ("On action, like “Scene <number> - <text>”: rewrite it as “<text> #<number>#”; write it in capitals; make it a scene heading.") and every part of it is a field you can change. The same corrections work on the command line (`lexington -fix …`, [Lexington](lexington.md)).
 
-The parts a pattern can have: `<number>` (12, 12A), `<int/ext>` (INT, EXT, INT./EXT., I/E), `<CAPITALS>` (words in capitals), `<Name>` (one to four capitalised words, Mrs. Schultz), `<unfinished>` (text that does not end a sentence), `<spaces>` (two spaces or more) and `<text>` (anything). In Result, a part is written as in the pattern, a second `<text>` as `<text 2>`, and `<line>` is the whole line.
+1. **Line like this** is the cursor's line. The dialog opens with the correction it suggests for every line like it: for "Scene 6 - int. day -" a scene heading made of its parts, for `12.` taking the page numbers out, for `THE WOMAN(very calmly)` the parenthetical split off the name.
+2. **Change it to**: change the line here as you want it, by hand (write `EXT. YARD #4#` for "Scene 4 - ext. yard", or empty it to take it out; Enter starts a new line, for a name and its parenthetical). The correction that does just that is made below, its pattern the line's shape, so it does the same to every line like it. If no correction does exactly what you wrote, the nearest is there, to finish by hand.
+3. **Lines it matches**:
+   - **Elements**: the kinds of line it looks at (none ticked: any line of the script; never the title page, a boneyard or Accolade's blocks at the end).
+   - **Pattern**: what the line's text is like, in plain words with parts: `Scene <number> - <text>`. It is matched against each whole line as it reads, without its emphasis and its marks (`!`, `.`, `@`, `>`), words in any case, any dash for a dash. Empty: any text. The count under it and the lines lit in the script follow as you type.
+   - **Emphasis**: only lines with underlining, bold, italics or any emphasis in them.
+4. **What it does**, in this order:
+   - **Rewrite as**: the line's new text from the pattern's parts (`<text> #<number>#` makes "Scene 6 - int. day -" into `int. day #6#`), the dashes, colons and commas around a part taken off; `<line>` is the whole line.
+   - **Remove emphasis**: the underlining, bold or italics (or all of it) taken off, the rest kept: `_CUT TO:_` becomes `CUT TO:`.
+   - **Spaces**: runs of spaces made one (a justified typescript's).
+   - **Split off**: a parenthetical at the line's end onto a line of its own (an extension, V.O. or CONT'D, stays with the name), or what follows its first colon (`BOB: Hello.`, the speech under the name).
+   - **Case**: capitals, small letters, each word capitalised (a part split off keeps its own).
+   - **Make it**: the element the line becomes. A character cue takes the lines under it as its speech, across a blank line when there are none right under it; a heading's scene word is written as Fountain reads it (EXT – STREET: EXT. STREET), with the point in front when it starts with none.
+   - **Cue above it**: a speech without a name gets one (NARRATOR (V.O.)).
+   - **Join**: the lines of its paragraph into one; the next paragraph across a blank line where it goes on in small letters (a sentence a page break cut), again while the line still matches; or words broken by hyphens ("sol- diers"), the script's own words saying how: a word it has whole elsewhere is joined, one whose second part it has as a word of its own keeps its hyphen (self-portrait).
+   - **Take the lines out (page debris)**: page numbers, (MORE), a running title; one blank line is left where they stood. It goes with nothing else.
+5. **Preview** lists each change, the lines as they are and what they become. Nothing changes until **Apply**, and one Undo takes all of it back.
 
-Under **Pattern parts, regular expression** the pattern is shown as a regular expression; written by hand, it is used instead (its groups go in Result as `<1>`, `<2>`, or by their names). One that does not read says so and changes nothing.
+The parts a pattern can have: `<number>` (12, 12A), `<int/ext>` (INT, EXT, INT./EXT., I/E), `<CAPITALS>` (words in capitals), `<NAME>` (a name in capitals, one to four words), `<Name>` (one to four capitalised words, Mrs. Schultz), `<unfinished>` (text that does not end a sentence), `<spaces>` (two spaces or more) and `<text>` (anything). In Rewrite As, a part is written as in the pattern, a second `<text>` as `<text 2>`.
+
+Under **Pattern parts, regular expression** a regular expression can be written by hand; it is used instead of the pattern (its groups go in Rewrite As as `<1>`, `<2>`, or by their names). One that does not read says so and changes nothing.
+
+### Underlining that is the format's
+
+A Final Draft file keeps its template's look: when its template underlines every scene heading or transition, that underlining is the script's **format** (*From CSI.fdr*), not its text, and no correction can take it off. Fix Lines says so when a correction is to remove emphasis the format prints: change the format under **Page > Script Format**, or choose the standard format nearest to it there. Underlining in the text itself (`_CUT TO:_`, as older imports and other apps write it) is what Remove Emphasis takes off.
+
+## The corrections there are
+
+Under the editor, **Corrections** lists every correction there is; tap one to put it in the editor, see what it does to this script, change it and apply it.
+
+- **This script's**: the corrections applied with **Keep it with the script** ticked (as it starts). Edited and applied again, one stays in its place. **Remove** takes one out; **Apply Them All Again…** runs them all in order, after a count of what each changes, in one undo step.
+- **My Corrections**: your own, for every script, kept in your lexington.toml (`[Corrections.page-numbers]`), so `lexington -fix page-numbers` uses them too. **Copy to My Corrections…** keeps the correction in the editor there, under a name you give; **Remove** takes one out again (scripts that keep a copy keep it).
+- **Ready-made**: Lexington's own: Split glued cues, Parentheticals off the cue's line, Split NAME: speech, Join across blank lines, Join words broken by hyphens, Collapse runs of spaces, Remove emphasis, Remove underlining, Drop page numbers, Drop (MORE) and (CONT'D), Scene headings in capitals. One of your own of the same name takes its place.
 
 ## Against its source
 
@@ -36,19 +52,26 @@ When the script was converted from another (a PDF read by an older tool, a Fount
 
 What the source's pages leave in its text is not counted: page numbers, (MORE), CONTINUED, a cue's (CONT'D), a word broken over a line. The same in the script is a difference, to fix. A speech wrapped over lines, capitals against small letters, the scenes' numbers and Fountain's forcing marks are no difference. Nothing is written until you take it.
 
-## The rules stay with the script
+## The corrections stay with the script
 
-With **Keep the rule with the script** ticked (as it starts), each rule applied is kept in the script's `/* Fix-Up */` block at its end, one a line:
+The script keeps its corrections in its `/* Fix-Up */` block at its end, in Lexington's words:
 
 ```
 /* Fix-Up
-heading: Scene <number> - <text> → <text> #<number>#
-cue: VOICE OVER → NARRATOR (V.O.)
-join: <unfinished>
+[[Correction]]
+Pattern = "Scene <number> - <text>"
+Result = "<text> #<number>#"
+Case = "upper"
+Element = "scene"
+
+[[Correction]]
+On = ["action"]
+Pattern = "<number>."
+Drop = true
 */
 ```
 
-Fix Lines Like This… lists them: tap one to use it again, or **Apply Them All Again…** to run them all in order, after a count of what each changes, in one undo step. When you import the same file again (File > Open of the PDF, with this script in the window), the new import keeps the rules and Accolade asks whether to apply them; it never applies them by itself. Export Clean Fountain leaves the block out, as Accolade's other blocks.
+A block of the rules older versions kept, one a line (`heading: Scene <number> - <text> → <text> #<number>#`), is read as the corrections that do the same, and written in the new way the next time one is kept. When you import the same file again (File > Open of the PDF, with this script in the window), the new import keeps the corrections and Accolade asks whether to apply them; it never applies them by itself. `lexington -fix script` applies them on the command line. Export Clean Fountain leaves the block out, as Accolade's other blocks.
 
 ## What the PDF import does by itself
 

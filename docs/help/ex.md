@@ -421,7 +421,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 
 ### Fix-Up
 
-- **:apply-kept-rules-again** — Fix-Up > Fix > Apply the Kept Rules Again (while the Fix-Up tab is there)
+- **:apply-scripts-corrections-again** — Fix-Up > Fix > Apply the Script's Corrections Again (while the Fix-Up tab is there)
 - **:read-with-ocr-again** — Fix-Up > PDF > Read with OCR Again (while the Fix-Up tab is there)
 - **:check-for-garbled-text** — Fix-Up > PDF > Check for Garbled Text (while the Fix-Up tab is there)
 - **:done-fixing** — Fix-Up > Done > Done Fixing (while the Fix-Up tab is there)

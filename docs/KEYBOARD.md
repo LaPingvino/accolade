@@ -324,7 +324,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Group By Tag | `cards.groupTag` |  |  |  |  | :group-tag |
 | Add to the Top Row… | `view.topRowAdd` |  |  |  |  | :add-to-top-row |
 | Reset the Top Row | `view.topRowReset` |  |  |  |  | :reset-top-row |
-| Apply the Kept Rules Again… | `fixup.applyRules` |  |  |  |  | :apply-kept-rules-again |
+| Apply the Script's Corrections Again… | `fixup.applyRules` |  |  |  |  | :apply-scripts-corrections-again |
 | Read with OCR Again… | `fixup.ocrAgain` |  |  |  |  | :read-with-ocr-again |
 | Check for Garbled Text | `fixup.checkText` |  |  |  |  | :check-for-garbled-text |
 | Done Fixing | `fixup.done` |  |  |  |  | :done-fixing |
@@ -463,7 +463,7 @@ These open nothing over the window on the sample as it opens, so their Tab order
 - Move Strip To (`strips.moveTo`): it needs a strip chosen on the stripboard
 - Edit Day (`strips.editDay`): it needs a day chosen on the stripboard
 - Add to the Top Row (`view.topRowAdd`): it needs the palette's picker, a layer of the window (TestPalette)
-- Apply the Kept Rules Again (`fixup.applyRules`): it needs an imported script with fix-up rules
+- Apply the Script's Corrections Again (`fixup.applyRules`): it needs an imported script with fix-up rules
 - Read with OCR Again (`fixup.ocrAgain`): it needs a script read from a PDF
 - Rename Everywhere (`chars.rename`): it needs a character opened in the Characters pane
 - Merge Into (`chars.merge`): it needs a character opened in the Characters pane

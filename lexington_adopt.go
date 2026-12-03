@@ -232,6 +232,13 @@ func setConfItem(text string, item rules.Item, key string, conf rules.TOMLConf) 
 		}
 		text = dropTables(text, "Elements."+key)
 		return appendTables(text, stripTable(string(block), "Elements")), nil
+	case rules.ItemCorrection:
+		block, err := (rules.TOMLConf{Corrections: conf.Corrections}).Encode()
+		if err != nil {
+			return "", err
+		}
+		text = dropTables(text, "Corrections."+key)
+		return appendTables(text, stripTable(string(block), "Corrections")), nil
 	case "standard":
 		return setRootKey(text, "Standard", tomlValue(conf.Standard)), nil
 	case rules.ItemTitlePage:

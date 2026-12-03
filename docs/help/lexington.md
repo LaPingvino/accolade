@@ -82,7 +82,11 @@ Made from Lexington's own list, so none is missing. `-i` and `-o` default to sta
 - `-help` — Show this help message
 - `-version` — Show version information
 - `-contd string` — What the PDF prints after the name above a broken speech's rest (default: (CONT'D)).
+- `-corrections` — List the corrections for -fix (the presets and your own), each in plain words.
+- `-dryrun` — With -fix or -fixes: write nothing, and say how many lines each correction matches and changes, with a diff.
 - `-dualnames` — In the PDF, print dual dialogue whose two sides have the same name (a speech and its translation, NAME and NAME ^) with the name once, where a speech's name stands; what differs goes above each column, an opening parenthetical both have prints once, and a side marked (SUBTITLE) or (TRANSLATION) prints without its name.
+- `-fix string` — Corrections to apply to the script, as a comma list, in that order: the presets and your own in the settings file (-corrections lists them), or script for the corrections a Fountain script keeps in its Fix-Up block. Each matches lines by their element, a pattern or an emphasis, and says what to make of them; a Fountain script written as Fountain keeps every line they do not change.
+- `-fixes string` — A file of corrections ([Corrections.name] tables as in the settings file, or [[Correction]]s): all of them applied, in its order, or with -fix the ones it names.
 - `-footer string` — The page's footer for a script with no {{FOOTER: …}} of its own, as -header.
 - `-force` — With many inputs: overwrite output files that exist (else they are skipped).
 - `-form string` — The form of a bundle written: zip or folder (default: the bundle's own when rewritten, else zip, a .textbundle a folder).
