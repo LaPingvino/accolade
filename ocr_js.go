@@ -13,3 +13,6 @@ func ocrEngine(string) (pdfin.OCR, string, func()) { return nil, "", nil }
 
 // ocrLanguages: none, as there is no OCR.
 func ocrLanguages() ([]string, bool) { return nil, false }
+
+// ocrInstalled: the browser has no OCR.
+var ocrInstalled = func() (string, []string, bool) { return "", nil, false }

@@ -77,6 +77,11 @@ type PreferencesDialog struct {
 	revisionMarksSelect *widget.Select // the current revision's marks, or all issues'
 	revisionHeaderEntry *widget.Entry  // a changed page's header
 	revisionDateSelect  *widget.Select // its date's layout
+	// Revision Order: Lexington's settings' RevisionOrder, not Accolade's
+	// settings (preferences_more.go)
+	revisionOrderSelect *widget.Select
+	revisionOrderKeys   []string   // the order of option i
+	revisionOrderLine   *bidiLabel // the chosen order's colours
 
 	// Look & Keys
 	themeSelect           *widget.Select
@@ -112,6 +117,11 @@ type PreferencesDialog struct {
 	yourNameEntry    *widget.Entry
 	libraryEntry     *widget.Entry            // the main library for citations (citations.go)
 	frameEditors     map[string]*widget.Entry // the storyboard frames' programs, by kind (frames.go)
+
+	// Scanned PDFs (preferences_more.go)
+	ocrEngineLabel   *bidiLabel // tesseract's version, or the built-in OCR
+	ocrLanguagesLine *bidiLabel // the languages it reads
+	ocrCacheButton   *widget.Button
 }
 
 // prefSection is one page of Preferences.
@@ -230,6 +240,9 @@ func (pd *PreferencesDialog) createWidgets() {
 		dates = append(dates, d.label)
 	}
 	pd.revisionDateSelect = widget.NewSelect(trAll(dates), onSelect)
+	pd.revisionOrderSelect = widget.NewSelect(nil, func(string) { pd.revisionOrderChosen() })
+	pd.revisionOrderLine = hint("")
+	pd.newOCRWidgets()
 
 	pd.themeSelect = widget.NewSelect(trAll(themeLabels()), func(string) { pd.showThemeModes(); pd.changed() })
 	pd.variantSelect = widget.NewSelect(trAll(choiceLabels(themeVariantChoices)), onSelect)
@@ -351,6 +364,8 @@ func (pd *PreferencesDialog) makeSections() []*prefSection {
 				when: production, words: []string{"revisions", "colour", "color"}, control: pd.revisionHeaderEntry},
 			{key: revisionDatePref, label: TL("Its date:"), hint: TL("How the revised page header writes the date"),
 				when: production, words: []string{"revisions", "date"}, control: pd.revisionDateSelect},
+			{key: revisionOrderRow, label: TL("Revision Order"), hintObj: pd.revisionOrderLine,
+				when: production, words: []string{"revisions", "colours", "colors", "wga", "bbc", "issue"}, control: pd.revisionOrderSelect},
 		}},
 		{id: "look", title: TL("Look & Keys"), icon: theme.ColorPaletteIcon(), rows: []*prefRow{
 			{key: "theme", label: TL("Theme:"), hint: TL("The colours of the window, the panes and the page"),
@@ -394,6 +409,15 @@ func (pd *PreferencesDialog) makeSections() []*prefSection {
 			{key: "frame-editors", label: TL("Storyboard Frames"), hint: TL("The programs Edit Frame in… opens a frame in"),
 				when: desktopOnly, off: inBrowser, words: []string{"inkscape", "krita", "glaxnimate", "synfig", "storyboard"},
 				control: layout.NewSpacer(), natural: true, below: frames, focus: pd.frameEditors[frameToolOrder[0]]},
+		}},
+		{id: "ocr", title: TL("Scanned PDFs"), icon: theme.FileImageIcon(), rows: []*prefRow{
+			{key: ocrEngineRow, label: TL("Text recognition (OCR)"),
+				hint: TL("Reads a scanned PDF's pages; for each scan it asks the language, offering the file name's (script.he.pdf) or that of new scripts first"),
+				when: desktopOnly, off: inBrowser, words: []string{"ocr", "tesseract", "scan", "language"},
+				control: pd.ocrEngineLabel, natural: true, below: pd.ocrLanguagesLine},
+			{key: ocrCacheRow, label: TL("Pages read with OCR"), hint: TL("Kept so a scan reads quickly the next time: up to 200 MB, the oldest go first"),
+				when: desktopOnly, off: inBrowser, words: []string{"ocr", "cache", "clear", "scan"},
+				control: pd.ocrCacheButton, focus: pd.ocrCacheButton, natural: true, below: ocrCacheFolder()},
 		}},
 	}
 }
@@ -601,6 +625,9 @@ func (pd *PreferencesDialog) showSection(i int) {
 		pd.search.OnChanged = on
 	}
 	pd.markSection()
+	if pd.sections[i].id == "ocr" {
+		pd.showOCRCache() // read since, or cleared
+	}
 	pd.setPage(pd.sectionPage(pd.sections[i]))
 }
 
@@ -797,6 +824,7 @@ func (pd *PreferencesDialog) loadFrom(s *Settings) {
 		pd.revisionMarksSelect.SetSelected(T(revisionMarkChoices[1]))
 	}
 	pd.revisionHeaderEntry.SetText(s.GetString(revisionHeaderPref))
+	pd.offerRevisionOrders()
 	pd.revisionDateSelect.SetSelected(T(revisionDates[0].label))
 	for _, d := range revisionDates {
 		if d.layout == s.GetString(revisionDatePref) {
@@ -1150,6 +1178,7 @@ func (pd *PreferencesDialog) settingsFilesChanged() {
 	pd.offerLanguages()
 	selectOption(pd.languageSelect, lang, scriptLanguages())
 	pd.showFormatButtons()
+	pd.offerRevisionOrders()
 }
 
 // pageWindow is the window whose page setup Preferences shows: the

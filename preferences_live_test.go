@@ -311,10 +311,13 @@ func TestPreferencesShots(t *testing.T) {
 	pd := NewPreferencesDialog(app, w.fyneWindow)
 	app.prefs = pd
 	pd.Show()
-	for _, id := range []string{"writing", "look", "language", "production"} {
+	for _, id := range []string{"writing", "look", "language", "production", "ocr"} {
 		pd.showSection(pd.sectionByID(id))
 		shot(pd, "preferences-"+id+".png")
 	}
+	pd.showSection(pd.sectionByID("production"))
+	pd.page.ScrollToBottom()
+	shot(pd, "preferences-production-end.png")
 	pd.search.SetText("language")
 	shot(pd, "preferences-search.png")
 	pd.search.SetText("")
@@ -324,6 +327,11 @@ func TestPreferencesShots(t *testing.T) {
 	shot(pd, "preferences-ar-language.png")
 	pd.showSection(pd.sectionByID("look"))
 	shot(pd, "preferences-ar-look.png")
+	for _, id := range []string{"production", "ocr"} {
+		pd.showSection(pd.sectionByID(id))
+		pd.page.ScrollToBottom() // Production's Revision Order is its last
+		shot(pd, "preferences-ar-"+id+".png")
+	}
 	w.fyneWindow.Resize(fyne.NewSize(1100, 650))
 	f, _ := os.Create(filepath.Join(dir, "window-ar-live.png"))
 	png.Encode(f, w.fyneWindow.Canvas().Capture())

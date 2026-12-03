@@ -77,3 +77,13 @@ func ocrLanguages() ([]string, bool) {
 	}
 	return []string{"en"}, false
 }
+
+// ocrInstalled is the OCR Preferences names: tesseract's version line and
+// the languages it reads, if it is installed (else the built-in one,
+// English only).
+var ocrInstalled = func() (version string, langs []string, tesseract bool) {
+	if t, ok := pdfin.InstalledTesseract(); ok {
+		return tesseractVersion(t.Path), t.Languages(), true
+	}
+	return "", []string{"en"}, false
+}
