@@ -118,6 +118,10 @@ func readTableWith(text string, starts []string, d *fountain.Dialect, sb *sbProj
 	var sc *trScene
 	counted := 0
 	speaker, narrating, inBoneyard := "", false, false
+	// translation: the speech's lines are another's translation (a cue of
+	// translations), one speech with it: no cue of its own, its rows not
+	// in the estimate
+	translations, translation := translationCues(body, starts), false
 	newScene := func(line int) {
 		s.Scenes = append(s.Scenes, trScene{Line: line})
 		sc = &s.Scenes[len(s.Scenes)-1]
@@ -149,7 +153,7 @@ func readTableWith(text string, starts []string, d *fountain.Dialect, sb *sbProj
 		switch k {
 		case syntax.TitlePage, syntax.Empty, syntax.Section, syntax.Synopsis, syntax.PageBreak:
 			if k == syntax.Empty {
-				speaker = ""
+				speaker, translation = "", false
 			}
 			continue
 		case syntax.Note:
@@ -181,7 +185,7 @@ func readTableWith(text string, starts []string, d *fountain.Dialect, sb *sbProj
 			}
 			sc.Color = lex.NoteColor(t)
 			add(trLine{Line: i, Kind: trHeading, Text: sc.Heading, Narrator: true})
-			speaker = ""
+			speaker, translation = "", false
 			if sb != nil {
 				if m := sbSceneID.FindStringSubmatch(t); m != nil {
 					if p := sb.scenes[m[2]]; p != nil {
@@ -194,6 +198,15 @@ func readTableWith(text string, starts []string, d *fountain.Dialect, sb *sbProj
 		case syntax.Character:
 			speaker = charKey(t)
 			name := cueShown(t)
+			if translation = translations[i]; translation {
+				// the speech's translation (NAME ^ after NAME): read on
+				// under the same cue, as the one speech it is
+				if _, ok := s.Names[speaker]; !ok {
+					s.Cast = append(s.Cast, speaker)
+					s.Names[speaker] = cueName(name)
+				}
+				continue
+			}
 			if _, ok := s.Names[speaker]; !ok {
 				s.Cast = append(s.Cast, speaker)
 				if e := list.find(speaker); e >= 0 {
@@ -225,10 +238,31 @@ func readTableWith(text string, starts []string, d *fountain.Dialect, sb *sbProj
 		default: // action, centred
 			add(trLine{Line: i, Kind: trAction, Text: shown, Narrator: true})
 		}
-		sc.Rows += max(1, (utf8.RuneCountInString(shown)+width-1)/width)
+		if !translation || k != syntax.Parenthetical && k != syntax.Dialogue && k != syntax.Lyrics {
+			sc.Rows += max(1, (utf8.RuneCountInString(shown)+width-1)/width)
+		}
 	}
 	foldOpening(s)
 	return s
+}
+
+// translationCues are the lines of body whose cue is no speech of its
+// own (lex.OwnSpeech): the second side of dual dialogue whose sides have
+// the same name (a speech and its translation, NAME and NAME ^), and a
+// cue marked (TRANSLATION) or (SUBTITLE).
+func translationCues(body string, starts []string) map[int]bool {
+	rows := fountain.ParseLinesIn(langFor(starts), strings.NewReader(body))
+	speech := lex.OwnSpeech(rows)
+	var out map[int]bool
+	for i, r := range rows {
+		if r.Type == lex.TypeSpeaker && !speech[i] && r.Source > 0 {
+			if out == nil {
+				out = map[int]bool{}
+			}
+			out[r.Source-1] = true
+		}
+	}
+	return out
 }
 
 // foldOpening puts what comes before the first heading (FADE IN:, a line

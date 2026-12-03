@@ -70,8 +70,10 @@ func scriptSpeakers(text string, scenes []string) []string {
 		scenes = englishScenes
 	}
 	count := map[string]int{}
-	for _, l := range fountain.ParseIn(langFor(scenes), strings.NewReader(text)) {
-		if l.Type == lex.TypeSpeaker {
+	s := fountain.ParseIn(langFor(scenes), strings.NewReader(text))
+	speech := lex.OwnSpeech(s) // a speech and its translation are one speech
+	for i, l := range s {
+		if l.Type == lex.TypeSpeaker && speech[i] {
 			if name := lex.Speaker(l.Contents); name != "" {
 				count[name]++
 			}

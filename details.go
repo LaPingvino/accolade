@@ -98,7 +98,8 @@ func detailsOf(text string, scenes []string, elements rules.Set) details {
 	roles := map[string]*role{}
 	var speaker *role
 	inTitle := false
-	for _, l := range s {
+	speech := lex.OwnSpeech(s) // a speech and its translation are one speech
+	for i, l := range s {
 		switch l.Type {
 		case lex.TypeTitlePage:
 			inTitle = true
@@ -117,6 +118,10 @@ func detailsOf(text string, scenes []string, elements rules.Set) details {
 				tags[t]++
 			}
 		case lex.TypeSpeaker:
+			if !speech[i] {
+				speaker = nil
+				break
+			}
 			name := strings.TrimSpace(l.Contents)
 			if i := strings.Index(name, "("); i > 0 {
 				name = strings.TrimSpace(name[:i])

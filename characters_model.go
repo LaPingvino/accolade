@@ -105,7 +105,12 @@ func screenplayChars(text string, starts []string) *charModel {
 	scene := -1
 	var speaker *charInfo
 	inTitle := false
-	for _, row := range fountain.ParseLinesIn(langFor(starts), strings.NewReader(body)) {
+	rows := fountain.ParseLinesIn(langFor(starts), strings.NewReader(body))
+	// a same-name pair of dual dialogue (a speech and its translation,
+	// NAME and NAME ^) is one speech, a (TRANSLATION)'s cue none: its cue
+	// is the character's still (renamed with them), its words not counted
+	speech := lex.OwnSpeech(rows)
+	for r, row := range rows {
 		switch row.Type {
 		case lex.TypeTitlePage:
 			inTitle = true
@@ -143,10 +148,14 @@ func screenplayChars(text string, starts []string) *charModel {
 			}
 			span.line, span.start, span.end = line, lineStart[line]+span.start, lineStart[line]+span.end
 			c.Cues = append(c.Cues, span)
-			c.Speeches++
 			if scene >= 0 && !slices.Contains(c.Scenes, scene) {
 				c.Scenes = append(c.Scenes, scene)
 			}
+			if !speech[r] {
+				speaker = nil
+				continue
+			}
+			c.Speeches++
 			speaker = c
 		case lex.TypeDialog:
 			if speaker != nil {
