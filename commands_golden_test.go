@@ -1256,9 +1256,10 @@ func reachMoves(name, golden string) string {
 	switch {
 	case strings.HasPrefix(name, "menu-screenplay"):
 		const color = "  Scene or Section Color… [Primary+Shift+L]\n"
-		formats := "  Script Format\n    Screenplay (checked)\n    AV script (two-column)\n    Bande dessinée (European)\n    Comic script (full script)\n" +
-			"    Inverse (Character: text)\n    Musical (stage and school)\n    Radio drama (BBC, hoorspel)\n" +
-			"    Stage play (UK)\n    Stage play (US)\n    Transcript\n    TV series\n"
+		formats := "  Script Format\n    Screenplay (checked)\n    AV script (two-column)\n    Animated half-hour\n    Bande dessinée (European)\n    Comic script (full script)\n" +
+			"    Continuité dialoguée (French)\n    Daytime serial\n    Inverse (Character: text)\n    Multi-camera sitcom\n    Musical (stage and school)\n" +
+			"    One-hour TV drama\n    Radio drama (BBC, hoorspel)\n    Screenplay (UK)\n" +
+			"    Stage play (UK)\n    Stage play (US)\n    Transcript\n    UK continuing drama\n    UK serial (double-spaced)\n    TV series\n" // Lexington 1.73's presets from Final Draft's templates
 		golden = strings.Replace(golden, color, color+formats, 1)
 		return strings.Replace(golden, "  New Scene…\n", "  New Scene…\n  New Character…\n  Add Section\n  Add Synopsis\n", 1)
 	case name == "context-markdown.golden":

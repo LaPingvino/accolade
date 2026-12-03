@@ -99,6 +99,7 @@ Made from Lexington's own list, so none is missing. `-i` and `-o` default to sta
 - `-revisionorder string` — The order of the revision colours: wga (recommended: WGA), tan (WGA with Tan), finaldraft (Final Draft's defaults), double (Double White), ivory (Tan and Ivory), bbc (BBC, pink first), or one of the settings file's [RevisionOrders] (-revisionorders lists them; default: the settings file's RevisionOrder, else wga). See docs/revision-colours.md.
 - `-revisionorders` — List the revision orders for -revisionorder, the settings file's own too.
 - `-revisions` — Print the revisions the input has (an FDX's, or a PDF's marks, page headers and title page list): the PDF the marks and the changed pages' headers, the FDX its revision sets.
+- `-saveformat string` — Write the format a Final Draft input (.fdr, .fdt, .fdx) brings, its element definitions, to this file (name.toml, for a -formats folder). Without -e such an input prints by that format.
 - `-scenenumbers string` — Where the PDF prints scene numbers: left, right, both (the scenes without one numbered, as -number count) or none (default: both, for the scenes with a number).
 - `-script string` — The document to read of a Celtx project with several (a screenplay and its stage play, a novel's text): its number from 1 or its title (default: the first script; -scripts lists them).
 - `-scripts` — List the documents of the Celtx project IN (scripts, then text documents), for -script.
