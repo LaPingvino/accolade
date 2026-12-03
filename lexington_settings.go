@@ -3,6 +3,7 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"os"
 	"path/filepath"
@@ -27,7 +28,17 @@ func readLexingtonSettings() rules.TOMLConf {
 	if err != nil {
 		return conf
 	}
-	return conf.With(file)
+	return confWith(conf, file)
+}
+
+// confWith is c with layer over it (rules.TOMLConf.With), the settings
+// Lexington 1.72.0's With leaves out kept: DualNames and ParenMerge,
+// the layer's over c's (export_dual.go).
+func confWith(c, layer rules.TOMLConf) rules.TOMLConf {
+	out := c.With(layer)
+	out.DualNames = c.DualNames || layer.DualNames
+	out.ParenMerge = cmp.Or(layer.ParenMerge, c.ParenMerge)
+	return out
 }
 
 // reloadLexingtonSettings reads the settings file again.

@@ -125,7 +125,7 @@ func layered(c *carriedConf) lexConf {
 	if c.empty() {
 		return machineLex()
 	}
-	return lexConf{TOMLConf: lexSettings.With(c.lex), carried: c}
+	return lexConf{TOMLConf: confWith(lexSettings, c.lex), carried: c}
 }
 
 // lex is the configuration the window's script reads: the machine's, with

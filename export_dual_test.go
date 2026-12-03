@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
+package main
+
+import (
+	"bytes"
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// Page Setup's choices for a speech and its translation side by side
+// (PDF) are Lexington's settings' DualNames and ParenMerge: OK writes
+// them into lexington.toml (and takes them out again at the defaults),
+// the PDF prints by them, and it reads back as it was.
+func TestPageSetupDualDialogue(t *testing.T) {
+	w, _ := newDialogTestWindow(t)
+	old := lexSettings
+	reloadLexingtonSettings() // (this test's empty configuration)
+	t.Cleanup(func() { lexSettings = old })
+	// (speeches of more than a line: a PDF's two columns are read so
+	// where their rows are)
+	const script = "INT. CAFÉ - DAY\n\nThe café is full.\n\n" +
+		"BIZIMA\n(in Esperanto)\nBonvenon al la kafejo, kie ni trinkas kafon kaj parolas Esperanton kun la tuta mondo.\n\n" +
+		"BIZIMA ^\n(in Esperanto)\nWelcome to the café, where we drink coffee and speak Esperanto with the whole world.\n\n" +
+		"She sits.\n"
+	w.textEditor.SetText(script)
+	pdfOf := func(name string) []byte {
+		t.Helper()
+		out := filepath.Join(t.TempDir(), name)
+		if err := exportAs(script, out, "pdf", w.layoutJob()); err != nil {
+			t.Fatal(err)
+		}
+		b, err := os.ReadFile(out)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	plain := pdfOf("plain.pdf")
+
+	ed := w.newPageSetup("pdf", nil)
+	if ed.dualNamesCheck.Checked || ed.parenMergeSelect.Selected != "In each column" {
+		t.Fatalf("defaults: %v %q", ed.dualNamesCheck.Checked, ed.parenMergeSelect.Selected)
+	}
+	shown := false
+	for _, o := range ed.box.Objects {
+		shown = shown || o == ed.dualBox
+	}
+	if !shown {
+		t.Error("the PDF's settings without the dual dialogue's")
+	}
+	ed.formatSelect.SetSelected(pageFormatLabel("fdx"))
+	for _, o := range ed.box.Objects {
+		if o == ed.dualBox {
+			t.Error("FDX's settings with the PDF's dual dialogue")
+		}
+	}
+	ed.dualNamesCheck.SetChecked(true)
+	ed.parenMergeSelect.SetSelected("Once across both, for a speech and its translation")
+	ed.ok()
+	if !lexSettings.DualNames || lexSettings.ParenMerge != "speaker" {
+		t.Fatalf("Lexington's settings: DualNames %v, ParenMerge %q", lexSettings.DualNames, lexSettings.ParenMerge)
+	}
+	b, _ := os.ReadFile(lexingtonConfig())
+	if !strings.Contains(string(b), "DualNames = true") || !strings.Contains(string(b), `ParenMerge = "speaker"`) {
+		t.Errorf("lexington.toml:\n%s", b)
+	}
+	if !strings.Contains(w.pageSummary(w.pageSetup(), "pdf"), "translations under one name") {
+		t.Errorf("the summary: %q", w.pageSummary(w.pageSetup(), "pdf"))
+	}
+
+	// the name once: another PDF, which reads back as the pair it was
+	once := pdfOf("once.pdf")
+	if bytes.Equal(plain, once) {
+		t.Error("DualNames left the PDF as it was")
+	}
+	out := filepath.Join(t.TempDir(), "once.pdf")
+	if err := os.WriteFile(out, once, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	text, _, err := importPDF(context.Background(), out, nil, "", false, nil)
+	// (the opening parenthetical both sides have, printed once, comes back
+	// on the first side only: Lexington 1.72.0's reading, as its own
+	// command reads it)
+	if err != nil || !strings.Contains(text, "BIZIMA ^\n") || !strings.Contains(text, "\nWelcome to the café,") {
+		t.Errorf("read back: %v\n%s", err, text)
+	}
+
+	// the defaults: out of the file again
+	ed = w.newPageSetup("pdf", nil)
+	if !ed.dualNamesCheck.Checked || ed.chosenParenMerge() != "speaker" {
+		t.Errorf("shown again: %v %q", ed.dualNamesCheck.Checked, ed.chosenParenMerge())
+	}
+	ed.defaults()
+	ed.ok()
+	b, _ = os.ReadFile(lexingtonConfig())
+	if lexSettings.DualNames || lexSettings.ParenMerge != "" || strings.Contains(string(b), "DualNames") || strings.Contains(string(b), "ParenMerge") {
+		t.Errorf("at the defaults: %v %q\n%s", lexSettings.DualNames, lexSettings.ParenMerge, b)
+	}
+}

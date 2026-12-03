@@ -379,6 +379,9 @@ func importPDF(ctx context.Context, path string, scenes []string, ocrLang string
 	opts := pdfin.Options{Context: ctx, Progress: progress, Scenes: scenes, Extensions: langFor(scenes).Extensions, Skipped: func(page int, err error) {
 		skipped = append(skipped, T("page %d: %v", page, err))
 	}}
+	// a parenthetical across both columns of dual dialogue: to both sides
+	// as Lexington's settings print it (Page Setup's, export_dual.go)
+	opts.ParenMerge = settingsParenMerge(lexSettings.ParenMerge)
 	if ocr, done := pdfOCR(ocrLang); ocr != nil {
 		defer done()
 		opts.OCR, opts.OCRText = ocr, ocrText

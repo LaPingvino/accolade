@@ -63,6 +63,10 @@ type pageSetup struct {
 	// titleTemplate is the title page's template ("" Fountain's, the
 	// standard one): titlepage_template.go
 	titleTemplate string
+	// dualNames and parenMerge: a speech and its translation side by side
+	// (PDF), Lexington's settings, not these (export_dual.go)
+	dualNames  bool
+	parenMerge string
 }
 
 // pageSetupOf is the page setup the settings s have.
@@ -86,6 +90,8 @@ func pageSetupOf(s *Settings) pageSetup {
 		header:        s.GetString(headerPref),
 		footer:        s.GetString(footerPref),
 		titleTemplate: s.GetString(titleTemplatePref),
+		dualNames:     lexSettings.DualNames,
+		parenMerge:    lexSettings.ParenMerge,
 	}
 }
 
@@ -137,6 +143,9 @@ func (w *MainWindow) setPageSetup(p pageSetup) {
 		}
 	} else {
 		p.titleTemplate = w.defaultTitleTemplate()
+	}
+	if err := setDualDialogue(p.dualNames, p.parenMerge); err != nil {
+		showErrorDialog(err, w.fyneWindow)
 	}
 	w.changeSetting(pageSetupPref, p.writeTo)
 }
@@ -354,6 +363,9 @@ func (w *MainWindow) pageSummary(p pageSetup, format string) string {
 	if a.continueds && p.frames {
 		parts = append(parts, T("storyboard frames"))
 	}
+	if a.continueds && p.dualNames {
+		parts = append(parts, T("translations under one name"))
+	}
 	if a.revisions && p.revisions {
 		r := T("revision marks")
 		if a.revisedPages && p.revisedOnly {
@@ -477,6 +489,11 @@ type pageSetupDlg struct {
 
 	revisionsCheck, revisedOnlyCheck, pageColoursCheck *widget.Check
 
+	// a speech and its translation side by side (export_dual.go)
+	dualNamesCheck   *widget.Check
+	parenMergeSelect *widget.Select
+	dualBox          fyne.CanvasObject
+
 	// the header and footer (Highland's {{HEADER: …}}, {{FOOTER: …}}): the
 	// script's own when it has them (headerOwn), else the settings'
 	headerEntry, footerEntry *widget.Entry
@@ -545,6 +562,7 @@ func (w *MainWindow) newPageSetup(format string, done func()) *pageSetupDlg {
 	fyne.SetAccessibleLabel(p.headerEntry, T("Header"))
 	fyne.SetAccessibleLabel(p.footerEntry, T("Footer"))
 	p.headerBox = p.pageTextWidgets()
+	p.dualBox = p.dualWidgets()
 	p.load(w.pageSetup())
 	w.lex().selectFormat(p.scriptFormatSelect, w.scriptFormatKey())
 	p.box = container.NewVBox()
@@ -587,7 +605,7 @@ func (p *pageSetupDlg) show() {
 		objs = append(objs, p.continuedsCheck)
 	}
 	if a.continueds { // (the PDF's)
-		objs = append(objs, p.framesCheck)
+		objs = append(objs, p.framesCheck, p.dualBox)
 	}
 	if a.script {
 		objs = append(objs, p.colorsCheck, p.colorOptions, p.paginationBox, p.headerBox)
@@ -660,6 +678,8 @@ func (p *pageSetupDlg) load(s pageSetup) {
 	p.pageColoursCheck.SetChecked(s.pageColours)
 	p.templateEntry.SetText(s.template)
 	p.framesCheck.SetChecked(s.frames)
+	p.dualNamesCheck.SetChecked(s.dualNames)
+	p.parenMergeSelect.SetSelected(T(parenMergeLabel(s.parenMerge)))
 	p.loadPageTexts(s)
 	p.enable()
 }
@@ -685,6 +705,8 @@ func (p *pageSetupDlg) chosen() pageSetup {
 		header:        p.settingText(p.headerEntry, p.headerOwn, headerPref),
 		footer:        p.settingText(p.footerEntry, p.footerOwn, footerPref),
 		titleTemplate: p.w.chosenTitleTemplate(p.titleTemplateSelect),
+		dualNames:     p.dualNamesCheck.Checked,
+		parenMerge:    p.chosenParenMerge(),
 	}
 }
 
@@ -692,7 +714,9 @@ func (p *pageSetupDlg) chosen() pageSetup {
 func (p *pageSetupDlg) defaults() {
 	s := &Settings{data: map[string]interface{}{}}
 	s.loadDefaults()
-	p.load(pageSetupOf(s))
+	d := pageSetupOf(s)
+	d.dualNames, d.parenMerge = false, "" // (Lexington's settings: off by default)
+	p.load(d)
 }
 
 // ok saves the page setup and the script format, if another.

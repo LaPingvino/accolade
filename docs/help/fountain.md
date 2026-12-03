@@ -131,6 +131,20 @@ TOM ^
 Now!
 ```
 
+A speech and its translation side by side are dual dialogue with the same name on both sides:
+
+```
+BIZIMA
+(in Esperanto)
+Bonvenon!
+
+BIZIMA ^
+(in English)
+Welcome!
+```
+
+The pair counts as one speech (the Characters tab, Details, the Table Read, which shows its name once), and a cue marked `(TRANSLATION)` or `(SUBTITLE)` as none of its own. In **Page Setup** (PDF), **A speech and its translation: the name once** prints the name once over both columns, and **Dual dialogue's shared parenthetical** prints a parenthetical both sides have in the middle once, across both columns. Both are Lexington's settings (`DualNames`, `ParenMerge`), so the `lexington` command prints the same way, and a PDF import reads a shared parenthetical back by the same setting.
+
 ### Lyrics
 
 A line starting with `~` is a lyric.
