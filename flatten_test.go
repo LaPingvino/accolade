@@ -79,7 +79,7 @@ func TestFlattenFolder(t *testing.T) {
 	if b, err := os.ReadFile(filepath.Join(folder, "assets", "drafts", "01-one", "text.fountain")); err != nil || string(b) != bundleScript {
 		t.Fatalf("folder: %q %v", b, err)
 	}
-	if _, err := os.Stat(filepath.Join(folder, "assets", "drafts", "drafts.json")); err != nil {
+	if _, err := os.Stat(filepath.Join(folder, "assets", "drafts", "history.toml")); err != nil {
 		t.Error("no index in the folder")
 	}
 	if w.chosenExtras(to) != "" {
@@ -104,7 +104,7 @@ func TestFlattenFolder(t *testing.T) {
 	if err := w2.renameTo("Renamed.fountain"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(filepath.Dir(p), "Renamed.production", "assets", "drafts", "drafts.json")); err != nil {
+	if _, err := os.Stat(filepath.Join(filepath.Dir(p), "Renamed.production", "assets", "drafts", "history.toml")); err != nil {
 		t.Errorf("the folder did not follow the rename: %v", err)
 	}
 }

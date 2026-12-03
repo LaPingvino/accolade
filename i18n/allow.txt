@@ -21,6 +21,7 @@
 #   lexington_integration.go, pictures.go, otio.go, characters_block.go,
 #     breakdown_io.go, notes.go, lexington_settings.go: what is written
 #     into files (HTML, TOML, OTIO, the script's blocks)
+#   history_toml.go: history.toml as written (its comments and keys)
 #   editor_theme.go, version.go: font and platform names
 #   state.go, watchdog_js.go: names in a debugging report
 #   (and, one by one below, log lines, regular expressions, CSS, dates,
@@ -134,6 +135,7 @@ fun.go *
 header_bar.go "Alt+"
 header_bar.go "Shift+"
 heading_builder.go "{n}. {io} {place} - {time}"
+history_toml.go *
 i18n.go "English"
 i18n.go "interface language "
 icons.go *

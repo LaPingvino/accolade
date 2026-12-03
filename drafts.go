@@ -5,7 +5,6 @@ package main
 import (
 	"bytes"
 	"cmp"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -79,6 +78,16 @@ type savedDraft struct {
 	// (merge.go); "" for any other draft
 	MergedFrom string `json:"mergedFrom,omitempty"`
 	Base       string `json:"base,omitempty"`
+	// What history.toml adds (history.go): the versions it is based on,
+	// the line it is on, who it came from (meOrigin: kept here) and went
+	// to, and whether it was received from someone else
+	Parents  []string `json:"parents,omitempty"`
+	Line     string   `json:"line,omitempty"`
+	From     string   `json:"from,omitempty"`
+	To       string   `json:"to,omitempty"`
+	Received bool     `json:"received,omitempty"`
+	// extra are history.toml's keys for it that Accolade does not know
+	extra map[string]any
 }
 
 // issueMade is what an issue changed in the production block besides
@@ -103,29 +112,27 @@ type draftsIndex struct {
 
 // draftsIndexIn is the drafts' index if files hold it, else "".
 func draftsIndexIn(files []bundleFile) string {
+	idx := ""
 	for _, f := range files {
-		if f.name == draftsIndexName {
-			return draftsIndexName
+		switch f.name {
+		case historyName:
+			return historyName
+		case draftsIndexName:
+			idx = draftsIndexName
 		}
 	}
-	return ""
+	return idx
 }
 
-// readDrafts are the drafts in the store, oldest first (none if there is
-// no index).
+// readDrafts are the drafts in the store, oldest first as kept (none if
+// there is no index): history.toml's versions, or drafts.json's from
+// before it (history.go).
 func readDrafts(r extrasReader) ([]savedDraft, error) {
-	data, err := r.readExtra(draftsIndexName)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
-	}
+	h, err := readHistory(r)
 	if err != nil {
 		return nil, err
 	}
-	var idx draftsIndex
-	if err := json.Unmarshal(data, &idx); err != nil {
-		return nil, fmt.Errorf(T("the drafts' index cannot be read: %v"), err)
-	}
-	return idx.Drafts, nil
+	return h.Versions, nil
 }
 
 // draftSlug is a draft's name as a folder's: letters and digits in lower
@@ -175,16 +182,17 @@ func newDraft(r extrasReader, name, kind string, text []byte, ext string, source
 // issue's colour and date).
 func newDraftAs(r extrasReader, like savedDraft, text []byte, ext string, source []byte, now time.Time, skipSame bool) (d savedDraft, files []bundleFile, ok bool, err error) {
 	name, kind := like.Name, like.Kind
-	ds, err := readDrafts(r)
+	h, err := readHistory(r)
 	if err != nil {
 		return savedDraft{}, nil, false, err
 	}
+	ds := h.Versions
 	name = strings.TrimSpace(name)
 	if name == "" {
 		name = T("Draft %d", len(ds)+1)
 	}
-	d = savedDraft{Name: name, Date: now.UTC().Truncate(time.Second), Kind: cmp.Or(kind, kindDraft),
-		Colour: like.Colour, Issued: like.Issued, Made: like.Made, MergedFrom: like.MergedFrom, Base: like.Base}
+	d = like
+	d.Name, d.Date, d.Kind, d.Text, d.Source, d.Withdrawn = name, now.UTC().Truncate(time.Second), cmp.Or(kind, kindDraft), "", "", ""
 	taken := map[string]bool{}
 	for _, o := range ds {
 		taken[o.ID] = true
@@ -220,12 +228,12 @@ func newDraftAs(r extrasReader, like savedDraft, text []byte, ext string, source
 		d.Source = draftsDir + d.ID + "/source.md"
 		files = append(files, bundleFile{d.Source, source})
 	}
-	idx, err := json.MarshalIndent(draftsIndex{Version: 1, Drafts: append(ds, d)}, "", "  ")
+	d = h.add(d)
+	idx, err := h.files()
 	if err != nil {
 		return savedDraft{}, nil, false, err
 	}
-	files = append(files, bundleFile{draftsIndexName, append(idx, '\n')})
-	return d, files, true, nil
+	return d, append(files, idx...), true, nil
 }
 
 // draftExt is the extension of a draft's text file.
@@ -375,35 +383,31 @@ func (w *MainWindow) restoreDraft(d savedDraft, done func(error)) {
 type withdrawnDraft struct {
 	d     savedDraft
 	files []bundleFile // its text and source, read before they went
+	head  bool         // it was the history's head
 }
 
 // withWithdrawn is the index to write to mark the draft id withdrawn on
 // day ("" takes the mark off): nothing else changes, its files stay.
 func withWithdrawn(r extrasReader, id, day string) ([]bundleFile, error) {
-	ds, err := readDrafts(r)
-	if err != nil {
-		return nil, err
-	}
-	at := slices.IndexFunc(ds, func(d savedDraft) bool { return d.ID == id })
-	if at < 0 {
-		return nil, fmt.Errorf(T("the drafts store has no %s"), id)
-	}
-	ds[at].Withdrawn = day
-	idx, err := json.MarshalIndent(draftsIndex{Version: 1, Drafts: ds}, "", "  ")
-	if err != nil {
-		return nil, err
-	}
-	return []bundleFile{{draftsIndexName, append(idx, '\n')}}, nil
+	return writeHistoryWith(r, func(h *history) error {
+		at := slices.IndexFunc(h.Versions, func(d savedDraft) bool { return d.ID == id })
+		if at < 0 {
+			return fmt.Errorf(T("the drafts store has no %s"), id)
+		}
+		h.Versions[at].Withdrawn = day
+		return nil
+	})
 }
 
 // withoutDraft is what to write to take the draft id out of the store:
 // the index without it (files) and the files only it named (gone; a
 // text or source another draft names stays), and the draft as it was.
 func withoutDraft(r extrasReader, id string) (files []bundleFile, gone []string, kept withdrawnDraft, err error) {
-	ds, err := readDrafts(r)
+	h, err := readHistory(r)
 	if err != nil {
 		return nil, nil, kept, err
 	}
+	ds := h.Versions
 	at := slices.IndexFunc(ds, func(d savedDraft) bool { return d.ID == id })
 	if at < 0 {
 		return nil, nil, kept, fmt.Errorf(T("the drafts store has no %s"), id)
@@ -441,11 +445,13 @@ func withoutDraft(r extrasReader, id string) (files []bundleFile, gone []string,
 		}) {
 		gone = append(gone, own)
 	}
-	idx, err := json.MarshalIndent(draftsIndex{Version: 1, Drafts: rest}, "", "  ")
+	kept.head = h.Head == id
+	h.remove(id)
+	idx, err := h.files()
 	if err != nil {
 		return nil, nil, kept, err
 	}
-	return []bundleFile{{draftsIndexName, append(idx, '\n')}}, gone, kept, nil
+	return idx, gone, kept, nil
 }
 
 // draftBack is what to write to put a withdrawn draft back, last in the
@@ -453,10 +459,11 @@ func withoutDraft(r extrasReader, id string) (files []bundleFile, gone []string,
 // same, else under a folder of its own (its id taken since: a new id),
 // and the index. d is the draft as it is now in the store.
 func draftBack(r extrasReader, k withdrawnDraft) (d savedDraft, files []bundleFile, err error) {
-	ds, err := readDrafts(r)
+	h, err := readHistory(r)
 	if err != nil {
 		return d, nil, err
 	}
+	ds := h.Versions
 	d = k.d
 	taken := map[string]bool{}
 	for _, o := range ds {
@@ -487,9 +494,25 @@ func draftBack(r extrasReader, k withdrawnDraft) (d savedDraft, files []bundleFi
 		}
 		files = append(files, bundleFile{moved, f.data})
 	}
-	idx, err := json.MarshalIndent(draftsIndex{Version: 1, Drafts: append(ds, d)}, "", "  ")
+	// based on what it was based on, those still there
+	var ps []string
+	for _, p := range d.Parents {
+		if _, ok := h.byID(p); ok {
+			ps = append(ps, p)
+		}
+	}
+	d.Parents = ps
+	h.ensureLine(d.Line)
+	h.Versions = append(h.Versions, d)
+	if k.head {
+		h.Head = d.ID
+	}
+	if sentOut(d) && h.Official == "" {
+		h.Official = d.Line
+	}
+	idx, err := h.files()
 	if err != nil {
 		return d, nil, err
 	}
-	return d, append(files, bundleFile{draftsIndexName, append(idx, '\n')}), nil
+	return d, append(files, idx...), nil
 }

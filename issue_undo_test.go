@@ -3,7 +3,6 @@
 package main
 
 import (
-	"encoding/json"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -358,15 +357,14 @@ func TestWithdrawWithoutMade(t *testing.T) {
 	w, _ := scriptWindow(t, revScript)
 	issueLocking(t, w, "White", 1)
 	home := w.extrasHome()
-	data, err := home.readExtra(draftsIndexName)
+	files, err := writeHistoryWith(home, func(h *history) error {
+		h.Versions[0].Made = nil
+		return nil
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	var idx draftsIndex
-	json.Unmarshal(data, &idx)
-	idx.Drafts[0].Made = nil
-	data, _ = json.Marshal(idx)
-	if err := home.dir.write([]bundleFile{{draftsIndexName, data}}); err != nil {
+	if err := home.dir.write(files); err != nil {
 		t.Fatal(err)
 	}
 	wd, err := w.planWithdrawal()

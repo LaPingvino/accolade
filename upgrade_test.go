@@ -196,9 +196,43 @@ func TestUpgrade(t *testing.T) {
 					t.Errorf("saved again, info.json's %s is %v, not %v", k, againOurs[k], v)
 				}
 			}
-			after := upgradeStateOf(t, sampleWindow(t, again))
+			w2 := sampleWindow(t, again)
+			after := upgradeStateOf(t, w2)
 			if !reflect.DeepEqual(after, before) {
 				t.Errorf("saved again, it opens otherwise:\nbefore %+v\nafter  %+v", before, after)
+			}
+
+			// Versions (history.go): a version kept writes history.toml
+			// beside drafts.json, which stays as it was; every draft is
+			// still there, the issues the same revision sets
+			oldIndex, _ := w2.extrasHome().readExtra(draftsIndexName)
+			c0, err := readRevisionChain(w2.extrasHome())
+			if err != nil {
+				t.Fatal(err)
+			}
+			saveDraftNow(t, w2, "After the upgrade")
+			w2.flushBundleWrites()
+			if _, err := w2.extrasHome().readExtra(historyName); oldIndex != nil && err != nil {
+				t.Fatalf("no history.toml: %v", err)
+			}
+			if idx, _ := w2.extrasHome().readExtra(draftsIndexName); string(idx) != string(oldIndex) {
+				t.Error("drafts.json changed")
+			}
+			kept := upgradeStateOf(t, w2)
+			if n := len(before.Drafts); len(kept.Drafts) != n+1 || !reflect.DeepEqual(kept.Drafts[:n], before.Drafts) {
+				t.Errorf("the drafts as versions:\n%v\n%v", before.Drafts, kept.Drafts)
+			}
+			c1, err := readRevisionChain(w2.extrasHome())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(c1.issues) != len(c0.issues) || !reflect.DeepEqual(c1.reserved, c0.reserved) {
+				t.Errorf("issues %d → %d", len(c0.issues), len(c1.issues))
+			}
+			for i := range c0.issues {
+				if c0.issues[i].set != c1.issues[i].set || !slices.Equal(c0.issues[i].lines, c1.issues[i].lines) {
+					t.Errorf("issue %d: %v → %v", i, c0.issues[i].set, c1.issues[i].set)
+				}
 			}
 		})
 	}

@@ -80,7 +80,7 @@ func TestSaveAsFlattenAsks(t *testing.T) {
 		t.Fatal("written before the answer")
 	}
 	ask.choose(flattenFolder)
-	if _, err := os.Stat(filepath.Join(productionFolderOf(to), "assets", "drafts", "drafts.json")); err != nil {
+	if _, err := os.Stat(filepath.Join(productionFolderOf(to), "assets", "drafts", "history.toml")); err != nil {
 		t.Errorf("no folder: %v", err)
 	}
 	if w.currentFile != to || w.bundle != nil || !strings.Contains(w.statusLabel.Text, "Script.production") {

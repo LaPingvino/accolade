@@ -117,7 +117,7 @@ func TestDraftsInBundle(t *testing.T) {
 			names = append(names, strings.TrimPrefix(a.name, "Script.textbundle/"))
 		}
 	}
-	want := []string{"assets/drafts/01-first-draft/text.fountain", "assets/drafts/drafts.json",
+	want := []string{"assets/drafts/01-first-draft/text.fountain", "assets/drafts/history.toml",
 		"assets/drafts/03-uber-cafe/text.fountain", "assets/drafts/03-uber-cafe/source.md", "assets/drafts/04-fourth/text.fountain"}
 	slices.Sort(names)
 	slices.Sort(want)
@@ -128,7 +128,7 @@ func TestDraftsInBundle(t *testing.T) {
 		t.Errorf("first's text %q", got)
 	}
 	info, _ := zipFile(t, data, "Script.textbundle/info.json")
-	if !strings.Contains(info, `"drafts":"assets/drafts/drafts.json"`) {
+	if !strings.Contains(info, `"drafts":"assets/drafts/history.toml"`) {
 		t.Errorf("info.json %s", info)
 	}
 	// the text in the bundle is as it was saved last: a draft is no save
@@ -218,7 +218,7 @@ func TestDraftsOfPlainScript(t *testing.T) {
 		t.Errorf("in the bundle: %+v", ds)
 	}
 	data, _ := os.ReadFile(a)
-	if info, _ := zipFile(t, data, "story.textbundle/info.json"); !strings.Contains(info, `"drafts":"assets/drafts/drafts.json"`) {
+	if info, _ := zipFile(t, data, "story.textbundle/info.json"); !strings.Contains(info, `"drafts":"assets/drafts/history.toml"`) {
 		t.Errorf("info.json %s", info)
 	}
 }
