@@ -47,6 +47,8 @@ func (s *Settings) loadDefaults() {
 
 		// Writer or Production (role.go): what the window shows
 		rolePref: defaultRole,
+		// Flexible or Rigid (versions_style.go): how versions and revisions work
+		revisionStylePref: defaultStyle,
 
 		// Window settings
 		"toolbar-visible":   true,
@@ -159,6 +161,12 @@ func (s *Settings) load() {
 	// a user from before the role: as their settings show (role.go)
 	if _, ok := loadedData[rolePref]; !ok {
 		s.data[rolePref] = migratedRole(loadedData, readSmall)
+		s.dirty = true
+	}
+	// a user from before the styles: as their role says, once (versions_style.go)
+	if _, ok := loadedData[revisionStylePref]; !ok {
+		role, _ := s.data[rolePref].(string)
+		s.data[revisionStylePref] = migratedStyle(role)
 		s.dirty = true
 	}
 

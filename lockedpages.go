@@ -178,6 +178,28 @@ func (w *MainWindow) withIssuedPages(j exportJob, text string) exportJob {
 	return j
 }
 
+// withOfficialPages is the job in the official line's locked pages
+// (versions_style.go), in the Rigid style, when the script's production
+// block has no lock of its own: the block is a copy of the lock the last
+// sent-out version went out with, and the version holds it still (a
+// block taken out by hand, a copy without it). The block's own lock,
+// when there is one, is newer or the same.
+func (w *MainWindow) withOfficialPages(j exportJob, text string) exportJob {
+	if !w.rigid() || pageLockOf(text) != nil || j.lock != nil || j.lockFrom != "" || len(j.tags) > 0 || j.character != "" {
+		return j
+	}
+	chain, err := w.revisionChainNow()
+	if err != nil || chain == nil {
+		return j
+	}
+	for i := len(chain.issues) - 1; i >= 0; i-- {
+		if l := chain.issues[i].lock; l != nil {
+			return l.applyTo(j)
+		}
+	}
+	return j
+}
+
 // lockJob is the export the pages are locked by: the export's settings,
 // a lock's own layout when there is one.
 func (w *MainWindow) lockJob(text string) exportJob {

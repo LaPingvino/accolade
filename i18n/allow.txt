@@ -183,8 +183,11 @@ pdf_check.go "Print it instead (File > Print…), and choose Save as PDF in the 
 pictures.go *
 preferences_dialog.go "English"
 preferences_dialog.go "dark mode"
+preferences_dialog.go "lock pages"
 preferences_dialog.go "quick access"
 preferences_dialog.go "script language"
+preferences_dialog.go "sent out"
+preferences_dialog.go "track changes"
 preferences_dialog.go "writing together"
 preferences_more.go "RevisionOrder"
 preferences_more.go "Tesseract"

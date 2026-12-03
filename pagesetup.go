@@ -211,6 +211,9 @@ func (w *MainWindow) layersJob(p pageSetup, format, text string, part func(*expo
 	if format == "pdf" && layers { // in the pages its revision prints against
 		j = w.withIssuedPages(j, text)
 	}
+	if (format == "pdf" || format == "fdx") && layers { // Rigid: the official line's pages, the block's gone
+		j = w.withOfficialPages(j, text)
+	}
 	if format == "pdf" && p.frames {
 		j.pictures = w.framePictures(text)
 	}

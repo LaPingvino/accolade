@@ -394,6 +394,8 @@ func (pd *PreferencesDialog) followSetting(key string) {
 	switch key {
 	case rolePref:
 		pd.roleSelect.SetSelected(T(roleLabel(s.GetString(rolePref))))
+	case revisionStylePref:
+		pd.styleSelect.SetSelected(T(styleLabel(s.GetString(revisionStylePref))))
 	case "script-format":
 		machineLex().selectFormat(pd.scriptFormatSelect, s.GetString("script-format"))
 	case "theme":

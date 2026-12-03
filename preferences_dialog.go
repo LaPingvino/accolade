@@ -73,6 +73,7 @@ type PreferencesDialog struct {
 
 	// Production
 	roleSelect          *widget.Select // Writer or Production (role.go)
+	styleSelect         *widget.Select // Flexible or Rigid (versions_style.go)
 	sceneLettersSelect  *widget.Select
 	revisionMarksSelect *widget.Select // the current revision's marks, or all issues'
 	revisionHeaderEntry *widget.Entry  // a changed page's header
@@ -232,6 +233,7 @@ func (pd *PreferencesDialog) createWidgets() {
 	pd.offerLanguages()
 
 	pd.roleSelect = widget.NewSelect(trAll(roleLabels), onSelect)
+	pd.styleSelect = widget.NewSelect(trAll(styleLabels), onSelect)
 	pd.sceneLettersSelect = widget.NewSelect(trAll(sceneLetterings), onSelect)
 	pd.revisionMarksSelect = widget.NewSelect(trAll(revisionMarkChoices), onSelect)
 	pd.revisionHeaderEntry = entry(lex.DefaultRevisionHeader)
@@ -353,7 +355,9 @@ func (pd *PreferencesDialog) makeSections() []*prefSection {
 			{key: "export-directory", label: TL("Export directory"), hint: TL("The Export dialog starts with these"),
 				words: []string{"folder"}, control: border(nil, nil, nil, browse, pd.exportDirEntry), focus: pd.exportDirEntry},
 		}},
-		{id: "production", title: TL("Production"), icon: productionIcon, rows: []*prefRow{
+		{id: "production", title: TL("Versions & Production"), icon: productionIcon, rows: []*prefRow{
+			{key: revisionStylePref, label: TL("Versions style:"), hintObj: container.NewVBox(hint(T(styleLines[0])), hint(T(styleLines[1]))),
+				words: []string{"versions", "flexible", "rigid", "final draft", "revisions", "lock pages", "track changes", "sent out"}, control: pd.styleSelect},
 			{key: rolePref, label: TL("I am working as:"), hint: TL("Writer puts production away: its menu, pane, ribbon tab and settings"),
 				words: []string{"role", "writer", "production"}, control: pd.roleSelect},
 			{key: sceneNumberStylePref, label: TL("A new scene's number:"), hint: TL("A scene written between 10 and 11, once the numbers are locked"),
@@ -787,6 +791,7 @@ func (pd *PreferencesDialog) loadFrom(s *Settings) {
 	defer func() { pd.loading = false }()
 	pd.uiLangSelect.SetSelectedIndex(max(slices.Index(pd.uiLangTags, s.GetString(uiLanguagePref)), 0))
 	pd.roleSelect.SetSelected(T(roleLabel(s.GetString(rolePref))))
+	pd.styleSelect.SetSelected(T(styleLabel(s.GetString(revisionStylePref))))
 	pd.themeSelect.SetSelected(T(themeLabel(s.GetString("theme"))))
 	pd.variantSelect.SetSelected(T(choiceLabel(themeVariantChoices, s.GetString(themeVariantPref))))
 	pd.lookSelect.SetSelected(T(lookChoices[0]))
@@ -841,6 +846,9 @@ func (pd *PreferencesDialog) writeFields(s *Settings) {
 	}
 	for kind, e := range pd.frameEditors {
 		s.SetString(frameTools[kind].pref, strings.TrimSpace(e.Text))
+	}
+	if fromUI(pd.styleSelect.Selected) != "" {
+		s.SetString(revisionStylePref, styleOfLabel(fromUI(pd.styleSelect.Selected)))
 	}
 	if fromUI(pd.roleSelect.Selected) != "" {
 		s.SetString(rolePref, roleOfLabel(fromUI(pd.roleSelect.Selected)))

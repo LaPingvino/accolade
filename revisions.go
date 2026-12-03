@@ -514,9 +514,10 @@ func (w *MainWindow) revisionChainNow() (*revisionChain, error) {
 	return w.revisions.chain, w.revisions.err
 }
 
-// marksAll tells whether the marks are all issues' (the setting).
+// marksAll tells whether the marks are all issues' (the setting, in the
+// Rigid style; Flexible's are the changes since one version).
 func (w *MainWindow) marksAll() bool {
-	return w.settings != nil && w.settings.GetString(revisionMarksPref) == "all"
+	return w.rigid() && w.settings.GetString(revisionMarksPref) == "all"
 }
 
 // revisionPause is how long typing pauses before the marks are updated.

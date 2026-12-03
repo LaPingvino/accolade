@@ -27,6 +27,7 @@ func TestMain(m *testing.M) {
 		setUILanguage(l)
 	}
 	defaultRole = roleProduction
+	defaultStyle = styleRigid
 	defaultLook = "menus"
 	// what Accolade keeps in its data folder (kept sources, the sources
 	// links were looked at against: relink.go) never in the real one
