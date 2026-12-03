@@ -3796,3 +3796,5 @@ draft = true
 "Select" = "تحديد"
 "Tap:" = "النقر:"
 "A speech and its translation print under one name, as in the PDF (Page Setup)." = "يُطبع الكلام وترجمته تحت اسم واحد، كما في ملف PDF (إعداد الصفحة)."
+"Rewrite them from Result" = "أعِد كتابتها من النتيجة"
+"Remove emphasis" = "أزل التوكيد"

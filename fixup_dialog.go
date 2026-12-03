@@ -233,8 +233,11 @@ func (f *fixupDlg) chooseAction(a fixAction) {
 	}
 	if a.templated() && r.Template == "" {
 		r.Template = "<line>"
-		if a == fixNarration {
+		switch {
+		case a == fixNarration:
 			r.Template = "NARRATOR (V.O.)"
+		case a == fixRewrite && strings.Contains(r.Pattern, "<text>"):
+			r.Template = "<text>" // "_<text>_" → "<text>"
 		}
 	}
 	f.setRule(r)

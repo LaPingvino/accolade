@@ -3796,3 +3796,5 @@ draft = true
 "Select" = "Sélectionner"
 "Tap:" = "Toucher :"
 "A speech and its translation print under one name, as in the PDF (Page Setup)." = "Une réplique et sa traduction s'impriment sous un seul nom, comme dans le PDF (Mise en page)."
+"Rewrite them from Result" = "Les réécrire depuis le Résultat"
+"Remove emphasis" = "Retirer l'emphase"

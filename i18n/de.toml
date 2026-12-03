@@ -3796,3 +3796,5 @@ draft = true
 "Select" = "Auswählen"
 "Tap:" = "Tippen:"
 "A speech and its translation print under one name, as in the PDF (Page Setup)." = "Eine Rede und ihre Übersetzung stehen unter einem Namen, wie im PDF (Seiteneinrichtung)."
+"Rewrite them from Result" = "Aus dem Ergebnis neu schreiben"
+"Remove emphasis" = "Hervorhebung entfernen"

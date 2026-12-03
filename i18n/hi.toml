@@ -3796,3 +3796,5 @@ draft = true
 "Select" = "चुनें"
 "Tap:" = "टैप:"
 "A speech and its translation print under one name, as in the PDF (Page Setup)." = "संवाद और उसका अनुवाद एक ही नाम के नीचे छपते हैं, जैसे PDF में (पेज सेटअप)।"
+"Rewrite them from Result" = "परिणाम से इन्हें फिर से लिखें"
+"Remove emphasis" = "ज़ोर हटाएँ"

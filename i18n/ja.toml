@@ -3796,3 +3796,5 @@ draft = true
 "Select" = "選択"
 "Tap:" = "タップ："
 "A speech and its translation print under one name, as in the PDF (Page Setup)." = "台詞とその訳は、PDF と同じく名前を一度だけ印刷します(ページ設定)。"
+"Rewrite them from Result" = "結果から書き直す"
+"Remove emphasis" = "強調を外す"

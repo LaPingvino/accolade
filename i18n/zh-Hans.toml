@@ -3796,3 +3796,5 @@ draft = true
 "Select" = "选择"
 "Tap:" = "点按："
 "A speech and its translation print under one name, as in the PDF (Page Setup)." = "台词及其译文像 PDF 中一样只印一次名字(页面设置)。"
+"Rewrite them from Result" = "按结果改写"
+"Remove emphasis" = "去掉强调"

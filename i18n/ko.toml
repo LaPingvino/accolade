@@ -3796,3 +3796,5 @@ draft = true
 "Select" = "선택"
 "Tap:" = "누르기:"
 "A speech and its translation print under one name, as in the PDF (Page Setup)." = "대사와 그 번역은 PDF처럼 이름 하나 아래에 인쇄됩니다(페이지 설정)."
+"Rewrite them from Result" = "결과로 다시 쓰기"
+"Remove emphasis" = "강조 없애기"

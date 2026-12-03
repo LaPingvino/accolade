@@ -3796,3 +3796,5 @@ draft = true
 "Select" = "Выбрать"
 "Tap:" = "Нажатие:"
 "A speech and its translation print under one name, as in the PDF (Page Setup)." = "Реплика и её перевод печатаются под одним именем, как в PDF (Параметры страницы)."
+"Rewrite them from Result" = "Переписать по Результату"
+"Remove emphasis" = "Убрать выделение"

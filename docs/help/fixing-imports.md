@@ -14,6 +14,8 @@ Put the cursor on one line of the kind and choose **Edit > Fix Lines Like Thisâ€
    - **Split glued cues NAME(paren)**: the same, for `THE WOMAN(very calmly)`.
    - **Transitions**, in capitals (`>` in front unless it ends in TO:).
    - **Narration (V.O.)**: a speech without a name gets one, from Result (`NARRATOR (V.O.)` at first).
+   - **Rewrite them from Result**: the line's text written from Result, as it is, the line staying what it was (a transition's `>` kept): `_<text>_` with Result `<text>` takes the underline off.
+   - **Remove emphasis**: the `_underline_`, `*italic*`, `**bold**` and `***bold italic***` taken off the line, around all of it or parts of it, the line staying what it was (an escaped `\*` stays). A line in emphasis as a whole is proposed so: for `> _CUT TO:_`, which an import from a template that underlines every transition writes, the pattern `_<text>_` takes in every underlined line, and `**<text>**` every heading in bold (`**<text>** #<number>#` with its scene number). Chosen for a line with emphasis in its parts, its pattern is `<text>`: every line, those without emphasis left as they are.
    - **Drop them (page debris)**: page numbers, (MORE), a running title; one blank line is left where they stood.
    - **Join across blank lines**: a paragraph or a speech typed double-spaced made one again. The line and the next after a blank line are joined while the line does not end a sentence (`<unfinished>`) and the next is not a heading, a cue or a transition.
    - **Join words broken by hyphens**: "sol- diers" as an import joins its lines; the script's own words say how: a word it has whole elsewhere is joined, one whose second part it has as a word of its own keeps its hyphen (self-portrait).

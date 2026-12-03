@@ -427,3 +427,99 @@ func TestPatternFixerScreenshots(t *testing.T) {
 		f.d.Hide()
 	}
 }
+
+// An .fdr template's underlines around every transition and bold around
+// every heading (an import that put the element's styling into the
+// text): the proposed pattern takes in every line so, Remove Emphasis
+// takes it off, the lines' elements and marks kept; emphasis inside a
+// line and an escaped mark stay with Rewrite, which writes a line's text
+// from Result as it is, its element kept.
+func TestFixRemoveEmphasis(t *testing.T) {
+	text := "**INT. HOUSE - DAY**\n\nPia waits, *very* still.\n\n> _CUT TO:_\n\n**EXT. GARDEN - NIGHT**\n\nThe 2\\*4 _plank_.\n\n> _DISSOLVE TO:_\n\n_FADE OUT._\n"
+	f := splitForFix(text)
+	r := proposeRule("> _CUT TO:_", f)
+	if r.Action != fixEmphasis || r.Pattern != "_<text>_" {
+		t.Fatalf("proposed %+v", r)
+	}
+	if ms, _ := f.matches(r); len(ms) != 3 {
+		t.Fatalf("%d lines in underline, want 3", len(ms))
+	}
+	got, n := apply1(t, text, r)
+	want := "**INT. HOUSE - DAY**\n\nPia waits, *very* still.\n\n> CUT TO:\n\n**EXT. GARDEN - NIGHT**\n\nThe 2\\*4 _plank_.\n\n> DISSOLVE TO:\n\nFADE OUT.\n"
+	if got != want || n != 3 {
+		t.Fatalf("got %d changes:\n%s", n, got)
+	}
+	h := proposeRule("**EXT. GARDEN - NIGHT**", splitForFix(got))
+	if h.Action != fixEmphasis || h.Pattern != "**<text>**" {
+		t.Fatalf("proposed for a heading %+v", h)
+	}
+	if n := proposeRule("**INT. HOUSE - DAY** #1#", splitForFix("")); n.Action != fixEmphasis || n.Pattern != "**<text>** #<number>#" {
+		t.Errorf("a heading with its number: %+v", n)
+	}
+	for _, c := range []string{">_**ACT ONE**_<", "> _THE END_ <"} {
+		cr := proposeRule(c, splitForFix(c+"\n"))
+		if got, n := apply1(t, c+"\n", cr); cr.Action != fixEmphasis || n != 1 || strings.ContainsAny(got, "_*") {
+			t.Errorf("centred %q: %+v, %d: %q", c, cr, n, got)
+		}
+	}
+	got, n = apply1(t, got, h)
+	if n != 2 || !strings.HasPrefix(got, "INT. HOUSE - DAY\n") || !strings.Contains(got, "\nEXT. GARDEN - NIGHT\n") {
+		t.Fatalf("headings: %d\n%s", n, got)
+	}
+	// every emphasis of a line, one inside another, an escaped mark kept
+	for in, want := range map[string]string{
+		"Pia waits, *very* still.": "Pia waits, very still.",
+		"The 2\\*4 _plank_.":       "The 2\\*4 plank.",
+		"> _**CUT TO:**_":          "> CUT TO:",
+		"***Loud*** and **bold**":  "Loud and bold",
+		"!_A_ line":                "!A line",
+		"snake * case * stays":     "snake * case * stays",
+	} {
+		if got := removeEmphasis(in); got != want {
+			t.Errorf("%q: %q, want %q", in, got, want)
+		}
+	}
+	// Rewrite from Result: the text from the template, the element kept
+	rw := fixRule{Action: fixRewrite, Pattern: "_<text>_", Template: "<text>"}
+	if got, n := apply1(t, "> _CUT TO:_\n\n_FADE OUT._\n", rw); n != 2 || got != "> CUT TO:\n\nFADE OUT.\n" {
+		t.Errorf("rewrite: %d\n%s", n, got)
+	}
+	// kept in the Fix-Up block and read back
+	for _, r := range []fixRule{r, rw} {
+		if back, ok := parseFixRule(r.String()); !ok || back != r {
+			t.Errorf("%s read back as %+v", r, back)
+		}
+	}
+}
+
+// In the dialog: Remove Emphasis chosen for a line with emphasis in its
+// parts reaches every line (those without emphasis are left as they
+// are); Rewrite from Result on an underlined transition starts with the
+// text inside the underline as its result.
+func TestPatternFixerEmphasis(t *testing.T) {
+	const script = "INT. HOUSE - DAY\n\nPia waits, *very* still.\n\nShe _turns_.\n\n> _CUT TO:_\n\nEXT. GARDEN - NIGHT\n\nRain.\n"
+	w := newTestWindow(t, script)
+	w.textEditor.SetCursorOffset(strings.Index(script, "> _CUT"))
+	f := w.newPatternFixer()
+	if f.action.Selected != fixEmphasis.label() || f.rule.Pattern != "_<text>_" {
+		t.Fatalf("proposed for the transition: %q %+v", f.action.Selected, f.rule)
+	}
+	f.action.SetSelected(fixRewrite.label())
+	if f.template.Text != "<text>" || !f.tmplRow.Visible() {
+		t.Fatalf("Rewrite's result: %q", f.template.Text)
+	}
+	f.applyNow()
+	if got := w.textEditor.Text(); !strings.Contains(got, "She _turns_.\n\n> CUT TO:\n") {
+		t.Fatalf("rewritten:\n%s", got)
+	}
+	w.textEditor.SetCursorOffset(strings.Index(w.textEditor.Text(), "Pia"))
+	f = w.newPatternFixer()
+	f.action.SetSelected(fixEmphasis.label())
+	if f.rule.Pattern != "<text>" || f.tmplRow.Visible() {
+		t.Fatalf("Remove Emphasis chosen: %+v", f.rule)
+	}
+	f.applyNow()
+	if got := w.textEditor.Text(); !strings.HasPrefix(got, "INT. HOUSE - DAY\n\nPia waits, very still.\n\nShe turns.\n\n> CUT TO:\n\nEXT. GARDEN - NIGHT\n\nRain.\n") {
+		t.Errorf("removed:\n%s", got)
+	}
+}

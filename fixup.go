@@ -39,6 +39,8 @@ const (
 	fixSplitCue   fixAction = "split cue"
 	fixTransition fixAction = "transition"
 	fixNarration  fixAction = "narration"
+	fixRewrite    fixAction = "rewrite"
+	fixEmphasis   fixAction = "emphasis"
 	fixDrop       fixAction = "drop"
 	fixJoin       fixAction = "join"
 	fixHyphens    fixAction = "hyphens"
@@ -55,6 +57,8 @@ var fixActions = []struct {
 	{fixSplitCue, TL("Split glued cues NAME(paren)")},
 	{fixTransition, TL("Transitions")},
 	{fixNarration, TL("Narration (V.O.)")},
+	{fixRewrite, TL("Rewrite them from Result")},
+	{fixEmphasis, TL("Remove emphasis")},
 	{fixDrop, TL("Drop them (page debris)")},
 	{fixJoin, TL("Join across blank lines")},
 	{fixHyphens, TL("Join words broken by hyphens")},
@@ -73,7 +77,7 @@ func (a fixAction) label() string {
 
 // templated: the action writes its result from a template.
 func (a fixAction) templated() bool {
-	return a == fixHeading || a == fixCue || a == fixTransition || a == fixNarration
+	return a == fixHeading || a == fixCue || a == fixTransition || a == fixNarration || a == fixRewrite
 }
 
 // fixRule is one rule: what to make of the lines its pattern matches.
@@ -370,8 +374,14 @@ func (f fixLines) changes(r fixRule, env fixEnv) ([]fixChange, error) {
 // blank: the line is empty, or only spaces.
 func blank(s string) bool { return strings.TrimSpace(s) == "" }
 
-// fillTemplate is the template with the match's groups put in.
-func fillTemplate(template string, m fixMatch) string {
+// fillTemplate is the template with the match's groups put in, the
+// dashes, colons and commas around a part taken off (a heading's "Scene 6
+// - int. day -").
+func fillTemplate(template string, m fixMatch) string { return fill(template, m, true) }
+
+// fill is the template with the match's groups put in; trim takes the
+// punctuation around the parts off.
+func fill(template string, m fixMatch, trim bool) string {
 	if template == "" {
 		template = "<line>"
 	}
@@ -390,7 +400,7 @@ func fillTemplate(template string, m fixMatch) string {
 	}
 	for _, n := range names {
 		v := m.groups[n]
-		if n != "line" {
+		if n != "line" && trim {
 			v = strings.Trim(v, " -–—:,;")
 		}
 		out = strings.ReplaceAll(out, "<"+n+">", v)
@@ -541,6 +551,11 @@ func (f fixLines) change(r fixRule, m fixMatch, env fixEnv, words map[string]int
 		}
 		c.to = j
 		c.after = append(append(blankBefore(), cue...), speech...)
+	case fixRewrite:
+		// the line's element and marks kept, its text from the template
+		c.after = []string{forceMark(lines[i]) + fill(r.Template, m, false)}
+	case fixEmphasis:
+		c.after = []string{removeEmphasis(lines[i])}
 	case fixDrop:
 		c.after = nil
 		// one blank line left where the line was between two
@@ -579,6 +594,73 @@ func (f fixLines) change(r fixRule, m fixMatch, env fixEnv, words map[string]int
 		return c, false
 	}
 	return c, true
+}
+
+// forceMark is the line's indent and the force mark fixBody takes off
+// ("> " of a transition, "!", "@", ".", "~"), "" for a centred line's
+// > <, which a pattern for it has.
+func forceMark(line string) string {
+	t := strings.TrimLeft(line, " \t")
+	indent := line[:len(line)-len(t)]
+	t = strings.TrimSpace(t)
+	if t == "" || strings.HasPrefix(t, ">") && strings.HasSuffix(t, "<") {
+		return indent
+	}
+	switch {
+	case strings.HasPrefix(t, "> "):
+		return indent + "> "
+	case strings.ContainsRune("!@>~", rune(t[0])), t[0] == '.' && !strings.HasPrefix(t, ".."):
+		return indent + t[:1]
+	}
+	return indent
+}
+
+// emphasisMarks are Fountain's emphasis, the longest first: bold italic,
+// bold, italic, underline.
+var emphasisMarks = []string{"***", "**", "*", "_"}
+
+// emphasisRes match a part of a line between a pair of each mark, the
+// part neither starting nor ending with a space (as Fountain reads it).
+var emphasisRes = func() []*regexp.Regexp {
+	var out []*regexp.Regexp
+	for _, m := range emphasisMarks {
+		q := regexp.QuoteMeta(m)
+		out = append(out, regexp.MustCompile(q+`(\S(?:.*?\S)?)`+q))
+	}
+	return out
+}()
+
+// removeEmphasis is the line without its emphasis (_ _, * *, ** **, ***
+// ***, around it all or parts of it, one inside another too), its
+// element's marks and an escaped \* or \_ kept.
+func removeEmphasis(line string) string {
+	const star, under = "\x00", "\x01"
+	s := strings.NewReplacer(`\*`, star, `\_`, under).Replace(line)
+	for again := true; again; {
+		again = false
+		for _, re := range emphasisRes {
+			if t := re.ReplaceAllString(s, "$1"); t != s {
+				s, again = t, true
+			}
+		}
+	}
+	return strings.NewReplacer(star, `\*`, under, `\_`).Replace(s)
+}
+
+// emphasisAround is the emphasis mark around the whole of text, "" for
+// none.
+func emphasisAround(text string) string {
+	for _, m := range emphasisMarks {
+		inner, ok := strings.CutPrefix(text, m)
+		if !ok {
+			continue
+		}
+		if inner, ok = strings.CutSuffix(inner, m); ok && inner != "" && strings.TrimSpace(inner) == inner &&
+			!strings.HasPrefix(inner, m[:1]) && !strings.HasSuffix(inner, m[:1]) {
+			return m
+		}
+	}
+	return ""
 }
 
 // speechCan: a line that can be a speech's, after a cue and a blank
@@ -792,6 +874,16 @@ func proposeRule(example string, f fixLines) fixRule {
 		text = strings.TrimSpace(strings.TrimSuffix(text, m))
 	}
 	switch {
+	case emphasisAround(text) != "":
+		// a line in emphasis as a whole (an import's underlined
+		// transitions, its bold headings): every line so, the emphasis
+		// taken off; a centred one with or without spaces inside > <
+		m := emphasisAround(text)
+		p := m + "<text>" + m + tail
+		if centred {
+			p = "> " + p + " <"
+		}
+		r.Action, r.Pattern = fixEmphasis, p
 	case text == "":
 		r.Action, r.Pattern = fixJoin, "<unfinished>"
 	case onlyNumber.MatchString(text):
@@ -933,7 +1025,7 @@ func defaultPattern(a fixAction) string {
 	switch a {
 	case fixJoin:
 		return "<unfinished>"
-	case fixHyphens:
+	case fixHyphens, fixEmphasis:
 		return "<text>"
 	case fixSpaces:
 		return "<text><spaces><text>"
