@@ -88,7 +88,7 @@ func (s slotSource) timeWords() []string {
 	out := slices.Clone(s.times)
 	if slices.Contains(s.l.Scenes, "INT") { // Fountain's own examples after the script's
 		for _, t := range []string{"DAY", "NIGHT"} {
-			if !slices.Contains(out, t) {
+			if !slices.ContainsFunc(out, func(o string) bool { return strings.EqualFold(o, t) }) {
 				out = append(out, t)
 			}
 		}
@@ -221,12 +221,14 @@ func (p *slotParse) slot(i, at int) {
 		if i == len(p.m.slots)-1 {
 			return
 		}
+		whole := false // the separator read in full to the line's end ("KITCHEN - ")
 		for k := 1; k < len(rest); k++ {
 			sep := []rune(p.m.seps[i+1])
 			switch n, full := sepMatch(rest[k:], sep); {
 			case full && n > 0:
+				whole = whole || k+n == len(rest)
 				p.slot(i+1, at+k+n)
-			case !full && n > 0 && n == len(rest)-k: // the separator typed in part: "KITCHEN -"
+			case !full && n > 0 && n == len(rest)-k && !whole: // the separator typed in part: "KITCHEN -" (not "KITCHEN - " read as the place "KITCHEN -" and a space of the separator, which offered each time twice, the second as "- - DAY")
 				p.out = append(p.out, slotAt{form: p.form, slot: p.m.slots[i+1], start: at + k, prefix: string(rest[k:]), lead: string(sep)})
 			}
 		}

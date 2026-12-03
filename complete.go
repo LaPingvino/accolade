@@ -98,7 +98,9 @@ func completeIn(text string, cursor int, cx completeCtx) *completion {
 	}
 	c := &completion{start: start, end: end, prefix: typed + closing}
 	add := func(cand, label string) {
-		if !slices.Contains(c.candidates, cand) && !strings.EqualFold(cand, typed+closing) {
+		// a word once in the list, in any case: two readings of the line
+		// that offer it are one choice to the writer (the first kept)
+		if !slices.Contains(c.candidates, cand) && !slices.ContainsFunc(c.labels, func(l string) bool { return strings.EqualFold(l, label) }) && !strings.EqualFold(cand, typed+closing) {
 			c.candidates, c.labels = append(c.candidates, cand), append(c.labels, label)
 		}
 	}

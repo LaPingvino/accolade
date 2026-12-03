@@ -171,3 +171,48 @@ func BenchmarkTypingCompletion(b *testing.B) {
 		}
 	})
 }
+
+// A heading's time is offered once (0.19.0 listed each twice: the line
+// "EXT. GARDEN - " read also as the place "GARDEN -" with a space of the
+// separator typed, which completed to "EXT. GARDEN - - DAY"), its own
+// times in any case once, every candidate a heading without a dash
+// doubled.
+func TestCompleteTimeOnce(t *testing.T) {
+	for _, c := range []struct {
+		lang, script, typed string
+		want                []string // exactly these, in this order
+	}{
+		{"en", "INT. KITCHEN - DAY\n\nRain.\n\n", "EXT. GARDEN - ", []string{"DAY", "NIGHT"}},
+		{"en", "INT. KITCHEN - DAY\n\nRain.\n\n", "EXT. GARDEN -", []string{"DAY", "NIGHT"}},
+		{"en", "INT. KITCHEN - DAY\n\nRain.\n\n", "EXT. GARDEN - D", []string{"DAY"}},
+		{"en", "INT. KITCHEN - SUNSET\n\nRain.\n\nINT. HALL - SUNSET\n\nWind.\n\n", "EXT. GARDEN - ", []string{"SUNSET", "DAY", "NIGHT"}},
+		{"en", "INT. KITCHEN - Day\n\nRain.\n\nINT. HALL - NIGHT\n\nWind.\n\n", "EXT. GARDEN - ", nil},
+		{"en", ".KITCHEN - DAY\n\nRain.\n\n", ".GARDEN - ", nil}, // Fountain's forced heading
+		{"de", "INNEN. KÜCHE - TAG\n\nRegen.\n\n", "EXT. GARTEN - ", nil}, // its own Times, IO words of its form first
+		{"nl", "BIN. KEUKEN - DAG\n\nRegen.\n\n", "BUI. TUIN - ", []string{"DAG", "NACHT", "SCHEMER"}},
+	} {
+		text := c.script + c.typed
+		l := rules.DefaultConf().Language(c.lang)
+		cm := completeIn(text, len([]rune(text)), completeCtx{starts: sceneStarts(c.lang), l: l})
+		var got []string
+		if cm != nil {
+			got = cm.labels
+			for _, cand := range cm.candidates {
+				if strings.Contains(cand, "- -") {
+					t.Errorf("%s %q: candidate %q doubles the dash", c.lang, c.typed, cand)
+				}
+			}
+		}
+		seen := map[string]bool{}
+		for _, g := range got {
+			if seen[strings.ToUpper(g)] {
+				t.Errorf("%s %q: %q twice in %q", c.lang, c.typed, g, got)
+			}
+			seen[strings.ToUpper(g)] = true
+		}
+		if c.want != nil && !slices.Equal(got, c.want) {
+			t.Errorf("%s %q: %q, want %q", c.lang, c.typed, got, c.want)
+		}
+		t.Logf("%s %q: %q", c.lang, c.typed, got)
+	}
+}
