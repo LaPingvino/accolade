@@ -75,6 +75,12 @@ type ExportDialog struct {
 
 	// State
 	isExporting bool
+
+	// recordCheck: record the script as sent out with this export, and
+	// recorded the version just recorded (export_sentout.go)
+	recordCheck *widget.Check
+	recorded    *savedDraft
+	recordAfter bool // a Markdown document's: recorded once exported
 }
 
 func NewExportDialog(window *MainWindow) *ExportDialog {
@@ -190,7 +196,7 @@ func (ed *ExportDialog) createContent() fyne.CanvasObject {
 		ed.exportButton,
 	)
 	// the buttons stay below the settings, which scroll
-	settings := container.NewVBox(outputSection, pageSection, filterSection, progressSection)
+	settings := container.NewVBox(outputSection, pageSection, filterSection, ed.newRecordCheck(), progressSection)
 	size := fitDialog(ed.window.fyneWindow, 580+dialogMargin, 560+dialogMargin).SubtractWidthHeight(dialogMargin, dialogMargin)
 	scrollContent := container.NewVScroll(settings)
 	scrollContent.SetMinSize(size)
@@ -286,6 +292,7 @@ func (ed *ExportDialog) updatePageSection() {
 func (ed *ExportDialog) onFormatChanged(format string) {
 	ed.updateFormatSettings()
 	ed.updateDefaultFilename()
+	ed.followRecordCheck() // an outline or a treatment is not what goes out
 }
 
 func (ed *ExportDialog) loadSettings() {
@@ -316,6 +323,7 @@ func (ed *ExportDialog) setVersion(v string) {
 // versionChanged says what the version is, and names the file for it.
 func (ed *ExportDialog) versionChanged() {
 	ed.versionNote.SetText(ed.window.versionAbout(ed.version()))
+	ed.followRecordCheck()
 	if ed.filenameEntry != nil {
 		ed.updateDefaultFilename()
 	}
@@ -472,12 +480,26 @@ func (ed *ExportDialog) exportDocument() {
 	if _, err := os.Stat(out); err == nil {
 		showConfirmDialog(T("Replace File"), T("%s exists. Replace it?", filepath.Base(out)), func(ok bool) {
 			if ok {
-				ed.startExport()
+				ed.exportOrRecord()
 			}
 		}, ed.window.fyneWindow)
 		return
 	}
-	ed.startExport()
+	ed.exportOrRecord()
+}
+
+// exportOrRecord exports, the script recorded as sent out first if the
+// box says so (export_sentout.go).
+func (ed *ExportDialog) exportOrRecord() {
+	run := ed.runExport
+	if ed.recording() {
+		run = ed.recordThenExport // once it is clear the export goes ahead
+	}
+	if ed.format() == "pdf" {
+		ed.window.pdfOrPrint(ed.content(), run)
+		return
+	}
+	run()
 }
 
 // sameFile reports whether two paths name one file.
@@ -510,16 +532,6 @@ func (ed *ExportDialog) validateInputs() error {
 	}
 
 	return nil
-}
-
-// startExport exports, a PDF only once it is clear it can print the
-// script (pdfOrPrint).
-func (ed *ExportDialog) startExport() {
-	if exportFormatByLabel(fromUI(ed.formatSelect.Selected)).id == "pdf" {
-		ed.window.pdfOrPrint(ed.content(), ed.runExport)
-		return
-	}
-	ed.runExport()
 }
 
 func (ed *ExportDialog) runExport() {
@@ -629,9 +641,14 @@ func (ed *ExportDialog) finishExport(err error, outputPath string) {
 	ed.progressBar.Hide()
 
 	if err != nil {
+		ed.recordFailed()
 		ed.statusLabel.SetText(T("Export failed"))
 		showErrorDialog(fmt.Errorf(T("export failed: %v"), err), ed.window.fyneWindow)
 	} else {
+		ed.recorded = nil
+		if ed.recordAfter {
+			ed.recordNow()
+		}
 		ed.statusLabel.SetText(T("Export completed successfully"))
 
 		// Show success dialog with option to open file
