@@ -24,7 +24,7 @@ func TestZoomScreenshots(t *testing.T) {
 		t.Fatal(err)
 	}
 	w := zoomWindow(t)
-	ribbonOnFor(t, w)
+	r := ribbonOnFor(t, w)
 	w.fyneWindow.Resize(fyne.NewSize(1100, 700))
 	snap := func(name string) {
 		t.Helper()
@@ -41,6 +41,8 @@ func TestZoomScreenshots(t *testing.T) {
 	putCursor(t, w, "Rain on the roof.")
 	w.openAloneHere()
 	snap("1-scene-alone")
+	r.selectTab("View") // its Open Alone group
+	snap("0-view-tab")
 	w.zoomIn()
 	snap("2-dialogue-level")
 	w.zoomShowAll()

@@ -3,6 +3,7 @@
 package main
 
 import (
+	"slices"
 	"strings"
 	"sync"
 
@@ -1417,6 +1418,9 @@ var ribbonLabels = map[string]string{
 	"set.sceneNumbers": TL("Scene Numbers"), "set.draftsSide": TL("Side by Side"),
 }
 
+// panesMore are the View tab's panes kept under the Panes group's More.
+var panesMore = []string{"view.production", "view.help", "view.dock"}
+
 // ribbonLayout is the ribbon: the tabs follow the menus (File, Write for
 // Format, Edit, Adaptation, Production, Collaboration, View); "elements",
 // "formatButtons" and "scriptFormat" are the Write tab's element buttons,
@@ -1522,7 +1526,8 @@ func ribbonLayout() []ribbonTab {
 			{title: "Versions", homes: []home{big("file.saveDraft"), big("versions.sentOut"), at("file.drafts"), at("versions.continue")}},
 			{title: "Compare", homes: []home{big("collab.compare"), at("versions.since"), at("file.mergeChanges"), at("set.draftsSide")}},
 			{title: "Rigid", when: rigidScript, homes: []home{big("versions.issue"), big("versions.lockPages")}},
-			{title: "Options", homes: []home{at("versions.style"), at("versions.editHistory")}},
+			// the script's locked stages (stages.go): its versions' story, not a view
+			{title: "Options", homes: []home{at("versions.style"), at("versions.editHistory"), at("view.stages")}},
 		}},
 		{title: "Collaboration", groups: []ribbonGroup{
 			{title: "Together", homes: []home{big("file.share"), at("file.join"), at("view.changes")}},
@@ -1531,19 +1536,24 @@ func ribbonLayout() []ribbonTab {
 		}},
 		{title: "View", groups: []ribbonGroup{
 			// the side dock's panes (dock.go)
-			{title: "Panes", homes: dockRibbonHomes(),
-				more: []home{at("view.paneMiddle"), at("view.paneSide"), at("view.paneTop"), at("view.paneBottom"), at("view.midNext"), at("view.midPrev")}},
+			// the Production pane (the Production tab's too), the Help pane (Help's) and
+			// Side Panes under its More: room for Open Alone
+			{title: "Panes", homes: slices.DeleteFunc(dockRibbonHomes(), func(h home) bool { return slices.Contains(panesMore, h.id) }),
+				more: []home{at("view.production"), at("view.help"), at("view.dock"), at("view.paneMiddle"), at("view.paneSide"), at("view.paneTop"), at("view.paneBottom"), at("view.midNext"), at("view.midPrev")}},
 			// what the window shows; its look (the preferences changed while working: ribbon_settings.go)
-			{title: "Show", homes: []home{big("view.preview"), at("view.statistics"), at("set.lineNumbers"), at("set.statusBar")},
-				more: []home{at("view.tip"), at("set.tips")}}, // the status bar's tips (tips.go)
-			// the story's shape: its folds, and the timeline strip over the script
-			// and a part of it by itself (Open Alone: zoom.go)
-			{title: "Story", homes: []home{at("view.foldHere"), at("view.foldSections"), at("view.headingsOnly"), at("view.unfoldAll"), at("view.timelineStrip"), at("view.stages")},
-				more: []home{at("view.openAlone"), at("view.zoomOut"), at("view.showAll"), at("view.previousPart"), at("view.nextPart"), at("view.zoomIn"),
-					at("view.dialogueOnly"), at("view.hideTitlePage")}},
-			{title: "Window", homes: []home{at("view.fullscreen"), at("view.documentType"), at("view.role"), at("set.ribbon"), at("set.theme"),
+			// (line numbers and the status bar, set once, under its More: room for Open Alone)
+			{title: "Show", homes: []home{big("view.preview"), at("view.statistics"), at("view.timelineStrip")},
+				more: []home{at("set.lineNumbers"), at("set.statusBar"), at("view.tip"), at("set.tips")}}, // the status bar's tips (tips.go)
+			// the story's shape: its folds (Headings Only, Shift+Tab's second step, under More)
+			{title: "Story", homes: []home{at("view.foldHere"), at("view.foldSections"), at("view.unfoldAll")}, more: []home{at("view.headingsOnly")}},
+			// a part of the script by itself (zoom.go)
+			{title: "Open Alone", homes: []home{big("view.openAlone"), at("view.zoomOut"), at("view.previousPart"), at("view.nextPart"),
+				at("view.dialogueOnly"), at("view.hideTitlePage")},
+				more: []home{at("view.showAll"), at("view.zoomIn")}},
+			// the document's type and the role, chosen once a script, under its More
+			{title: "Window", homes: []home{at("view.fullscreen"), at("set.ribbon"), at("set.theme"),
 				tool("set.textSmaller"), tool("set.textLarger"), tool("set.font")},
-				more: []home{at("set.toolbar"), at("set.quickRow"), at("view.topRowAdd"), at("view.topRowReset")}},
+				more: []home{at("view.documentType"), at("view.role"), at("set.toolbar"), at("set.quickRow"), at("view.topRowAdd"), at("view.topRowReset")}},
 		}},
 		fixUpTab(),      // after an import until saved (contextual.go)
 		titlePageTab(),  // while the cursor is in the title page

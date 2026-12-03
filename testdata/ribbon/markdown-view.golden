@@ -4,22 +4,17 @@ tabs: File Write Edit Adaptation Revision Versions Collaboration [View]
   L Notes icon=foreground_file-text.svg name=Notes
   S Characters icon=foreground_account.svg name=Characters
   S References icon=foreground_document.svg name=References
-  S Help icon=foreground_help.svg name=Help
-  S Side Panes icon=foreground_dock.svg name=Side Panes
   T More Panes icon=foreground_more-horizontal.svg name=More Panes: the group's other commands and its settings, on a tab
 ## Show
   L Preview icon=foreground_visibility.svg name=Live Preview (Ctrl+Shift+P)
-  S Line Numbers icon=foreground_line-numbers.svg name=Line Numbers
-  S Status Bar icon=foreground_status-bar.svg (checked) name=Status Bar
   T More Show icon=foreground_more-horizontal.svg name=More Show: the group's other commands and its settings, on a tab
 ## Story
   S Fold Here icon=foreground_fold.svg name=Fold or Unfold Here (Ctrl+Shift+.)
   S Fold Sections icon=foreground_fold-sections.svg name=Fold All (Sections Only)
-  S Headings Only icon=foreground_heading.svg name=Headings Only
   S Unfold All icon=foreground_unfold.svg name=Unfold All
+  T More Story icon=foreground_more-horizontal.svg name=More Story: the group's other commands and its settings, on a tab
 ## Window
   S Fullscreen icon=foreground_view-fullscreen.svg name=Fullscreen (Ctrl+Shift+F)
-  S Document Type icon=foreground_file.svg name=Document Type
   S Ribbon icon=foreground_ribbon.svg (checked) name=Ribbon
   S Theme icon=foreground_theme.svg name=Theme
   T Smaller Text icon=foreground_text-smaller.svg name=Smaller Text

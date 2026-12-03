@@ -51,6 +51,7 @@ func TestRibbonSettings(t *testing.T) {
 	t.Cleanup(func() { w.app.prefs = nil; pd.close() })
 
 	r.selectTab("View")
+	launcherOf(r, "More Show").press() // Line Numbers and Status Bar: View > Show's More
 	lines := buttonOf(r, "set.lineNumbers")
 	if lines == nil || lines.checked {
 		t.Fatal("no Line Numbers button, or checked with them off")
@@ -76,6 +77,7 @@ func TestRibbonSettings(t *testing.T) {
 		t.Error("Preferences' Quick row checkbox did not take the row away")
 	}
 
+	r.selectTab("View") // back from Show's More
 	size := s.GetInt("font-size")
 	buttonOf(r, "set.textLarger").press()
 	if s.GetInt("font-size") != size+1 || pd.fontSizeEntry.Text != strconv.Itoa(size+1) {
@@ -116,11 +118,13 @@ func TestRibbonSettings(t *testing.T) {
 	pd.saveSettings()
 	w.app.applySettingsToWindows()
 	w.applyEditorSettings()
+	launcherOf(r, "More Show").press()
 	if buttonOf(r, "set.lineNumbers").checked {
 		t.Error("Preferences turned line numbers off; the ribbon still shows them on")
 	}
 
 	// Ribbon off: the menus, and back
+	r.selectTab("View")
 	buttonOf(r, "set.ribbon").press()
 	if w.ribbonOn() || pd.lookSelect.Selected != lookChoices[0] {
 		t.Error("Ribbon did not switch to the menus")

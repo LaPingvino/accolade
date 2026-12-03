@@ -345,8 +345,8 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:theme** `item` — View > Window > Theme
 - **:larger-text** — View > Window > Larger Text
 - **:smaller-text** — View > Window > Smaller Text
-- **:line-numbers** — View > Show > Line Numbers
-- **:status-bar** — View > Show > Status Bar
+- **:line-numbers** — View > Show > More… > Line Numbers
+- **:status-bar** — View > Show > More… > Status Bar
 - **:ribbon** — View > Ribbon
 - **:font** `item` — View > Window > Font
 - **:toolbar** — View > Toolbar

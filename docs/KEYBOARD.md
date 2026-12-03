@@ -157,24 +157,24 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Issue Revision… | `versions.issue` |  |  |  | S I | :issue-revision |
 | Lock Pages | `versions.lockPages` |  |  |  | S L | :lock-pages-rigid |
 | Versions Style | `versions.style` |  |  |  | S R | :versions-style |
-| Preview PDF | `view.preview` | Ctrl+Shift+P | Cmd+Shift+P | Ctrl+Shift+P | V R | :preview |
+| Preview PDF | `view.preview` | Ctrl+Shift+P | Cmd+Shift+P | Ctrl+Shift+P | V P | :preview |
 | Fold or Unfold Here | `view.foldHere` | Ctrl+Shift+. | Cmd+Shift+. | Ctrl+Shift+. | V F | :fold |
-| Fold All (Sections Only) | `view.foldSections` |  |  |  | V D | :fold-sections |
-| Headings Only | `view.headingsOnly` |  |  |  | V E | :headings-only |
+| Fold All (Sections Only) | `view.foldSections` |  |  |  | V L | :fold-sections |
+| Headings Only | `view.headingsOnly` |  |  |  |  | :headings-only |
 | Unfold All | `view.unfoldAll` |  |  |  | V U | :unfold-all |
-| Open Alone | `view.openAlone` | Ctrl+Alt+Enter, Ctrl+Alt+Enter | Cmd+Option+Enter, Cmd+Option+Enter | Ctrl+Alt+Enter, Ctrl+Alt+Enter |  | :open-alone |
+| Open Alone | `view.openAlone` | Ctrl+Alt+Enter, Ctrl+Alt+Enter | Cmd+Option+Enter, Cmd+Option+Enter | Ctrl+Alt+Enter, Ctrl+Alt+Enter | V E | :open-alone |
 | Zoom In a Level | `view.zoomIn` |  |  |  |  | :zoom-in-level |
 | Zoom Out a Level | `view.zoomOut` | Ctrl+Shift+Alt+Enter, Ctrl+Shift+Alt+Enter | Cmd+Shift+Option+Enter, Cmd+Shift+Option+Enter | Ctrl+Shift+Alt+Enter, Ctrl+Shift+Alt+Enter |  | :zoom-out-level |
 | Show All | `view.showAll` |  |  |  |  | :show-all |
 | Next Part | `view.nextPart` | Ctrl+Alt+PgDn | Cmd+Option+PgDn | Ctrl+Alt+PgDn |  | :next-part |
 | Previous Part | `view.previousPart` | Ctrl+Alt+PgUp | Cmd+Option+PgUp | Ctrl+Alt+PgUp |  | :previous-part |
-| Dialogue Only | `view.dialogueOnly` |  |  |  |  | :dialogue-only |
-| Hide Title Page | `view.hideTitlePage` |  |  |  |  | :hide-title-page |
-| Timeline Strip | `view.timelineStrip` |  |  |  | V 1 | :timeline-strip |
+| Dialogue Only | `view.dialogueOnly` |  |  |  | V D | :dialogue-only |
+| Hide Title Page | `view.hideTitlePage` |  |  |  | V I | :hide-title-page |
+| Timeline Strip | `view.timelineStrip` |  |  |  | V R | :timeline-strip |
 | Statistics… | `view.statistics` |  |  |  | V T | :statistics |
-| Fullscreen | `view.fullscreen` | Ctrl+Shift+F, Alt+Enter, Alt+Enter | Cmd+Shift+F, Option+Enter, Option+Enter | Ctrl+Shift+F, Alt+Enter, Alt+Enter | V 2 | :fullscreen |
-| Document Type | `view.documentType` |  |  |  | V M | :document-type |
-| Working As | `view.role` |  |  |  | V W | :working-as |
+| Fullscreen | `view.fullscreen` | Ctrl+Shift+F, Alt+Enter, Alt+Enter | Cmd+Shift+F, Option+Enter, Option+Enter | Ctrl+Shift+F, Alt+Enter, Alt+Enter | V 1 | :fullscreen |
+| Document Type | `view.documentType` |  |  |  |  | :document-type |
+| Working As | `view.role` |  |  |  |  | :working-as |
 | Menus… | `view.menu` |  |  |  |  | :menus |
 | Next Pane | `view.nextPane` | F6 | F6 | F6 |  | :next-pane |
 | Previous Pane | `view.previousPane` | Shift+F6 | Shift+F6 | Shift+F6 |  | :previous-pane |
@@ -206,9 +206,9 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Source | `view.source` |  |  |  | A S | :source |
 | Production | `view.production` |  |  |  | P P | :production |
 | References | `view.references` |  |  |  |  | :references |
-| Help | `view.help` |  |  |  | V H | :help-pane |
+| Help | `view.help` |  |  |  |  | :help-pane |
 | Changes | `view.changes` | Ctrl+Shift+H | Cmd+Shift+H | Ctrl+Shift+H | C C | :changes |
-| Side Panes | `view.dock` |  |  |  | V I | :side-panes |
+| Side Panes | `view.dock` |  |  |  |  | :side-panes |
 | Move Pane to Top | `view.paneTop` |  |  |  |  | :move-pane-top |
 | Move Pane to Bottom | `view.paneBottom` |  |  |  |  | :move-pane-bottom |
 | Open Pane in the Middle | `view.paneMiddle` |  |  |  |  | :move-pane-middle |
@@ -248,18 +248,18 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Cheat Sheets | `help.cheats` |  |  |  |  | :cheat-sheet |
 | Online Help | `help.online` |  |  |  |  | :online-help |
 | Report a Problem… | `help.report` |  |  |  |  | :report-problem |
-| Theme | `set.theme` |  |  |  | V 4 | :theme |
-| Larger Text | `set.textLarger` |  |  |  | V 5 | :larger-text |
-| Smaller Text | `set.textSmaller` |  |  |  | V X | :smaller-text |
-| Line Numbers | `set.lineNumbers` |  |  |  | V L | :line-numbers |
-| Status Bar | `set.statusBar` |  |  |  | V B | :status-bar |
-| Ribbon | `set.ribbon` |  |  |  | V 3 | :ribbon |
+| Theme | `set.theme` |  |  |  | V H | :theme |
+| Larger Text | `set.textLarger` |  |  |  | V G | :larger-text |
+| Smaller Text | `set.textSmaller` |  |  |  | V M | :smaller-text |
+| Line Numbers | `set.lineNumbers` |  |  |  |  | :line-numbers |
+| Status Bar | `set.statusBar` |  |  |  |  | :status-bar |
+| Ribbon | `set.ribbon` |  |  |  | V B | :ribbon |
 | Suggest from the Source While Writing | `set.suggest` |  |  |  | A W | :suggest-from-source-while-writing |
 | Revision Marks Since | `set.revisionMarks` |  |  |  | P V | :revision-marks-since |
 | A New Scene's Number | `set.lettering` |  |  |  | P L | :new-scenes-number |
 | CONTINUED Where a Scene Breaks | `set.continueds` |  |  |  | P N | :continued-where-scene-breaks |
 | Editor Keys | `set.editorKeys` |  |  |  | E K | :editor-keys |
-| Font | `set.font` |  |  |  | V 6 | :font |
+| Font | `set.font` |  |  |  | V 2 | :font |
 | Language for New Scripts | `set.newLanguage` |  |  |  | F I | :language-for-new-scripts |
 | Script's Language for New Scripts by Default | `set.defaultLanguage` |  |  |  |  | :scripts-language-for-new-scripts-by-default |
 | Toolbar | `set.toolbar` |  |  |  |  | :toolbar |
@@ -379,7 +379,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Take All From This Scene | `compare.takeScene` |  |  |  |  | :take-scene |
 | Merge Taken Changes | `compare.merge` |  |  |  |  | :merge-taken |
 | Close Compare | `compare.close` |  |  |  |  | :close-compare |
-| Stages… | `view.stages` |  |  |  | V G | :stages |
+| Stages… | `view.stages` |  |  |  | S T | :stages |
 | Lock Source | `source.lock` |  |  |  |  | :lock-source |
 | Unlock Source | `source.unlock` |  |  |  |  | :unlock-source |
 | Relink From Here… | `source.relinkFromHere` |  |  |  |  | :relink-from-here |
