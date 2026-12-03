@@ -45,7 +45,7 @@ var writerStrip = fountain.StripOptions{SceneNumbers: true, Omitted: true}
 // (White) and its name, or the script now and "" before any issue.
 func (w *MainWindow) writerDraft() (text, from string) {
 	h := w.extrasHome()
-	if ds, err := readDrafts(h); err == nil {
+	if ds, err := readIssues(h); err == nil {
 		for _, d := range ds {
 			if d.Kind != kindIssue {
 				continue

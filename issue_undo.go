@@ -163,7 +163,7 @@ func (w *MainWindow) onTaggedStep(tag any, redo bool) bool {
 // checkNewestIssue tells why the store's issue id is not the newest one
 // (nil if it is).
 func (w *MainWindow) checkNewestIssue(id string) error {
-	ds, err := readDrafts(w.extrasHome())
+	ds, err := readIssues(w.extrasHome())
 	if err != nil {
 		return err
 	}
@@ -336,7 +336,7 @@ type withdrawal struct {
 // it is now, or why there is none.
 func (w *MainWindow) planWithdrawal() (*withdrawal, error) {
 	home := w.extrasHome()
-	ds, err := readDrafts(home)
+	ds, err := readIssues(home)
 	if err != nil {
 		return nil, err
 	}

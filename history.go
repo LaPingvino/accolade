@@ -660,3 +660,24 @@ func writeHistoryWith(r extrasReader, edit func(h *history) error) ([]bundleFile
 	}
 	return h.files()
 }
+
+// readIssues are the official line's sent-out versions (withdrawn ones
+// too), each after those it is based on: the issues as the revision
+// sets count them (readRevisionChain).
+func readIssues(r extrasReader) ([]savedDraft, error) {
+	h, err := readHistory(r)
+	if err != nil {
+		return nil, err
+	}
+	official, err := h.officialLine()
+	if err != nil {
+		return nil, err
+	}
+	var out []savedDraft
+	for _, d := range h.ordered() {
+		if sentOut(d) && d.Line == official {
+			out = append(out, d)
+		}
+	}
+	return out, nil
+}

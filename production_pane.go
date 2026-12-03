@@ -598,7 +598,7 @@ func (w *MainWindow) compareWithLastIssue() {
 		return
 	}
 	w.afterBundleWrites(func() {
-		ds, err := readDrafts(w.extrasHome())
+		ds, err := readIssues(w.extrasHome())
 		if err != nil {
 			showErrorDialog(err, w.fyneWindow)
 			return

@@ -327,3 +327,150 @@ func TestHistoryHead(t *testing.T) {
 		t.Errorf("redone: %+v official %q", got, h.Official)
 	}
 }
+
+// The revision sets are the official line's sent-out versions, each
+// after the ones it is based on; another line's are kept and compared,
+// but set no colour until its line is made official.
+func TestHistoryOfficialLine(t *testing.T) {
+	m := memExtras{}
+	for _, id := range []string{"w", "b", "p", "x"} {
+		m["assets/drafts/"+id+"/text.fountain"] = []byte("INT. HOUSE - DAY\n\n" + strings.Repeat(id+" acts.\n\n", 3))
+	}
+	const file = `version = 1
+official = "me"
+[[versions]]
+id = "w"
+kind = "sent"
+line = "me"
+colour = "White"
+date = 2026-11-01T10:00:00Z
+snapshot = "assets/drafts/w/text.fountain"
+[[versions]]
+id = "x"
+kind = "sent"
+line = "office"
+colour = "Goldenrod"
+parents = ["w"]
+date = 2026-11-02T10:00:00Z
+snapshot = "assets/drafts/x/text.fountain"
+[[versions]]
+id = "p"
+kind = "sent"
+line = "me"
+colour = "Pink"
+parents = ["b"]
+date = 2026-11-04T10:00:00Z
+snapshot = "assets/drafts/p/text.fountain"
+[[versions]]
+id = "b"
+kind = "sent"
+line = "me"
+colour = "Blue"
+parents = ["w"]
+date = 2026-11-03T10:00:00Z
+snapshot = "assets/drafts/b/text.fountain"
+`
+	m[historyName] = []byte(file)
+	sets := func() []string {
+		t.Helper()
+		c, err := readRevisionChain(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, is := range c.issues {
+			out = append(out, is.set.Name)
+		}
+		return out
+	}
+	// Pink is kept before Blue in the file, but based on it
+	if got := sets(); !reflect.DeepEqual(got, []string{"White", "Blue", "Pink"}) {
+		t.Errorf("sets %v", got)
+	}
+	is, _ := readIssues(m)
+	if len(is) != 3 || is[2].ID != "p" {
+		t.Errorf("issues %v", is)
+	}
+	// the office's line made official
+	m[historyName] = []byte(strings.Replace(file, `official = "me"`, `official = "office"`, 1))
+	if got := sets(); !reflect.DeepEqual(got, []string{"Goldenrod"}) {
+		t.Errorf("the office's sets %v", got)
+	}
+	// none named: two lines sent out, so it says which to name
+	m[historyName] = []byte(strings.Replace(file, `official = "me"`, ``, 1))
+	if _, err := readRevisionChain(m); err == nil || !strings.Contains(err.Error(), "official =") {
+		t.Errorf("no official line named: %v", err)
+	}
+	// re-based: Blue after Pink now
+	m[historyName] = []byte(strings.Replace(strings.Replace(file, `parents = ["b"]`, `parents = ["w"]`, 1), `parents = ["w"]
+date = 2026-11-03`, `parents = ["p"]
+date = 2026-11-03`, 1))
+	if got := sets(); !reflect.DeepEqual(got, []string{"White", "Pink", "Blue"}) {
+		t.Errorf("re-based: %v", got)
+	}
+}
+
+// Unknown tables at the top (the map's own example's) are written back;
+// [[checkpoint]], the map's first name for a version, reads as one.
+func TestHistoryUnknownTablesAndCheckpoint(t *testing.T) {
+	m := memExtras{"assets/drafts/a/text.fountain": []byte("A\n")}
+	m[historyName] = []byte(`version = 1
+note = "kept"
+
+[[checkpoint]]
+id = "a"
+kind = "saved"
+date = 2026-11-01T10:00:00Z
+snapshot = "assets/drafts/a/text.fountain"
+
+[production]
+office = "Prod. office"
+`)
+	h, err := readHistory(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(h.Versions) != 1 || h.Versions[0].ID != "a" {
+		t.Fatalf("[[checkpoint]] not read: %+v", h.Versions)
+	}
+	out := string(h.encode())
+	for _, want := range []string{`note = "kept"`, `[production]`, `office = "Prod. office"`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("%s lost:\n%s", want, out)
+		}
+	}
+	m[historyName] = h.encode()
+	if h2, err := readHistory(m); err != nil || len(h2.Versions) != 1 || h2.extra["production"] == nil {
+		t.Errorf("read back: %v %+v", err, h2)
+	}
+}
+
+// A version sent out goes on the official line, even when the script
+// continues from a version on another line: its colour is a revision set.
+func TestHistorySentOutOnOfficialLine(t *testing.T) {
+	m := memExtras{}
+	now := time.Date(2026, 12, 3, 9, 0, 0, 0, time.UTC)
+	keep := func(name, kind, text string) savedDraft {
+		d, files, _, err := newDraft(m, name, kind, []byte(text), ".fountain", nil, now, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m.write(files)
+		return d
+	}
+	keep("White", kindIssue, "w")
+	notes := keep("Notes", kindDraft, "n")
+	files, _ := writeHistoryWith(m, func(h *history) error {
+		h.Versions[1].Line = "anna"
+		h.ensureLine("anna")
+		return nil
+	})
+	m.write(files)
+	blue := keep("Blue", kindIssue, "b")
+	if blue.Line != mainLine || blue.Parents[0] != notes.ID {
+		t.Errorf("Blue on %q, based on %v", blue.Line, blue.Parents)
+	}
+	if is, _ := readIssues(m); len(is) != 2 {
+		t.Errorf("the official line's sets: %d", len(is))
+	}
+}

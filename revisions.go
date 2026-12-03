@@ -341,11 +341,24 @@ func issueDate(d savedDraft) time.Time {
 	return d.Date.Local()
 }
 
-// readRevisionChain reads the issues from the extras.
+// readRevisionChain reads the issues from the extras: the official
+// line's sent-out versions (history.go), each after those it is based on
+// (official line to official line, as Final Draft has it); the versions
+// on other lines are compared and kept, but set no colours.
 func readRevisionChain(r extrasReader) (*revisionChain, error) {
-	ds, err := readDrafts(r)
+	h, err := readHistory(r)
 	if err != nil {
 		return nil, err
+	}
+	official, err := h.officialLine()
+	if err != nil {
+		return nil, err
+	}
+	var ds []savedDraft
+	for _, d := range h.ordered() {
+		if d.Line == official || official == "" {
+			ds = append(ds, d)
+		}
 	}
 	var imp importedRevisions
 	if data, err := r.readExtra(revisionsName); err == nil {
