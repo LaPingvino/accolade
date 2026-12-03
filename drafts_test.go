@@ -255,9 +255,10 @@ func TestDraftsOfUnsavedScript(t *testing.T) {
 	}
 }
 
-// Restore: the script now is kept first, the draft's text comes back in
-// one undo step, and is kept as a new draft; nothing is overwritten.
-func TestRestoreDraft(t *testing.T) {
+// Continue from Here: the script now is saved first, the version's text
+// comes back in one undo step, and the next version is based on it;
+// nothing is overwritten, nor kept twice.
+func TestContinueFromHere(t *testing.T) {
 	w := draftsWindow(t)
 	p := filepath.Join(t.TempDir(), "Script.accolade")
 	os.WriteFile(p, makeZip(t, bundleItems("")), 0o644)
@@ -266,29 +267,44 @@ func TestRestoreDraft(t *testing.T) {
 	}
 	d1, _ := saveDraftNow(t, w, "Old")
 	w.textEditor.SetText(bundleScript + "New line.\n")
+	saveDraftNow(t, w, "Newer")
+	w.textEditor.SetText(bundleScript + "Newest line.\n")
 	var rerr error
-	w.restoreDraft(d1, func(err error) { rerr = err })
+	called := false
+	w.continueFrom(d1, func(err error) { rerr, called = err, true })
+	waitFor(t, "continued", func() bool { return called })
 	if rerr != nil {
 		t.Fatal(rerr)
 	}
 	if w.textEditor.Text() != bundleScript {
-		t.Errorf("restored %q", w.textEditor.Text())
+		t.Errorf("continued %q", w.textEditor.Text())
 	}
 	ds := draftsOf(t, w)
-	if len(ds) != 3 || ds[1].Name != "Before restoring Old" || ds[2].Name != "Old (restored)" || ds[2].Text != d1.Text {
-		t.Fatalf("drafts %+v", ds)
+	if len(ds) != 3 || ds[2].Name != "Before continuing from Old" {
+		t.Fatalf("versions %+v", ds)
 	}
-	if got, _ := w.extrasHome().readExtra(ds[1].Text); string(got) != bundleScript+"New line.\n" {
+	if got, _ := w.extrasHome().readExtra(ds[2].Text); string(got) != bundleScript+"Newest line.\n" {
 		t.Errorf("the text before: %q", got)
 	}
+	h, _ := readHistory(w.extrasHome())
+	if h.Head != d1.ID {
+		t.Errorf("head %q, not %s", h.Head, d1.ID)
+	}
 	w.undo()
-	if w.textEditor.Text() != bundleScript+"New line.\n" {
+	if w.textEditor.Text() != bundleScript+"Newest line.\n" {
 		t.Errorf("undone: %q", w.textEditor.Text())
 	}
-	// restoring when the script is a draft already: no "before" draft
-	w.restoreDraft(ds[1], nil)
+	w.textEditor.SetText(bundleScript + "Another way.\n")
+	d4, _ := saveDraftNow(t, w, "Another way")
+	if len(d4.Parents) != 1 || d4.Parents[0] != d1.ID {
+		t.Errorf("the next version is based on %v, not on %s", d4.Parents, d1.ID)
+	}
+	// continuing when the script is a version already: no "before" version
+	called = false
+	w.continueFrom(ds[1], func(error) { called = true })
+	waitFor(t, "continued", func() bool { return called })
 	if n := len(draftsOf(t, w)); n != 4 {
-		t.Errorf("%d drafts", n)
+		t.Errorf("%d versions", n)
 	}
 }
 
@@ -308,7 +324,7 @@ func TestNewDraftSkipSame(t *testing.T) {
 		t.Error("a new source not added")
 	}
 	ds, _ := readDrafts(dir)
-	if len(ds) != 1 || ds[0].Name != "Draft 1" || !ds[0].Date.Equal(now) {
+	if len(ds) != 1 || ds[0].Name != "Version 1" || !ds[0].Date.Equal(now) {
 		t.Errorf("%+v", ds)
 	}
 }

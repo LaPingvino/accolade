@@ -5,7 +5,6 @@ package main
 import (
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -18,38 +17,52 @@ import (
 	"github.com/LaPingvino/accolade/internal/scriptdiff"
 )
 
-// Collaboration > Save Draft… and Collaboration > Drafts… (drafts.go has the store): the
-// list of drafts, Compare (two drafts, or one with the script now or a
-// file from outside, by scene and element: side by side on a desktop, one
-// under the other on a phone) and Restore. File > Merge Changes… takes a
+// Versions > Save Version… (drafts.go has the store, history.go its
+// relations; the Versions view is versions_view.go) and Compare (two
+// versions, or one with the script now or a file from outside, by scene
+// and element: side by side on a desktop, one under the other on a
+// phone). File > Merge Changes… takes a
 // copy's changes over, in the same compare (merge.go, merge_view.go).
 
-// showSaveDraft is Collaboration > Save Draft…: a name for the draft.
+// showSaveDraft is Versions > Save Version…: a name for the version,
+// and the way to record it as sent out instead.
 func (w *MainWindow) showSaveDraft() {
 	w.afterBundleWrites(func() {
 		ds, _ := readDrafts(w.extrasHome())
 		entry := widget.NewEntry()
-		entry.SetPlaceHolder(T("Draft %d", len(ds)+1))
+		entry.SetPlaceHolder(T("Version %d", len(ds)+1))
 		where := wrappedLabel(draftsWhere(w))
 		where.Importance = widget.LowImportance
 		var d *dialog.FormDialog
-		d = dialog.NewForm(T("Save Draft"), T("Save"), T("Cancel"), []*widget.FormItem{
+		sent := widget.NewButtonWithIcon(T("Record as Sent Out Instead…"), theme.MailSendIcon(), func() {
+			d.Hide()
+			w.showRecordSentOut()
+		})
+		sent.Importance = widget.LowImportance
+		d = dialog.NewForm(T("Save Version"), T("Save"), T("Cancel"), []*widget.FormItem{
 			widget.NewFormItem(T("Name"), entry),
+			widget.NewFormItem("", hint(T("A version of your own, to come back to or compare with. Sent it to someone? Record it as sent out: it is kept strict, and the changes after it are marked."))),
+			widget.NewFormItem("", sent),
 			widget.NewFormItem("", where),
 		}, func(ok bool) {
 			if !ok {
 				return
 			}
-			w.addDraft(entry.Text, false, func(d savedDraft, _ bool, err error) {
+			name := entry.Text
+			if strings.TrimSpace(name) == "" {
+				name = entry.PlaceHolder
+			}
+			w.addDraft(name, false, func(d savedDraft, _ bool, err error) {
 				if err != nil {
-					showErrorDialog(fmt.Errorf(T("could not save the draft: %v"), err), w.fyneWindow)
+					showErrorDialog(fmt.Errorf(T("could not save the version: %v"), err), w.fyneWindow)
 					return
 				}
-				w.setStatus(T("Draft “%s” saved", d.Name))
+				w.versionsChanged()
+				w.setStatus(T("Version “%s” saved", d.Name))
 			})
 		}, w.fyneWindow)
 		entry.OnSubmitted = func(string) { d.Submit() }
-		d.Resize(fitDialog(w.fyneWindow, 460, 220))
+		d.Resize(fitDialog(w.fyneWindow, 500, 300))
 		d.Show()
 		w.fyneWindow.Canvas().Focus(entry)
 	})
@@ -68,151 +81,6 @@ func draftsWhere(w *MainWindow) string {
 		return T("Kept by Accolade for this file (saved as .accolade, they go inside it).")
 	}
 	return T("Kept %s.", h.describe())
-}
-
-// draftsDialog is Collaboration > Drafts….
-type draftsDialog struct {
-	w        *MainWindow
-	drafts   []savedDraft // newest first
-	list     *ringList
-	selected int
-	dialog   *dialog.CustomDialog
-	compare  *widget.Button
-	restore  *widget.Button
-}
-
-// showDrafts is Collaboration > Drafts….
-func (w *MainWindow) showDrafts() {
-	w.afterBundleWrites(func() {
-		dd, err := newDraftsDialog(w)
-		if err != nil {
-			showErrorDialog(err, w.fyneWindow)
-			return
-		}
-		dd.dialog.Show()
-	})
-}
-
-func newDraftsDialog(w *MainWindow) (*draftsDialog, error) {
-	ds, err := readDrafts(w.extrasHome())
-	if err != nil {
-		return nil, err
-	}
-	slices.Reverse(ds)
-	dd := &draftsDialog{w: w, drafts: ds, selected: -1}
-	size := fitDialog(w.fyneWindow, 640+dialogMargin, 520+dialogMargin).SubtractWidthHeight(dialogMargin, dialogMargin)
-	narrow := size.Width < 600
-
-	where := wrappedLabel(draftsWhere(w))
-	where.Importance = widget.LowImportance
-	dd.list = newRingList(func() int { return len(dd.drafts) },
-		func() fyne.CanvasObject {
-			name := widget.NewLabel("")
-			name.TextStyle.Bold = true
-			name.Truncation = fyne.TextTruncateEllipsis
-			info := widget.NewLabel("")
-			info.Truncation = fyne.TextTruncateEllipsis
-			return container.NewVBox(name, info)
-		},
-		func(id widget.ListItemID, o fyne.CanvasObject) {
-			box := o.(*fyne.Container)
-			d := dd.drafts[id]
-			box.Objects[0].(*widget.Label).SetText(d.Name)
-			box.Objects[1].(*widget.Label).SetText(dd.describe(d))
-		})
-	dd.list.OnSelected = func(id widget.ListItemID) {
-		dd.selected = id
-		dd.compare.Enable()
-		dd.restore.Enable()
-	}
-	dd.list.OnUnselected = func(widget.ListItemID) {
-		dd.selected = -1
-		dd.compare.Disable()
-		dd.restore.Disable()
-	}
-	dd.compare = widget.NewButtonWithIcon(T("Compare"), theme.ViewRestoreIcon(), func() {
-		if dd.selected >= 0 {
-			dd.dialog.Hide() // the compare is a middle tab
-			showCompare(w, dd.drafts, dd.drafts[dd.selected].ID, "")
-		}
-	})
-	dd.restore = widget.NewButtonWithIcon(T("Restore…"), theme.HistoryIcon(), dd.askRestore)
-	dd.compare.Disable()
-	dd.restore.Disable()
-	saveDraft := widget.NewButtonWithIcon(T("Save Draft…"), theme.DocumentSaveIcon(), func() {
-		dd.dialog.Hide()
-		w.showSaveDraft()
-	})
-	closeButton := widget.NewButtonWithIcon(T("Close"), theme.CancelIcon(), func() { dd.dialog.Hide() })
-	closeButton.Importance = widget.HighImportance
-
-	var body fyne.CanvasObject = dd.list.view()
-	if len(ds) == 0 {
-		none := wrappedLabel(T("No drafts yet. Save Draft… keeps the script as it is now, under a name, to come back to or compare with later."))
-		body = container.NewVBox(none)
-	}
-	var buttons fyne.CanvasObject
-	if narrow {
-		buttons = gridCols(2, dd.compare, dd.restore, saveDraft, closeButton)
-	} else {
-		buttons = hbox(dd.compare, dd.restore, saveDraft, layout.NewSpacer(), closeButton)
-	}
-	content := border(where, container.NewVBox(widget.NewSeparator(), buttons), nil, nil, body)
-	dd.dialog = dialog.NewCustomWithoutButtons(T("Drafts"), content, w.fyneWindow)
-	dd.dialog.SetOnEscape(func() { dd.dialog.Hide() })
-	dd.dialog.Resize(size.AddWidthHeight(dialogMargin, dialogMargin))
-	if len(ds) > 0 {
-		dd.list.Select(0)
-	}
-	return dd, nil
-}
-
-// describe is a draft's second line: when, and what it shares.
-func (dd *draftsDialog) describe(d savedDraft) string {
-	s := d.Date.Local().Format("2 Jan 2006, 15:04")
-	if d.Kind == kindIssue {
-		s += T(" · issued")
-		if d.Colour != "" {
-			s += " (" + d.Colour + ")"
-		}
-		if d.Withdrawn != "" {
-			s += T(" · withdrawn %s", d.Withdrawn)
-		}
-	}
-	for _, o := range dd.drafts { // the same text as an older one
-		if o.ID != d.ID && o.Text == d.Text && o.Date.Before(d.Date) && !strings.HasPrefix(d.Text, draftsDir+d.ID+"/") {
-			s += T(" · same text as “%s”", o.Name)
-			break
-		}
-	}
-	if d.Source != "" && strings.HasPrefix(d.Source, draftsDir+d.ID+"/") {
-		s += T(" · source changed")
-	}
-	return s
-}
-
-// askRestore asks, then restores the selected draft.
-func (dd *draftsDialog) askRestore() {
-	if dd.selected < 0 {
-		return
-	}
-	d := dd.drafts[dd.selected]
-	w := dd.w
-	showConfirmDialog(T("Restore “%s”?", d.Name),
-		T("The script becomes this draft's text again (Undo takes it back). The script as it is now is kept as a draft first, so nothing is lost."),
-		func(ok bool) {
-			if !ok {
-				return
-			}
-			w.restoreDraft(d, func(err error) {
-				if err != nil {
-					showErrorDialog(err, w.fyneWindow)
-					return
-				}
-				dd.dialog.Hide()
-				w.setStatus(T("Restored “%s”, kept as a new draft", d.Name))
-			})
-		}, w.fyneWindow)
 }
 
 // The compare view.
@@ -644,7 +512,7 @@ func (w *MainWindow) compareDrafts() {
 			return
 		}
 		if len(ds) == 0 {
-			w.showDrafts()
+			w.showVersions()
 			return
 		}
 		showCompare(w, ds, ds[len(ds)-1].ID, nowID)

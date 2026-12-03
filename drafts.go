@@ -13,7 +13,6 @@ import (
 	"strings"
 	"time"
 	"unicode"
-	"unicode/utf8"
 
 	"golang.org/x/text/unicode/norm"
 )
@@ -189,7 +188,7 @@ func newDraftAs(r extrasReader, like savedDraft, text []byte, ext string, source
 	ds := h.Versions
 	name = strings.TrimSpace(name)
 	if name == "" {
-		name = T("Draft %d", len(ds)+1)
+		name = T("Version %d", len(ds)+1)
 	}
 	d = like
 	d.Name, d.Date, d.Kind, d.Text, d.Source, d.Withdrawn = name, now.UTC().Truncate(time.Second), cmp.Or(kind, kindDraft), "", "", ""
@@ -286,6 +285,12 @@ func (w *MainWindow) addDraftAs(name, kind, colour string, issued time.Time, ski
 func (w *MainWindow) addDraftLike(like savedDraft, skipSame bool, done func(d savedDraft, added bool, err error)) {
 	text, ext, src, now := []byte(w.textEditor.Text()), draftExt(w.markdown), w.draftSource(), time.Now()
 	finish := func(d savedDraft, ok bool, err error) {
+		if ok {
+			w.revisionGen++ // the history read again (historyNow)
+			if w.versions != nil { // the Versions view shows it (versions_view.go)
+				w.versions.refresh()
+			}
+		}
 		if done != nil {
 			done(d, ok, err)
 		}
@@ -347,34 +352,6 @@ func (w *MainWindow) ensureExtrasHome() (extrasHome, error) {
 		w.keepDraft() // a reload keeps the extras with the script
 	}
 	return extrasHome{kind: extrasKept, dir: dir}, nil
-}
-
-// restoreDraft makes a draft's text the script's again, as a new draft:
-// the script as it is now is kept as a draft first (unless a draft holds
-// it already), the text replaced in one undo step, and kept as "Name
-// (restored)". The source stays as it is (a draft's source is there to
-// compare).
-func (w *MainWindow) restoreDraft(d savedDraft, done func(error)) {
-	finish := func(err error) {
-		if done != nil {
-			done(err)
-		}
-	}
-	data, err := w.extrasHome().readExtra(d.Text)
-	if err != nil {
-		finish(fmt.Errorf(T("could not read the draft %s: %v"), d.Name, err))
-		return
-	}
-	text, _ := decodeScript(data)
-	w.addDraft(T("Before restoring %s", d.Name), true, func(_ savedDraft, _ bool, err error) {
-		if err != nil {
-			finish(err)
-			return
-		}
-		e := w.textEditor
-		e.Replace(0, utf8.RuneCountInString(e.Text()), text)
-		w.addDraft(d.Name+" (restored)", false, func(_ savedDraft, _ bool, err error) { finish(err) })
-	})
 }
 
 // withdrawnDraft is a draft taken out of the store (an issue withdrawn

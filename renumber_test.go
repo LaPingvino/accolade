@@ -196,11 +196,11 @@ func TestRenumberAfterIssue(t *testing.T) {
 	if w.renumbering.preset.Selected != presetSent {
 		t.Errorf("after an issue the preset is %q", w.renumbering.preset.Selected)
 	}
-	if !overlayButton(t, w, "Save a Draft, Then Renumber").Disabled() {
+	if !overlayButton(t, w, "Save a Version, Then Renumber").Disabled() {
 		t.Error("Keep sent scenes: every number went out, yet something to renumber")
 	}
 	w.renumbering.preset.SetSelected(presetClean)
-	test.Tap(overlayButton(t, w, "Save a Draft, Then Renumber"))
+	test.Tap(overlayButton(t, w, "Save a Version, Then Renumber"))
 	waitFor(t, "renumbered", func() bool { return strings.Contains(w.textEditor.Text(), "INT. HALL - DAY #2#") })
 	ds, err := readDrafts(w.extrasHome())
 	if err != nil {

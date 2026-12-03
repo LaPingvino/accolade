@@ -365,7 +365,7 @@ func TestCommandsGolden(t *testing.T) {
 		if writer {
 			base += ".golden"
 		}
-		want := exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base)))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
+		want := versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
 		if writer {
 			want = writerMoves(base, want)
 			want = strings.Replace(want, "  Back to Writing\n", "  Start Production\n", 1) // a writer's way in (role.go)
@@ -1296,6 +1296,24 @@ func stageMoves(name, golden string) string {
 			"    menu:Put the production tools away and work as a writer icon=foreground_document-create.svg\n"
 	}
 	return golden
+}
+
+// versionsMoves: the Versions menu (versions_commands.go) before
+// Collaboration, with Save Version…, Versions… and Compare… from it
+// (Save Draft… and Drafts… renamed), Record as Sent Out…, Continue from
+// Here…, the Rigid group in that style (the tests' Rigid) and the style
+// a screenplay's, Edit Relations File….
+func versionsMoves(name, golden string) string {
+	if !strings.HasPrefix(name, "menu-") {
+		return golden
+	}
+	golden = strings.Replace(golden, "  ---\n  Save Draft…\n  Drafts…\n  Compare…\n", "", 1)
+	menu := "# Versions\n  Save Version…\n  Record as Sent Out…\n  Versions…\n  ---\n  Compare…\n  Continue from Here…\n  ---\n"
+	if strings.HasPrefix(name, "menu-screenplay") {
+		menu += "  Issue Revision…\n  Lock Pages\n  ---\n  Versions Style\n    Flexible\n    Rigid (checked)\n"
+	}
+	menu += "  Edit Relations File…\n"
+	return strings.Replace(golden, "# Collaboration\n", menu+"# Collaboration\n", 1)
 }
 
 // funMoves: File > New from a PDF… after New from Structure (fun.go).

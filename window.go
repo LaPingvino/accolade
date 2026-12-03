@@ -142,7 +142,13 @@ type MainWindow struct {
 	changesPanel *changesPanel
 	cards        *cardsView
 	compare      *compareView // Compare, a middle tab (drafts_view.go)
-	scriptFolds  *folds       // the script editor's (editor_folds.go)
+	// versions: the Versions view, a middle tab; versionText a version
+	// opened (versions_view.go); since: Flexible's Changes Since
+	// (versions_commands.go)
+	versions    *versionsView
+	versionText *versionTextView
+	since       sinceChoice
+	scriptFolds *folds // the script editor's (editor_folds.go)
 	// the Table Read (tableread_view.go), its reading again as typing pauses
 	tableRead      *tableReadView
 	tableReadTimer *uiTimer

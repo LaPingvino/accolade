@@ -141,14 +141,24 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:export-shooting** — The shooting script: scene numbers, OMITTED, revisions (File > Export Shooting Version) (screenplay)
 - **:new-from-pdf** — File > New from a PDF
 
+### Versions
+
+- **:save-version** — Versions > Save Version
+- **:versions** — Versions > Versions
+- **:compare** — Versions > Compare
+- **:record-as-sent-out** — Versions > Record as Sent Out
+- **:continue-from-here** — Versions > Continue from Here
+- **:changes-since** `item` — Versions > Changes Since (screenplay)
+- **:edit-relations-file** — Versions > Edit Relations File
+- **:issue-revision** — Versions > Issue Revision (not in the browser)
+- **:lock-pages-rigid** — Each page keeps its number from now on: a page that grows goes on to an A-page (12A) (Versions > Lock Pages) (not in the browser)
+- **:versions-style** `item` — Versions > Versions Style (screenplay)
+- **:compare-versions-side-by-side** — Versions > Compare > Compare Versions Side by Side
+
 ### Collaboration
 
-- **:save-draft** — Collaboration > Save Draft
-- **:drafts** — Collaboration > Drafts
 - **:edit-together** — Collaboration > Edit Together
 - **:join-shared-script** — Collaboration > Join a Shared Script
-- **:compare** — Collaboration > Compare
-- **:compare-drafts-side-by-side** — Collaboration > Drafts > Compare Drafts Side by Side
 - **:table-read-follow-link** — A link for a TV or another screen: its Table Read follows yours, and it edits nothing (the script is shared first) (Collaboration > Copy the Follow Link) (screenplay)
 
 ### Edit

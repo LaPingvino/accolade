@@ -3,6 +3,7 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -115,6 +116,7 @@ type importedMark struct {
 // issue is an issued draft as the marks need it: its set, its body's
 // lines and the marks it came with (imported; nil none).
 type issue struct {
+	id       string // its version's (history.go)
 	set      lex.RevisionSet
 	lines    []string
 	imported []string
@@ -388,7 +390,7 @@ func readRevisionChain(r extrasReader) (*revisionChain, error) {
 			return nil, fmt.Errorf(T("could not read the issue %s: %v"), d.Name, err)
 		}
 		text, _ := decodeScript(data)
-		is := issue{set: lex.RevisionSet{Name: d.Colour, Date: issueDate(d)}, lines: bodyLines(text), lock: pageLockOf(text)}
+		is := issue{id: d.ID, set: lex.RevisionSet{Name: d.Colour, Date: issueDate(d)}, lines: bodyLines(text), lock: pageLockOf(text)}
 		if is.set.Name == "" {
 			is.set.Name = lex.RevisionName(n - 1)
 		}
@@ -481,6 +483,13 @@ type revisionState struct {
 	marks   []string
 	ink     map[int]color.Color
 	current lex.RevisionSet // the current revision's set (the open one, or the last issue)
+	// hist is the store's history as read for histKey (historyNow);
+	// base the body of the version Flexible's marks count from, baseID's
+	hist    *history
+	histErr error
+	histKey string
+	baseID  string
+	base    []string
 }
 
 // revisionKey is what the issues are read again for: another script (its
@@ -538,7 +547,8 @@ func (w *MainWindow) updateRevisionMarks() {
 		return
 	}
 	chain, err := w.revisionChainNow()
-	if err != nil || chain == nil || len(chain.issues) == 0 {
+	base := w.flexibleBase(chain) // Flexible: since another version than the last issue
+	if base == nil && (err != nil || chain == nil || len(chain.issues) == 0) {
 		if w.revisions.ink != nil {
 			w.revisions.ink, w.revisions.marks = nil, nil
 			w.textEditor.RedrawMarks()
@@ -557,7 +567,13 @@ func (w *MainWindow) updateRevisionMarks() {
 		current lex.RevisionSet
 	}
 	inBackground(func() shown {
-		marks, _, current := chain.marksOf(text, all, time.Now())
+		var marks []string
+		var current lex.RevisionSet
+		if base != nil {
+			marks, _, current = chain.marksSince(base, text, time.Now())
+		} else {
+			marks, _, current = chain.marksOf(text, all, time.Now())
+		}
 		ink := map[int]color.Color{}
 		for i, m := range marks {
 			if m != "" {
@@ -590,6 +606,9 @@ func (w *MainWindow) exportRevisions(text string, all bool) (*lex.Revisions, []s
 		return nil, nil
 	}
 	marks, sets, _ := chain.marksOf(text, all, time.Now())
+	if base := w.flexibleBase(chain); base != nil && !all {
+		marks, sets, _ = chain.marksSince(base, text, time.Now())
+	}
 	r := &lex.Revisions{Sets: sets}
 	if w.settings != nil {
 		r.Header = w.settings.GetString(revisionHeaderPref)
@@ -692,9 +711,21 @@ func (w *MainWindow) withAllRevisions(j exportJob, text string) exportJob {
 // back from the drafts store too, Redo issues it again (issue_undo.go).
 // done (may be nil) gets the error.
 func (w *MainWindow) issueDraft(s lex.RevisionSet, lockFrom string, lockNow bool, done func(error)) {
-	finish := func(err error) {
+	w.issueDraftAs(s, savedDraft{}, lockFrom, lockNow, func(_ savedDraft, err error) {
 		if done != nil {
 			done(err)
+		}
+	})
+}
+
+// issueDraftAs is issueDraft with what Record as Sent Out says of the
+// version too (as: its name, if other than the set's, and who it went
+// to); done gets the version kept.
+func (w *MainWindow) issueDraftAs(s lex.RevisionSet, as savedDraft, lockFrom string, lockNow bool, done func(savedDraft, error)) {
+	var kept savedDraft
+	finish := func(err error) {
+		if done != nil {
+			done(kept, err)
 		}
 	}
 	e := w.textEditor
@@ -741,7 +772,7 @@ func (w *MainWindow) issueDraft(s lex.RevisionSet, lockFrom string, lockNow bool
 			e.JoinStepsSince(mark) // the lock, the block: one step
 			e.TagLastStep(&issueStep{rec: rec})
 		}
-		like := savedDraft{Name: s.Name, Kind: kindIssue, Colour: s.Name, Made: made}
+		like := savedDraft{Name: cmp.Or(as.Name, s.Name), Kind: kindIssue, Colour: s.Name, Made: made, To: as.To}
 		if !s.Date.IsZero() {
 			like.Issued = s.Date.Format("2006-01-02")
 		}
@@ -750,6 +781,7 @@ func (w *MainWindow) issueDraft(s lex.RevisionSet, lockFrom string, lockNow bool
 			if err == nil && ok {
 				rec.id, rec.inStore = d.ID, true
 				w.keepRecord(rec)
+				kept = d
 			}
 			w.revisionGen++
 			w.updateRevisionMarks()

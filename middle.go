@@ -110,6 +110,30 @@ func makeMiddleViews() map[string]*midView {
 				return w.compare.box
 			},
 			closed: func(w *MainWindow) { w.compare = nil }},
+		// the Versions view (versions_view.go), and a version opened, read only
+		"versions": {title: TL("Versions"), applies: func(*MainWindow) bool { return true },
+			box: func(w *MainWindow) fyne.CanvasObject {
+				if w.versions == nil {
+					w.versions = newVersionsView(w)
+					w.versions.refresh()
+				}
+				return w.versions.box
+			},
+			shown: func(w *MainWindow) {
+				if w.versions != nil { // a version kept or withdrawn elsewhere meanwhile
+					w.versions.refresh()
+				}
+			},
+			closed: func(w *MainWindow) { w.versions = nil }},
+		"version": {title: TL("Version"), applies: func(w *MainWindow) bool { return w.versionText != nil },
+			why: TL("No version opened: Versions > Versions…, then Open"),
+			box: func(w *MainWindow) fyne.CanvasObject {
+				if w.versionText == nil {
+					return layout.NewSpacer()
+				}
+				return w.versionText.box
+			},
+			closed: func(w *MainWindow) { w.versionText = nil }},
 		// on a phone, the page view (pageview_window.go): beside the script's
 		// tab, so the way back to the script is a tap
 		// the Table Read, in the browser and on a phone (tableread_view.go)

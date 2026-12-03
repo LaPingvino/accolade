@@ -188,6 +188,9 @@ func (w *MainWindow) withdrawFromStore(rec *issueRecord, done func(error)) {
 			rec.kept, rec.inStore = &kept, false
 		}
 		w.revisionGen++
+		if w.versions != nil {
+			w.versions.refresh()
+		}
 		w.updateRevisionMarks()
 		w.refreshMenu()
 		done(err)

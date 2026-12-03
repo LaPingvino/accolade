@@ -47,6 +47,8 @@ type cmdEnv struct {
 	// writer: production is put away (role.go); the zero value shows
 	// everything, so an env made for a document's kind alone hides nothing
 	writer bool
+	// rigid: the user works in the Rigid style (versions_style.go)
+	rigid bool
 	// fontSize: the editor's text size (Larger and Smaller Text)
 	fontSize int
 	// away: the script is not the middle tab in front (middle.go);
@@ -119,6 +121,7 @@ func (w *MainWindow) cmdEnv() cmdEnv {
 		e.blocks = w.formatHasBlocks()
 	}
 	e.writer = w.writerView()
+	e.rigid = w.rigid()
 	e.away = !w.scriptInMain()
 	e.midDoc = w.midDoc() != nil
 	e.midTabs = len(w.mid.tabs) > 0
@@ -599,8 +602,11 @@ func newRegistry() *registry {
 		&command{id: "file.undoRename", label: "Undo Rename", icon: theme.ContentUndoIcon, enabled: renameToUndo, run: (*MainWindow).undoRename},
 		&command{id: "file.addSettings", label: "Add to My Settings…", icon: theme.SettingsIcon, when: broughtSettings,
 			run: (*MainWindow).addToMySettings},
-		&command{id: "file.saveDraft", label: "Save Draft…", icon: res(draftIcon), run: (*MainWindow).showSaveDraft},
-		&command{id: "file.drafts", label: "Drafts…", icon: theme.HistoryIcon, run: (*MainWindow).showDrafts},
+		// the Versions menu's (versions_commands.go; their ids from before)
+		&command{id: "file.saveDraft", label: "Save Version…", icon: res(draftIcon), tip: "Keep the script as it is now, to come back to or compare with",
+			keywords: []string{"draft", "save draft", "checkpoint", "snapshot"}, run: (*MainWindow).showSaveDraft},
+		&command{id: "file.drafts", label: "Versions…", icon: theme.HistoryIcon, tip: "The versions: who, when, based on what; open, compare, continue from one",
+			keywords: []string{"drafts", "history", "stages", "revisions"}, run: (*MainWindow).showVersions},
 		// a copy edited outside, its changes taken (merge.go)
 		&command{id: "file.mergeChanges", label: "Merge Changes…", tip: "Take changes from a copy edited elsewhere (Highland, Final Draft, a .fountain)",
 			icon: res(compareIcon), run: (*MainWindow).mergeChanges},
@@ -891,7 +897,9 @@ func newRegistry() *registry {
 	r.byID["production.ics"].text = "Export .ics…"
 
 	// Collaboration: writing together and the drafts
-	add(&command{id: "collab.compare", label: "Compare…", icon: res(compareIcon), run: (*MainWindow).compareDrafts})
+	add(&command{id: "collab.compare", label: "Compare…", icon: res(compareIcon), tip: "Two versions side by side, or one with the script now",
+		keywords: []string{"diff", "versions", "drafts"}, run: (*MainWindow).compareDrafts})
+	add(versionsCommands()...) // Record as Sent Out…, Changes Since, the Rigid group (versions_commands.go)
 
 	// View
 	add(
@@ -1011,9 +1019,15 @@ func newRegistry() *registry {
 			sep(), at("production.reports"),
 			sep(), // the board's own, while it is in front (stripstab.go)
 		}, stripsMenuHomes()...)},
+		// for every document and role (versions_commands.go)
+		{title: "Versions", homes: []home{
+			at("file.saveDraft"), at("versions.sentOut"), at("file.drafts"),
+			sep(), at("collab.compare"), at("versions.since"), at("versions.continue"),
+			sep(), at("versions.issue"), at("versions.lockPages"),
+			sep(), at("versions.style"), at("versions.editHistory"),
+		}},
 		{title: "Collaboration", homes: []home{
 			at("file.share"), at("file.join"), at("tableread.followLink"),
-			sep(), at("file.saveDraft"), at("file.drafts"), at("collab.compare"),
 		}},
 		{title: "View", homes: append(append([]home{
 			at("view.preview"), at("view.tableRead"), at("view.foldHere"), at("view.foldSections"),
@@ -1346,6 +1360,9 @@ var ribbonLabels = map[string]string{
 	"production.sheets": TL("Sheets"), "production.ics": TL("Export .ics"), "production.omit": TL("Omit"), "production.restore": TL("Restore"),
 	// Collaboration
 	"file.join": TL("Join"),
+	// Versions
+	"file.saveDraft": TL("Save Version"), "file.drafts": TL("Versions"), "versions.sentOut": TL("Sent Out"),
+	"versions.continue": TL("Continue from Here"), "versions.editHistory": TL("Relations File"), "versions.lockPages": TL("Lock Pages"),
 	// View
 	"view.preview": TL("Preview"), "view.foldHere": TL("Fold Here"), "view.foldSections": TL("Fold Sections"),
 	"app.palette": TL("Commands"),
@@ -1456,11 +1473,17 @@ func ribbonLayout() []ribbonTab {
 			{title: "Reports", homes: []home{big("production.reports")}},
 			{title: "Options", homes: []home{at("set.revisionMarks"), at("set.lettering"), at("set.continueds"), at("set.sceneNumbers"), at("file.pageSetup")}},
 		}},
+		// for every document and role; the Rigid group in that style (versions_commands.go)
+		{title: "Versions", groups: []ribbonGroup{
+			{title: "Versions", homes: []home{big("file.saveDraft"), big("versions.sentOut"), at("file.drafts"), at("versions.continue")}},
+			{title: "Compare", homes: []home{big("collab.compare"), at("versions.since"), at("file.mergeChanges"), at("set.draftsSide")}},
+			{title: "Rigid", when: rigidScript, homes: []home{big("versions.issue"), big("versions.lockPages")}},
+			{title: "Options", homes: []home{at("versions.style"), at("versions.editHistory")}},
+		}},
 		{title: "Collaboration", groups: []ribbonGroup{
 			{title: "Together", homes: []home{big("file.share"), at("file.join"), at("view.changes")}},
 			// the script read aloud, a TV following (tableread_tab.go)
 			{title: "Table Read", homes: []home{big("view.tableRead"), at("tableread.followLink")}},
-			{title: "Drafts", homes: []home{big("file.saveDraft"), at("file.drafts"), at("collab.compare"), at("file.mergeChanges"), at("set.draftsSide")}},
 		}},
 		{title: "View", groups: []ribbonGroup{
 			// the side dock's panes (dock.go)

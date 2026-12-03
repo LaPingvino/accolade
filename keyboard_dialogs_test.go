@@ -169,6 +169,9 @@ func auditedDialogs() []dialogAudit {
 		if out[i].id == "collab.compare" {
 			out[i].shown = func(w *MainWindow) bool { return w.mid.shown == "compare" }
 		}
+		if out[i].id == "file.drafts" { // the Versions view, a middle tab (versions_view.go)
+			out[i].shown = func(w *MainWindow) bool { return w.mid.shown == "versions" }
+		}
 	}
 	for _, id := range []string{"view.outline", "view.notes", "view.source", "view.production", "view.characters", "view.help", "view.changes"} {
 		c, pane := cmd(id), auditPanes[id]
@@ -343,7 +346,7 @@ func TestDialogsFocusVisible(t *testing.T) {
 			if testing.Verbose() {
 				defer func(id string) { t.Logf("%s %v: %v", id, size, time.Since(start)) }(id)
 			}
-			if root == w.fyneWindow.Canvas().Content() && id != "view.tableRead" {
+			if root == w.fyneWindow.Canvas().Content() && id != "view.tableRead" && !(id == "file.drafts" && w.mid.shown == "versions") {
 				t.Errorf("%s opened no dialog", id)
 			}
 			if u := invisibleFocus(c); len(u) > 0 {
@@ -353,6 +356,9 @@ func TestDialogsFocusVisible(t *testing.T) {
 				focusShot(t, c, dir, fmt.Sprintf("focus-%s-%.0f.png", a.id, size.Width))
 			}
 			closeIt()
+			if w.mid.has("versions") { // a middle tab: closed, the script in front for the next
+				w.closeMiddle("versions")
+			}
 			w.focusMain()
 		}
 	}

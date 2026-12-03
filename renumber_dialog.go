@@ -59,7 +59,7 @@ type renumberDlg struct {
 	boxes    []*fyne.Container // laid out again when a label shows, hides or grows
 	rows     []previewRow
 	apply    *widget.Button
-	draft    *widget.Button // after an issue: Save a Draft, Then Renumber
+	draft    *widget.Button // after an issue: Save a Version, Then Renumber
 	filling  bool           // a preset is setting the controls
 }
 
@@ -153,7 +153,7 @@ func (w *MainWindow) newRenumberDialog() *renumberDlg {
 	}
 	var top []fyne.CanvasObject
 	if r.issued {
-		warn := wrappedLabel(T("The script was issued: %s. Sides, schedules and printed pages that went out use the old numbers. Accolade's breakdown, schedule and locked pages follow the scenes, but nothing printed or sent does: save a draft first, so the script as numbered now can be found again (Collaboration > Drafts…).", what))
+		warn := wrappedLabel(T("The script was issued: %s. Sides, schedules and printed pages that went out use the old numbers. Accolade's breakdown, schedule and locked pages follow the scenes, but nothing printed or sent does: save a version first, so the script as numbered now can be found again (Versions > Versions…).", what))
 		top = append(top, warn)
 	}
 	controls := container.NewVBox(append(top,
@@ -175,7 +175,7 @@ func (w *MainWindow) newRenumberDialog() *renumberDlg {
 	})
 	buttons := []*widget.Button{r.apply}
 	if r.issued {
-		r.draft = widget.NewButton(T("Save a Draft, Then Renumber"), func() {
+		r.draft = widget.NewButton(T("Save a Version, Then Renumber"), func() {
 			if r.fresh() {
 				r.d.Hide()
 				r.draftThenApply()
@@ -422,7 +422,7 @@ func (r *renumberDlg) draftThenApply() {
 			showErrorDialog(fmt.Errorf(T("could not save the draft, so the scenes are not renumbered: %v"), err), w.fyneWindow)
 			return
 		}
-		w.setStatus(T("Draft “%s” saved; %s", sd.Name, r.applyNow()))
+		w.setStatus(T("Version “%s” saved; %s", sd.Name, r.applyNow()))
 	})
 }
 

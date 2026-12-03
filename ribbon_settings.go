@@ -347,7 +347,7 @@ func (w *MainWindow) draftsSideBySide() bool {
 // draftsSideBySideCommand is Compare's Side by side, on Collaboration >
 // Drafts as in the Compare window.
 func draftsSideBySideCommand() *command {
-	return &command{id: "set.draftsSide", label: "Compare Drafts Side by Side", icon: res(sideBySideIcon),
+	return &command{id: "set.draftsSide", label: "Compare Versions Side by Side", icon: res(sideBySideIcon),
 		checked: (*MainWindow).draftsSideBySide,
 		run: func(w *MainWindow) {
 			on := !w.draftsSideBySide()

@@ -38,7 +38,8 @@ Made from Accolade's own list of commands, so nothing is left out. In the app ea
 - Fold the script to its sections and see the shape of the story (Fold All (Sections Only))
 - Keep the pages open beside you; they follow your typing (Preview PDF) — **Ctrl+Shift+P**
 - Fix one line and let Accolade fix every line like it (Fix Lines Like This)
-- Save a draft before the big rewrite, and compare any two later (Save Draft)
+- Save a version before the big rewrite, compare any two later, or go on from an old one (Save Version)
+- Record what you sent out, and see in the margin what changed since (Record as Sent Out)
 - See what changed since you opened the script (Changes) — **Ctrl+Shift+H**
 - Walk through the open items, to-dos, cuts and notes, one by one (Next Open Item) — **F8**
 - Hear it: the table read gives each character a voice (Table Read)
@@ -61,6 +62,7 @@ Made from Accolade's own list of commands, so nothing is left out. In the app ea
 - Lock the scene numbers, add a scene, and watch it become 12A (Lock Scene Numbers)
 - Issue a draft in its colour; the next changes get their stars (Issue Draft)
 - Lock the pages and print only the revised ones (Lock Pages)
+- Switch to the Rigid style: lock pages and issue Blue pages, as in Final Draft (Versions Style)
 - Tag the props, the cast and the wardrobe right in the text (Tag Selection) — **Ctrl+Shift+B**
 - Break the script down scene by scene (Break Down)
 - Shuffle the shoot on a stripboard (Stripboard)

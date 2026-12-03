@@ -74,8 +74,5 @@ func (w *MainWindow) setStyle(style string) {
 	}
 	w.settings.SetString(revisionStylePref, style)
 	_ = w.settings.Save()
-	w.followInPreferences(revisionStylePref)
-	w.refreshMenu()
-	w.updateRevisionMarks()
-	w.setStatus(T(styleLines[map[bool]int{false: 0, true: 1}[style == styleRigid]]))
+	w.styleChanged()
 }

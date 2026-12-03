@@ -340,8 +340,8 @@ func TestRibbonMoreSettings(t *testing.T) {
 		t.Error("Scene Numbers did not number the scenes everywhere")
 	}
 
-	// drafts side by side, in Collaboration > Drafts: on by default
-	r.selectTab("Collaboration")
+	// versions side by side, in Versions > Compare: on by default
+	r.selectTab("Versions")
 	side := buttonOf(r, "set.draftsSide")
 	if side == nil || !side.checked {
 		t.Fatal("Side by Side not there, or not on by default")

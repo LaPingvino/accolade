@@ -1126,6 +1126,34 @@ func keyTipsFor(labels []string) []string {
 	return out
 }
 
+// tipsLast are tabs that take their key tip after every other tab and
+// button: tabs added later, so that the tabs before them keep their
+// letters (Versions after View, which keeps V).
+var tipsLast = map[string]bool{"Versions": true}
+
+// tabKeyTips are keyTipsFor labels (the tabs' first, then the rest's),
+// the tabs of tipsLast choosing last.
+func tabKeyTips(labels []string, tabs []*ribbonTabButton) []string {
+	var order []int
+	for _, last := range []bool{false, true} {
+		for i := range labels {
+			if (i < len(tabs) && tipsLast[tabs[i].title]) == last {
+				order = append(order, i)
+			}
+		}
+	}
+	in := make([]string, len(order))
+	for k, i := range order {
+		in[k] = labels[i]
+	}
+	got := keyTipsFor(in)
+	out := make([]string, len(labels))
+	for k, i := range order {
+		out[i] = got[k]
+	}
+	return out
+}
+
 // keyTipRune is a label's character as a key tip ("" for none: not a
 // letter or digit of A–Z, 0–9).
 func keyTipRune(ch rune) string {
@@ -1179,7 +1207,7 @@ func (r *ribbonBar) assignTips(level int) {
 		for _, b := range r.rowButtons { // the desktop's Quick row
 			labels = append(labels, b.label)
 		}
-		tips := keyTipsFor(labels)
+		tips := tabKeyTips(labels, tabs)
 		for i, t := range tabs {
 			t.setTip(tips[i])
 		}

@@ -22,7 +22,7 @@ var keyEnvs = []struct {
 }{
 	{"screenplay", cmdEnv{}},
 	{"Markdown", cmdEnv{markdown: true}},
-	{"screenplay, adapting and in production", cmdEnv{source: true, locked: true, pages: true, issued: true, sourceLocked: true, renamed: true, brought: true}},
+	{"screenplay, adapting and in production", cmdEnv{source: true, locked: true, pages: true, issued: true, sourceLocked: true, renamed: true, brought: true, rigid: true}},
 	{"the source in the middle", cmdEnv{source: true, away: true, midDoc: true, midTabs: true, midSide: true}},
 	{"the stripboard", cmdEnv{away: true, midTabs: true, strips: true}},
 	{"the cards", cmdEnv{away: true, midTabs: true, cards: true}},

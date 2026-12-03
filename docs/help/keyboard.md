@@ -37,5 +37,5 @@ Everything Accolade does can be done without a mouse. This page walks through a 
 - Production > Lock Scene Numbers, then Production > Renumber Scenes or `:renumber keep 5,12A` — the numbers locked, then renumbered by a strategy; Production > Omit Scene and Production > Restore Scene (`:omit 4..6`, `:restore 5`).
 - **Ctrl+Shift+B** — tag the selection for the breakdown (`:tag props`); Production > Break Down — the breakdown; Production > Reports — reports.
 - Production > Stripboard — the stripboard: **Up**/**Down** choose a strip, **Alt+Up**/**Alt+Down** move it, Production > Move Strip To moves it to a day.
-- Production > Issue Draft (`:issue`) — issue the draft; Collaboration > Save Draft (`:draft name`) — keep a draft; Collaboration > Drafts — the drafts, to compare.
+- Production > Issue Draft (`:issue`) — issue the draft; Versions > Save Version (`:draft name`) — keep a draft; Versions > Versions — the drafts, to compare.
 - View > Table Read — the Table Read: **Right**, **Space** or **PgDn** the next scene, **Left** or **PgUp** the one before, **F** full screen, **Esc** back.

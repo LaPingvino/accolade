@@ -32,9 +32,9 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Rename… | `file.rename` |  |  |  | F 1 | :rename |
 | Undo Rename | `file.undoRename` |  |  |  |  | :undo-rename |
 | Add to My Settings… | `file.addSettings` |  |  |  |  | :add-to-my-settings |
-| Save Draft… | `file.saveDraft` |  |  |  | C S | :draft |
-| Drafts… | `file.drafts` |  |  |  | C D | :drafts |
-| Merge Changes… | `file.mergeChanges` |  |  |  | C M | :merge-changes |
+| Save Version… | `file.saveDraft` |  |  |  | S S | :draft |
+| Versions… | `file.drafts` |  |  |  | S V | :versions |
+| Merge Changes… | `file.mergeChanges` |  |  |  | S E | :merge-changes |
 | Edit Together… | `file.share` |  |  |  | C E | :edit-together |
 | Join a Shared Script… | `file.join` |  |  |  | C J | :join-shared-script |
 | Title Page… | `file.titlePage` | Ctrl+Shift+T | Cmd+Shift+T | Ctrl+Shift+Alt+T | W G | :title-page |
@@ -148,7 +148,14 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Day Out of Days… | `production.dood` |  |  |  | P D | :day-out-of-days |
 | Export Shoot Days (.ics)… | `production.ics` |  |  |  | P E | :export-shoot-days-ics |
 | Reports… | `production.reports` |  |  |  | P T | :reports |
-| Compare… | `collab.compare` |  |  |  | C O | :compare |
+| Compare… | `collab.compare` |  |  |  | S M | :compare |
+| Record as Sent Out… | `versions.sentOut` |  |  |  | S O | :record-as-sent-out |
+| Continue from Here… | `versions.continue` |  |  |  | S C | :continue-from-here |
+| Changes Since | `versions.since` |  |  |  |  | :changes-since |
+| Edit Relations File… | `versions.editHistory` |  |  |  | S F | :edit-relations-file |
+| Issue Revision… | `versions.issue` |  |  |  | S I | :issue-revision |
+| Lock Pages | `versions.lockPages` |  |  |  | S L | :lock-pages-rigid |
+| Versions Style | `versions.style` |  |  |  | S R | :versions-style |
 | Preview PDF | `view.preview` | Ctrl+Shift+P | Cmd+Shift+P | Ctrl+Shift+P | V R | :preview |
 | Fold or Unfold Here | `view.foldHere` | Ctrl+Shift+. | Cmd+Shift+. | Ctrl+Shift+. | V F | :fold |
 | Fold All (Sections Only) | `view.foldSections` |  |  |  | V D | :fold-sections |
@@ -247,7 +254,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Script's Language for New Scripts by Default | `set.defaultLanguage` |  |  |  |  | :scripts-language-for-new-scripts-by-default |
 | Toolbar | `set.toolbar` |  |  |  |  | :toolbar |
 | Number the Scenes in Exports | `set.sceneNumbers` |  |  |  | P 1 | :number-scenes-in-exports |
-| Compare Drafts Side by Side | `set.draftsSide` |  |  |  | C B | :compare-drafts-side-by-side |
+| Compare Versions Side by Side | `set.draftsSide` |  |  |  | S B | :compare-versions-side-by-side |
 | Show a Tip | `view.tip` |  |  |  |  | :tip |
 | Tips in the Status Bar | `set.tips` |  |  |  |  | :tips-in-status-bar |
 | Select All Character Cues | `select.cue` |  |  |  |  | :select-cue |

@@ -6,6 +6,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -66,21 +67,40 @@ func draftsShotWindow(t *testing.T, size fyne.Size) *MainWindow {
 	return w
 }
 
-func TestDraftsDialog(t *testing.T) {
+// versionsNewestFirst are the store's versions, newest first (as the
+// Versions view and Compare list them).
+func versionsNewestFirst(t *testing.T, w *MainWindow) []savedDraft {
+	t.Helper()
+	ds := draftsOf(t, w)
+	slices.Reverse(ds)
+	return ds
+}
+
+// The Versions view lists the versions newest first, the newest chosen,
+// its buttons on; Compare with Now compares; Versions > Save Version…
+// and Versions… are in the menu.
+func TestVersionsView(t *testing.T) {
 	w := draftsShotWindow(t, fyne.NewSize(1100, 700))
-	dd, err := newDraftsDialog(w)
-	if err != nil {
-		t.Fatal(err)
+	w.showVersions()
+	vv := w.versions
+	if vv == nil || w.mid.shown != "versions" {
+		t.Fatalf("the Versions view is not in front (%q)", w.mid.shown)
 	}
-	dd.dialog.Show()
-	if len(dd.drafts) != 2 || dd.drafts[0].Name != "For Anna" || dd.selected != 0 {
-		t.Fatalf("drafts %+v, selected %d", dd.drafts, dd.selected)
+	if len(vv.rows) != 2 || vv.rows[0].Name != "For Anna" || vv.selected != 0 {
+		t.Fatalf("versions %+v, selected %d", vv.rows, vv.selected)
 	}
-	if dd.compare.Disabled() || dd.restore.Disabled() {
-		t.Error("buttons off with a draft selected")
+	if vv.compare.Disabled() || vv.continueBtn.Disabled() || vv.open.Disabled() || vv.details.Disabled() {
+		t.Error("buttons off with a version chosen")
 	}
-	// Compare the newest with the script now
-	cv := showCompare(w, dd.drafts, dd.drafts[0].ID, nowID)
+	if got := vv.describe(vv.rows[0]); !strings.Contains(got, "saved") || !strings.Contains(got, "based on First draft") {
+		t.Errorf("second line %q", got)
+	}
+	// Compare with Now: the newest with the script now
+	test.Tap(vv.compare)
+	cv := w.compare
+	if cv == nil || w.mid.shown != "compare" {
+		t.Fatal("Compare with Now did not compare")
+	}
 	removed, added, changed := scriptdiff.Count(cv.rows)
 	if removed != 3 || added != 1 || changed != 1 {
 		t.Errorf("cut %d added %d changed %d", removed, added, changed)
@@ -88,40 +108,45 @@ func TestDraftsDialog(t *testing.T) {
 	if !strings.Contains(cv.summary.Text, "3 scenes changed") {
 		t.Errorf("summary %q", cv.summary.Text)
 	}
-	// two drafts
-	cv.from.SetSelected(cv.labelOf(dd.drafts[1].ID))
-	cv.to.SetSelected(cv.labelOf(dd.drafts[0].ID))
+	// two versions
+	cv.from.SetSelected(cv.labelOf(vv.rows[1].ID))
+	cv.to.SetSelected(cv.labelOf(vv.rows[0].ID))
 	if removed, added, changed := scriptdiff.Count(cv.rows); removed != 0 || added != 1 || changed != 0 {
-		t.Errorf("drafts: cut %d added %d changed %d", removed, added, changed)
+		t.Errorf("versions: cut %d added %d changed %d", removed, added, changed)
 	}
-	cv.to.SetSelected(cv.labelOf(dd.drafts[1].ID))
+	cv.to.SetSelected(cv.labelOf(vv.rows[1].ID))
 	if cv.summary.Text != "The same, word for word." {
 		t.Errorf("the same: %q", cv.summary.Text)
+	}
+	// Open: read only, in a middle tab
+	w.showVersions()
+	test.Tap(vv.open)
+	if w.mid.shown != "version" || w.versionText == nil || w.versionText.d.ID != vv.rows[0].ID {
+		t.Errorf("Open: %q in front", w.mid.shown)
 	}
 	// in the menu
 	found := 0
 	for _, it := range w.fyneWindow.MainMenu().Items {
 		for _, m := range it.Items {
-			if it.Label == "Collaboration" && (m.Label == "Save Draft…" || m.Label == "Drafts…") {
+			if it.Label == "Versions" && (m.Label == "Save Version…" || m.Label == "Versions…" || m.Label == "Record as Sent Out…") {
 				found++
 			}
 		}
 	}
-	if found != 2 {
-		t.Error("no Collaboration > Save Draft… and Drafts…")
+	if found != 3 {
+		t.Error("no Versions > Save Version…, Record as Sent Out… and Versions…")
 	}
 }
 
-// On a phone the dialogs fit, the compare (a middle tab) too, one under the other.
-func TestDraftsDialogPhone(t *testing.T) {
+// On a phone the view fits, the compare (a middle tab) too, one under the other.
+func TestVersionsViewPhone(t *testing.T) {
 	w := draftsShotWindow(t, fyne.NewSize(380, 800))
-	dd, _ := newDraftsDialog(w)
-	dd.dialog.Show()
-	if top := w.fyneWindow.Canvas().Overlays().Top(); top == nil || top.MinSize().Width > 380 {
-		t.Errorf("drafts dialog %v wide", top.MinSize().Width)
+	w.showVersions()
+	if got := w.versions.box.MinSize().Width; got > 380 {
+		t.Errorf("the Versions view is %v wide", got)
 	}
-	dd.dialog.Hide()
-	cv := showCompare(w, dd.drafts, dd.drafts[0].ID, nowID)
+	ds := versionsNewestFirst(t, w)
+	cv := showCompare(w, ds, ds[0].ID, nowID)
 	if !cv.narrow {
 		t.Error("not narrow")
 	}
@@ -136,7 +161,7 @@ func TestDraftsDialogPhone(t *testing.T) {
 	t.Error("no row one under the other on a phone")
 }
 
-// The Save Draft dialog saves under the name typed.
+// The Save Version dialog saves under the name typed.
 func TestSaveDraftDialog(t *testing.T) {
 	w := draftsShotWindow(t, fyne.NewSize(1100, 700))
 	w.showSaveDraft()
@@ -197,11 +222,10 @@ func TestDraftsScreenshots(t *testing.T) {
 		size fyne.Size
 	}{{"wide", fyne.NewSize(1100, 700)}, {"phone", fyne.NewSize(380, 800)}} {
 		w := draftsShotWindow(t, size.size)
-		dd, _ := newDraftsDialog(w)
-		dd.dialog.Show()
-		shot(w, "drafts-"+size.name+".png")
-		dd.dialog.Hide()
-		showCompare(w, dd.drafts, dd.drafts[0].ID, nowID)
+		w.showVersions()
+		shot(w, "versions-"+size.name+".png")
+		ds := versionsNewestFirst(t, w)
+		showCompare(w, ds, ds[0].ID, nowID)
 		shot(w, "compare-"+size.name+".png")
 		// Merge Changes…: a copy of For Anna, changed elsewhere
 		theirs := strings.NewReplacer("Bram cooks.", "Bram cooks soup.", "Rain falls on the roses.", "Rain falls on the dead roses.",
@@ -213,7 +237,7 @@ func TestDraftsScreenshots(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		cv := showMerge(w, dd.drafts, dd.drafts[0].ID, oc)
+		cv := showMerge(w, ds, ds[0].ID, oc)
 		if len(cv.changeIDs) > 1 {
 			cv.choose(cv.changeIDs[1], choiceTake)
 		}
