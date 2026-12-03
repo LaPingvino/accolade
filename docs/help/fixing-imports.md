@@ -58,13 +58,13 @@ The script keeps its corrections in its `/* Fix-Up */` block at its end, in Lexi
 
 ```
 /* Fix-Up
-[[Correction]]
+[Corrections.1]
 Pattern = "Scene <number> - <text>"
 Result = "<text> #<number>#"
 Case = "upper"
 Element = "scene"
 
-[[Correction]]
+[Corrections.2]
 On = ["action"]
 Pattern = "<number>."
 Drop = true

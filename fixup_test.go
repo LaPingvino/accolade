@@ -61,7 +61,7 @@ func TestPatternFixerDialog(t *testing.T) {
 	f.applyNow()
 	text := w.textEditor.Text()
 	for _, want := range []string{"\nINT. KITCHEN, MORNING #3#\n", "\nEXT. YARD #4#\n", "\n.ON THE ROOF & ELSEWHERE #5#\n",
-		"/* Fix-Up\n[[Correction]]\n", "Pattern = \"Scene <number> - <text>\"\n"} {
+		"/* Fix-Up\n[Corrections.1]\n", "Pattern = \"Scene <number> - <text>\"\n"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("no %q in\n%s", want, text)
 		}
@@ -241,7 +241,7 @@ func TestFixRulesCarriedOnReimport(t *testing.T) {
 	f := w.newPatternFixer()
 	f.applyNow()
 	text, cs := w.carryFixRules("/x/kite.pdf", "Rain.\n\n7.\n\nWind.\n")
-	if len(cs) != 1 || !strings.Contains(text, "/* Fix-Up\n[[Correction]]\n") {
+	if len(cs) != 1 || !strings.Contains(text, "/* Fix-Up\n[Corrections.1]\n") {
 		t.Errorf("carried %d:\n%s", len(cs), text)
 	}
 	if _, cs := w.carryFixRules("/x/other.pdf", "Rain.\n"); cs != nil {
@@ -359,6 +359,11 @@ func TestPatternFixerScreenshots(t *testing.T) {
 		capture(t, w.fyneWindow.Canvas(), "fixlines-heading-"+size.name+".png")
 		f.change.SetText("EXT. YARD #4#")
 		capture(t, w.fyneWindow.Canvas(), "fixlines-example-"+size.name+".png")
+		f.body.ScrollToOffset(fyne.NewPos(0, 520))
+		capture(t, w.fyneWindow.Canvas(), "fixlines-does-"+size.name+".png")
+		if acc, ok := f.list.Objects[1].(*widget.Accordion); ok {
+			acc.Open(2) // the ready-made ones
+		}
 		f.body.ScrollToBottom()
 		capture(t, w.fyneWindow.Canvas(), "fixlines-list-"+size.name+".png")
 		f.d.Hide()
