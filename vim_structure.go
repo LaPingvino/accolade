@@ -16,6 +16,7 @@ import (
 //
 //	]] [[        the next / previous scene heading (a count: that many)
 //	]s [s        the next / previous section heading
+//	]z [z        the next / previous part open alone (zoom.go)
 //	as is        a scene (with the blank lines after it) / its inside
 //	aS iS        a section with all it holds / its inside
 //	d c y        with an object: das deletes the scene, yis copies its inside
@@ -152,6 +153,17 @@ func (v *vim) bracketKey(b, r rune) {
 	case r == 's':
 	case r == 'd' || r == 'B' || r == 'n': // speeches, beats, notes (vim_objects.go)
 		v.unitMotion(r, b == '[', n)
+		return
+	case r == 'z': // the next / previous part open alone (zoom.go)
+		if v.zoomPage != nil {
+			dir := 1
+			if b == '[' {
+				dir = -1
+			}
+			for range n {
+				v.zoomPage(dir)
+			}
+		}
 		return
 	default:
 		return

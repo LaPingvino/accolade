@@ -36,6 +36,9 @@ Made from Accolade's own list of commands, so nothing is left out. In the app ea
 
 - Move a scene or a speech up and down without cut and paste (Move Up) — **Alt+Up**
 - Fold the script to its sections and see the shape of the story (Fold All (Sections Only))
+- Open one scene alone and write it as if it were the whole script; the breadcrumb takes you back out an act at a time (Open Alone) — **Ctrl+Alt+Enter**
+- Read a scene as its speeches alone, and page from one speech to the next (Dialogue Only)
+- Hide the title page while you write: it still prints (Hide Title Page)
 - Keep the pages open beside you; they follow your typing (Preview PDF) — **Ctrl+Shift+P**
 - Fix one line and let Accolade fix every line like it (Fix Lines Like This)
 - Save a version before the big rewrite, compare any two later, or go on from an old one (Save Version)
@@ -52,6 +55,7 @@ Made from Accolade's own list of commands, so nothing is left out. In the app ea
 - Start from the story's chapters as sections, then reshape them as you like (Start a Screenplay from This Source)
 - Select a third of the novel and link it to Act One; refine it scene by scene later (Link Selection Here) — **Ctrl+Alt+K**
 - Zoom with the cursor: an act lights its block of the story, a scene its sentence (Show in the Source) — **Ctrl+Alt+S**
+- Put the cursor in a sentence of the story and open alone the scene that adapts it (Open Alone from the Source) — **Ctrl+Shift+Alt+O**
 - Let Accolade guess which passage a scene came from (Link Guess for This Scene) — **Ctrl+Alt+G**
 - See what Accolade learned from the way you adapt (What Accolade Learned)
 - Lock the source, and relink only what changed in it (Lock Source)

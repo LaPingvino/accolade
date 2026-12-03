@@ -74,6 +74,8 @@ The screenplay's own: a **scene** is a text object (`as`, `is`), so is a **secti
 
 - **za zc zo** — fold or unfold the heading at the cursor, fold it, unfold it
 - **zR zM** — unfold all, fold all
+- **zi zu zU** — zoom in (Open Alone one level deeper: an act, a scene, its dialogue), zoom out a level, show all
+- **]z [z** — the next / previous part at the level open alone (scene to scene, speech to speech)
 - **Tab, Shift+Tab** — on a heading: cycle its fold; all of them
 - **gj gk** — the next scene or section heading / this one's or the one before
 - **gh gl** — the section the heading is in / the first heading inside it
@@ -153,6 +155,8 @@ Selection first: a motion selects what it passes over, then a command acts on th
 
 - **za zc zo** — fold or unfold the heading at the cursor, fold it, unfold it
 - **zR zM** — unfold all, fold all
+- **zi zu zU** — zoom in (Open Alone one level deeper: an act, a scene, its dialogue), zoom out a level, show all
+- **]z [z** — the next / previous part at the level open alone (scene to scene, speech to speech)
 - **Tab, Shift+Tab** — on a heading: cycle its fold; all of them
 - **gj gk** — the next scene or section heading / this one's or the one before
 - **gh gl** — the section the heading is in / the first heading inside it

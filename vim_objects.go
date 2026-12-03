@@ -550,7 +550,7 @@ func bracketHint(b rune) string {
 	if b == '[' {
 		dir = "previous"
 	}
-	return T("%s…  the %s: %s scene · s section · d speech · B beat · n note", string(b), dir, string(b))
+	return T("%s…  the %s: %s scene · s section · d speech · B beat · n note", string(b), dir, string(b)) + " · " + T("z part open alone")
 }
 
 // hintDone puts the mode's line back in place of a key hint.

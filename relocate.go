@@ -585,6 +585,7 @@ func (w *MainWindow) afterNewName(oldName, oldPath, newName string) {
 	w.typeAfterRename(oldPath, oldName, newPath, newName)
 	w.looseAfterRename(oldPath, newPath)
 	w.cardsLookAfterRename(oldPath, newPath)
+	w.titleHiddenAfterRename(oldPath, newPath)
 	w.keepTitleChoice(newPath, cmp.Or(w.titleChoice, w.titleKept))
 	w.updateTitle()
 }

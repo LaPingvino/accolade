@@ -330,6 +330,8 @@ func (w *MainWindow) newDocument() {
 	w.titleChoice, w.titleKept = "", "" // its title page template: the default until it has its own
 	w.leaveDocs()                       // the script back in the main editor, its documents written (document.go)
 	w.closeCompare()                    // its drafts are the script's going
+	w.zoomOff()                         // another script: nothing of it open alone
+	w.zoomBarShow()
 	if w.shared != nil {
 		w.leaveSharing()
 		w.setStatus(T("Left the shared script: it goes on with the others"))

@@ -241,7 +241,7 @@ func (c *cardsPane) listWindow() *MainWindow { return c.w }
 func (c *cardsPane) moveRow(from, to int)    { c.w.moveOutlineItem(from, to) }
 func (c *cardsPane) tapRow(id int) {
 	if id >= 0 && id < len(c.items) {
-		c.w.goToScript(c.items[id].Line)
+		c.w.cardTapped(c.items[id].Line) // as the Cards view's switch says (zoom_parts.go)
 	}
 }
 

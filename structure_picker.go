@@ -280,12 +280,17 @@ func (p *structPicker) apply() {
 
 // itemMenu is a scene's or section's menu in the outline and on the cards:
 // its color, and Swap… and Move… with it as the range.
-func (w *MainWindow) itemMenu(it outlineItem, pos fyne.Position) {
+func (w *MainWindow) itemMenu(it outlineItem, pos fyne.Position) { w.itemMenuFor(it, pos, false) }
+
+// itemMenuFor is itemMenu, a card's (cards) with Select too: first the
+// ways to it (Go To, Open Alone: zoom_parts.go).
+func (w *MainWindow) itemMenuFor(it outlineItem, pos fyne.Position, cards bool) {
 	if w.markdown {
 		w.pickColor(it, pos, nil)
 		return
 	}
-	items := w.colorMenu(it, nil).Items
+	items := append(w.partMenuItems(it.Line, cards), fyne.NewMenuItemSeparator())
+	items = append(items, w.colorMenu(it, nil).Items...)
 	items = append(items, fyne.NewMenuItemSeparator(),
 		fyne.NewMenuItem(T("Swap…"), func() { w.showStructPicker(false, it.Line) }),
 		fyne.NewMenuItem(T("Move…"), func() { w.showStructPicker(true, it.Line) }))

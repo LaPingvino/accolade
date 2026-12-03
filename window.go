@@ -148,7 +148,10 @@ type MainWindow struct {
 	versions    *versionsView
 	versionText *versionTextView
 	since       sinceChoice
-	scriptFolds *folds // the script editor's (editor_folds.go)
+	scriptFolds *folds    // the script editor's (editor_folds.go)
+	zoom        zoomState // a part of the script open alone, the title page hidden (zoom.go)
+	// hideTitleUnsaved: an unsaved script's title page hidden (zoom.go)
+	hideTitleUnsaved bool
 	// the Table Read (tableread_view.go), its reading again as typing pauses
 	tableRead      *tableReadView
 	tableReadTimer *uiTimer
@@ -832,7 +835,7 @@ func (w *MainWindow) showImported(filePath, text, from string) {
 	w.format = fileFormat{}
 	w.setMarkdown(false)
 	w.textEditor.SetText(text)
-	w.looseUnsaved, w.cardsUnsaved = "", ""
+	w.looseUnsaved, w.cardsUnsaved, w.hideTitleUnsaved = "", "", false
 	w.hideLooseNotice() // written by Lexington: read as written
 	w.filledWith = w.textEditor.Text()
 	w.currentFile, w.plainBundle = "", ""
@@ -1295,7 +1298,7 @@ func (w *MainWindow) createNewFile(empty bool) {
 	if w.languageSaid {
 		w.nameLanguage(w.language)
 	}
-	w.looseUnsaved, w.cardsUnsaved = "", ""
+	w.looseUnsaved, w.cardsUnsaved, w.hideTitleUnsaved = "", "", false
 	w.hideLooseNotice()
 	w.setBundle(nil)
 	w.setCarried(nil, "")

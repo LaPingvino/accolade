@@ -365,7 +365,7 @@ func TestCommandsGolden(t *testing.T) {
 		if writer {
 			base += ".golden"
 		}
-		want := freeSpanMoves(base, versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base)))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
+		want := zoomMoves(base, freeSpanMoves(base, versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base))))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
 		if writer {
 			want = writerMoves(base, want)
 			want = strings.Replace(want, "  Back to Writing\n", "  Start Production\n", 1) // a writer's way in (role.go)
@@ -1355,6 +1355,42 @@ func freeSpanMoves(name, golden string) string {
 	case strings.HasPrefix(name, "fullscreen-screenplay"):
 		golden = strings.Replace(golden, "Primary+Alt+N\n", "Primary+Alt+N\nPrimary+Alt+O\nPrimary+Alt+S\n", 1)
 		return strings.Replace(golden, "Primary+Shift+Alt+M\n", "Primary+Shift+Alt+J\nPrimary+Shift+Alt+M\n", 1)
+	}
+	return golden
+}
+
+// zoomMoves: Open Alone (zoom.go): View > Open Alone's submenu and Hide
+// Title Page before Structure, Adaptation's Open Alone from the Source,
+// and their keys.
+func zoomMoves(name, golden string) string {
+	sorted := func(add ...string) string { // the shortcuts' lists are in order
+		lines := strings.Split(strings.TrimSuffix(golden, "\n"), "\n")
+		lines = append(lines, add...)
+		slices.Sort(lines)
+		return strings.Join(lines, "\n") + "\n"
+	}
+	switch {
+	case strings.HasPrefix(name, "menu-screenplay"):
+		golden = strings.Replace(golden, "  Go to the Script from the Source [Primary+Alt+O]\n",
+			"  Go to the Script from the Source [Primary+Alt+O]\n  Open Alone from the Source [Primary+Shift+Alt+O]\n", 1)
+		return strings.Replace(golden, "  Structure\n", `  Open Alone
+    Open Alone [Primary+Alt+Return]
+    Zoom In a Level
+    Zoom Out a Level [Primary+Shift+Alt+Return]
+    Show All
+    ---
+    Previous Part [Primary+Alt+Prior]
+    Next Part [Primary+Alt+Next]
+    ---
+    Dialogue Only
+  Hide Title Page
+  Structure
+`, 1)
+	case strings.HasPrefix(name, "shortcuts-screenplay"):
+		return sorted("Primary+Alt+Next = Next Part", "Primary+Alt+Prior = Previous Part", "Primary+Alt+Return = Open Alone",
+			"Primary+Shift+Alt+O = Open Alone from the Source", "Primary+Shift+Alt+Return = Zoom Out a Level")
+	case strings.HasPrefix(name, "fullscreen-screenplay"):
+		return sorted("Primary+Alt+Next", "Primary+Alt+Prior", "Primary+Alt+Return", "Primary+Shift+Alt+O", "Primary+Shift+Alt+Return")
 	}
 	return golden
 }

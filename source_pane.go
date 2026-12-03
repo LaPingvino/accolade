@@ -103,6 +103,7 @@ type sourcePane struct {
 	where    *widget.Label   // the cursor's part and the stretch of the source it adapts
 	link     *widget.Button  // Link: the selection to the cursor's part
 	newScene *widget.Button  // New Scene: a scene for the selection
+	alone    *widget.Button  // Open Alone: the deepest part using the selection (zoom.go)
 	used     *fyne.Container // where the source's cursor is used in the script: a button each
 	prompt   *statusPrompt
 	editing  bool              // the source open as text in the pane (the window's source document)
@@ -137,6 +138,10 @@ func newSourcePane(w *MainWindow) *sourcePane {
 	s.newScene = widget.NewButtonWithIcon(T("New Scene"), theme.ContentAddIcon(), w.newSceneFromSource)
 	s.newScene.Importance = widget.LowImportance
 	fyne.SetAccessibleLabel(s.newScene, T("A new scene for the selected words, after the cursor's scene"))
+	s.alone = widget.NewButtonWithIcon(T("Open Alone"), openAloneIcon, w.openAloneFromSource)
+	s.alone.Importance = widget.LowImportance
+	fyne.SetAccessibleLabel(s.alone, T("Open alone in the script the deepest part that uses the selected words"))
+	s.alone.Disable()
 	s.used = container.NewHBox()
 	s.prompt = newStatusPrompt(s)
 	none := wrappedLabel(noSourceText())
@@ -145,7 +150,7 @@ func newSourcePane(w *MainWindow) *sourcePane {
 	s.blank = container.NewVBox(blank)
 	s.body = container.NewStack(s.readerV)
 	head := border(nil, nil, nil, hbox(s.edit, s.choose), s.title)
-	s.tools = container.NewVBox(border(nil, nil, hbox(s.link, s.newScene), nil, container.NewHScroll(s.used)), s.where)
+	s.tools = container.NewVBox(border(nil, nil, hbox(s.link, s.newScene, s.alone), nil, container.NewHScroll(s.used)), s.where)
 	s.view = newReadingView(s)
 	s.learned = newLearnedView(s)
 	s.sp = newScreenplayView(s)

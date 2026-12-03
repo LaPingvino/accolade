@@ -82,6 +82,10 @@ var funLines = map[string][]funLine{
 	"Rewriting": {
 		{run: "structure.up", also: []string{"structure."}, line: "Move a scene or a speech up and down without cut and paste"},
 		{run: "view.foldSections", also: []string{"view.foldHere", "view.headingsOnly", "view.unfoldAll"}, line: "Fold the script to its sections and see the shape of the story"},
+		{run: "view.openAlone", also: []string{"view.zoomIn", "view.zoomOut", "view.showAll", "view.nextPart", "view.previousPart"},
+			line: "Open one scene alone and write it as if it were the whole script; the breadcrumb takes you back out an act at a time"},
+		{run: "view.dialogueOnly", line: "Read a scene as its speeches alone, and page from one speech to the next"},
+		{run: "view.hideTitlePage", line: "Hide the title page while you write: it still prints"},
 		{run: "view.preview", also: []string{"preview."}, line: "Keep the pages open beside you; they follow your typing"},
 		{run: "edit.fixLines", line: "Fix one line and let Accolade fix every line like it"},
 		{run: "file.saveDraft", also: []string{"file.drafts", "collab.compare", "compare.", "set.draftsSide", "file.mergeChanges", "versions.continue", "versions.editHistory"}, line: "Save a version before the big rewrite, compare any two later, or go on from an old one"},
@@ -98,6 +102,7 @@ var funLines = map[string][]funLine{
 		{run: "file.startScreenplay", line: "Start from the story's chapters as sections, then reshape them as you like"},
 		{run: "source.link", also: []string{"source.newScene"}, line: "Select a third of the novel and link it to Act One; refine it scene by scene later"},
 		{run: "source.show", also: []string{"source.goScene"}, line: "Zoom with the cursor: an act lights its block of the story, a scene its sentence"},
+		{run: "source.openAlone", line: "Put the cursor in a sentence of the story and open alone the scene that adapts it"},
 		{run: "source.linkGuess", also: []string{"source.linkUp", "source.update"}, line: "Let Accolade guess which passage a scene came from"},
 		{run: "source.learned", line: "See what Accolade learned from the way you adapt"},
 		{run: "source.lock", also: []string{"source.unlock", "source.relinkFromHere"}, sample: true, line: "Lock the source, and relink only what changed in it"},

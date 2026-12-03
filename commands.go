@@ -107,6 +107,8 @@ type cmdEnv struct {
 	editorKeys string
 	// rev: the Revision tab's (revision_tab.go)
 	rev revEnv
+	// zoomed: a part of the script is open alone (zoom.go)
+	zoomed bool
 }
 
 // cmdEnv is the window's.
@@ -135,6 +137,7 @@ func (w *MainWindow) cmdEnv() cmdEnv {
 	}
 	w.previewEnv(&e)
 	w.cardsEnv(&e)
+	e.zoomed = w.zoom.on && !w.markdown
 	e.ribbon = w.ribbonOn()
 	e.smart = e.ribbon && w.ribbonSmart()
 	e.phone = w.narrow
@@ -164,6 +167,7 @@ func withPandoc(e cmdEnv) bool      { return e.pandoc && !e.browser }
 
 // The rules for when a command can be given now.
 func withSource(e cmdEnv) bool      { return e.source }
+func zoomedNow(e cmdEnv) bool       { return e.zoomed }
 func numbersLocked(e cmdEnv) bool   { return e.locked }
 func pagesLocked(e cmdEnv) bool     { return e.pages }
 func renameToUndo(e cmdEnv) bool    { return e.renamed }
@@ -829,6 +833,10 @@ func newRegistry() *registry {
 		&command{id: "source.show", label: "Show in the Source", keys: []fyne.Shortcut{shortcut(fyne.KeyS, fyne.KeyModifierAlt)}, icon: theme.NavigateBackIcon, when: screenplayOnly, enabled: withSource,
 			keywords: []string{"where in the source", "source span"},
 			tip:      "The stretch of the source the cursor's part adapts, selected in the source pane", run: (*MainWindow).showInSource},
+		// the deepest part using the source's words, open alone (zoom.go)
+		&command{id: "source.openAlone", label: "Open Alone from the Source", tip: "The deepest part of the script that uses the words at the source's cursor, open alone",
+			keys: []fyne.Shortcut{shortcut(fyne.KeyO, fyne.KeyModifierAlt|fyne.KeyModifierShift)}, icon: res(openAloneIcon), when: screenplayOnly, enabled: withSource,
+			ex: "open-alone-from-source", keywords: []string{"zoom", "focus", "source"}, run: (*MainWindow).openAloneFromSource},
 		&command{id: "source.goScene", label: "Go to the Script from the Source", keys: []fyne.Shortcut{shortcut(fyne.KeyO, fyne.KeyModifierAlt)}, icon: theme.NavigateNextIcon, when: screenplayOnly, enabled: withSource,
 			keywords: []string{"go to script", "used in", "passage's scene"},
 			tip:      "The part of the script that adapts the words at the source's cursor, the deepest first; again, the next", run: (*MainWindow).goToScriptFromSource},
@@ -920,6 +928,30 @@ func newRegistry() *registry {
 		&command{id: "view.foldSections", label: "Fold All (Sections Only)", icon: res(foldSectionsIcon), run: (*MainWindow).foldSections},
 		&command{id: "view.headingsOnly", label: "Headings Only", icon: func() fyne.Resource { return headingIcon }, run: (*MainWindow).foldHeadings},
 		&command{id: "view.unfoldAll", label: "Unfold All", icon: res(unfoldIcon), run: func(w *MainWindow) { w.foldAll(true) }},
+		// Open Alone: a part of the script by itself, a view (zoom.go)
+		&command{id: "view.openAlone", label: "Open Alone", tip: "The cursor's scene, beat or section alone in the editor, the rest out of sight until Show All",
+			ex: "open-alone", icon: res(openAloneIcon), when: screenplayOnly, keywords: []string{"zoom", "focus", "isolate", "narrow"},
+			keys: []fyne.Shortcut{shortcut(fyne.KeyReturn, fyne.KeyModifierAlt), shortcut(fyne.KeyEnter, fyne.KeyModifierAlt)}, run: (*MainWindow).openAloneHere},
+		&command{id: "view.zoomIn", label: "Zoom In a Level", ribbonLabel: "Zoom In", tip: "One level deeper at the cursor: an act, a sequence, a scene, its dialogue",
+			icon: theme.ZoomInIcon, when: screenplayOnly, keywords: []string{"open alone", "focus"}, run: (*MainWindow).zoomIn},
+		&command{id: "view.zoomOut", label: "Zoom Out a Level", ribbonLabel: "Zoom Out", tip: "One level up: the part around the part open alone, at the top the whole script",
+			icon: theme.ZoomOutIcon, when: screenplayOnly, enabled: zoomedNow, keywords: []string{"open alone", "breadcrumb"},
+			keys: []fyne.Shortcut{shortcut(fyne.KeyReturn, fyne.KeyModifierAlt|fyne.KeyModifierShift), shortcut(fyne.KeyEnter, fyne.KeyModifierAlt|fyne.KeyModifierShift)},
+			run:  (*MainWindow).zoomOut},
+		&command{id: "view.showAll", label: "Show All", tip: "The whole script again, the cursor where it is", ex: "show-all",
+			icon: theme.ViewRestoreIcon, when: screenplayOnly, enabled: zoomedNow, keywords: []string{"open alone", "zoom", "whole script"}, run: (*MainWindow).zoomShowAll},
+		&command{id: "view.nextPart", label: "Next Part", tip: "The next part at the level open alone: scene to scene, section to section, speech to speech",
+			ex: "next-part", icon: theme.NavigateNextIcon, when: screenplayOnly, enabled: zoomedNow, keywords: []string{"open alone", "page", "next scene"},
+			keys: []fyne.Shortcut{shortcut(fyne.KeyPageDown, fyne.KeyModifierAlt)}, run: func(w *MainWindow) { w.zoomPage(1) }},
+		&command{id: "view.previousPart", label: "Previous Part", tip: "The part before at the level open alone", ex: "previous-part",
+			icon: theme.NavigateBackIcon, when: screenplayOnly, enabled: zoomedNow, keywords: []string{"open alone", "page", "previous scene"},
+			keys: []fyne.Shortcut{shortcut(fyne.KeyPageUp, fyne.KeyModifierAlt)}, run: func(w *MainWindow) { w.zoomPage(-1) }},
+		&command{id: "view.dialogueOnly", label: "Dialogue Only", tip: "The cursor's scene as its speeches alone (character, parenthetical, dialogue), the action folded away",
+			ex: "dialogue-only", icon: res(dialogueIcon), when: screenplayOnly, keywords: []string{"speeches", "zoom", "open alone", "dialog"},
+			checked: func(w *MainWindow) bool { return w.zoom.on && w.zoom.dialogue }, run: (*MainWindow).zoomDialogue},
+		&command{id: "view.hideTitlePage", label: "Hide Title Page", tip: "The title page out of sight in the editor, kept so for this script (it still prints)",
+			ex: "hide-title-page", icon: theme.VisibilityOffIcon, when: screenplayOnly, keywords: []string{"title page", "zoom"},
+			checked: (*MainWindow).titleHidden, run: (*MainWindow).toggleTitleHidden},
 		// the timeline strip over the editor (timeline_strip.go)
 		&command{id: "view.timelineStrip", label: "Timeline Strip", ribbonLabel: "Strip", tip: "A strip of the story over the script: where you are, its rhythm, who has been gone",
 			ex: "timeline-strip", icon: res(storyStripIcon), when: screenplayOnly,
@@ -1013,7 +1045,7 @@ func newRegistry() *registry {
 		)...)},
 		{title: "Adaptation", when: screenplayOnly, homes: []home{
 			at("source.choose"), at("source.saveAs"), at("source.keepInside"), as("view.source", "Source Pane"), at("source.middle"),
-			sep(), at("source.link"), at("source.newScene"), at("source.show"), at("source.goScene"),
+			sep(), at("source.link"), at("source.newScene"), at("source.show"), at("source.goScene"), at("source.openAlone"),
 			sep(), at("source.linkGuess"), at("source.linkUp"), at("source.update"), at("source.sections"),
 			sep(), at("source.next"), at("source.previous"),
 			sep(), at("source.lock"), at("source.unlock"), at("source.relinkFromHere"),
@@ -1040,7 +1072,8 @@ func newRegistry() *registry {
 		}},
 		{title: "View", homes: append(append([]home{
 			at("view.preview"), at("view.tableRead"), at("view.foldHere"), at("view.foldSections"),
-			at("view.headingsOnly"), at("view.unfoldAll"), {label: "Structure", sub: structureMenu()}, at("view.timelineStrip"), sep()},
+			at("view.headingsOnly"), at("view.unfoldAll"), {label: "Open Alone", sub: zoomMenu()}, at("view.hideTitlePage"),
+			{label: "Structure", sub: structureMenu()}, at("view.timelineStrip"), sep()},
 			dockHomes()...), // the side dock's panes together, and its own (dock.go)
 			// the way to the ribbon from the menus (Joop: it was nowhere here)
 			sep(), at("set.ribbon"), at("view.statistics"), at("view.stages"), at("view.fullscreen"), at("set.toolbar"), at("view.ribbonLock"), at("set.quickRow"),
@@ -1375,7 +1408,9 @@ var ribbonLabels = map[string]string{
 	"versions.continue": TL("Continue from Here"), "versions.editHistory": TL("Relations File"), "versions.lockPages": TL("Lock Pages"),
 	// View
 	"view.preview": TL("Preview"), "view.foldHere": TL("Fold Here"), "view.foldSections": TL("Fold Sections"),
-	"app.palette": TL("Commands"),
+	"view.previousPart": TL("Previous"), "view.nextPart": TL("Next"), "view.dialogueOnly": TL("Dialogue"), "view.hideTitlePage": TL("Title Page"),
+	"source.openAlone": TL("Open Alone"),
+	"app.palette":      TL("Commands"),
 	// the settings (ribbon_settings.go)
 	"set.suggest":       TL("Suggest While Writing"),
 	"set.revisionMarks": TL("Revision Marks"), "set.lettering": TL("Scene Lettering"), "set.continueds": TL("CONTINUEDs"),
@@ -1460,7 +1495,7 @@ func ribbonLayout() []ribbonTab {
 				more: []home{at("source.lock"), at("source.unlock")}},
 			// Link is the verb: the selection to the cursor's part, at any
 			// level; the other two go between the script and the source
-			{title: "Links", homes: []home{big("source.link"), at("source.newScene"), at("source.show"), at("source.goScene")},
+			{title: "Links", homes: []home{big("source.link"), at("source.newScene"), at("source.show"), at("source.goScene"), at("source.openAlone")},
 				more: []home{at("source.linkUp"), at("source.update"), at("source.sections"), at("source.linkGuess"), at("source.relinkFromHere"),
 					at("source.next"), at("source.previous")}},
 			{title: "Learned", homes: []home{big("source.learned")}},
@@ -1502,7 +1537,10 @@ func ribbonLayout() []ribbonTab {
 			{title: "Show", homes: []home{big("view.preview"), at("view.statistics"), at("set.lineNumbers"), at("set.statusBar")},
 				more: []home{at("view.tip"), at("set.tips")}}, // the status bar's tips (tips.go)
 			// the story's shape: its folds, and the timeline strip over the script
-			{title: "Story", homes: []home{at("view.foldHere"), at("view.foldSections"), at("view.headingsOnly"), at("view.unfoldAll"), at("view.timelineStrip"), at("view.stages")}},
+			// and a part of it by itself (Open Alone: zoom.go)
+			{title: "Story", homes: []home{at("view.foldHere"), at("view.foldSections"), at("view.headingsOnly"), at("view.unfoldAll"), at("view.timelineStrip"), at("view.stages")},
+				more: []home{at("view.openAlone"), at("view.zoomOut"), at("view.showAll"), at("view.previousPart"), at("view.nextPart"), at("view.zoomIn"),
+					at("view.dialogueOnly"), at("view.hideTitlePage")}},
 			{title: "Window", homes: []home{at("view.fullscreen"), at("view.documentType"), at("view.role"), at("set.ribbon"), at("set.theme"),
 				tool("set.textSmaller"), tool("set.textLarger"), tool("set.font")},
 				more: []home{at("set.toolbar"), at("set.quickRow"), at("view.topRowAdd"), at("view.topRowReset")}},

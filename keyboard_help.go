@@ -117,6 +117,10 @@ func keyboardOnlyPage() string {
 	p("- %s — a marker to come back to (not printed); %s and %s — the next and the one before.\n", k("write.marker"), k("write.nextMarker"), k("write.previousMarker"))
 	p("- %s — the pages beside the script; %s — the outline; %s — the cards.\n\n", k("view.preview"), k("view.outline"), k("view.cards"))
 
+	p("## One part alone\n\n")
+	p("- %s — the cursor's scene, beat or section by itself; %s — a level up (to the whole script); %s and %s — the next and the previous part at that level ([Structure](structure.md#one-part-alone-open-alone)).\n", k("view.openAlone"), k("view.zoomOut"), k("view.nextPart"), k("view.previousPart"))
+	p("- `:dialogue-only` — the scene's speeches alone, paged speech by speech; `:show-all` — the whole script. With vim's or helix's keys: `zi` and `zu` zoom in and out, `zU` shows all, `]z` and `[z` page.\n\n")
+
 	p("## Moving scenes and sections\n\n")
 	p("- %s and %s move the scene, section, speech or paragraph at the cursor past the next one; %s and %s promote and demote it (View > Structure has the rest).\n", k("structure.up"), k("structure.down"), k("structure.promote"), k("structure.demote"))
 	p("- %s and %s — a run of scenes or a section moved or swapped by a dialog: pick the first, the last, where.\n", k("structure.move"), k("structure.swap"))
@@ -124,7 +128,7 @@ func keyboardOnlyPage() string {
 
 	p("## Adapting\n\n")
 	p("- %s — link the words selected in the source to the cursor's section, beat or scene; %s — a new scene for them.\n", k("source.link"), k("source.newScene"))
-	p("- %s — the cursor's part's stretch selected in the source; %s (or **Enter** in the source) — from the source's cursor to the part that adapts it.\n", k("source.show"), k("source.goScene"))
+	p("- %s — the cursor's part's stretch selected in the source; %s (or **Enter** in the source) — from the source's cursor to the part that adapts it; %s — that part open alone.\n", k("source.show"), k("source.goScene"), k("source.openAlone"))
 	p("- %s — the scene's guessed link to the source.\n", k("source.linkGuess"))
 	p("- %s reaches the Source pane beside the script: the arrows move through it, **Shift** with them selects.\n\n", k("view.nextPane"))
 

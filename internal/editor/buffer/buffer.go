@@ -38,6 +38,9 @@ type Buffer struct {
 	others []Span
 	// marks are places that move with the text, not selections (SetMarks)
 	marks []int
+	// pins are places that move with the text, text typed at one going
+	// before it (SetPins)
+	pins []int
 
 	undo, redo []step
 	group      *step // the step being built by Group
@@ -98,6 +101,7 @@ func (b *Buffer) SetText(text string) {
 	for i, m := range b.marks {
 		b.marks[i] = b.clamp(m)
 	}
+	b.pins = nil // another text: what they kept is gone
 }
 
 // At is the rune at offset i (0 outside the text).
@@ -393,6 +397,9 @@ func (b *Buffer) splice(start, end int, inserted []rune) {
 	for i, m := range b.marks {
 		b.marks[i] = markMoved(m, start, end, len(inserted))
 	}
+	for i, p := range b.pins {
+		b.pins[i] = pinMoved(p, start, end, len(inserted))
+	}
 	for i := range b.others { // the other selections move with the text
 		b.others[i].Anchor = shifted(b.others[i].Anchor, start, end, len(inserted))
 		b.others[i].Cursor = shifted(b.others[i].Cursor, start, end, len(inserted))
@@ -602,6 +609,31 @@ func (b *Buffer) SetMarks(marks []int) {
 
 // Marks are the places SetMarks keeps, moved with the text since.
 func (b *Buffer) Marks() []int { return b.marks }
+
+// SetPins keeps places in the text that move with it as it is edited
+// (Accolade's part open alone: its first line's start). Unlike a mark,
+// text typed at a pin goes before it, so a pin at a line's start stays
+// at that line's start when lines are added above it there; a pin in
+// text deleted goes to where it was. SetText drops them.
+func (b *Buffer) SetPins(pins []int) {
+	b.pins = b.pins[:0]
+	for _, p := range pins {
+		b.pins = append(b.pins, b.clamp(p))
+	}
+}
+
+// Pins are the places SetPins keeps, moved with the text since.
+func (b *Buffer) Pins() []int { return b.pins }
+
+func pinMoved(off, start, end, n int) int {
+	switch {
+	case off < start, off == start && end > start:
+		return off
+	case off >= end:
+		return off + n - (end - start)
+	}
+	return start
+}
 
 func markMoved(off, start, end, n int) int {
 	switch {

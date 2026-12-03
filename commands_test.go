@@ -228,7 +228,7 @@ func TestAdaptationMenu(t *testing.T) {
 		t.Fatalf("menus %q", menuTitles(m))
 	}
 	want := []string{"Choose Source…", "Save Source As…", "Keep Source in the Script", "Source Pane", "Source in the Middle", "---",
-		"Link Selection Here", "New Scene from Selection", "Show in the Source", "Go to the Script from the Source", "---",
+		"Link Selection Here", "New Scene from Selection", "Show in the Source", "Go to the Script from the Source", "Open Alone from the Source", "---",
 		"Link Guess for This Scene…", "Link Up the Script…", "Update Source Links", "Source Headings as Sections", "---",
 		"Next Difference from the Source", "Previous Difference from the Source", "---", "Lock Source", "Unlock Source", "Relink From Here…", "---", "What Accolade Learned…", "Fix Lines Like This…"}
 	if got := labelsOf(m, "Adaptation"); !slices.Equal(got, want) {

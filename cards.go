@@ -55,6 +55,9 @@ type cardsView struct {
 	tl    *timelineView
 	tools *fyne.Container
 	hint  *widget.Label
+	// tap is the switch: what a tap on a card does (zoom_parts.go), in
+	// either look
+	tap *fyne.Container
 	// shown is the look as last laid out; grouped: by other than section
 	// (a view: the cards do not move by dragging then); lit is the
 	// current card's item
@@ -111,8 +114,10 @@ func newCardsView(w *MainWindow) *cardsView {
 	c.grid = container.NewVScroll(c.list)
 	c.tl = newTimelineView(w)
 	c.body = container.NewStack(c.grid)
-	c.box = border(border(nil, nil, heading, c.tools, c.hint), nil, nil, nil, c.body)
+	c.tap = newCardsTapSwitch(w)
+	c.box = border(container.NewVBox(border(nil, nil, heading, c.tools, c.hint), container.NewHScroll(c.tap)), nil, nil, nil, c.body)
 	c.followLook()
+	c.showTap()
 	return c
 }
 
@@ -139,6 +144,9 @@ func (c *cardsView) followLook() {
 		}
 	}
 }
+
+// showTap shows the switch's choice (what a tap on a card does).
+func (c *cardsView) showTap() { showTapSwitch(c.w, c.tap) }
 
 // timeline is the timeline view.
 func (c *cardsView) timeline() *timelineView { return c.tl }
@@ -568,12 +576,14 @@ func (k *card) light(on bool) {
 	k.paper.Refresh()
 }
 
-// Tapped opens the card's scene in the editor.
+// Tapped does what the switch says: selects the card, jumps to its
+// scene, or opens it alone (zoom_parts.go).
 func (k *card) Tapped(*fyne.PointEvent) { k.c.open(k.i) }
 
-// TappedSecondary shows the scene's menu: its color, Swap…, Move….
+// TappedSecondary shows the scene's menu: Select, Go To, Open Alone,
+// its color, Swap…, Move….
 func (k *card) TappedSecondary(e *fyne.PointEvent) {
-	k.c.w.itemMenu(k.c.items[k.i], e.AbsolutePosition)
+	k.c.w.itemMenuFor(k.c.items[k.i], e.AbsolutePosition, true)
 }
 
 // card is item i's card, nil if it has none.
@@ -590,11 +600,9 @@ func (c *cardsView) card(i int) *card {
 	return nil
 }
 
-// open shows item i in the editor.
+// open is a tap on item i's card or header: what the switch says.
 func (c *cardsView) open(i int) {
-	w := c.w
-	line := c.items[i].Line
-	w.goToScript(line) // the script's tab in front
+	c.w.cardTapped(c.items[i].Line)
 }
 
 // synopsisCard is a loose synopsis's card (a beat, a moment planned: a
@@ -633,7 +641,13 @@ func newSynopsisCard(c *cardsView, l looseSynopsis) *synopsisCard {
 
 func (k *synopsisCard) CreateRenderer() fyne.WidgetRenderer { return widget.NewSimpleRenderer(k.body) }
 
-func (k *synopsisCard) Tapped(*fyne.PointEvent) { k.c.w.goToScript(k.line) }
+// Tapped does what the switch says, on the beat (zoom_parts.go).
+func (k *synopsisCard) Tapped(*fyne.PointEvent) { k.c.w.cardTapped(k.line) }
+
+// TappedSecondary shows the beat's menu: Select, Go To, Open Alone.
+func (k *synopsisCard) TappedSecondary(e *fyne.PointEvent) {
+	k.c.w.showPartMenu(k.line, true, e.AbsolutePosition)
+}
 
 // sectionHeader heads a section's cards; tapped, it opens the section,
 // dragged, it moves the section with all it holds.
@@ -681,9 +695,10 @@ func (h *sectionHeader) CreateRenderer() fyne.WidgetRenderer { return widget.New
 
 func (h *sectionHeader) Tapped(*fyne.PointEvent) { h.c.open(h.i) }
 
-// TappedSecondary shows the section's menu: its color, Swap…, Move….
+// TappedSecondary shows the section's menu: Select, Go To, Open Alone,
+// its color, Swap…, Move….
 func (h *sectionHeader) TappedSecondary(e *fyne.PointEvent) {
-	h.c.w.itemMenu(h.c.items[h.i], e.AbsolutePosition)
+	h.c.w.itemMenuFor(h.c.items[h.i], e.AbsolutePosition, true)
 }
 
 // addCard ends a group of cards: tapped, it asks for a new scene's heading

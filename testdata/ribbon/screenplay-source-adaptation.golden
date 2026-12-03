@@ -11,6 +11,7 @@ tabs: File Write Edit [Adaptation] Revision Production Versions Collaboration Vi
   S New Scene icon=foreground_adapt.svg name=New Scene from Selection (Ctrl+Alt+A)
   S In the Source icon=foreground_arrow-back.svg name=Show in the Source (Ctrl+Alt+S)
   S To the Script icon=foreground_arrow-forward.svg name=Go to the Script from the Source (Ctrl+Alt+O)
+  S Open Alone icon=foreground_open-alone.svg name=Open Alone from the Source (Ctrl+Shift+Alt+O)
   T More Links icon=foreground_more-horizontal.svg name=More Links: the group's other commands and its settings, on a tab
 ## Learned
   L Learned Notes icon=foreground_learned.svg name=What Accolade Learned…

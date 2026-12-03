@@ -302,14 +302,18 @@ func (s *storyStrip) Tapped(e *fyne.PointEvent) {
 // scriptView is the script's editor as the middle shows it: with the
 // strip over it when it is on.
 func (w *MainWindow) scriptView() fyne.CanvasObject {
+	bar := w.zoomBarOf().box // the breadcrumb while a part is open alone (zoom.go)
 	if !w.stripShown() {
-		return w.editorView
+		if w.zoom.view == nil { // the same each time: the middle knows the script's by it
+			w.zoom.view = container.NewBorder(bar, nil, nil, nil, w.editorView)
+		}
+		return w.zoom.view
 	}
 	s := w.storyStrip()
 	if s.of != w.scriptKey() {
 		s.update()
 	}
-	return container.NewBorder(container.NewVBox(s, widget.NewSeparator()), nil, nil, nil, w.editorView)
+	return container.NewBorder(container.NewVBox(s, widget.NewSeparator(), bar), nil, nil, nil, w.editorView)
 }
 
 // toggleStrip is View > Timeline Strip.

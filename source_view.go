@@ -179,6 +179,13 @@ func (s *sourcePane) showUsed() {
 	}
 	s.used.Objects = objs
 	s.used.Refresh()
+	if s.alone != nil {
+		if len(s.usedHere()) > 0 {
+			s.alone.Enable()
+		} else {
+			s.alone.Disable()
+		}
+	}
 }
 
 // followSourceCursor takes the script to the deepest part that adapts the
@@ -212,9 +219,12 @@ func (s *sourcePane) goToPart(k int, focus bool) {
 		return
 	}
 	line := s.tree.nodes[k].Line
+	if !focus && w.zoom.on && !w.zoomShows(line) {
+		return // out of the part open alone: reading the source does not move it (zoom.go)
+	}
 	s.jumping = true
 	if focus {
-		w.goToScript(line)
+		w.goToFull(line) // Go To: in the whole script
 	} else {
 		e := w.textEditor
 		e.Navigate(func(b *buffer.Buffer) {
@@ -481,7 +491,8 @@ func (s *sourcePane) readerItems() []*fyne.MenuItem {
 	items := []*fyne.MenuItem{link, scene, fyne.NewMenuItemSeparator()}
 	for _, k := range s.usedHere() {
 		k := k
-		items = append(items, fyne.NewMenuItem(T("Go to %s", s.tree.name(k)), func() { s.goToPart(k, true) }))
+		items = append(items, fyne.NewMenuItem(T("Go to %s", s.tree.name(k)), func() { s.goToPart(k, true) }),
+			fyne.NewMenuItem(T("Open %s Alone", s.tree.name(k)), func() { w.openAloneAt(s.tree.nodes[k].Line) }))
 	}
 	return append(items, fyne.NewMenuItem(T("Show the Cursor's Part Here"), w.showInSource))
 }
@@ -702,6 +713,22 @@ func (w *MainWindow) goToScriptFromSource() {
 	if len(used) > 1 {
 		w.setStatus(T("%s, %d of %d parts using these words (again: the next)", s.tree.name(used[s.cycle]), s.cycle+1, len(used)))
 	}
+}
+
+// openAloneFromSource is Open Alone from the source: the deepest part of
+// the script that uses the words at the source's cursor (its selection),
+// open alone (zoom.go).
+func (w *MainWindow) openAloneFromSource() {
+	s, ok := w.sourceReady(T("Open Alone"))
+	if !ok {
+		return
+	}
+	used := s.usedHere()
+	if len(used) == 0 {
+		w.setStatus(T("No part of the script uses these words yet"))
+		return
+	}
+	w.openAloneAt(s.tree.nodes[used[0]].Line)
 }
 
 // offeredPassage is the passage the suggestions go by when the scene has

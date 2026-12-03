@@ -108,6 +108,8 @@ var modeKeys = []modeKey{
 	// Folds and the outline
 	{"both", "Folds and the outline", "za zc zo", "fold or unfold the heading at the cursor, fold it, unfold it", []string{"za", "zc", "zo"}},
 	{"both", "Folds and the outline", "zR zM", "unfold all, fold all", []string{"zR", "zM"}},
+	{"both", "Folds and the outline", "zi zu zU", "zoom in (Open Alone one level deeper: an act, a scene, its dialogue), zoom out a level, show all", []string{"zi", "zu", "zU"}},
+	{"both", "Folds and the outline", "]z [z", "the next / previous part at the level open alone (scene to scene, speech to speech)", []string{"]z", "[z"}},
 	{"both", "Folds and the outline", "Tab, Shift+Tab", "on a heading: cycle its fold; all of them", nil},
 	{"both", "Folds and the outline", "gj gk", "the next scene or section heading / this one's or the one before", []string{"gj", "gk"}},
 	{"both", "Folds and the outline", "gh gl", "the section the heading is in / the first heading inside it", []string{"gh", "gl"}},

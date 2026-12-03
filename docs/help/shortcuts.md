@@ -79,6 +79,7 @@ Ctrl is Cmd on a Mac. This page is made from Accolade's own list of commands, so
 - **New Scene from Selection** — Ctrl+Alt+A (screenplay)
 - **Show in the Source** — Ctrl+Alt+S (screenplay)
 - **Go to the Script from the Source** — Ctrl+Alt+O (screenplay)
+- **Open Alone from the Source** — Ctrl+Shift+Alt+O (screenplay)
 - **Link Guess for This Scene** — Ctrl+Alt+G (screenplay)
 - **Next Difference from the Source** — Ctrl+Alt+J (screenplay)
 - **Previous Difference from the Source** — Ctrl+Shift+Alt+J (screenplay)
@@ -91,6 +92,10 @@ Ctrl is Cmd on a Mac. This page is made from Accolade's own list of commands, so
 
 - **Preview PDF** — Ctrl+Shift+P (“Live Preview” in Markdown)
 - **Fold or Unfold Here** — Ctrl+Shift+.
+- **Open Alone** — Ctrl+Alt+Enter (screenplay)
+- **Zoom Out a Level** — Ctrl+Shift+Alt+Enter (screenplay)
+- **Previous Part** — Ctrl+Alt+PgUp (screenplay)
+- **Next Part** — Ctrl+Alt+PgDn (screenplay)
 - **Move Up** — Alt+Up
 - **Move Down** — Alt+Down
 - **Promote** — Alt+Left (screenplay; on a Mac Control+Option+Left)
@@ -201,6 +206,8 @@ Preferences > Look & Keys > Editor keys gives the editor vim's or helix's keys; 
 
 - **za zc zo** — fold or unfold the heading at the cursor, fold it, unfold it
 - **zR zM** — unfold all, fold all
+- **zi zu zU** — zoom in (Open Alone one level deeper: an act, a scene, its dialogue), zoom out a level, show all
+- **]z [z** — the next / previous part at the level open alone (scene to scene, speech to speech)
 - **Tab, Shift+Tab** — on a heading: cycle its fold; all of them
 - **gj gk** — the next scene or section heading / this one's or the one before
 - **gh gl** — the section the heading is in / the first heading inside it
@@ -274,6 +281,8 @@ Preferences > Look & Keys > Editor keys gives the editor vim's or helix's keys; 
 
 - **za zc zo** — fold or unfold the heading at the cursor, fold it, unfold it
 - **zR zM** — unfold all, fold all
+- **zi zu zU** — zoom in (Open Alone one level deeper: an act, a scene, its dialogue), zoom out a level, show all
+- **]z [z** — the next / previous part at the level open alone (scene to scene, speech to speech)
 - **Tab, Shift+Tab** — on a heading: cycle its fold; all of them
 - **gj gk** — the next scene or section heading / this one's or the one before
 - **gh gl** — the section the heading is in / the first heading inside it

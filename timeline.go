@@ -681,10 +681,10 @@ func (r *timelineBlockRenderer) Objects() []fyne.CanvasObject {
 }
 func (r *timelineBlockRenderer) Destroy() {}
 
-// Tapped opens the scene in the script.
+// Tapped does what the Cards' switch says with the scene (zoom_parts.go).
 func (b *timelineBlock) Tapped(*fyne.PointEvent) {
 	if b.k < len(b.t.m.scenes) {
-		b.t.w.goToScript(b.t.m.scenes[b.k].line)
+		b.t.w.cardTapped(b.t.m.scenes[b.k].line)
 	}
 }
 

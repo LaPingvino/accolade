@@ -95,6 +95,16 @@ type ScriptEditor struct {
 	// gets into opens: its heading's line goes to OnUnfold.
 	Folds    func() []Fold
 	OnUnfold func(heading int)
+	// Hidden, when set, are lines kept out of sight that do not open as a
+	// fold does, ranges [from, to) in order (Accolade's Open Alone: all
+	// but the part open; a hidden title page). Asked at each layout. The
+	// cursor never rests on one (hidden.go): a step into one goes on to
+	// the next line shown that way; taken further into one (a search, Go
+	// to Line, Undo), OnHidden is told its line first, and may show it
+	// (true: Hidden is asked again). Select All selects what is shown,
+	// and a line break at its edge is not deleted.
+	Hidden   func() [][2]int
+	OnHidden func(line int) bool
 	// FoldLabel is what a folded block's line shows instead of its text
 	// (Fold.Block), asked only for the rows drawn.
 	FoldLabel func(heading int) string
@@ -203,6 +213,8 @@ type ScriptEditor struct {
 	foldAt              map[int]bool                        // the folded headings' lines
 	blockAt             map[int]bool                        // those of blocks, drawn as their labels
 	foldRoom            []wrap.Row                          // room for the rows the folds leave
+	hidden              [][2]int                            // the lines out of sight (Hidden), as asked last
+	shownLine           int                                 // the cursor's line when last laid out, shown
 	headings            map[int]bool                        // the lines that can fold (Headings)
 	marks               map[int]*widget.CustomTextGridStyle // the lines' marks (Marks), as drawn
 	inks                map[int][]Ink                       // the lines' inked words (Inks)
@@ -552,6 +564,7 @@ func (e *ScriptEditor) relayout() {
 		return
 	}
 	e.stale = false
+	e.keepShown()
 	g := e.gutter()
 	line := -1 // the kinds depend on the cursor's line only while typing a screenplay
 	if e.Format != nil && !e.Markdown {
@@ -1175,12 +1188,15 @@ func cellAt(cols []cellCol, col int) int {
 // fold leaves the folded lines out of the layout (one the cursor is in
 // opens) and returns the folded headings' lines.
 func (e *ScriptEditor) fold() map[int]bool {
-	if e.Folds == nil {
+	if e.Folds == nil && len(e.hidden) == 0 {
 		return nil
 	}
 	e.blockAt = nil
-	ranges := e.Folds()
-	if len(ranges) == 0 {
+	var ranges []Fold
+	if e.Folds != nil {
+		ranges = e.Folds()
+	}
+	if len(ranges) == 0 && len(e.hidden) == 0 {
 		return nil
 	}
 	line, _ := e.buf.Position(e.buf.Cursor())
@@ -1206,6 +1222,7 @@ func (e *ScriptEditor) fold() map[int]bool {
 			e.blockAt[r.From-1] = true
 		}
 	}
+	shut = append(shut, e.hidden...) // out of sight, never open
 	if len(shut) == 0 {
 		return headings
 	}
@@ -1925,7 +1942,7 @@ func (e *ScriptEditor) Key(name fyne.KeyName, extend bool) {
 	case fyne.KeyEnd:
 		move(e.layout.Offset(row, math.MaxInt32))
 	case fyne.KeyBackspace, fyne.KeyDelete:
-		if e.ReadOnly {
+		if e.ReadOnly || e.joinsHidden(name == fyne.KeyBackspace) {
 			return
 		}
 		e.deleteAt(name == fyne.KeyBackspace)
@@ -1999,7 +2016,7 @@ func (e *ScriptEditor) TypedShortcut(s fyne.Shortcut) {
 			e.changed(true)
 		}
 	case *fyne.ShortcutSelectAll:
-		e.buf.SelectAll()
+		e.buf.Select(e.shownSpan()) // what is shown (Hidden)
 		e.changed(false)
 	case *fyne.ShortcutUndo:
 		e.Undo()

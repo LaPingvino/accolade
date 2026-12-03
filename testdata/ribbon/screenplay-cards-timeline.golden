@@ -17,5 +17,6 @@ tabs: File Write Edit Revision Production Versions Collaboration View [Cards]
   L New Scene icon=foreground_content-add.svg name=New Scene…
   S Color icon=foreground_color-palette.svg name=Scene or Section Color… (Ctrl+Shift+L)
   S Open in the Script icon=foreground_document.svg name=Open in the Script
+  T More Card icon=foreground_more-horizontal.svg name=More Card: the group's other commands and its settings, on a tab
 ## Close
   L Back to Script icon=foreground_cancel.svg name=Back to the Script

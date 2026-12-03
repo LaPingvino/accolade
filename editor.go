@@ -56,7 +56,9 @@ func newScriptEditor(w *MainWindow) *editor.ScriptEditor {
 	if w != nil {
 		w.scriptFolds = newFolds(w, e, w.outlineItems)
 		w.scriptFolds.blocks = true // Accolade's own blocks fold away (block_folds.go)
-		e.Chips = w.editorChips     // and its links and storyboard frames are chips (link_chips.go, storyboard.go)
+		e.Hidden = w.zoomHidden     // a part open alone, the title page hidden (zoom.go)
+		e.OnHidden = w.zoomReach
+		e.Chips = w.editorChips // and its links and storyboard frames are chips (link_chips.go, storyboard.go)
 		e.OnChipPressed = w.chipPressed
 		e.OnChipTapped = w.chipTapped
 		e.Tags = w.guessTags // a scene's guessed link beside its heading (linkup.go)
@@ -141,7 +143,23 @@ func attachVim(w *MainWindow, e *editor.ScriptEditor, script bool) *vim {
 			f.foldAll(true)
 		case 'M':
 			f.foldAll(false)
+		case 'i', 'u', 'U': // Open Alone: the script's (zoom.go)
+			if e != w.textEditor {
+				w.setStatus(T("Open Alone works in the script's editor"))
+				return
+			}
+			switch cmd {
+			case 'i':
+				w.zoomIn()
+			case 'u':
+				w.zoomOut()
+			default:
+				w.zoomShowAll()
+			}
 		}
+	}
+	if script && w != nil {
+		vi.zoomPage = w.zoomPage
 	}
 	vi.prompt = func(label string, names []string, done func(string)) {
 		if w != nil {

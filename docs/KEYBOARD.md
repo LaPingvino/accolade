@@ -114,6 +114,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Link Selection Here | `source.link` | Ctrl+Alt+K | Cmd+Option+K | Ctrl+Alt+K | A L | :link-selection-here |
 | New Scene from Selection | `source.newScene` | Ctrl+Alt+A | Cmd+Option+A | Ctrl+Alt+A | A N | :new-scene-from-selection |
 | Show in the Source | `source.show` | Ctrl+Alt+S | Cmd+Option+S | Ctrl+Alt+S | A T | :show-in-source |
+| Open Alone from the Source | `source.openAlone` | Ctrl+Shift+Alt+O | Cmd+Shift+Option+O | Ctrl+Shift+Alt+O | A P | :open-alone-from-source |
 | Go to the Script from the Source | `source.goScene` | Ctrl+Alt+O | Cmd+Option+O | Ctrl+Alt+O | A O | :go-to-script |
 | Next Difference from the Source | `source.next` | Ctrl+Alt+J | Cmd+Option+J | Ctrl+Alt+J |  | :next-difference |
 | Previous Difference from the Source | `source.previous` | Ctrl+Shift+Alt+J | Cmd+Shift+Option+J | Ctrl+Shift+Alt+J |  | :previous-difference |
@@ -161,6 +162,14 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Fold All (Sections Only) | `view.foldSections` |  |  |  | V D | :fold-sections |
 | Headings Only | `view.headingsOnly` |  |  |  | V E | :headings-only |
 | Unfold All | `view.unfoldAll` |  |  |  | V U | :unfold-all |
+| Open Alone | `view.openAlone` | Ctrl+Alt+Enter, Ctrl+Alt+Enter | Cmd+Option+Enter, Cmd+Option+Enter | Ctrl+Alt+Enter, Ctrl+Alt+Enter |  | :open-alone |
+| Zoom In a Level | `view.zoomIn` |  |  |  |  | :zoom-in-level |
+| Zoom Out a Level | `view.zoomOut` | Ctrl+Shift+Alt+Enter, Ctrl+Shift+Alt+Enter | Cmd+Shift+Option+Enter, Cmd+Shift+Option+Enter | Ctrl+Shift+Alt+Enter, Ctrl+Shift+Alt+Enter |  | :zoom-out-level |
+| Show All | `view.showAll` |  |  |  |  | :show-all |
+| Next Part | `view.nextPart` | Ctrl+Alt+PgDn | Cmd+Option+PgDn | Ctrl+Alt+PgDn |  | :next-part |
+| Previous Part | `view.previousPart` | Ctrl+Alt+PgUp | Cmd+Option+PgUp | Ctrl+Alt+PgUp |  | :previous-part |
+| Dialogue Only | `view.dialogueOnly` |  |  |  |  | :dialogue-only |
+| Hide Title Page | `view.hideTitlePage` |  |  |  |  | :hide-title-page |
 | Timeline Strip | `view.timelineStrip` |  |  |  | V 1 | :timeline-strip |
 | Statistics… | `view.statistics` |  |  |  | V T | :statistics |
 | Fullscreen | `view.fullscreen` | Ctrl+Shift+F, Alt+Enter, Alt+Enter | Cmd+Shift+F, Option+Enter, Option+Enter | Ctrl+Shift+F, Alt+Enter, Alt+Enter | V 2 | :fullscreen |
@@ -305,6 +314,9 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | New Scene… | `cards.newScene` |  |  |  |  | :new-card |
 | Fold Synopses | `cards.foldSynopses` |  |  |  |  | :fold-synopses |
 | Open in the Script | `cards.open` |  |  |  |  | :open-card |
+| Tap Selects the Card | `cards.tapSelect` |  |  |  |  | :tap-selects |
+| Tap Jumps to the Script | `cards.tapJump` |  |  |  |  | :tap-jumps |
+| Tap Opens Alone | `cards.tapOpen` |  |  |  |  | :tap-opens-alone |
 | Back to the Script | `cards.close` |  |  |  |  | :back-to-script |
 | Group By Section | `cards.groupSection` |  |  |  |  | :group-section |
 | Group By Color | `cards.groupColor` |  |  |  |  | :group-color |

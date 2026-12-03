@@ -297,6 +297,16 @@ func cardsCommands() []*command {
 			}},
 		{id: "cards.open", label: "Open in the Script", tip: "The current card's scene in the script", ex: "open-card", icon: theme.DocumentIcon,
 			when: cardsInFront, run: (*MainWindow).openCurrentCard},
+		// what a tap on a card does (zoom_parts.go)
+		{id: "cards.tapSelect", label: "Tap Selects the Card", ribbonLabel: "Select", tip: "A tap on a card makes it the current one: the cards stay (to rearrange them)",
+			ex: "tap-selects", icon: theme.CheckButtonCheckedIcon, when: cardsInFront, keywords: []string{"card tap", "select card"},
+			checked: func(w *MainWindow) bool { return w.cardsTap() == "select" }, run: func(w *MainWindow) { w.setCardsTap("select") }},
+		{id: "cards.tapJump", label: "Tap Jumps to the Script", ribbonLabel: "Jump", tip: "A tap on a card goes to its scene in the whole script",
+			ex: "tap-jumps", icon: theme.NavigateNextIcon, when: cardsInFront, keywords: []string{"card tap", "go to"},
+			checked: func(w *MainWindow) bool { return w.cardsTap() == "jump" }, run: func(w *MainWindow) { w.setCardsTap("jump") }},
+		{id: "cards.tapOpen", label: "Tap Opens Alone", ribbonLabel: "Open Alone", tip: "A tap on a card opens its scene (beat, section) alone in the script",
+			ex: "tap-opens-alone", icon: res(openAloneIcon), when: cardsInFront, keywords: []string{"card tap", "zoom", "open alone"},
+			checked: func(w *MainWindow) bool { return w.cardsTap() == "open" }, run: func(w *MainWindow) { w.setCardsTap("open") }},
 		{id: "cards.close", label: "Back to the Script", ribbonLabel: "Back to Script", icon: theme.CancelIcon, when: cardsInFront,
 			run: func(w *MainWindow) { w.showMiddle("") }},
 	}
@@ -348,7 +358,8 @@ func cardsTab() ribbonTab {
 			at("cards.zoomIn"), at("cards.zoomOut")}},
 		{title: "Group", homes: []home{at("cards.groupSection"), at("cards.groupColor"), at("cards.groupCharacter"), at("cards.groupTag"),
 			big("cards.makeOrder")}},
-		{title: "Card", homes: []home{big("cards.newScene"), at("format.color"), at("cards.foldSynopses"), at("cards.open")}},
+		{title: "Card", homes: []home{big("cards.newScene"), at("format.color"), at("cards.foldSynopses"), at("cards.open")},
+			more: []home{at("cards.tapSelect"), at("cards.tapJump"), at("cards.tapOpen")}}, // the view's own switch has them too
 		{title: "Close", homes: []home{big("cards.close")}},
 	}}
 }
@@ -359,7 +370,8 @@ func cardsMenu() []home {
 		at("cards.grid"), at("cards.timeline"), at("cards.lanesCharacters"), at("cards.lanesTags"), at("cards.zoomIn"), at("cards.zoomOut"),
 		sep(), at("cards.groupSection"), at("cards.groupColor"), at("cards.groupCharacter"), at("cards.groupTag"), at("cards.makeOrder"),
 		sep(), at("structure.move"), at("structure.swap"), at("structure.up"), at("structure.down"), at("structure.promote"), at("structure.demote"),
-		sep(), at("cards.newScene"), at("format.color"), at("cards.foldSynopses"), at("cards.open"), at("cards.close"),
+		sep(), at("cards.newScene"), at("format.color"), at("cards.foldSynopses"), at("cards.open"),
+		sep(), at("cards.tapSelect"), at("cards.tapJump"), at("cards.tapOpen"), sep(), at("cards.close"),
 	}
 }
 

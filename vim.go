@@ -48,26 +48,28 @@ func (m vimMode) String() string {
 }
 
 type vim struct {
-	e       *editor.ScriptEditor
-	on      func() bool                                           // whether vim mode is on (the setting)
-	status  func(string)                                          // shows the mode
-	search  func()                                                // "/": the search bar
-	ex      func(visual [2]int)                                   // ":": the command line ('<,'> the lines given, -1 none)
-	prompt  func(label string, names []string, done func(string)) // asks for a line (helix s and S), completing names
-	fold    func(cmd rune)                                        // z a, c, o, R, M: folds
-	org     func(cmd string) bool                                 // evil-org keys: tab, stab, gj gk gh gl, M-j M-k M-h M-l
-	z       bool                                                  // a pending z
-	mode    vimMode
-	count   int  // the count typed so far
-	op      rune // a pending operator: d, c or y
-	opCount int  // the count before the operator
-	g       bool // a pending g (gg)
-	replace bool // a pending r
-	reg     string
-	regLine bool        // the register holds whole lines
-	helix   func() bool // helix keys instead of vim's
-	anchor  int         // where the visual selection started
-	vcur    int         // the visual cursor (the buffer's is at the selection's end)
+	e      *editor.ScriptEditor
+	on     func() bool                                           // whether vim mode is on (the setting)
+	status func(string)                                          // shows the mode
+	search func()                                                // "/": the search bar
+	ex     func(visual [2]int)                                   // ":": the command line ('<,'> the lines given, -1 none)
+	prompt func(label string, names []string, done func(string)) // asks for a line (helix s and S), completing names
+	fold   func(cmd rune)                                        // z a, c, o, R, M: folds; z i, u, U: Open Alone (zoom.go)
+	// zoomPage pages the part open alone: ]z (1) and [z (-1) (zoom.go)
+	zoomPage func(dir int)
+	org      func(cmd string) bool // evil-org keys: tab, stab, gj gk gh gl, M-j M-k M-h M-l
+	z        bool                  // a pending z
+	mode     vimMode
+	count    int  // the count typed so far
+	op       rune // a pending operator: d, c or y
+	opCount  int  // the count before the operator
+	g        bool // a pending g (gg)
+	replace  bool // a pending r
+	reg      string
+	regLine  bool        // the register holds whole lines
+	helix    func() bool // helix keys instead of vim's
+	anchor   int         // where the visual selection started
+	vcur     int         // the visual cursor (the buffer's is at the selection's end)
 
 	// the screenplay's structure (vim_structure.go): a pending ] or [
 	// (]] [[ ]s [s), a pending text object's i or a and what it is for
@@ -275,7 +277,7 @@ func (v *vim) rune(r rune) bool {
 		}
 		return true
 	}
-	if v.z { // za zc zo zR zM: folds
+	if v.z { // za zc zo zR zM: folds; zi zu zU: Open Alone
 		v.z = false
 		if v.fold != nil {
 			v.fold(r)

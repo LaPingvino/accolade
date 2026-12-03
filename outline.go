@@ -244,7 +244,9 @@ func newOutlinePanel(w *MainWindow) *outlinePanel {
 			beats.Importance = widget.WarningImportance
 			beats.Truncation = fyne.TextTruncateEllipsis
 			beats.Hide()
-			return newDragRow(o, border(nil, nil, container.NewStack(room, fold), hbox(dots, swatch), container.NewVBox(title, syn, loose, beats)))
+			alone := widget.NewButtonWithIcon("", openAloneIcon, nil) // Open Alone (zoom.go)
+			alone.Importance = widget.LowImportance
+			return newDragRow(o, border(nil, nil, container.NewStack(room, fold), hbox(dots, swatch, alone), container.NewVBox(title, syn, loose, beats)))
 		},
 		func(id widget.ListItemID, obj fyne.CanvasObject) {
 			if id >= len(o.items) {
@@ -260,6 +262,7 @@ func newOutlinePanel(w *MainWindow) *outlinePanel {
 			right := row.Objects[2].(*fyne.Container)
 			showSwatch(right.Objects[1].(*fyne.Container).Objects[0].(*canvas.Rectangle), it.Color)
 			showRowDots(right.Objects[0].(*fyne.Container), o.dots[id])
+			o.showAlone(right.Objects[2].(*widget.Button), it)
 			label := strings.Repeat("  ", max(0, it.Level-1)) + it.Text
 			if p, ok := o.lands[it.Line]; ok && p.off() { // off its range: a flag (the row goes there; the Cards say more)
 				label += "  ⚑ " + p.landWord() + " (" + p.rng().kind() + ")"
@@ -276,7 +279,7 @@ func newOutlinePanel(w *MainWindow) *outlinePanel {
 			} else {
 				syn.Show()
 			}
-			showLoose(box.Objects[2].(*fyne.Container), it, o.spans)
+			o.showLoose(box.Objects[2].(*fyne.Container), it)
 			o.showBeats(box.Objects[3].(*linkLabel), it)
 			box.Refresh() // laid out again: the rows are reused
 		},
@@ -454,26 +457,44 @@ func (o *outlinePanel) showEmpty() {
 	setVisible(o.empty, t != "")
 }
 
+// showAlone shows a row's Open Alone button: the script's parts only.
+func (o *outlinePanel) showAlone(b *widget.Button, it outlineItem) {
+	if !o.ofScript() || o.w.markdown {
+		b.Hide()
+		return
+	}
+	b.Show()
+	line := it.Line
+	b.OnTapped = func() { o.w.openAloneAt(line) }
+	fyne.SetAccessibleLabel(b, T("Open %s alone", it.Text))
+}
+
 // showLoose shows item it's loose synopses in box, a line each ("= …"),
-// as its synopsis is shown.
-func showLoose(box *fyne.Container, it outlineItem, spans map[int]string) {
+// as its synopsis is shown: the script's beats, each going there when
+// tapped, with Go To and Open Alone on a right click (a long press).
+func (o *outlinePanel) showLoose(box *fyne.Container, it outlineItem) {
+	spans := o.spans
 	if len(it.Loose) == 0 {
 		box.Hide()
 		return
 	}
 	box.Show()
 	for len(box.Objects) < len(it.Loose) {
-		l := widget.NewLabel("")
+		l := newPartLabel(o.w)
 		l.SizeName = theme.SizeNameCaptionText
 		l.TextStyle = fyne.TextStyle{Italic: true}
 		l.Truncation = fyne.TextTruncateEllipsis
 		box.Add(l)
 	}
-	for k, o := range box.Objects {
-		l := o.(*widget.Label)
+	for k, obj := range box.Objects {
+		l := obj.(*partLabel)
 		if k >= len(it.Loose) {
 			l.Hide()
 			continue
+		}
+		l.line = -1
+		if o.ofScript() {
+			l.line = it.Loose[k].Line
 		}
 		text := strings.Repeat("  ", max(0, it.Level)) + "= " + it.Loose[k].Text
 		if sp := spans[it.Loose[k].Line]; sp != "" { // the stretch of the source the beat adapts
@@ -513,7 +534,11 @@ func (o *outlinePanel) showFold(b *widget.Button, id int) {
 // front, the script's comes forward (goToScript).
 func (o *outlinePanel) goTo(line int) {
 	d := o.doc
-	if o.ofScript() || o.w.main() != d {
+	if o.ofScript() {
+		o.w.goToFull(line) // Go To: in the whole script (zoom.go)
+		return
+	}
+	if o.w.main() != d {
 		o.w.goToScript(line)
 		return
 	}
@@ -561,7 +586,8 @@ func (r *dragRow) Tapped(*fyne.PointEvent) { r.o.tapRow(r.id) }
 // Swap…, Move….
 func (r *dragRow) TappedSecondary(e *fyne.PointEvent) {
 	if items := r.o.rowItems(); r.o.colours() && r.id >= 0 && r.id < len(items) {
-		r.o.listWindow().itemMenu(items[r.id], e.AbsolutePosition)
+		_, cards := r.o.(*cardsPane)
+		r.o.listWindow().itemMenuFor(items[r.id], e.AbsolutePosition, cards)
 	}
 }
 

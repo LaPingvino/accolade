@@ -101,7 +101,11 @@ func TestVersionsLikelyButtons(t *testing.T) {
 func inMenuDef(title, id string) bool {
 	for _, m := range commands().menuBar {
 		if m.title == title {
-			return slices.ContainsFunc(m.homes, func(h home) bool { return h.id == id })
+			var in func(hs []home) bool // in its submenus too (View > Open Alone)
+			in = func(hs []home) bool {
+				return slices.ContainsFunc(hs, func(h home) bool { return h.id == id || in(h.sub) })
+			}
+			return in(m.homes)
 		}
 	}
 	return false

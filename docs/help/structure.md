@@ -10,9 +10,24 @@ Everything below works on these lines. There is no separate board to keep in ste
 
 ## Seeing it
 
-- **Outline** (Ctrl+Shift+O): sections and scenes, each with its own synopsis under it. A synopsis standing on its own is a line of its own, `= …`, under the section or scene it is in. The filter finds words in synopses too. Tap a row to go there.
-- **Cards** (Ctrl+Shift+D): a group for each section, with its synopsis on the header. A section's own synopses come first, as outlined cards marked `=`, then its scenes as index cards, then a card for a new scene (a New scene row while it has no scenes). A synopsis standing on its own inside a scene gets a card after that scene's. Tap a card to go to its line.
+- **Outline** (Ctrl+Shift+O): sections and scenes, each with its own synopsis under it. A synopsis standing on its own is a line of its own, `= …`, under the section or scene it is in. The filter finds words in synopses too. Tap a row to go there in the whole script (**Go To**); the button at its end opens it alone (**Open Alone**, below). A right click (a long press) on a row, or on a beat under it, has both.
+- **Cards** (Ctrl+Shift+D): a group for each section, with its synopsis on the header. A section's own synopses come first, as outlined cards marked `=`, then its scenes as index cards, then a card for a new scene (a New scene row while it has no scenes). A synopsis standing on its own inside a scene gets a card after that scene's. What a tap on a card does is the switch at the top's: **Select** makes it the current card and stays on the cards (to move it with the Cards tab), **Jump** goes to it in the whole script, **Open Alone** opens it by itself. The switch remembers the last choice; a card's own menu (a right click, a long press) has all three.
 - **Folding**: Fold or Unfold Here (Ctrl+Shift+., or Tab at a heading's start) folds the section or scene at the cursor; Shift+Tab goes from the sections alone, to all headings, to everything. `:fold-sections`, `:headings-only` and `:unfold-all` do the same from the `:` line, and in vim mode so do `za`, `zM` and `zR`.
+- **Open Alone**: one part of the script by itself, below.
+
+## One part alone: Open Alone
+
+**View > Open Alone** (Ctrl+Alt+Enter) shows the part the cursor is in by itself: a scene, a beat (a synopsis standing on its own, with what is written under it up to the next beat or heading) or a section with all it holds. The rest of the script is out of sight, not gone: you write in the part as ever, and everything that reads the script reads all of it. Undo goes back over the whole script, Find finds in all of it (a match elsewhere takes the view along to the part it is in), completion knows every character, and the revision marks, the page count, Save and every export are the whole script's. Nothing of it is written in the file.
+
+- **The breadcrumb** over the editor says where you are, *Script › Act Two › Sequence 3 › Scene 14*. Tap a part of it to zoom out to it; **Zoom Out** (Ctrl+Shift+Alt+Enter) goes up a level at a time, **Show All** brings the whole script back.
+- **Next Part** and **Previous Part** (Ctrl+Alt+PgDn, Ctrl+Alt+PgUp; the breadcrumb's ‹ ›) page at the level open: scene to scene, section to section (of the same level: act to act), beat to beat.
+- **Dialogue Only** shows a scene as its speeches alone, each cue with its parentheticals and its dialogue, the action folded away; Next and Previous then go speech by speech, on into the next scene. Going into the action (a search, an undo) shows the scene whole again.
+- **Zoom In a Level** goes the other way, a level at a time from where the cursor is: the act, the sequence in it, the scene, its dialogue.
+- **From the outline, the cards and the source**: each part has **Go To** (the line, in the whole script) and **Open Alone**. In the Adaptation source pane, **Open Alone** (Ctrl+Shift+Alt+O) opens the deepest part that uses the words at the source's cursor; the source's cursor resting elsewhere does not move what is open.
+- **Hide Title Page** (View) keeps the title page out of sight in this script, remembered for it; it still prints. Going to the very top, or finding words in it, shows it while the cursor is there.
+- **Keys**: with vim's or helix's keys, `zi` zooms in a level, `zu` out, `zU` shows all, and `]z` and `[z` page; from the `:` line, `:open-alone`, `:zoom-in-level`, `:zoom-out-level`, `:show-all`, `:next-part`, `:previous-part`, `:dialogue-only` and `:hide-title-page`.
+
+The folds work inside a part open alone, and a part open alone is the folds' kind of view: lines out of sight. Open, New and another script show the whole script again.
 
 ## What is still open: the Notes pane
 

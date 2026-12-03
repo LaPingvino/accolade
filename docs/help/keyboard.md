@@ -20,6 +20,11 @@ Everything Accolade does can be done without a mouse. This page walks through a 
 - **Ctrl+M** — a marker to come back to (not printed); **Ctrl+Alt+M** and **Ctrl+Shift+Alt+M** — the next and the one before.
 - **Ctrl+Shift+P** — the pages beside the script; **Ctrl+Shift+O** — the outline; **Ctrl+Shift+D** — the cards.
 
+## One part alone
+
+- **Ctrl+Alt+Enter** — the cursor's scene, beat or section by itself; **Ctrl+Shift+Alt+Enter** — a level up (to the whole script); **Ctrl+Alt+PgDn** and **Ctrl+Alt+PgUp** — the next and the previous part at that level ([Structure](structure.md#one-part-alone-open-alone)).
+- `:dialogue-only` — the scene's speeches alone, paged speech by speech; `:show-all` — the whole script. With vim's or helix's keys: `zi` and `zu` zoom in and out, `zU` shows all, `]z` and `[z` page.
+
 ## Moving scenes and sections
 
 - **Alt+Up** and **Alt+Down** move the scene, section, speech or paragraph at the cursor past the next one; **Alt+Left** and **Alt+Right** promote and demote it (View > Structure has the rest).
@@ -29,7 +34,7 @@ Everything Accolade does can be done without a mouse. This page walks through a 
 ## Adapting
 
 - **Ctrl+Alt+K** — link the words selected in the source to the cursor's section, beat or scene; **Ctrl+Alt+A** — a new scene for them.
-- **Ctrl+Alt+S** — the cursor's part's stretch selected in the source; **Ctrl+Alt+O** (or **Enter** in the source) — from the source's cursor to the part that adapts it.
+- **Ctrl+Alt+S** — the cursor's part's stretch selected in the source; **Ctrl+Alt+O** (or **Enter** in the source) — from the source's cursor to the part that adapts it; **Ctrl+Shift+Alt+O** — that part open alone.
 - **Ctrl+Alt+G** — the scene's guessed link to the source.
 - **F6** reaches the Source pane beside the script: the arrows move through it, **Shift** with them selects.
 

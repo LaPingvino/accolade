@@ -70,6 +70,7 @@ Ctrl is Cmd on a Mac. All of them: [Keyboard Shortcuts](shortcuts.md).
 - **Ctrl+Alt+A** New Scene from Selection
 - **Ctrl+Alt+S** Show in the Source
 - **Ctrl+Alt+O** Go to the Script from the Source
+- **Ctrl+Shift+Alt+O** Open Alone from the Source
 - **Ctrl+Alt+G** Link Guess for This Scene
 - **Ctrl+Alt+J** Next Difference from the Source
 - **Ctrl+Shift+Alt+J** Previous Difference from the Source
@@ -82,6 +83,10 @@ Ctrl is Cmd on a Mac. All of them: [Keyboard Shortcuts](shortcuts.md).
 
 - **Ctrl+Shift+P** Preview PDF
 - **Ctrl+Shift+.** Fold or Unfold Here
+- **Ctrl+Alt+Enter** Open Alone
+- **Ctrl+Shift+Alt+Enter** Zoom Out a Level
+- **Ctrl+Alt+PgUp** Previous Part
+- **Ctrl+Alt+PgDn** Next Part
 - **Alt+Up** Move Up
 - **Alt+Down** Move Down
 - **Alt+Left** Promote
@@ -121,7 +126,7 @@ Ctrl is Cmd on a Mac. All of them: [Keyboard Shortcuts](shortcuts.md).
 - Text objects and the structure: **]] [[** · **]s [s** · **as is** · **aS iS** · **ad id** · **ac ic** · **aB iB** · **an in** · **aa ia** · **iw aw** · **m + an object** · **]d [d** · **]B [B** · **]n [n** · **Alt+j Alt+k** · **Alt+h Alt+l** · **Alt+J Alt+K** · **Alt+H Alt+L**
 - Selecting: **a motion in visual mode** · **vas viS …**
 - Search and commands: **/** · **:**
-- Folds and the outline: **za zc zo** · **zR zM** · **Tab, Shift+Tab** · **gj gk** · **gh gl** · **gs**
+- Folds and the outline: **za zc zo** · **zR zM** · **zi zu zU** · **]z [z** · **Tab, Shift+Tab** · **gj gk** · **gh gl** · **gs**
 
 ## Helix mode
 
@@ -132,7 +137,7 @@ Ctrl is Cmd on a Mac. All of them: [Keyboard Shortcuts](shortcuts.md).
 - Selecting: **x** · **%** · **;**
 - Several selections: **s** · **S** · **Alt+s** · **C** · **M** · **,** · **Alt+,** · **d c i a with several**
 - Search and commands: **/** · **:**
-- Folds and the outline: **za zc zo** · **zR zM** · **Tab, Shift+Tab** · **gj gk** · **gh gl** · **gs**
+- Folds and the outline: **za zc zo** · **zR zM** · **zi zu zU** · **]z [z** · **Tab, Shift+Tab** · **gj gk** · **gh gl** · **gs**
 
 `:renumber` `:lock` `:unlock` `:omit` `:restore` `:move 3..5 after 9` `:swap 3 with #Act` `:issue` `:tag props` `:draft name` — [Ex Commands](ex.md)
 

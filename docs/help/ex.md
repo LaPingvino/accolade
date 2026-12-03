@@ -251,6 +251,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:link-selection-here** — Adaptation > Link Selection Here (screenplay)
 - **:new-scene-from-selection** — Adaptation > New Scene from Selection (screenplay)
 - **:show-in-source** — Adaptation > Show in the Source (screenplay)
+- **:open-alone-from-source** — The deepest part of the script that uses the words at the source's cursor, open alone (Adaptation > Open Alone from the Source) (screenplay)
 - **:go-to-script** — Adaptation > Go to the Script from the Source (screenplay)
 - **:next-difference** — Adaptation > Next Difference from the Source (screenplay)
 - **:previous-difference** — Adaptation > Previous Difference from the Source (screenplay)
@@ -315,6 +316,14 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:fold-sections** — View > Fold All (Sections Only)
 - **:headings-only** — View > Headings Only
 - **:unfold-all** — View > Unfold All
+- **:open-alone** — The cursor's scene, beat or section alone in the editor, the rest out of sight until Show All (View > Open Alone > Open Alone) (screenplay)
+- **:zoom-in-level** — View > Open Alone > Zoom In a Level (screenplay)
+- **:zoom-out-level** — View > Open Alone > Zoom Out a Level (screenplay)
+- **:show-all** — The whole script again, the cursor where it is (View > Open Alone > Show All) (screenplay)
+- **:next-part** — The next part at the level open alone: scene to scene, section to section, speech to speech (View > Open Alone > Next Part) (screenplay)
+- **:previous-part** — The part before at the level open alone (View > Open Alone > Previous Part) (screenplay)
+- **:dialogue-only** — The cursor's scene as its speeches alone (character, parenthetical, dialogue), the action folded away (View > Open Alone > Dialogue Only) (screenplay)
+- **:hide-title-page** — The title page out of sight in the editor, kept so for this script (it still prints) (View > Hide Title Page) (screenplay)
 - **:timeline-strip** — A strip of the story over the script: where you are, its rhythm, who has been gone (View > Timeline Strip) (screenplay)
 - **:statistics** — View > Statistics (screenplay)
 - **:fullscreen** — View > Fullscreen
@@ -387,6 +396,9 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:new-card** — A new scene after the current card's (Cards > New Scene) (while the Cards tab is there)
 - **:fold-synopses** — The cards as their headings and how they start, without their synopses (Cards > Fold Synopses) (while the Cards tab is there)
 - **:open-card** — The current card's scene in the script (Cards > Open in the Script) (while the Cards tab is there)
+- **:tap-selects** — A tap on a card makes it the current one: the cards stay (to rearrange them) (Cards > Tap Selects the Card) (while the Cards tab is there)
+- **:tap-jumps** — A tap on a card goes to its scene in the whole script (Cards > Tap Jumps to the Script) (while the Cards tab is there)
+- **:tap-opens-alone** — A tap on a card opens its scene (beat, section) alone in the script (Cards > Tap Opens Alone) (while the Cards tab is there)
 - **:back-to-script** — Cards > Back to the Script (while the Cards tab is there)
 - **:group-section** — Cards > Group By Section (while the Cards tab is there)
 - **:group-color** — Cards > Group By Color (while the Cards tab is there)
