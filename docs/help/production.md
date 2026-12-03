@@ -38,7 +38,7 @@ scene numbers: locked, 10A
 */
 ```
 
-From then on a scene you write between 10 and 11 gets 10A once you leave its heading and stop typing. The next one after it is 10B; one between 10A and 10B is 10AA, one between 10 and 10A is 10aA. Preferences > Production can give new scenes A11 instead of 10A, for scripts locked from then on.
+Once the script is issued (Issue Draft…, below), a scene you write between 10 and 11 gets 10A once you leave its heading and stop typing. Before the first issue, and while you work as Writer, nothing is written into your text: a new scene stays bare, the PDF and FDX still show its 10A, and the next issue writes it into the heading. The next one after it is 10B; one between 10A and 10B is 10AA, one between 10 and 10A is 10aA. Preferences > Production can give new scenes A11 instead of 10A, for scripts locked from then on.
 
 Numbers are labels. Accolade numbers only labels like 10, 10A or A11, and never changes any other (`#I-1-A#`, `#PROLOGUE#`).
 
@@ -116,8 +116,11 @@ One script exports both versions. File > Export Writer's Version… is the write
 ### Taking an issue back
 
 - **Undo** right after Issue Draft… takes the whole issue back in one step: its entry in the drafts, the revision line, the page lock it wrote, and the scene lock the White issue made. **Redo** issues it again, as it was.
-- **Production > Withdraw Last Issue…** does the same later, for the newest issue only (an older one has a later issue built on it). It asks first. It takes back only what the issue made and is still there: a page lock or revision line you changed since stays, and the dialog says so.
-- Withdraw only an issue nobody has received. If its PDF or FDX has already gone out, those copies still say its colour, and the next issue gets that colour again with other changes.
+- A version that went out is never deleted, and its colour is never given to other changes: the pages people hold must keep meaning what they said. Accolade only knows an issue has *not* gone out when it was issued in this session and nothing was exported, printed, saved in another format, saved from the page view or shared since.
+- If Undo finds the issue may have gone out, it still takes its text back, but the issue stays in the drafts, **marked withdrawn**. Redo takes the mark off again.
+- **Production > Withdraw Last Issue…** works on the newest issue only, since an older one has a later issue built on it. It asks first.
+  - If the issue is known not to have gone out, it takes back what the issue made and is still there, as Undo does. A page lock or revision line you changed since stays, and the dialog says so.
+  - Otherwise it marks the issue **withdrawn**. The issue stays in the drafts as it was issued and keeps its colour, so the next issue gets the colour after it. Its changes are no longer a set of their own: they are marked again with the next set. The script's text stays as it is, because its scene numbers, locked pages and revision line went out with it.
 - A script imported from Final Draft with its revisions keeps them as its first issue: that one cannot be withdrawn.
 
 ## Locked pages

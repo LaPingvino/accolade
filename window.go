@@ -321,22 +321,23 @@ type MainWindow struct {
 		text string
 		ok   bool
 	}
-	draftTimer       *uiTimer       // the browser keeping the script, after typing
-	sceneNumberTimer *uiTimer       // a locked script's new scenes numbered, after typing (production.go)
-	keepingInStep    bool           // the numbers in the headings being kept in step (scene_numbers.go)
-	revisionTimer    *uiTimer       // the revision marks updated, after typing (revisions.go)
-	revisions        revisionState  // the script's issues and the marks shown
-	unsavedRole      string         // an unsaved script's own role, "" none (role.go)
-	menuGone         bool           // the ribbon replaces the in-window menu bar (ribbon.go)
-	revisionGen      int            // a new issue (the issues read again)
-	revisionRun      int            // the marks being computed
-	breakdownTimer   *uiTimer       // the tags found again, after typing (breakdown_view.go)
-	breakdown        breakdownState // the script's breakdown and its tags as found
-	breakdownGen     int            // the breakdown read again (an import)
-	numbers          numbersSeen    // the scene numbers the extras follow (renumber_follow.go)
-	renumbering      *renumberDlg   // Renumber Scenes… as last opened (renumber_dialog.go)
-	breakdownRun     int            // the tags being found
-	schedule         scheduleState  // the shooting schedule (schedule_state.go)
+	draftTimer       *uiTimer                // the browser keeping the script, after typing
+	sceneNumberTimer *uiTimer                // a locked script's new scenes numbered, after typing (production.go)
+	keepingInStep    bool                    // the numbers in the headings being kept in step (scene_numbers.go)
+	revisionTimer    *uiTimer                // the revision marks updated, after typing (revisions.go)
+	revisions        revisionState           // the script's issues and the marks shown
+	unsavedRole      string                  // an unsaved script's own role, "" none (role.go)
+	menuGone         bool                    // the ribbon replaces the in-window menu bar (ribbon.go)
+	revisionGen      int                     // a new issue (the issues read again)
+	issueRecords     map[string]*issueRecord // this session's issues, by store and id (issue_undo.go)
+	revisionRun      int                     // the marks being computed
+	breakdownTimer   *uiTimer                // the tags found again, after typing (breakdown_view.go)
+	breakdown        breakdownState          // the script's breakdown and its tags as found
+	breakdownGen     int                     // the breakdown read again (an import)
+	numbers          numbersSeen             // the scene numbers the extras follow (renumber_follow.go)
+	renumbering      *renumberDlg            // Renumber Scenes… as last opened (renumber_dialog.go)
+	breakdownRun     int                     // the tags being found
+	schedule         scheduleState           // the shooting schedule (schedule_state.go)
 	stripboard       *stripboardView
 	lastTagCategory  string         // the category last tagged in (offered first)
 	lastReports      *reportsDialog // the reports last shown (tests)
@@ -1762,6 +1763,7 @@ func (w *MainWindow) printScript() {
 			return
 		}
 		w.setStatus(T("Print: choose a printer, or Save as PDF"))
+		noteOutput()
 		printFile(out)
 	})
 }

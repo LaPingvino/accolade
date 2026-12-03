@@ -781,11 +781,24 @@ The withdrawal takes back only what is still as the issue left it, in one undo s
 still the issue's, goes back to the one before (or goes); the page lock, if the issue wrote it and it is still the
 issue's, goes back to the lock before (or goes); the scene lock, if the issue made it, goes the way Unlock's *Remove
 the Numbers* goes (§15: the numbers the lock wrote go, typed ones stay). The dialog lists what goes and what stays
-(a lock changed since stays), and warns that a PDF or FDX that went out is not called back: those copies say its
-colour, and the next issue takes the colour again. Accolade keeps no record of exports, so the warning is always
-there. Undo issues it again, Redo withdraws it again (the same store moves as above). An issue kept before `made`
+(a lock changed since stays). Undo issues it again, Redo withdraws it again (the same store moves as above). An issue kept before `made`
 existed has its entry and revision line taken back only (the dialog says so). An FDX's imported issue
 (revisions.json) cannot be withdrawn: it is the imported script's own record.
+
+**Sent-out versions are strict (2026-12-03).** A version that went out is never deleted and its colour is never
+reused. Accolade can only *know* an issue has not gone out when it was issued in this session (its record, kept by
+store and id) and nothing was output since: every way a script leaves as a file or on paper calls `noteOutput`
+(Export…, Save As another format, Print, the page view's Save PDF…, Download and Open in Viewer), and a shared
+script counts as gone out. Only then do Undo and Withdraw take the entry out of the store as above. Otherwise:
+
+- *Undo* takes its step's text back but keeps the entry, marked `"withdrawn": "2026-12-03"` in drafts.json; *Redo*
+  takes the mark off.
+- *Withdraw* marks it withdrawn and changes nothing in the text: the scene numbers, locked pages and revision line
+  went out with it.
+
+A withdrawn issue keeps its snapshot and stays out of the chain the marks are diffed along (its changes fold into the
+next set), but its colour stays taken (`revisionChain.reserved`): `nextSet` and `nextSetAfter` skip it, so the next
+issue after a withdrawn Blue is Pink.
 
 Rough: a store write that fails after the text moved leaves them apart (an error dialog says so); a withdrawal that
 finds nothing in the block to take back changes the store only, and Undo then cannot put it back.

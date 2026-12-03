@@ -125,6 +125,9 @@ type issue struct {
 // revisionChain are the script's issues, oldest first.
 type revisionChain struct {
 	issues []issue
+	// reserved are the withdrawn issues' sets (savedDraft.Withdrawn): out
+	// of the chain the marks are diffed along, their colours still taken
+	reserved []string
 	// order is the order the sets are named in (revisionOrder; none: the
 	// machine's, seq)
 	order lex.RevisionSequence
@@ -180,31 +183,48 @@ func carry(old, oldMarks, new []string, set string) []string {
 }
 
 // nextSet is the set after the last issue (White if none): the next in
-// the order after the last's colour.
+// the order after the last's colour that no issue has, a withdrawn one
+// included (its colour went out with it).
 func (c *revisionChain) nextSet(now time.Time) lex.RevisionSet {
 	q := c.seq()
-	if c == nil || len(c.issues) == 0 {
+	if c == nil {
 		return lex.RevisionSet{Name: q.Name(0), Date: now}
 	}
-	last := c.issues[len(c.issues)-1].set.Name
-	n := q.Index(last)
-	if n < 0 {
-		n = q.Index(lex.RevisionColor(last))
+	n := -1
+	if len(c.issues) > 0 {
+		last := c.issues[len(c.issues)-1].set.Name
+		n = q.Index(last)
+		if n < 0 {
+			n = q.Index(lex.RevisionColor(last))
+		}
+		if n < 0 {
+			n = len(c.issues) - 1
+		}
 	}
-	if n < 0 {
-		n = len(c.issues) - 1
+	taken := c.taken()
+	for taken[lex.RevisionKey(q.Name(n+1))] { // an imported file's names are its own; a withdrawn issue's stay its
+		n++
 	}
+	return lex.RevisionSet{Name: q.Name(n + 1), Date: now}
+}
+
+// taken are the sets c's issues have, by lex.RevisionKey: theirs, an
+// imported one's earlier ones, the withdrawn ones'.
+func (c *revisionChain) taken() map[string]bool {
 	taken := map[string]bool{}
+	if c == nil {
+		return taken
+	}
 	for _, is := range c.issues {
 		taken[lex.RevisionKey(is.set.Name)] = true
 		for _, s := range is.sets {
 			taken[lex.RevisionKey(s.Name)] = true
 		}
 	}
-	for taken[lex.RevisionKey(q.Name(n+1))] { // an imported file's names are its own
-		n++
+	for _, s := range c.reserved {
+		taken[lex.RevisionKey(s)] = true
 	}
-	return lex.RevisionSet{Name: q.Name(n + 1), Date: now}
+	return taken
 }
 
 // seq is the order c's sets are named in: its own, else the machine's
@@ -336,8 +356,18 @@ func readRevisionChain(r extrasReader) (*revisionChain, error) {
 		return nil, err
 	}
 	c := &revisionChain{}
+	n := 0 // the issues so far, withdrawn too
 	for _, d := range ds {
 		if d.Kind != kindIssue {
+			continue
+		}
+		n++
+		if d.Withdrawn != "" {
+			name := d.Colour
+			if name == "" {
+				name = lex.RevisionName(n - 1)
+			}
+			c.reserved = append(c.reserved, name)
 			continue
 		}
 		data, err := r.readExtra(d.Text)
@@ -347,7 +377,7 @@ func readRevisionChain(r extrasReader) (*revisionChain, error) {
 		text, _ := decodeScript(data)
 		is := issue{set: lex.RevisionSet{Name: d.Colour, Date: issueDate(d)}, lines: bodyLines(text), lock: pageLockOf(text)}
 		if is.set.Name == "" {
-			is.set.Name = lex.RevisionName(len(c.issues))
+			is.set.Name = lex.RevisionName(n - 1)
 		}
 		if imp.Imported != nil && imp.Imported.Draft == d.ID && len(c.issues) == 0 {
 			is.imported = make([]string, len(is.lines))
@@ -444,12 +474,18 @@ type revisionState struct {
 // extras' home: a New or an import lets an unsaved one's go), or a new
 // issue (revisionGen).
 func (w *MainWindow) revisionKey() string {
+	return fmt.Sprintf("%s|%d", w.storeKey(), w.revisionGen)
+}
+
+// storeKey is which drafts store the window's script has: its extras'
+// home, and the script.
+func (w *MainWindow) storeKey() string {
 	h := w.extrasHome()
 	p := string(h.dir)
 	if h.b != nil {
 		p = h.b.Path
 	}
-	return fmt.Sprintf("%d|%s|%s|%d", h.kind, p, w.currentFile, w.revisionGen)
+	return fmt.Sprintf("%d|%s|%s", h.kind, p, w.currentFile)
 }
 
 // revisionChainNow are the script's issues, read again if need be.
@@ -632,7 +668,8 @@ func (w *MainWindow) withAllRevisions(j exportJob, text string) exportJob {
 }
 
 // issueDraft issues the script as it is now as set s, dated date: the
-// scene numbers locked first if they are not, the production block's
+// scene numbers locked first if they are not (if they are, the scenes
+// written since without a number lettered: letterBareScenes), the production block's
 // revision line written, the pages locked again if they are locked (with
 // their A-pages: lockedpages.go) or, with lockFrom (an issue's body),
 // locked as that text printed them, or, with lockNow, locked as this
@@ -660,6 +697,8 @@ func (w *MainWindow) issueDraft(s lex.RevisionSet, lockFrom string, lockNow bool
 			return
 		}
 		made.SceneLock = true
+	} else {
+		w.letterBareScenes() // scenes written since the lock, bare: lettered in this issue
 	}
 	text := e.Text()
 	revision := func(inside string) string { return withBlockLine(inside, revisionLineKey, revisionLine(s, "")) }
@@ -696,6 +735,7 @@ func (w *MainWindow) issueDraft(s lex.RevisionSet, lockFrom string, lockNow bool
 			rec.pending = false
 			if err == nil && ok {
 				rec.id, rec.inStore = d.ID, true
+				w.keepRecord(rec)
 			}
 			w.revisionGen++
 			w.updateRevisionMarks()

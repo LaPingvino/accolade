@@ -164,7 +164,8 @@ func makeSample(t *testing.T) []byte {
 	saveDraftNow(t, w, "First draft")
 
 	// Production > Lock Scene Numbers, Omit Scene (the tavern), and two
-	// scenes written after the lock: A-numbers
+	// scenes written after the lock: A-numbers, written by the White issue
+	// (before it nothing is lettered in the text)
 	w.lockSceneNumbers()
 	e.SetCursorOffset(runeIndex(t, e.Text(), "Sleepy drinkers"))
 	w.omitScene()
@@ -175,9 +176,9 @@ func makeSample(t *testing.T) []byte {
 	heldDebounce(func() { // (the panes read the script once, after the typing, as the app does)
 		test.Type(e, "EXT. GENERAL ZHIGALOV'S YARD - DAY\n\nA white borzoy puppy noses the gate open and slips out into the lane.\n\n")
 	})
-	e.SetCursorOffset(0) // the cursor leaves the heading: numbered
-	if h := "EXT. GENERAL ZHIGALOV'S YARD - DAY #1A#"; !strings.Contains(e.Text(), h) {
-		t.Fatalf("no %q:\n%s", h, strings.Join(headsOf(w), "\n"))
+	e.SetCursorOffset(0) // the cursor leaves the heading: not lettered before an issue
+	if h := "EXT. GENERAL ZHIGALOV'S YARD - DAY #"; strings.Contains(e.Text(), h) {
+		t.Fatalf("lettered before an issue:\n%s", strings.Join(headsOf(w), "\n"))
 	}
 	// the heading teaches nothing: its scene links no passage, and none
 	// reads as a place it renames ("God's world" once did)

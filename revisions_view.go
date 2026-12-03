@@ -36,6 +36,8 @@ func (w *MainWindow) showIssueDraft() {
 		fyne.SetAccessibleLabel(date, T("Date"))
 		var what string
 		switch {
+		case first && len(chain.reserved) > 0:
+			what = T("Issue the script as it is now as %s: the production draft, kept with the script (%s was withdrawn: its colour stays its own). From now on each change is marked, in the next colour (%s), until it is issued too.", set.Name, strings.Join(chain.reserved, ", "), chain.nextSetAfter(set).Name)
 		case first:
 			what = T("Issue the script as it is now as the White draft: the production draft, kept with the script. From now on each change is marked, in the next colour (%s), until it is issued too.", w.revisionOrder().Name(1))
 		default:
@@ -115,6 +117,10 @@ func (c *revisionChain) nextSetAfter(s lex.RevisionSet) lex.RevisionSet {
 	n := q.Index(s.Name)
 	if n < 0 {
 		n = q.Index(lex.RevisionColor(s.Name))
+	}
+	taken := c.taken()
+	for taken[lex.RevisionKey(q.Name(n+1))] { // a withdrawn issue's colour stays its
+		n++
 	}
 	return lex.RevisionSet{Name: q.Name(n + 1)}
 }

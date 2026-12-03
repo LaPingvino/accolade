@@ -135,6 +135,7 @@ func (w *MainWindow) saveOtherCopy(path string, f cli.Format) {
 	if f.Key == "celtx" { // its Cast, Props and Sound as Celtx's tags
 		j = w.withBreakdown(j, content, f.Key)
 	}
+	noteOutput()
 	if err := exportAs(content, path, f.Key, j); err != nil {
 		w.setStatus(T("Could not save %s: %s", filepath.Base(path), err.Error()))
 		return

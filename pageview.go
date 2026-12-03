@@ -624,6 +624,7 @@ func (v *pageView) savePDF() {
 	if v.pdfPath == "" {
 		return
 	}
+	noteOutput()
 	v.w.saveNamedFile(v.name, func(p string) error {
 		data, err := os.ReadFile(v.pdfPath)
 		if err == nil {
@@ -644,6 +645,7 @@ func (v *pageView) download() {
 	if v.pdfPath == "" {
 		return
 	}
+	noteOutput()
 	v.w.saveNamedFile(v.name, func(p string) error {
 		if p == v.pdfPath {
 			return nil
@@ -662,6 +664,7 @@ func (v *pageView) openInViewer() {
 		return
 	}
 	if v.pdfPath != "" {
+		noteOutput()
 		openInSystem(v.pdfPath)
 	}
 }

@@ -20,7 +20,7 @@ import (
 // numbers it (nor a's half-typed heading).
 func TestSceneNumbersTogether(t *testing.T) {
 	a, b, _ := sharedPair(t, lockScript)
-	a.lockSceneNumbers()
+	lockIssued(t, a)
 	connect(t, a, b)
 	textIs(t, b, "b", a.textEditor.Text())
 	b.fyneWindow.Canvas().Focus(b.textEditor)
@@ -112,7 +112,7 @@ func TestSceneNumberTwiceAlone(t *testing.T) {
 // with one 1A and one 1B on both sides.
 func TestSceneNumberCollision(t *testing.T) {
 	a, b, _ := sharedPair(t, lockScript)
-	a.lockSceneNumbers()
+	lockIssued(t, a)
 	cut := connect(t, a, b)
 	textIs(t, b, "b", a.textEditor.Text())
 	cut()

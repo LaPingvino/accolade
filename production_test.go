@@ -90,7 +90,7 @@ func TestProductionBlockKeepsOtherLines(t *testing.T) {
 // has left its heading; Undo takes the heading and the number together.
 func TestNewSceneGetsANumber(t *testing.T) {
 	w := newTestWindow(t, lockScript)
-	w.lockSceneNumbers()
+	lockIssued(t, w)
 	text := w.textEditor.Text()
 	at := len([]rune(text[:strings.Index(text, "EXT. GARDEN")]))
 	w.textEditor.SetCursorOffset(at)
@@ -265,7 +265,7 @@ func TestLockTeachesNoPlace(t *testing.T) {
 // once the cursor has left, no second one given.
 func TestStrayNumberMovesToTheEnd(t *testing.T) {
 	w := newTestWindow(t, lockScript)
-	w.lockSceneNumbers()
+	lockIssued(t, w)
 	text := w.textEditor.Text()
 	at := strings.Index(text, "#2#") + len("#2#")
 	w.fyneWindow.Canvas().Focus(w.textEditor)

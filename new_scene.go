@@ -29,8 +29,9 @@ import (
 // free text. The heading it makes shows as it is typed, with whether it
 // reads as one; Insert puts it after the cursor's scene (at the cursor
 // between scenes), one undo step, the cursor on the scene's first action
-// line. In a locked script the number is the one the lock gives a scene
-// there (12A), written with the heading.
+// line. In a locked script that was issued (lettersNewScenes) the number
+// is the one the lock gives a scene there (12A), written with the
+// heading; before the issue, or working as Writer, it is only offered.
 
 // sceneDraft is what the form holds: the slots' values typed and what
 // they make; inWords, the script has its numbers in its headings
@@ -273,7 +274,7 @@ func (w *MainWindow) newSceneDraft() (sceneDraft, int) {
 	l := w.lex().Language(w.language)
 	at := newSceneAt(text, w.textEditor.CursorOffset(), starts)
 	lock := sceneLockOf(text)
-	d := sceneDraft{l: l, form: l.HeadingForm(), values: map[string]string{}, locked: lock.locked,
+	d := sceneDraft{l: l, form: l.HeadingForm(), values: map[string]string{}, locked: w.lettersNewScenes(text),
 		suggested: suggestedNumber(text, starts, at, lock), inWords: w.numbersInHeadings(text), words: wordsDialect(starts)}
 	for _, h := range sceneHeads(text[:bodyEndByte(text)], starts) {
 		if _, n := lex.SceneNumber(h.text); n != "" {

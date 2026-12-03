@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/LaPingvino/accolade/internal/collab"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
@@ -27,10 +28,13 @@ import (
 // "10A" or "A11" is the lettering the script was locked with
 // (lex.NumberStyle; Preferences > Production gives a new lock
 // its style). The block's other lines are kept as they are: later steps
-// put more there. While locked, a scene written between two numbered ones
-// gets its letter (10A, A11) once the cursor has left its heading and
-// typing pauses, as part of the writer's last undo step (the learned
-// notes' way, buffer.Amend). Unlock asks whether to keep the numbers or
+// put more there. While locked and issued (lettersNewScenes), a scene
+// written between two numbered ones gets its letter (10A, A11) once the
+// cursor has left its heading and typing pauses, as part of the writer's
+// last undo step (the learned notes' way, buffer.Amend). Locked but not
+// yet issued, or while working as Writer, nothing is written into the
+// text: a new scene stays bare, the PDF and FDX derive its letter
+// (export_lexington.go), and the next issue writes it (issueDraft). Unlock asks whether to keep the numbers or
 // take out those the lock wrote, and Renumber numbers the scenes again
 // (renumber.go); a new scene gets none until the next lock.
 //
@@ -280,7 +284,7 @@ func (w *MainWindow) lockSceneNumbers() {
 			n++
 		}
 	}
-	w.setStatus(T("Scene numbers locked: %s, %s written. A new scene gets a letter (%s)", TN(len(heads), "%d scene", "%d scenes"), TN(n, "%d number", "%d numbers"), lock.style.String()))
+	w.setStatus(T("Scene numbers locked: %s, %s written. Once issued, a new scene gets a letter (%s)", TN(len(heads), "%d scene", "%d scenes"), TN(n, "%d number", "%d numbers"), lock.style.String()))
 	w.followSceneNumbers()
 }
 
@@ -296,13 +300,67 @@ func (w *MainWindow) scheduleSceneNumbers() {
 		return
 	}
 	inside, ok := productionBlock(w.textEditor.Text())
-	if !sceneLockIn(inside, ok).locked && !w.mayNumberInHeadings(inside, ok) {
+	if lock := sceneLockIn(inside, ok); lock.locked && !w.lettersNewScenes(w.textEditor.Text()) ||
+		!lock.locked && !w.mayNumberInHeadings(inside, ok) {
 		return
 	}
 	w.debounce(&w.sceneNumberTimer, sceneNumberPause, w.numberNewScenes)
 }
 
-// numberNewScenes gives a locked script's scenes without a number theirs,
+// lettersNewScenes tells whether a new scene in text gets its letter
+// (10A) written into its heading as it is written: only when the
+// numbering is locked by a version that went out (the scene lock, and
+// the revision line an issue or an import with revisions writes: the
+// same on every peer of a shared script), and never in plain writing
+// (working as Writer). A lock alone, before any issue, keeps nothing
+// stable yet: the new scenes stay bare until the issue writes them.
+func (w *MainWindow) lettersNewScenes(text string) bool {
+	if !sceneLockOf(text).locked || currentRevisionOf(text) == "" {
+		return false
+	}
+	return !w.writerView() // the role (role.go): plain writing letters nothing
+}
+
+// letterBareScenes writes the letters of a locked script's scenes that
+// have no number yet (or a stray one): Issue does it first, so that the
+// issued text has every number its PDF shows. As one edit (the caller's
+// undo step); the number of scenes lettered.
+func (w *MainWindow) letterBareScenes() int {
+	e := w.textEditor
+	text := e.Text()
+	lock := sceneLockOf(text)
+	if !lock.locked {
+		return 0
+	}
+	heads := sceneHeads(text[:bodyEndByte(text)], w.sceneStarts())
+	var bare []int
+	for i, h := range heads {
+		if h.num == "" || h.stray {
+			bare = append(bare, i)
+		}
+	}
+	if len(bare) == 0 {
+		return 0
+	}
+	nums := sceneNumbersFor(heads, lex.NumberOptions{Locked: true, Style: lock.style})
+	nw := w.numberWriterFor(text)
+	e.Edit(func(b *buffer.Buffer) {
+		var edits []lineEdit
+		for _, i := range bare {
+			h := heads[i]
+			edits = append(edits, lineEdit{b.LineStart(h.line), b.LineEnd(h.line), nw.write(h, nums[i])})
+		}
+		c := b.Cursor()
+		b.Group(func() {
+			applyBackwards(edits, b.Replace)
+			b.SetCursor(min(c, utf8.RuneCountInString(b.Text())), false)
+		})
+	})
+	return len(bare)
+}
+
+// numberNewScenes gives a locked script's scenes without a number theirs
+// (only while lettersNewScenes: issued, and not working as Writer),
 // all but the heading the cursor is on (being written), as part of the
 // writer's last undo step. Not while Redo is possible or text is
 // selected, and not before the writer has edited (a script opened as it
@@ -337,6 +395,9 @@ func (w *MainWindow) numberNewScenes() {
 				w.setStatus(renumberedNote(n))
 			}
 		}
+		return
+	}
+	if !w.lettersNewScenes(text) { // locked, not issued, or plain writing: no letters in the text
 		return
 	}
 	heads := sceneHeads(text, w.sceneStarts())

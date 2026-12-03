@@ -590,6 +590,7 @@ func (ed *ExportDialog) performExport(content, outputPath, format string) error 
 // performExportJob exports with options read beforehand (off the UI
 // thread it must not read the widgets).
 func (ed *ExportDialog) performExportJob(content, outputPath, format string, job exportJob) error {
+	noteOutput() // an issue made before it may go out with it (issue_undo.go)
 	switch format {
 	case "txt":
 		return ed.exportToTXT(content, outputPath)

@@ -175,6 +175,9 @@ func (dd *draftsDialog) describe(d savedDraft) string {
 		if d.Colour != "" {
 			s += " (" + d.Colour + ")"
 		}
+		if d.Withdrawn != "" {
+			s += T(" · withdrawn %s", d.Withdrawn)
+		}
 	}
 	for _, o := range dd.drafts { // the same text as an older one
 		if o.ID != d.ID && o.Text == d.Text && o.Date.Before(d.Date) && !strings.HasPrefix(d.Text, draftsDir+d.ID+"/") {

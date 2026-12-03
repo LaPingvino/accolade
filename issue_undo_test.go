@@ -175,17 +175,14 @@ func TestWithdrawLastIssue(t *testing.T) {
 	if currentRevisionOf(w.textEditor.Text()) != "Blue, 2026-11-20" {
 		t.Fatal("no Blue")
 	}
-	if err := w.saveToFile(p); err != nil {
+	if err := w.saveToFile(p); err != nil { // saved is not sent: nothing went out
 		t.Fatal(err)
 	}
-	w2 := againWindow(t, w)
-	if err := w2.LoadFile(p); err != nil {
-		t.Fatal(err)
-	}
+	w2 := w // issued in this session, nothing output since: it can be taken out
 	menuItemByLabel(t, w2, "Withdraw Last Issue…")
 	w2.withdrawLastIssue()
-	if !dialogShows(w2, "Withdraw Blue") || !dialogShows(w2, "already gone out") {
-		t.Fatal("no Withdraw Blue dialog with its warning")
+	if !dialogShows(w2, "Withdraw Blue") || !dialogShows(w2, "can be taken out") {
+		t.Fatal("no Withdraw Blue dialog saying it can be taken out")
 	}
 	wd, err := w2.planWithdrawal()
 	if err != nil {

@@ -68,6 +68,12 @@ type savedDraft struct {
 	// (issue_undo.go); nil for a draft, an import and an issue kept
 	// before Accolade noted it
 	Made *issueMade `json:"made,omitempty"`
+	// Withdrawn is the day an issue was marked withdrawn ("2026-12-03";
+	// "" not). An issue that may have gone out is never taken out of the
+	// store (issue_undo.go): withdrawn, it keeps its text, and its colour
+	// is never given to other changes; it is only no longer a set of its
+	// own (the open set counts from the issue before it)
+	Withdrawn string `json:"withdrawn,omitempty"`
 	// MergedFrom is the outside copy a merge took changes from (its
 	// file's name), and Base the draft it was compared against
 	// (merge.go); "" for any other draft
@@ -369,6 +375,25 @@ func (w *MainWindow) restoreDraft(d savedDraft, done func(error)) {
 type withdrawnDraft struct {
 	d     savedDraft
 	files []bundleFile // its text and source, read before they went
+}
+
+// withWithdrawn is the index to write to mark the draft id withdrawn on
+// day ("" takes the mark off): nothing else changes, its files stay.
+func withWithdrawn(r extrasReader, id, day string) ([]bundleFile, error) {
+	ds, err := readDrafts(r)
+	if err != nil {
+		return nil, err
+	}
+	at := slices.IndexFunc(ds, func(d savedDraft) bool { return d.ID == id })
+	if at < 0 {
+		return nil, fmt.Errorf(T("the drafts store has no %s"), id)
+	}
+	ds[at].Withdrawn = day
+	idx, err := json.MarshalIndent(draftsIndex{Version: 1, Drafts: ds}, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	return []bundleFile{{draftsIndexName, append(idx, '\n')}}, nil
 }
 
 // withoutDraft is what to write to take the draft id out of the store:

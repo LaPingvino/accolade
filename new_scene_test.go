@@ -107,10 +107,10 @@ func TestNewSceneAt(t *testing.T) {
 	}
 }
 
-// A locked script: the next free number, written with the heading; in a
-// zh pattern the {n} gets it too, and the lock's A11 reads.
+// A locked script, issued: the next free number, written with the
+// heading; in a zh pattern the {n} gets it too, and the lock's A11 reads.
 func TestNewSceneLocked(t *testing.T) {
-	block := "\n\n/* Production\nscene numbers: locked, %s\n*/\n"
+	block := "\n\n/* Production\nscene numbers: locked, %s\nrevision: White, 2026-11-01\n*/\n"
 	for _, c := range []struct{ lang, style, want string }{{"en", "10A", "1A"}, {"zh", "A11", "A2"}} {
 		w := newTestWindow(t, "")
 		w.setLanguage(c.lang)

@@ -201,6 +201,7 @@ func (w *MainWindow) browserPDFOf(content string, job exportJob, browser string)
 			w.showPDFError(err)
 			return
 		}
+		noteOutput()
 		openInSystem(out)
 	})
 }
@@ -218,6 +219,7 @@ func (w *MainWindow) htmlOf(content string, job exportJob) {
 		showErrorDialog(err, w.fyneWindow)
 		return
 	}
+	noteOutput()
 	openFile(page)
 }
 
