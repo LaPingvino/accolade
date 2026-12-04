@@ -1353,10 +1353,10 @@ func freeSpanMoves(name, golden string) string {
 		golden = strings.Replace(golden, "Primary+Alt+A = Adapt Source Passage…\n", "Primary+Alt+A = New Scene from Selection\n", 1)
 		golden = strings.Replace(golden, "Primary+Alt+J = Next Source Passage\nPrimary+Alt+K = Previous Source Passage\n", "Primary+Alt+J = Next Difference from the Source\nPrimary+Alt+K = Link Selection Here\n", 1)
 		golden = strings.Replace(golden, "Primary+Alt+N = New Empty\n", "Primary+Alt+N = New Empty\nPrimary+Alt+O = Go to the Script from the Source\nPrimary+Alt+S = Show in the Source\n", 1)
-		return strings.Replace(golden, "Primary+Shift+Alt+M = Previous Marker\n", "Primary+Shift+Alt+J = Previous Difference from the Source\nPrimary+Shift+Alt+M = Previous Marker\n", 1)
+		return sortedWith(golden, "Primary+Shift+Alt+J = Previous Difference from the Source") // (a Mac's markers have other keys: no anchor)
 	case strings.HasPrefix(name, "fullscreen-screenplay"):
 		golden = strings.Replace(golden, "Primary+Alt+N\n", "Primary+Alt+N\nPrimary+Alt+O\nPrimary+Alt+S\n", 1)
-		return strings.Replace(golden, "Primary+Shift+Alt+M\n", "Primary+Shift+Alt+J\nPrimary+Shift+Alt+M\n", 1)
+		return sortedWith(golden, "Primary+Shift+Alt+J")
 	}
 	return golden
 }
@@ -1426,4 +1426,11 @@ func pageTabMoves(name, golden string) string {
 		"  ---\n  A Translation Under the Same Name\n  Parenthetical Over Its Column\n  Parenthetical in Dual Dialogue\n    In each column (checked)\n    Once across both, for a speech and its translation\n    Once across both, always\n" +
 		"  ---\n  Page Setup…\n"
 	return strings.Replace(golden, "# Adaptation\n", page+"# Adaptation\n", 1)
+}
+
+// sortedWith is a sorted golden (shortcuts, fullscreen) with line added.
+func sortedWith(golden, line string) string {
+	lines := append(strings.Split(strings.TrimRight(golden, "\n"), "\n"), line)
+	slices.Sort(lines)
+	return strings.Join(lines, "\n") + "\n"
 }
