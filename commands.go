@@ -1427,7 +1427,7 @@ var ribbonLabels = map[string]string{
 	"set.sceneNumbers": TL("Scene Numbers"), "set.draftsSide": TL("Side by Side"),
 	// the Page tab (page_tab.go)
 	"page.titlePage": TL("Include"), "page.more": TL("MORE/CONT'D"), "page.revisions": TL("Revision Marks"),
-	"page.colors": TL("Colours"), "page.nameOnce": TL("Name Once"), "page.sideParen": TL("( ) Over Its Column"),
+	"page.colors": TL("Colours"), "page.nameOnce": TL("Name Once"), "page.sideParen": TL("( ) To Its Side"),
 }
 
 // panesMore are the View tab's panes kept under the Panes group's More.

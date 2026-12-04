@@ -3959,4 +3959,4 @@ draft = true
 "your lexington.toml is written in a way Accolade cannot change safely: nothing was changed" = "lexington.toml이 Accolade가 안전하게 바꿀 수 없는 방식으로 쓰여 있습니다: 아무것도 바꾸지 않았습니다"
 "With the name once: a parenthetical only one side has over its own column, not in the middle" = "이름을 한 번만 쓸 때: 한쪽에만 있는 괄호 지문을 가운데가 아니라 그 열 위에"
 "Parenthetical Over Its Column" = "괄호 지문을 열 위에"
-"( ) Over Its Column" = "( ) 열 위에"
+"( ) To Its Side" = "( ) 한쪽에"

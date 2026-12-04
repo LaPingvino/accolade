@@ -3959,4 +3959,4 @@ draft = true
 "your lexington.toml is written in a way Accolade cannot change safely: nothing was changed" = "je lexington.toml is zo geschreven dat Accolade hem niet veilig kan veranderen: er is niets veranderd"
 "With the name once: a parenthetical only one side has over its own column, not in the middle" = "Met de naam één keer: een regieaanwijzing die maar één kant heeft boven haar eigen kolom, niet in het midden"
 "Parenthetical Over Its Column" = "Regieaanwijzing boven haar kolom"
-"( ) Over Its Column" = "( ) boven de kolom"
+"( ) To Its Side" = "( ) aan haar kant"
