@@ -415,6 +415,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | A Translation Under the Same Name | `page.nameOnce` |  |  |  | G A | :translation-under-same-name |
 | Parenthetical in Dual Dialogue | `page.paren` |  |  |  | G H | :parenthetical-in-dual-dialogue |
 | Parenthetical Over Its Column | `page.sideParen` |  |  |  | G T | :parenthetical-over-its-column |
+| After (CONT'D) in a Dual | `page.dualContd` |  |  |  |  | :after-contd-in-dual |
 | Format for New Scripts | `set.newFormat` |  |  |  | F A | :format-for-new-scripts |
 
 ## The keys each platform keeps

@@ -71,6 +71,10 @@ type pageSetup struct {
 	// sideParen: with the name once, a lone opening parenthetical over its
 	// own column, not in the middle (Lexington's SideParen)
 	sideParen bool
+	// dualContd: what comes back over a dual dialogue's columns after
+	// NAME (CONT'D) when it breaks over a page ("" the name and labels;
+	// Lexington's DualContd)
+	dualContd string
 }
 
 // pageSetupOf is the page setup the settings s have.
@@ -97,6 +101,7 @@ func pageSetupOf(s *Settings) pageSetup {
 		dualNames:     lexSettings.DualNames,
 		parenMerge:    lexSettings.ParenMerge,
 		sideParen:     lexSettings.SideParen,
+		dualContd:     dualContdValue(lexSettings.DualContd),
 	}
 }
 
@@ -162,7 +167,7 @@ func (w *MainWindow) setPageSetup(p pageSetup) {
 			w.chooseDualNames(p.dualNames)
 			dualNames = p.dualNames
 		}
-		if err := setDualDialogue(dualNames, p.parenMerge, p.sideParen); err != nil {
+		if err := setDualDialogue(dualNames, p.parenMerge, p.sideParen, p.dualContd); err != nil {
 			showErrorDialog(err, w.fyneWindow)
 		}
 		p.writeTo(s)
@@ -514,6 +519,7 @@ type pageSetupDlg struct {
 	dualNamesCheck   *widget.Check
 	parenMergeSelect *widget.Select
 	sideParenCheck   *widget.Check
+	dualContdSelect  *widget.Select
 	dualBox          fyne.CanvasObject
 
 	// the header and footer (Highland's {{HEADER: …}}, {{FOOTER: …}}): the
@@ -701,6 +707,7 @@ func (p *pageSetupDlg) load(s pageSetup) {
 	p.dualNamesCheck.SetChecked(s.dualNames)
 	p.parenMergeSelect.SetSelected(T(parenMergeLabel(s.parenMerge)))
 	p.sideParenCheck.SetChecked(s.sideParen)
+	p.dualContdSelect.SetSelected(T(dualContdLabel(s.dualContd)))
 	p.loadPageTexts(s)
 	p.enable()
 }
@@ -729,6 +736,7 @@ func (p *pageSetupDlg) chosen() pageSetup {
 		dualNames:     p.dualNamesCheck.Checked,
 		parenMerge:    p.chosenParenMerge(),
 		sideParen:     p.sideParenCheck.Checked,
+		dualContd:     p.chosenDualContd(),
 	}
 }
 
@@ -737,7 +745,7 @@ func (p *pageSetupDlg) defaults() {
 	s := &Settings{data: map[string]interface{}{}}
 	s.loadDefaults()
 	d := pageSetupOf(s)
-	d.dualNames, d.parenMerge, d.sideParen = false, "", false // (Lexington's settings: off by default)
+	d.dualNames, d.parenMerge, d.sideParen, d.dualContd = false, "", false, "" // (Lexington's settings: off by default)
 	p.load(d)
 }
 

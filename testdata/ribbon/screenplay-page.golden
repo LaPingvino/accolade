@@ -21,6 +21,7 @@ tabs: File Write [Page] Edit Revision Production Versions Collaboration View
   S Name Once icon=foreground_language.svg name=A Translation Under the Same Name
   S ( ) To Its Side icon=foreground_dialogue.svg name=Parenthetical Over Its Column
   S ( ): Each Column icon=foreground_dialogue.svg name=Parenthetical in Dual Dialogue
+  T More Translations icon=foreground_more-horizontal.svg name=More Translations: the group's other commands and its settings, on a tab
 ## Print
   L Preview icon=foreground_visibility.svg name=Preview PDF (Ctrl+Shift+P)
   L Page Setup icon=foreground_document.svg name=Page Setup…

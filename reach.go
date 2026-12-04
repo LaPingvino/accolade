@@ -100,6 +100,7 @@ var commandKeywords = map[string][]string{
 	"page.nameOnce":       {TL("translation"), TL("dual names"), TL("bilingual")},
 	"page.paren":          {TL("dual dialogue"), "parenthetical"},
 	"page.sideParen":      {TL("dual dialogue"), "parenthetical"},
+	"page.dualContd":      {TL("dual dialogue"), "cont'd", "contd", TL("dual dialogue over a page")},
 	"set.newFormat":       {TL("new script format")},
 	"file.addSettings":    {TL("copy format"), TL("my formats"), TL("keep the format")},
 }

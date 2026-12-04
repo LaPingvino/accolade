@@ -25,7 +25,8 @@ func TestPageSetupOnePlace(t *testing.T) {
 	w, _ := newDialogTestWindow(t)
 	w.textEditor.SetText(setupScript)
 	defaults := w.pageSetup()
-	t.Cleanup(func() { defaults.writeTo(w.settings) })
+	old := lexSettings
+	t.Cleanup(func() { defaults.writeTo(w.settings); lexSettings = old })
 	// what a job prints: Lexington's options, and the script as it gives it
 	printed := func(j exportJob, format string) any {
 		return struct {
@@ -56,6 +57,8 @@ func TestPageSetupOnePlace(t *testing.T) {
 		}, nil},
 		{"page breaks", "pdf", func(p *pageSetupDlg) { p.paginationSelect.SetSelected("None (as before)") }, nil},
 		{"template", "fdx", func(p *pageSetupDlg) { p.templateEntry.SetText("/t/mine.fdx") }, nil},
+		// (last: Lexington's settings, which the defaults above leave)
+		{"after (CONT'D) in a dual", "pdf", func(p *pageSetupDlg) { p.dualContdSelect.SetSelected("Name only") }, nil},
 	} {
 		defaults.writeTo(w.settings)
 		before := opts(c.format)

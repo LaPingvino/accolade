@@ -233,3 +233,78 @@ func TestPageTabDualNamesInThePreview(t *testing.T) {
 		t.Errorf("after the Page tab's toggle: the name printed %d times", n)
 	}
 }
+
+// Page Setup's "After (CONT'D) in a dual" is Lexington's settings'
+// DualContd: OK writes it into lexington.toml (and takes it out again at
+// the default, the name and labels), the Page tab's menu chooses it too,
+// every job carries it, and a dual dialogue broken over a page prints
+// its shared opening parenthetical again after (CONT'D) only with the
+// parentheticals chosen.
+func TestPageSetupDualContd(t *testing.T) {
+	w, _ := newDialogTestWindow(t)
+	old := lexSettings
+	reloadLexingtonSettings() // (this test's empty configuration)
+	t.Cleanup(func() { lexSettings = old })
+	long := strings.Repeat("The rain keeps on falling over the barn and the fields around it. ", 40)
+	script := "INT. BARN - DAY\n\nRain falls.\n\nIVO\n(softly)\n" + long + "\n\nPIM ^\n(softly)\n" + long + "\n\nThey stop.\n"
+	w.textEditor.SetText(script)
+	parens := func() int {
+		t.Helper()
+		out := filepath.Join(t.TempDir(), "dual.pdf")
+		if err := exportAs(script, out, "pdf", w.layoutJob()); err != nil {
+			t.Fatal(err)
+		}
+		text := pdfText(t, out)
+		if !strings.Contains(text, "(CONT'D)") {
+			t.Fatalf("the dual dialogue did not break over a page:\n%s", text)
+		}
+		return strings.Count(text, "(softly)")
+	}
+
+	ed := w.newPageSetup("pdf", nil)
+	if ed.dualContdSelect.Selected != "Name and labels" || ed.chosenDualContd() != "" {
+		t.Fatalf("the default: %q", ed.dualContdSelect.Selected)
+	}
+	labels := parens()
+	ed.dualContdSelect.SetSelected("Name only")
+	ed.ok()
+	b, _ := os.ReadFile(lexingtonConfig())
+	if lexSettings.DualContd != "name" || !strings.Contains(string(b), `DualContd = "name"`) {
+		t.Fatalf("Lexington's settings: DualContd %q\n%s", lexSettings.DualContd, b)
+	}
+	if c := w.layoutJob().options("pdf", "x").Conf; c == nil || c.DualContd != "name" {
+		t.Errorf("the job's configuration: %+v", c)
+	}
+	name := parens()
+
+	// the Page tab's menu: the parentheticals too
+	var chosen bool
+	for _, it := range cmd("page.dualContd").submenu(w).Items {
+		if it.Label == "Name, labels and shared parentheticals" {
+			it.Action()
+			chosen = true
+		}
+	}
+	if !chosen || lexSettings.DualContd != "parens" || w.pageSetup().dualContd != "parens" {
+		t.Fatalf("the Page tab's choice: %v %q", chosen, lexSettings.DualContd)
+	}
+	if got := cmd("page.dualContd").ribbonLabelFor(w); got != "CONT'D: Labels, ( )" {
+		t.Errorf("the ribbon's label: %q", got)
+	}
+	both := parens()
+	if !(name < both) || labels > both {
+		t.Errorf("(softly) printed: name only %d, labels %d, parentheticals %d", name, labels, both)
+	}
+
+	// the default: out of the file again
+	ed = w.newPageSetup("pdf", nil)
+	if ed.chosenDualContd() != "parens" {
+		t.Errorf("shown again: %q", ed.dualContdSelect.Selected)
+	}
+	ed.defaults()
+	ed.ok()
+	b, _ = os.ReadFile(lexingtonConfig())
+	if lexSettings.DualContd != "" || strings.Contains(string(b), "DualContd") {
+		t.Errorf("at the default: %q\n%s", lexSettings.DualContd, b)
+	}
+}

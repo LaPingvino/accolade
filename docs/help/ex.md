@@ -381,6 +381,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:translation-under-same-name** — Page > A Translation Under the Same Name (screenplay)
 - **:parenthetical-in-dual-dialogue** `item` — Page > Parenthetical in Dual Dialogue (screenplay)
 - **:parenthetical-over-its-column** — Page > Parenthetical Over Its Column (screenplay)
+- **:after-contd-in-dual** `item` — Page > After (CONT'D) in a Dual (screenplay)
 
 ### Preview
 

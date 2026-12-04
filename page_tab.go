@@ -159,6 +159,21 @@ func parenChoices(*MainWindow) []pageOpt {
 	return out
 }
 
+// dualContdOpts are the Page tab's dualContdChoices: what comes back after (CONT'D) in a dual
+// dialogue broken over a page.
+func dualContdOpts(*MainWindow) []pageOpt {
+	short := []string{TL("Name"), TL("Labels"), TL("Labels, ( )")}
+	var out []pageOpt
+	for i, c := range dualContdChoices {
+		v := string(c.value)
+		if c.value == lex.DualContdLabels {
+			v = ""
+		}
+		out = append(out, pageOpt{v, c.label, short[i]})
+	}
+	return out
+}
+
 // pageCommands are the Page tab's own (the others are Page Setup's
 // elsewhere: Scene Numbers, CONTINUEDs, Revision Marks Since).
 func pageCommands() []*command {
@@ -200,6 +215,9 @@ func pageCommands() []*command {
 			func(p *pageSetup, v string) { p.parenMerge = v }),
 		pageToggle("page.sideParen", "Parenthetical Over Its Column", "With the name once: a parenthetical only one side has over its own column, not in the middle", dialogueIcon,
 			func(_ *MainWindow, p pageSetup) bool { return p.sideParen }, func(_ *MainWindow, p *pageSetup, on bool) { p.sideParen = on }),
+		pageChoice("page.dualContd", "After (CONT'D) in a Dual", TL("CONT'D: %s"), "A dual dialogue broken over a page: what comes back over its columns after the name and (CONT'D)", dialogueIcon, dualContdOpts,
+			func(_ *MainWindow, p pageSetup) string { return dualContdValue(p.dualContd) },
+			func(p *pageSetup, v string) { p.dualContd = v }),
 	}
 }
 

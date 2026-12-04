@@ -1052,7 +1052,7 @@ func newRegistry() *registry {
 			sep(), at("page.titlePage"), at("page.titleTemplate"),
 			sep(), at("set.sceneNumbers"), at("set.continueds"), at("page.more"),
 			sep(), at("page.revisions"), at("page.colors"), at("page.colorStyle"),
-			sep(), at("page.nameOnce"), at("page.sideParen"), at("page.paren"),
+			sep(), at("page.nameOnce"), at("page.sideParen"), at("page.paren"), at("page.dualContd"),
 			sep(), at("file.pageSetup"),
 		}},
 		{title: "Adaptation", when: screenplayOnly, homes: []home{
@@ -1493,7 +1493,7 @@ func ribbonLayout() []ribbonTab {
 			{title: "Title Page", when: noMarkdown, homes: []home{at("page.titlePage"), at("page.titleTemplate"), atShort("file.titlePage", T("Edit"))}},
 			{title: "Numbers", when: noMarkdown, homes: []home{at("set.sceneNumbers"), at("set.continueds"), at("page.more")}, more: []home{at("set.lettering")}},
 			{title: "Marks", when: noMarkdown, homes: []home{at("page.revisions"), at("page.colors"), at("page.colorStyle")}, more: []home{at("set.revisionMarks")}},
-			{title: "Translations", when: noMarkdown, homes: []home{at("page.nameOnce"), at("page.sideParen"), at("page.paren")}},
+			{title: "Translations", when: noMarkdown, homes: []home{at("page.nameOnce"), at("page.sideParen"), at("page.paren")}, more: []home{at("page.dualContd")}},
 			// (Print is the File tab's, beside Export)
 			{title: "Print", homes: []home{big("view.preview"), big("file.pageSetup")}},
 		}},
