@@ -892,7 +892,7 @@ func (w *MainWindow) readPDF(filePath, lang, ocrLang string, ocrText bool) {
 		// a speech and its translation under one name, as the PDF has
 		// them: the script's own look (dualnames_choice.go)
 		if hasNamePairs(text, w.sceneHeaders()) {
-			w.dualNames = dualNamesOn
+			w.chooseDualNames(true)
 			if w.statusLabel != nil {
 				w.setStatus(w.statusLabel.Text + " " + T("A speech and its translation print under one name, as in the PDF (Page Setup)."))
 			}
@@ -1433,6 +1433,10 @@ type kept struct {
 	Markdown bool   `json:"markdown,omitempty"`
 	Source   string `json:"source,omitempty"` // the source of a script not saved yet (its kept copy)
 	Extras   string `json:"extras,omitempty"` // its drafts (their kept copy: extras.go)
+	// a script not saved yet: its own choices, which no file keeps for it
+	// (the name once, dualnames_choice.go; the title page template)
+	DualNames string `json:"dualNames,omitempty"`
+	TitlePage string `json:"titlePage,omitempty"`
 }
 
 // keepDraft keeps the window's script in the browser, if it is the
@@ -1450,6 +1454,7 @@ func (w *MainWindow) draft() kept {
 	d := kept{Text: w.textEditor.Text(), Language: w.language, File: w.currentFile, Name: w.suggestedName, Markdown: w.markdown}
 	if w.currentFile == "" {
 		d.Source, d.Extras = w.unsavedSource, w.unsavedExtras
+		d.DualNames, d.TitlePage = w.dualNames, w.titleChoice
 	}
 	return d
 }
@@ -1470,6 +1475,7 @@ func (w *MainWindow) restore(d kept) {
 	}
 	w.setLanguage(d.Language)
 	w.setMarkdown(d.Markdown)
+	w.dualNames, w.titleChoice = d.DualNames, d.TitlePage
 	w.textEditor.SetText(d.Text)
 	w.checkLooseReading() // (asked again after a reload: a script not saved keeps no answer)
 	w.suggestedName = d.Name

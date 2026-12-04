@@ -63,6 +63,9 @@ func (w *MainWindow) scriptDualNames() bool {
 func (w *MainWindow) chooseDualNames(on bool) {
 	w.dualNames = dualNamesChoice(on)
 	w.keepFor(dualNamesChoicesPref, w.currentFile, w.dualNames)
+	if inBrowser && w.currentFile == "" { // a script not saved yet: the browser keeps it with the script
+		w.keepDraft()
+	}
 	if w.bundle != nil && carriesConf(w.currentFile) && w.bundle.ours.DualNames != w.dualNames {
 		w.hasChanges = true
 		w.updateTitle()

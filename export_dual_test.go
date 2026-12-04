@@ -185,3 +185,51 @@ func pdfText(t *testing.T, path string) string {
 	}
 	return b.String()
 }
+
+// The script's own name once prints though Lexington's settings have it
+// off (an imported PDF's look, or a choice made on another device): every
+// job prints with the script's choice, the preview's and the following
+// pages' too, not only Page Setup's default.
+func TestScriptDualNamesOverSettings(t *testing.T) {
+	w := newTestWindow(t, dualScript)
+	old := lexSettings
+	reloadLexingtonSettings() // (this test's empty configuration: DualNames off)
+	t.Cleanup(func() { lexSettings = old })
+	w.dualNames = dualNamesOn // the script's, as an import or another device left it
+	w.fyneWindow.Resize(fyne.NewSize(1200, 800))
+	v := previewAndWait(t, w)
+	if n := namesPrinted(*v.d); n != 1 {
+		t.Errorf("the preview: the name printed %d times", n)
+	}
+	out := filepath.Join(t.TempDir(), "out.pdf")
+	if err := exportAs(dualScript, out, "pdf", w.outputJob(w.pageSetup(), "pdf", dualScript, nil)); err != nil {
+		t.Fatal(err)
+	}
+	if text := pdfText(t, out); strings.Count(text, "BIZIMA") != 1 {
+		t.Errorf("the exported PDF:\n%s", text)
+	}
+	d, err := drawer(dualScript, w.outputJob(w.pageSetup(), "pdf", dualScript, nil))(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := namesPrinted(d); n != 1 {
+		t.Errorf("the following pages: the name printed %d times", n)
+	}
+}
+
+// The Page tab's toggle changes the open pages, as Page Setup's does.
+func TestPageTabDualNamesInThePreview(t *testing.T) {
+	w := newTestWindow(t, dualScript)
+	old := lexSettings
+	reloadLexingtonSettings()
+	t.Cleanup(func() { lexSettings = old })
+	w.fyneWindow.Resize(fyne.NewSize(1200, 800))
+	v := previewAndWait(t, w)
+	if n := namesPrinted(*v.d); n != 2 {
+		t.Fatalf("before: the name printed %d times", n)
+	}
+	v = pagesAfter(t, func() { runCmd(w, "page.nameOnce") })
+	if n := namesPrinted(*v.d); n != 1 {
+		t.Errorf("after the Page tab's toggle: the name printed %d times", n)
+	}
+}

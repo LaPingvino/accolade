@@ -51,3 +51,22 @@ func TestRestoreKeepsSource(t *testing.T) {
 		t.Errorf("a draft whose source is gone: %+v", r)
 	}
 }
+
+// A script not saved yet keeps its own choices over a reload of the
+// browser: the name once (an imported PDF's look) and the title page
+// template, which no file keeps for it.
+func TestRestoreKeepsChoices(t *testing.T) {
+	w, _ := newDialogTestWindow(t)
+	w.createNewFile(true)
+	w.chooseDualNames(true)
+	w.chooseTitleTemplate("bold")
+	d := w.draft()
+	w2, _ := newDialogTestWindow(t)
+	w2.restore(d)
+	if !w2.scriptDualNames() || w2.dualNames != dualNamesOn {
+		t.Errorf("the name once: %q", w2.dualNames)
+	}
+	if w2.titleChoice != d.TitlePage || d.TitlePage == "" {
+		t.Errorf("the title page template: %q, kept %q", w2.titleChoice, d.TitlePage)
+	}
+}

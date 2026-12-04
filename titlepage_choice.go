@@ -118,6 +118,9 @@ func (w *MainWindow) chooseTitleTemplate(key string) {
 	}
 	w.titleChoice, w.titleKept = key, key
 	w.keepTitleChoice(w.currentFile, key)
+	if inBrowser && w.currentFile == "" { // a script not saved yet: kept with it (window.go's kept)
+		w.keepDraft()
+	}
 	if w.bundle != nil && carriesConf(w.currentFile) && w.bundle.ours.TitlePage != key {
 		w.hasChanges = true
 		w.updateTitle()

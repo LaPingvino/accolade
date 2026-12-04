@@ -173,19 +173,24 @@ func (j exportJob) options(to, output string) cli.Options {
 	if j.lock == nil { // (frames print in a free layout: a locked one keeps its pages)
 		o.Pictures = j.pictures
 	}
-	if j.conf.Languages != nil { // the script's own, with what it brought
-		conf := j.conf.TOMLConf
-		conf.Elements = maps.Clone(conf.Elements)
-		if conf.Elements == nil {
-			conf.Elements = map[string]rules.Set{}
-		}
-		for _, p := range j.conf.formats() {
-			conf.Elements[p.Key] = p.Elements
-		}
-		o.Conf, o.FormatDir = &conf, ""
-		if o.Page == "" {
-			o.Page = j.conf.format(j.format).Page
-		}
+	// always the job's configuration, never the settings file read again
+	// behind it: the script's own choices (the name once) are in it, and
+	// the browser has no file of Lexington's own to read
+	jc := j.conf
+	if jc.Languages == nil { // a job made without one: the machine's
+		jc = machineLex()
+	}
+	conf := jc.TOMLConf
+	conf.Elements = maps.Clone(conf.Elements)
+	if conf.Elements == nil {
+		conf.Elements = map[string]rules.Set{}
+	}
+	for _, p := range jc.formats() {
+		conf.Elements[p.Key] = p.Elements
+	}
+	o.Conf, o.FormatDir = &conf, ""
+	if o.Page == "" {
+		o.Page = jc.format(j.format).Page
 	}
 	if j.colors { // (a style alone would switch colors on)
 		o.ColorStyle = string(j.colorStyle)
