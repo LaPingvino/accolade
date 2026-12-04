@@ -107,6 +107,7 @@ Made from Lexington's own list, so none is missing. `-i` and `-o` default to sta
 - `-scenenumbers string` — Where the PDF prints scene numbers: left, right, both (the scenes without one numbered, as -number count) or none (default: both, for the scenes with a number).
 - `-script string` — The document to read of a Celtx project with several (a screenplay and its stage play, a novel's text): its number from 1 or its title (default: the first script; -scripts lists them).
 - `-scripts` — List the documents of the Celtx project IN (scripts, then text documents), for -script.
+- `-sideparen` — With -dualnames: keep an opening parenthetical only one side has over that side's column. By default it prints once in the middle, under the name, like one both sides have.
 - `-status-file string` — Write why the run failed to this file (and remove it first): for a caller that cannot see the exit code.
 - `-titlepage string` — The title page template: standard (Fountain's, the default), bold, poster, or one of the [TitlePages] in the settings file (see -titlepages).
 - `-titlepages` — List the title page templates for -titlepage.

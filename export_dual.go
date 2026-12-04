@@ -52,7 +52,8 @@ func (p *pageSetupDlg) dualWidgets() fyne.CanvasObject {
 		labels = append(labels, c.label)
 	}
 	p.parenMergeSelect = widget.NewSelect(trAll(labels), nil)
-	return container.NewVBox(p.dualNamesCheck, labelled(T("Dual dialogue's shared parenthetical:"), p.parenMergeSelect))
+	p.sideParenCheck = widget.NewCheck(T("With the name once: a parenthetical only one side has over its own column, not in the middle"), nil)
+	return container.NewVBox(p.dualNamesCheck, p.sideParenCheck, labelled(T("Dual dialogue's shared parenthetical:"), p.parenMergeSelect))
 }
 
 // chosenParenMerge is the ParenMerge chosen ("" never, the default).
@@ -65,16 +66,19 @@ func (p *pageSetupDlg) chosenParenMerge() string {
 	return ""
 }
 
-// setDualDialogue makes dualNames and parenMerge Lexington's settings'
-// DualNames and ParenMerge, the rest of the file as it was (its comments
+// setDualDialogue makes dualNames, parenMerge and sideParen Lexington's
+// settings' DualNames, ParenMerge and SideParen, the rest of the file as it was (its comments
 // too); the defaults (off, never) are a file without them, so they are
 // taken out.
-func setDualDialogue(dualNames bool, parenMerge string) error {
-	if dualNames == lexSettings.DualNames && settingsParenMerge(parenMerge) == settingsParenMerge(lexSettings.ParenMerge) {
+func setDualDialogue(dualNames bool, parenMerge string, sideParen bool) error {
+	if dualNames == lexSettings.DualNames && settingsParenMerge(parenMerge) == settingsParenMerge(lexSettings.ParenMerge) && sideParen == lexSettings.SideParen {
 		return nil // as they are (a file that cannot be read is not asked)
 	}
 	d := newTOMLDoc(lexingtonConfig(), lexingtonSettingsText())
-	ops := []tomlOp{drop("DualNames"), drop("ParenMerge")}
+	ops := []tomlOp{drop("DualNames"), drop("ParenMerge"), drop("SideParen")}
+	if sideParen {
+		ops[2] = set(true, "SideParen")
+	}
 	if dualNames {
 		ops[0] = set(true, "DualNames")
 	}

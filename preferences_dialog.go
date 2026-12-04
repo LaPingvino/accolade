@@ -397,7 +397,7 @@ func (pd *PreferencesDialog) makeSections() []*prefSection {
 				words: []string{"vim", "helix", "keyboard", "modal"}, control: pd.keysSelect},
 		}},
 		{id: "language", title: TL("Language"), icon: globeIcon, rows: []*prefRow{
-			{key: uiLanguagePref, label: TL("Interface Language"), hint: TL("Accolade's menus, buttons and messages; a draft one was machine-translated"),
+			{key: uiLanguagePref, label: TL("Interface Language"), hint: TL("Accolade's menus, buttons and messages"),
 				words: []string{"interface", "language", "translation", "locale"}, control: pd.uiLangSelect},
 			{key: "script-language", label: TL("Language of new scripts"), hint: TL("Its scene headings (INT./EXT., EN./EKST.…); a file named scene.eo.fountain says its own"),
 				words: []string{"script language", "scene headings"}, control: pd.languageSelect},

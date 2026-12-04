@@ -1423,7 +1423,7 @@ func pageTabMoves(name, golden string) string {
 		"  ---\n  Print the Title Page (checked)\n  Title Page Template\n    Standard (checked)\n    Bold\n    Poster\n" +
 		"  ---\n  Number the Scenes in Exports\n" + continueds + "  Speeches Split with (MORE) and (CONT'D) (checked)\n" +
 		"  ---\n  Revision Marks in Print (checked)\n  Scene Colours in Print\n  Colour Style\n    Line in the margin (checked)\n    Marker\n    Background\n    Text color\n" +
-		"  ---\n  A Translation Under the Same Name\n  Parenthetical in Dual Dialogue\n    In each column (checked)\n    Once across both, for a speech and its translation\n    Once across both, always\n" +
+		"  ---\n  A Translation Under the Same Name\n  Parenthetical Over Its Column\n  Parenthetical in Dual Dialogue\n    In each column (checked)\n    Once across both, for a speech and its translation\n    Once across both, always\n" +
 		"  ---\n  Page Setup…\n"
 	return strings.Replace(golden, "# Adaptation\n", page+"# Adaptation\n", 1)
 }

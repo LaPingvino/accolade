@@ -1052,7 +1052,7 @@ func newRegistry() *registry {
 			sep(), at("page.titlePage"), at("page.titleTemplate"),
 			sep(), at("set.sceneNumbers"), at("set.continueds"), at("page.more"),
 			sep(), at("page.revisions"), at("page.colors"), at("page.colorStyle"),
-			sep(), at("page.nameOnce"), at("page.paren"),
+			sep(), at("page.nameOnce"), at("page.sideParen"), at("page.paren"),
 			sep(), at("file.pageSetup"),
 		}},
 		{title: "Adaptation", when: screenplayOnly, homes: []home{
@@ -1427,7 +1427,7 @@ var ribbonLabels = map[string]string{
 	"set.sceneNumbers": TL("Scene Numbers"), "set.draftsSide": TL("Side by Side"),
 	// the Page tab (page_tab.go)
 	"page.titlePage": TL("Include"), "page.more": TL("MORE/CONT'D"), "page.revisions": TL("Revision Marks"),
-	"page.colors": TL("Colours"), "page.nameOnce": TL("Name Once"),
+	"page.colors": TL("Colours"), "page.nameOnce": TL("Name Once"), "page.sideParen": TL("( ) Over Its Column"),
 }
 
 // panesMore are the View tab's panes kept under the Panes group's More.
@@ -1493,7 +1493,7 @@ func ribbonLayout() []ribbonTab {
 			{title: "Title Page", when: noMarkdown, homes: []home{at("page.titlePage"), at("page.titleTemplate"), atShort("file.titlePage", T("Edit"))}},
 			{title: "Numbers", when: noMarkdown, homes: []home{at("set.sceneNumbers"), at("set.continueds"), at("page.more")}, more: []home{at("set.lettering")}},
 			{title: "Marks", when: noMarkdown, homes: []home{at("page.revisions"), at("page.colors"), at("page.colorStyle")}, more: []home{at("set.revisionMarks")}},
-			{title: "Translations", when: noMarkdown, homes: []home{at("page.nameOnce"), at("page.paren")}},
+			{title: "Translations", when: noMarkdown, homes: []home{at("page.nameOnce"), at("page.sideParen"), at("page.paren")}},
 			// (Print is the File tab's, beside Export)
 			{title: "Print", homes: []home{big("view.preview"), big("file.pageSetup")}},
 		}},

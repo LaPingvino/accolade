@@ -380,6 +380,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:colour-style** `item` — Page > Colour Style (screenplay)
 - **:translation-under-same-name** — Page > A Translation Under the Same Name (screenplay)
 - **:parenthetical-in-dual-dialogue** `item` — Page > Parenthetical in Dual Dialogue (screenplay)
+- **:parenthetical-over-its-column** — Page > Parenthetical Over Its Column (screenplay)
 
 ### Preview
 

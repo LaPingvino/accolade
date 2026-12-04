@@ -198,6 +198,8 @@ func pageCommands() []*command {
 				return ""
 			},
 			func(p *pageSetup, v string) { p.parenMerge = v }),
+		pageToggle("page.sideParen", "Parenthetical Over Its Column", "With the name once: a parenthetical only one side has over its own column, not in the middle", dialogueIcon,
+			func(_ *MainWindow, p pageSetup) bool { return p.sideParen }, func(_ *MainWindow, p *pageSetup, on bool) { p.sideParen = on }),
 	}
 }
 

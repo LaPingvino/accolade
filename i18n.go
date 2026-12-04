@@ -51,7 +51,6 @@ type uiLang struct {
 	tag      string
 	name     string // in itself ("Português (Brasil)")
 	english  string // its English name
-	draft    bool   // machine-drafted, waiting for a native speaker's check
 	fallback string // the language it falls back to before English, if any
 	messages map[string]uiMessage
 }
@@ -112,7 +111,6 @@ func parseUILang(file string) (*uiLang, error) {
 		Meta struct {
 			Name     string `toml:"name"`
 			English  string `toml:"english"`
-			Draft    bool   `toml:"draft"`
 			Fallback string `toml:"fallback"`
 		} `toml:"meta"`
 		Messages map[string]any `toml:"messages"`
@@ -124,7 +122,6 @@ func parseUILang(file string) (*uiLang, error) {
 		tag:      strings.TrimSuffix(path.Base(file), ".toml"),
 		name:     raw.Meta.Name,
 		english:  raw.Meta.English,
-		draft:    raw.Meta.Draft,
 		fallback: raw.Meta.Fallback,
 		messages: map[string]uiMessage{},
 	}
@@ -659,15 +656,11 @@ func TIn(tag, format string, a ...any) string {
 }
 
 // uiLanguageName is a language's name for a picker: in itself, its
-// English after it, and (draft) for one a native speaker has not
-// checked yet.
+// English after it.
 func uiLanguageName(l *uiLang) string {
 	name := l.name
 	if l.english != "" && l.english != l.name {
 		name += " — " + l.english
-	}
-	if l.draft {
-		name += " " + TIn(l.tag, "(draft)")
 	}
 	return name
 }

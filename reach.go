@@ -99,6 +99,7 @@ var commandKeywords = map[string][]string{
 	"page.colorStyle":     {"colors", "colours", "highlight"},
 	"page.nameOnce":       {TL("translation"), TL("dual names"), TL("bilingual")},
 	"page.paren":          {TL("dual dialogue"), "parenthetical"},
+	"page.sideParen":      {TL("dual dialogue"), "parenthetical"},
 	"set.newFormat":       {TL("new script format")},
 	"file.addSettings":    {TL("copy format"), TL("my formats"), TL("keep the format")},
 }
