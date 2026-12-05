@@ -70,7 +70,7 @@ func TestProductionAlwaysThere(t *testing.T) {
 	}
 }
 
-// Settings from before (0.14–0.23: a role, a script's own role, a top
+// Settings from before 0.24 (a role, a script's own role, a top
 // row or a Quick row naming the switch's commands) still load: the
 // style comes from the role once, the role's settings go, and the gone
 // commands are left out where they were named.

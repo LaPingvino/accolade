@@ -17,7 +17,7 @@ import "os"
 //     and the marks are the official line's revision sets.
 //
 // Flexible is a new user's. A user from before the styles gets the one
-// their role said, once (Accolade 0.14–0.23 had a Writer/Production
+// their role said, once (Accolade before 0.24 had a Writer/Production
 // switch): Production → Rigid, Writer → Flexible; a user from before the
 // role too, Rigid if their settings show they used production.
 
@@ -56,7 +56,7 @@ func styleOfLabel(label string) string {
 	return styleFlexible
 }
 
-// The settings the role was kept in (0.14–0.23), read once for the
+// The settings the role was kept in (before 0.24), read once for the
 // style and then taken out (retiredSettings, settings.go).
 const (
 	oldRolePref        = "role"

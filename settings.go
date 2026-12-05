@@ -121,7 +121,7 @@ func (s *Settings) loadDefaults() {
 // that has them.
 var retiredSettings = []string{
 	"next-passage-inserts", // Next Source Passage started a scene (before Adapt…, 2026-11-22)
-	// Writer or Production, and a script's own (0.14–0.23): Production is
+	// Writer or Production, and a script's own (before 0.24): Production is
 	// a tab like the others now; the role chose the style once
 	// (versions_style.go)
 	oldRolePref, oldScriptRolesPref,

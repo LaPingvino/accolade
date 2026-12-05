@@ -1339,6 +1339,9 @@ func (w *MainWindow) menusAgain() {
 	}
 	w.refreshMenu()
 	w.relayout()
+	if w.textEditor != nil {
+		w.textEditor.RedrawMarks() // the marks the document has (the tags', the revisions')
+	}
 }
 
 // statusRow lays out the status bar: the Tab chip of a hint, if shown;

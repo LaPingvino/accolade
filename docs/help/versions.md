@@ -11,7 +11,7 @@ Preferences > Versions & Production > **Versions style** (also on the Versions t
 - **Flexible:** write freely; sent-out versions stay strict and comparable.
 - **Rigid:** lock pages, issue Blue pages, A-pages, as in Final Draft.
 
-Both styles use the same versions underneath, and you can switch at any time. A Markdown document always works the Flexible way. New users start Flexible. If you worked as Production in Accolade 0.14 to 0.23 (the Writer/Production switch is gone), you start Rigid.
+Both styles use the same versions underneath, and you can switch at any time. A Markdown document always works the Flexible way. New users start Flexible. If you worked as Production in an Accolade before 0.24 (the Writer/Production switch is gone), you start Rigid.
 
 ## Saving a version
 

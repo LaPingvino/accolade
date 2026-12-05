@@ -6,7 +6,7 @@ Versions, what went out, revision colours and locked pages are on the **Versions
 
 The Production menu, the Production pane and the Production ribbon tab are there for every screenplay (not for Markdown documents), with nothing to switch on first, and so is tagging in the right-click menu. Production changes nothing in your text while you write: the tags and the shoot days are kept beside it, and every version can be compared and gone back to ([Versions and Revisions](versions.md)).
 
-Accolade 0.14 to 0.23 had a Writer/Production switch (Working As, Start Production, Back to Writing) that put all of this away. It is gone. Your old choice set your versions style once: Production became Rigid, Writer became Flexible.
+Accolade before 0.24 had a Writer/Production switch (Working As, Start Production, Back to Writing) that put all of this away. It is gone. Your old choice set your versions style once: Production became Rigid, Writer became Flexible.
 
 ## The Production pane
 
