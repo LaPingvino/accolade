@@ -22,7 +22,7 @@ Close alone, and View > Middle Tab Back to the Side is greyed for them (`cmdEnv.
 (Production > Stripboard, View > Stripboard, the Schedule stage's Open Stripboard and its rows; too wide for the side
 panes, where the Production pane's Schedule stage is its side form) is a tab like the cards' full view: the side
 panes beside it, the Script tab and Open Scene bring the script's tab forward and keep it, its command in
-front closes it, the Writer role and a Markdown document close it (`middlePrune`), and while it is in front the
+front closes it, a Markdown document closes it (`middlePrune`), and while it is in front the
 ribbon's contextual **Stripboard** tab comes forward (`env.strips`, stripstab.go, as the Preview tab does: its
 commands, the board's own toolbar gone) and goes back to the tab before as it leaves (`contextFollow`); Production
 stays there, on its Schedule stage. On a phone the dock's sheet folds down to its tab row while the board is in
@@ -275,7 +275,7 @@ what waits for the pause (the Script tab) ≈3 ms.
   file read again, a script opened after its source changed.
 - `TestMiddleStripboard`: the board's tab among the others, the side panes beside it, the ribbon's Stripboard tab,
   Close only (no Back to the Side), the Script tab and Open Scene keeping it, Previous Middle Tab,
-  the Schedule stage's row bringing it forward, the command in front closing it, the Writer role closing it.
+  the Schedule stage's row bringing it forward, the command in front closing it.
 - `TestMiddlePhonePages`: Preview on a phone opens Pages next to Script in front; Script and back keeps the pages
   (not made again), the Preview tab only with them in front, through the cards, the tab's ×, a desktop's width (the
   split) and a phone's again, Close Preview.

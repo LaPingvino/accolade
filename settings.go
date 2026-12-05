@@ -45,8 +45,6 @@ func (s *Settings) loadDefaults() {
 		"auto-indent":       true,
 		"show-line-numbers": false,
 
-		// Writer or Production (role.go): what the window shows
-		rolePref: defaultRole,
 		// Flexible or Rigid (versions_style.go): how versions and revisions work
 		revisionStylePref: defaultStyle,
 
@@ -123,6 +121,10 @@ func (s *Settings) loadDefaults() {
 // that has them.
 var retiredSettings = []string{
 	"next-passage-inserts", // Next Source Passage started a scene (before Adapt…, 2026-11-22)
+	// Writer or Production, and a script's own (0.14–0.23): Production is
+	// a tab like the others now; the role chose the style once
+	// (versions_style.go)
+	oldRolePref, oldScriptRolesPref,
 }
 
 func (s *Settings) load() {
@@ -150,24 +152,19 @@ func (s *Settings) load() {
 	for key, value := range loadedData {
 		s.data[key] = value
 	}
-	// gone settings: Next Source Passage only moves now, Adapt… writes
-	// (adapt_dialog.go)
+	// a user from before the styles: as their role said, or their
+	// settings show (versions_style.go); before the role goes with the
+	// retired settings
+	if _, ok := loadedData[revisionStylePref]; !ok {
+		s.data[revisionStylePref] = migratedStyle(loadedData, readSmall)
+		s.dirty = true
+	}
+	// gone settings (retiredSettings)
 	for _, key := range retiredSettings {
 		if _, ok := s.data[key]; ok {
 			delete(s.data, key)
 			s.dirty = true
 		}
-	}
-	// a user from before the role: as their settings show (role.go)
-	if _, ok := loadedData[rolePref]; !ok {
-		s.data[rolePref] = migratedRole(loadedData, readSmall)
-		s.dirty = true
-	}
-	// a user from before the styles: as their role says, once (versions_style.go)
-	if _, ok := loadedData[revisionStylePref]; !ok {
-		role, _ := s.data[rolePref].(string)
-		s.data[revisionStylePref] = migratedStyle(role)
-		s.dirty = true
 	}
 
 	log.Println("Settings loaded successfully")

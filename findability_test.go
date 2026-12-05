@@ -237,7 +237,8 @@ func findTable() []findSetting {
 		{"Ribbon or menus", []findRoute{onRibbon("View", "Window", "set.ribbon"), inMenu("View", "set.ribbon"), inPrefs("ribbon", lookPref), inPalette("ribbon", "set.ribbon")}},
 		{"Line numbers, status bar, toolbar", []findRoute{onRibbon("View", "Show", "set.lineNumbers"), onRibbon("View", "Show", "set.statusBar"), inMenu("View", "set.toolbar"),
 			inPrefs("line numbers", "show-line-numbers"), inPalette("line numbers", "set.lineNumbers")}},
-		{"Working as writer or production", []findRoute{onRibbon("View", "Window", "view.role"), inMenu("View", "view.role"), inPrefs("production", rolePref), inPalette("working as", "view.role")}},
+		{"Production: breakdown and schedule", []findRoute{onRibbon("Production", "Break Down", "production.tag"), inMenu("Production", "production.breakdown"),
+			inPalette("break down", "production.breakdown"), inPalette("stripboard", "production.stripboard")}},
 		{"Versions style", []findRoute{onRibbon("Versions", "Options", "versions.style"), inMenu("Versions", "versions.style"), inPrefs("versions style", revisionStylePref)}},
 		{"Suggest from the source", []findRoute{onRibbon("Adaptation", "Options", "set.suggest"), inPrefs("suggest", suggestPref), inPalette("suggest", "set.suggest")}},
 		{"Hide the title page (the view)", []findRoute{onRibbon("View", "Open Alone", "view.hideTitlePage"), inMenu("View", "view.hideTitlePage"), inPalette("hide title page", "view.hideTitlePage")}},
@@ -251,7 +252,6 @@ func findTable() []findSetting {
 // new script in it).
 func TestFindability(t *testing.T) {
 	w, _ := importWithLook(t)
-	w.workAs(roleProduction)
 	var table strings.Builder
 	table.WriteString("| Setting | Where one looks | |\n|---|---|---|\n")
 	for _, s := range findTable() {

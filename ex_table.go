@@ -544,7 +544,7 @@ func (t *exTable) complete(ctx exCtx, line string) exCompletion {
 func (t *exTable) available(ctx exCtx, c *exCmd) bool {
 	if c.id != "" && !c.line() {
 		rc := commands().byID[c.id]
-		return rc != nil && rc.appliesForRole(ctx.env) && (c.id != "view.keyTips" || ctx.env.ribbon)
+		return rc != nil && rc.applies(ctx.env) && (c.id != "view.keyTips" || ctx.env.ribbon)
 	}
 	switch c.name {
 	case "element":
@@ -572,13 +572,7 @@ func (t *exTable) nameChoice(ctx exCtx, c *exCmd) exChoice {
 		ch.more = c.argReq
 	}
 	if c.id != "" && !c.line() {
-		rc := commands().byID[c.id]
-		e := ctx.env
-		e.writer = false
-		ch.off = !rc.canRun(e)
-		if !rc.applies(ctx.env) { // put away by the role: asked for by name
-			ch.desc += T(" — switches to Production")
-		}
+		ch.off = !commands().byID[c.id].canRun(ctx.env)
 	}
 	return ch
 }
@@ -597,9 +591,6 @@ func (t *exTable) names(ctx exCtx, name string, ranged bool) []exChoice {
 	for i, c := range t.cmds {
 		if ranged && !c.ranged || !t.available(ctx, c) {
 			continue
-		}
-		if name == "" && c.id != "" && !c.line() && !commands().byID[c.id].applies(ctx.env) {
-			continue // put away by the role: found once asked for
 		}
 		s := 0
 		switch {

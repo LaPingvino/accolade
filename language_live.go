@@ -18,7 +18,7 @@ import (
 // easy to correct if you stay in place"). Preferences' language changed,
 // every window is rebuilt in it where it stands: the ribbon or the menus,
 // the header, the find bar, the middle's and the dock's tabs through the
-// paths a role or look change takes (applyLook, roleChanged, relayout);
+// paths a look change takes (applyLook, menusAgain, relayout);
 // the panes built once (Outline, Notes, Characters, Cards, Production,
 // Help, the Stripboard, the Table Read …) are dropped and made again at
 // their next need, which is at once for those in sight. What the writer
@@ -163,7 +163,7 @@ func (w *MainWindow) languageChanged(old map[string]string, flipped bool) {
 	// made again for the language: the title, the status, the commands
 	w.titleOf, w.statusOf, w.commandsOf = docKey{}, docKey{}, docKey{}
 	w.applySettings() // the look: the ribbon or the header's rows in their place
-	w.roleChanged(false)
+	w.menusAgain()
 	if help != "" {
 		w.helpPane().open(help, "")
 	}

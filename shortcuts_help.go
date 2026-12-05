@@ -100,9 +100,6 @@ func shortcutLine(c *command, env cmdEnv, both bool) string {
 			notes = append(notes, "“"+c.mdLabel+"” in Markdown")
 		}
 	}
-	if c.role == productionRole { // put away for a writer (role.go)
-		notes = append(notes, "working as Production")
-	}
 	inBrowser := c.applies(cmdEnv{markdown: env.markdown, browser: true})
 	if both { // in either mode's browser
 		inBrowser = c.applies(cmdEnv{browser: true}) || c.applies(cmdEnv{markdown: true, browser: true})

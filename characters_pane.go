@@ -207,7 +207,7 @@ func (p *charactersPane) openAdded() {
 // printed, in the background) for the text, if they are not known.
 func (p *charactersPane) readCast(text string) {
 	w := p.w
-	if w.markdown || w.writerView() || sameString(p.castOf, text) {
+	if w.markdown || sameString(p.castOf, text) {
 		return
 	}
 	if p.castBusy { // one layout at a time: the text as it is then, after it
@@ -253,9 +253,9 @@ func (p *charactersPane) readCast(text string) {
 }
 
 // castOfKey is the character's cast number as Production sees it (0: none
-// or not known, or as Writer).
+// or not known).
 func (p *charactersPane) castOfKey(key string) int {
-	if p.w.writerView() || p.cast == nil || p.model == nil || p.model.markdown {
+	if p.cast == nil || p.model == nil || p.model.markdown {
 		return 0
 	}
 	return p.cast[key]
@@ -673,7 +673,7 @@ func (p *charactersPane) showDetail() {
 	d.updating = false
 	items := []*widget.FormItem{d.noteRow}
 	for f, it := range d.fieldRow {
-		if f != fieldActor || !p.w.writerView() && !m.markdown { // the actor is Production's
+		if f != fieldActor || !m.markdown { // the actor is a screenplay's
 			items = append(items, it)
 		}
 	}

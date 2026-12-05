@@ -33,12 +33,11 @@ func TestVersionsLikelyButtons(t *testing.T) {
 		{"versions.since", "Changes Since", []string{"changes since", "track changes"}, false, true},
 	}
 	for _, md := range []bool{false, true} {
-		for _, role := range []string{roleWriter, roleProduction} {
+		{
 			for _, style := range []string{styleFlexible, styleRigid} {
-				name := map[bool]string{false: "screenplay", true: "markdown"}[md] + "/" + role + "/" + style
+				name := map[bool]string{false: "screenplay", true: "markdown"}[md] + "/" + style
 				t.Run(name, func(t *testing.T) {
 					w := newTestWindow(t, "INT. BARN - DAY\n\nRain.\n")
-					workAsFor(t, w, role)
 					w.settings.SetString(revisionStylePref, style)
 					t.Cleanup(func() { w.settings.SetString(revisionStylePref, styleRigid) })
 					w.setDocumentType(md)
@@ -82,7 +81,7 @@ func TestVersionsLikelyButtons(t *testing.T) {
 					if rigid {
 						for _, q := range []string{"blue pages", "issue revision"} {
 							m := paletteMatches(entries, q)
-							if len(m) == 0 || !slices.ContainsFunc(m[:min(4, len(m))], func(e paletteEntry) bool { return e.c.id == "versions.issue" && !e.away }) {
+							if len(m) == 0 || !slices.ContainsFunc(m[:min(4, len(m))], func(e paletteEntry) bool { return e.c.id == "versions.issue" }) {
 								t.Errorf("the palette's %q does not find Issue Revision…", q)
 							}
 						}
@@ -259,40 +258,5 @@ func TestVersionsTabFollowsStyle(t *testing.T) {
 	w.ribbonRefresh()
 	if buttonOf(r, "versions.issue") != nil || buttonOf(r, "versions.since") == nil {
 		t.Error("Flexible chosen on the tab: the Rigid group stays, or no Changes Since")
-	}
-}
-
-// As Writer: Record as Sent Out, Issue Revision… and Lock Pages work
-// without the Production role, and the version recorded is the one
-// given back.
-func TestVersionsAsWriter(t *testing.T) {
-	holdUI(t)
-	w, _ := scriptWindow(t, revScript)
-	workAsFor(t, w, roleWriter)
-	var got savedDraft
-	called := false
-	w.recordSentOut("White", "", time.Date(2026, 11, 2, 0, 0, 0, 0, time.Local), func(d savedDraft, err error) {
-		if err != nil {
-			t.Fatal(err)
-		}
-		got, called = d, true
-	})
-	waitFor(t, "recorded", func() bool { return called })
-	if got.Colour != "White" || !strings.Contains(w.textEditor.Text(), "#1#") || w.writerView() != true {
-		t.Errorf("as Writer: %+v, role writer %v", got, w.writerView())
-	}
-	runCmd(w, "versions.lockPages")
-	waitFor(t, "locked", func() bool { return pageLockOf(w.textEditor.Text()) != nil })
-	replaceText(t, w, "Mud everywhere.", "Mud everywhere, and a dog.")
-	runCmd(w, "versions.issue") // the dialog: the route a writer takes
-	if !dialogShows(w, "Issue Blue") {
-		t.Error("Issue Revision… does not offer Blue")
-	}
-	issueLocking(t, w, "Blue", 20)
-	if c, err := w.revisionChainNow(); err != nil || len(c.issues) != 2 {
-		t.Errorf("the chain as Writer: %v", err)
-	}
-	if !w.writerView() {
-		t.Error("the role flipped")
 	}
 }

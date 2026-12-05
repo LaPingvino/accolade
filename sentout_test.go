@@ -30,8 +30,9 @@ func addSceneBefore(t *testing.T, w *MainWindow, at, scene string) {
 }
 
 // A lock alone (nothing issued) writes no letter into a new scene: the
-// PDF derives it, and the issue writes it. Once issued, working as
-// Writer writes none either; working as Production does.
+// PDF derives it, and the issue writes it. Once issued, the Flexible
+// style writes none either (the next version sent out does); Rigid, as
+// Final Draft, does.
 func TestNoLettersInPlainWriting(t *testing.T) {
 	w, _ := scriptWindow(t, revScript)
 	w.lockSceneNumbers()
@@ -49,20 +50,21 @@ func TestNoLettersInPlainWriting(t *testing.T) {
 		t.Fatalf("the issued text has no 1A (%v):\n%s", err, data)
 	}
 
-	w.workAs(roleWriter)
+	w.settings.SetString(revisionStylePref, styleFlexible)
+	t.Cleanup(func() { w.settings.SetString(revisionStylePref, styleRigid) })
 	addSceneBefore(t, w, "INT. HOUSE - NIGHT", "INT. BARN - DAY\n\nHay.\n\n")
 	if got := w.textEditor.Text(); strings.Contains(got, "INT. BARN - DAY #") {
-		t.Fatalf("lettered while working as Writer:\n%s", got)
+		t.Fatalf("lettered in the Flexible style:\n%s", got)
 	}
 	if w.newSceneDraftLocked() {
-		t.Error("New Scene writes the lock's number while working as Writer")
+		t.Error("New Scene writes the lock's number in the Flexible style")
 	}
-	w.workAs(roleProduction)
+	w.settings.SetString(revisionStylePref, styleRigid)
 	w.textEditor.Edit(func(b *buffer.Buffer) { b.Insert("") })
 	w.textEditor.SetCursorOffset(0)
 	w.numberNewScenes()
 	if got := w.textEditor.Text(); !strings.Contains(got, "INT. BARN - DAY #2A#") {
-		t.Fatalf("issued, working as Production, not lettered:\n%s", got)
+		t.Fatalf("issued, Rigid, not lettered:\n%s", got)
 	}
 	if !w.newSceneDraftLocked() {
 		t.Error("New Scene does not write the lock's number once issued")

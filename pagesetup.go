@@ -627,11 +627,8 @@ func (p *pageSetupDlg) show() {
 	if a.script {
 		objs = append(objs, p.includeTitlePageCheck, labelled(T("Title page:"), p.titleTemplateSelect), p.sceneNumbersCheck)
 	}
-	if a.continueds && p.w.role() == roleProduction {
-		objs = append(objs, p.continuedsCheck)
-	}
 	if a.continueds { // (the PDF's)
-		objs = append(objs, p.framesCheck, p.dualBox)
+		objs = append(objs, p.continuedsCheck, p.framesCheck, p.dualBox)
 	}
 	if a.script {
 		objs = append(objs, p.colorsCheck, p.colorOptions, p.paginationBox, p.headerBox)

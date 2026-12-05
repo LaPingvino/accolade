@@ -19,7 +19,7 @@ import (
 // prefsKeys are the settings Preferences had before its sections (the
 // General, Editor and Script tabs): each still has its row.
 var prefsKeys = []string{
-	uiLanguagePref, rolePref, "theme", themeVariantPref, lookPref, "toolbar-visible", "statusbar-visible",
+	uiLanguagePref, "theme", themeVariantPref, lookPref, "toolbar-visible", "statusbar-visible",
 	tipsPref, quickRowPref, "auto-save", "auto-save-interval", "your-name",
 	"font-family", "font-size", "show-line-numbers", "auto-indent", "auto-close-brackets", "editor-keys", citeLibraryPref,
 	"script-format", "script-language", "export-format", "export-directory", pageSetupPref, "frame-editors", suggestPref,
@@ -43,7 +43,6 @@ func TestPreferencesSettingsUnchanged(t *testing.T) {
 		}
 	})
 	// settings away from their defaults, so a field that loses one shows
-	s.SetString(rolePref, roleProduction)
 	s.SetString("theme", "dark")
 	s.SetString(lookPref, "ribbon")
 	s.SetBoolean("toolbar-visible", false)

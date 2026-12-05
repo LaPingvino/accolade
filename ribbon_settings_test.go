@@ -150,19 +150,13 @@ func TestRibbonSettings(t *testing.T) {
 		t.Error("the palette's Theme > Light")
 	}
 
-	// Writer: the production settings are away from the ribbon, and the
-	// palette still finds them
-	w.workAs(roleWriter)
-	t.Cleanup(func() { w.workAs(roleProduction) })
-	if buttonOf(r, "set.continueds") != nil {
-		t.Error("a production setting on a writer's ribbon")
-	}
+	// the production settings: the palette finds them
 	found := false
 	for _, e := range w.paletteEntries(w.cmdEnv()) {
-		found = found || strings.HasPrefix(e.label, "CONTINUED Where a Scene Breaks") && e.away
+		found = found || strings.HasPrefix(e.label, "CONTINUED Where a Scene Breaks")
 	}
 	if !found {
-		t.Error("a writer's palette does not find CONTINUEDs")
+		t.Error("the palette does not find CONTINUEDs")
 	}
 }
 

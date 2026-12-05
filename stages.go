@@ -500,7 +500,7 @@ func (w *MainWindow) stagesDialog(ds []savedDraft) dialog.Dialog {
 	} else if w.sourceRef().Origin != sourceNone {
 		acts.Add(act("source.lock"))
 	}
-	if !issued && !w.writerView() {
+	if !issued {
 		b := act("production.issue").(*widget.Button)
 		b.SetText(T("Lock the Writer's Draft (Issue White)…"))
 		acts.Add(b)

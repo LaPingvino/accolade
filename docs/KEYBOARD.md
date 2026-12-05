@@ -25,8 +25,6 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Import PDF as Markdown… | `file.importPDFMarkdown` |  |  |  |  | :import-pdf-as-markdown |
 | Import with pandoc… | `file.importPandoc` |  |  | — | F T | :import-with-pandoc |
 | Start a Screenplay from This Source | `file.startScreenplay` |  |  |  |  | :start-screenplay-from-this-source |
-| Start Production | `file.startProduction` |  |  | — |  | :start-production |
-| Back to Writing | `file.backToWriting` |  |  |  |  | :back-to-writing |
 | Save | `file.save` | Ctrl+S | Cmd+S | Ctrl+S | F V | :write |
 | Save As… | `file.saveAs` | Ctrl+Shift+S | Cmd+Shift+S | Ctrl+Shift+S | F 1 | :save-as |
 | Rename… | `file.rename` |  |  |  | F 2 | :rename |
@@ -175,7 +173,6 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Statistics… | `view.statistics` |  |  |  | V T | :statistics |
 | Fullscreen | `view.fullscreen` | Ctrl+Shift+F, Alt+Enter, Alt+Enter | Cmd+Shift+F, Option+Enter, Option+Enter | Ctrl+Shift+F, Alt+Enter, Alt+Enter | V 1 | :fullscreen |
 | Document Type | `view.documentType` |  |  |  |  | :document-type |
-| Working As | `view.role` |  |  |  |  | :working-as |
 | Menus… | `view.menu` |  |  |  |  | :menus |
 | Next Pane | `view.nextPane` | F6 | F6 | F6 |  | :next-pane |
 | Previous Pane | `view.previousPane` | Shift+F6 | Shift+F6 | Shift+F6 |  | :previous-pane |

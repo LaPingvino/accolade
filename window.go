@@ -349,7 +349,6 @@ type MainWindow struct {
 	keepingInStep    bool                    // the numbers in the headings being kept in step (scene_numbers.go)
 	revisionTimer    *uiTimer                // the revision marks updated, after typing (revisions.go)
 	revisions        revisionState           // the script's issues and the marks shown
-	unsavedRole      string                  // an unsaved script's own role, "" none (role.go)
 	menuGone         bool                    // the ribbon replaces the in-window menu bar (ribbon.go)
 	revisionGen      int                     // a new issue (the issues read again)
 	issueRecords     map[string]*issueRecord // this session's issues, by store and id (issue_undo.go)
@@ -751,15 +750,13 @@ func (w *MainWindow) LoadFile(filePath string) error {
 	w.rememberRecent(filePath)
 	w.hasChanges = before != "" // both texts the same again on the next save
 	w.readBeatTags()
-	w.roleChanged(false) // its own role, if it keeps one (role.go)
+	w.menusAgain()
 	if before != "" {
 		w.setStatus(T("text.fountain was changed in another app: that change is the script now; the script before it is kept as a draft (Collaboration > Compare… shows the change)"))
 	} else if msg := w.carried.broughtStatus(); msg != "" {
 		w.setStatus(msg)
 	} else if f := w.ownFormat; f != "" && !w.lex().hasFormat(f) {
 		w.setStatus(T("This script's format, %s, is not here: it is shown as a screenplay", f))
-	} else if msg := w.lockedForWriter(); msg != "" {
-		w.setStatus(msg) // quietly, last: production put away (role.go)
 	}
 	w.checkLooseReading() // read otherwise than Lexington before 1.19 did? (loose_reading.go)
 
@@ -1330,7 +1327,18 @@ func (w *MainWindow) createNewFile(empty bool) {
 	w.setBundle(nil)
 	w.setCarried(nil, w.newFormat) // New as:'s, else the settings' (format_local.go)
 	w.hasChanges = false
-	w.roleChanged(false) // the preferences' role again (role.go)
+	w.menusAgain()
+}
+
+// menusAgain makes the menus and the ribbon again, and lays the window
+// out, for what the document or the settings now have.
+func (w *MainWindow) menusAgain() {
+	defer w.mainDocChanged() // the views in sight follow at the end (state.go)
+	if w.fyneWindow == nil {
+		return
+	}
+	w.refreshMenu()
+	w.relayout()
 }
 
 // statusRow lays out the status bar: the Tab chip of a hint, if shown;

@@ -15,12 +15,11 @@ import (
 // 1), locked.
 const exScript = "Title: X\n\n# One\n\nINT. A - DAY #1#\n\nAlpha.\n\nINT. B - DAY #1A#\n\nBeta.\n\nINT. C - DAY #2#\n\nGamma.\n\n# Two\n\nEXT. D - NIGHT #3#\n\nDelta.\n\n/* Production\nscene numbers: locked, 10A\n*/\n"
 
-// exWin is a window with text, working as Production, its status kept.
+// exWin is a window with text, its status kept.
 func exWin(t *testing.T, text string) (*MainWindow, *string) {
 	t.Helper()
 	w := draftsWindow(t)
 	keepAllSettings(t, w)
-	w.setOwnRole(roleProduction)
 	w.textEditor.SetText(text)
 	said := new(string)
 	return w, said

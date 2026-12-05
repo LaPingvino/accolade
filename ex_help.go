@@ -127,27 +127,24 @@ func exHelpLine(c *exCmd) string {
 			note string
 		}{{cmdEnv{strips: true}, "while the stripboard is in front"}, {cmdEnv{preview: true}, "while a preview is shown"},
 			{cmdEnv{preview: true, livePreview: true}, "while a Live Preview is shown"}, {cmdEnv{blocks: true}, "in a format with buttons of its own"}} {
-			if !rc.appliesForRole(cmdEnv{}) && !rc.appliesForRole(cmdEnv{markdown: true}) && view == "" &&
-				(rc.appliesForRole(v.e) || rc.appliesForRole(withMarkdown(v.e))) {
+			if !rc.applies(cmdEnv{}) && !rc.applies(cmdEnv{markdown: true}) && view == "" &&
+				(rc.applies(v.e) || rc.applies(withMarkdown(v.e))) {
 				base, view = v.e, v.note
 			}
 		}
-		sp, md := rc.appliesForRole(base), rc.appliesForRole(withMarkdown(base))
+		sp, md := rc.applies(base), rc.applies(withMarkdown(base))
 		switch {
 		case sp && !md:
 			notes = append(notes, "screenplay")
 		case md && !sp:
 			notes = append(notes, "Markdown")
 		}
-		if rc.role == productionRole {
-			notes = append(notes, "working as Production")
-		}
 		if view != "" {
 			notes = append(notes, view)
 		}
 		inBrowser := base
 		inBrowser.browser = true
-		if !rc.appliesForRole(inBrowser) && !rc.appliesForRole(withMarkdown(inBrowser)) {
+		if !rc.applies(inBrowser) && !rc.applies(withMarkdown(inBrowser)) {
 			notes = append(notes, "not in the browser")
 		}
 		if len(notes) > 0 {

@@ -63,7 +63,7 @@ Made from Accolade's own list of commands, so nothing is left out. In the app ea
 
 ## Producing
 
-- Switch between writer and production and see only what you need (Working As)
+- Open the Production pane beside the script: break it down, plan the shoot (Production)
 - Lock the scene numbers, add a scene, and watch it become 12A (Lock Scene Numbers)
 - Issue a draft in its colour; the next changes get their stars (Issue Draft)
 - Lock the pages and print only the revised ones (Lock Pages)

@@ -2,7 +2,7 @@
 
 Accolade keeps earlier versions of a script or a Markdown document with it, so you can go back to one, compare two, and know exactly what went out to whom. Each version is a snapshot: once kept, its text never changes. What changes is only what is compared with what.
 
-The **Versions** menu and ribbon tab are there for every screenplay and every Markdown document, in any role.
+The **Versions** menu and ribbon tab are there for every screenplay and every Markdown document.
 
 ## Two styles
 
@@ -11,7 +11,7 @@ Preferences > Versions & Production > **Versions style** (also on the Versions t
 - **Flexible:** write freely; sent-out versions stay strict and comparable.
 - **Rigid:** lock pages, issue Blue pages, A-pages, as in Final Draft.
 
-Both styles use the same versions underneath, and you can switch at any time. A Markdown document always works the Flexible way. New users start Flexible; if you worked as Production before, you start Rigid.
+Both styles use the same versions underneath, and you can switch at any time. A Markdown document always works the Flexible way. New users start Flexible. If you worked as Production in Accolade 0.14 to 0.23 (the Writer/Production switch is gone), you start Rigid.
 
 ## Saving a version
 

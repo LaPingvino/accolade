@@ -311,14 +311,16 @@ func (w *MainWindow) scheduleSceneNumbers() {
 // (10A) written into its heading as it is written: only when the
 // numbering is locked by a version that went out (the scene lock, and
 // the revision line an issue or an import with revisions writes: the
-// same on every peer of a shared script), and never in plain writing
-// (working as Writer). A lock alone, before any issue, keeps nothing
-// stable yet: the new scenes stay bare until the issue writes them.
+// same on every peer of a shared script), and only in the Rigid style
+// (versions_style.go): Flexible writes freely, and the next version
+// recorded as sent out writes the letters. A lock alone, before any
+// issue, keeps nothing stable yet: the new scenes stay bare until the
+// issue writes them.
 func (w *MainWindow) lettersNewScenes(text string) bool {
 	if !sceneLockOf(text).locked || currentRevisionOf(text) == "" {
 		return false
 	}
-	return !w.writerView() // the role (role.go): plain writing letters nothing
+	return w.rigid()
 }
 
 // letterBareScenes writes the letters of a locked script's scenes that

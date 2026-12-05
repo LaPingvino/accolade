@@ -56,22 +56,22 @@ Line commands take a range of lines before their name; without one they act on t
 - **:move-pane-bottom** — View > Move Pane to Bottom
 - **:move-pane-middle** — View > Open Pane in the Middle
 - **:move-pane-side** — View > Middle Tab Back to the Side
-- **:move-strip-to** — Move the selected strip to a day, or back to the unscheduled (Production > Move Strip To) (working as Production; while the stripboard is in front)
-- **:move-strip-up** — Production > Move Strip Up (working as Production; while the stripboard is in front)
-- **:move-strip-down** — Production > Move Strip Down (working as Production; while the stripboard is in front)
+- **:move-strip-to** — Move the selected strip to a day, or back to the unscheduled (Production > Move Strip To) (while the stripboard is in front)
+- **:move-strip-up** — Production > Move Strip Up (while the stripboard is in front)
+- **:move-strip-down** — Production > Move Strip Down (while the stripboard is in front)
 
 Moves are named `move-…-up` and `move-…-down`, so `:mo` lists them all; jumps `go-…`, `next-…` and `previous-…`.
 
 ## Production and structure
 
-- **:renumber** `[keep LIST] [only LIST] [from X to Y] [fold|letters] [omitted drop|keep|runs]` — Renumber the scenes as Renumber Scenes… would, its choices typed: keep 5,12A keeps those, only 20-24 renumbers those alone, from X to Y a part; fold or keep letters; what OMITTED scenes do. Without choices, the dialog (screenplay; working as Production)
-- **:lock** — Lock the scene numbers (every scene numbered) (screenplay; working as Production)
-- **:unlock** `[keep|remove]` — Unlock the scene numbers: keep them in the script, or remove the ones the lock wrote; without either, the dialog that asks (screenplay; working as Production)
-- **:omit** `[X..Y]` — Make the scenes OMITTED, their numbers kept (the cursor's without a range): one undo step (screenplay; working as Production)
-- **:restore** `[X..Y]` — Bring OMITTED scenes back (the cursor's without a range): one undo step (screenplay; working as Production)
+- **:renumber** `[keep LIST] [only LIST] [from X to Y] [fold|letters] [omitted drop|keep|runs]` — Renumber the scenes as Renumber Scenes… would, its choices typed: keep 5,12A keeps those, only 20-24 renumbers those alone, from X to Y a part; fold or keep letters; what OMITTED scenes do. Without choices, the dialog (screenplay)
+- **:lock** — Lock the scene numbers (every scene numbered) (screenplay)
+- **:unlock** `[keep|remove]` — Unlock the scene numbers: keep them in the script, or remove the ones the lock wrote; without either, the dialog that asks (screenplay)
+- **:omit** `[X..Y]` — Make the scenes OMITTED, their numbers kept (the cursor's without a range): one undo step (screenplay)
+- **:restore** `[X..Y]` — Bring OMITTED scenes back (the cursor's without a range): one undo step (screenplay)
 - **:swap** `X..Y with Z..W` — Swap two runs of scenes or two sections (#Name): their links, tags and locked numbers go with them (screenplay)
-- **:issue** — Issue a draft: the Issue Draft dialog (screenplay; working as Production)
-- **:tag** `category` — Tag the selection (or the word at the cursor) in a breakdown category: :tag props (screenplay; working as Production)
+- **:issue** — Issue a draft: the Issue Draft dialog (screenplay)
+- **:tag** `category` — Tag the selection (or the word at the cursor) in a breakdown category: :tag props (screenplay)
 - **:draft** `[name]` — Save a draft now, by that name (Draft n without one)
 
 Scenes are named by their labels, in the script's order: a scene's number as written (`5`, `12A`, `I-1-A`), or in a script without numbers its place (`1`, `2`, `3`…; `(3)` names the third scene in a numbered one); `#Name` a section by the start of its heading; `.` the cursor's scene, `$` the last. `X..Y` runs from X to Y in the script's order (Y before X is an error, never swapped). Tab completes the labels and the words.
@@ -119,8 +119,6 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:import-pdf-as-markdown** — File > Import PDF as Markdown
 - **:import-with-pandoc** — File > Import with pandoc (not in the browser)
 - **:start-screenplay-from-this-source** — File > Start a Screenplay from This Source (Markdown)
-- **:start-production** — File > Start Production (screenplay)
-- **:back-to-writing** — File > Back to Writing (screenplay; working as Production)
 - **:save** — File > Save
 - **:save-as** — File > Save As
 - **:rename** — File > Rename
@@ -271,41 +269,41 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 
 ### Production
 
-- **:lock-scene-numbers** — Production > Lock Scene Numbers (screenplay; working as Production)
-- **:unlock-scene-numbers** — Production > Unlock Scene Numbers (screenplay; working as Production)
-- **:renumber-scenes** — Production > Renumber Scenes (screenplay; working as Production)
-- **:omit-scene** — Production > Omit Scene (screenplay; working as Production)
-- **:restore-scene** — Production > Restore Scene (screenplay; working as Production)
-- **:issue-draft** — Production > Issue Draft (screenplay; working as Production)
-- **:withdraw-last-issue** — Production > Withdraw Last Issue (screenplay; working as Production)
-- **:lock-pages** — Production > Lock Pages (screenplay; working as Production)
-- **:unlock-pages** — Production > Unlock Pages (screenplay; working as Production)
-- **:revised-pages-pdf** — Production > Revise > Revised Pages PDF (screenplay; working as Production)
-- **:compare-with-last-issue** — Production > Revise > Compare with the Last Issue (screenplay; working as Production)
-- **:tag-selection** — Production > Tag Selection (screenplay; working as Production)
-- **:untag** — Production > Untag (screenplay; working as Production)
-- **:show-tagged-words** — Production > Show Tagged Words (screenplay; working as Production)
-- **:break-down** — Production > Break Down (screenplay; working as Production)
-- **:next-scene-to-break-down** — Production > Break Down > Next Scene to Break Down (screenplay; working as Production)
-- **:mark-scene-done** — Production > Break Down > Mark Scene Done (screenplay; working as Production)
-- **:breakdown-sheets** — Production > Break Down > Breakdown Sheets (screenplay; working as Production)
-- **:stripboard** — Production > Stripboard (screenplay; working as Production)
-- **:schedule** — Production > Schedule (screenplay; working as Production)
-- **:add-day** — Production > Schedule > Add Day (screenplay; working as Production)
-- **:oneliner** — Production > Schedule > One-Liner (screenplay; working as Production)
-- **:day-out-of-days** — Production > Schedule > Day Out of Days (screenplay; working as Production)
-- **:export-shoot-days-ics** — Production > Export Shoot Days (.ics) (screenplay; working as Production)
-- **:reports** — Production > Reports (screenplay; working as Production)
-- **:unschedule-strip** — Production > Unschedule Strip (working as Production; while the stripboard is in front)
-- **:undo-board-change** — Take the board's last change back (Production > Undo Board Change) (working as Production; while the stripboard is in front)
-- **:edit-day** — Production > Edit Day (working as Production; while the stripboard is in front)
-- **:fold-all-days** — Production > Fold All Days (working as Production; while the stripboard is in front)
-- **:unfold-all-days** — Production > Unfold All Days (working as Production; while the stripboard is in front)
-- **:group-by-location** — Production > Group by Location (working as Production; while the stripboard is in front)
-- **:group-by-cast** — Production > Group by Cast (working as Production; while the stripboard is in front)
-- **:open-strip-scene** — The selected strip's scene in the script (the board's tab kept) (Production > Open Strip's Scene) (working as Production; while the stripboard is in front)
-- **:strip-checked** — The selected strip's scene changed since it was scheduled: checked, its flag taken away (Production > Strip Checked) (working as Production; while the stripboard is in front)
-- **:close-stripboard** — Production > Close Stripboard (working as Production; while the stripboard is in front)
+- **:lock-scene-numbers** — Production > Lock Scene Numbers (screenplay)
+- **:unlock-scene-numbers** — Production > Unlock Scene Numbers (screenplay)
+- **:renumber-scenes** — Production > Renumber Scenes (screenplay)
+- **:omit-scene** — Production > Omit Scene (screenplay)
+- **:restore-scene** — Production > Restore Scene (screenplay)
+- **:issue-draft** — Production > Issue Draft (screenplay)
+- **:withdraw-last-issue** — Production > Withdraw Last Issue (screenplay)
+- **:lock-pages** — Production > Lock Pages (screenplay)
+- **:unlock-pages** — Production > Unlock Pages (screenplay)
+- **:revised-pages-pdf** — Production > Revise > Revised Pages PDF (screenplay)
+- **:compare-with-last-issue** — Production > Revise > Compare with the Last Issue (screenplay)
+- **:tag-selection** — Production > Tag Selection (screenplay)
+- **:untag** — Production > Untag (screenplay)
+- **:show-tagged-words** — Production > Show Tagged Words (screenplay)
+- **:break-down** — Production > Break Down (screenplay)
+- **:next-scene-to-break-down** — Production > Break Down > Next Scene to Break Down (screenplay)
+- **:mark-scene-done** — Production > Break Down > Mark Scene Done (screenplay)
+- **:breakdown-sheets** — Production > Break Down > Breakdown Sheets (screenplay)
+- **:stripboard** — Production > Stripboard (screenplay)
+- **:schedule** — Production > Schedule (screenplay)
+- **:add-day** — Production > Schedule > Add Day (screenplay)
+- **:oneliner** — Production > Schedule > One-Liner (screenplay)
+- **:day-out-of-days** — Production > Schedule > Day Out of Days (screenplay)
+- **:export-shoot-days-ics** — Production > Export Shoot Days (.ics) (screenplay)
+- **:reports** — Production > Reports (screenplay)
+- **:unschedule-strip** — Production > Unschedule Strip (while the stripboard is in front)
+- **:undo-board-change** — Take the board's last change back (Production > Undo Board Change) (while the stripboard is in front)
+- **:edit-day** — Production > Edit Day (while the stripboard is in front)
+- **:fold-all-days** — Production > Fold All Days (while the stripboard is in front)
+- **:unfold-all-days** — Production > Unfold All Days (while the stripboard is in front)
+- **:group-by-location** — Production > Group by Location (while the stripboard is in front)
+- **:group-by-cast** — Production > Group by Cast (while the stripboard is in front)
+- **:open-strip-scene** — The selected strip's scene in the script (the board's tab kept) (Production > Open Strip's Scene) (while the stripboard is in front)
+- **:strip-checked** — The selected strip's scene changed since it was scheduled: checked, its flag taken away (Production > Strip Checked) (while the stripboard is in front)
+- **:close-stripboard** — Production > Close Stripboard (while the stripboard is in front)
 
 ### View
 
@@ -326,7 +324,6 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:statistics** — View > Statistics (screenplay)
 - **:fullscreen** — View > Fullscreen
 - **:document-type** `item` — View > Document Type
-- **:working-as** `item` — View > Working As (screenplay)
 - **:expand-selection** — Select the unit around the selection: the line, its speech, its scene, its section (View > Structure > Expand Selection) (screenplay)
 - **:shrink-selection** — Back to the selection before Expand Selection (View > Structure > Shrink Selection) (screenplay)
 - **:outline** — View > Outline
@@ -334,7 +331,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:import-notes** — View > Import Notes (screenplay)
 - **:characters** — View > Characters
 - **:cards** — View > Cards (screenplay)
-- **:production** — View > Production (screenplay; working as Production)
+- **:production** — View > Production (screenplay)
 - **:references** — View > References (Markdown)
 - **:help-pane** — View > Help
 - **:changes** — View > Changes
@@ -369,8 +366,8 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 ### Page
 
 - **:revision-marks-since** `item` — Page > Marks > More… > Revision Marks Since (screenplay)
-- **:new-scenes-number** `item` — Page > Numbers > More… > A New Scene's Number (screenplay; working as Production)
-- **:continued-where-scene-breaks** — Page > CONTINUED Where a Scene Breaks (screenplay; working as Production)
+- **:new-scenes-number** `item` — Page > Numbers > More… > A New Scene's Number (screenplay)
+- **:continued-where-scene-breaks** — Page > CONTINUED Where a Scene Breaks (screenplay)
 - **:number-scenes-in-exports** — Page > Number the Scenes in Exports (screenplay)
 - **:paper** `item` — Page > Paper (screenplay)
 - **:print-title-page** — Page > Print the Title Page (screenplay)

@@ -12,9 +12,9 @@ import (
 // A new user works Flexible; a user from before the styles gets the one
 // their role says, once, and keeps a style they chose.
 func TestStyleOfNewAndOldUsers(t *testing.T) {
-	oldRole, oldStyle := defaultRole, defaultStyle
-	defaultRole, defaultStyle = roleWriter, styleFlexible
-	t.Cleanup(func() { defaultRole, defaultStyle = oldRole, oldStyle })
+	oldStyle := defaultStyle
+	defaultStyle = styleFlexible
+	t.Cleanup(func() { defaultStyle = oldStyle })
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
 	if s := NewSettings(); s.GetString(revisionStylePref) != styleFlexible {

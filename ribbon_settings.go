@@ -138,10 +138,10 @@ func settingCommands() []*command {
 		c.when = screenplayOnly
 	}
 	for _, c := range cs[8:] { // production's
-		c.when, c.role = screenplayOnly, productionRole
+		c.when = screenplayOnly
 	}
 	numbers := toggleSetting("set.sceneNumbers", T("Number the Scenes in Exports"), "fountain-scene-numbers", sceneNumbersIcon, nil)
-	numbers.when = screenplayOnly // (every role: the Page tab's too)
+	numbers.when = screenplayOnly // (the Page tab's too)
 	toolbar := toggleSetting("set.toolbar", T("Toolbar"), "toolbar-visible", toolbarIcon, func(w *MainWindow) {
 		if !w.settings.GetBoolean("toolbar-visible") {
 			w.setStatus(T("Toolbar hidden: View > Toolbar shows it again"))
@@ -392,8 +392,6 @@ func (pd *PreferencesDialog) followSetting(key string) {
 		}
 	}()
 	switch key {
-	case rolePref:
-		pd.roleSelect.SetSelected(T(roleLabel(s.GetString(rolePref))))
 	case revisionStylePref:
 		pd.styleSelect.SetSelected(T(styleLabel(s.GetString(revisionStylePref))))
 	case "script-format":

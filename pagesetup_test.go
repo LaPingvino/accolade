@@ -206,7 +206,6 @@ func TestPageSetupFollowsRibbon(t *testing.T) {
 	holdUI(t)
 	w, _ := scriptWindow(t, revScript)
 	r := ribbonOnFor(t, w)
-	w.workAs(roleProduction)
 	t.Cleanup(func() {
 		w.settings.SetBoolean("fountain-scene-numbers", false)
 		w.settings.SetBoolean(continuedsPref, false)
