@@ -12,12 +12,14 @@ import (
 
 // Accolade's own blocks fold away (LOOP.md, Joop 2026-11-20): in the
 // script's editor the boneyard blocks at its end (/* Characters */,
-// /* Source */, /* Adaptation */, /* Production */, /* Notes */) and an
+// /* Source */, /* Adaptation */, /* Production */, /* Fix-Up */,
+// /* Notes */) and an
 // OMITTED scene's kept boneyard ("/* Omitted 3 … */") are folded by
 // default, each to one quiet line that says what it holds:
 //
 //	▸ Production · scene numbers locked · pages locked · Blue
 //	▸ Characters · 5, 4 with notes
+//	▸ Fix-Up · 2 corrections · Name: Jews
 //	▸ Omitted scene · INT. TAVERN - DAY #3#, 3 lines
 //
 // Display only: the text is the text, for the file, other apps, peers
@@ -38,6 +40,7 @@ const (
 	blockProduction
 	blockCharacters
 	blockOmitted
+	blockFixUp
 )
 
 // blockFold is one of the blocks in the script: its lines [first, last]
@@ -124,7 +127,7 @@ func findBlockFolds(text string) []blockFold {
 		t    tailBlock
 		kind blockKind
 		name string
-	}{{ts.chars, blockCharacters, T("Characters")}, {ts.src, blockSource, T("Source")}, {ts.adapt, blockAdaptation, T("Adaptation")}, {ts.prod, blockProduction, T("Production")}}
+	}{{ts.chars, blockCharacters, T("Characters")}, {ts.src, blockSource, T("Source")}, {ts.adapt, blockAdaptation, T("Adaptation")}, {ts.prod, blockProduction, T("Production")}, {ts.fix, blockFixUp, T("Fix-Up")}}
 	for _, k := range kinds {
 		if k.t.ok {
 			add(k.kind, k.name, k.t.bstart, k.t.bend)
@@ -223,7 +226,7 @@ func (f *folds) label(line int) string {
 
 // blockName is how a block is called on its line.
 func blockName(k blockKind) string {
-	return [...]string{T("Notes"), T("Source"), T("Adaptation"), T("Production"), T("Characters"), T("Omitted scene")}[k]
+	return [...]string{T("Notes"), T("Source"), T("Adaptation"), T("Production"), T("Characters"), T("Omitted scene"), T("Fix-Up")}[k]
 }
 
 // blockSummary is what a block's folded line says after its name.
@@ -289,6 +292,13 @@ func (w *MainWindow) blockSummary(b *blockFold, text, inside string) string {
 			}
 		}
 		parts = append(parts, T("%s, %d with notes", groupDigits(len(l.entries)), with))
+	case blockFixUp: // its corrections (fixup.go), the first by its title
+		cs := scriptCorrections(text)
+		if len(cs) == 0 {
+			parts = append(parts, nCount(len(nonEmptyLines(inside)), "%s line", "%s lines"))
+			break
+		}
+		parts = append(parts, nCount(len(cs), "%s correction", "%s corrections"), correctionTitle("", cs[0]))
 	case blockOmitted:
 		lines := nonEmptyLines(inside)
 		head := ""

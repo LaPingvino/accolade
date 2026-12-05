@@ -617,7 +617,9 @@ func (w *MainWindow) writeCorrected(text, out string, cs []rules.Correction, kee
 					b.Replace(bs, be, block)
 				}
 			}
-			b.SetCursor(min(start, b.Len()), false)
+			if out != text { // (only the block written: the cursor stays, out of the block, which stays folded)
+				b.SetCursor(min(start, b.Len()), false)
+			}
 		})
 	})
 }

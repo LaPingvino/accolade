@@ -9,6 +9,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/test"
 )
 
 // shownRows are the editor's rows as drawn, as text.
@@ -159,5 +160,50 @@ func TestBlockFoldScreenshots(t *testing.T) {
 		e.SetCursorOffset(strings.Index(e.Text(), "#:~:text=THE,near") + 10)
 		shotTo(t, w, "chips-raw-"+size.name)
 		e.SetCursorOffset(strings.Index(e.Text(), "Yes. [[from"))
+	}
+}
+
+// The Fix-Up block folds as the others do (Joop, 0.23.0: it did not):
+// in a file opened with one, after "…and All Like It" keeps a rule in
+// it, and opened again.
+func TestBlockFoldFixUp(t *testing.T) {
+	w, p := scriptWindow(t, ruleScript())
+	w.previewNoteRule(importNotesOf(w.textEditor.Text())[0], 0)
+	test.Tap(w.ruleAsked.take)
+	text := w.textEditor.Text()
+	if !strings.Contains(text, "/* Fix-Up") {
+		t.Fatalf("no Fix-Up block:\n%s", text)
+	}
+	folded := func(when string) {
+		t.Helper()
+		if rowWith(w, "▸ Fix-Up · 1 correction · jews → Jews") == "" || rowWith(w, `Word = "jews"`) != "" {
+			t.Errorf("%s: the Fix-Up block is not folded:\n%s", when, strings.Join(shownRows(w), "\n"))
+		}
+	}
+	w.textEditor.Refresh()
+	folded("after the rule was kept")
+	if err := os.WriteFile(p, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.LoadFile(p); err != nil {
+		t.Fatal(err)
+	}
+	w.textEditor.Refresh()
+	folded("opened again")
+	// opened by hand it stays open, as the others
+	f := w.scriptFolds
+	var fb *blockFold
+	for _, b := range f.blocksOf() {
+		if b.kind == blockFixUp {
+			fb = &b
+		}
+	}
+	if fb == nil {
+		t.Fatal("no Fix-Up fold")
+	}
+	f.foldLine(fb.first)
+	w.textEditor.SetCursorOffset(0)
+	if rowWith(w, "▸ Fix-Up") != "" {
+		t.Error("opened by hand, it folded again")
 	}
 }
