@@ -187,6 +187,42 @@ func TestIssueEditMarks(t *testing.T) {
 	}
 }
 
+// Notes never print: a note added, edited or taken out after an issue
+// marks no line, in Rigid's issues and Flexible's since-a-version alike;
+// the text beside it changed does.
+func TestNoteEditsMarkNothing(t *testing.T) {
+	w, _ := scriptWindow(t, revScript)
+	issueNow(t, w, "White", time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local))
+	replaceText(t, w, "Mud everywhere.", "Mud everywhere. [[ask about the dog]]")
+	if got := marked(w); len(got) != 0 {
+		t.Errorf("a note added: %v", got)
+	}
+	replaceText(t, w, "[[ask about the dog]]", "[[ask Anna about the dog]]")
+	if got := marked(w); len(got) != 0 {
+		t.Errorf("a note edited: %v", got)
+	}
+	replaceText(t, w, "It never stops.", "[[rain all through]]\nIt never stops.")
+	if got := marked(w); len(got) != 0 {
+		t.Errorf("a note on a line of its own: %v", got)
+	}
+	if !sameLines(bodyLines(w.textEditor.Text()), w.revisions.chain.issues[0].lines) {
+		t.Error("the open set opened for notes alone")
+	}
+	replaceText(t, w, "Mud everywhere. [[ask Anna about the dog]]", "Mud everywhere, and a dog. [[ask Anna about the dog]]")
+	if got := marked(w); len(got) != 1 || got["Mud everywhere, and a dog. [[ask Anna about the dog]]"] != "Blue" {
+		t.Errorf("the text beside a note changed: %v", got)
+	}
+	// Flexible's marks since a version: the same diff
+	c := w.revisions.chain
+	base := c.issues[0].lines
+	marks, _, _ := c.marksSince(base, strings.Replace(strings.Join(base, "\n"), "It never stops.", "It never stops. [[later]]", 1), time.Now())
+	for i, m := range marks {
+		if m != "" {
+			t.Errorf("since a version, a note marked line %d", i)
+		}
+	}
+}
+
 // The menu has Issue Draft…, and its dialog names the next set.
 func TestIssueDraftMenu(t *testing.T) {
 	w, _ := scriptWindow(t, revScript)

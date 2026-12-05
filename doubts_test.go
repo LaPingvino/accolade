@@ -292,6 +292,14 @@ func TestImportNotesRevisionMarks(t *testing.T) {
 	if got := marked(w); len(got) != 0 {
 		t.Errorf("marks after Undo: %v", got)
 	}
+	// Keep takes the note out, the print as it was: no mark
+	w.takeImportNote(importNotesOf(w.textEditor.Text())[0], -1) // FURHMANN kept
+	if strings.Contains(w.textEditor.Text(), "name-variant/FURHMANN") || strings.Contains(w.textEditor.Text(), `"FURHMANN" →`) {
+		t.Fatal("not kept")
+	}
+	if got := marked(w); len(got) != 0 {
+		t.Errorf("marks after Keep: %v", got)
+	}
 }
 
 // A note whose reading was changed by hand is not taken: the text stays

@@ -142,20 +142,31 @@ func bodyLines(text string) []string {
 	return strings.Split(text[:bodyEndByte(text)], "\n")
 }
 
+// printedLine is a line as the revision marks compare it: without its
+// notes ([[…]], which never print: a note added, edited or taken out, an
+// import note kept, changes no page) and the spaces around it. A line
+// that is only a note is blank to them.
+func printedLine(l string) string {
+	if strings.Contains(l, "[[") {
+		l = lex.StripNotes(l)
+	}
+	return strings.TrimSpace(l)
+}
+
 // carry are the marks of the new lines: a line the same as an old one
-// has the old one's mark, a new or changed line set, and the line after
-// a deletion (the last line for one at the end) set too. Blank lines are
-// left out of the comparison and never marked.
+// (printedLine) has the old one's mark, a new or changed line set, and
+// the line after a deletion (the last line for one at the end) set too.
+// Blank lines are left out of the comparison and never marked.
 func carry(old, oldMarks, new []string, set string) []string {
 	var ok, nk []string
 	var oi, ni []int
 	for i, l := range old {
-		if t := strings.TrimSpace(l); t != "" {
+		if t := printedLine(l); t != "" {
 			ok, oi = append(ok, t), append(oi, i)
 		}
 	}
 	for i, l := range new {
-		if t := strings.TrimSpace(l); t != "" {
+		if t := printedLine(l); t != "" {
 			nk, ni = append(nk, t), append(ni, i)
 		}
 	}
@@ -313,21 +324,21 @@ func (c *revisionChain) marksOf(text string, all bool, now time.Time) (marks []s
 	return marks, sets, current
 }
 
-// sameLines tells whether two bodies are the same but for blank lines
-// and the spaces at the ends of lines.
+// sameLines tells whether two bodies print the same: the same but for
+// blank lines, the spaces at the ends of lines and notes (printedLine).
 func sameLines(a, b []string) bool {
 	i, j := 0, 0
 	for {
-		for i < len(a) && strings.TrimSpace(a[i]) == "" {
+		for i < len(a) && printedLine(a[i]) == "" {
 			i++
 		}
-		for j < len(b) && strings.TrimSpace(b[j]) == "" {
+		for j < len(b) && printedLine(b[j]) == "" {
 			j++
 		}
 		if i == len(a) || j == len(b) {
 			return i == len(a) && j == len(b)
 		}
-		if strings.TrimSpace(a[i]) != strings.TrimSpace(b[j]) {
+		if printedLine(a[i]) != printedLine(b[j]) {
 			return false
 		}
 		i, j = i+1, j+1
