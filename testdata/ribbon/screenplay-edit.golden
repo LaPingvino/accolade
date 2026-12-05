@@ -21,6 +21,11 @@ tabs: File Write Page [Edit] Revision Production Versions Collaboration View
   S Swap icon=foreground_view-refresh.svg name=Swap…
   S Move icon=foreground_content-paste.svg name=Move…
   T More Structure icon=foreground_more-horizontal.svg name=More Structure: the group's other commands and its settings, on a tab
+## Case
+  S UPPER icon=foreground_case.svg name=UPPERCASE
+  S lower icon=foreground_case.svg name=lowercase
+  S Sentence icon=foreground_case.svg name=Sentence case
+  T More Case icon=foreground_more-horizontal.svg name=More Case: the group's other commands and its settings, on a tab
 ## Fix-Up
   L Fix Lines icon=foreground_search-replace.svg name=Fix Lines Like This…
 ## Script

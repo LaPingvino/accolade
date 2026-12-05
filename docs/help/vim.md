@@ -38,6 +38,10 @@ The screenplay's own: a **scene** is a text object (`as`, `is`), so is a **secti
 - **r + a character** — replace the character under the cursor
 - **u, Ctrl+R** — undo, redo (each command is one step)
 - **.** — the last change again, at the cursor, one undo step: cic and a name, then ]d . renames the next cue too (its extension kept); dad then . deletes the next speech; a count takes the change's place
+- **gU gu g~ + a motion** — upper case, lower case, the case turned, over what the motion or object passes: gUiw, guas, g~$; gUU guu g~~ the line (a count: lines)
+- **gS + a motion** — Sentence case, the names as the script writes them (Accolade's): gSS the line, gSad a speech; over several lines a cue, a heading and a transition keep their capitals
+- **~** — the case of the character under the cursor turned, onward (a count: that many)
+- **U u ~ gS in visual mode** — the selection in upper case, lower case, the case turned, Sentence case
 
 ### Text objects and the structure
 
@@ -83,7 +87,7 @@ The screenplay's own: a **scene** is a text object (`as`, `is`), so is a **secti
 
 ### Not there
 
-Vim mode is not a full Vim: marks (m and ' with a letter: m is the structure's move), named registers (" and a letter: one register), macros (q, @), . after a change made in visual mode, %, * #, n N (the search bar's Find Next and Find Previous, Ctrl+G, do that), the paragraph objects (ip ap: the screenplay's ad aa aB stand in), block visual (Ctrl+V), > < ~, and :set.
+Vim mode is not a full Vim: marks (m and ' with a letter: m is the structure's move), named registers (" and a letter: one register), macros (q, @), . after a change made in visual mode, %, * #, n N (the search bar's Find Next and Find Previous, Ctrl+G, do that), the paragraph objects (ip ap: the screenplay's ad aa aB stand in), block visual (Ctrl+V), > <, g? (rot13), and :set; Title Case is :title-case.
 
 ## Helix
 
@@ -113,6 +117,8 @@ Selection first: a motion selects what it passes over, then a command acts on th
 - **p P** — put after / before (lines after or before the line; a scene or section after or before the cursor's)
 - **r + a character** — replace the character under the cursor
 - **u U, Ctrl+R** — undo, redo
+- **\` Alt+\` ~** — the selections in lower case, upper case, the case turned (a cursor alone: its line)
+- **Alt+~** — the selections in Sentence case, the names as the script writes them (Accolade's; Alt+Shift+\`)
 
 ### Text objects and the structure
 
@@ -164,7 +170,7 @@ Selection first: a motion selects what it passes over, then a command acts on th
 
 ### Not there
 
-Helix mode is not a full Helix: goto mode beyond gg (g and a letter: the outline's, as vim's), space mode, match mode beyond mi and ma with s and S (mm, ms), registers, macros, repeat (. and Alt+.), n N (the search bar does that), the tree-sitter objects (a function, a class).
+Helix mode is not a full Helix: goto mode beyond gg (g and a letter: the outline's, as vim's), space mode, match mode beyond mi and ma with s and S (mm, ms), registers, macros, repeat (. and Alt+.), n N (the search bar does that), the tree-sitter objects (a function, a class); Title Case is :title-case.
 
 ## Selecting by kind
 

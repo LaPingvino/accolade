@@ -178,6 +178,11 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:paste** — Edit > Paste
 - **:paste-structure** — An outline copied from Workflowy, OmniOutliner… (indented lines or OPML) put in as sections and synopses (Edit > Paste as Structure) (screenplay)
 - **:select-all** — Edit > Select All
+- **:uppercase** — The selection (or the line) in capitals (Edit > Change Case > UPPERCASE)
+- **:lowercase** — The selection (or the line) in lower case (Edit > Change Case > lowercase)
+- **:sentence-case** — The selection (or the line) with a capital at each sentence's start, the names as the script writes them: for a line left in capitals (Edit > Change Case > Sentence case)
+- **:title-case** — A capital at each word's start but the short words inside (of, the); names as the script writes them (Edit > Change Case > Title Case)
+- **:cycle-case** — Edit > Change Case > Cycle Case
 - **:script-language** — Edit > Script Language (screenplay)
 - **:editor-keys** `item` — Edit > Settings > Editor Keys
 - **:scripts-language-for-new-scripts-by-default** — Edit > Script's Language for New Scripts by Default (screenplay)

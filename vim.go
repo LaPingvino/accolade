@@ -21,7 +21,8 @@ import (
 //	insert      i a I A o O
 //	edit        x X dd D cc C yy Y p P J r<c> u Ctrl+R
 //	operators   d c y with a motion (dw, c$, y3j ...)
-//	visual      v V, then a motion, then d x y c
+//	case        gU gu g~ gS with a motion (gUiw, guu, gSS), ~ (case.go)
+//	visual      v V, then a motion, then d x y c, U u ~ gS
 //	search      / (the search bar)
 //
 // Each command is one undo step.
@@ -100,6 +101,9 @@ type vim struct {
 	lastFind [2]rune
 	// dot is the repeat's (., vim_repeat.go)
 	dot dotState
+	// caseRead reads the text for a case change, the window's way (its
+	// language, its names: case.go); nil: as a script in English
+	caseRead func(lost []int) caseRead
 }
 
 func newVim(e *editor.ScriptEditor) *vim {
@@ -199,7 +203,7 @@ func (v *vim) shortcut(s fyne.Shortcut) bool {
 	if !v.active() || v.mode == vimInsert {
 		return false
 	}
-	if v.helix != nil && v.helix() && v.multiShortcut(s) {
+	if v.helix != nil && v.helix() && (v.multiShortcut(s) || v.caseShortcut(s)) {
 		return true
 	}
 	c, ok := s.(*desktop.CustomShortcut)
@@ -274,6 +278,12 @@ func (v *vim) rune(r rune) bool {
 			v.motion('g')
 		case strings.ContainsRune("jkhls", r) && v.org != nil && !v.visual(): // evil-org: headings; gs: the scene's guessed link (linkup.go)
 			v.org("g" + string(r))
+		case strings.ContainsRune("Uu~S", r) && !(v.helix != nil && v.helix()): // the case operators (case.go)
+			if v.visual() {
+				v.visualCase(r)
+			} else {
+				v.op, v.opCount, v.count = r, v.count, 0
+			}
 		}
 		return true
 	}
@@ -413,6 +423,8 @@ func (v *vim) normalKey(r rune) {
 		n := v.count
 		v.count, v.opCount = 0, 0
 		v.repeat(n)
+	case '~': // the case of the characters under the cursor turned, onward (case.go)
+		v.tilde()
 	default:
 		v.motion(r)
 	}
@@ -618,6 +630,10 @@ func (v *vim) operatorKey(r rune) {
 // apply does an operator on [from, to); lines: whole lines (with their
 // line break).
 func (v *vim) apply(op rune, t []rune, from, to int, lines bool) {
+	if c, ok := caseOp(op); ok { // gU gu g~ gS: no register
+		v.applyCase(c, from, to, lines)
+		return
+	}
 	if lines && to < len(t) && t[to] == '\n' && op != 'c' {
 		to++
 	}
@@ -689,6 +705,8 @@ func boolInt(b bool) int {
 // operator acts on it.
 func (v *vim) visualKey(r rune) {
 	switch r {
+	case 'U', 'u', '~':
+		v.visualCase(r)
 	case 'd', 'x', 'y', 'c':
 		t := []rune(v.e.Text())
 		from, to := v.selection(t)
@@ -904,5 +922,7 @@ func (v *vim) helixKey(r rune) {
 		v.g = true
 	case 'f', 't', 'F', 'T': // select to a character (vim_find.go)
 		v.find = r
+	case '`', '~': // lower case, the case turned: the selections (none: the line; case.go)
+		v.helixCase(map[rune]caseChange{'`': caseLower, '~': caseToggle}[r])
 	}
 }

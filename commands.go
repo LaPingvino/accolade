@@ -689,6 +689,8 @@ func newRegistry() *registry {
 			run: func(w *MainWindow) { w.editShortcut(&fyne.ShortcutSelectAll{}) }},
 	)
 
+	add(caseCommands()...) // UPPERCASE, lowercase, Sentence case … (case.go)
+
 	// Format: the line's element (Ctrl+1 to Ctrl+8), its direction and
 	// language, emphasis; Edit's moving lines
 	for i, el := range toolbarElements {
@@ -1038,6 +1040,7 @@ func newRegistry() *registry {
 			sep(), at("edit.cut"), at("edit.copy"), at("edit.paste"), at("edit.pasteStructure"), at("edit.selectAll"),
 			sep(), at("edit.find"), at("edit.replace"), at("edit.findNext"), at("edit.findPrevious"),
 			at("edit.fixLines"), at("edit.importNotes"),
+			{label: "Change Case", sub: caseMenu()},
 			// the script's own: its title page and its language
 			sep(), at("file.titlePage"), at("format.language"), at("set.defaultLanguage"),
 			sep(), at("app.preferences"),
@@ -1128,6 +1131,7 @@ func newRegistry() *registry {
 		madeFor(productionRole, (*MainWindow).tagAsLastItems), at("production.tag"), madeFor(productionRole, (*MainWindow).untagHereItems),
 		sep(), at("edit.cut"), at("edit.copy"), at("edit.paste"),
 		sep(), at("write.note"), at("edit.fixLines"), // a note where the click was (reach.go)
+		{label: "Change Case", sub: caseMenu()[:3]}, // a selection's (the line's) capitals
 	}
 	for id, short := range ribbonLabels {
 		cmd := r.byID[id]
@@ -1404,6 +1408,7 @@ var ribbonLabels = map[string]string{
 	// Edit
 	"edit.findNext": TL("Next"), "edit.findPrevious": TL("Previous"),
 	"format.language": TL("Language"),
+	"edit.caseUpper":  TL("UPPER"), "edit.caseLower": TL("lower"), "edit.caseSentence": TL("Sentence"), // (the group says Case: the tab fits 1000 px)
 	// Adaptation
 	"source.saveAs": TL("Save As"), "source.keepInside": TL("Keep in Script"),
 	"source.newScene": TL("New Scene"), "source.goScene": TL("To the Script"), "source.show": TL("In the Source"), "source.link": TL("Link"),
@@ -1513,6 +1518,10 @@ func ribbonLayout() []ribbonTab {
 				// the structural editing's finer moves (View > Structure)
 				more: []home{at("structure.expand"), at("structure.shrink"), at("structure.raise"), at("structure.lower"),
 					at("structure.slurp"), at("structure.barf"), at("structure.intoNext"), at("structure.intoPrev"), at("structure.transpose")}},
+			// capitals gone astray set right (case.go); Title Case, an
+			// English heading's, not a screenplay's, under More
+			{title: "Case", homes: []home{at("edit.caseUpper"), at("edit.caseLower"), at("edit.caseSentence")},
+				more: []home{at("edit.caseTitle"), at("edit.caseCycle")}},
 			// an imported script's lines set right, many at once (fixup.go)
 			{title: "Fix-Up", homes: []home{big("edit.fixLines")}},
 			{title: "Script", mdTitle: "Document", homes: []home{at("file.titlePage"), at("format.language")},

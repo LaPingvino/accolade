@@ -200,7 +200,8 @@ var correctionElementWords = map[string]string{
 // correctionPresetNames are the presets' names.
 var correctionPresetNames = []string{
 	TL("Collapse runs of spaces"), TL("Drop (MORE) and (CONT'D)"), TL("Drop page numbers"), TL("Scene headings in capitals"),
-	TL("Join across blank lines"), TL("Join words broken by hyphens"), TL("Parentheticals off the cue's line"),
+	TL("Join across blank lines"), TL("Join words broken by hyphens"), TL("Long parentheticals as action"),
+	TL("Parentheticals off the cue's line"),
 	TL("Remove emphasis"), TL("Remove underlining"), TL("Split glued cues"), TL("Split NAME: speech"),
 }
 

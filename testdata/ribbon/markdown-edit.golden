@@ -15,6 +15,11 @@ tabs: File Write Page [Edit] Adaptation Revision Versions Collaboration View
 ## Structure
   S Move Up icon=foreground_arrow-up.svg name=Move Up
   S Move Down icon=foreground_arrow-down.svg name=Move Down
+## Case
+  S UPPER icon=foreground_case.svg name=UPPERCASE
+  S lower icon=foreground_case.svg name=lowercase
+  S Sentence icon=foreground_case.svg name=Sentence case
+  T More Case icon=foreground_more-horizontal.svg name=More Case: the group's other commands and its settings, on a tab
 ## Settings
   S Editor Keys icon=foreground_editor-keys.svg name=Editor Keys
   S Preferences icon=foreground_settings.svg name=Preferences… (Ctrl+,)

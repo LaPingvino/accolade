@@ -43,6 +43,7 @@ Ctrl is Cmd on a Mac. This page is made from Accolade's own list of commands, so
 - **Replace** — Ctrl+H (on a Mac Cmd+Option+F)
 - **Find Next** — Ctrl+G
 - **Find Previous** — Ctrl+Shift+G
+- **Cycle Case** — Shift+F3
 - **Title Page** — Ctrl+Shift+T (screenplay; in the browser Ctrl+Shift+Alt+T)
 - **Preferences** — Ctrl+,
 
@@ -170,6 +171,10 @@ Preferences > Look & Keys > Editor keys gives the editor vim's or helix's keys; 
 - **r + a character** — replace the character under the cursor
 - **u, Ctrl+R** — undo, redo (each command is one step)
 - **.** — the last change again, at the cursor, one undo step: cic and a name, then ]d . renames the next cue too (its extension kept); dad then . deletes the next speech; a count takes the change's place
+- **gU gu g~ + a motion** — upper case, lower case, the case turned, over what the motion or object passes: gUiw, guas, g~$; gUU guu g~~ the line (a count: lines)
+- **gS + a motion** — Sentence case, the names as the script writes them (Accolade's): gSS the line, gSad a speech; over several lines a cue, a heading and a transition keep their capitals
+- **~** — the case of the character under the cursor turned, onward (a count: that many)
+- **U u ~ gS in visual mode** — the selection in upper case, lower case, the case turned, Sentence case
 
 #### Text objects and the structure
 
@@ -239,6 +244,8 @@ Preferences > Look & Keys > Editor keys gives the editor vim's or helix's keys; 
 - **p P** — put after / before (lines after or before the line; a scene or section after or before the cursor's)
 - **r + a character** — replace the character under the cursor
 - **u U, Ctrl+R** — undo, redo
+- **\` Alt+\` ~** — the selections in lower case, upper case, the case turned (a cursor alone: its line)
+- **Alt+~** — the selections in Sentence case, the names as the script writes them (Accolade's; Alt+Shift+\`)
 
 #### Text objects and the structure
 

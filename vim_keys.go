@@ -60,6 +60,12 @@ var modeKeys = []modeKey{
 	{"vim", "Changing", "u, Ctrl+R", "undo, redo (each command is one step)", []string{"u"}},
 	{"vim", "Changing", ".", "the last change again, at the cursor, one undo step: cic and a name, then ]d . renames the next cue too (its extension kept); dad then . deletes the next speech; a count takes the change's place", []string{"."}},
 	{"helix", "Changing", "u U, Ctrl+R", "undo, redo", []string{"u", "U"}},
+	{"vim", "Changing", "gU gu g~ + a motion", "upper case, lower case, the case turned, over what the motion or object passes: gUiw, guas, g~$; gUU guu g~~ the line (a count: lines)", []string{"gUiw", "guu", "g~~", "gUU", "gu", "gU", "g~"}},
+	{"vim", "Changing", "gS + a motion", "Sentence case, the names as the script writes them (Accolade's): gSS the line, gSad a speech; over several lines a cue, a heading and a transition keep their capitals", []string{"gSS", "gS"}},
+	{"vim", "Changing", "~", "the case of the character under the cursor turned, onward (a count: that many)", []string{"~"}},
+	{"vim", "Changing", "U u ~ gS in visual mode", "the selection in upper case, lower case, the case turned, Sentence case", []string{"vjU", "vju", "vj~", "VjgS"}},
+	{"helix", "Changing", "\\` Alt+\\` ~", "the selections in lower case, upper case, the case turned (a cursor alone: its line)", []string{"`", "~"}}, // (\\`: a backtick in Markdown, not code)
+	{"helix", "Changing", "Alt+~", "the selections in Sentence case, the names as the script writes them (Accolade's; Alt+Shift+\\`)", nil},
 
 	// Text objects and the structure
 	{"both", "Text objects and the structure", "]] [[", "the next / previous scene heading (helix: select that scene)", []string{"]]", "[["}},
@@ -120,9 +126,9 @@ var modeKeys = []modeKey{
 var modeUnsupported = map[string]string{
 	"vim": "marks (m and ' with a letter: m is the structure's move), named registers (\" and a letter: one register), macros (q, @), " +
 		". after a change made in visual mode, %, * #, n N (the search bar's Find Next and Find Previous, Ctrl+G, do that), the paragraph objects (ip ap: the screenplay's ad aa aB stand in), " +
-		"block visual (Ctrl+V), > < ~, and :set",
+		"block visual (Ctrl+V), > <, g? (rot13), and :set; Title Case is :title-case",
 	"helix": "goto mode beyond gg (g and a letter: the outline's, as vim's), space mode, match mode beyond mi and ma with s and S (mm, ms), " +
-		"registers, macros, repeat (. and Alt+.), n N (the search bar does that), the tree-sitter objects (a function, a class)",
+		"registers, macros, repeat (. and Alt+.), n N (the search bar does that), the tree-sitter objects (a function, a class); Title Case is :title-case",
 }
 
 // keysOfMode are the table's lines for mode ("vim" or "helix").

@@ -46,7 +46,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Export Treatment (PDF, Word)… | `file.exportTreatment` |  |  |  |  | :export-treatment |
 | Page Setup… | `file.pageSetup` |  |  |  | F G | :page-setup |
 | Print… | `file.print` | Ctrl+P | Cmd+P | Ctrl+P | F 3 | :print |
-| Preferences… | `app.preferences` | Ctrl+, | Cmd+, | Ctrl+, | E 2 | :preferences |
+| Preferences… | `app.preferences` | Ctrl+, | Cmd+, | Ctrl+, | E 5 | :preferences |
 | Undo | `edit.undo` | Ctrl+Z |  |  | E U | :undo |
 | Redo | `edit.redo` | Ctrl+Shift+Z | Cmd+Shift+Z | Ctrl+Shift+Z | E R | :redo |
 | Find… | `edit.find` | Ctrl+F | Cmd+F | Ctrl+F | E F | :find |
@@ -61,6 +61,11 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Paste | `edit.paste` | Ctrl+V |  |  | E P | :paste |
 | Paste as Structure | `edit.pasteStructure` |  |  |  |  | :paste-structure |
 | Select All | `edit.selectAll` | Ctrl+A |  |  | E S | :select-all |
+| UPPERCASE | `edit.caseUpper` |  |  |  | E 2 | :uppercase |
+| lowercase | `edit.caseLower` |  |  |  | E 3 | :lowercase |
+| Sentence case | `edit.caseSentence` |  |  |  | E 4 | :sentence-case |
+| Title Case | `edit.caseTitle` |  |  |  |  | :title-case |
+| Cycle Case | `edit.caseCycle` | Shift+F3 | Shift+F3 | Shift+F3 |  | :cycle-case |
 | Scene Heading | `format.element.Scene Heading` | Ctrl+1 | Cmd+1 | Ctrl+1 | W S | :element scene-heading |
 | Action | `format.element.Action` | Ctrl+2 | Cmd+2 | Ctrl+2 | W A | :element action |
 | Character | `format.element.Character` | Ctrl+3 | Cmd+3 | Ctrl+3 | W C | :element character |
@@ -432,7 +437,7 @@ The browser's are Chromium's reserved commands (chrome/browser/ui/accelerator_ta
 
 ## Clashes, per mode and platform
 
-None: TestNoKeyClashes looks at every state of the window with commands of its own (screenplay, Markdown, screenplay, adapting and in production, the source in the middle, the stripboard, the cards, the cards' timeline, the pages, Markdown's Live Preview, the ribbon, Smart, the ribbon, Fixed, with pandoc, an import to fix, the title page, a character, a shared script, Compare, merging, the Table Read, a phone, a format with buttons of its own), on each platform, and fails on two commands with one key, a command with a key its platform keeps, and a command with a key vim's or helix's normal mode takes (vim: Ctrl+R, Alt+J, Alt+K, Alt+H, Alt+L, Shift+Alt+J, Shift+Alt+K, Shift+Alt+H, Shift+Alt+L; helix: Ctrl+R, Alt+J, Alt+K, Alt+H, Alt+L, Shift+Alt+J, Shift+Alt+K, Shift+Alt+H, Shift+Alt+L, Alt+S, Alt+,; the menus' shortcuts are seen first, so such a command would take the key from the mode). TestModeKeysDocumented types every key in each mode and fails on one that does something without a line in the modes' table (vim_keys.go), which the help pages are made from.
+None: TestNoKeyClashes looks at every state of the window with commands of its own (screenplay, Markdown, screenplay, adapting and in production, the source in the middle, the stripboard, the cards, the cards' timeline, the pages, Markdown's Live Preview, the ribbon, Smart, the ribbon, Fixed, with pandoc, an import to fix, the title page, a character, a shared script, Compare, merging, the Table Read, a phone, a format with buttons of its own), on each platform, and fails on two commands with one key, a command with a key its platform keeps, and a command with a key vim's or helix's normal mode takes (vim: Ctrl+R, Alt+J, Alt+K, Alt+H, Alt+L, Shift+Alt+J, Shift+Alt+K, Shift+Alt+H, Shift+Alt+L; helix: Ctrl+R, Alt+J, Alt+K, Alt+H, Alt+L, Shift+Alt+J, Shift+Alt+K, Shift+Alt+H, Shift+Alt+L, Alt+S, Alt+,, Alt+\`, Shift+Alt+\`; the menus' shortcuts are seen first, so such a command would take the key from the mode). TestModeKeysDocumented types every key in each mode and fails on one that does something without a line in the modes' table (vim_keys.go), which the help pages are made from.
 
 Found and fixed by this audit:
 

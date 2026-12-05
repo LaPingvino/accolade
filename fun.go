@@ -86,6 +86,8 @@ var funLines = map[string][]funLine{
 			line: "Open one scene alone and write it as if it were the whole script; the breadcrumb takes you back out an act at a time"},
 		{run: "view.dialogueOnly", line: "Read a scene as its speeches alone, and page from one speech to the next"},
 		{run: "view.hideTitlePage", line: "Hide the title page while you write: it still prints"},
+		{run: "edit.caseSentence", also: []string{"edit.caseUpper", "edit.caseLower", "edit.caseTitle", "edit.caseCycle"},
+			line: "Typed a speech with Caps Lock on? Sentence case sets it right and keeps the names as the script spells them"},
 		{run: "view.preview", also: []string{"preview."}, line: "Keep the pages open beside you; they follow your typing"},
 		{run: "edit.fixLines", line: "Fix one line and let Accolade fix every line like it"},
 		{run: "edit.importNotes", also: []string{"view.importNotes"}, line: "After a PDF import, settle what it was unsure of: a word's capital, a name's spelling, a group at a time"},

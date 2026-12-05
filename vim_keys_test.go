@@ -179,7 +179,7 @@ func TestVimHelpPage(t *testing.T) {
 func modeTokens(mode string) map[string]bool {
 	out := map[string]bool{}
 	for _, k := range keysOfMode(mode) {
-		for _, f := range strings.FieldsFunc(k.keys, func(r rune) bool { return r == ' ' }) {
+		for _, f := range strings.FieldsFunc(strings.ReplaceAll(k.keys, "\\`", "`"), func(r rune) bool { return r == ' ' }) { // (\`: Markdown's backtick)
 			if strings.HasSuffix(f, ",") && !strings.HasSuffix(f, "+,") {
 				f = strings.TrimSuffix(f, ",")
 			}
@@ -220,7 +220,7 @@ func TestModeShortcutsListed(t *testing.T) {
 		for r := 'A'; r <= 'Z'; r++ {
 			keys = append(keys, fyne.KeyName(string(r)))
 		}
-		keys = append(keys, fyne.KeyComma, fyne.KeyPeriod, fyne.KeySlash)
+		keys = append(keys, fyne.KeyComma, fyne.KeyPeriod, fyne.KeySlash, fyne.KeyBackTick)
 		for _, k := range keys {
 			for _, mod := range []fyne.KeyModifier{fyne.KeyModifierAlt, fyne.KeyModifierAlt | fyne.KeyModifierShift, fyne.KeyModifierControl, fyne.KeyModifierControl | fyne.KeyModifierShift} {
 				_, v, _ := modeEditor(mode)

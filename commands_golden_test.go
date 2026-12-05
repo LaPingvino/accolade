@@ -371,7 +371,7 @@ func TestCommandsGolden(t *testing.T) {
 		if writer {
 			base += ".golden"
 		}
-		want := importNotesMoves(base, pageTabMoves(base, zoomMoves(base, freeSpanMoves(base, versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base))))))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
+		want := caseMoves(base, importNotesMoves(base, pageTabMoves(base, zoomMoves(base, freeSpanMoves(base, versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base)))))))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
 		if writer {
 			want = writerMoves(base, want)
 			want = strings.Replace(want, "  Back to Writing\n", "  Start Production\n", 1) // a writer's way in (role.go)
@@ -382,6 +382,27 @@ func TestCommandsGolden(t *testing.T) {
 			t.Errorf("%s differs from the golden (with the Adaptation, Help and regrouping moves):\n%s", name, lineDiff(want, s))
 		}
 	}
+}
+
+// caseMoves: the case commands (case.go): Edit's Change Case after Find
+// Previous (a screenplay's after Review Import Notes), the right click's
+// too, and Cycle Case's Shift+F3.
+func caseMoves(name, golden string) string {
+	switch {
+	case strings.HasPrefix(name, "menu-"):
+		after := "  Find Previous [Primary+Shift+G]\n"
+		if strings.HasPrefix(name, "menu-screenplay") {
+			after = "  Review Import Notes\n"
+		}
+		return strings.Replace(golden, after, after+"  Change Case\n    UPPERCASE\n    lowercase\n    Sentence case\n    ---\n    Title Case\n    Cycle Case [Shift+F3]\n", 1)
+	case strings.HasPrefix(name, "context-"):
+		return golden + "Change Case\n"
+	case strings.HasPrefix(name, "shortcuts-"):
+		return golden + "Shift+F3 = Cycle Case\n"
+	case strings.HasPrefix(name, "fullscreen-"):
+		return golden + "Shift+F3\n"
+	}
+	return golden
 }
 
 // importNotesMoves: a PDF import's readings in doubt (doubts_pane.go):
