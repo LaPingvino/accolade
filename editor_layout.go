@@ -4,6 +4,7 @@ package main
 
 import (
 	"math"
+	"slices"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -38,15 +39,7 @@ func editorFormat(set rules.Set) (func(syntax.Kind) wrap.Format, int) {
 		set = rules.Default
 	}
 	margin := layout.Margin(set)
-	columns := func(inches float64) int { return int(math.Round(inches * layout.CharsPerInch)) }
-	format := func(key string) wrap.Format {
-		r := set.Get(key)
-		f := wrap.Format{Indent: columns(r.Left - margin), Width: columns(layout.PageWidth - r.Left - r.Right)}
-		if r.Align != "" {
-			f.Align = strings.ToUpper(r.Align)[0]
-		}
-		return f
-	}
+	format := func(key string) wrap.Format { return formatOf(set.Get(key), margin) }
 	action := format("action")
 	formats := map[syntax.Kind]wrap.Format{}
 	page := action.Indent + action.Width
@@ -60,6 +53,153 @@ func editorFormat(set rules.Set) (func(syntax.Kind) wrap.Format, int) {
 		}
 		return action
 	}, page
+}
+
+// formatOf is how the editor lays out an element printed in f: its
+// columns from the set's margin, its alignment, its prefix and postfix
+// (what the page shows besides the text: BOB:, wrap's arrange.go; none
+// for an element not printed).
+func formatOf(r rules.Format, margin float64) wrap.Format {
+	columns := func(inches float64) int { return int(math.Round(inches * layout.CharsPerInch)) }
+	f := wrap.Format{Indent: columns(r.Left - margin), Width: columns(layout.PageWidth - r.Left - r.Right)}
+	if r.Align != "" {
+		f.Align = strings.ToUpper(r.Align)[0]
+	}
+	if !r.Hide {
+		f.Pre, f.Post = r.Prefix, r.Postfix
+	}
+	return f
+}
+
+// editorArrange is how the editor arranges the lines as the set prints
+// them (Joop: "make the editor show what the page will show"): a line on
+// the row of the one before it as its format's Join says (Lexington's
+// rules.Set.Arrange: a parenthetical on the name's line, NAME: text, a
+// transition at the end of the action, the blank lines between them
+// taking no row), and an AV script's shot and its sound side by side
+// (Lexington's PDF: the speeches after an action beside it). nil for a
+// set that does neither: the lines as always.
+func editorArrange(set rules.Set) func(lines []string, kinds []syntax.Kind, formats []wrap.Format, rtl []bool) {
+	if set == nil {
+		return nil
+	}
+	joining := false
+	for k, f := range set {
+		if f.Join != "" && !f.Hide && k != rules.KeyTime.String() {
+			joining = true
+		}
+	}
+	side := set.SideBySide()
+	if !joining && !side {
+		return nil
+	}
+	margin := layout.Margin(set)
+	return func(lines []string, kinds []syntax.Kind, formats []wrap.Format, rtl []bool) {
+		placed := make([]bool, len(kinds)) // an AV row's lines: not joined
+		if side {
+			arrangeSides(kinds, formats, rtl, placed)
+		}
+		if !joining {
+			return
+		}
+		anchor, last := -1, "" // the line the next may join, and the element its row ends with
+		for i, k := range kinds {
+			switch k {
+			case syntax.Empty:
+				continue
+			case syntax.PageBreak, syntax.TitlePage, syntax.Note, syntax.Synopsis, syntax.Section:
+				anchor = -1
+				continue
+			}
+			key := elementKey(k)
+			f, ok := set[key]
+			if ok && f.Join != "" && !f.Hide && anchor >= 0 && !placed[i] && !rtl[i] && !rtl[anchor] &&
+				(anchor == i-1 || key == rules.KeyTrans.String()) && joinsOnto(set, key, f.To, last) {
+				jf := formatOf(set.JoinFormat(key), margin)
+				jf.Join, jf.Sep = f.Join, f.Separator
+				formats[i] = jf
+				for b := anchor + 1; b < i; b++ { // the blank lines between: no row
+					formats[b].Join = wrap.JoinAfter
+				}
+				last = key
+				continue
+			}
+			anchor, last = i, key
+			if placed[i] {
+				anchor = -1
+			}
+		}
+	}
+}
+
+// elementKey is the element (Lexington's key) of a line of kind k.
+func elementKey(k syntax.Kind) string {
+	if key, ok := elementRules[k]; ok {
+		return key
+	}
+	return rules.KeyAction.String()
+}
+
+// joinsOnto tells whether an element (key, its format's To) goes on a
+// row that ends with the element last, as Lexington's Set.joins says.
+func joinsOnto(set rules.Set, key, to, last string) bool {
+	if to == "" {
+		to = set.JoinsTo(key)
+	}
+	return to == "" || to == last
+}
+
+// arrangeSides marks an AV script's shots that have sound after them, as
+// Lexington's PDF prints them side by side (pdf's sideBySide): the shot
+// (action lines with no blank line between) in the first column, the
+// speeches after it (past the blank lines before them, which take no
+// row) in the second, with the blank lines between them; placed says
+// which lines are in such a row.
+func arrangeSides(kinds []syntax.Kind, formats []wrap.Format, rtl []bool, placed []bool) {
+	inSpeech := func(k syntax.Kind) bool {
+		return k == syntax.Dialogue || k == syntax.Parenthetical || k == syntax.Lyrics
+	}
+	for i := 0; i < len(kinds); {
+		if kinds[i] != syntax.Action || rtl[i] {
+			i++
+			continue
+		}
+		shot := i + 1
+		for shot < len(kinds) && kinds[shot] == syntax.Action && !rtl[shot] {
+			shot++
+		}
+		sound := shot
+		for sound < len(kinds) && kinds[sound] == syntax.Empty {
+			sound++
+		}
+		end := sound
+		for k := sound; k < len(kinds) && kinds[k] == syntax.Character; {
+			k++
+			for k < len(kinds) && inSpeech(kinds[k]) {
+				k++
+			}
+			end = k
+			for k < len(kinds) && kinds[k] == syntax.Empty {
+				k++
+			}
+		}
+		if end == sound || slices.Contains(rtl[sound:end], true) {
+			i = shot
+			continue
+		}
+		for j := i; j < end; j++ {
+			placed[j] = true
+			switch {
+			case j < shot:
+				formats[j].Side = wrap.SideShot
+			case j < sound:
+				formats[j].Join = wrap.JoinAfter // (blank: no row)
+			default:
+				formats[j].Side = wrap.SideSound
+			}
+		}
+		i = end
+	}
 }
 
 // withoutIndents takes the layout spaces off the lines of elements the

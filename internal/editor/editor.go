@@ -86,6 +86,12 @@ type ScriptEditor struct {
 	// Format, when set, lays out each line as its element (its column,
 	// width and alignment), instead of by its leading spaces.
 	Format func(syntax.Kind) wrap.Format
+	// Arrange, when set with Format, changes the lines' formats by the
+	// lines around them, as the page prints them (wrap's arrange.go: a
+	// line on the row of the one before it, an AV script's sound beside
+	// its shot): kinds are the lines', formats theirs by Format, to change
+	// in place. A line read right to left is never arranged.
+	Arrange func(lines []string, kinds []syntax.Kind, formats []wrap.Format, rtl []bool)
 	// ElementStyle, when set, is a style the format gives an element on
 	// top of the editor's own (a TV series' centred act titles bold and
 	// underlined, as they print)
@@ -739,6 +745,11 @@ func (e *ScriptEditor) layOut(key layoutKey) laidOut {
 		}
 		for i, k := range kinds {
 			formats[i] = e.Format(k)
+		}
+		if e.Arrange != nil {
+			e.Arrange(lines, kinds, formats, l.rtl)
+		}
+		for i := range formats {
 			if l.rtl[i] {
 				formats[i] = mirrored(formats[i], page)
 			}
@@ -911,18 +922,9 @@ func (e *ScriptEditor) row(i int) widget.TextGridRow {
 // summary).
 func (e *ScriptEditor) rowCells(i int) (_ widget.TextGridRow, _ []cellCol, from, end int) {
 	d := &e.draw
-	text, kinds, th, v, g := d.text, d.kinds, d.th, d.v, d.gutter
-	selStart, selEnd, curRow, curCol := d.selStart, d.selEnd, d.curRow, d.curCol
-	selected, cursor, highlight, number, fold := d.selected, d.cursor, d.highlight, d.number, d.fold
-	in := func(rs [][2]int, off int) bool {
-		for _, h := range rs {
-			if off >= h[0] && off < h[1] {
-				return true
-			}
-		}
-		return false
-	}
-	highlighted := func(off int) bool { return in(e.highlights, off) }
+	kinds, th, v, g := d.kinds, d.th, d.v, d.gutter
+	curRow, curCol := d.curRow, d.curCol
+	cursor, number, fold := d.cursor, d.number, d.fold
 	r := e.layout.Rows[i]
 	size := g + r.Indent + r.End - r.Start + 1
 	b := rowBuilder{cells: make([]widget.TextGridCell, 0, size), cols: make([]cellCol, 0, size)}
@@ -971,6 +973,58 @@ func (e *ScriptEditor) rowCells(i int) (_ widget.TextGridRow, _ []cellCol, from,
 		return widget.TextGridRow{Cells: b.cells}, b.cols, at, at
 	}
 	from = len(b.cells)
+	for _, sg := range r.Segs() { // the row's own text, then other lines' shown on it (wrap's arrange.go)
+		for b.width() < g+sg.Col { // (the row's own starts at its indent)
+			b.plain(' ', nil)
+		}
+		style := lineStyle
+		if sg.Line != r.Line && sg.Line < len(kinds) {
+			style = kindStyle(kinds[sg.Line], th, v)
+			if e.ElementStyle != nil {
+				style = withTextStyle(style, e.ElementStyle(kinds[sg.Line]), th.Color(theme.ColorNameForeground, v))
+			}
+		}
+		b.label([]rune(sg.Pre), func(int) widget.TextGridStyle { return style }) // shown, not text: no offset
+		e.textCells(&b, sg, style)
+		b.label([]rune(sg.Post), func(int) widget.TextGridStyle { return style })
+	}
+	end = len(b.cells)
+	if r.Last && e.foldAt[r.Line] { // a folded heading: what it holds is hidden
+		for _, ch := range " …" {
+			b.plain(ch, number)
+		}
+	}
+	if _, label, ok := e.tagOf(i); ok { // a tag after the line: faint, not text
+		b.plain(' ', nil)
+		b.label([]rune(label), func(int) widget.TextGridStyle { return number })
+	}
+	if e.focused && i == curRow {
+		b.setCursor(g+curCol, cursor)
+	}
+	for _, c := range d.otherCursors[i] {
+		if e.focused {
+			b.setCursor(g+c, cursor)
+		}
+	}
+	return widget.TextGridRow{Cells: b.cells}, b.cols, from, end
+}
+
+// textCells adds the cells of a row's stretch of text r (wrap.Seg) to b,
+// in the line's style: chips as their labels, inline emphasis, inks, the
+// selection and highlights.
+func (e *ScriptEditor) textCells(b *rowBuilder, sg wrap.Seg, lineStyle widget.TextGridStyle) {
+	r := sg
+	d := &e.draw
+	text, th, v := d.text, d.th, d.v
+	selStart, selEnd, selected, highlight := d.selStart, d.selEnd, d.selected, d.highlight
+	in := func(rs [][2]int, off int) bool {
+		for _, h := range rs {
+			if off >= h[0] && off < h[1] {
+				return true
+			}
+		}
+		return false
+	}
 	spans := d.inline[r.Line]
 	inks := e.inks[r.Line]
 	for off := r.Start; off < r.End; off++ {
@@ -1013,7 +1067,7 @@ func (e *ScriptEditor) rowCells(i int) (_ widget.TextGridRow, _ []cellCol, from,
 		switch {
 		case off >= selStart && off < selEnd, d.inOther(off):
 			cell.Style = withBackground(cell.Style, selected.BGColor)
-		case highlighted(off):
+		case in(e.highlights, off):
 			cell.Style = withBackground(cell.Style, highlight.BGColor)
 		case off >= e.flash[0] && off < e.flash[1], in(e.lit, off):
 			cell.Style = withBackground(cell.Style, d.flash)
@@ -1026,25 +1080,6 @@ func (e *ScriptEditor) rowCells(i int) (_ widget.TextGridRow, _ []cellCol, from,
 		// Devanagari cluster's sign none); a row starts a cluster
 		b.add(cell, e.layout.RuneCols(off), off > r.Start && !cluster.Boundary(text, off))
 	}
-	end = len(b.cells)
-	if r.Last && e.foldAt[r.Line] { // a folded heading: what it holds is hidden
-		for _, ch := range " …" {
-			b.plain(ch, number)
-		}
-	}
-	if _, label, ok := e.tagOf(i); ok { // a tag after the line: faint, not text
-		b.plain(' ', nil)
-		b.label([]rune(label), func(int) widget.TextGridStyle { return number })
-	}
-	if e.focused && i == curRow {
-		b.setCursor(g+curCol, cursor)
-	}
-	for _, c := range d.otherCursors[i] {
-		if e.focused {
-			b.setCursor(g+c, cursor)
-		}
-	}
-	return widget.TextGridRow{Cells: b.cells}, b.cols, from, end
 }
 
 // tagOf is the tag drawn after row i, if one is, and the label drawn:
@@ -1562,16 +1597,17 @@ func (e *ScriptEditor) order(row int) (rowBidi, []widget.TextGridCell, []cellCol
 // at or past Hebrew's, so it may have right-to-left letters (a quick look
 // before building its cells).
 func (e *ScriptEditor) mayReorder(row int) bool {
-	r := e.layout.Rows[row]
 	text := e.draw.text
-	for off := min(r.Start, len(text)); off < min(r.End, len(text)); off++ {
-		if text[off] >= 0x0590 {
-			return true
-		}
-		if i, ok := e.laid.chipAt[off]; ok && i < len(e.chips) { // a chip shows its label
-			for _, ch := range e.chips[i].Label {
-				if ch >= 0x0590 {
-					return true
+	for _, r := range e.layout.Rows[row].Segs() {
+		for off := min(r.Start, len(text)); off < min(r.End, len(text)); off++ {
+			if text[off] >= 0x0590 {
+				return true
+			}
+			if i, ok := e.laid.chipAt[off]; ok && i < len(e.chips) { // a chip shows its label
+				for _, ch := range e.chips[i].Label {
+					if ch >= 0x0590 {
+						return true
+					}
 				}
 			}
 		}
@@ -1938,10 +1974,17 @@ func (e *ScriptEditor) Key(name fyne.KeyName, extend bool) {
 		} else {
 			move(e.clusterAfter(cur))
 		}
-	case fyne.KeyHome:
-		move(e.layout.Offset(row, 0))
-	case fyne.KeyEnd:
-		move(e.layout.Offset(row, math.MaxInt32))
+	case fyne.KeyHome, fyne.KeyEnd:
+		start, end := 0, math.MaxInt32
+		if len(e.layout.Rows[row].Also) > 0 { // the cursor's stretch of a row shared with other lines (wrap's arrange.go)
+			_, sg := e.layout.SegOf(cur)
+			start, end = sg.TextCol(), sg.TextCol()+e.layout.SegCols(sg)
+		}
+		if key == fyne.KeyHome {
+			move(e.layout.Offset(row, start))
+		} else {
+			move(e.layout.Offset(row, end))
+		}
 	case fyne.KeyBackspace, fyne.KeyDelete:
 		if e.ReadOnly || e.joinsHidden(name == fyne.KeyBackspace) {
 			return

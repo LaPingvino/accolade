@@ -627,6 +627,7 @@ func (w *MainWindow) applyScriptFormat() {
 		w.textEditor.Format, w.textEditor.PageColumns = nil, markdownColumns
 	}
 	w.textEditor.ElementStyle = editorStyles(w.currentScriptFormat())
+	w.textEditor.Arrange = editorArrange(w.currentScriptFormat())
 	if w.markdown {
 		w.textEditor.ElementStyle = nil
 	}

@@ -210,6 +210,14 @@ type Row struct {
 	Indent     int
 	// Last reports whether this is the last row of its line.
 	Last bool
+	// Pre and Post are shown before and after the row's text (a format's
+	// prefix on a line's first row, its postfix on its last): not text,
+	// with no offsets of their own (arrange.go).
+	Pre, Post string
+	// Also are stretches of other lines shown on the row after it, each
+	// from its own column, in order: a line joined to this one, the sound
+	// beside a shot (arrange.go).
+	Also []Seg
 }
 
 // Layout is a wrapped text.
@@ -307,10 +315,18 @@ func wrapLine(rows []Row, ln line, base, number, width int) []Row {
 }
 
 // Format is how a line is laid out: from column Indent, Width columns
-// wide (0: to the edge), aligned 'L' (or 0), 'C' or 'R' in them.
+// wide (0: to the edge), aligned 'L' (or 0), 'C' or 'R' in them. What the
+// page shows besides the text (arrange.go): Pre before its first row's
+// text and Post after its last's; Join puts it on the last row of the
+// line before it (JoinAfter, past Sep, a space if ""; JoinIndent;
+// JoinRight; an empty line takes no columns there); Side puts an AV
+// script's sound (SideSound) beside its shot's lines (SideShot).
 type Format struct {
 	Indent, Width int
 	Align         byte
+	Pre, Post     string
+	Join, Sep     string
+	Side          int
 }
 
 // WrapFormatted lays text out in rows of at most width columns, each line
@@ -326,6 +342,7 @@ func WrapFormattedSpans(text []rune, width int, formats []Format, spans []Span) 
 	width = max(width, 1)
 	l := Layout{Width: width, text: text, cells: cellsOf(text), spans: spans, Rows: make([]Row, 0, rowsGuess(text, width))}
 	line, start, k := 0, 0, 0
+	shot, sound := -1, -1 // an AV script's shot's first row, and where the sound beside it goes next
 	for i := 0; i <= len(text); i++ {
 		if i < len(text) && text[i] != '\n' {
 			continue
@@ -337,7 +354,30 @@ func WrapFormattedSpans(text []rune, width int, formats []Format, spans []Span) 
 		for k < len(spans) && spans[k].End <= start {
 			k++
 		}
-		l.Rows = formatLine(l.Rows, newLine(text[start:i], start, l.cells, spans[k:]), start, line, width, f)
+		ln := newLine(text[start:i], start, l.cells, spans[k:])
+		switch {
+		case !f.arranged():
+			l.Rows = formatLine(l.Rows, ln, start, line, width, f)
+			shot = -1
+		case f.Join != "" && len(l.Rows) > 0:
+			anchor := Format{}
+			if a := l.Rows[len(l.Rows)-1].Line; a < len(formats) {
+				anchor = formats[a]
+			}
+			l.Rows = l.joined(l.Rows, ln, start, line, width, f, anchor)
+		case f.Side == SideSound && shot >= 0:
+			if sound < 0 {
+				sound = shot
+			}
+			l.Rows, sound = l.side(l.Rows, ln, start, line, width, f, sound)
+		default:
+			if f.Side == SideShot && (shot < 0 || sound >= 0) {
+				shot, sound = len(l.Rows), -1 // a new shot
+			} else if f.Side != SideShot {
+				shot = -1
+			}
+			l.Rows = append(l.Rows, formatRows(ln, start, line, width, f, nil)...)
+		}
 		line++
 		start = i + 1
 	}
@@ -394,19 +434,53 @@ func formatLine(rows []Row, ln line, base, number, width int, f Format) []Row {
 // the row's indent. An offset at a wrap point is shown at the start of
 // the next row.
 func (l Layout) RowCol(offset int) (row, col int) {
+	row, s := l.SegOf(offset)
+	return row, s.TextCol() + l.cols(s.Start, min(max(offset, s.Start), s.End))
+}
+
+// SegOf is the row an offset is shown in and the stretch of it (a row's
+// own, or one of another line shown on it: arrange.go); past the text,
+// the last row's last.
+func (l Layout) SegOf(offset int) (int, Seg) {
 	for i, r := range l.Rows {
 		if offset >= r.Start && (offset < r.End || (offset == r.End && r.Last)) {
-			return i, r.Indent + l.cols(r.Start, offset)
+			return i, r.seg()
+		}
+		for _, s := range r.Also {
+			if offset >= s.Start && (offset < s.End || (offset == s.End && s.Last)) {
+				return i, s
+			}
 		}
 	}
 	last := len(l.Rows) - 1
-	return last, l.Rows[last].Indent + l.cols(l.Rows[last].Start, l.Rows[last].End)
+	ss := l.Rows[last].Segs()
+	return last, ss[len(ss)-1]
 }
 
-// RowWidth is how many columns row's text takes (without its indent).
+// RowWidth is how many columns row's text takes (without its indent):
+// from its first column to the end of its last stretch, what is shown
+// besides the text in.
 func (l Layout) RowWidth(row int) int {
 	r := l.Rows[row]
-	return l.cols(r.Start, r.End)
+	if r.Pre == "" && r.Post == "" && len(r.Also) == 0 {
+		return l.cols(r.Start, r.End)
+	}
+	return l.rowEnd(r) - r.Indent
+}
+
+// SegAt is the stretch of row that a column is in: the last whose text
+// starts at or before it (the row's own before the first; a column in
+// what is shown before a stretch's text, its separator, is the end of
+// the one before).
+func (l Layout) SegAt(row, col int) Seg {
+	r := l.Rows[row]
+	s := r.seg()
+	for _, a := range r.Also {
+		if a.TextCol() <= col {
+			s = a
+		}
+	}
+	return s
 }
 
 // cols is how many columns the text [start, end) takes.
@@ -474,9 +548,14 @@ func (l Layout) Offset(row, col int) int {
 		return 0
 	}
 	if row >= len(l.Rows) {
-		return l.Rows[len(l.Rows)-1].End
+		last := l.Rows[len(l.Rows)-1]
+		if len(last.Also) > 0 {
+			return last.Also[len(last.Also)-1].End
+		}
+		return last.End
 	}
-	r := l.Rows[row]
+	s := l.SegAt(row, col) // (the row's own, but for a row shared: arrange.go)
+	r := Row{Line: s.Line, Start: s.Start, End: s.End, Indent: s.TextCol(), Last: s.Last}
 	off := r.Start
 	if l.text == nil {
 		off = r.Start + max(0, col-r.Indent)
