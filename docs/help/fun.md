@@ -41,6 +41,7 @@ Made from Accolade's own list of commands, so nothing is left out. In the app ea
 - Hide the title page while you write: it still prints (Hide Title Page)
 - Keep the pages open beside you; they follow your typing (Preview PDF) — **Ctrl+Shift+P**
 - Fix one line and let Accolade fix every line like it (Fix Lines Like This)
+- After a PDF import, settle what it was unsure of: a word's capital, a name's spelling, a group at a time (Review Import Notes)
 - Save a version before the big rewrite, compare any two later, or go on from an old one (Save Version)
 - Record what you sent out, and see in the margin what changed since (Record as Sent Out)
 - See what changed since you opened the script (Changes) — **Ctrl+Shift+H**

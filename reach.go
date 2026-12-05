@@ -74,6 +74,7 @@ func (w *MainWindow) scriptFormatMenu() *fyne.Menu {
 var commandKeywords = map[string][]string{
 	"write.newScene":      {TL("add scene"), TL("add a scene"), TL("scene heading")},
 	"write.note":          {TL("add a note"), "comment"},
+	"edit.importNotes":    {TL("readings in doubt"), TL("doubts"), TL("import notes"), TL("pdf import"), TL("check the import")},
 	"production.tag":      {"prop", TL("tag a prop"), "wardrobe", "vehicle", TL("breakdown item")},
 	"file.export":         {"fdx", TL("final draft"), TL("export fdx"), "word", "docx"},
 	"file.open":           {"fdr", TL("open final draft"), TL("open fdx"), TL("final draft 7"), TL("old final draft"), "celtx", "trelby", TL("fade in")},

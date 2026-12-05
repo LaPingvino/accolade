@@ -221,6 +221,12 @@ func dumpContextMenu(w *MainWindow) string {
 		c.Overlays().Remove(c.Overlays().Top())
 	}
 	w.textEditor.OnSecondaryTapped(fyne.NewPos(10, 10))
+	return dumpPopUp(c)
+}
+
+// dumpPopUp is the menu popped up over c, an item a line ("---" a
+// separator), taken away.
+func dumpPopUp(c fyne.Canvas) string {
 	top := c.Overlays().Top()
 	if top == nil {
 		return "(none)\n"
@@ -365,7 +371,7 @@ func TestCommandsGolden(t *testing.T) {
 		if writer {
 			base += ".golden"
 		}
-		want := pageTabMoves(base, zoomMoves(base, freeSpanMoves(base, versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base)))))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
+		want := importNotesMoves(base, pageTabMoves(base, zoomMoves(base, freeSpanMoves(base, versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base))))))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
 		if writer {
 			want = writerMoves(base, want)
 			want = strings.Replace(want, "  Back to Writing\n", "  Start Production\n", 1) // a writer's way in (role.go)
@@ -376,6 +382,17 @@ func TestCommandsGolden(t *testing.T) {
 			t.Errorf("%s differs from the golden (with the Adaptation, Help and regrouping moves):\n%s", name, lineDiff(want, s))
 		}
 	}
+}
+
+// importNotesMoves: a PDF import's readings in doubt (doubts_pane.go):
+// Edit's Review Import Notes after Fix Lines Like This…, and the pane's
+// toggle among the panes, after Notes, in a screenplay's menu bar.
+func importNotesMoves(name, golden string) string {
+	if !strings.HasPrefix(name, "menu-screenplay") {
+		return golden
+	}
+	golden = strings.Replace(golden, "  Fix Lines Like This…\n", "  Fix Lines Like This…\n  Review Import Notes\n", 1)
+	return strings.Replace(golden, "  Notes\n  Characters\n", "  Notes\n  Import Notes\n  Characters\n", 1)
 }
 
 // keyboardMoves: the keyboard pass (keyboard.go, docs/KEYBOARD.md): on a

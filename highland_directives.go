@@ -211,10 +211,7 @@ type highlandCache struct {
 	text  string
 	cur   string // the script's file then
 	chips []editor.Chip
-	// merged with the links' (editorChips): the links' and these chips
-	// they were merged from
-	merged, links, of []editor.Chip
-	files             map[string]includeInfo // the included files' words, by their paths
+	files map[string]includeInfo // the included files' words, by their paths
 }
 
 // directiveRe is one of Highland's directives, {{…}}.
@@ -278,8 +275,12 @@ func mergeChips(a, b []editor.Chip) []editor.Chip {
 }
 
 // chipTapped is a tap on a chip that takes one: an include's shows the
-// file, a frame's its picture.
+// file, a frame's its picture, an import note's what to do with it.
 func (w *MainWindow) chipTapped(c editor.Chip, at fyne.Position, cell fyne.Size) {
+	if n, ok := w.importNoteAt(c); ok { // an import note's: take or keep (doubts_pane.go)
+		w.doubtChipMenu(n, at, cell, c.Tip)
+		return
+	}
 	text := w.textEditor.Text()
 	for _, inc := range findIncludes(text[:bodyEndByte(text)]) {
 		if inc.start == c.Start {

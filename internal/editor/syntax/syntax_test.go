@@ -5,6 +5,9 @@ package syntax
 import (
 	"strings"
 	"testing"
+
+	"github.com/LaPingvino/lexington/fountain"
+	"github.com/LaPingvino/lexington/rules"
 )
 
 func TestClassify(t *testing.T) {
@@ -122,6 +125,26 @@ func TestSpecBlankLines(t *testing.T) {
 			if got[i] != c.kinds[i] {
 				t.Errorf("%q: line %d is %d, want %d", c.lines, i, got[i], c.kinds[i])
 				break
+			}
+		}
+	}
+}
+
+// A note on a line is not its element's text: a cue, a parenthetical
+// with an import note after it are a cue and a parenthetical still.
+func TestNoteOnTheLine(t *testing.T) {
+	lines := []string{
+		"INT. HARBOUR - NIGHT", "",
+		`FURHMANN [[import name-variant: a name a letter off FUHRMANN — "FURHMANN" → "FUHRMANN"]]`,
+		`(in German) [[import paren-case/speeches: read as typed — "(in German)" → "(IN GERMAN)"]]`,
+		"Dann warten wir.", "",
+		"[[a note of its own]]",
+	}
+	want := []Kind{SceneHeading, Empty, Character, Parenthetical, Dialogue, Empty, Note}
+	for _, got := range [][]Kind{Classify(lines), ClassifyIn(lines, nil, fountain.NewDialect(rules.Words(nil)))} {
+		for i := range want {
+			if got[i] != want[i] {
+				t.Errorf("line %d %q: kind %d, want %d", i, lines[i], got[i], want[i])
 			}
 		}
 	}

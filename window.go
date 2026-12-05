@@ -55,6 +55,8 @@ type MainWindow struct {
 	chips        chipCache            // the script's links as chips, as found last (link_chips.go)
 	frames       frameCache           // and its storyboard frames (storyboard.go)
 	hlChips      highlandCache        // and its includes and markers (highland_directives.go)
+	importChips  doubtChipCache       // and its import notes (doubts_pane.go)
+	chipsMerged  chipMerge            // all of them, as the editor draws them (editorChips)
 	includeShown *dialog.CustomDialog // an included file shown (showInclude), for the tests
 	sbBoards     *sbProject           // Storyboarder's boards beside the script, as read last (storyboarder.go)
 	frameWatch   frameWatcher         // its frames' files, watched for saves (frames.go)
@@ -69,10 +71,10 @@ type MainWindow struct {
 	frame *fyne.Container
 	// Status bar
 	statusBar *fyne.Container
-	// bottom is the status bar with the notice above it that a script
-	// relied on Lexington's old reading (loose_reading.go)
+	// bottom is the status bar with the notice row above it (a script
+	// that relied on Lexington's old reading, an import's notes in doubt)
 	bottom       *fyne.Container
-	loose        *looseNotice
+	notice       *noticeRow // a question about the script (loose_reading.go)
 	openedAs     *openedAsBar
 	dropLine     *fyne.Container // "Got a screenplay as a PDF? Drop it here" (fun.go)
 	looseUnsaved string          // the answer for a script not saved yet
@@ -233,6 +235,8 @@ type MainWindow struct {
 	dock       *dock
 	outline    *outlinePanel
 	notes      *notesPanel
+	doubts     *doubtsPanel  // the import notes (doubts_pane.go)
+	doubtAsked *doubtPreview // a group's preview, while it is open
 	source     *sourcePane
 	production *productionPane
 	help       *helpPane
@@ -481,7 +485,7 @@ func (w *MainWindow) setupUI() {
 		widget.NewSeparator(),
 		container.New(rtlLayout(&statusRow{}), w.tabChip, w.statusLabel, w.statsLabel, w.openLabel, w.tipLabel),
 	)
-	w.bottom = container.NewVBox(w.newLooseNotice(), w.newOpenedAsBar(), w.newDropLine(), w.statusBar)
+	w.bottom = container.NewVBox(w.newNoticeRow(), w.newOpenedAsBar(), w.newDropLine(), w.statusBar)
 
 	w.relayout()
 
@@ -846,7 +850,7 @@ func (w *MainWindow) showImported(filePath, text, from string) {
 	w.setMarkdown(false)
 	w.textEditor.SetText(text)
 	w.looseUnsaved, w.cardsUnsaved, w.hideTitleUnsaved = "", "", false
-	w.hideLooseNotice() // written by Lexington: read as written
+	w.hideNotice() // written by Lexington: read as written
 	w.filledWith = w.textEditor.Text()
 	w.currentFile, w.plainBundle = "", ""
 	w.setBundle(nil)
@@ -883,7 +887,7 @@ func (w *MainWindow) readPDF(filePath, lang, ocrLang string, ocrText bool) {
 		scenes = allSceneHeaders()
 	}
 	read := func(ctx context.Context, progress func(done, pages int)) (string, []string, error) {
-		return importPDF(ctx, filePath, scenes, ocrLang, ocrText, progress)
+		return importPDF(ctx, filePath, scenes, ocrLang, ocrText, true, progress) // the script's: its doubts noted
 	}
 	w.readPDFInBackground(filePath, T("the screenplay"), read, func(text string) {
 		named := lang != "" // the file name says it (script.ru.pdf): that first
@@ -892,6 +896,7 @@ func (w *MainWindow) readPDF(filePath, lang, ocrLang string, ocrText bool) {
 		}
 		w.setLanguage(lang)
 		w.showImported(filePath, text, T("a PDF: check the result, a PDF only shows how the script looked"))
+		w.offerImportNotes(text) // its readings in doubt, noted (doubts_pane.go)
 		// a speech and its translation under one name, as the PDF has
 		// them: the script's own look (dualnames_choice.go)
 		if hasNamePairs(text, w.sceneHeaders()) {
@@ -1320,7 +1325,7 @@ func (w *MainWindow) createNewFile(empty bool) {
 		w.nameLanguage(w.language)
 	}
 	w.looseUnsaved, w.cardsUnsaved, w.hideTitleUnsaved = "", "", false
-	w.hideLooseNotice()
+	w.hideNotice()
 	w.setBundle(nil)
 	w.setCarried(nil, w.newFormat) // New as:'s, else the settings' (format_local.go)
 	w.hasChanges = false

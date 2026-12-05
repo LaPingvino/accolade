@@ -55,6 +55,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Find Next | `edit.findNext` | Ctrl+G | Cmd+G | Ctrl+G | E N | :find-next |
 | Find Previous | `edit.findPrevious` | Ctrl+Shift+G | Cmd+Shift+G | Ctrl+Shift+G | E E | :find-previous |
 | Fix Lines Like This… | `edit.fixLines` |  |  |  | E I | :fix-lines-like-this |
+| Review Import Notes | `edit.importNotes` |  |  |  |  | :review-import-notes |
 | Cut | `edit.cut` | Ctrl+X |  |  | E C | :cut-selection |
 | Copy | `edit.copy` | Ctrl+C |  |  | E O | :copy-selection |
 | Paste | `edit.paste` | Ctrl+V |  |  | E P | :paste |
@@ -201,6 +202,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Format Blocks | `write.formatBlocks` |  |  |  |  | :format-blocks |
 | Outline | `view.outline` | Ctrl+Shift+O | Cmd+Shift+O | Ctrl+Shift+O | V O | :outline |
 | Notes | `view.notes` |  |  |  | V N | :notes |
+| Import Notes | `view.importNotes` |  |  |  |  | :import-notes |
 | Characters | `view.characters` |  |  |  | V C | :characters |
 | Cards | `view.cards` | Ctrl+Shift+D | Cmd+Shift+D | Ctrl+Shift+D | V A | :cards |
 | Source | `view.source` |  |  |  | A S | :source |

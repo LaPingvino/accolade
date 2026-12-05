@@ -26,16 +26,16 @@ func TestLooseReadingKeep(t *testing.T) {
 	if err := w.LoadFile(p); err != nil {
 		t.Fatal(err)
 	}
-	if !w.loose.box.Visible() || !strings.Contains(w.loose.text.Text, "in 2 places") {
-		t.Fatalf("notice %v %q", w.loose.box.Visible(), w.loose.text.Text)
+	if !w.notice.box.Visible() || !strings.Contains(w.notice.text.Text, "in 2 places") {
+		t.Fatalf("notice %v %q", w.notice.box.Visible(), w.notice.text.Text)
 	}
 	steps := w.textEditor.UndoSteps()
-	test.Tap(w.loose.keep)
+	test.Tap(w.notice.primary)
 	if got := w.textEditor.Text(); got != keptScript {
 		t.Fatalf("kept:\n%q\nwant\n%q", got, keptScript)
 	}
-	if w.loose.box.Visible() || w.textEditor.UndoSteps() != steps+1 {
-		t.Errorf("notice %v, undo steps %d (was %d)", w.loose.box.Visible(), w.textEditor.UndoSteps(), steps)
+	if w.notice.box.Visible() || w.textEditor.UndoSteps() != steps+1 {
+		t.Errorf("notice %v, undo steps %d (was %d)", w.notice.box.Visible(), w.textEditor.UndoSteps(), steps)
 	}
 	w.textEditor.Undo()
 	if w.textEditor.Text() != looseScript {
@@ -45,7 +45,7 @@ func TestLooseReadingKeep(t *testing.T) {
 	if err := w.LoadFile(p); err != nil {
 		t.Fatal(err)
 	}
-	if w.loose.box.Visible() || w.looseAnswer(p) != "keep" {
+	if w.notice.box.Visible() || w.looseAnswer(p) != "keep" {
 		t.Errorf("asked again (%q)", w.looseAnswer(p))
 	}
 }
@@ -58,14 +58,14 @@ func TestLooseReadingNewWay(t *testing.T) {
 	if err := w.LoadFile(p); err != nil {
 		t.Fatal(err)
 	}
-	test.Tap(w.loose.new)
-	if w.textEditor.Text() != looseScript || w.loose.box.Visible() {
-		t.Fatalf("changed: %q, notice %v", w.textEditor.Text(), w.loose.box.Visible())
+	test.Tap(w.notice.secondary)
+	if w.textEditor.Text() != looseScript || w.notice.box.Visible() {
+		t.Fatalf("changed: %q, notice %v", w.textEditor.Text(), w.notice.box.Visible())
 	}
 	if err := w.LoadFile(p); err != nil {
 		t.Fatal(err)
 	}
-	if w.loose.box.Visible() {
+	if w.notice.box.Visible() {
 		t.Error("asked again")
 	}
 	// another script is asked about, a spec-valid one is not
@@ -74,7 +74,7 @@ func TestLooseReadingNewWay(t *testing.T) {
 	if err := w.LoadFile(q); err != nil {
 		t.Fatal(err)
 	}
-	if !w.loose.box.Visible() {
+	if !w.notice.box.Visible() {
 		t.Error("another script not asked about")
 	}
 	r := filepath.Join(dir, "spec.fountain")
@@ -82,7 +82,7 @@ func TestLooseReadingNewWay(t *testing.T) {
 	if err := w.LoadFile(r); err != nil {
 		t.Fatal(err)
 	}
-	if w.loose.box.Visible() {
+	if w.notice.box.Visible() {
 		t.Error("a script that reads the same either way asked about")
 	}
 	// a Markdown document is never asked about
@@ -91,7 +91,7 @@ func TestLooseReadingNewWay(t *testing.T) {
 	if err := w.LoadFile(m); err != nil {
 		t.Fatal(err)
 	}
-	if w.loose.box.Visible() {
+	if w.notice.box.Visible() {
 		t.Error("Markdown asked about")
 	}
 }
@@ -107,10 +107,10 @@ func TestLooseReadingBundle(t *testing.T) {
 	if err := w.LoadFile(dir); err != nil {
 		t.Fatal(err)
 	}
-	if !w.loose.box.Visible() {
+	if !w.notice.box.Visible() {
 		t.Fatal("bundle not asked about")
 	}
-	test.Tap(w.loose.new)
+	test.Tap(w.notice.secondary)
 	if w.looseAnswer(dir) != "new" {
 		t.Errorf("answer %q", w.looseAnswer(dir))
 	}
@@ -127,12 +127,12 @@ func TestLooseReadingUnsaved(t *testing.T) {
 	w, _ := newDialogTestWindow(t)
 	w.textEditor.SetText(looseScript)
 	w.checkLooseReading()
-	if !w.loose.box.Visible() {
+	if !w.notice.box.Visible() {
 		t.Fatal("not asked")
 	}
-	test.Tap(w.loose.new)
+	test.Tap(w.notice.secondary)
 	w.checkLooseReading()
-	if w.loose.box.Visible() {
+	if w.notice.box.Visible() {
 		t.Error("asked twice")
 	}
 	p := filepath.Join(t.TempDir(), "new.fountain")
@@ -185,7 +185,7 @@ func TestLooseReadingRename(t *testing.T) {
 	if err := w.LoadFile(p); err != nil {
 		t.Fatal(err)
 	}
-	test.Tap(w.loose.new)
+	test.Tap(w.notice.secondary)
 	if err := w.renameTo("film.fountain"); err != nil {
 		t.Fatal(err)
 	}
@@ -204,8 +204,8 @@ func TestTwoSpacesSurviveSaving(t *testing.T) {
 	if err := w.LoadFile(p); err != nil {
 		t.Fatal(err)
 	}
-	if w.textEditor.Text() != script || w.loose.box.Visible() == false {
-		t.Fatalf("opened %q, notice %v", w.textEditor.Text(), w.loose.box.Visible())
+	if w.textEditor.Text() != script || w.notice.box.Visible() == false {
+		t.Fatalf("opened %q, notice %v", w.textEditor.Text(), w.notice.box.Visible())
 	}
 	w.hasChanges = true
 	if err := w.SaveFile(); err != nil {

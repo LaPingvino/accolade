@@ -31,6 +31,7 @@ func TestReachPalette(t *testing.T) {
 		{"title page", "file.titlePage"}, {"replace", "edit.replace"},
 		{"switch to markdown", "view.documentType"}, {"example", "file.openSample"}, {"sample", "file.openSample"},
 		{"undo", "edit.undo"}, {"revert", "file.drafts"}, {"history", "file.drafts"},
+		{"import notes", "edit.importNotes"}, {"doubts", "edit.importNotes"}, {"readings in doubt", "edit.importNotes"},
 	} {
 		for _, writer := range []bool{true, false} {
 			env := w.cmdEnv()

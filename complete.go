@@ -256,11 +256,11 @@ func characterNames(text string) map[string]int {
 	names := map[string]int{}
 	lines := strings.Split(text, "\n")
 	for i, l := range lines {
-		t := strings.TrimSpace(l)
 		if i+1 >= len(lines) || strings.TrimSpace(lines[i+1]) == "" || (i > 0 && strings.TrimSpace(lines[i-1]) != "") {
 			continue
 		}
-		t = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(t, "@"), "^"))
+		l = lex.StripNotes(l) // a note on a cue's line is not its name (an import's: FURHMANN [[import …]])
+		t := strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(l), "@"), "^"))
 		if !isCharacterCue(t) && !strings.HasPrefix(strings.TrimSpace(l), "@") {
 			continue
 		}

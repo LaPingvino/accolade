@@ -229,6 +229,10 @@ func (w *MainWindow) chipHover(offset int, at fyne.Position, cell fyne.Size) {
 
 // chipPressed shows a chip's quote on a long press (a right click).
 func (w *MainWindow) chipPressed(c editor.Chip, at fyne.Position, cell fyne.Size) {
+	if n, ok := w.importNoteAt(c); ok { // as a tap: take or keep (doubts_pane.go)
+		w.doubtChipMenu(n, at, cell, c.Tip)
+		return
+	}
 	if _, _, ok := w.chipGuess(c); ok { // a guess to check (relink.go): Move It There or Keep As It Is
 		menu := fyne.NewMenu("",
 			fyne.NewMenuItem(T("Move It There"), func() { w.moveLinkToGuess(c) }),

@@ -675,6 +675,10 @@ func newRegistry() *registry {
 		&command{id: "edit.fixLines", label: "Fix Lines Like This…", ribbonLabel: "Fix Lines",
 			tip:  "Every line like the cursor's made a heading, a cue, a transition…, or dropped: previewed, one undo step",
 			icon: theme.SearchReplaceIcon, when: scriptEditing, run: (*MainWindow).showPatternFixer},
+		// a PDF import's readings in doubt, taken or kept (doubts_pane.go)
+		&command{id: "edit.importNotes", label: "Review Import Notes", ribbonLabel: "Import Notes",
+			tip:  "The readings a PDF import was in doubt about, by group: each taken or kept, a group through a preview",
+			icon: theme.QuestionIcon, when: screenplayOnly, run: (*MainWindow).showImportNotes},
 		&command{id: "edit.cut", label: "Cut", shownKeys: "X", icon: theme.ContentCutIcon, run: clip(func(c fyne.Clipboard) fyne.Shortcut { return &fyne.ShortcutCut{Clipboard: c} })},
 		&command{id: "edit.copy", label: "Copy", shownKeys: "C", icon: theme.ContentCopyIcon, run: clip(func(c fyne.Clipboard) fyne.Shortcut { return &fyne.ShortcutCopy{Clipboard: c} })},
 		&command{id: "edit.paste", label: "Paste", shownKeys: "V", icon: theme.ContentPasteIcon, run: clip(func(c fyne.Clipboard) fyne.Shortcut { return &fyne.ShortcutPaste{Clipboard: c} })},
@@ -1033,7 +1037,7 @@ func newRegistry() *registry {
 			at("edit.undo"), at("edit.redo"),
 			sep(), at("edit.cut"), at("edit.copy"), at("edit.paste"), at("edit.pasteStructure"), at("edit.selectAll"),
 			sep(), at("edit.find"), at("edit.replace"), at("edit.findNext"), at("edit.findPrevious"),
-			at("edit.fixLines"),
+			at("edit.fixLines"), at("edit.importNotes"),
 			// the script's own: its title page and its language
 			sep(), at("file.titlePage"), at("format.language"), at("set.defaultLanguage"),
 			sep(), at("app.preferences"),

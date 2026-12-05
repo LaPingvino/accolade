@@ -372,10 +372,12 @@ func marksOnText(s lex.Screenplay, text string) []importedMark {
 // importPDF reads a screenplay from a PDF as Fountain text. Scanned
 // pages are read with OCR in ocrLang (Lexington's code, "" English):
 // tesseract if it is installed, else the built-in one (slower, English);
-// with ocrText, the scans whose own text layer looks garbled too.
+// with ocrText, the scans whose own text layer looks garbled too. With
+// notes, the readings Lexington is in doubt about are notes on their lines
+// (pdfin.Options.ImportNotes), for the writer to settle (doubts.go).
 // progress (may be nil) is told the pages read; skipped are the pages that
 // could not be read.
-func importPDF(ctx context.Context, path string, scenes []string, ocrLang string, ocrText bool, progress func(done, pages int)) (text string, skipped []string, err error) {
+func importPDF(ctx context.Context, path string, scenes []string, ocrLang string, ocrText, notes bool, progress func(done, pages int)) (text string, skipped []string, err error) {
 	if scenes == nil {
 		scenes = englishScenes
 	}
@@ -387,6 +389,7 @@ func importPDF(ctx context.Context, path string, scenes []string, ocrLang string
 	// a parenthetical across both columns of dual dialogue: to both sides
 	// as Lexington's settings print it (Page Setup's, export_dual.go)
 	opts.ParenMerge = settingsParenMerge(lexSettings.ParenMerge)
+	opts.ImportNotes = notes
 	if ocr, done := pdfOCR(ocrLang); ocr != nil {
 		defer done()
 		opts.OCR, opts.OCRText = ocr, ocrText

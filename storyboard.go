@@ -113,14 +113,11 @@ func findFrames(body string) []frameLine {
 
 // frameCache is the script's frame chips as made last.
 type frameCache struct {
-	text   string
-	pics   *images.Loader
-	gen    int // the loader's, when made
-	sb     *sbProject
-	chips  []editor.Chip
-	merged []editor.Chip // with the links' (linkChips)
-	links  []editor.Chip // the links' they were merged with
-	of     []editor.Chip // and the frames'
+	text  string
+	pics  *images.Loader
+	gen   int // the loader's, when made
+	sb    *sbProject
+	chips []editor.Chip
 }
 
 // frameChips are the script's storyboard frames as chips: a thumbnail
@@ -189,29 +186,40 @@ func frameChip(f frameLine, dataPath string, pics *images.Loader, fileSecs float
 	return c
 }
 
-// editorChips are the script editor's chips: its source links and its
-// storyboard frames, in order (the same slice for the same text).
+// editorChips are the script editor's chips, in order: its source links
+// (link_chips.go), Highland's includes and markers, its storyboard
+// frames and its import notes (doubts_pane.go). Each source gives the
+// same slice for the same text, and so does the merge.
 func (w *MainWindow) editorChips(text string) []editor.Chip {
-	links := w.linkChips(text)
-	if inc := w.highlandChips(text); len(inc) > 0 { // Highland's includes and markers (highland_directives.go)
-		c := &w.hlChips
-		if c.merged == nil || !sameChips(c.links, links) || !sameChips(c.of, inc) {
-			c.merged, c.links, c.of = mergeChips(links, inc), links, inc
+	return w.chipsMerged.of(w.linkChips(text), w.highlandChips(text), w.frameChips(text), w.doubtChips(text))
+}
+
+// chipMerge is the chips of several sources merged, as made last: what
+// they were merged from, and the merge.
+type chipMerge struct {
+	parts  [][]editor.Chip
+	merged []editor.Chip
+}
+
+// of is the sources' chips in one sorted slice (a chip that overlaps an
+// earlier source's left out), the one made last while each source's is
+// the same.
+func (m *chipMerge) of(parts ...[]editor.Chip) []editor.Chip {
+	if len(m.parts) == len(parts) && m.parts != nil {
+		same := true
+		for i := range parts {
+			same = same && sameChips(m.parts[i], parts[i])
 		}
-		links = c.merged
+		if same {
+			return m.merged
+		}
 	}
-	frames := w.frameChips(text)
-	if len(frames) == 0 {
-		return links
+	var out []editor.Chip
+	for _, p := range parts {
+		out = mergeChips(out, p)
 	}
-	c := &w.frames
-	if c.merged != nil && sameChips(c.links, links) && sameChips(c.of, frames) {
-		return c.merged
-	}
-	merged := append(slices.Clone(links), frames...)
-	slices.SortFunc(merged, func(a, b editor.Chip) int { return a.Start - b.Start })
-	c.merged, c.links, c.of = merged, links, frames
-	return merged
+	m.parts, m.merged = parts, out
+	return out
 }
 
 // sameChips: the same slice.

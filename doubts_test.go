@@ -1,0 +1,403 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
+package main
+
+import (
+	"context"
+	"maps"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/test"
+
+	"github.com/LaPingvino/lexington/lex"
+)
+
+// harbourScript is an invented script whose PDF Lexington reads with
+// readings in doubt: two names a letter off the ones used most
+// (FURHMANN, MARIKSA), and one name over two columns of dual dialogue
+// that may be two speakers (ANNA AND BEN). (An action line among the
+// speeches: Lexington reads a scene of speeches alone, short ones, with
+// its cues as action, "!FUHRMANN", 1.74 too.)
+const harbourScript = `Title: Harbour Lights
+
+INT. HARBOUR OFFICE - NIGHT
+
+FUHRMANN sits at the desk. The lamp hums.
+
+FUHRMANN
+We sail at dawn.
+
+MARISKA
+(quietly)
+Not with this wind.
+
+FUHRMANN
+(in German)
+Dann warten wir.
+
+The wind rattles the shutters.
+
+MARISKA
+The harbour master said no.
+
+FUHRMANN
+Then we wait.
+
+FURHMANN
+Or we go now.
+
+MARISKA
+You always say that.
+
+FUHRMANN
+I mean it this time.
+
+MARIKSA
+Fine.
+
+FUHRMANN
+Good.
+
+EXT. PIER - NIGHT
+
+ANNA AND BEN
+(quietly)
+Hello there, all of you.
+
+ANNA AND BEN ^
+(leise)
+Hallo, ihr alle.
+`
+
+// harbourPDF is the script printed by Lexington (once for the tests),
+// and read back with its import notes.
+var harbourPDF struct {
+	sync.Once
+	path, noted, plain string // the PDF (gone with the first test), its texts
+	err                error
+}
+
+func importedHarbour(t *testing.T) (noted, plain string) {
+	t.Helper()
+	h := &harbourPDF
+	h.Do(func() {
+		h.path = filepath.Join(t.TempDir(), "harbour.pdf") // read here, once: the texts are kept
+		w := newTestWindow(t, harbourScript)
+		if h.err = exportAs(harbourScript, h.path, "pdf", w.writerJob(w.pageSetup(), "pdf", harbourScript, nil)); h.err != nil {
+			return
+		}
+		if h.noted, _, h.err = importPDF(context.Background(), h.path, nil, "", false, true, nil); h.err != nil {
+			return
+		}
+		h.plain, _, h.err = importPDF(context.Background(), h.path, nil, "", false, false, nil)
+	})
+	if h.err != nil {
+		t.Fatal(h.err)
+	}
+	return h.noted, h.plain
+}
+
+// A PDF imported as a script has its readings in doubt as notes, in
+// three groups; without them it reads the same.
+func TestImportNotesFromPDF(t *testing.T) {
+	noted, plain := importedHarbour(t)
+	notes := importNotesOf(noted)
+	if len(importNotesOf(plain)) != 0 {
+		t.Fatalf("notes without ImportNotes:\n%s", plain)
+	}
+	if got := lex.StripNotes(noted); strings.Join(strings.Fields(got), " ") != strings.Join(strings.Fields(plain), " ") {
+		t.Errorf("with the notes taken out, the script is not as read without them:\n%s\n---\n%s", got, plain)
+	}
+	var keys []string
+	for _, g := range doubtGroupsOf(notes) {
+		keys = append(keys, g.Key+"×"+string(rune('0'+len(g.Notes))))
+	}
+	if got := strings.Join(keys, " "); got != "name-variant/FURHMANN×1 name-variant/MARIKSA×1 two-speakers/ANNA AND BEN×2" {
+		t.Fatalf("groups %s\n%s", got, noted)
+	}
+	if got := doubtGroupTitle("two-speakers/ANNA AND BEN"); got != "Two speakers — ANNA AND BEN" {
+		t.Errorf("title %q", got)
+	}
+	if got := doubtGroupTitle("paren-case/dual-columns"); got != "Parenthetical case — dual columns" {
+		t.Errorf("title %q", got)
+	}
+	// each is on its line, in runes
+	text := []rune(noted)
+	for _, n := range notes {
+		if s := string(text[n.Start:n.End]); !strings.HasPrefix(s, "[[import ") || !strings.HasSuffix(s, "]]") {
+			t.Errorf("note at %d–%d is %q", n.Start, n.End, s)
+		}
+	}
+	// what Accolade reads of the script is the same with the notes: the
+	// names, the outline, the counts
+	if a, b := characterNames(noted), characterNames(plain); !maps.Equal(a, b) {
+		t.Errorf("names with the notes %v, without %v", a, b)
+	}
+	if a, b := len(outlineOf(noted, nil)), len(outlineOf(plain, nil)); a != b {
+		t.Errorf("outline: %d items with the notes, %d without", a, b)
+	}
+	if a, b := computeStats(noted, 0, nil), computeStats(plain, 0, nil); a.Scenes != b.Scenes || a.Pages != b.Pages {
+		t.Errorf("stats with the notes %+v, without %+v", a, b)
+	}
+	// a note is no plain note: the Notes pane leaves it to Import Notes
+	for _, it := range openItemsOf(noted, nil, false, false) {
+		if strings.Contains(it.Raw, "[[import") {
+			t.Errorf("an import note in the Notes pane: %+v", it)
+		}
+	}
+}
+
+// doubtsWindow is a saved window with the imported script.
+func doubtsWindow(t *testing.T) *MainWindow {
+	t.Helper()
+	noted, _ := importedHarbour(t)
+	w, _ := scriptWindow(t, noted)
+	return w
+}
+
+// paneRows are the pane's rows as it shows them: a head's title, a
+// note's line and reading.
+func paneRows(p *doubtsPanel) []string {
+	var out []string
+	for _, r := range p.rows {
+		g := p.groups[r.group]
+		if r.note < 0 {
+			out = append(out, "# "+doubtGroupTitle(g.Key))
+			continue
+		}
+		n := g.Notes[r.note]
+		out = append(out, n.Reading+" → "+strings.Join(n.Alternatives, "|"))
+	}
+	return out
+}
+
+// The pane lists the notes by group; a note's alternative is taken in one
+// undo step, Keep takes the note out with its reading kept.
+func TestImportNotesPane(t *testing.T) {
+	w := doubtsWindow(t)
+	w.showImportNotes()
+	p := w.doubtsPane()
+	if !w.paneOn("importNotes") {
+		t.Fatal("Review Import Notes did not bring the pane in")
+	}
+	want := []string{"# Name variant — FURHMANN", "FURHMANN → FUHRMANN", "# Name variant — MARIKSA", "MARIKSA → MARISKA",
+		"# Two speakers — ANNA AND BEN", "ANNA AND BEN → ANNA", "ANNA AND BEN → BEN"}
+	if got := paneRows(p); strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("rows:\n%s", strings.Join(got, "\n"))
+	}
+	// a head folds its notes
+	p.list.Select(4)
+	if got := len(p.rows); got != 5 {
+		t.Errorf("folded: %d rows", got)
+	}
+	p.list.Select(4)
+
+	steps := w.textEditor.UndoSteps()
+	w.takeImportNote(p.groups[1].Notes[0], 0) // MARIKSA → MARISKA
+	text := w.textEditor.Text()
+	if strings.Contains(text, "MARIKSA") || strings.Count(text, "[[import") != 3 {
+		t.Fatalf("taken:\n%s", text)
+	}
+	if w.textEditor.UndoSteps() != steps+1 {
+		t.Errorf("undo steps %d, was %d", w.textEditor.UndoSteps(), steps)
+	}
+	if got := paneRows(p); len(got) != 5 {
+		t.Errorf("the pane after: %v", got)
+	}
+	w.takeImportNote(p.groups[0].Notes[0], -1) // Keep FURHMANN
+	text = w.textEditor.Text()
+	if !strings.Contains(text, "\nFURHMANN\nOr we go now.") || strings.Contains(text, "name-variant") {
+		t.Fatalf("kept:\n%s", text)
+	}
+	w.textEditor.Undo()
+	w.textEditor.Undo()
+	if got := w.textEditor.Text(); strings.Count(got, "[[import") != 4 {
+		t.Errorf("two undos left %d notes", strings.Count(got, "[[import"))
+	}
+}
+
+// A group is taken through its preview: a note unticked keeps its line
+// and its note; the others are taken, in one undo step.
+func TestImportNotesGroupPreview(t *testing.T) {
+	w := doubtsWindow(t)
+	w.showImportNotes()
+	p := w.doubtsPane()
+	g := p.groups[2]
+	w.previewDoubtGroup(g)
+	pv := w.doubtAsked
+	if pv == nil || len(pv.notes) != 2 || !pv.on[0] || !pv.on[1] {
+		t.Fatalf("preview %+v", pv)
+	}
+	if pv.take.Text != "Take 2 notes" {
+		t.Errorf("button %q", pv.take.Text)
+	}
+	// untick the second (BEN): only ANNA is taken
+	pv.on[1] = false
+	pv.counted()
+	if pv.take.Text != "Take 1 note" {
+		t.Errorf("button %q", pv.take.Text)
+	}
+	steps := w.textEditor.UndoSteps()
+	test.Tap(pv.take)
+	text := w.textEditor.Text()
+	if w.doubtAsked != nil {
+		t.Error("the preview stayed open")
+	}
+	lines := strings.Split(text, "\n")
+	first, second := editorLineWith(t, w, "Hello there"), editorLineWith(t, w, "Hallo, ihr")
+	if l := lines[first-2]; l != "ANNA" {
+		t.Errorf("the ticked one: %q", l)
+	}
+	if l := lines[second-2]; !strings.HasPrefix(l, "ANNA AND BEN [[import two-speakers:") || !strings.HasSuffix(l, "]] ^") {
+		t.Errorf("the unticked one: %q", l)
+	}
+	if w.textEditor.UndoSteps() != steps+1 {
+		t.Errorf("undo steps %d, was %d", w.textEditor.UndoSteps(), steps)
+	}
+	if ns := importNotesOf(text); len(ns) != 3 {
+		t.Errorf("%d notes left", len(ns))
+	}
+}
+
+// Taking a note is an edit as typed: the revision marks see it, in the
+// open set's colour, after an issue.
+func TestImportNotesRevisionMarks(t *testing.T) {
+	w := doubtsWindow(t)
+	issueNow(t, w, "White", time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local))
+	if got := marked(w); len(got) != 0 {
+		t.Fatalf("marks right after White: %v", got)
+	}
+	n := importNotesOf(w.textEditor.Text())[1] // MARIKSA
+	w.takeImportNote(n, 0)
+	got := marked(w)
+	if len(got) != 1 || got["MARISKA"] != "Blue" {
+		t.Errorf("marks after taking one: %v", got)
+	}
+	w.textEditor.Undo()
+	if got := marked(w); len(got) != 0 {
+		t.Errorf("marks after Undo: %v", got)
+	}
+}
+
+// A note whose reading was changed by hand is not taken: the text stays
+// as it is, the status says why; its preview cannot tick it.
+func TestImportNotesStale(t *testing.T) {
+	w := doubtsWindow(t)
+	w.showImportNotes()
+	p := w.doubtsPane()
+	n := p.groups[1].Notes[0] // MARIKSA, as listed
+	replaceText(t, w, "MARIKSA [[", "MARIKA [[")
+	before := w.textEditor.Text()
+	w.takeImportNote(n, 0)
+	if w.textEditor.Text() != before {
+		t.Fatal("a stale note was taken")
+	}
+	if s := w.statusLabel.Text; !strings.Contains(s, "changed where the note is") {
+		t.Errorf("status %q", s)
+	}
+	// the same in a group's preview: changed, it cannot be ticked
+	replaceText(t, w, "ANNA AND BEN [[import two-speakers", "ANNA OR BEN [[import two-speakers")
+	w.previewDoubtGroup(p.groups[2])
+	pv := w.doubtAsked
+	if pv == nil || !pv.stale[0] || pv.on[0] || pv.stale[1] || !pv.on[1] {
+		t.Fatalf("preview stale %v on %v", pv.stale, pv.on)
+	}
+	test.Tap(pv.take)
+	text := w.textEditor.Text()
+	if !strings.Contains(text, "ANNA OR BEN [[import") || strings.Contains(text, "\"ANNA AND BEN\" → \"BEN\"") {
+		t.Errorf("after the preview:\n%s", text)
+	}
+}
+
+// The editor draws an import note as a chip, in the warning colour; a
+// tap offers its alternatives, Keep and the pane.
+func TestImportNotesChips(t *testing.T) {
+	w := doubtsWindow(t)
+	text := w.textEditor.Text()
+	var mine []string
+	for _, c := range w.editorChips(text) {
+		if n, ok := w.importNoteAt(c); ok {
+			if !c.Warn || !c.Tap {
+				t.Errorf("chip %+v", c)
+			}
+			mine = append(mine, n.Reading+": "+c.Label)
+		}
+	}
+	want := "FURHMANN: ⚑ or FUHRMANN?|MARIKSA: ⚑ or MARISKA?|ANNA AND BEN: ⚑ or ANNA?|ANNA AND BEN: ⚑ or BEN?"
+	if got := strings.Join(mine, "|"); got != want {
+		t.Errorf("chips %s", got)
+	}
+	// the same slice for the same text
+	a, b := w.editorChips(text), w.editorChips(text)
+	if !sameChips(a, b) {
+		t.Error("the chips made again for the same text")
+	}
+	// a tap's menu: Take, Keep, All Import Notes…
+	n := importNotesOf(text)[0]
+	w.doubtChipMenu(n, fyne.NewPos(0, 0), fyne.NewSize(8, 16), "")
+	labels := strings.Split(strings.TrimSuffix(dumpPopUp(w.fyneWindow.Canvas()), "\n"), "\n")
+	if got := strings.Join(labels, "|"); got != "Take “FUHRMANN”|Keep “FURHMANN”|---|All Import Notes…" {
+		t.Errorf("menu %q", got)
+	}
+}
+
+// After an import with notes, the notice row says so, with the way to
+// the pane.
+func TestImportNotesNotice(t *testing.T) {
+	w := doubtsWindow(t)
+	w.offerImportNotes(w.textEditor.Text())
+	if !w.notice.box.Visible() || !strings.Contains(w.notice.text.Text, "4 readings") || w.notice.primary.Text != "Review Import Notes" {
+		t.Fatalf("notice %v %q %q", w.notice.box.Visible(), w.notice.text.Text, w.notice.primary.Text)
+	}
+	test.Tap(w.notice.primary)
+	if w.notice.box.Visible() || !w.paneOn("importNotes") {
+		t.Error("Review Import Notes did not show the pane")
+	}
+	// no notes, no notice
+	w2 := newTestWindow(t, "INT. ROOM - DAY\n\nA line.\n")
+	w2.offerImportNotes(w2.textEditor.Text())
+	if w2.notice.box.Visible() {
+		t.Error("a notice without notes")
+	}
+}
+
+// TestImportNotesScreenshots renders the pane, a chip's menu, the group
+// preview and the notice (SHOT_DIR).
+func TestImportNotesScreenshots(t *testing.T) {
+	if os.Getenv("SHOT_DIR") == "" {
+		t.Skip("set SHOT_DIR to render screenshots")
+	}
+	w := doubtsWindow(t)
+	keepDockSettings(t, w)
+	w.fyneWindow.Resize(fyne.NewSize(1200, 760))
+	snap := func(name string) {
+		t.Helper()
+		w.fyneWindow.Content().Refresh()
+		capture(t, w.fyneWindow.Canvas(), "import-notes-"+name+".png")
+	}
+	w.offerImportNotes(w.textEditor.Text())
+	w.goToLine(editorLineWith(t, w, "FURHMANN"))
+	snap("1-notice")
+	w.showImportNotes()
+	w.goToLine(editorLineWith(t, w, "MARIKSA"))
+	snap("2-pane")
+	n := importNotesOf(w.textEditor.Text())[1]
+	w.doubtChipMenu(n, fyne.NewPos(120, 200), fyne.NewSize(8, 18), "")
+	snap("3-chip-menu")
+	for c := w.fyneWindow.Canvas(); c.Overlays().Top() != nil; {
+		c.Overlays().Remove(c.Overlays().Top())
+	}
+	w.previewDoubtGroup(w.doubtsPane().groups[2])
+	w.doubtAsked.on[1] = false
+	w.doubtAsked.list.Refresh()
+	w.doubtAsked.counted()
+	snap("4-group-preview")
+	test.Tap(w.doubtAsked.take)
+	snap("5-after")
+}

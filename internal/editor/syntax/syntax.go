@@ -10,6 +10,7 @@ import (
 	"unicode"
 
 	"github.com/LaPingvino/lexington/fountain"
+	"github.com/LaPingvino/lexington/lex"
 )
 
 // Kind is the Fountain element a line belongs to.
@@ -123,6 +124,14 @@ body:
 	inDialogue := false
 	for ; i < len(lines); i++ {
 		t := trimmed(i)
+		if strings.Contains(t, "[[") && !(strings.HasPrefix(t, "[[") && strings.HasSuffix(t, "]]")) {
+			// a note on a line is not its element's text (as Lexington
+			// reads it): "FURHMANN [[…]]" is a cue, "(in German) [[…]]"
+			// a parenthetical
+			if s := strings.TrimFunc(lex.StripNotes(t), spaceOrMark); s != "" {
+				t = s
+			}
+		}
 		upper := strings.ToUpper(t)
 		// (a speech's line of two spaces is no blank line)
 		afterBlank := trimmed(i-1) == "" && (i == 0 || kinds[i-1] != Dialogue)

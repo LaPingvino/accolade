@@ -88,6 +88,7 @@ var funLines = map[string][]funLine{
 		{run: "view.hideTitlePage", line: "Hide the title page while you write: it still prints"},
 		{run: "view.preview", also: []string{"preview."}, line: "Keep the pages open beside you; they follow your typing"},
 		{run: "edit.fixLines", line: "Fix one line and let Accolade fix every line like it"},
+		{run: "edit.importNotes", also: []string{"view.importNotes"}, line: "After a PDF import, settle what it was unsure of: a word's capital, a name's spelling, a group at a time"},
 		{run: "file.saveDraft", also: []string{"file.drafts", "collab.compare", "compare.", "set.draftsSide", "file.mergeChanges", "versions.continue", "versions.editHistory"}, line: "Save a version before the big rewrite, compare any two later, or go on from an old one"},
 		{run: "versions.sentOut", also: []string{"versions.since"}, sample: true, line: "Record what you sent out, and see in the margin what changed since"},
 		{run: "view.changes", line: "See what changed since you opened the script"},

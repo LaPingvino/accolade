@@ -30,34 +30,68 @@ import (
 // looseReadingPref is the setting that remembers the answers.
 const looseReadingPref = "loose-reading"
 
-// looseNotice is the notice row: what it says, and its two answers.
-type looseNotice struct {
-	box  *fyne.Container
-	text *widget.Label
-	keep *widget.Button
-	new  *widget.Button
+// noticeRow is the row above the status bar that asks something of the
+// script in the window: what it says, and its two answers. The loose
+// reading's question is one (below); an import with readings in doubt
+// another (doubts_pane.go). One at a time: a script opened or imported
+// hides what was asked of the one before.
+type noticeRow struct {
+	box                *fyne.Container
+	text               *widget.Label
+	primary, secondary *widget.Button
 }
 
-func (w *MainWindow) newLooseNotice() *fyne.Container {
-	n := &looseNotice{text: widget.NewLabel("")}
+// noticeAnswer is one of a notice's buttons.
+type noticeAnswer struct {
+	label string
+	icon  fyne.Resource // nil: none
+	do    func()
+}
+
+func (w *MainWindow) newNoticeRow() *fyne.Container {
+	n := &noticeRow{text: widget.NewLabel("")}
 	n.text.Wrapping = fyne.TextWrapWord
-	n.keep = widget.NewButtonWithIcon(T("Keep It As It Was"), theme.HistoryIcon(), w.keepLooseReading)
-	n.keep.Importance = widget.HighImportance
-	n.new = widget.NewButton(T("Read It the New Way"), w.readTheNewWay)
+	n.primary = widget.NewButton("", nil)
+	n.primary.Importance = widget.HighImportance
+	n.secondary = widget.NewButton("", nil)
 	n.box = container.NewVBox(
 		widget.NewSeparator(),
 		n.text,
-		hbox(layout.NewSpacer(), n.new, n.keep),
+		hbox(layout.NewSpacer(), n.secondary, n.primary),
 	)
 	n.box.Hide()
-	w.loose = n
+	w.notice = n
 	return n.box
+}
+
+// showNotice asks text, with the answers primary and secondary.
+func (w *MainWindow) showNotice(text string, primary, secondary noticeAnswer) {
+	n := w.notice
+	if n == nil {
+		return
+	}
+	set := func(b *widget.Button, a noticeAnswer) {
+		b.SetText(a.label)
+		b.SetIcon(a.icon)
+		b.OnTapped = a.do
+	}
+	set(n.primary, primary)
+	set(n.secondary, secondary)
+	n.text.SetText(text)
+	n.box.Show()
+}
+
+// hideNotice takes the notice away, whatever it asked.
+func (w *MainWindow) hideNotice() {
+	if w.notice != nil {
+		w.notice.box.Hide()
+	}
 }
 
 // checkLooseReading shows the notice if the script in the window reads
 // otherwise under the spec than it did, and its answer is not known.
 func (w *MainWindow) checkLooseReading() {
-	w.hideLooseNotice()
+	w.hideNotice()
 	if w.markdown || w.textEditor == nil || w.looseAnswer(w.currentFile) != "" {
 		return
 	}
@@ -67,11 +101,9 @@ func (w *MainWindow) checkLooseReading() {
 }
 
 func (w *MainWindow) showLooseNotice(places int) {
-	if w.loose == nil {
-		return
-	}
-	w.loose.text.SetText(T("This script relied on Lexington's old, looser reading in %s.", placesText(places)))
-	w.loose.box.Show()
+	w.showNotice(T("This script relied on Lexington's old, looser reading in %s.", placesText(places)),
+		noticeAnswer{T("Keep It As It Was"), theme.HistoryIcon(), w.keepLooseReading},
+		noticeAnswer{T("Read It the New Way"), nil, w.readTheNewWay})
 }
 
 // placesText is "1 place", "2 places".
@@ -82,16 +114,10 @@ func placesText(n int) string {
 	return T("%d places", n)
 }
 
-func (w *MainWindow) hideLooseNotice() {
-	if w.loose != nil {
-		w.loose.box.Hide()
-	}
-}
-
 // keepLooseReading writes the script so that it reads as it did: one
 // edit, one undo step.
 func (w *MainWindow) keepLooseReading() {
-	w.hideLooseNotice()
+	w.hideNotice()
 	old := w.textEditor.Text()
 	kept, places := fountain.KeepLoose(old, w.sceneHeaders())
 	w.rememberLooseAnswer(w.currentFile, "keep")
@@ -105,7 +131,7 @@ func (w *MainWindow) keepLooseReading() {
 
 // readTheNewWay leaves the script as it is, read as the spec has it.
 func (w *MainWindow) readTheNewWay() {
-	w.hideLooseNotice()
+	w.hideNotice()
 	w.rememberLooseAnswer(w.currentFile, "new")
 	w.setStatus(T("Read the new way, as the Fountain spec has it"))
 }

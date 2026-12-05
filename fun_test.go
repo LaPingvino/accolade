@@ -87,7 +87,7 @@ func TestFunSamplePDF(t *testing.T) {
 	if err := exportAs(text, out, "pdf", w.writerJob(w.pageSetup(), "pdf", text, nil)); err != nil {
 		t.Fatal(err)
 	}
-	back, _, err := importPDF(context.Background(), out, nil, "", false, nil)
+	back, _, err := importPDF(context.Background(), out, nil, "", false, false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -495,13 +495,14 @@ func setContext(items []openItem, outline []outlineItem, lines []string) {
 }
 
 // claimedNote tells whether a note's inside is another tool's: a colour,
-// a link to the source, a storyboard frame, the frames' folder.
+// a link to the source, a storyboard frame, the frames' folder, an
+// import's reading in doubt (the Import Notes pane's, doubts.go).
 func claimedNote(inside string) bool {
 	t := strings.TrimSpace(inside)
 	if t == "" {
 		return false
 	}
-	if lex.NoteColor("[["+inside+"]]") != "" || fountain.IsSourceLink(inside) {
+	if lex.NoteColor("[["+inside+"]]") != "" || fountain.IsSourceLink(inside) || lex.IsDoubtNote(inside) {
 		return true
 	}
 	if _, ok := lex.ParseBoard(inside); ok {

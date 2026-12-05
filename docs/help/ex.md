@@ -172,6 +172,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:find-next** — Edit > Find Next
 - **:find-previous** — Edit > Find Previous
 - **:fix-lines-like-this** — Edit > Fix Lines Like This (screenplay)
+- **:review-import-notes** — Edit > Review Import Notes (screenplay)
 - **:cut-selection** — Edit > Cut
 - **:copy-selection** — Edit > Copy
 - **:paste** — Edit > Paste
@@ -330,6 +331,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:shrink-selection** — Back to the selection before Expand Selection (View > Structure > Shrink Selection) (screenplay)
 - **:outline** — View > Outline
 - **:notes** — View > Notes
+- **:import-notes** — View > Import Notes (screenplay)
 - **:characters** — View > Characters
 - **:cards** — View > Cards (screenplay)
 - **:production** — View > Production (screenplay; working as Production)

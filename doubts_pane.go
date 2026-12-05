@@ -1,0 +1,531 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
+package main
+
+import (
+	"image/color"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
+	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/layout"
+	"fyne.io/fyne/v2/theme"
+	"fyne.io/fyne/v2/widget"
+
+	"github.com/LaPingvino/accolade/internal/editor"
+)
+
+// The import notes in the window (doubts.go): the Import Notes pane, a
+// list by group as the Notes pane lists notes by scene (a card each, its
+// kind's colour at its edge); the group preview that takes some of a
+// group together, a box to tick for each, as Fix Lines previews what it
+// changes; the editor's chips, as the source links' (link_chips.go); and
+// the notice after an import, the loose reading's row (loose_reading.go).
+
+// doubtRow is a row of the pane's list: a group's head (note -1) or one
+// of its notes.
+type doubtRow struct {
+	group, note int
+}
+
+type doubtsPanel struct {
+	w      *MainWindow
+	groups []doubtGroup
+	folded map[string]bool // the groups folded, by key
+	rows   []doubtRow
+	count  *widget.Label
+	list   *widget.List
+	empty  *bidiLabel
+	timer  *uiTimer
+	box    fyne.CanvasObject
+}
+
+func (w *MainWindow) doubtsPane() *doubtsPanel {
+	if w.doubts == nil {
+		w.doubts = newDoubtsPanel(w)
+	}
+	return w.doubts
+}
+
+func newDoubtsPanel(w *MainWindow) *doubtsPanel {
+	p := &doubtsPanel{w: w, folded: map[string]bool{}}
+	p.count = widget.NewLabel("")
+	p.count.SizeName = theme.SizeNameCaptionText
+	p.count.Wrapping = fyne.TextWrapWord
+	p.list = widget.NewList(
+		func() int { return len(p.rows) },
+		func() fyne.CanvasObject {
+			bar := canvas.NewRectangle(color.Transparent)
+			bar.SetMinSize(fyne.NewSize(3, 1))
+			what := widget.NewLabel("")
+			what.SizeName = theme.SizeNameCaptionText
+			what.Importance = widget.LowImportance
+			what.Truncation = fyne.TextTruncateEllipsis
+			text := wrappedLabel("")
+			why := wrappedLabel("")
+			why.SizeName = theme.SizeNameCaptionText
+			why.Importance = widget.LowImportance
+			return container.NewStack(newThemedFill(colorNameRaised),
+				border(nil, nil, bar, nil, container.NewVBox(what, text, why, hbox())))
+		},
+		func(id widget.ListItemID, o fyne.CanvasObject) {
+			if id < len(p.rows) {
+				p.showRow(id, o.(*fyne.Container))
+			}
+		},
+	)
+	p.list.OnSelected = func(id widget.ListItemID) {
+		p.list.UnselectAll()
+		if id >= len(p.rows) {
+			return
+		}
+		r := p.rows[id]
+		if r.note < 0 { // a head: its notes folded in or out
+			k := p.groups[r.group].Key
+			p.folded[k] = !p.folded[k]
+			p.show()
+			return
+		}
+		n := p.groups[r.group].Notes[r.note]
+		p.w.goToOffset(n.Start)
+	}
+	fyne.SetAccessibleLabel(p.list, T("Import notes"))
+	p.empty = wrappedLabel(T("No import notes. A PDF imported as a screenplay notes here the readings Lexington was in doubt about, to take or keep one by one."))
+	p.empty.Importance = widget.LowImportance
+	p.empty.SizeName = theme.SizeNameCaptionText
+	width := canvas.NewRectangle(color.Transparent)
+	width.SetMinSize(fyne.NewSize(280, 0))
+	body := border(p.count, nil, nil, nil, container.NewStack(p.list, container.NewVBox(p.empty)))
+	p.box = container.NewStack(width, body)
+	return p
+}
+
+// read reads the script's notes again and shows them.
+func (p *doubtsPanel) read() {
+	cancel(&p.timer)
+	if p.w.textEditor == nil {
+		return
+	}
+	p.groups = doubtGroupsOf(importNotesOf(p.w.textEditor.Text()))
+	p.show()
+}
+
+// edited follows the script once typing pauses.
+func (p *doubtsPanel) edited() {
+	p.w.debounce(&p.timer, 300*time.Millisecond, func() {
+		if p.w.paneOn("importNotes") {
+			p.read()
+		}
+	})
+}
+
+// show lists the groups, each head with its notes unless folded.
+func (p *doubtsPanel) show() {
+	p.rows = p.rows[:0]
+	n := 0
+	for g, gr := range p.groups {
+		p.rows = append(p.rows, doubtRow{g, -1})
+		n += len(gr.Notes)
+		if p.folded[gr.Key] {
+			continue
+		}
+		for k := range gr.Notes {
+			p.rows = append(p.rows, doubtRow{g, k})
+		}
+	}
+	if n == 0 {
+		p.count.SetText("")
+		p.list.Hide()
+		p.empty.Show()
+	} else {
+		p.count.SetText(T("%s in %s: tap a group's head to fold it, a note to see it in the script", TN(n, "%d import note", "%d import notes"), TN(len(p.groups), "%d group", "%d groups")))
+		p.empty.Hide()
+		p.list.Show()
+	}
+	p.list.Refresh()
+}
+
+// doubtColor is an import note's edge: the warning's (a reading to look
+// at), as its chip's.
+func doubtColor() color.Color { return theme.Color(theme.ColorNameWarning) }
+
+// showRow fills a row: a group's head (its title and count, the reason,
+// Take Group…), or a note (its line, its context, an alternative to take
+// or Keep).
+func (p *doubtsPanel) showRow(id int, row *fyne.Container) {
+	r := p.rows[id]
+	card, inner := row.Objects[0].(*themedFill), row.Objects[1].(*fyne.Container)
+	box, bar := inner.Objects[0].(*fyne.Container), inner.Objects[1].(*canvas.Rectangle)
+	what, text, why, buttons := box.Objects[0].(*widget.Label), box.Objects[1].(*bidiLabel), box.Objects[2].(*bidiLabel), box.Objects[3].(*fyne.Container)
+	g := p.groups[r.group]
+	var bs []fyne.CanvasObject
+	if r.note < 0 {
+		card.Hide()
+		bar.FillColor = color.Transparent
+		what.Hide()
+		fold := "▾ "
+		if p.folded[g.Key] {
+			fold = "▸ "
+		}
+		text.TextStyle = fyne.TextStyle{Bold: true}
+		text.SetText(fold + T("%s (%d)", doubtGroupTitle(g.Key), len(g.Notes)))
+		why.SetText(g.Notes[0].Reason)
+		why.Show()
+		if len(g.Notes) > 1 {
+			some := widget.NewButtonWithIcon(T("Take Group…"), theme.ConfirmIcon(), func() { p.w.previewDoubtGroup(g) })
+			some.Importance = widget.LowImportance
+			fyne.SetAccessibleLabel(some, T("Take this group's notes together: a preview with a box to tick for each"))
+			bs = append(bs, some)
+		}
+	} else {
+		card.Show()
+		n := g.Notes[r.note]
+		bar.FillColor = doubtColor()
+		what.Show()
+		what.TextStyle.Bold = themeTraits().caps
+		what.SetText(capsLabel(T("%s · line %d", doubtKindName(n.Kind), n.Line+1)))
+		text.TextStyle = fyne.TextStyle{}
+		context := n.Context
+		if n.Rows {
+			context = readingText(n.Doubt, n.Reading)
+		}
+		text.SetText(shortNote(context))
+		if reading := readingText(n.Doubt, n.Reading); reading != context { // a word in its line: which one
+			why.SetText(T("Read as “%s”", shortReading(reading, 60)))
+			why.Show()
+		} else {
+			why.Hide()
+		}
+		for a, alt := range n.Alternatives {
+			b := widget.NewButton("→ "+shortReading(readingText(n.Doubt, alt), 28), func() { p.w.takeImportNote(n, a) })
+			if a == 0 {
+				b.Importance = widget.HighImportance
+			}
+			fyne.SetAccessibleLabel(b, T("Take “%s”", readingText(n.Doubt, alt)))
+			bs = append(bs, b)
+		}
+		keep := widget.NewButton(TC("import note", "Keep"), func() { p.w.takeImportNote(n, -1) })
+		fyne.SetAccessibleLabel(keep, T("Keep “%s” as it was read, the note taken out", readingText(n.Doubt, n.Reading)))
+		bs = append(bs, keep)
+	}
+	buttons.Objects = bs
+	if len(bs) == 0 {
+		buttons.Hide()
+	} else {
+		buttons.Show()
+	}
+	buttons.Refresh()
+	bar.Refresh()
+	what.Refresh()
+	text.Refresh()
+	why.Refresh()
+	box.Refresh()
+	p.list.SetItemHeight(id, row.MinSize().Height)
+}
+
+// showImportNotes brings the pane in, read again (Review Import Notes).
+func (w *MainWindow) showImportNotes() {
+	if w.scriptAway(T("Review Import Notes")) {
+		return
+	}
+	w.hideNotice()
+	w.showPane("importNotes", true)
+	w.doubtsPane().read()
+}
+
+// takeImportNote takes the alternative alt of the note n (-1: keeps its
+// reading, the note taken out): one undo step, an edit as typed.
+func (w *MainWindow) takeImportNote(n importNote, alt int) {
+	text := w.textEditor.Text()
+	out, err := takeNote(text, w.fixLanguage(), n, alt)
+	if err != nil {
+		w.setStatus(noteError(err))
+		return
+	}
+	w.replaceText(text, out)
+	if alt < 0 {
+		w.setStatus(T("Kept “%s” as it was read; its note is taken out (Undo brings it back)", shortReading(readingText(n.Doubt, n.Reading), 40)))
+	} else {
+		w.setStatus(T("“%s” in place of “%s” (Undo takes it back)", shortReading(readingText(n.Doubt, n.Alternatives[alt]), 40), shortReading(readingText(n.Doubt, n.Reading), 40)))
+	}
+	if w.doubts != nil && w.paneOn("importNotes") {
+		w.doubts.read()
+	}
+}
+
+// doubtPreview is a group's preview: its notes, each with its box.
+type doubtPreview struct {
+	w     *MainWindow
+	d     *dialog.CustomDialog
+	notes []importNote
+	on    []bool
+	alt   []int
+	stale []bool
+	list  *widget.List
+	say   *bidiLabel
+	take  *widget.Button
+}
+
+// previewDoubtGroup shows a group's notes, each with a box ticked to
+// take its alternative; Take makes the change for those ticked, and only
+// those, in one undo step. A note whose reading changed since cannot be
+// ticked.
+func (w *MainWindow) previewDoubtGroup(g doubtGroup) {
+	text := w.textEditor.Text()
+	lang := w.fixLanguage()
+	pv := &doubtPreview{w: w}
+	for _, n := range importNotesOf(text) { // as the text is now
+		if n.Group() != g.Key {
+			continue
+		}
+		stale := false
+		if !n.Rows { // (a rows note's whole script is read to check it: Take says)
+			stale = noteStale(text, lang, n, 0)
+		}
+		pv.notes = append(pv.notes, n)
+		pv.on = append(pv.on, !stale)
+		pv.alt = append(pv.alt, 0)
+		pv.stale = append(pv.stale, stale)
+	}
+	if len(pv.notes) == 0 {
+		w.setStatus(T("That group has no import notes left"))
+		return
+	}
+	pv.list = widget.NewList(
+		func() int { return len(pv.notes) },
+		func() fyne.CanvasObject {
+			check := widget.NewCheck("", nil)
+			what := widget.NewLabel("")
+			what.SizeName = theme.SizeNameCaptionText
+			what.Importance = widget.LowImportance
+			what.Truncation = fyne.TextTruncateEllipsis
+			change := wrappedLabelWithStyle("", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+			pick := widget.NewSelect(nil, nil)
+			return border(nil, widget.NewSeparator(), check, nil, container.NewVBox(what, change, pick))
+		},
+		func(id widget.ListItemID, o fyne.CanvasObject) { pv.showItem(id, o.(*fyne.Container)) },
+	)
+	pv.say = wrappedLabel("")
+	all := widget.NewButton(T("Tick All"), func() { pv.setAll(true) })
+	none := widget.NewButton(T("Untick All"), func() { pv.setAll(false) })
+	intro := wrappedLabel(T("%s: %s. Tick the notes whose alternative to take; the others keep their lines and their notes.", doubtGroupTitle(g.Key), g.Notes[0].Reason))
+	top := container.NewVBox(intro, hbox(all, none, layout.NewSpacer()), widget.NewSeparator())
+	cancelB := widget.NewButton(T("Cancel"), func() { pv.d.Hide() })
+	pv.take = widget.NewButton("", pv.apply)
+	pv.take.Importance = widget.HighImportance
+	body := border(top, container.NewVBox(widget.NewSeparator(), pv.say, w.dialogButtons(cancelB, pv.take)), nil, nil, pv.list)
+	pv.d = dialog.NewCustomWithoutButtons(T("Take Group: %s", doubtGroupTitle(g.Key)), body, w.fyneWindow)
+	pv.d.SetOnClosed(func() {
+		w.textEditor.SetHighlights(nil)
+		if w.doubtAsked == pv {
+			w.doubtAsked = nil
+		}
+	})
+	pv.d.Resize(fitDialog(w.fyneWindow, 620, 640))
+	w.doubtAsked = pv
+	pv.counted()
+	pv.d.Show()
+}
+
+// showItem fills a note's row: its box, its line and context, what it
+// becomes, and its alternatives when it has more than one.
+func (pv *doubtPreview) showItem(id int, row *fyne.Container) {
+	if id >= len(pv.notes) {
+		return
+	}
+	n := pv.notes[id]
+	var check *widget.Check
+	var mid *fyne.Container
+	for _, o := range row.Objects {
+		switch o := o.(type) {
+		case *widget.Check:
+			check = o
+		case *fyne.Container:
+			mid = o
+		}
+	}
+	what, change, pick := mid.Objects[0].(*widget.Label), mid.Objects[1].(*bidiLabel), mid.Objects[2].(*widget.Select)
+	check.OnChanged = nil
+	check.SetChecked(pv.on[id])
+	check.OnChanged = func(on bool) { pv.on[id] = on; pv.counted() }
+	fyne.SetAccessibleLabel(check, T("Take it, line %d", n.Line+1))
+	context := n.Context
+	if n.Rows {
+		context = ""
+	}
+	label := T("line %d", n.Line+1)
+	if context != "" {
+		label += " · " + context
+	}
+	if pv.stale[id] {
+		check.Disable()
+		label = T("line %d · changed since it was read: cannot be taken", n.Line+1)
+	} else {
+		check.Enable()
+	}
+	what.SetText(label)
+	change.SetText(readingText(n.Doubt, n.Reading) + " → " + readingText(n.Doubt, n.Alternatives[pv.alt[id]]))
+	if len(n.Alternatives) > 1 {
+		opts := make([]string, len(n.Alternatives))
+		for a, alt := range n.Alternatives {
+			opts[a] = readingText(n.Doubt, alt)
+		}
+		pick.OnChanged = nil
+		pick.Options = opts
+		pick.SetSelectedIndex(pv.alt[id])
+		pick.OnChanged = func(string) {
+			pv.alt[id] = pick.SelectedIndex()
+			pv.list.RefreshItem(id)
+		}
+		pick.Show()
+	} else {
+		pick.Hide()
+	}
+	mid.Refresh()
+	pv.list.SetItemHeight(id, row.MinSize().Height)
+}
+
+// setAll ticks (or unticks) every note that can be taken.
+func (pv *doubtPreview) setAll(on bool) {
+	for i := range pv.on {
+		pv.on[i] = on && !pv.stale[i]
+	}
+	pv.list.Refresh()
+	pv.counted()
+}
+
+// counted says how many are ticked, on the Take button, and lights them
+// in the script.
+func (pv *doubtPreview) counted() {
+	n := 0
+	var lit [][2]int
+	for i, on := range pv.on {
+		if on {
+			n++
+			m := pv.notes[i]
+			from := m.Start - utf8.RuneCountInString(m.Reading)
+			if m.Rows || from < 0 {
+				from = m.Start
+			}
+			lit = append(lit, [2]int{from, m.End})
+		}
+	}
+	pv.take.SetText(T("Take %s", TN(n, "%d note", "%d notes")))
+	if n == 0 {
+		pv.take.Disable()
+	} else {
+		pv.take.Enable()
+	}
+	pv.w.textEditor.SetHighlights(lit)
+}
+
+// apply takes the ticked notes, and only those, in one undo step.
+func (pv *doubtPreview) apply() {
+	w := pv.w
+	var picked []importNote
+	var alts []int
+	for i, on := range pv.on {
+		if on {
+			picked = append(picked, pv.notes[i])
+			alts = append(alts, pv.alt[i])
+		}
+	}
+	if len(picked) == 0 {
+		return
+	}
+	text := w.textEditor.Text()
+	out, err := takeNotes(text, w.fixLanguage(), picked, alts)
+	if err != nil {
+		pv.say.SetText(noteError(err) + " (" + err.Error() + ")")
+		pv.say.Importance = widget.DangerImportance
+		pv.say.Refresh()
+		return
+	}
+	pv.d.Hide()
+	w.replaceText(text, out)
+	w.setStatus(T("Took %s of %s, one undo step; the others are as they were", TN(len(picked), "%d import note", "%d import notes"), doubtGroupTitle(picked[0].Group())))
+	if w.doubts != nil && w.paneOn("importNotes") {
+		w.doubts.read()
+	}
+}
+
+// The chips.
+
+// doubtChipCache is the import notes' chips as made last, for a text.
+type doubtChipCache struct {
+	text  string
+	chips []editor.Chip
+	ok    bool
+}
+
+// doubtChips are the script's import notes as chips: "⚑ or FUHRMANN?",
+// in the warning colour, a tap offering what to do (doubtChipMenu).
+func (w *MainWindow) doubtChips(text string) []editor.Chip {
+	if w.markdown {
+		return nil
+	}
+	c := &w.importChips
+	if c.ok && sameString(c.text, text) {
+		return c.chips
+	}
+	var out []editor.Chip
+	for _, n := range importNotesOf(text) {
+		label := "⚑ " + T("or %s?", shortReading(readingText(n.Doubt, n.Alternatives[0]), 24))
+		if n.Rows {
+			label = "⚑ " + T("%s?", doubtKindName(n.Kind))
+		}
+		alts := make([]string, len(n.Alternatives))
+		for a, alt := range n.Alternatives {
+			alts[a] = "“" + readingText(n.Doubt, alt) + "”"
+		}
+		tip := T("Import note · %s: %s\nRead as “%s”; or %s.\nTap it to take an alternative or keep it as read.",
+			doubtGroupTitle(n.Group()), n.Reason, readingText(n.Doubt, n.Reading), strings.Join(alts, T(" or ")))
+		out = append(out, editor.Chip{Start: n.Start, End: n.End, Label: label, Tip: tip, Warn: true, Tap: true})
+	}
+	c.text, c.chips, c.ok = text, out, true
+	return out
+}
+
+// importNoteAt is the import note a chip is, if it is one.
+func (w *MainWindow) importNoteAt(c editor.Chip) (importNote, bool) {
+	for _, n := range importNotesOf(w.textEditor.Text()) {
+		if n.Start == c.Start && n.End == c.End {
+			return n, true
+		}
+	}
+	return importNote{}, false
+}
+
+// doubtChipMenu is a tap on an import note's chip: its alternatives to
+// take, Keep, and the pane with them all.
+func (w *MainWindow) doubtChipMenu(n importNote, at fyne.Position, cell fyne.Size, tip string) {
+	var items []*fyne.MenuItem
+	for a, alt := range n.Alternatives {
+		items = append(items, fyne.NewMenuItem(T("Take “%s”", shortReading(readingText(n.Doubt, alt), 40)), func() { w.takeImportNote(n, a) }))
+	}
+	items = append(items,
+		fyne.NewMenuItem(T("Keep “%s”", shortReading(readingText(n.Doubt, n.Reading), 40)), func() { w.takeImportNote(n, -1) }),
+		fyne.NewMenuItemSeparator(),
+		fyne.NewMenuItem(T("All Import Notes…"), w.showImportNotes))
+	pos := fyne.CurrentApp().Driver().AbsolutePositionForObject(w.textEditor).Add(at).AddXY(0, cell.Height)
+	showMenuAt(fyne.NewMenu("", items...), w.fyneWindow.Canvas(), pos)
+	w.showEditorTip(tip, at, cell)
+}
+
+// The notice.
+
+// offerImportNotes says, after an import, how many readings are in
+// doubt, with the way to them.
+func (w *MainWindow) offerImportNotes(text string) {
+	n := len(importNotesOf(text))
+	if n == 0 {
+		return
+	}
+	w.showNotice(T("Lexington was in doubt about %s of this PDF, each noted where it is: take an alternative or keep the reading, one by one or a group at a time.", TN(n, "%d reading", "%d readings")),
+		noticeAnswer{T("Review Import Notes"), theme.ConfirmIcon(), w.showImportNotes},
+		noticeAnswer{T("Later"), nil, w.hideNotice})
+}

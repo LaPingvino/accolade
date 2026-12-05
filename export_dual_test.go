@@ -86,7 +86,7 @@ func TestPageSetupDualDialogue(t *testing.T) {
 	if err := os.WriteFile(out, once, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	text, _, err := importPDF(context.Background(), out, nil, "", false, nil)
+	text, _, err := importPDF(context.Background(), out, nil, "", false, false, nil)
 	// (the opening parenthetical both sides have, printed once, comes back
 	// on the first side only: Lexington 1.72.0's reading, as its own
 	// command reads it)

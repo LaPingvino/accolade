@@ -62,7 +62,7 @@ func TestOCRCache(t *testing.T) {
 	os.WriteFile(path, imagePDF(3, 0), 0o644)
 	ctx := context.Background()
 
-	if _, _, err := importPDF(ctx, path, nil, "en", false, nil); err != nil {
+	if _, _, err := importPDF(ctx, path, nil, "en", false, false, nil); err != nil {
 		t.Fatal(err)
 	}
 	if n := calls.Load(); n != 3 {
@@ -75,7 +75,7 @@ func TestOCRCache(t *testing.T) {
 		t.Errorf("read as Markdown after as a screenplay: OCR read %d pages again", n-3)
 	}
 	forgetOCRMemory() // another session: from the cache folder
-	if _, _, err := importPDF(ctx, path, nil, "en", false, nil); err != nil {
+	if _, _, err := importPDF(ctx, path, nil, "en", false, false, nil); err != nil {
 		t.Fatal(err)
 	}
 	if n := calls.Load(); n != 3 {
