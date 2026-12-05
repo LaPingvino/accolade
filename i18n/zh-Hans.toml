@@ -4027,7 +4027,6 @@ draft = true
 "readings in doubt" = "存疑的识别结果"
 "Heading wrapped over two lines" = "折成两行的场景标题"
 "%d lines change" = { other = "%d 行会更改" }
-"%s. %s; kept in the script's Fix-Up block, to apply again after a re-import. Untick the lines to leave as they are." = "%s。%s；该规则保留在剧本的修整块中，重新导入后可再次应用。取消勾选要保持原样的行。"
 "%s: %s, one undo step; the rule is kept in the script's Fix-Up block" = "%s：%s，可一步撤销；该规则保留在剧本的修整块中"
 "No line is like it any more: nothing to change" = "已没有同类行：无需更改"
 "Take it for every line like it: a rule kept in the script, previewed" = "对每一同类行接受：保留在剧本中的规则，先预览"
@@ -4044,3 +4043,5 @@ draft = true
 "write the word as “%s”" = "把该词写为“%s”"
 "write the word in capitals" = "把该词改为大写"
 "write the word in small letters" = "把该词改为小写"
+"%s. %s. With every line ticked, the rule is kept in the script and applies again after a re-import; with some left out, only these changes are made." = "%s。%s。勾选所有行时，规则会保存在剧本中，重新导入后再次应用；有行未勾选时，只做这些修改。"
+"%s: %s of %d, one undo step; with lines left out, the rule is not kept" = "%[1]s：%[3]d 行中的 %[2]s，一步撤销；有行未勾选，规则不保存"

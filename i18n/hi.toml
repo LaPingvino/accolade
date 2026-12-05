@@ -4027,7 +4027,6 @@ draft = true
 "readings in doubt" = "संदिग्ध रीडिंग"
 "Heading wrapped over two lines" = "दो पंक्तियों में टूटी हेडिंग"
 "%d lines change" = { one = "%d लाइन बदलती है", other = "%d लाइनें बदलती हैं" }
-"%s. %s; kept in the script's Fix-Up block, to apply again after a re-import. Untick the lines to leave as they are." = "%s. %s; नियम स्क्रिप्ट के सुधार ब्लॉक में रखा जाता है, ताकि दोबारा इंपोर्ट के बाद फिर से लागू हो सके। जिन लाइनों को जैसा है वैसा छोड़ना है, उनका निशान हटाएँ।"
 "%s: %s, one undo step; the rule is kept in the script's Fix-Up block" = "%s: %s, पूर्ववत करने का एक कदम; नियम स्क्रिप्ट के सुधार ब्लॉक में रखा गया है"
 "No line is like it any more: nothing to change" = "अब ऐसी कोई लाइन नहीं है: बदलने को कुछ नहीं"
 "Take it for every line like it: a rule kept in the script, previewed" = "ऐसी हर लाइन के लिए लें: स्क्रिप्ट में रखा जाने वाला नियम, पूर्वावलोकन के साथ"
@@ -4044,3 +4043,5 @@ draft = true
 "write the word as “%s”" = "शब्द को “%s” लिखें"
 "write the word in capitals" = "शब्द को बड़े अक्षरों में लिखें"
 "write the word in small letters" = "शब्द को छोटे अक्षरों में लिखें"
+"%s. %s. With every line ticked, the rule is kept in the script and applies again after a re-import; with some left out, only these changes are made." = "%s. %s. हर पंक्ति चुनी हो तो नियम स्क्रिप्ट में रहता है और दोबारा इंपोर्ट के बाद फिर लागू होता है; कुछ छोड़ी हों तो केवल ये बदलाव होते हैं।"
+"%s: %s of %d, one undo step; with lines left out, the rule is not kept" = "%[1]s: %[3]d में से %[2]s, एक अनडू कदम; पंक्तियाँ छोड़ने पर नियम नहीं रखा जाता"

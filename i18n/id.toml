@@ -4027,7 +4027,6 @@ draft = true
 "readings in doubt" = "hasil baca diragukan"
 "Heading wrapped over two lines" = "Judul terpotong menjadi dua baris"
 "%d lines change" = { other = "%d baris berubah" }
-"%s. %s; kept in the script's Fix-Up block, to apply again after a re-import. Untick the lines to leave as they are." = "%s. %s; disimpan di blok Perbaikan skenario, untuk diterapkan lagi setelah impor ulang. Hapus centang baris yang ingin dibiarkan seperti adanya."
 "%s: %s, one undo step; the rule is kept in the script's Fix-Up block" = "%s: %s, satu langkah urungkan; aturannya disimpan di blok Perbaikan skenario"
 "No line is like it any more: nothing to change" = "Tidak ada lagi baris seperti ini: tidak ada yang diubah"
 "Take it for every line like it: a rule kept in the script, previewed" = "Terima untuk setiap baris seperti ini: aturan yang disimpan di skenario, dengan pratinjau"
@@ -4044,3 +4043,5 @@ draft = true
 "write the word as “%s”" = "tulis kata itu sebagai “%s”"
 "write the word in capitals" = "tulis kata itu dengan huruf kapital"
 "write the word in small letters" = "tulis kata itu dengan huruf kecil"
+"%s. %s. With every line ticked, the rule is kept in the script and applies again after a re-import; with some left out, only these changes are made." = "%s. %s. Dengan setiap baris dicentang, aturan disimpan di naskah dan berlaku lagi setelah impor ulang; dengan beberapa dilewati, hanya perubahan ini yang dibuat."
+"%s: %s of %d, one undo step; with lines left out, the rule is not kept" = "%s: %s dari %d, satu langkah urungkan; dengan baris dilewati, aturan tidak disimpan"

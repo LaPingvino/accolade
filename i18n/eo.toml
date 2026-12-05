@@ -4027,7 +4027,6 @@ draft = true
 "readings in doubt" = "dubaj interpretoj"
 "Heading wrapped over two lines" = "Scenokapo rompita trans du linioj"
 "%d lines change" = { one = "%d linio ŝanĝiĝas", other = "%d linioj ŝanĝiĝas" }
-"%s. %s; kept in the script's Fix-Up block, to apply again after a re-import. Untick the lines to leave as they are." = "%s. %s; konservita en la bloko Riparado de la scenaro, por apliki denove post reimporto. Malmarku la liniojn lasotajn kiel ili estas."
 "%s: %s, one undo step; the rule is kept in the script's Fix-Up block" = "%s: %s, unu malfara paŝo; la regulo estas konservita en la bloko Riparado de la scenaro"
 "No line is like it any more: nothing to change" = "Neniu linio plu similas al ĝi: nenio por ŝanĝi"
 "Take it for every line like it: a rule kept in the script, previewed" = "Akcepti ĝin por ĉiu simila linio: regulo konservita en la scenaro, antaŭvidite"
@@ -4044,3 +4043,5 @@ draft = true
 "write the word as “%s”" = "skribi la vorton kiel „%s“"
 "write the word in capitals" = "skribi la vorton majuskle"
 "write the word in small letters" = "skribi la vorton minuskle"
+"%s. %s. With every line ticked, the rule is kept in the script and applies again after a re-import; with some left out, only these changes are made." = "%s. %s. Kun ĉiu linio markita, la regulo restas en la skripto kaj validas denove post reimporto; kun kelkaj ellasitaj, nur ĉi tiuj ŝanĝoj estas faritaj."
+"%s: %s of %d, one undo step; with lines left out, the rule is not kept" = "%s: %s el %d, unu malfara paŝo; kun ellasitaj linioj, la regulo ne restas"

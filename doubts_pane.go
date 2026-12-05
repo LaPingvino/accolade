@@ -272,13 +272,14 @@ func (w *MainWindow) takeImportNote(n importNote, alt int) {
 // ticked ones, and only those, in one undo step. A group's notes
 // (doubtPreview) and a rule's lines (rulePreview) are previewed so.
 type tickPreview struct {
-	w    *MainWindow
-	d    *dialog.CustomDialog
-	on   []bool
-	off  []bool // cannot be ticked: changed since it was read
-	list *widget.List
-	say  *bidiLabel
-	take *widget.Button
+	w     *MainWindow
+	d     *dialog.CustomDialog
+	on    []bool
+	off   []bool // cannot be ticked: changed since it was read
+	list  *widget.List
+	intro *bidiLabel // what it does, over the list
+	say   *bidiLabel
+	take  *widget.Button
 	// fill shows item i: its line and what it becomes, and pick when it
 	// has a choice (hidden by default); lit is where it is in the script;
 	// taking is the Take button's text for n ticked
@@ -308,7 +309,8 @@ func (w *MainWindow) newTickPreview(title, intro string, n int, apply func(), mo
 	tp.say = wrappedLabel("")
 	all := widget.NewButton(T("Tick All"), func() { tp.setAll(true) })
 	none := widget.NewButton(T("Untick All"), func() { tp.setAll(false) })
-	top := container.NewVBox(wrappedLabel(intro), hbox(all, none, layout.NewSpacer()), widget.NewSeparator())
+	tp.intro = wrappedLabel(intro)
+	top := container.NewVBox(tp.intro, hbox(all, none, layout.NewSpacer()), widget.NewSeparator())
 	cancelB := widget.NewButton(T("Cancel"), func() { tp.d.Hide() })
 	tp.take = widget.NewButton("", apply)
 	tp.take.Importance = widget.HighImportance
@@ -527,10 +529,12 @@ func (w *MainWindow) importNotesEdited() {
 
 // rulePreview is a note's choice made a rule (fix.FromDoubt) for every
 // line like it: the rule in plain words and the lines it changes, each
-// with its box. Take keeps the rule in the script's Fix-Up block (to
-// apply again after a re-import) and makes the ticked changes, in one
-// undo step; the notes they settle go with them (Lexington takes them
-// out).
+// with its box. Take makes the ticked changes, in one undo step; the
+// notes they settle go with them (Lexington takes them out). With every
+// line ticked it keeps the rule in the script's Fix-Up block too, to
+// apply again after a re-import; with some left out it does not (Joop: a
+// mass fix never applies indiscriminately, so a rule kept never changes
+// a line the writer left out).
 type rulePreview struct {
 	*tickPreview
 	rule rules.Correction
@@ -555,7 +559,7 @@ func (w *MainWindow) previewNoteRule(n importNote, alt int) {
 	}
 	rp := &rulePreview{rule: c, run: run}
 	reading, to := readingText(n.Doubt, n.Reading), readingText(n.Doubt, n.Alternatives[alt])
-	intro := T("%s. %s; kept in the script's Fix-Up block, to apply again after a re-import. Untick the lines to leave as they are.",
+	intro := T("%s. %s. With every line ticked, the rule is kept in the script and applies again after a re-import; with some left out, only these changes are made.",
 		strings.TrimSuffix(correctionWords(c), "."), TN(len(run.changes), "%d line changes", "%d lines change"))
 	rp.tickPreview = w.newTickPreview(T("“%s” for “%s”, and All Like It", to, reading), intro, len(run.changes), rp.apply)
 	lines := strings.Split(run.text, "\n")
@@ -613,8 +617,15 @@ func (rp *rulePreview) apply() {
 		return
 	}
 	rp.d.Hide()
-	w.writeCorrected(text, rp.run.with(rp.on), []rules.Correction{rp.rule}, true, -1)
-	w.setStatus(T("%s: %s, one undo step; the rule is kept in the script's Fix-Up block", correctionTitle("", rp.rule), TN(n, "%d line", "%d lines")))
+	// a rule kept applies again (Apply Them All Again, a re-import): only
+	// when the writer left no line out, so that it never changes one later
+	if all := n == len(rp.on); all {
+		w.writeCorrected(text, rp.run.all, []rules.Correction{rp.rule}, true, -1)
+		w.setStatus(T("%s: %s, one undo step; the rule is kept in the script's Fix-Up block", correctionTitle("", rp.rule), TN(n, "%d line", "%d lines")))
+	} else {
+		w.writeCorrected(text, rp.run.with(rp.on), nil, false, -1)
+		w.setStatus(T("%s: %s of %d, one undo step; with lines left out, the rule is not kept", correctionTitle("", rp.rule), TN(n, "%d line", "%d lines"), len(rp.on)))
+	}
 	w.importNotesEdited()
 }
 

@@ -4027,7 +4027,6 @@ draft = true
 "readings in doubt" = "zweifelhafte Lesarten"
 "Heading wrapped over two lines" = "Überschrift über zwei Zeilen umbrochen"
 "%d lines change" = { one = "%d Zeile ändert sich", other = "%d Zeilen ändern sich" }
-"%s. %s; kept in the script's Fix-Up block, to apply again after a re-import. Untick the lines to leave as they are." = "%s. %s; im Fix-Up-Block des Drehbuchs gespeichert, um nach einem erneuten Import wieder angewendet zu werden. Nimm das Häkchen bei den Zeilen weg, die bleiben sollen, wie sie sind."
 "%s: %s, one undo step; the rule is kept in the script's Fix-Up block" = "%s: %s, in einem Rückgängig-Schritt; die Regel ist im Fix-Up-Block des Drehbuchs gespeichert"
 "No line is like it any more: nothing to change" = "Keine Zeile ist ihr mehr ähnlich: nichts zu ändern"
 "Take it for every line like it: a rule kept in the script, previewed" = "Für jede ähnliche Zeile übernehmen: eine im Drehbuch gespeicherte Regel, mit Vorschau"
@@ -4044,3 +4043,5 @@ draft = true
 "write the word as “%s”" = "das Wort als „%s“ schreiben"
 "write the word in capitals" = "das Wort in Großbuchstaben schreiben"
 "write the word in small letters" = "das Wort in Kleinbuchstaben schreiben"
+"%s. %s. With every line ticked, the rule is kept in the script and applies again after a re-import; with some left out, only these changes are made." = "%s. %s. Mit jeder Zeile angehakt bleibt die Regel im Skript und gilt nach einem erneuten Import wieder; mit ausgelassenen Zeilen werden nur diese Änderungen gemacht."
+"%s: %s of %d, one undo step; with lines left out, the rule is not kept" = "%s: %s von %d, ein Rückgängig-Schritt; mit ausgelassenen Zeilen bleibt die Regel nicht im Skript"

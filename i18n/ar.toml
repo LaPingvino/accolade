@@ -4027,7 +4027,6 @@ draft = true
 "readings in doubt" = "قراءات مشكوك فيها"
 "Heading wrapped over two lines" = "عنوان ملتف على سطرين"
 "%d lines change" = { zero = "لا يتغير أي سطر", one = "يتغير سطر واحد", two = "يتغير سطران", few = "تتغير %d أسطر", many = "يتغير %d سطرًا", other = "يتغير %d سطر" }
-"%s. %s; kept in the script's Fix-Up block, to apply again after a re-import. Untick the lines to leave as they are." = "%s. %s؛ تُحفظ القاعدة في كتلة «تصحيح» في السيناريو، لتطبيقها مجددًا بعد إعادة الاستيراد. ألغِ تحديد الأسطر التي تريد تركها كما هي."
 "%s: %s, one undo step; the rule is kept in the script's Fix-Up block" = "%s: %s، في خطوة تراجع واحدة؛ القاعدة محفوظة في كتلة «تصحيح» في السيناريو"
 "No line is like it any more: nothing to change" = "لم يعد هناك سطر مماثل: لا شيء لتغييره"
 "Take it for every line like it: a rule kept in the script, previewed" = "قبوله لكل سطر مماثل: قاعدة تُحفظ في السيناريو، مع معاينة"
@@ -4044,3 +4043,5 @@ draft = true
 "write the word as “%s”" = "كتابة الكلمة هكذا «%s»"
 "write the word in capitals" = "كتابة الكلمة بالأحرف الكبيرة"
 "write the word in small letters" = "كتابة الكلمة بالأحرف الصغيرة"
+"%s. %s. With every line ticked, the rule is kept in the script and applies again after a re-import; with some left out, only these changes are made." = "%s. %s. عند تحديد كل الأسطر تبقى القاعدة في النص وتُطبَّق مجددًا بعد إعادة الاستيراد؛ وإن تُرك بعضها تُجرى هذه التغييرات فقط."
+"%s: %s of %d, one undo step; with lines left out, the rule is not kept" = "%s: %s من %d، خطوة تراجع واحدة؛ مع ترك أسطر لا تُحفَظ القاعدة"

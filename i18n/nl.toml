@@ -4027,7 +4027,6 @@ draft = true
 "readings in doubt" = "twijfelachtige lezingen"
 "Heading wrapped over two lines" = "Scènekop over twee regels afgebroken"
 "%d lines change" = { one = "%d regel verandert", other = "%d regels veranderen" }
-"%s. %s; kept in the script's Fix-Up block, to apply again after a re-import. Untick the lines to leave as they are." = "%s. %s; bewaard in het blok Fix-Up van het scenario, om na een nieuwe import opnieuw toe te passen. Vink de regels uit die moeten blijven zoals ze zijn."
 "%s: %s, one undo step; the rule is kept in the script's Fix-Up block" = "%s: %s, in één stap ongedaan te maken; de opschoonregel is bewaard in het blok Fix-Up van het scenario"
 "No line is like it any more: nothing to change" = "Geen regel lijkt er nog op: niets te veranderen"
 "Take it for every line like it: a rule kept in the script, previewed" = "Overnemen voor elke regel die erop lijkt: een opschoonregel bewaard in het scenario, met voorbeeld"
@@ -4044,3 +4043,5 @@ draft = true
 "write the word as “%s”" = "het woord schrijven als ‘%s’"
 "write the word in capitals" = "het woord in hoofdletters schrijven"
 "write the word in small letters" = "het woord in kleine letters schrijven"
+"%s. %s. With every line ticked, the rule is kept in the script and applies again after a re-import; with some left out, only these changes are made." = "%s. %s. Met elke regel aangevinkt blijft de regel in het script en geldt hij opnieuw na een herimport; met regels weggelaten worden alleen deze wijzigingen gemaakt."
+"%s: %s of %d, one undo step; with lines left out, the rule is not kept" = "%s: %s van %d, één ongedaan-maakstap; met regels weggelaten wordt de regel niet bewaard"

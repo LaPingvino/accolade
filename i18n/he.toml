@@ -4027,7 +4027,6 @@ draft = true
 "readings in doubt" = "קריאות מסופקות"
 "Heading wrapped over two lines" = "כותרת שנשברה לשתי שורות"
 "%d lines change" = { one = "שורה אחת משתנה", two = "שתי שורות משתנות", other = "%d שורות משתנות" }
-"%s. %s; kept in the script's Fix-Up block, to apply again after a re-import. Untick the lines to leave as they are." = "%s. %s; הכלל נשמר בבלוק התיקון של התסריט, כדי להחיל אותו שוב אחרי ייבוא מחדש. יש לבטל את הסימון של השורות שיש להשאיר כפי שהן."
 "%s: %s, one undo step; the rule is kept in the script's Fix-Up block" = "%s: %s, צעד ביטול אחד; הכלל נשמר בבלוק התיקון של התסריט"
 "No line is like it any more: nothing to change" = "אין יותר שורה דומה: אין מה לשנות"
 "Take it for every line like it: a rule kept in the script, previewed" = "קבלה לכל שורה דומה: כלל שנשמר בתסריט, בתצוגה מקדימה"
@@ -4044,3 +4043,5 @@ draft = true
 "write the word as “%s”" = "לכתוב את המילה כ־„%s“"
 "write the word in capitals" = "לכתוב את המילה באותיות גדולות"
 "write the word in small letters" = "לכתוב את המילה באותיות קטנות"
+"%s. %s. With every line ticked, the rule is kept in the script and applies again after a re-import; with some left out, only these changes are made." = "%s. %s. כשכל השורות מסומנות, הכלל נשמר בתסריט וחל שוב אחרי ייבוא מחדש; כשחלקן הושארו בחוץ, נעשים רק השינויים האלה."
+"%s: %s of %d, one undo step; with lines left out, the rule is not kept" = "%s: %s מתוך %d, צעד ביטול אחד; כששורות הושארו בחוץ, הכלל לא נשמר"

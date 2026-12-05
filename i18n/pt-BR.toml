@@ -4027,7 +4027,6 @@ draft = true
 "readings in doubt" = "leituras em dúvida"
 "Heading wrapped over two lines" = "Cabeçalho quebrado em duas linhas"
 "%d lines change" = { one = "%d linha muda", other = "%d linhas mudam" }
-"%s. %s; kept in the script's Fix-Up block, to apply again after a re-import. Untick the lines to leave as they are." = "%s. %s; guardada no bloco Fix-Up do roteiro, para aplicar de novo depois de uma reimportação. Desmarque as linhas que devem ficar como estão."
 "%s: %s, one undo step; the rule is kept in the script's Fix-Up block" = "%s: %s, em um só passo de desfazer; a regra fica guardada no bloco Fix-Up do roteiro"
 "No line is like it any more: nothing to change" = "Nenhuma linha é mais como esta: nada a mudar"
 "Take it for every line like it: a rule kept in the script, previewed" = "Aceitar para cada linha como esta: uma regra guardada no roteiro, com prévia"
@@ -4044,3 +4043,5 @@ draft = true
 "write the word as “%s”" = "escrever a palavra como “%s”"
 "write the word in capitals" = "escrever a palavra em maiúsculas"
 "write the word in small letters" = "escrever a palavra em minúsculas"
+"%s. %s. With every line ticked, the rule is kept in the script and applies again after a re-import; with some left out, only these changes are made." = "%s. %s. Com todas as linhas marcadas, a regra fica no roteiro e se aplica de novo após reimportar; com algumas deixadas de fora, só estas mudanças são feitas."
+"%s: %s of %d, one undo step; with lines left out, the rule is not kept" = "%s: %s de %d, um só passo de desfazer; com linhas deixadas de fora, a regra não fica"

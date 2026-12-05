@@ -544,8 +544,8 @@ func TestImportNotesRule(t *testing.T) {
 	if got := len(importNotesOf(text)); got != 1 {
 		t.Errorf("%d notes left, want the unticked one's", got)
 	}
-	if cs := scriptCorrections(text); len(cs) != 1 || cs[0].Word != "jews" || cs[0].Result != "Jews" {
-		t.Errorf("Fix-Up block %+v", cs)
+	if cs := scriptCorrections(text); len(cs) != 0 { // a line left out: the rule is not kept
+		t.Errorf("Fix-Up block with a line left out: %+v", cs)
 	}
 	if w.textEditor.UndoSteps() != steps+1 {
 		t.Errorf("undo steps %d, was %d", w.textEditor.UndoSteps(), steps)
@@ -554,10 +554,17 @@ func TestImportNotesRule(t *testing.T) {
 	if w.textEditor.Text() != ruleScript() {
 		t.Errorf("Undo left\n%s", w.textEditor.Text())
 	}
-	// an edit as typed: after an issue, the lines it changed are marked
+	// every line ticked: the rule kept in the Fix-Up block, an edit as
+	// typed (after an issue, the lines it changed are marked)
 	issueNow(t, w, "White", time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local))
 	w.previewNoteRule(importNotesOf(w.textEditor.Text())[0], 0)
+	if !strings.Contains(w.ruleAsked.intro.Text, "with some left out, only these changes are made") {
+		t.Error("the preview does not say when the rule is kept")
+	}
 	test.Tap(w.ruleAsked.take)
+	if cs := scriptCorrections(w.textEditor.Text()); len(cs) != 1 || cs[0].Word != "jews" || cs[0].Result != "Jews" {
+		t.Errorf("Fix-Up block with every line ticked: %+v", cs)
+	}
 	got := marked(w)
 	if len(got) != 3 || got["The Jews walk home. Jewsbury watches."] != "Blue" {
 		t.Errorf("marks after the rule: %v", got)

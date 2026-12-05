@@ -4027,7 +4027,6 @@ draft = true
 "readings in doubt" = "迷った読み取り"
 "Heading wrapped over two lines" = "二行に折り返された柱"
 "%d lines change" = { other = "%d 行が変わります" }
-"%s. %s; kept in the script's Fix-Up block, to apply again after a re-import. Untick the lines to leave as they are." = "%s。%s。ルールは脚本の整形ブロックに保存され、再インポート後にもう一度適用できます。そのままにする行はチェックを外してください。"
 "%s: %s, one undo step; the rule is kept in the script's Fix-Up block" = "%s：%s、1 回で元に戻せます。ルールは脚本の整形ブロックに保存されます"
 "No line is like it any more: nothing to change" = "同様の行はもうありません：変更するものはありません"
 "Take it for every line like it: a rule kept in the script, previewed" = "同様の行すべてで取り込む：脚本に保存されるルール、プレビューあり"
@@ -4044,3 +4043,5 @@ draft = true
 "write the word as “%s”" = "単語を「%s」と書く"
 "write the word in capitals" = "単語を大文字で書く"
 "write the word in small letters" = "単語を小文字で書く"
+"%s. %s. With every line ticked, the rule is kept in the script and applies again after a re-import; with some left out, only these changes are made." = "%s。%s。すべての行にチェックを入れると、ルールは台本に残り、再インポート後にもう一度適用されます。一部を外すと、これらの変更だけが行われます。"
+"%s: %s of %d, one undo step; with lines left out, the rule is not kept" = "%[1]s：%[3]d 行中 %[2]s、元に戻す 1 回分。外した行があるので、ルールは残しません"
