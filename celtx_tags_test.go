@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/LaPingvino/lexington/celtx"
+	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
 )
 
@@ -142,7 +143,7 @@ func TestCeltxTags(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "key.celtx")
 	os.WriteFile(p, celtxProject(t, map[string]string{celtx.ManifestName: celtxTestRDF, "script-a.html": celtxTestScript}), 0o644)
-	text, tags, err := readCeltx(p, langFor(nil))
+	text, tags, _, err := readCeltx(p, langFor(nil))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,7 +179,7 @@ func TestCeltxTags(t *testing.T) {
 		t.Fatal("no Celtx save format")
 	}
 	w.saveOtherCopy(out, f)
-	text2, back, err := readCeltx(out, langFor(nil))
+	text2, back, _, err := readCeltx(out, langFor(nil))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,7 +213,7 @@ func TestCeltxOz(t *testing.T) {
 			read += len(tg.Elements)
 		}
 	}
-	text, tags, err := readCeltx(path, langFor(nil))
+	text, tags, _, err := readCeltx(path, langFor(nil))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -220,5 +221,28 @@ func TestCeltxOz(t *testing.T) {
 	t.Logf("%d tags kept of %d read", len(got), read)
 	if read == 0 || len(got) != read {
 		t.Errorf("%d tags kept of %d read:\n%s", len(got), read, strings.Join(got, "\n"))
+	}
+}
+
+// A Celtx stage play or audio play opens in its kind's format (the
+// stage play's, radio's), as Lexington's command line and its Celtx
+// render server lay it out; a screenplay in the settings' format.
+func TestCeltxOpensInItsFormat(t *testing.T) {
+	src := "Title: Biscuits\n\n# ACT ONE\n\n.SCENE 1\n\nA kitchen.\n\nANNA\nOne left.\n"
+	for kind, want := range map[string]string{celtx.KindTheatre: "stageplay", celtx.KindScript: "default"} {
+		w := newTestWindow(t, "")
+		var b bytes.Buffer
+		cw := &celtx.CeltxWriter{Kind: kind}
+		if err := cw.Write(&b, fountain.Parse(englishScenes, strings.NewReader(src))); err != nil {
+			t.Fatal(err)
+		}
+		p := filepath.Join(t.TempDir(), "biscuits.celtx")
+		os.WriteFile(p, b.Bytes(), 0o644)
+		if err := w.LoadFile(p); err != nil {
+			t.Fatal(err)
+		}
+		if got := w.scriptFormatKey(); got != want {
+			t.Errorf("%s: opens as %q, want %q", kind, got, want)
+		}
 	}
 }
