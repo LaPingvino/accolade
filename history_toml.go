@@ -110,6 +110,7 @@ func (h *history) encode() []byte {
 		fmt.Fprintf(&b, "%-9s = [%s]\n", "parents", strings.Join(ps, ", "))
 		kv("snapshot", d.Text)
 		kv("source", d.Source)
+		kv("marks", d.Marks) // a received version's own marks (revisions.go)
 		kv("merged_from", d.MergedFrom)
 		kv("base", d.Base) // the version a merge compared against (one of its parents)
 		if m := d.Made; m != nil {

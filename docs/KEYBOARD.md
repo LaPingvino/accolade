@@ -25,8 +25,6 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Import PDF as Markdown… | `file.importPDFMarkdown` |  |  |  |  | :import-pdf-as-markdown |
 | Import with pandoc… | `file.importPandoc` |  |  | — | F T | :import-with-pandoc |
 | Start a Screenplay from This Source | `file.startScreenplay` |  |  |  |  | :start-screenplay-from-this-source |
-| Start Production | `file.startProduction` |  |  | — |  | :start-production |
-| Back to Writing | `file.backToWriting` |  |  |  |  | :back-to-writing |
 | Save | `file.save` | Ctrl+S | Cmd+S | Ctrl+S | F V | :write |
 | Save As… | `file.saveAs` | Ctrl+Shift+S | Cmd+Shift+S | Ctrl+Shift+S | F 1 | :save-as |
 | Rename… | `file.rename` |  |  |  | F 2 | :rename |
@@ -157,10 +155,11 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Reports… | `production.reports` |  |  |  | P T | :reports |
 | Compare… | `collab.compare` |  |  |  | S M | :compare |
 | Record as Sent Out… | `versions.sentOut` |  |  |  | S O | :record-as-sent-out |
+| Import as Version… | `versions.import` |  |  |  | S I | :import-as-version |
 | Continue from Here… | `versions.continue` |  |  |  | S C | :continue-from-here |
 | Changes Since | `versions.since` |  |  |  |  | :changes-since |
 | Edit Relations File… | `versions.editHistory` |  |  |  | S F | :edit-relations-file |
-| Issue Revision… | `versions.issue` |  |  |  | S I | :issue-revision |
+| Issue Revision… | `versions.issue` |  |  |  | S P | :issue-revision |
 | Lock Pages | `versions.lockPages` |  |  |  | S L | :lock-pages-rigid |
 | Versions Style | `versions.style` |  |  |  | S R | :versions-style |
 | Preview PDF | `view.preview` | Ctrl+Shift+P | Cmd+Shift+P | Ctrl+Shift+P | G V | :preview |
@@ -180,7 +179,6 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Statistics… | `view.statistics` |  |  |  | V T | :statistics |
 | Fullscreen | `view.fullscreen` | Ctrl+Shift+F, Alt+Enter, Alt+Enter | Cmd+Shift+F, Option+Enter, Option+Enter | Ctrl+Shift+F, Alt+Enter, Alt+Enter | V 1 | :fullscreen |
 | Document Type | `view.documentType` |  |  |  |  | :document-type |
-| Working As | `view.role` |  |  |  |  | :working-as |
 | Menus… | `view.menu` |  |  |  |  | :menus |
 | Next Pane | `view.nextPane` | F6 | F6 | F6 |  | :next-pane |
 | Previous Pane | `view.previousPane` | Shift+F6 | Shift+F6 | Shift+F6 |  | :previous-pane |

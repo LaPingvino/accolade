@@ -88,8 +88,8 @@ func makeMiddleViews() map[string]*midView {
 	return map[string]*midView{
 		// the stripboard (stripboard.go): Production > Stripboard, View >
 		// Stripboard, the Schedule stage's Open Stripboard and its rows
-		"strips": {title: TL("Stripboard"), why: TL("The stripboard is a screenplay's scenes, in the Production role"),
-			applies: func(w *MainWindow) bool { return !w.markdown && !w.writerView() },
+		"strips": {title: TL("Stripboard"), why: TL("The stripboard is a screenplay's scenes"),
+			applies: func(w *MainWindow) bool { return !w.markdown },
 			box:     func(w *MainWindow) fyne.CanvasObject { return w.stripsBoard().box },
 			shown: func(w *MainWindow) {
 				sb := w.stripsBoard()

@@ -716,21 +716,20 @@ func (w *MainWindow) runExCommand(name, arg string) error {
 		return fmt.Errorf(T("E492: not an editor command: %s"), name)
 	}
 	env := w.cmdEnv()
-	if !rc.appliesForRole(env) {
+	if !rc.applies(env) {
 		return fmt.Errorf(T(":%s is not for this document (%s)"), c.name, strings.TrimSuffix(rc.label, "…"))
 	}
-	away := !rc.applies(env)
 	switch {
 	case c.arg == argItems:
 		it := w.exItem(c.id, arg)
 		if it == nil {
 			return fmt.Errorf(T(":%s has no %q (Tab lists them)"), c.name, arg)
 		}
-		w.runByName(rc, it.Action, away)
+		w.runByName(rc, it.Action)
 	case c.arg == argExport && arg != "":
 		return w.exExport(arg)
 	default:
-		w.runByName(rc, nil, away)
+		w.runByName(rc, nil)
 	}
 	return nil
 }
@@ -826,7 +825,7 @@ func (w *MainWindow) exElement(arg string) error {
 	if !c.applies(w.cmdEnv()) {
 		return errors.New(T("Elements are a screenplay's, in the script"))
 	}
-	w.runByName(c, nil, false)
+	w.runByName(c, nil)
 	return nil
 }
 
@@ -844,7 +843,7 @@ func (w *MainWindow) exHeading(arg string) error {
 	if !c.applies(w.cmdEnv()) {
 		return errors.New(T("Headings are a Markdown document's"))
 	}
-	w.runByName(c, nil, false)
+	w.runByName(c, nil)
 	return nil
 }
 

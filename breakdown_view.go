@@ -130,8 +130,8 @@ func (w *MainWindow) breakdownNowFound() (*breakdownFile, *bdText, []placed) {
 
 // breakdownInksShown are the editor's inks (its Inks).
 func (w *MainWindow) breakdownInksShown() map[int][]editor.Ink {
-	// production's colours, put away in Writer (role.go); the tags are kept
-	if w.settings != nil && w.settings.GetBoolean(breakdownHiddenPref) || w.breakdown.inks == nil || w.writerView() {
+	// production's colours, unless Show Tagged Words is off; the tags are kept
+	if w.settings != nil && w.settings.GetBoolean(breakdownHiddenPref) || w.breakdown.inks == nil {
 		return nil
 	}
 	fg := w.textEditor.Theme().Color(theme.ColorNameForeground, fyne.CurrentApp().Settings().ThemeVariant())

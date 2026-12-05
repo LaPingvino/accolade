@@ -586,7 +586,7 @@ func TestPreferencesInterfaceLanguage(t *testing.T) {
 	setUILanguage("en")
 
 	// in each language, Preferences saves the settings as they were
-	keys := []string{rolePref, "theme", themeVariantPref, lookPref, "export-format", "script-format", "script-language", revisionMarksPref, revisionDatePref, sceneNumberStylePref, "editor-keys"}
+	keys := []string{"theme", themeVariantPref, lookPref, "export-format", "script-format", "script-language", revisionMarksPref, revisionDatePref, sceneNumberStylePref, "editor-keys"}
 	look, marks := w.settings.GetString(lookPref), w.settings.GetString(revisionMarksPref)
 	t.Cleanup(func() {
 		w.settings.SetString(lookPref, look)

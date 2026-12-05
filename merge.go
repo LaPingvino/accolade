@@ -50,10 +50,17 @@ type outsideCopy struct {
 // outsideID stands for the outside copy among the versions to compare.
 const outsideID = "\x00outside"
 
-// mergeExtensions are the files Merge Changes… reads: the scripts
-// Accolade opens, without PDF (its text read back is for later).
+// mergeExtensions are the copies Compare's File… reads as a copy: the
+// scripts Accolade opens, without PDF (Merge Changes… takes a PDF in
+// as a received version first: mergeChangesExtensions).
 func mergeExtensions() []string {
 	return slices.DeleteFunc(openExtensions(), func(e string) bool { return strings.EqualFold(e, ".pdf") || strings.EqualFold(e, ".opml") })
+}
+
+// mergeChangesExtensions are the files File > Merge Changes… reads: a
+// copy, or a PDF (kept as a version from their side, then merged).
+func mergeChangesExtensions() []string {
+	return append(mergeExtensions(), ".pdf")
 }
 
 // readOutside reads a copy of the script from outside as the editor has
@@ -68,7 +75,7 @@ func (w *MainWindow) readOutside(path string) (*outsideCopy, error) {
 	var text string
 	switch {
 	case ext == ".pdf":
-		return nil, errors.New(T("a PDF cannot be merged yet: open it as an import and compare with that"))
+		return nil, errors.New(T("a PDF is merged with File > Merge Changes…: it is kept as a version from their side first"))
 	case isOtherExt(ext): // Fade In, Trelby, KIT Scenarist… (other_formats.go)
 		t, err := readOtherFormat(oc.path, w.lex().Language(w.language))
 		if err != nil {
@@ -267,11 +274,18 @@ func (w *MainWindow) mergeBase(drafts []savedDraft, theirs string, o scriptdiff.
 
 // mergeChanges is File > Merge Changes…: a file to merge, chosen.
 func (w *MainWindow) mergeChanges() {
-	w.chooseFile(mergeExtensions(), w.mergeFrom)
+	w.chooseFile(mergeChangesExtensions(), w.mergeFrom)
 }
 
-// mergeFrom merges the copy at path: read, its base found, compared.
+// mergeFrom merges the copy at path: read, its base found, compared. A
+// PDF is no copy to compare as it is (its text read back from pages):
+// it is kept as a version from their side (Import as Version), and its
+// changes are merged from that version (Merge into Now…).
 func (w *MainWindow) mergeFrom(path string) {
+	if strings.EqualFold(filepath.Ext(path), ".pdf") {
+		w.mergePDF(path)
+		return
+	}
 	oc, err := w.readOutside(path)
 	if err != nil {
 		showErrorDialog(err, w.fyneWindow)
@@ -330,6 +344,9 @@ func (w *MainWindow) applyMerge(ms *mergeState, done func(error)) {
 			Msg: T("Merged %s from %s, kept as a new draft", TN(n, "%d change", "%d changes"), name)}
 		w.applyStruct(text, res, false, -1, 0)
 		like := savedDraft{Name: T("Merged from %s", name), Kind: kindDraft, MergedFrom: name, Base: ms.baseID}
+		if ms.theirsID != "" { // a version's changes: the merge is based on it too
+			like.Base, like.alsoBasedOn = "", ms.theirsID
+		}
 		w.addDraftLike(like, false, func(_ savedDraft, _ bool, err error) { finish(err) })
 	})
 }

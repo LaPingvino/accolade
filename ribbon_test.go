@@ -127,10 +127,28 @@ func ribbonGolden(t *testing.T, name, got string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	w := onThisSystem(strings.ReplaceAll(string(want), "\r\n", "\n")) // the golden has Linux's keys
+	w := onThisSystem(ribbonMoves(name, strings.ReplaceAll(string(want), "\r\n", "\n"))) // the golden has Linux's keys
 	if w != got {
 		t.Errorf("%s differs from the golden:\n%s", name, lineDiff(w, got))
 	}
+}
+
+// ribbonMoves are the changes made to the ribbon since its goldens were
+// written, applied to them as the commands' moves are
+// (commands_golden_test.go): the goldens stay as written.
+func ribbonMoves(name, golden string) string {
+	// the Writer/Production switch gone (production model step 3): File's
+	// Adapt group has no More (it held Start Production and Back to
+	// Writing)
+	if name == "screenplay-file" {
+		golden = strings.Replace(golden, "  T More Adapt icon=foreground_more-horizontal.svg name=More Adapt: the group's other commands and its settings, on a tab\n", "", 1)
+	}
+	// Import as Version… (production model step 2b) after Record as Sent
+	// Out… on the Versions tab
+	if strings.HasSuffix(name, "-versions") || strings.HasSuffix(name, "-versions-flexible") {
+		golden = strings.Replace(golden, "name=Record as Sent Out…\n", "name=Record as Sent Out…\n  S Import Version icon=foreground_upload.svg name=Import as Version…\n", 1)
+	}
+	return golden
 }
 
 // The ribbon's tabs and groups, from the registry: a screenplay's, one
@@ -699,8 +717,7 @@ func TestRibbonShotMatrix(t *testing.T) {
 		}
 		w.fyneWindow.Resize(fyne.NewSize(width, map[bool]float32{true: 800, false: 600}[width < 600]))
 		w.fyneWindow.Canvas().Capture()
-		for _, role := range []string{roleProduction, roleWriter} {
-			w.workAs(role)
+		{
 			for _, md := range []bool{false, true} {
 				w.setDocumentType(md)
 				doc := "screenplay"
@@ -712,7 +729,7 @@ func TestRibbonShotMatrix(t *testing.T) {
 						continue
 					}
 					r.selectTab(tab.title)
-					name := strings.Join([]string{size, role, doc, strings.ToLower(tab.title)}, "-")
+					name := strings.Join([]string{size, doc, strings.ToLower(tab.title)}, "-")
 					if tab.title != "Production" {
 						snap(name)
 						continue
@@ -731,7 +748,6 @@ func TestRibbonShotMatrix(t *testing.T) {
 			}
 		}
 	}
-	w.workAs(roleProduction)
 	w.setDocumentType(false)
 	// the widest Write tabs, and the key tips over the short labels
 	w.fyneWindow.Resize(fyne.NewSize(1000, 600))
@@ -828,13 +844,12 @@ func TestRibbonFitsDesktop(t *testing.T) {
 	if testing.Verbose() {
 		t.Logf("New in: %s", languageName(widest))
 	}
-	for _, role := range []string{roleProduction, roleWriter} {
-		w.workAs(role)
+	{
 		for _, md := range []bool{false, true} {
 			w.setDocumentType(md)
 			for _, tab := range r.shownTabs() {
 				r.selectTab(tab.title)
-				what := fmt.Sprintf("%s md=%v %s", role, md, tab.title)
+				what := fmt.Sprintf("md=%v %s", md, tab.title)
 				switch {
 				case (tab.title == "Write" || tab.title == "Page") && !md: // the format's buttons; its name (every one's: the Page tab's)
 					keys := scriptFormatKeys()
@@ -867,7 +882,6 @@ func TestRibbonFitsDesktop(t *testing.T) {
 			}
 		}
 	}
-	w.workAs(roleProduction)
 	w.setDocumentType(false)
 	// the Preview tab: a script's pages, a document's Live Preview
 	previewAndWait(t, w) // gives up the UI's turn while the pages are made

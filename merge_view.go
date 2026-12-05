@@ -3,6 +3,7 @@
 package main
 
 import (
+	"slices"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -24,10 +25,13 @@ import (
 type mergeState struct {
 	from   string // theirs' name, as the drafts say it
 	baseID string
-	ours   string // the script as compared
-	m      *scriptdiff.Merge
-	take   map[int]bool
-	edits  map[int]string // a conflict's own text, edited
+	// theirsID is theirs' version when it is one (Merge into Now… on a
+	// received version), "" for a copy from outside
+	theirsID string
+	ours     string // the script as compared
+	m        *scriptdiff.Merge
+	take     map[int]bool
+	edits    map[int]string // a conflict's own text, edited
 	// what was compared: the versions' ids and texts
 	key          string
 	base, theirs string
@@ -130,8 +134,14 @@ func (cv *compareView) showMerged() {
 		*ms = mergeState{key: key, ours: ours, base: base, theirs: theirs, baseID: baseID, take: map[int]bool{}, edits: map[int]string{}}
 	}
 	ms.from = fromUI(cv.to.Selected)
+	ms.theirsID = ""
 	if theirsID == outsideID && cv.outside != nil {
 		ms.from = cv.outside.name
+	} else if theirsID != nowID && theirsID != outsideID {
+		ms.theirsID = theirsID
+		if d, ok := cv.draftByID(theirsID); ok {
+			ms.from = d.Name
+		}
 	}
 	cv.gen++
 	gen := cv.gen
@@ -468,4 +478,14 @@ func (cv *compareView) doMerge() {
 			cv.show() // what was left, offered still
 		}
 	})
+}
+
+// draftByID is the version with id among those compared (ok false if
+// none).
+func (cv *compareView) draftByID(id string) (savedDraft, bool) {
+	i := slices.IndexFunc(cv.drafts, func(d savedDraft) bool { return d.ID == id })
+	if i < 0 {
+		return savedDraft{}, false
+	}
+	return cv.drafts[i], true
 }

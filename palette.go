@@ -22,15 +22,6 @@ import (
 // is greyed and, run, says why on the status line, as from its menu. Open
 // Recent and the like are listed by their items. The same in the browser,
 // where the page keeps those keys from the browser as it does Ctrl+O.
-//
-// Working as a writer (role.go), Production's commands are found too once
-// something is typed (not in the list before: a writer opening the
-// palette is not shown production), marked "(Production)"; run, the
-// script switches to Production first and says so. A writer asking for
-// Lock Scene Numbers by name means it, and its result (the lock, the pane
-// with Unlock) is then where it can be seen and taken back, not done
-// behind a view that hides how to undo it. Only this script switches;
-// View > Working As goes back.
 
 // paletteEntry is one line of the palette.
 type paletteEntry struct {
@@ -42,23 +33,21 @@ type paletteEntry struct {
 	keys   string
 	action func() // a submenu item's, else the command's
 	off    bool   // it cannot be given now
-	away   bool   // put away by the role: found once something is typed (role.go)
 }
 
 // paletteEntries are the commands of env, in the registry's order.
 func (w *MainWindow) paletteEntries(env cmdEnv) []paletteEntry {
 	var out []paletteEntry
 	for _, c := range commands().commands {
-		if !c.appliesForRole(env) || c.id == "app.palette" || (c.id == "view.keyTips" && !w.ribbonOn()) {
+		if !c.applies(env) || c.id == "app.palette" || (c.id == "view.keyTips" && !w.ribbonOn()) {
 			continue
 		}
-		away := !c.applies(env)
 		home := ""
 		if hs := homesOf(c.id); len(hs) > 0 {
 			home = hs[0]
 		}
 		if c.id == formatBlocksID { // each the format's: Insert Act (TV series)
-			out = append(out, w.formatBlockEntries(c, home, away)...)
+			out = append(out, w.formatBlockEntries(c, home)...)
 			continue
 		}
 		if c.submenu != nil {
@@ -66,23 +55,18 @@ func (w *MainWindow) paletteEntries(env cmdEnv) []paletteEntry {
 				if it.IsSeparator || it.Action == nil {
 					continue
 				}
-				out = append(out, paletteEntry{c: c, label: c.labelIn(env) + " > " + it.Label, home: home, action: it.Action, away: away, words: paletteWords(c)})
+				out = append(out, paletteEntry{c: c, label: c.labelIn(env) + " > " + it.Label, home: home, action: it.Action, words: paletteWords(c)})
 			}
 			continue
 		}
 		keys := strings.Join(commandKeys(c), ", ")
 		label := c.labelIn(env)
-		if away {
-			label += T(" (Production)")
-		}
-		e := env
-		e.writer = false
 		ex := commandExName(c)
-		off := !c.canRun(e)
-		if why := c.offWhy(e); off && why != "" { // what to do first, in its home's place (reach.go)
+		off := !c.canRun(env)
+		if why := c.offWhy(env); off && why != "" { // what to do first, in its home's place (reach.go)
 			home = why
 		}
-		out = append(out, paletteEntry{c: c, label: label, home: home, keys: keys, off: off, away: away, ex: ex, words: paletteWords(c)})
+		out = append(out, paletteEntry{c: c, label: label, home: home, keys: keys, off: off, ex: ex, words: paletteWords(c)})
 	}
 	return out
 }
@@ -152,11 +136,7 @@ func paletteMatches(entries []paletteEntry, query string) []paletteEntry {
 		i     int
 	}
 	var ss []scored
-	typed := strings.TrimSpace(query) != ""
 	for i, e := range entries {
-		if e.away && !typed {
-			continue // the role's put away: only asked for by name
-		}
 		s := fuzzyScore(query, e.label) * 2
 		if h := fuzzyScore(query, e.home); h > s {
 			s = h
@@ -354,7 +334,7 @@ func (p *palette) run() {
 	if p.w.statusLabel != nil {
 		was = p.w.statusLabel.Text
 	}
-	p.w.runByName(e.c, e.action, e.away)
+	p.w.runByName(e.c, e.action)
 	p.confirm(e, was)
 }
 
@@ -381,23 +361,13 @@ func (p *palette) confirm(e paletteEntry, was string) {
 }
 
 // runByName runs c as asked for by name (the palette, the ':' line):
-// action is a submenu item's, nil for c's own; away, c is put away by
-// the role, and the script works as Production first and says so.
-func (w *MainWindow) runByName(c *command, action func(), away bool) {
+// action is a submenu item's, nil for c's own.
+func (w *MainWindow) runByName(c *command, action func()) {
 	w.focusMain() // the main editor: an editing command acts on what is written there
-	said := ""
-	if away { // asked for by name: this script works as Production now
-		w.setOwnRole(roleProduction)
-		said = T("Working as Production for this script (%s is production's): View > Working As goes back", c.labelIn(w.cmdEnv()))
-		w.setStatus(said)
-	}
 	if action != nil {
 		action()
 	} else {
 		w.tapped(c, nil)()
-	}
-	if said != "" && w.statusLabel != nil && w.statusLabel.Text != said && w.statusLabel.Text != "" {
-		w.setStatus(T("%s · working as Production for this script now", w.statusLabel.Text))
 	}
 	w.ribbonRefresh()
 }

@@ -117,8 +117,8 @@ What comes across:
 - script notes, as Fountain notes;
 - outline elements as sections, and summaries as synopses;
 - elements Fountain has no name for (Shot, New Act, Cast List …) as action, centred or on a new page when Final Draft has them so;
-- revisions: the script is kept as an issued draft in its latest colour, with its revision marks, until your next Issue;
-- locked pages, kept in the script's Production block;
+- revisions: the script is kept as a version received from the file, in its latest colour, with its revision marks, until your next Issue;
+- locked pages, kept in the script's Production block (and, without revisions, as a version received from the file); exported to FDX again, they are the same;
 - breakdown tags, kept by their words.
 
 ### Final Draft 5–7 (.fdr, .fdt)

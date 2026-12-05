@@ -44,7 +44,7 @@ type fileJournal struct {
 }
 
 // journalKeys are the settings a rename changes.
-var journalKeys = []string{"source-files", "production-files", "document-types", "recent-files", scriptRolesPref, looseReadingPref, cardsLookPref, titleChoicesPref, localFormatsPref}
+var journalKeys = []string{"source-files", "production-files", "document-types", "recent-files", looseReadingPref, cardsLookPref, titleChoicesPref, localFormatsPref}
 
 // windowState is the window's part in a rename.
 type windowState struct {

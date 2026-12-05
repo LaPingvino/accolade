@@ -161,9 +161,6 @@ func (hb *HeaderBar) rebuildTop() {
 	env := cmdEnv{markdown: w.markdown, browser: inBrowser}
 	top := hb.newTop(env)
 	hb.followTop(env)
-	if w.textEditor != nil {
-		hb.showRole(w.cmdEnv())
-	}
 	if hb.container != nil {
 		hb.container.Objects[0] = top.Container
 		hb.container.Refresh()
@@ -300,17 +297,6 @@ func (hb *HeaderBar) showEditingRow(markdown, doc bool) {
 	if hb.container.Objects[1] != row {
 		hb.container.Objects[1] = row
 		hb.container.Refresh()
-	}
-}
-
-// showRole puts the top row's buttons of commands the role puts away
-// away (role.go: the Production pane's in Writer), or back.
-func (hb *HeaderBar) showRole(env cmdEnv) {
-	if hb.top == nil {
-		return
-	}
-	for id, b := range hb.buttons {
-		hb.top.setOff(b, !cmd(id).role.in(env))
 	}
 }
 

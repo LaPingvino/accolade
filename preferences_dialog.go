@@ -72,7 +72,6 @@ type PreferencesDialog struct {
 	languageSelect *widget.Select
 
 	// Production
-	roleSelect          *widget.Select // Writer or Production (role.go)
 	styleSelect         *widget.Select // Flexible or Rigid (versions_style.go)
 	sceneLettersSelect  *widget.Select
 	revisionMarksSelect *widget.Select // the current revision's marks, or all issues'
@@ -232,7 +231,6 @@ func (pd *PreferencesDialog) createWidgets() {
 	pd.languageSelect = widget.NewSelect(nil, onSelect)
 	pd.offerLanguages()
 
-	pd.roleSelect = widget.NewSelect(trAll(roleLabels), onSelect)
 	pd.styleSelect = widget.NewSelect(trAll(styleLabels), onSelect)
 	pd.sceneLettersSelect = widget.NewSelect(trAll(sceneLetterings), onSelect)
 	pd.revisionMarksSelect = widget.NewSelect(trAll(revisionMarkChoices), onSelect)
@@ -330,7 +328,7 @@ func (pd *PreferencesDialog) makeSections() []*prefSection {
 	if inBrowser {
 		desktopOnly = TL("In the desktop app, not in the browser")
 	}
-	production := TL("Applies in the Production role")
+	production := TL("Applies to screenplays")
 
 	return []*prefSection{
 		{id: "writing", title: TL("Writing"), icon: theme.DocumentCreateIcon(), rows: []*prefRow{
@@ -360,8 +358,6 @@ func (pd *PreferencesDialog) makeSections() []*prefSection {
 		{id: "production", title: TL("Versions & Production"), icon: productionIcon, rows: []*prefRow{
 			{key: revisionStylePref, label: TL("Versions style:"), hintObj: container.NewVBox(hint(T(styleLines[0])), hint(T(styleLines[1]))),
 				words: []string{"versions", "flexible", "rigid", "final draft", "revisions", "lock pages", "track changes", "sent out"}, control: pd.styleSelect},
-			{key: rolePref, label: TL("I am working as:"), hint: TL("Writer puts production away: its menu, pane, ribbon tab and settings"),
-				words: []string{"role", "writer", "production"}, control: pd.roleSelect},
 			{key: sceneNumberStylePref, label: TL("A new scene's number:"), hint: TL("A scene written between 10 and 11, once the numbers are locked"),
 				when: production, words: []string{"scene numbers", "lock", "10A"}, control: pd.sceneLettersSelect},
 			{key: revisionMarksPref, label: TL("Revision marks since:"), hint: TL("The changed lines once issued: in the margin, and as * in the PDF"),
@@ -792,7 +788,6 @@ func (pd *PreferencesDialog) loadFrom(s *Settings) {
 	pd.loading = true
 	defer func() { pd.loading = false }()
 	pd.uiLangSelect.SetSelectedIndex(max(slices.Index(pd.uiLangTags, s.GetString(uiLanguagePref)), 0))
-	pd.roleSelect.SetSelected(T(roleLabel(s.GetString(rolePref))))
 	pd.styleSelect.SetSelected(T(styleLabel(s.GetString(revisionStylePref))))
 	pd.themeSelect.SetSelected(T(themeLabel(s.GetString("theme"))))
 	pd.variantSelect.SetSelected(T(choiceLabel(themeVariantChoices, s.GetString(themeVariantPref))))
@@ -851,9 +846,6 @@ func (pd *PreferencesDialog) writeFields(s *Settings) {
 	}
 	if fromUI(pd.styleSelect.Selected) != "" {
 		s.SetString(revisionStylePref, styleOfLabel(fromUI(pd.styleSelect.Selected)))
-	}
-	if fromUI(pd.roleSelect.Selected) != "" {
-		s.SetString(rolePref, roleOfLabel(fromUI(pd.roleSelect.Selected)))
 	}
 	if fromUI(pd.variantSelect.Selected) != "" {
 		s.SetString(themeVariantPref, choiceID(themeVariantChoices, fromUI(pd.variantSelect.Selected)))
@@ -1242,13 +1234,6 @@ func (pd *PreferencesDialog) resetToDefaults() {
 func (pd *PreferencesDialog) reset() {
 	defaults := &Settings{data: map[string]interface{}{}}
 	defaults.loadDefaults()
-	if fromUI(pd.roleSelect.Selected) == roleLabels[0] {
-		// a writer's: production's settings stay as they are, as a
-		// writer's locked script prints with them
-		for _, k := range productionPrefs {
-			defaults.data[k] = pd.settings.get(k)
-		}
-	}
 	pd.loadFrom(defaults)
 	pd.commitWith(pd.saveSettings) // every setting, not only those changed
 }

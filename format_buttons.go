@@ -359,7 +359,7 @@ func formatBlockCommands() []*command {
 
 // formatBlockEntries are the command palette's entries of the format's
 // buttons: "Insert Act (TV series)", found by its keywords too.
-func (w *MainWindow) formatBlockEntries(c *command, home string, away bool) []paletteEntry {
+func (w *MainWindow) formatBlockEntries(c *command, home string) []paletteEntry {
 	key := w.scriptFormatKey()
 	name := T(w.lex().format(key).Name)
 	var out []paletteEntry
@@ -367,7 +367,7 @@ func (w *MainWindow) formatBlockEntries(c *command, home string, away bool) []pa
 		words := append(trAll(fb.Keywords), fb.Keywords...)
 		words = append(words, fb.Label, "insert "+fb.Label)
 		out = append(out, paletteEntry{c: c, label: T("Insert %s (%s)", T(fb.Label), name), home: home,
-			action: func() { w.insertFormatButton(fb) }, away: away, words: words})
+			action: func() { w.insertFormatButton(fb) }, words: words})
 	}
 	return out
 }

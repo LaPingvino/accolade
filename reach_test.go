@@ -33,19 +33,15 @@ func TestReachPalette(t *testing.T) {
 		{"undo", "edit.undo"}, {"revert", "file.drafts"}, {"history", "file.drafts"},
 		{"import notes", "edit.importNotes"}, {"doubts", "edit.importNotes"}, {"readings in doubt", "edit.importNotes"},
 	} {
-		for _, writer := range []bool{true, false} {
-			env := w.cmdEnv()
-			env.writer = writer
-			m := paletteMatches(w.paletteEntries(env), c.query)
-			found := false
-			var got []string
-			for i := 0; i < len(m) && i < 3; i++ {
-				got = append(got, m[i].label)
-				found = found || m[i].c.id == c.id
-			}
-			if !found {
-				t.Errorf("writer %v: %q offers %q, not %s", writer, c.query, got, c.id)
-			}
+		m := paletteMatches(w.paletteEntries(w.cmdEnv()), c.query)
+		found := false
+		var got []string
+		for i := 0; i < len(m) && i < 3; i++ {
+			got = append(got, m[i].label)
+			found = found || m[i].c.id == c.id
+		}
+		if !found {
+			t.Errorf("%q offers %q, not %s", c.query, got, c.id)
 		}
 	}
 }
@@ -257,30 +253,6 @@ func TestReachRightClickNote(t *testing.T) {
 	press(md)
 	if !strings.Contains(md.textEditor.Text(), "<!--") {
 		t.Errorf("a document's right-click Add Note wrote nothing: %q", md.textEditor.Text())
-	}
-}
-
-// Start Production (Joop: like Start a Screenplay from Markdown): a
-// writer's way to the production tools on the File tab, and Back to
-// Writing its counterpart.
-func TestStartProduction(t *testing.T) {
-	w, _ := scriptWindow(t, "INT. ROOM - DAY\n\nRain.\n")
-	old := w.settings.GetString(rolePref)
-	t.Cleanup(func() { w.settings.SetString(rolePref, old); _ = w.settings.Save() })
-	w.workAs(roleWriter)
-	if w.role() != roleWriter {
-		t.Fatalf("role %q", w.role())
-	}
-	w.startProduction()
-	if w.role() != roleProduction {
-		t.Errorf("after Start Production: %q", w.role())
-	}
-	w.backToWriting()
-	if w.role() != roleWriter {
-		t.Errorf("after Back to Writing: %q", w.role())
-	}
-	if !writerRole.in(cmdEnv{writer: true}) || writerRole.in(cmdEnv{}) || productionRole.in(cmdEnv{writer: true}) {
-		t.Error("the roles' commands are not where they belong")
 	}
 }
 

@@ -299,23 +299,6 @@ func commandsGolden(t *testing.T) map[string]string {
 				out["fullscreen-"+mode+".golden"] = dumpFullscreenShortcuts(w)
 				w.toggleFullscreen()
 			}
-			if !md { // and as a writer sees it (role.go): writerMoves
-				w.lastTagCategory = ""
-				workAsFor(t, w, roleWriter)
-				m := w.fyneWindow.MainMenu()
-				out["menu-"+mode+suffix+"-writer.golden"] = dumpMainMenu(m)
-				out["shortcuts-"+mode+suffix+"-writer.golden"] = dumpShortcuts(m)
-				if !pandoc {
-					out["header-"+mode+"-writer.golden"] = dumpHeader(w.headerBar)
-					out["context-"+mode+"-writer.golden"] = dumpContextMenu(w)
-					w.lastTagCategory = "Props"
-					out["context-screenplay-tagged-writer.golden"] = dumpContextMenu(w)
-					w.toggleFullscreen()
-					out["fullscreen-"+mode+"-writer.golden"] = dumpFullscreenShortcuts(w)
-					w.toggleFullscreen()
-				}
-				workAsFor(t, w, roleProduction)
-			}
 		}
 		pandocPath = old
 	}
@@ -357,9 +340,6 @@ func TestCommandsGolden(t *testing.T) {
 			t.Fatal(err)
 		}
 		for name, s := range got {
-			if strings.HasSuffix(name, "-writer.golden") {
-				continue // the moves make them (writerMoves)
-			}
 			if err := os.WriteFile(filepath.Join(dir, name), []byte(s), 0o644); err != nil {
 				t.Fatal(err)
 			}
@@ -367,16 +347,8 @@ func TestCommandsGolden(t *testing.T) {
 		return
 	}
 	for name, s := range got {
-		base, writer := strings.CutSuffix(name, "-writer.golden")
-		if writer {
-			base += ".golden"
-		}
-		want := caseMoves(base, importNotesMoves(base, pageTabMoves(base, zoomMoves(base, freeSpanMoves(base, versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base)))))))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
-		if writer {
-			want = writerMoves(base, want)
-			want = strings.Replace(want, "  Back to Writing\n", "  Start Production\n", 1) // a writer's way in (role.go)
-			want = strings.Replace(want, "  CONTINUED Where a Scene Breaks\n", "", 1)      // production's, on the Page menu (pageTabMoves)
-		}
+		base := name
+		want := caseMoves(base, importVersionMoves(base, roleGoneMoves(base, importNotesMoves(base, pageTabMoves(base, zoomMoves(base, freeSpanMoves(base, versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base)))))))))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
 		want = onThisSystem(want)
 		if s != want {
 			t.Errorf("%s differs from the golden (with the Adaptation, Help and regrouping moves):\n%s", name, lineDiff(want, s))
@@ -401,6 +373,37 @@ func caseMoves(name, golden string) string {
 		return golden + "Shift+F3 = Cycle Case\n"
 	case strings.HasPrefix(name, "fullscreen-"):
 		return golden + "Shift+F3\n"
+	}
+	return golden
+}
+
+// importVersionMoves: Import as Version… (production model step 2b,
+// versions_import.go) after Merge Changes… in File and after Record as
+// Sent Out… in Versions.
+func importVersionMoves(name, golden string) string {
+	if !strings.HasPrefix(name, "menu-") {
+		return golden
+	}
+	golden = strings.Replace(golden, "  Merge Changes…\n", "  Merge Changes…\n  Import as Version…\n", 1)
+	return strings.Replace(golden, "  Record as Sent Out…\n", "  Record as Sent Out…\n  Import as Version…\n", 1)
+}
+
+// roleGoneMoves: the Writer/Production switch gone (0.24, the production
+// model's step 3): Production is a tab like the others, always there for
+// a screenplay. File's Back to Writing, View's Working As and the
+// header's Start Production and Back to Writing (stageMoves, roleMoves)
+// go.
+func roleGoneMoves(name, golden string) string {
+	switch {
+	case strings.HasPrefix(name, "menu-screenplay"):
+		golden = strings.Replace(golden, "  Back to Writing\n", "", 1)
+		return strings.Replace(golden, "  Working As\n    Writer\n    Production (checked)\n    ---\n    Only for This Script\n", "", 1)
+	case strings.HasPrefix(name, "header-screenplay"):
+		return strings.Replace(golden, "  gap\n"+
+			"  button foreground_storage.svg tip=Show the production tools: breakdown tags, locked scene numbers, the schedule\n"+
+			"    menu:Show the production tools: breakdown tags, locked scene numbers, the schedule icon=foreground_storage.svg\n"+
+			"  button foreground_document-create.svg tip=Put the production tools away and work as a writer\n"+
+			"    menu:Put the production tools away and work as a writer icon=foreground_document-create.svg\n", "", 1)
 	}
 	return golden
 }
@@ -859,17 +862,6 @@ func regroupMoves(name, golden string) string {
 	return joinMenus(out)
 }
 
-// workAsFor makes the window work as role (the preferences'), put back
-// to Production after the test.
-func workAsFor(t *testing.T, w *MainWindow, role string) {
-	t.Helper()
-	t.Cleanup(func() {
-		w.settings.SetString(rolePref, roleProduction)
-		w.settings.SetStringSlice(scriptRolesPref, nil)
-	})
-	w.workAs(role)
-}
-
 // roleMoves: View > Working As (role.go) after Document Type, in a
 // screenplay's menu bar, working as Production.
 func roleMoves(name, golden string) string {
@@ -1249,44 +1241,6 @@ func languageDefaultMoves(name, golden string) string {
 	return strings.Replace(golden, "  Script Language…\n", "  Script Language…\n  Script's Language for New Scripts by Default (checked)\n", 1)
 }
 
-// writerMoves is a Production golden as a writer sees it (role.go): the
-// Production menu gone, and View's Production pane; Working As on
-// Writer; Tag Selection's key with its menu; the header's Production
-// button; the context menu's tagging. Nothing else.
-func writerMoves(name, golden string) string {
-	switch {
-	case strings.HasPrefix(name, "menu-"):
-		ms := parseGoldenMenus(golden)
-		takeItem(ms, "View", "Production")
-		takeItem(ms, "View", "Stripboard") // Production's middle tab
-		var out []goldenMenu
-		for _, m := range ms {
-			if m.title == "Production" {
-				continue
-			}
-			for i, it := range m.items {
-				if m.title == "View" && m.labelOf(it) == "Working As" {
-					it = strings.Replace(it, "    Writer\n", "    Writer (checked)\n", 1)
-					m.items[i] = strings.Replace(it, "    Production (checked)", "    Production", 1)
-				}
-			}
-			out = append(out, m)
-		}
-		return joinMenus(out)
-	case strings.HasPrefix(name, "shortcuts-"):
-		return strings.Replace(golden, "Primary+Shift+B = Tag Selection…\n", "", 1)
-	case strings.HasPrefix(name, "fullscreen-"):
-		return strings.Replace(golden, "Primary+Shift+B\n", "", 1)
-	case strings.HasPrefix(name, "header-"):
-		return strings.Replace(golden, "  button foreground_production.svg tip=Production: lock, revise, and the stages to the shoot\n"+
-			"    menu:Production: lock, revise, and the stages to the shoot icon=foreground_production.svg\n", "", 1)
-	case strings.HasPrefix(name, "context-"):
-		golden = strings.Replace(golden, "Tag as Props\n", "", 1)
-		return strings.Replace(golden, "Tag Selection…\n---\n", "", 1)
-	}
-	return golden
-}
-
 // reachMoves: what a writer looks for found where they look (reach.go):
 // Format's Script Format after the color, New Character…, Add Section
 // and Add Synopsis after New Scene…; the right-click's Add Note, in a
@@ -1454,7 +1408,7 @@ func pageTabMoves(name, golden string) string {
 	if !strings.HasPrefix(name, "menu-screenplay") {
 		return golden
 	}
-	continueds := "  CONTINUED Where a Scene Breaks\n" // production's: writerMoves' writer has none
+	continueds := "  CONTINUED Where a Scene Breaks\n"
 	page := "# Page\n  Script Format\n" + list("    ") +
 		"  Paper\n    Letter (the format's) (checked)\n    Letter\n    A4\n    A5\n" +
 		"  Page Breaks\n    Script format's (checked)\n    All (as screenplay software)\n    None (as before)\n" +

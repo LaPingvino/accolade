@@ -282,11 +282,6 @@ func TestMiddleLeftForAnotherDocument(t *testing.T) {
 
 	n := newTestWindow(t, "INT. BARN - DAY\n\n/* Notes\nkept\n*/\n")
 	n.showPane("notes", false)
-	n.openMiddle("production")
-	n.setOwnRole(roleWriter)
-	if n.mid.has("production") {
-		t.Error("a Writer kept Production's middle tab")
-	}
 	n.openMiddle("cards")
 	n.setDocumentType(true)
 	if !n.scriptInMain() || len(n.mid.tabs) != 0 || !strings.HasSuffix(n.textEditor.Text(), "<!-- Notes\nkept\n-->\n") {
@@ -890,15 +885,6 @@ func TestMiddleStripboard(t *testing.T) {
 	w.toggleStripboard()
 	if w.mid.has("strips") || w.mid.shown != "cards" {
 		t.Errorf("the command in front did not close it: %q", midTitles(w))
-	}
-	w.toggleStripboard()
-	w.setOwnRole(roleWriter)
-	if w.mid.has("strips") {
-		t.Error("the Writer role kept the board")
-	}
-	w.toggleStripboard()
-	if w.mid.has("strips") {
-		t.Error("the board opened for a writer")
 	}
 }
 

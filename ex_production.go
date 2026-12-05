@@ -155,15 +155,6 @@ func (r exRefs) rangeLines(s string) (int, int, error) {
 	return x, y, nil
 }
 
-// asProduction is a production command given by name: as a writer the
-// script works as Production first (as the palette does, role.go).
-func (w *MainWindow) asProduction(what string) {
-	if w.writerView() {
-		w.setOwnRole(roleProduction)
-		w.setStatus(T("Working as Production for this script (%s is production's): View > Working As goes back", what))
-	}
-}
-
 // exRenumber is :renumber: with no choices the dialog, else the choices
 // typed, applied as the dialog's Apply does.
 func (w *MainWindow) exRenumber(arg string) error {
@@ -171,7 +162,6 @@ func (w *MainWindow) exRenumber(arg string) error {
 	if err != nil {
 		return err
 	}
-	w.asProduction(T("Renumber"))
 	if strings.TrimSpace(arg) == "" {
 		w.renumberScenes()
 		return nil
@@ -297,7 +287,6 @@ func (w *MainWindow) exLock(string) error {
 	if _, err := w.scriptRefs(); err != nil {
 		return err
 	}
-	w.asProduction(T("Lock Scene Numbers"))
 	w.lockSceneNumbers()
 	return nil
 }
@@ -311,7 +300,6 @@ func (w *MainWindow) exUnlock(arg string) error {
 	if !sceneLockOf(w.textEditor.Text()).locked {
 		return errors.New(T("The scene numbers are not locked"))
 	}
-	w.asProduction(T("Unlock Scene Numbers"))
 	switch strings.ToLower(strings.TrimSpace(arg)) {
 	case "":
 		w.unlockSceneNumbers()
@@ -333,11 +321,6 @@ func exOmit(restore bool) func(w *MainWindow, arg string) error {
 		if err != nil {
 			return err
 		}
-		what := T("Omit Scene")
-		if restore {
-			what = T("Restore Scene")
-		}
-		w.asProduction(what)
 		if strings.TrimSpace(arg) == "" {
 			arg = "."
 		}
@@ -542,7 +525,6 @@ func (w *MainWindow) exIssue(string) error {
 	if _, err := w.scriptRefs(); err != nil {
 		return err
 	}
-	w.asProduction(T("Issue Draft"))
 	w.showIssueDraft()
 	return nil
 }
@@ -578,7 +560,6 @@ func (w *MainWindow) exTag(arg string) error {
 	if len(m) == 0 {
 		return fmt.Errorf(T("No category %q (Tab lists them)"), arg)
 	}
-	w.asProduction(T("Tag Selection"))
 	w.tagSelectionAs(m[0].text)
 	return nil
 }

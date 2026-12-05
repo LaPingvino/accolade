@@ -131,17 +131,12 @@ func TestReadmeScreenshots(t *testing.T) {
 	})
 
 	// 7: the first start, no document opened: New's script, as a new
-	// user sees it (the Writer role and the ribbon, where the tests start
-	// in Production and Menus: TestMain)
+	// user sees it
 	t.Run("start", func(t *testing.T) {
 		holdUI(t)
 		w, _ := newDialogTestWindow(t)
 		w = fit(t, w, desktop)
-		role := w.settings.GetString(rolePref)
-		w.workAs(roleWriter)
-		// the settings are the process's: the role put back after
-		t.Cleanup(func() { w.workAs(role) })
-		w.setStatus("") // not the role's "Working as Writer"
+		w.setStatus("")
 		shot(w.fyneWindow, "start.png")
 	})
 

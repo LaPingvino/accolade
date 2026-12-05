@@ -87,7 +87,7 @@ Ctrl is Cmd on a Mac. This page is made from Accolade's own list of commands, so
 
 ## Production menu
 
-- **Tag Selection** — Ctrl+Shift+B (screenplay; working as Production)
+- **Tag Selection** — Ctrl+Shift+B (screenplay)
 
 ## View menu
 

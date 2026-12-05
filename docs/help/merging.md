@@ -10,7 +10,7 @@ Accolade keeps earlier versions of the script with it ([Versions and Revisions](
 
 When a copy of the script was edited outside Accolade — a co-writer in Highland or Final Draft, production's FDX, a Clean Fountain someone worked on — **File > Merge Changes…** takes its changes in.
 
-1. Choose the copy: a .fountain, .highland, .textbundle, .accolade or .fdx (a PDF not yet).
+1. Choose the copy: a .fountain, .highland, .textbundle, .accolade, .fdx or a PDF. A PDF is first kept as a version from their side (as **Versions > Import as Version…** keeps it, on the line of whoever you last imported from), and the merge starts from that version at once; the status line says so. A PDF of revised pages only is refused.
 2. Accolade finds the version it was made from among the versions: the one with most of the copy's unchanged parts (the **Base**; change it if it guessed wrong). With no versions the base is the script now, and every difference counts as theirs.
 3. Compare shows only **their** changes since the base. Your own changes since then stay as they are and are not offered. Each change says what it is — they changed, cut or added an element, cut, added or moved a scene — and has **Take** and **Leave**; every change starts as Leave.
 4. A **conflict** is a place you both changed: yours and theirs are shown both ways. Take theirs, Leave yours, or **Edit** to write it as it should be.
@@ -20,3 +20,5 @@ When a copy of the script was edited outside Accolade — a co-writer in Highlan
 What the copy could not carry is not counted as their change: a Final Draft file has no sections, synopses or boneyard; a Clean Fountain has no links to the source. Those stay as they are in your script. A change you take keeps your source links and the locked scene number on its heading; Accolade's blocks at the end (Source, Adaptation with its cut marks, Production, Characters, Notes) are always yours; breakdown tags and the schedule's strips follow their words and scenes.
 
 Merging never writes into a kept version or an issued revision: each merge is a new version on top.
+
+To keep any other file as it came, too, import it first: **Versions > Import as Version…** keeps it as a version from their side, and **Merge into Now…** in the Versions view merges it the same way, based on both your version and theirs ([Versions and Revisions](versions.md#importing-someones-version)). That also works for a PDF.

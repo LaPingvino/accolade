@@ -2,7 +2,7 @@
 
 Accolade keeps earlier versions of a script or a Markdown document with it, so you can go back to one, compare two, and know exactly what went out to whom. Each version is a snapshot: once kept, its text never changes. What changes is only what is compared with what.
 
-The **Versions** menu and ribbon tab are there for every screenplay and every Markdown document, in any role.
+The **Versions** menu and ribbon tab are there for every screenplay and every Markdown document.
 
 ## Two styles
 
@@ -11,7 +11,7 @@ Preferences > Versions & Production > **Versions style** (also on the Versions t
 - **Flexible:** write freely; sent-out versions stay strict and comparable.
 - **Rigid:** lock pages, issue Blue pages, A-pages, as in Final Draft.
 
-Both styles use the same versions underneath, and you can switch at any time. A Markdown document always works the Flexible way. New users start Flexible; if you worked as Production before, you start Rigid.
+Both styles use the same versions underneath, and you can switch at any time. A Markdown document always works the Flexible way. New users start Flexible. If you worked as Production in an Accolade before 0.24 (the Writer/Production switch is gone), you start Rigid.
 
 ## Saving a version
 
@@ -25,6 +25,24 @@ The Export dialog has the same as a box, **Record as sent out**. Ticked, a scree
 
 For a screenplay, recording a version as sent out writes the scene numbers into the headings (`#12#`), so other programs see them too. From then on a new scene gets its letter (10A) when the next version is recorded.
 
+## Importing someone's version
+
+**Versions > Import as Version…** (also on File, beside Merge Changes…, and in the Versions view) keeps a file from someone else as a version **from their side**: a producer's notes pass, the production office's Blue pages, an editor's returned Word file. It is kept exactly as it came, on a line of its own, and never written into your script.
+
+- **Any format Accolade reads:** a screenplay's PDF, Final Draft (.fdx, .fdr), Fountain, Highland, Fade In and the others Open reads; for a Markdown document also Word (.docx), ODT and HTML.
+- **From** is who it came from. Their versions go on a line named after them; the next import from the same name joins it.
+- **Based on** is the version of yours it was made from. Accolade guesses it, as Merge Changes… does: the one it resembles most. Change it if it guessed wrong.
+- **Several files at once** rebuild a history. **Add a File…** and **Add a Folder…** add more: for example the White, Blue and Pink PDFs of a script that was in production before Accolade. Accolade reads each one's revision set and date from its pages' headers and its title page (Lexington's reading of revised PDFs), puts them in that order whatever order they came in, and bases each on the one before. A first PDF that names no set, before a Blue one, is taken as White, and the dialog says so.
+- **Colours and marks:** an imported PDF's or Final Draft file's revision set is its colour, and the lines it marked (a PDF's `*`, Final Draft's revision marks) are kept with it. Where it has no version before it to compare with, its own marks are its changes.
+- **The official line:** if nothing has gone out on your side yet, their sets become the revision colours. If you have sent versions already, the dialog asks whether their line becomes the official one; you can change it later in Details….
+- **Revised pages only** (a PDF of the Blue pages alone) are not a whole script. Accolade refuses them rather than keep half a script as a version: import the whole script as it went out.
+
+A received version is compared like any other. **Merge into Now…** in the Versions view takes its changes into your script, as Merge Changes… does ([Compare and Merging](merging.md)): compared against the version it is based on, each change taken or left, and the merge is a new version based on both yours and theirs.
+
+**File > Open…** and a file dropped on the window notice when the file looks like a version of the script open here: when at least a fifth of its scenes, speeches and lines are the same as in the script now or one of its versions (unrelated scripts share almost none; the script's own PDF read back shares nearly all). Accolade then asks: **Open as Its Own Script** (the default, as before) or **Add as a Version…**, which opens this dialog with the file. An unrelated file opens as before, without a question. **File > Merge Changes…** given a PDF keeps it as a version the same way and goes straight into merging it.
+
+Opening a Final Draft file (File > Open…) does the same for what it carries: its revision sets, or its locked pages, become a version received from that file.
+
 ## The Versions view
 
 **Versions > Versions…** opens the view as a tab beside the script. It lists the versions, newest first. Each line shows its name, its colour, what kind it is (saved, sent out, received, withdrawn), when, from and to whom, and what it is based on. A ★ marks the official line (see below). With a version chosen:
@@ -33,6 +51,7 @@ For a screenplay, recording a version as sent out writes the scene numbers into 
 - **Compare with Now** compares it with the document as it is now.
 - **Continue from Here…** makes it the document's text again. The document as it was is saved as a version first, so nothing is lost, and Undo takes the text back. The next version you keep is based on this one.
 - **Details…** changes its name, colour, who it came from and went to, its date, what it is based on and its line. Its text never changes.
+- **Merge into Now…** (a received version) takes its changes into the script: see [Importing someone's version](#importing-someones-version).
 - **Withdraw…** (the newest sent-out version) is explained under [Taking a version back](#taking-a-version-back).
 
 **Versions > Continue from Here…** asks which version to continue from.

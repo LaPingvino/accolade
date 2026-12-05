@@ -138,7 +138,7 @@ func dockPanes() []*dockPane {
 		},
 		{id: "production", slot: dockBottom, width: sourceWidth, focusOnShow: true,
 			cmd: &command{label: "Production", tip: "Production: lock, revise, and the stages to the shoot", icon: func() fyne.Resource { return productionIcon },
-				when: screenplayOnly, role: productionRole},
+				when: screenplayOnly},
 			box:   func(w *MainWindow) fyne.CanvasObject { return w.productionPane().box },
 			focus: func(w *MainWindow) fyne.Focusable { return w.productionPane().focusTarget() },
 			shown: func(w *MainWindow) { w.productionPane().refresh() }},
@@ -321,10 +321,10 @@ func (d *dock) pane(id string) *dockPane {
 	return nil
 }
 
-// applies reports whether p is there for the document's kind and the
-// role (Production's put away in Writer, a screenplay's in Markdown).
+// applies reports whether p is there for the document's kind (a
+// screenplay's put away in Markdown).
 func (d *dock) applies(p *dockPane) bool {
-	return p.cmd.applies(cmdEnv{markdown: d.w.markdown, writer: d.w.writerView()})
+	return p.cmd.applies(cmdEnv{markdown: d.w.markdown})
 }
 
 // shown reports whether the pane is in the dock (in front or not).
@@ -411,17 +411,6 @@ func (d *dock) shownNow(p *dockPane) {
 func (d *dock) refreshFront(slot int) {
 	if p := d.pane(d.inFront(slot)); p != nil {
 		d.shownNow(p)
-	}
-}
-
-// putAway takes the panes the role has not out of the dock (Production's
-// as a Writer), so that one asked for again comes in, not out.
-func (d *dock) putAway() {
-	env := cmdEnv{markdown: d.w.markdown, writer: d.w.writerView()}
-	for _, p := range d.panes {
-		if !p.cmd.role.in(env) {
-			d.on[p.id] = false
-		}
 	}
 }
 

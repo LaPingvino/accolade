@@ -11,7 +11,8 @@ Every screenwriting app prints a PDF, so this is the way in that always works: F
 - Accolade reads the pages back into Fountain by their layout: headings, action, names, speeches, parentheticals, transitions, dual dialogue, scene numbers in the margins, the title page. Final Draft's, Highland's, Fade In's, WriterDuet's, Word's layouts and others read the same way, a stage play's names at the margin too.
 - A scanned PDF is read with OCR; Accolade asks what language the pages are in.
 - What came out wrong, it came out wrong the same way every time: Edit > Fix Lines Like This… sets every line of a kind right at once ([Fixing an Imported Script](fixing-imports.md)).
-- A PDF shows how the script looked, not what the app knew about it: notes, colours and revisions are gone. When the app can save one of the formats below, that keeps more.
+- A PDF shows how the script looked, not what the app knew about it: notes and colours are gone. When the app can save one of the formats below, that keeps more.
+- Revised PDFs (White, Blue, Pink…) are read with their revision sets: Versions > Import as Version… keeps them as versions, in order, with their colours, dates and marked lines ([Versions and Revisions](versions.md#importing-someones-version)).
 
 ## Highland 2
 

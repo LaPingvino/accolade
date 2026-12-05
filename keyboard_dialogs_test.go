@@ -149,10 +149,7 @@ var auditPanes = map[string]string{"view.outline": "outline", "view.notes": "not
 func auditedDialogs() []dialogAudit {
 	var out []dialogAudit
 	run := func(c *command) func(w *MainWindow) {
-		return func(w *MainWindow) { // as the palette gives it: away only when the role puts it away
-			e := w.cmdEnv()
-			w.runByName(c, nil, !c.applies(e) && c.appliesForRole(e))
-		}
+		return func(w *MainWindow) { w.runByName(c, nil) } // as the palette gives it
 	}
 	for _, c := range commands().commands {
 		if !strings.HasSuffix(c.label, "…") || notOwnDialogs[c.id] != "" {

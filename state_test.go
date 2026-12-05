@@ -107,8 +107,11 @@ func TestViewsFollowTheFront(t *testing.T) {
 			w.startSharing(key, false)
 			w.leaveSharing()
 		}},
-		{"production", func(_ *testing.T, w *MainWindow, _ string) { w.setOwnRole(roleProduction) }},
-		{"writer", func(_ *testing.T, w *MainWindow, _ string) { w.setOwnRole(roleWriter) }},
+		{"rigid", func(_ *testing.T, w *MainWindow, _ string) { w.setStyle(styleRigid) }},
+		{"flexible", func(_ *testing.T, w *MainWindow, _ string) {
+			w.setStyle(styleFlexible)
+			w.setStyle(styleRigid) // the tests' again
+		}},
 		{"choose another source", func(t *testing.T, w *MainWindow, p string) {
 			q := filepath.Join(filepath.Dir(p), "another.md")
 			os.WriteFile(q, []byte("# Another Story\n\nA new beginning in the snow.\n\nAnd its end.\n"), 0o644)

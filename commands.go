@@ -45,9 +45,6 @@ type cmdEnv struct {
 	// sourceLocked: a source lock is in the drafts store; sourceChanged:
 	// linked passages changed since (stages.go)
 	sourceLocked, sourceChanged bool
-	// writer: production is put away (role.go); the zero value shows
-	// everything, so an env made for a document's kind alone hides nothing
-	writer bool
 	// rigid: the user works in the Rigid style (versions_style.go)
 	rigid bool
 	// fontSize: the editor's text size (Larger and Smaller Text)
@@ -123,7 +120,6 @@ func (w *MainWindow) cmdEnv() cmdEnv {
 		e.issued = w.scriptIssued()
 		e.blocks = w.formatHasBlocks()
 	}
-	e.writer = w.writerView()
 	e.rigid = w.rigid()
 	e.away = !w.scriptInMain()
 	e.midDoc = w.midDoc() != nil
@@ -252,22 +248,11 @@ type command struct {
 	// keywords are other words the palette finds it by, beside its label:
 	// what a writer may call it ("beat sheet" for Insert Beats / Structure)
 	keywords []string
-	// role: who it is for (role.go); production's are put away in Writer,
-	// from menus, the ribbon, the header and their keys alike (the
-	// palette still finds them: palette.go)
-	role cmdRole
 }
 
-// applies reports whether c is there in env: its rule, and its role.
+// applies reports whether c is there in env: its rule.
 func (c *command) applies(e cmdEnv) bool {
-	return (c.when == nil || c.when(e)) && c.role.in(e)
-}
-
-// appliesForRole reports whether c is there in env, whatever the role
-// (the palette's: Production's commands found in Writer too).
-func (c *command) appliesForRole(e cmdEnv) bool {
-	e.writer = c.role == writerRole // the palette finds either role's
-	return c.applies(e)
+	return c.when == nil || c.when(e)
 }
 
 // canRun reports whether c applies and can be given now.
@@ -449,7 +434,6 @@ type home struct {
 	// elsewhere (the big Source's "Choose" beside it, "Choose Source" on
 	// the File tab); its name and tooltip stay the full label
 	short string
-	role  cmdRole // made items' role (a command's is its own)
 }
 
 func at(id string) home                              { return home{id: id} }
@@ -458,18 +442,14 @@ func sep() home                                      { return home{sep: true} }
 func made(f func(*MainWindow) []*fyne.MenuItem) home { return home{items: f} }
 func big(id string) home                             { return home{id: id, large: true} }
 func tool(id string) home                            { return home{id: id, compact: true} }
-func madeFor(r cmdRole, f func(*MainWindow) []*fyne.MenuItem) home {
-	return home{items: f, role: r}
-}
-func bigAs(id, label string) home   { return home{id: id, label: label, large: true} }
-func keyed(id string) home          { return home{id: id, keys: true} }
-func atShort(id, short string) home { return home{id: id, short: short} }
+func bigAs(id, label string) home                    { return home{id: id, label: label, large: true} }
+func keyed(id string) home                           { return home{id: id, keys: true} }
+func atShort(id, short string) home                  { return home{id: id, short: short} }
 
 // menuDef is a menu of the menu bar.
 type menuDef struct {
 	title string
 	when  func(cmdEnv) bool
-	role  cmdRole
 	homes []home
 }
 
@@ -591,14 +571,6 @@ func newRegistry() *registry {
 		// a Markdown document is a source to start from
 		&command{id: "file.startScreenplay", label: startScreenplayLabel, text: "Start a Screenplay", icon: theme.DocumentCreateIcon,
 			when: markdownOnly, run: (*MainWindow).startScreenplayFromSource},
-		// a screenplay's way into production and back (role.go)
-		&command{id: "file.startProduction", label: "Start Production", icon: theme.StorageIcon, when: screenplayOnly, role: writerRole,
-			tip:      "Show the production tools: breakdown tags, locked scene numbers, the schedule",
-			keywords: []string{"production", "breakdown", "tag", "prop", "lock scene numbers", "schedule", "shooting script"},
-			run:      (*MainWindow).startProduction},
-		&command{id: "file.backToWriting", label: "Back to Writing", icon: theme.DocumentCreateIcon, when: screenplayOnly, role: productionRole,
-			tip:      "Put the production tools away and work as a writer",
-			keywords: []string{"writer", "writing"}, run: (*MainWindow).backToWriting},
 		&command{id: "file.save", label: saveLabel, tip: "Save", keys: []fyne.Shortcut{shortcut(fyne.KeyS, 0)}, icon: theme.DocumentSaveIcon,
 			run: func(w *MainWindow) { w.reportErr(w.SaveFile)() }},
 		&command{id: "file.saveAs", label: "Save As…", icon: theme.DocumentSaveIcon, keys: []fyne.Shortcut{shortcut(fyne.KeyS, fyne.KeyModifierShift)},
@@ -869,7 +841,7 @@ func newRegistry() *registry {
 	// Production: a shooting script's (docs/PRODUCTION.md; production.go);
 	// text is the Production pane's button's, if shorter
 	prod := func(id, label string, ic func() fyne.Resource, run func(*MainWindow)) *command {
-		return &command{id: id, label: label, icon: ic, when: screenplayOnly, run: run, role: productionRole}
+		return &command{id: id, label: label, icon: ic, when: screenplayOnly, run: run}
 	}
 	stripboard := prod("production.stripboard", T("Stripboard"), func() fyne.Resource { return stripboardIcon }, (*MainWindow).toggleStripboard)
 	stripboard.tip = "The stripboard as a middle tab: the scenes on their shoot days"
@@ -969,8 +941,6 @@ func newRegistry() *registry {
 			keys: []fyne.Shortcut{shortcut(fyne.KeyF, fyne.KeyModifierShift), plainKey(fyne.KeyReturn, fyne.KeyModifierAlt), plainKey(fyne.KeyEnter, fyne.KeyModifierAlt)},
 			run:  (*MainWindow).toggleFullscreen},
 		&command{id: "view.documentType", label: "Document Type", icon: theme.FileIcon, submenu: func(w *MainWindow) *fyne.Menu { return w.documentTypeMenu().ChildMenu }},
-		// Writer or Production (role.go), as Preferences > General has it
-		&command{id: "view.role", label: "Working As", icon: theme.AccountIcon, when: screenplayOnly, submenu: func(w *MainWindow) *fyne.Menu { return w.roleMenu().ChildMenu }},
 		// the ribbon's ☰: the menus as the menu bar has them (ribbon.go)
 		&command{id: "view.menu", label: "Menus…", tip: "All the menus", icon: theme.MenuIcon, pick: (*MainWindow).showMenusAt},
 		// F6 and Shift+F6: the next or previous pane (editor, outline,
@@ -1029,8 +999,7 @@ func newRegistry() *registry {
 	r.menuBar = []menuDef{
 		{title: "File", homes: []home{
 			at("file.new"), at("file.newEmpty"), at("file.newWindow"), at("file.newEmptyWindow"), at("file.newMarkdown"), at("set.newLanguage"), at("set.newFormat"),
-			at("file.open"), at("file.openFolder"), at("file.recent"), at("file.openSample"), at("file.newStructure"), at("file.newFromPDF"), at("file.mergeChanges"), at("file.import"), at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importPandoc"), at("file.importStoryboarder"), at("file.startScreenplay"),
-			at("file.startProduction"), at("file.backToWriting"),
+			at("file.open"), at("file.openFolder"), at("file.recent"), at("file.openSample"), at("file.newStructure"), at("file.newFromPDF"), at("file.mergeChanges"), at("versions.import"), at("file.import"), at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importPandoc"), at("file.importStoryboarder"), at("file.startScreenplay"),
 			sep(), at("file.save"), at("file.saveAs"), at("file.rename"), at("file.undoRename"), at("file.addSettings"),
 			sep(), at("file.export"), at("file.exportPDF"), at("file.exportWriter"), at("file.exportShooting"), at("file.exportClean"), at("file.exportBoards"), at("file.exportOutline"), at("file.exportTreatment"), at("file.pageSetup"), at("file.print"),
 			// Fyne appends Quit (Ctrl+Q) to the first menu itself.
@@ -1070,7 +1039,7 @@ func newRegistry() *registry {
 			sep(), at("source.lock"), at("source.unlock"), at("source.relinkFromHere"),
 			sep(), at("source.learned"), at("edit.fixLines"),
 		}},
-		{title: "Production", when: screenplayOnly, role: productionRole, homes: append([]home{
+		{title: "Production", when: screenplayOnly, homes: append([]home{
 			at("production.lockNumbers"), at("production.unlockNumbers"), at("production.renumber"),
 			sep(), at("production.omit"), at("production.restore"),
 			sep(), at("production.issue"), at("production.withdraw"), at("production.lockPages"), at("production.unlockPages"),
@@ -1079,9 +1048,9 @@ func newRegistry() *registry {
 			sep(), at("production.reports"),
 			sep(), // the board's own, while it is in front (stripstab.go)
 		}, stripsMenuHomes()...)},
-		// for every document and role (versions_commands.go)
+		// for every document (versions_commands.go)
 		{title: "Versions", homes: []home{
-			at("file.saveDraft"), at("versions.sentOut"), at("file.drafts"),
+			at("file.saveDraft"), at("versions.sentOut"), at("versions.import"), at("file.drafts"),
 			sep(), at("collab.compare"), at("versions.since"), at("versions.continue"),
 			sep(), at("versions.issue"), at("versions.lockPages"),
 			sep(), at("versions.style"), at("versions.editHistory"),
@@ -1097,7 +1066,7 @@ func newRegistry() *registry {
 			// the way to the ribbon from the menus (Joop: it was nowhere here)
 			sep(), at("set.ribbon"), at("view.statistics"), at("view.stages"), at("view.fullscreen"), at("set.toolbar"), at("view.ribbonLock"), at("set.quickRow"),
 			at("view.topRowAdd"), at("view.topRowReset"),
-			sep(), at("view.documentType"), at("view.role"),
+			sep(), at("view.documentType"),
 		)},
 		{title: "Cards", when: cardsInFront, homes: cardsMenu()},              // while the cards are in front (cards_tab.go)
 		{title: "Compare", when: comparing, homes: compareMenu()},             // while Compare is in front (compare_tab.go)
@@ -1117,8 +1086,6 @@ func newRegistry() *registry {
 	r.screenplayRow = []home{
 		at("write.elementKind"), {id: "elements"}, at("write.place"), at("write.character"), at("format.color"),
 		at("format.bold"), at("format.italic"), at("format.underline"), sep(), {id: "formatButtons"},
-		// its next step, as a story's is a screenplay: production, and back
-		sep(), at("file.startProduction"), at("file.backToWriting"),
 	}
 	// a story's: the common Markdown, then its next step, a screenplay
 	// adapting it
@@ -1128,7 +1095,7 @@ func newRegistry() *registry {
 		sep(), at("file.startScreenplay"),
 	}
 	r.context = []home{
-		madeFor(productionRole, (*MainWindow).tagAsLastItems), at("production.tag"), madeFor(productionRole, (*MainWindow).untagHereItems),
+		made((*MainWindow).tagAsLastItems), at("production.tag"), made((*MainWindow).untagHereItems),
 		sep(), at("edit.cut"), at("edit.copy"), at("edit.paste"),
 		sep(), at("write.note"), at("edit.fixLines"), // a note where the click was (reach.go)
 		{label: "Change Case", sub: caseMenu()[:3]}, // a selection's (the line's) capitals
@@ -1179,9 +1146,6 @@ func (w *MainWindow) menuItems(homes []home, env cmdEnv) []*fyne.MenuItem {
 			pendingSep = len(items) > 0
 			continue
 		case h.items != nil:
-			if !h.role.in(env) {
-				continue
-			}
 			got = h.items(w)
 		case h.sub != nil:
 			if sub := w.menuItems(h.sub, env); len(sub) > 0 {
@@ -1234,7 +1198,7 @@ func (w *MainWindow) menuItem(c *command, label string, env cmdEnv) *fyne.MenuIt
 func (w *MainWindow) menuBar(env cmdEnv) *fyne.MainMenu {
 	var menus []*fyne.Menu
 	for _, m := range commands().menuBar {
-		if m.when != nil && !m.when(env) || !m.role.in(env) {
+		if m.when != nil && !m.when(env) {
 			continue
 		}
 		menus = append(menus, fyne.NewMenu(T(m.title), w.menuItems(m.homes, env)...))
@@ -1245,7 +1209,7 @@ func (w *MainWindow) menuBar(env cmdEnv) *fyne.MainMenu {
 // previewKey runs the command whose further key (not its menu item's) is
 // name with mod, if one applies; it reports whether one did.
 func (w *MainWindow) previewKey(name fyne.KeyName, mod fyne.KeyModifier) bool {
-	e := cmdEnv{markdown: w.markdown, browser: inBrowser, writer: w.writerView()}
+	e := cmdEnv{markdown: w.markdown, browser: inBrowser}
 	w.previewEnv(&e) // (F5: Refresh, while a preview is shown)
 	w.cardsEnv(&e)
 	for _, pk := range commands().previewKeys {
@@ -1345,7 +1309,6 @@ func homesOf(id string) []string {
 type ribbonTab struct {
 	title  string
 	when   func(cmdEnv) bool
-	role   cmdRole
 	groups []ribbonGroup
 	// contextual: a view's or a moment's own (Preview, Stripboard,
 	// Cards, Fix-Up, Title Page), there while its context is; not
@@ -1401,7 +1364,7 @@ var ribbonLabels = map[string]string{
 	"file.newEmpty": TL("Empty"), "file.newMarkdown": TL("Markdown"), "file.newWindow": TL("Window"), "file.newEmptyWindow": TL("Empty Window"),
 	"file.recent": TL("Recent"), "file.openSample": TL("Sample"), "file.import": TL("Import"), "file.importPDFScreenplay": TL("PDF as Screenplay"), "file.importPDFMarkdown": TL("PDF as Markdown"), "file.importPandoc": TL("With pandoc"),
 	"file.exportClean": TL("Clean Fountain"), "file.exportWriter": TL("Writer's Version"), "file.exportShooting": TL("Shooting"), "file.pageSetup": TL("Page Setup"),
-	"source.choose": TL("Choose Source"), "file.startScreenplay": TL("Start Screenplay"), "file.startProduction": TL("Start Production"), "file.backToWriting": TL("Back to Writing"),
+	"source.choose": TL("Choose Source"), "file.startScreenplay": TL("Start Screenplay"),
 	// Write
 	"format.rtl": TL("Right to Left"), "md.rule": TL("Rule"), "md.bullets": TL("Bullets"), "md.numbers": TL("Numbered"), "md.tasks": TL("Tasks"),
 	"md.code": TL("Code"), "md.strike": TL("Strike"),
@@ -1424,7 +1387,7 @@ var ribbonLabels = map[string]string{
 	"file.join": TL("Join"),
 	// Versions
 	"file.saveDraft": TL("Save Version"), "file.drafts": TL("Versions"), "versions.sentOut": TL("Sent Out"),
-	"versions.continue": TL("Continue from Here"), "versions.editHistory": TL("Relations File"), "versions.lockPages": TL("Lock Pages"),
+	"versions.continue": TL("Continue from Here"), "versions.import": TL("Import Version"), "versions.editHistory": TL("Relations File"), "versions.lockPages": TL("Lock Pages"),
 	// View
 	"view.preview": TL("Preview"), "view.foldHere": TL("Fold Here"), "view.foldSections": TL("Fold Sections"),
 	"view.previousPart": TL("Previous"), "view.nextPart": TL("Next"), "view.dialogueOnly": TL("Dialogue"), "view.hideTitlePage": TL("Title Page"),
@@ -1461,14 +1424,14 @@ func ribbonLayout() []ribbonTab {
 				at("set.newLanguage"), at("set.newFormat"), at("file.openSample")}, // "New in: English", "New as: Screenplay": the language and format they start in; the sample to try things on
 				more: []home{at("file.newStructure"), at("file.newFromPDF"), at("file.newEmptyWindow")}}, // (Empty Window: Shift+Alt and New)
 			{title: "Open", homes: []home{big("file.open"), at("file.recent"), at("file.import"), at("file.importPandoc")},
-				more: []home{at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importStoryboarder"), at("file.openFolder")}},
+				more: []home{at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importStoryboarder"), at("file.openFolder"), at("versions.import")}},
 			{title: "Save", homes: []home{big("file.save"), at("file.saveAs"), at("file.rename"), at("file.undoRename")}},
 			{title: "Output", when: noMarkdown, homes: []home{big("file.export"), big("file.print"), at("file.exportWriter"), at("file.exportClean"), at("file.pageSetup")},
 				more: outputMore},
 			// a document's, without Clean Fountain: Print small over Page Setup, so the tab fits
 			{title: "Output", when: markdownEnv, homes: []home{big("file.export"), at("file.print"), at("file.pageSetup")}, more: outputMore},
 			// a source to adapt: the Adaptation tab once there is one
-			{title: "Adapt", when: noSource, homes: []home{big("source.choose")}, more: []home{at("file.startProduction"), at("file.backToWriting")}},
+			{title: "Adapt", when: noSource, homes: []home{big("source.choose")}},
 			{title: "Adapt", homes: []home{big("file.startScreenplay")}},
 		}},
 		{title: "Write", groups: []ribbonGroup{
@@ -1546,7 +1509,7 @@ func ribbonLayout() []ribbonTab {
 		}},
 		// the stage's actions first, as the Production pane has them
 		revisionTab(), // what is open, stepped through (revision_tab.go)
-		{title: "Production", when: screenplayOnly, role: productionRole, groups: []ribbonGroup{
+		{title: "Production", when: screenplayOnly, groups: []ribbonGroup{
 			{title: "Lock", stage: 1 + stageLock, homes: []home{big("production.lockNumbers"), at("production.unlockNumbers"), at("production.renumber"),
 				big("production.lockPages"), big("production.issue")}},
 			{title: "Revise", stage: 1 + stageRevise, homes: []home{big("production.issue"), at("production.withdraw"), at("production.compare"), at("production.revisedPages")}},
@@ -1559,9 +1522,9 @@ func ribbonLayout() []ribbonTab {
 			{title: "Reports", homes: []home{big("production.reports")}},
 			{title: "Options", homes: []home{at("set.revisionMarks"), at("set.lettering"), at("set.continueds"), at("set.sceneNumbers"), at("file.pageSetup")}},
 		}},
-		// for every document and role; the Rigid group in that style (versions_commands.go)
+		// for every document; the Rigid group in that style (versions_commands.go)
 		{title: "Versions", groups: []ribbonGroup{
-			{title: "Versions", homes: []home{big("file.saveDraft"), big("versions.sentOut"), at("file.drafts"), at("versions.continue")}},
+			{title: "Versions", homes: []home{big("file.saveDraft"), big("versions.sentOut"), at("versions.import"), at("file.drafts"), at("versions.continue")}},
 			{title: "Compare", homes: []home{big("collab.compare"), at("versions.since"), at("file.mergeChanges"), at("set.draftsSide")}},
 			{title: "Rigid", when: rigidScript, homes: []home{big("versions.issue"), big("versions.lockPages")}},
 			// the script's locked stages (stages.go): its versions' story, not a view
@@ -1589,10 +1552,10 @@ func ribbonLayout() []ribbonTab {
 			{title: "Open Alone", homes: []home{big("view.openAlone"), at("view.zoomOut"), at("view.previousPart"), at("view.nextPart"),
 				at("view.dialogueOnly"), at("view.hideTitlePage")},
 				more: []home{at("view.showAll"), at("view.zoomIn")}},
-			// the document's type and the role, chosen once a script, under its More
+			// the document's type, chosen once a script, under its More
 			{title: "Window", homes: []home{at("view.fullscreen"), at("set.ribbon"), at("set.theme"),
 				tool("set.textSmaller"), tool("set.textLarger"), tool("set.font")},
-				more: []home{at("view.documentType"), at("view.role"), at("set.toolbar"), at("set.quickRow"), at("view.topRowAdd"), at("view.topRowReset")}},
+				more: []home{at("view.documentType"), at("set.toolbar"), at("set.quickRow"), at("view.topRowAdd"), at("view.topRowReset")}},
 		}},
 		fixUpTab(),      // after an import until saved (contextual.go)
 		titlePageTab(),  // while the cursor is in the title page

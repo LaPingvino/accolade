@@ -4,7 +4,9 @@ When a script goes into production, its scene numbers must stop moving, and the 
 
 Versions, what went out, revision colours and locked pages are on the **Versions** menu and tab, for everyone: see [Versions and Revisions](versions.md). This page is about what a production office does with the script.
 
-The Production menu is there for screenplays (not for Markdown documents), when you work as Production (Preferences > Versions & Production > I am working as, or View > Working As). Working as a writer puts it away, with the pane and the production settings; the script keeps its locks, marks and tags, and prints the same.
+The Production menu, the Production pane and the Production ribbon tab are there for every screenplay (not for Markdown documents), with nothing to switch on first, and so is tagging in the right-click menu. Production changes nothing in your text while you write: the tags and the shoot days are kept beside it, and every version can be compared and gone back to ([Versions and Revisions](versions.md)).
+
+Accolade before 0.24 had a Writer/Production switch (Working As, Start Production, Back to Writing) that put all of this away. It is gone. Your old choice set your versions style once: Production became Rigid, Writer became Flexible.
 
 ## The Production pane
 
@@ -40,7 +42,7 @@ scene numbers: locked, 10A
 */
 ```
 
-Once a version of the script has been recorded as sent out or issued ([Versions and Revisions](versions.md)), a scene you write between 10 and 11 gets 10A once you leave its heading and stop typing. Before the first issue, and while you work as Writer, nothing is written into your text: a new scene stays bare, the PDF and FDX still show its 10A, and the next issue writes it into the heading. The next one after it is 10B; one between 10A and 10B is 10AA, one between 10 and 10A is 10aA. Preferences > Versions & Production can give new scenes A11 instead of 10A, for scripts locked from then on.
+Once a version of the script has been recorded as sent out or issued ([Versions and Revisions](versions.md)), a scene you write between 10 and 11 gets 10A once you leave its heading and stop typing. Before the first issue, and in the Flexible style ([Two styles](versions.md#two-styles)), nothing is written into your text: a new scene stays bare, the PDF and FDX still show its 10A, and the next issue writes it into the heading. The next one after it is 10B; one between 10A and 10B is 10AA, one between 10 and 10A is 10aA. Preferences > Versions & Production can give new scenes A11 instead of 10A, for scripts locked from then on.
 
 Numbers are labels. Accolade numbers only labels like 10, 10A or A11, and never changes any other (`#I-1-A#`, `#PROLOGUE#`).
 

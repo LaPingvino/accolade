@@ -159,31 +159,22 @@ func TestDockMigratesWidth(t *testing.T) {
 	}
 }
 
-// Production is put away as a Writer and a screenplay's panes in a
-// Markdown document, kept for when they apply again.
-func TestDockFollowsRoleAndKind(t *testing.T) {
-	w := newTestWindow(t, lockedScript)
+// A screenplay's panes are put away in a Markdown document, kept for
+// when they apply again; Production is a pane like the others.
+func TestDockFollowsKind(t *testing.T) {
+	w := newTestWindow(t, "INT. BARN - DAY #1#\n\nRain.\n\n/* Production\nscene numbers: locked, 10A\nrevision: Blue, 2026-11-20\n*/\n")
 	w.togglePane("notes")
 	w.togglePane("production")
 	if dockTitles(w, dockBottom) != "Notes Production" {
 		t.Fatalf("bottom %q", dockTitles(w, dockBottom))
 	}
-	workAsFor(t, w, roleWriter)
-	if dockTitles(w, dockBottom) != "Notes" || !w.paneInSight("notes") {
-		t.Errorf("as a Writer: %q", dockTitles(w, dockBottom))
-	}
-	w.togglePane("production") // its command is away; nothing happens
-	workAsFor(t, w, roleProduction)
-	if dockTitles(w, dockBottom) != "Notes" {
-		t.Errorf("Production again: %q (the pane was put away)", dockTitles(w, dockBottom))
-	}
-	w.togglePane("production") // asked for again (the palette switches the role, then runs it): in, not out
-	if !w.paneInSight("production") {
-		t.Error("Production's command after Writer did not bring the pane in")
-	}
 	w.setMarkdown(true)
 	if dockTitles(w, dockBottom) != "Notes" {
 		t.Errorf("Markdown: %q", dockTitles(w, dockBottom))
+	}
+	w.setMarkdown(false)
+	if dockTitles(w, dockBottom) != "Notes Production" {
+		t.Errorf("a screenplay again: %q", dockTitles(w, dockBottom))
 	}
 }
 

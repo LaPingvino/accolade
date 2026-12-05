@@ -57,21 +57,21 @@ func TestQuickScoring(t *testing.T) {
 	el := elementCommandID
 	want := []string{el(elementScene), "edit.undo", el(elementAction), el(elementCharacter), el(elementDialogue),
 		"file.save", "edit.find", "view.preview", el(elementParenthetical), "edit.redo"}
-	if got := s.picks(cmdEnv{writer: true}); !slices.Equal(got, want) {
+	if got := s.picks(cmdEnv{}); !slices.Equal(got, want) {
 		t.Errorf("a screenplay's picks:\n got %q\nwant %q", got, want)
 	}
 	src := s.picks(cmdEnv{source: true})
 	if !slices.Contains(src, "source.link") || !slices.Contains(src, "source.newScene") || len(src) != quickSize {
 		t.Errorf("adapting: %q", src)
 	}
-	if prod := s.picks(cmdEnv{}); !slices.Contains(prod, "production.tag") {
-		t.Errorf("production's picks without Tag: %q", prod)
+	if prod := s.picks(cmdEnv{}); slices.Contains(prod, "production.tag") {
+		t.Errorf("a screenplay's first picks have production's Tag (it comes in by use): %q", prod)
 	}
 	md := s.picks(cmdEnv{markdown: true})
 	if md[0] != "md.headings" || slices.Contains(md, el(elementScene)) || !slices.Contains(md, "format.bold") {
 		t.Errorf("Markdown's picks %q", md)
 	}
-	for _, env := range []cmdEnv{{}, {writer: true}} {
+	for _, env := range []cmdEnv{{}, {markdown: true}} {
 		for _, id := range s.picks(env) {
 			if strings.HasPrefix(id, "preview.") || id == "app.palette" || id == "view.menu" || id == "view.ribbonLock" {
 				t.Errorf("%s among the picks", id)
@@ -84,7 +84,7 @@ func TestQuickScoring(t *testing.T) {
 	}
 	s.save()
 	s2 := loadQuickStore(s.path)
-	if got := s2.picks(cmdEnv{writer: true}); !slices.Contains(got, "structure.up") || slices.Contains(got, "edit.redo") {
+	if got := s2.picks(cmdEnv{}); !slices.Contains(got, "structure.up") || slices.Contains(got, "edit.redo") {
 		t.Errorf("after twenty uses: %q", got)
 	}
 	if got := s2.frozen["structure.up"]; got != 20 {

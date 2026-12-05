@@ -193,9 +193,6 @@ func quickPriority(env cmdEnv) map[string]float64 {
 	if env.source { // adapting: linking the selection, and its new scene
 		p["source.link"], p["source.newScene"] = 80, 78
 	}
-	if !env.writer { // production's (the role puts them away in Writer)
-		p["production.tag"], p["view.production"] = 62, 60
-	}
 	return p
 }
 
@@ -273,7 +270,7 @@ func (s *quickStore) picks(env cmdEnv) []string {
 
 // quickEnvKey is what the picks depend on, besides the frozen counts.
 func quickEnvKey(env cmdEnv) string {
-	return strings.Join([]string{boolKey(env.markdown), boolKey(env.source), boolKey(env.writer), boolKey(env.away), boolKey(env.midDoc), boolKey(env.browser)}, "")
+	return strings.Join([]string{boolKey(env.markdown), boolKey(env.source), boolKey(env.away), boolKey(env.midDoc), boolKey(env.browser)}, "")
 }
 
 // list is the Quick tab's commands in env: the session's order, those

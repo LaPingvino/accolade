@@ -287,7 +287,7 @@ func TestPaletteFormatBlocks(t *testing.T) {
 	}
 	for _, e := range paletteMatches(entries, "insert act") {
 		if e.label == "Insert Act (TV series)" {
-			w.runByName(e.c, e.action, e.away)
+			w.runByName(e.c, e.action)
 			break
 		}
 	}

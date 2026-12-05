@@ -149,6 +149,8 @@ type MainWindow struct {
 	// opened (versions_view.go); since: Flexible's Changes Since
 	// (versions_commands.go)
 	versions    *versionsView
+	importing   *versionImport // the Import as Version dialog open, nil none (versions_import_view.go)
+	offering    dialog.Dialog  // Add as a Version offered for a file opened, nil none (versions_offer.go)
 	versionText *versionTextView
 	since       sinceChoice
 	scriptFolds *folds    // the script editor's (editor_folds.go)
@@ -350,7 +352,6 @@ type MainWindow struct {
 	keepingInStep    bool                    // the numbers in the headings being kept in step (scene_numbers.go)
 	revisionTimer    *uiTimer                // the revision marks updated, after typing (revisions.go)
 	revisions        revisionState           // the script's issues and the marks shown
-	unsavedRole      string                  // an unsaved script's own role, "" none (role.go)
 	menuGone         bool                    // the ribbon replaces the in-window menu bar (ribbon.go)
 	revisionGen      int                     // a new issue (the issues read again)
 	issueRecords     map[string]*issueRecord // this session's issues, by store and id (issue_undo.go)
@@ -753,15 +754,13 @@ func (w *MainWindow) LoadFile(filePath string) error {
 	w.rememberRecent(filePath)
 	w.hasChanges = before != "" // both texts the same again on the next save
 	w.readBeatTags()
-	w.roleChanged(false) // its own role, if it keeps one (role.go)
+	w.menusAgain()
 	if before != "" {
 		w.setStatus(T("text.fountain was changed in another app: that change is the script now; the script before it is kept as a draft (Collaboration > Compare… shows the change)"))
 	} else if msg := w.carried.broughtStatus(); msg != "" {
 		w.setStatus(msg)
 	} else if f := w.ownFormat; f != "" && !w.lex().hasFormat(f) {
 		w.setStatus(T("This script's format, %s, is not here: it is shown as a screenplay", f))
-	} else if msg := w.lockedForWriter(); msg != "" {
-		w.setStatus(msg) // quietly, last: production put away (role.go)
 	}
 	w.checkLooseReading() // read otherwise than Lexington before 1.19 did? (loose_reading.go)
 
@@ -828,6 +827,8 @@ func (w *MainWindow) importFile(filePath string) error {
 	w.rememberRecent(filePath)    // Open Recent imports it again
 	if len(sets) > 0 {
 		w.keepImportedRevisions(filepath.Base(filePath), sets, marks)
+	} else if pageLockOf(text) != nil {
+		w.keepImportedLock(filepath.Base(filePath)) // its lock, a version received (revisions.go)
 	}
 	if len(tags.Tags) > 0 {
 		if n := w.keepImportedBreakdown(tags); n > 0 {
@@ -1094,7 +1095,7 @@ func (w *MainWindow) writeScript(filePath string, data, native []byte) error {
 
 func (w *MainWindow) OpenFile() {
 	if inBrowser {
-		pickFile(openExtensions(), w.openPath)
+		pickFile(openExtensions(), w.openOrOffer)
 		return
 	}
 	fileDialog := dialog.NewFileOpen(func(closer fyne.URIReadCloser, err error) {
@@ -1104,7 +1105,7 @@ func (w *MainWindow) OpenFile() {
 
 		filePath := closer.URI().Path()
 		defer closer.Close()
-		w.openPath(filePath)
+		w.openOrOffer(filePath) // a version of the script here offered as one (versions_offer.go)
 	}, w.fyneWindow)
 
 	// what Accolade opens: scripts, Markdown, Final Draft, PDF, by kind
@@ -1202,11 +1203,13 @@ func (w *MainWindow) replaceQuestion() (title, msg string) {
 	return T("Replace the Script?"), T("The script here has changes not saved. Replace it? (Save first to keep it.)")
 }
 
-// onDropped opens the files dropped on the window, as Highland does.
+// onDropped opens the files dropped on the window, as Highland does;
+// one that resembles the script here is offered as a version of it
+// (versions_offer.go).
 func (w *MainWindow) onDropped(_ fyne.Position, uris []fyne.URI) {
 	for _, u := range uris {
 		if u.Scheme() == "file" {
-			w.openPath(u.Path())
+			w.openOrOffer(u.Path())
 		}
 	}
 }
@@ -1332,7 +1335,21 @@ func (w *MainWindow) createNewFile(empty bool) {
 	w.setBundle(nil)
 	w.setCarried(nil, w.newFormat) // New as:'s, else the settings' (format_local.go)
 	w.hasChanges = false
-	w.roleChanged(false) // the preferences' role again (role.go)
+	w.menusAgain()
+}
+
+// menusAgain makes the menus and the ribbon again, and lays the window
+// out, for what the document or the settings now have.
+func (w *MainWindow) menusAgain() {
+	defer w.mainDocChanged() // the views in sight follow at the end (state.go)
+	if w.fyneWindow == nil {
+		return
+	}
+	w.refreshMenu()
+	w.relayout()
+	if w.textEditor != nil {
+		w.textEditor.RedrawMarks() // the marks the document has (the tags', the revisions')
+	}
 }
 
 // statusRow lays out the status bar: the Tab chip of a hint, if shown;

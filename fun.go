@@ -93,6 +93,7 @@ var funLines = map[string][]funLine{
 		{run: "edit.importNotes", also: []string{"view.importNotes"}, line: "After a PDF import, settle what it was unsure of: a word's capital, a name's spelling, a group at a time"},
 		{run: "file.saveDraft", also: []string{"file.drafts", "collab.compare", "compare.", "set.draftsSide", "file.mergeChanges", "versions.continue", "versions.editHistory"}, line: "Save a version before the big rewrite, compare any two later, or go on from an old one"},
 		{run: "versions.sentOut", also: []string{"versions.since"}, sample: true, line: "Record what you sent out, and see in the margin what changed since"},
+		{run: "versions.import", line: "Import a producer's revised PDFs as versions: White, Blue and Pink come back in order, in their colours"},
 		{run: "view.changes", line: "See what changed since you opened the script"},
 		{run: "revision.next", also: []string{"revision.", "view.stages"}, line: "Walk through the open items, to-dos, cuts and notes, one by one"},
 		{run: "view.tableRead", also: []string{"tableread."}, line: "Hear it: the table read gives each character a voice"},
@@ -111,7 +112,7 @@ var funLines = map[string][]funLine{
 		{run: "source.lock", also: []string{"source.unlock", "source.relinkFromHere"}, sample: true, line: "Lock the source, and relink only what changed in it"},
 	},
 	"Producing": {
-		{run: "view.role", also: []string{"view.production"}, line: "Switch between writer and production and see only what you need"},
+		{run: "view.production", line: "Open the Production pane beside the script: break it down, plan the shoot"},
 		{run: "production.lockNumbers", also: []string{"production.unlockNumbers", "production.renumber", "production.omit", "production.restore", "set.lettering"}, sample: true,
 			line: "Lock the scene numbers, add a scene, and watch it become 12A"},
 		{run: "production.issue", also: []string{"production.withdraw", "production.compare", "set.revisionMarks"}, sample: true, line: "Issue a draft in its colour; the next changes get their stars"},
@@ -144,7 +145,6 @@ var funLines = map[string][]funLine{
 // funQuiet are the commands with no line: the plain ones, and the help's
 // own pages ("x." is all of x.*).
 var funQuiet = []string{
-	"file.startProduction", "file.backToWriting",
 	"file.open", "file.openFolder", "file.recent", "file.save", "file.rename", "file.undoRename", "app.preferences",
 	"edit.undo", "edit.redo", "edit.find", "edit.replace", "edit.findReplace", "edit.findNext", "edit.findPrevious",
 	"edit.cut", "edit.copy", "edit.paste", "edit.selectAll", "format.bold", "format.italic", "format.underline",
@@ -236,15 +236,12 @@ func (w *MainWindow) tryFun(id string) {
 		return
 	}
 	l, _ := funLineOf(id)
-	env := w.cmdEnv()
-	e := env
-	e.writer = false
 	onSample := strings.HasPrefix(filepath.Base(w.currentFile), sampleName)
-	if c.canRun(e) && (!l.sample || onSample) {
-		w.runByName(c, nil, !c.applies(env))
+	if c.canRun(w.cmdEnv()) && (!l.sample || onSample) {
+		w.runByName(c, nil)
 		return
 	}
-	markdown := !c.appliesForRole(cmdEnv{}) && c.appliesForRole(cmdEnv{markdown: true})
+	markdown := !c.applies(cmdEnv{}) && c.applies(cmdEnv{markdown: true})
 	p := ""
 	if !markdown {
 		var err error
@@ -260,7 +257,7 @@ func (w *MainWindow) tryFun(id string) {
 			showErrorDialog(fmt.Errorf("could not open the sample: %v", err), t.fyneWindow)
 			return
 		}
-		t.runByName(c, nil, !c.applies(t.cmdEnv()))
+		t.runByName(c, nil)
 	})
 }
 

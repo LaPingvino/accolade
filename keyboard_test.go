@@ -136,7 +136,7 @@ func TestEveryCommandByKeyboard(t *testing.T) {
 			for _, b := range []bool{false, true} {
 				env := e.env
 				env.browser = b
-				found = found || c.appliesForRole(env)
+				found = found || c.applies(env)
 			}
 		}
 		if !found && c.id != "app.palette" {

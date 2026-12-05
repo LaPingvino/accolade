@@ -288,16 +288,10 @@ func TestCharactersPane(t *testing.T) {
 	if strings.Contains(w.textEditor.Text(), "BEN: ") {
 		t.Error("Undo left BEN's entry")
 	}
-	// the actor is Production's
-	w.workAs(roleWriter)
-	p.showDetail()
-	if slices.Contains(p.detail.form.Items, p.detail.fieldRow[fieldActor]) {
-		t.Error("the actor shown as Writer")
-	}
-	w.workAs(roleProduction)
+	// the actor is a screenplay's, always there (no role since 0.24)
 	p.showDetail()
 	if !slices.Contains(p.detail.form.Items, p.detail.fieldRow[fieldActor]) {
-		t.Error("the actor hidden as Production")
+		t.Error("the actor hidden in a screenplay")
 	}
 	p.closeDetail()
 	// not a character, and back
@@ -593,10 +587,8 @@ func TestCharactersScreenshots(t *testing.T) {
 		p.detail.fields[fieldAge].SetText("40")
 		w.hidePane("outline") // the pane alone: the whole of it
 		snap("2-opened")
-		w.workAs(roleWriter) // as new users start: no cast number, no actor
 		p.openChar("ANNA")
-		snap("2b-opened-writer")
-		w.workAs(roleProduction)
+		snap("2b-opened-anna")
 		p.closeDetail()
 		for _, q := range w.dock.panes {
 			w.showPane(q.id, false)
