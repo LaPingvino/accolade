@@ -1435,7 +1435,7 @@ var ribbonLabels = map[string]string{
 }
 
 // panesMore are the View tab's panes kept under the Panes group's More.
-var panesMore = []string{"view.production", "view.help", "view.dock"}
+var panesMore = []string{"view.production", "view.help", "view.dock", "view.importNotes"}
 
 // ribbonLayout is the ribbon: the tabs follow the menus (File, Write for
 // Format, Edit, Adaptation, Production, Collaboration, View); "elements",
@@ -1565,10 +1565,11 @@ func ribbonLayout() []ribbonTab {
 		}},
 		{title: "View", groups: []ribbonGroup{
 			// the side dock's panes (dock.go)
-			// the Production pane (the Production tab's too), the Help pane (Help's) and
-			// Side Panes under its More: room for Open Alone
+			// the Production pane (the Production tab's too), the Help pane (Help's),
+			// Import Notes (the Fix-Up tab's) and Side Panes under its More: room
+			// for Open Alone
 			{title: "Panes", homes: slices.DeleteFunc(dockRibbonHomes(), func(h home) bool { return slices.Contains(panesMore, h.id) }),
-				more: []home{at("view.production"), at("view.help"), at("view.dock"), at("view.paneMiddle"), at("view.paneSide"), at("view.paneTop"), at("view.paneBottom"), at("view.midNext"), at("view.midPrev")}},
+				more: []home{at("view.production"), at("view.help"), at("view.importNotes"), at("view.dock"), at("view.paneMiddle"), at("view.paneSide"), at("view.paneTop"), at("view.paneBottom"), at("view.midNext"), at("view.midPrev")}},
 			// what the window shows; its look (the preferences changed while working: ribbon_settings.go)
 			// (line numbers and the status bar, set once, under its More: room for Open Alone)
 			{title: "Show", homes: []home{big("view.preview"), at("view.statistics"), at("view.timelineStrip")},

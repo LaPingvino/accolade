@@ -222,7 +222,7 @@ func dockHomes() []home {
 func dockRibbonHomes() []home {
 	var homes []home
 	for i, p := range dockPanes() {
-		if p.id == "changes" || p.id == "importNotes" { // Import Notes: the Fix-Up tab's and Edit's (Review Import Notes)
+		if p.id == "changes" {
 			continue
 		}
 		if i < 2 {
