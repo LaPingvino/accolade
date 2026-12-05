@@ -114,6 +114,12 @@ func attachVim(w *MainWindow, e *editor.ScriptEditor, script bool) *vim {
 		}
 		return []beatAt{} // none: not read plainly again
 	}
+	vi.caseRead = func(lost []int) caseRead { // the script's names, its language's elements (case.go)
+		if w == nil {
+			return readForCase(e.Text(), nil, lost)
+		}
+		return w.caseReadOf(e, lost)
+	}
 	vi.noticed = func(what string, line int) {
 		if script && w != nil {
 			w.tipNoticed(what, line)

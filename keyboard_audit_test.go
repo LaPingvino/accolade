@@ -114,7 +114,7 @@ func keyboardAudit(tips, exOf map[string]string) string {
 	}
 	p("%s), on each platform, and fails on two commands with one key, a command with a key its platform keeps, and a command with a key vim's or helix's normal mode takes (", strings.Join(names, ", "))
 	for _, m := range []string{"vim", "helix"} {
-		p("%s: %s; ", m, strings.Join(modeShortcuts[m], ", "))
+		p("%s: %s; ", m, strings.ReplaceAll(strings.Join(modeShortcuts[m], ", "), "`", "\\`"))
 	}
 	p("the menus' shortcuts are seen first, so such a command would take the key from the mode). TestModeKeysDocumented types every key in each mode and fails on one that does something without a line in the modes' table (vim_keys.go), which the help pages are made from.\n\n")
 	p("Found and fixed by this audit:\n\n")

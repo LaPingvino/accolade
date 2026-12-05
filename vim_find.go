@@ -90,7 +90,7 @@ func (v *vim) findChar(k, ch rune, again bool) {
 		}
 		v.e.Navigate(func(b *buffer.Buffer) { b.Select(anchor, end) })
 		v.helixUnit = [3]int{0, 0, 0}
-	case op == 'd' || op == 'c' || op == 'y':
+	case op == 'd' || op == 'c' || op == 'y' || isCaseOp(op):
 		from, end := c, to+1 // forward: through the character (f), or the one before it (t)
 		if !forward {
 			from, end = to, c

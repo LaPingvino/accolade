@@ -39,6 +39,7 @@ Made from Accolade's own list of commands, so nothing is left out. In the app ea
 - Open one scene alone and write it as if it were the whole script; the breadcrumb takes you back out an act at a time (Open Alone) — **Ctrl+Alt+Enter**
 - Read a scene as its speeches alone, and page from one speech to the next (Dialogue Only)
 - Hide the title page while you write: it still prints (Hide Title Page)
+- Typed a speech with Caps Lock on? Sentence case sets it right and keeps the names as the script spells them (Sentence case)
 - Keep the pages open beside you; they follow your typing (Preview PDF) — **Ctrl+Shift+P**
 - Fix one line and let Accolade fix every line like it (Fix Lines Like This)
 - After a PDF import, settle what it was unsure of: a word's capital, a name's spelling, a group at a time (Review Import Notes)

@@ -349,6 +349,8 @@ func (v *vim) doObject(ia, f, r rune) {
 		v.noticed("obj:"+string(ia)+string(r), v.curLine())
 	}
 	switch f {
+	case 'U', 'u', '~', 'S': // gUiw, gSad …: the case (case.go)
+		v.apply(f, t, from, to, !s.char)
 	case 'd', 'c', 'y':
 		v.apply(f, t, from, to, !s.char)
 		if s.unit != 0 && f != 'c' {

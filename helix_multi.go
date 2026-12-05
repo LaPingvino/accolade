@@ -130,6 +130,24 @@ func (v *vim) multiShortcut(s fyne.Shortcut) bool {
 	return true
 }
 
+// caseShortcut is helix's Alt+` (upper case), and Alt+~ (Alt+Shift+`:
+// Sentence case, the names kept: Accolade's) on the selections (case.go).
+func (v *vim) caseShortcut(s fyne.Shortcut) bool {
+	c, ok := s.(*desktop.CustomShortcut)
+	if !ok || c.KeyName != fyne.KeyBackTick {
+		return false
+	}
+	switch c.Modifier {
+	case fyne.KeyModifierAlt:
+		v.helixCase(caseUpper)
+	case fyne.KeyModifierAlt | fyne.KeyModifierShift:
+		v.helixCase(caseSentence)
+	default:
+		return false
+	}
+	return true
+}
+
 // setSpans selects spans and says how many there are.
 func (v *vim) setSpans(spans []buffer.Span) {
 	if len(spans) == 0 {

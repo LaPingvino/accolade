@@ -185,7 +185,7 @@ func keptKeysOn(p keyPlatform) []keptKey {
 // with one of these keys would take it from the mode.
 var modeShortcuts = map[string][]string{
 	"vim":   {"Ctrl+R", "Alt+J", "Alt+K", "Alt+H", "Alt+L", "Shift+Alt+J", "Shift+Alt+K", "Shift+Alt+H", "Shift+Alt+L"},
-	"helix": {"Ctrl+R", "Alt+J", "Alt+K", "Alt+H", "Alt+L", "Shift+Alt+J", "Shift+Alt+K", "Shift+Alt+H", "Shift+Alt+L", "Alt+S", "Alt+,"},
+	"helix": {"Ctrl+R", "Alt+J", "Alt+K", "Alt+H", "Alt+L", "Shift+Alt+J", "Shift+Alt+K", "Shift+Alt+H", "Shift+Alt+L", "Alt+S", "Alt+,", "Alt+`", "Shift+Alt+`"},
 }
 
 // focusFollowers are the canvases whose Tab calls scrollToFocus (the
