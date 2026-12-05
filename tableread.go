@@ -66,7 +66,7 @@ type trScene struct {
 	Color    string // its heading's colour note
 	Lines    []trLine
 	Speakers []string // who speaks in it, in order (charKey)
-	Rows     int      // its printed rows, for the estimate
+	Rows     int      // its printed rows, for the estimate (the PDF's, once counted: printed_pages.go)
 	// Timed: its frames' time on screen, in seconds (a [[board:]]'s
 	// duration, a Storyboarder board's, else its scene's default);
 	// Untimed: how many of its frames have none
@@ -95,6 +95,9 @@ type trScript struct {
 	// Narrator: the script's language's word for the narrator, what its
 	// narration is marked with (कथावाचक, NARRATOR)
 	Narrator string
+	// translationRows: a translation printed under its speech (a cue
+	// marked (TRANSLATION)), whose rows the read leaves out
+	translationRows bool
 }
 
 // readTable reads a script's body for the table read; sb, if not nil, is
@@ -199,6 +202,9 @@ func readTableWith(text string, starts []string, d *fountain.Dialect, sb *sbProj
 			speaker = charKey(t)
 			name := cueShown(t)
 			if translation = translations[i]; translation {
+				// (one under its speech, not beside it: rows the PDF
+				// prints that the read leaves out)
+				s.translationRows = s.translationRows || !strings.HasSuffix(strings.TrimSpace(t), "^")
 				// the speech's translation (NAME ^ after NAME): read on
 				// under the same cue, as the one speech it is
 				if _, ok := s.Names[speaker]; !ok {

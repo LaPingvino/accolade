@@ -18,13 +18,16 @@ import (
 // blocks at its end (the source, the production's, the characters', the
 // notes), without its notes ([[…]]: the source links too) and its
 // boneyard (/* … */: an omitted scene's text kept there). The page count
-// is an estimate as one types (a page a minute); the production's reports
-// measure each scene as Export lays it out, in eighths.
+// is an estimate as one types until the PDF's own is counted after a
+// pause (printed_pages.go); the production's reports measure each scene
+// as Export lays it out, in eighths.
 type scriptStats struct {
 	Scenes int // scene headings in the script
 	Scene  int // the scene the cursor is in (0 before the first)
 	Words  int // words after the title page
 	Pages  int // estimated pages
+	// Printed: Pages are the PDF's (printed_pages.go), not estimated
+	Printed bool
 }
 
 // Rough page geometry of a screenplay in Courier 12 pt: about 55 lines a
@@ -143,7 +146,11 @@ func (st scriptStats) String() string {
 	}
 	parts = append(parts, TN(st.Words, "%d word", "%d words"))
 	if st.Pages > 0 {
-		parts = append(parts, "~"+TN(st.Pages, "%d page", "%d pages"))
+		pages := TN(st.Pages, "%d page", "%d pages")
+		if !st.Printed {
+			pages = "~" + pages
+		}
+		parts = append(parts, pages)
 	}
 	return strings.Join(parts, " · ")
 }

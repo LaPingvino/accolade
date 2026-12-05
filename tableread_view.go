@@ -79,11 +79,14 @@ type tableReadView struct {
 	w      *MainWindow
 	text   string // the script as read last
 	script *trScript
-	tags   *trTags
-	photos map[string]string // each speaker's cast photo
-	pick   trPick
-	order  []int // the scenes picked
-	scene  int   // the scene shown (-1: none)
+	// printed: the scenes' rows were put as the PDF prints them, where
+	// its headings are the scenes (printed_pages.go); else estimated
+	printed bool
+	tags    *trTags
+	photos  map[string]string // each speaker's cast photo
+	pick    trPick
+	order   []int // the scenes picked
+	scene   int   // the scene shown (-1: none)
 	// the line shown as the one being read (-1: none): a follower's
 	// leader's line, or one tapped
 	line                   int
@@ -324,6 +327,13 @@ func (v *tableReadView) update() {
 	}
 	v.text = text
 	v.script = readTableWith(text, w.sceneStarts(), w.dialect(), w.storyboarder(), w.frameFileSecs)
+	v.printed = false
+	if c, ok := w.printedFor(text); ok { // the scenes' rows as the PDF prints them
+		v.script.withSceneRows(c)
+		v.printed = true
+	} else {
+		w.followPrinted()
+	}
 	v.tags = w.tableReadTags(v.script)
 	v.photos = map[string]string{}
 	list := charListOf(text)

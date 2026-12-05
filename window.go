@@ -236,6 +236,9 @@ type MainWindow struct {
 	source     *sourcePane
 	production *productionPane
 	help       *helpPane
+	// printed: the script's pages as its PDF prints them, counted
+	// (printed_pages.go)
+	printed    printedState
 	narrow     bool             // a phone's width: the panes under the script (relayout)
 	paneSplit  *container.Split // the script over the panes, while narrow
 	sideSplit  *container.Split // the panes beside the script, while wide
@@ -1612,7 +1615,15 @@ func (w *MainWindow) updateStatusBar() {
 	} else if w.markdown {
 		text, stale = w.markdownStats(w.textEditor, w.textEditor.Text())
 	} else {
-		text = computeStats(w.textEditor.Text(), w.textEditor.CursorOffset(), w.sceneStarts()).String()
+		script := w.textEditor.Text()
+		st := computeStats(script, w.textEditor.CursorOffset(), w.sceneStarts())
+		if _, ok := w.printedFor(script); !ok {
+			w.followPrinted() // (the tests': counted at once)
+		}
+		if st.Pages > 0 { // the PDF's (printed_pages.go)
+			st.Pages, st.Printed = w.pagesShown(script, countsOf(script, w.sceneStarts()))
+		}
+		text = st.String()
 	}
 	if w.currentElement != "" && w.currentElement != "empty" {
 		text = T(w.currentElement) + " · " + text

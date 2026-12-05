@@ -18,6 +18,9 @@ import (
 // written before the role (role.go); the role's own tests choose theirs.
 func TestMain(m *testing.M) {
 	pickerKinds = false // no background classification under the test driver (see pickerKinds)
+	// the pages not laid out as one types: every edit would lay them out
+	// at once (debounceAtOnce); printed_pages_test.go's switch it on
+	countPrintedPages = false
 	// the interface in English, whatever the machine's language: the
 	// goldens and the tests' strings are English (i18n.go)
 	systemLanguages = func() []string { return []string{"en"} }

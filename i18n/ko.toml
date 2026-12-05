@@ -3970,3 +3970,4 @@ draft = true
 "After (CONT'D) in a Dual" = "동시 대사의 (CONT'D) 다음"
 "A dual dialogue broken over a page: what comes back over its columns after the name and (CONT'D)" = "페이지에서 나뉜 동시 대사: 이름과 (CONT'D) 다음에 각 열 위에 다시 나오는 것"
 "dual dialogue over a page" = "페이지를 넘는 동시 대사"
+"The pages could not be laid out: their number estimated" = "페이지를 배치할 수 없습니다: 페이지 수는 추정치입니다"

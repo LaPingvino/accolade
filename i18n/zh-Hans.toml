@@ -3970,3 +3970,4 @@ draft = true
 "After (CONT'D) in a Dual" = "双人对白 (CONT'D) 之后"
 "A dual dialogue broken over a page: what comes back over its columns after the name and (CONT'D)" = "跨页断开的双人对白：在名字和 (CONT'D) 之后、各栏上方再次出现的内容"
 "dual dialogue over a page" = "跨页双人对白"
+"The pages could not be laid out: their number estimated" = "无法排版页面：页数为估计值"

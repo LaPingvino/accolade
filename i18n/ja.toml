@@ -3970,3 +3970,4 @@ draft = true
 "After (CONT'D) in a Dual" = "同時台詞の (CONT'D) のあと"
 "A dual dialogue broken over a page: what comes back over its columns after the name and (CONT'D)" = "ページをまたぐ同時台詞：名前と (CONT'D) のあと、各列の上にもう一度出るもの"
 "dual dialogue over a page" = "ページをまたぐ同時台詞"
+"The pages could not be laid out: their number estimated" = "ページをレイアウトできませんでした：ページ数は概算です"

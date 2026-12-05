@@ -345,7 +345,13 @@ func (p *productionPane) showLock(text string, chain *revisionChain, issued bool
 		if l := pageLockOf(text); l != nil {
 			parts = append(parts, TN(len(l.lock.Pages), "%d locked page", "%d locked pages")) // A-pages too
 		} else {
-			parts = append(parts, "~"+TN(computeStats(text, 0, starts).Pages, "%d page", "%d pages"))
+			n, printed := w.pagesShown(text, countsOf(text, starts)) // the PDF's (printed_pages.go)
+			pages := TN(n, "%d page", "%d pages")
+			if !printed {
+				pages = "~" + pages
+				w.followPrinted()
+			}
+			parts = append(parts, pages)
 		}
 		parts = append(parts, TN(scenes, "%d scene", "%d scenes"))
 	} else if sceneLockOf(text).locked {

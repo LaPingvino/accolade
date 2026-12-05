@@ -116,9 +116,18 @@ func (w *MainWindow) frameURL(src string) string {
 }
 
 // exportBoardTimeline is File › Export Storyboard Timeline (OTIO)….
+// A scene without boards lasts its pages as printed (counted first when
+// they are not yet: printed_pages.go).
 func (w *MainWindow) exportBoardTimeline() {
+	w.withPrinted(func(c printedCount, ok bool) { w.exportBoardTimelineWith(c, ok) })
+}
+
+func (w *MainWindow) exportBoardTimelineWith(c printedCount, printed bool) {
 	text := w.textEditor.Text()
 	s := readTableWith(text, w.sceneStarts(), w.dialect(), w.storyboarder(), w.frameFileSecs)
+	if printed {
+		s.withSceneRows(c)
+	}
 	title := cmpOr(strings.TrimSuffix(filepath.Base(w.currentFile), filepath.Ext(w.currentFile)), "Storyboard")
 	data, n := boardTimeline(s, title, w.frameURL)
 	if n == 0 {

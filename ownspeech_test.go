@@ -41,7 +41,7 @@ func TestOwnSpeechCounts(t *testing.T) {
 		t.Errorf("characters' words %v, want BIZIMA 4 (the speech, not its translation), ANNA 2", words)
 	}
 
-	d := detailsOf(ownSpeechSample, sceneHeaders("en"), nil)
+	d := detailsOf(ownSpeechSample, sceneHeaders("en"))
 	roles := map[string]int{}
 	for _, r := range d.Roles {
 		roles[r.Name] = r.Speeches

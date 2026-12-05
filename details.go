@@ -13,9 +13,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/lexington/fountain"
-	"github.com/LaPingvino/lexington/layout"
 	"github.com/LaPingvino/lexington/lex"
-	"github.com/LaPingvino/lexington/rules"
 )
 
 // View > Statistics: the script as Lexington prints it (in the chosen
@@ -32,15 +30,20 @@ type role struct {
 // details are the script's statistics.
 type details struct {
 	Words, Characters int
-	Pages             int
-	Lines             int // printed lines, without the title page
-	ActionLines       int
-	DialogueLines     int // names, parentheticals and dialogue
-	Scenes            int
-	Interior          int
-	Exterior          int
-	Tags              []tag  // scenes by what their headings start with, most first
-	Roles             []role // most speeches first
+	// the pages and lines as the PDF prints them (printed_pages.go),
+	// without the title page: Lines the rows printed on (the blank ones
+	// between the elements too), the two columns of dual dialogue on the
+	// same rows; ActionLines and DialogueLines the rows with action, and
+	// with names, parentheticals and dialogue
+	Pages         int
+	Lines         int
+	ActionLines   int
+	DialogueLines int
+	Scenes        int
+	Interior      int
+	Exterior      int
+	Tags          []tag  // scenes by what their headings start with, most first
+	Roles         []role // most speeches first
 }
 
 // tag is a scene heading start (INT, EXT, BIN, ИНТ, ...) and how many
@@ -50,8 +53,14 @@ type tag struct {
 	Scenes int
 }
 
-// linesAPage is a screenplay page in Courier 12: 55 lines.
+// linesAPage is a screenplay page in Courier 12: 55 lines, a minute.
 const linesAPage = 55
+
+// withPrinted are the details with the pages and lines printed.
+func (d details) withPrinted(c printedCount) details {
+	d.Pages, d.Lines, d.ActionLines, d.DialogueLines = c.Pages, c.Rows, c.ActionRows, c.DialogueRows
+	return d
+}
 
 // insideOutside reports whether a scene heading is inside, outside or
 // both, in the language of scenes (its heading starts): the first one
@@ -91,7 +100,8 @@ func headingTag(heading string, scenes []string) string {
 	return best
 }
 
-func detailsOf(text string, scenes []string, elements rules.Set) details {
+// detailsOf are text's counts but its printed ones (withPrinted).
+func detailsOf(text string, scenes []string) details {
 	var d details
 	tags := map[string]int{}
 	s := fountain.ParseIn(langFor(scenes), strings.NewReader(text))
@@ -144,37 +154,6 @@ func detailsOf(text string, scenes []string, elements rules.Set) details {
 			d.Characters += len([]rune(strings.TrimSpace(l.Contents)))
 		}
 	}
-	// the printed lines, after the title page
-	lines, page := layout.Lay(s, elements), 0
-	afterTitle := false
-	for _, l := range lines {
-		if l.PageBreak {
-			if afterTitle || !hasTitlePage(s) {
-				d.Pages++
-				page = 0
-			}
-			afterTitle = true
-			continue
-		}
-		if l.Block != "" { // the title page
-			continue
-		}
-		page++
-		d.Lines++
-		switch l.Type {
-		case lex.TypeSpeaker, lex.TypeDialog, lex.TypeParen:
-			d.DialogueLines++
-		case lex.TypeAction:
-			d.ActionLines++
-		}
-		if page >= linesAPage {
-			d.Pages++
-			page = 0
-		}
-	}
-	if page > 0 {
-		d.Pages++
-	}
 	for _, r := range roles {
 		d.Roles = append(d.Roles, *r)
 	}
@@ -207,8 +186,26 @@ func minutes(lines int) string {
 }
 
 // showStatistics shows the script's statistics.
+// The pages are the PDF's: counted first when they are not yet (a long
+// script takes a moment).
 func (w *MainWindow) showStatistics() {
-	d := detailsOf(w.textEditor.Text(), w.sceneHeaders(), w.currentScriptFormat())
+	text := w.textEditor.Text()
+	d := detailsOf(text, w.sceneHeaders())
+	if _, ok := w.printedFor(text); !ok {
+		w.setStatus(T("Laying the pages out…"))
+	}
+	w.withPrinted(func(c printedCount, ok bool) {
+		if !ok { // the estimate (stats.go)
+			w.setStatus(T("The pages could not be laid out: their number estimated"))
+			e := countsOf(text, w.sceneStarts())
+			c = printedCount{Pages: e.stats.Pages, Rows: e.rows}
+		}
+		w.statisticsDialog(d.withPrinted(c))
+	})
+}
+
+// statisticsDialog shows the details d.
+func (w *MainWindow) statisticsDialog(d details) {
 	row := func(label, value string) fyne.CanvasObject {
 		v := widget.NewLabel(value)
 		v.Alignment = fyne.TextAlignTrailing

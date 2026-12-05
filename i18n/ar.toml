@@ -3970,3 +3970,4 @@ draft = true
 "After (CONT'D) in a Dual" = "بعد (CONT'D) في الحوار المزدوج"
 "A dual dialogue broken over a page: what comes back over its columns after the name and (CONT'D)" = "حوار مزدوج ينقسم بين صفحتين: ما يعود فوق عموديه بعد الاسم و(CONT'D)"
 "dual dialogue over a page" = "حوار مزدوج عبر صفحتين"
+"The pages could not be laid out: their number estimated" = "تعذّر إخراج الصفحات: عددها تقديري"

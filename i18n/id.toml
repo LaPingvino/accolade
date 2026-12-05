@@ -3970,3 +3970,4 @@ draft = true
 "After (CONT'D) in a Dual" = "Setelah (CONT'D) dalam Dialog Ganda"
 "A dual dialogue broken over a page: what comes back over its columns after the name and (CONT'D)" = "Dialog ganda yang terpotong ke halaman berikut: apa yang muncul lagi di atas kolomnya setelah nama dan (CONT'D)"
 "dual dialogue over a page" = "dialog ganda lintas halaman"
+"The pages could not be laid out: their number estimated" = "Halaman tidak dapat ditata: jumlahnya perkiraan"

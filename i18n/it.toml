@@ -3970,3 +3970,4 @@ draft = true
 "After (CONT'D) in a Dual" = "Dopo (CONT'D) in un dialogo simultaneo"
 "A dual dialogue broken over a page: what comes back over its columns after the name and (CONT'D)" = "Un dialogo simultaneo spezzato da un cambio pagina: cosa torna sopra le sue colonne dopo il nome e (CONT'D)"
 "dual dialogue over a page" = "dialogo simultaneo su due pagine"
+"The pages could not be laid out: their number estimated" = "Non è stato possibile impaginare le pagine: il loro numero è stimato"

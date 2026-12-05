@@ -3970,3 +3970,4 @@ draft = true
 "After (CONT'D) in a Dual" = "После (CONT'D) в двойном диалоге"
 "A dual dialogue broken over a page: what comes back over its columns after the name and (CONT'D)" = "Двойной диалог, разорванный переходом страницы: что повторяется над его колонками после имени и (CONT'D)"
 "dual dialogue over a page" = "двойной диалог через страницу"
+"The pages could not be laid out: their number estimated" = "Не удалось сверстать страницы: их число приблизительное"
