@@ -61,6 +61,15 @@ func (b *rowBuilder) add(c widget.TextGridCell, w int, join bool) {
 	}
 }
 
+// width is how many columns the row's cells take so far.
+func (b *rowBuilder) width() int {
+	n := 0
+	for _, c := range b.cols {
+		n += int(c.W)
+	}
+	return n
+}
+
 // plain puts a cell of one column, apart (a gutter's, a space).
 func (b *rowBuilder) plain(r rune, style widget.TextGridStyle) {
 	b.add(widget.TextGridCell{Rune: r, Style: style}, 1, false)

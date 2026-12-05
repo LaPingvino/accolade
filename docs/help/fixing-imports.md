@@ -34,6 +34,10 @@ Under **Pattern parts, regular expression** a regular expression can be written 
 
 A Final Draft file keeps its template's look: when its template underlines every scene heading or transition, that underlining is the script's **format** (*From CSI.fdr*), not its text, and no correction can take it off. Fix Lines says so when a correction is to remove emphasis the format prints: change the format under **Page > Script Format**, or choose the standard format nearest to it there. Underlining in the text itself (`_CUT TO:_`, as older imports and other apps write it) is what Remove Emphasis takes off.
 
+### What was on one line keeps its look
+
+A parenthetical taken off the name's line (`BOB (quietly)`), or a speech off `BOB: Hello.`, is what some formats print on one line again: a format's **Join** (the French continuité puts the parenthetical on the name's line). Such a correction takes apart what the page showed, for Fountain's sake, so Fix Lines offers, ticked under the preview, to keep the page as it was: **Keep the page as it was** makes the script's format with that element on the line before it the script's own (*Screenplay, parentheticals on the line before*, a format of its own as a Final Draft file's is), and Apply switches to it. Untick it to keep the format as it is; a format that prints them so already is said to, and nothing is offered.
+
 ## The corrections there are
 
 Under the editor, **Corrections** lists every correction there is; tap one to put it in the editor, see what it does to this script, change it and apply it.

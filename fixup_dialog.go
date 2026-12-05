@@ -103,6 +103,9 @@ type fixupDlg struct {
 	join        *choice
 	drop        *widget.Check
 	formatNote  *bidiLabel
+	sameLine    *widget.Check // the format that joins what it splits off (fixup.go)
+	sameWhat    *bidiLabel    // which, under it
+	sameNote    *bidiLabel    // the script's format joins it already
 	count       *bidiLabel
 	preview     *fyne.Container
 	remember    *widget.Check
@@ -261,6 +264,13 @@ func (w *MainWindow) newPatternFixer() *fixupDlg {
 	f.formatNote = wrappedLabel("")
 	f.formatNote.Importance = widget.WarningImportance
 	f.formatNote.Hide()
+	f.sameLine = widget.NewCheck(T("Keep the page as it was"), nil)
+	f.sameLine.SetChecked(true) // the page as it was, unless unticked
+	f.sameLine.Hide()
+	f.sameWhat = low("")
+	f.sameWhat.Hide()
+	f.sameNote = low("")
+	f.sameNote.Hide()
 	f.count = wrappedLabel("")
 	f.preview = container.NewVBox()
 	f.remember = widget.NewCheck(T("Keep it with the script"), func(on bool) {
@@ -278,6 +288,7 @@ func (w *MainWindow) newPatternFixer() *fixupDlg {
 		bold(T("What it does")), low(T("In this order; a part split off keeps its own case.")), does,
 		f.formatNote,
 		bold(T("Preview")), f.preview,
+		f.sameLine, f.sameWhat, f.sameNote,
 		f.remember, low(T("Kept in its Fix-Up block, to apply again after a re-import.")),
 		widget.NewSeparator(),
 		f.list,
@@ -446,6 +457,7 @@ func (f *fixupDlg) update() {
 		f.count.SetText(correctionError(c, err))
 		f.w.textEditor.SetHighlights(nil)
 		f.formatNote.Hide()
+		f.showSameLine(0)
 		return
 	}
 	f.words.SetText(correctionWords(c))
@@ -456,6 +468,7 @@ func (f *fixupDlg) update() {
 		f.count.Importance = widget.DangerImportance
 		f.count.SetText(T("The regular expression does not read: %s", err.Error()))
 		f.w.textEditor.SetHighlights(nil)
+		f.showSameLine(0)
 		return
 	}
 	f.changes = res.Changes
@@ -471,6 +484,7 @@ func (f *fixupDlg) update() {
 	}
 	f.count.Refresh()
 	f.showFormatNote()
+	f.showSameLine(len(res.Changes))
 	for k, ch := range res.Changes {
 		if k == fixPreviewMax {
 			f.preview.Add(widget.NewLabel(T("… and %d more", len(res.Changes)-fixPreviewMax)))
@@ -514,6 +528,30 @@ func (f *fixupDlg) showFormatNote() {
 	} else {
 		f.formatNote.Show()
 	}
+}
+
+// showSameLine offers, for a correction that takes apart what a format
+// prints on one line (sameLineElement) and changes lines, the script's
+// format with it joined, so that the page looks as it did; or says that
+// the script's format joins it already.
+func (f *fixupDlg) showSameLine(changes int) {
+	e := sameLineElement(f.rule)
+	f.sameLine.Hide()
+	f.sameWhat.Hide()
+	f.sameNote.Hide()
+	if e == "" || changes == 0 {
+		return
+	}
+	words := T(correctionElementWords[e])
+	if joinsLine(f.w.currentScriptFormat(), e) {
+		f.sameNote.SetText(T("The script's format prints %s on the line before them: the page looks as it did.", words))
+		f.sameNote.Show()
+		return
+	}
+	name := sameLineFormat(f.w.lex().format(f.w.scriptFormatKey()), e).Name
+	f.sameWhat.SetText(T("%s printed on the line before them, in a format of the script's own: %s", upperFirst(words), name))
+	f.sameLine.Show()
+	f.sameWhat.Show()
 }
 
 // fixFormatNoteFor is what to say of the emphasis c takes off that the
@@ -579,6 +617,9 @@ func (f *fixupDlg) applyNow() {
 	kept := ""
 	if f.remember.Checked {
 		kept = T("; the correction is kept in the script's Fix-Up block")
+	}
+	if e := sameLineElement(c); e != "" && f.sameLine.Visible() && f.sameLine.Checked {
+		kept += T("; it prints in %s", f.w.useSameLineFormat(e))
 	}
 	f.w.setStatus(T("Fix Lines: %s, one undo step%s", TN(n, "%d change", "%d changes"), kept))
 }

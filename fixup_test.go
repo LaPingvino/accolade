@@ -13,6 +13,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/lexington/fountain"
+	"github.com/LaPingvino/lexington/layout"
 	"github.com/LaPingvino/lexington/rules"
 )
 
@@ -374,4 +375,106 @@ func TestPatternFixerScreenshots(t *testing.T) {
 		f.d.Hide()
 	}
 	_ = filepath.Join
+}
+
+// A correction that takes apart what a format prints on one line (a
+// parenthetical on the name's line, NAME: text) knows the element, from
+// its Inverts or from the ready-made one that splits so; and the format
+// Fix Lines offers puts it back: the lines split print as they were, and
+// Lexington's CorrectionsInverting offers the correction for it.
+func TestSameLineFormatInvertsTheSplit(t *testing.T) {
+	presets := rules.CorrectionPresets()
+	for c, want := range map[*rules.Correction]string{
+		ptr(presets["paren-own-line"]):                                       "paren",
+		ptr(presets["split-name-colon"]):                                     "dialog",
+		{On: []string{"speaker"}, Pattern: "<NAME>(<text>)", Split: "paren"}: "paren", // as Propose makes one
+		ptr(presets["join-blank"]):                                           "",
+	} {
+		if got := sameLineElement(*c); got != want {
+			t.Errorf("%s: %q, want %q", c.Words(), got, want)
+		}
+	}
+	base := scriptFormat(rules.ScreenplayPreset)
+	for _, tc := range []struct{ correction, element, before, after string }{
+		{"paren-own-line", "paren", "INT. A - DAY\n\nBOB (quietly)\nWho goes there?\n", "BOB (quietly)"},
+		{"split-name-colon", "dialog", "INT. A - DAY\n\nBOB: Who goes there?\n", "BOB: Who goes there?"},
+	} {
+		split, _ := applyCorrectionsTo(tc.before, langFor(nil), []rules.Correction{presets[tc.correction]})
+		if split == tc.before {
+			t.Fatalf("%s changed nothing", tc.correction)
+		}
+		p := sameLineFormat(base, tc.element)
+		if !slices.Contains(rules.CorrectionsInverting(p.Elements, presets), tc.correction) {
+			t.Errorf("%s: Lexington does not offer it for %s", tc.correction, p.Key)
+		}
+		if !strings.Contains(laidText(t, split, p), tc.after) {
+			t.Errorf("%s: %q not printed in\n%s", tc.correction, tc.after, laidText(t, split, p))
+		}
+		if strings.Contains(laidText(t, split, base), tc.after) {
+			t.Errorf("%s: the screenplay's format prints it joined too", tc.correction)
+		}
+		back, err := rules.WithPresetFiles(nil, map[string][]byte{p.Key: rules.FormatFile(p)})
+		if err != nil || len(back) != 1 || rules.Distance(back[0].Elements, p.Elements) > 1e-9 || back[0].Elements[tc.element].Join != rules.JoinAfter {
+			t.Errorf("%s: its file reads back as %+v (%v)", p.Key, back, err)
+		}
+	}
+}
+
+func ptr[T any](v T) *T { return &v }
+
+// laidText is the text of the lines text prints as with p's elements.
+func laidText(t *testing.T, text string, p rules.Preset) string {
+	t.Helper()
+	var b strings.Builder
+	for _, l := range layout.Lay(fountain.Parse(englishScenes, strings.NewReader(text)), p.Elements) {
+		b.WriteString(strings.TrimSpace(l.Text()) + "\n")
+	}
+	return b.String()
+}
+
+// Fix Lines offers the format that joins what the correction splits off,
+// ticked, and Apply makes it the script's own (a file-local format); with
+// a format that joins it already, it says so and offers none.
+func TestFixLinesOffersTheSameLineFormat(t *testing.T) {
+	const script = "INT. GATE - NIGHT\n\nTHE GUARD (quietly)\nWho goes there?\n"
+	w := newTestWindow(t, script)
+	f := w.newPatternFixer()
+	f.setRule(rules.CorrectionPresets()["paren-own-line"], -1)
+	if !f.sameLine.Visible() || !f.sameLine.Checked || !strings.Contains(f.sameWhat.Text, "Parentheticals printed on the line before them, in a format of the script's own: Screenplay, parentheticals on the line before") {
+		t.Fatalf("offered: %v %q", f.sameLine.Visible(), f.sameWhat.Text)
+	}
+	f.setRule(rules.CorrectionPresets()["headings-capitals"], -1)
+	if f.sameLine.Visible() || f.sameNote.Visible() {
+		t.Error("offered for a correction that splits nothing")
+	}
+	f.setRule(rules.CorrectionPresets()["paren-own-line"], -1)
+	f.d.Show()
+	f.applyNow()
+	if !strings.Contains(w.textEditor.Text(), "THE GUARD\n(quietly)\n") {
+		t.Fatalf("not split:\n%s", w.textEditor.Text())
+	}
+	key := w.scriptFormatKey()
+	if !w.lex().isLocalFormat(key) || !joinsLine(w.currentScriptFormat(), "paren") || !strings.Contains(w.statusText(), "it prints in Screenplay, parentheticals") {
+		t.Errorf("format %q (local %v), status %q", key, w.lex().isLocalFormat(key), w.statusText())
+	}
+	if w.settings.GetString("script-format") == key {
+		t.Error("the settings' format changed")
+	}
+	// again, the format joins them already: nothing more to offer
+	w.textEditor.SetText(script)
+	g := w.newPatternFixer()
+	g.setRule(rules.CorrectionPresets()["paren-own-line"], -1)
+	if g.sameLine.Visible() || !g.sameNote.Visible() {
+		t.Errorf("with the joining format: offered %v, note %v", g.sameLine.Visible(), g.sameNote.Visible())
+	}
+	// unticked: the format stays
+	w2 := newTestWindow(t, script)
+	h := w2.newPatternFixer()
+	h.setRule(rules.CorrectionPresets()["paren-own-line"], -1)
+	h.sameLine.SetChecked(false)
+	h.d.Show()
+	h.applyNow()
+	if w2.lex().isLocalFormat(w2.scriptFormatKey()) {
+		t.Error("unticked, and the format changed")
+	}
 }
