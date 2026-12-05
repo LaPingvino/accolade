@@ -175,7 +175,7 @@ func sameString(a, b string) bool {
 }
 
 // bodyEnd is where the script proper ends, in runes: before its source,
-// adaptation and notes blocks.
+// adaptation, production, characters, Fix-Up and notes blocks.
 func bodyEnd(text string) int {
 	return utf8.RuneCountInString(text[:bodyEndByte(text)])
 }
@@ -184,7 +184,7 @@ func bodyEnd(text string) int {
 func bodyEndByte(text string) int {
 	ts := tailSetOf(text)
 	end := ts.notes
-	for _, t := range []tailBlock{ts.src, ts.adapt, ts.prod, ts.chars} {
+	for _, t := range []tailBlock{ts.src, ts.adapt, ts.prod, ts.chars, ts.fix} { // (the Fix-Up block's too: no script)
 		if t.ok {
 			end = min(end, t.bstart)
 		}

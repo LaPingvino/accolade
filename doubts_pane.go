@@ -17,6 +17,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/accolade/internal/editor"
+	"github.com/LaPingvino/lexington/rules"
 )
 
 // The import notes in the window (doubts.go): the Import Notes pane, a
@@ -70,7 +71,7 @@ func newDoubtsPanel(w *MainWindow) *doubtsPanel {
 			why.SizeName = theme.SizeNameCaptionText
 			why.Importance = widget.LowImportance
 			return container.NewStack(newThemedFill(colorNameRaised),
-				border(nil, nil, bar, nil, container.NewVBox(what, text, why, hbox())))
+				border(nil, nil, bar, nil, container.NewVBox(what, text, why, container.NewVBox())))
 		},
 		func(id widget.ListItemID, o fyne.CanvasObject) {
 			if id < len(p.rows) {
@@ -162,7 +163,7 @@ func (p *doubtsPanel) showRow(id int, row *fyne.Container) {
 	box, bar := inner.Objects[0].(*fyne.Container), inner.Objects[1].(*canvas.Rectangle)
 	what, text, why, buttons := box.Objects[0].(*widget.Label), box.Objects[1].(*bidiLabel), box.Objects[2].(*bidiLabel), box.Objects[3].(*fyne.Container)
 	g := p.groups[r.group]
-	var bs []fyne.CanvasObject
+	var bs, likes []fyne.CanvasObject // the buttons' rows: what to take, and its rules
 	if r.note < 0 {
 		card.Hide()
 		bar.FillColor = color.Transparent
@@ -207,12 +208,23 @@ func (p *doubtsPanel) showRow(id int, row *fyne.Container) {
 			}
 			fyne.SetAccessibleLabel(b, T("Take “%s”", readingText(n.Doubt, alt)))
 			bs = append(bs, b)
+			if _, ok := noteRule(n, a); ok { // its choice a rule for every line like it
+				like := widget.NewButton(T("…and All Like It"), func() { p.w.previewNoteRule(n, a) })
+				like.Importance = widget.LowImportance
+				fyne.SetAccessibleLabel(like, T("Take “%s” for every line like it: a rule kept in the script, previewed", readingText(n.Doubt, alt)))
+				likes = append(likes, like)
+			}
 		}
 		keep := widget.NewButton(TC("import note", "Keep"), func() { p.w.takeImportNote(n, -1) })
 		fyne.SetAccessibleLabel(keep, T("Keep “%s” as it was read, the note taken out", readingText(n.Doubt, n.Reading)))
 		bs = append(bs, keep)
 	}
-	buttons.Objects = bs
+	buttons.Objects = nil
+	for _, row := range [][]fyne.CanvasObject{bs, likes} { // a narrow pane: the rules under the choices
+		if len(row) > 0 {
+			buttons.Objects = append(buttons.Objects, hbox(row...))
+		}
+	}
 	if len(bs) == 0 {
 		buttons.Hide()
 	} else {
@@ -252,51 +264,35 @@ func (w *MainWindow) takeImportNote(n importNote, alt int) {
 	} else {
 		w.setStatus(T("“%s” in place of “%s” (Undo takes it back)", shortReading(readingText(n.Doubt, n.Alternatives[alt]), 40), shortReading(readingText(n.Doubt, n.Reading), 40)))
 	}
-	if w.doubts != nil && w.paneOn("importNotes") {
-		w.doubts.read()
-	}
+	w.importNotesEdited()
 }
 
-// doubtPreview is a group's preview: its notes, each with its box.
-type doubtPreview struct {
-	w     *MainWindow
-	d     *dialog.CustomDialog
-	notes []importNote
-	on    []bool
-	alt   []int
-	stale []bool
-	list  *widget.List
-	say   *bidiLabel
-	take  *widget.Button
+// tickPreview is a dialog of changes to make, a box to tick for each
+// (all ticked at first but those that cannot be made): Take makes the
+// ticked ones, and only those, in one undo step. A group's notes
+// (doubtPreview) and a rule's lines (rulePreview) are previewed so.
+type tickPreview struct {
+	w    *MainWindow
+	d    *dialog.CustomDialog
+	on   []bool
+	off  []bool // cannot be ticked: changed since it was read
+	list *widget.List
+	say  *bidiLabel
+	take *widget.Button
+	// fill shows item i: its line and what it becomes, and pick when it
+	// has a choice (hidden by default); lit is where it is in the script;
+	// taking is the Take button's text for n ticked
+	fill   func(i int, what *widget.Label, change *bidiLabel, pick *widget.Select)
+	lit    func(i int) [2]int
+	taking func(n int) string
 }
 
-// previewDoubtGroup shows a group's notes, each with a box ticked to
-// take its alternative; Take makes the change for those ticked, and only
-// those, in one undo step. A note whose reading changed since cannot be
-// ticked.
-func (w *MainWindow) previewDoubtGroup(g doubtGroup) {
-	text := w.textEditor.Text()
-	lang := w.fixLanguage()
-	pv := &doubtPreview{w: w}
-	for _, n := range importNotesOf(text) { // as the text is now
-		if n.Group() != g.Key {
-			continue
-		}
-		stale := false
-		if !n.Rows { // (a rows note's whole script is read to check it: Take says)
-			stale = noteStale(text, lang, n, 0)
-		}
-		pv.notes = append(pv.notes, n)
-		pv.on = append(pv.on, !stale)
-		pv.alt = append(pv.alt, 0)
-		pv.stale = append(pv.stale, stale)
-	}
-	if len(pv.notes) == 0 {
-		w.setStatus(T("That group has no import notes left"))
-		return
-	}
-	pv.list = widget.NewList(
-		func() int { return len(pv.notes) },
+// newTickPreview is the dialog for n items: title, intro over the list,
+// apply the Take button's, more buttons before it.
+func (w *MainWindow) newTickPreview(title, intro string, n int, apply func(), more ...*widget.Button) *tickPreview {
+	tp := &tickPreview{w: w, on: make([]bool, n), off: make([]bool, n)}
+	tp.list = widget.NewList(
+		func() int { return len(tp.on) },
 		func() fyne.CanvasObject {
 			check := widget.NewCheck("", nil)
 			what := widget.NewLabel("")
@@ -307,37 +303,40 @@ func (w *MainWindow) previewDoubtGroup(g doubtGroup) {
 			pick := widget.NewSelect(nil, nil)
 			return border(nil, widget.NewSeparator(), check, nil, container.NewVBox(what, change, pick))
 		},
-		func(id widget.ListItemID, o fyne.CanvasObject) { pv.showItem(id, o.(*fyne.Container)) },
+		func(id widget.ListItemID, o fyne.CanvasObject) { tp.showItem(id, o.(*fyne.Container)) },
 	)
-	pv.say = wrappedLabel("")
-	all := widget.NewButton(T("Tick All"), func() { pv.setAll(true) })
-	none := widget.NewButton(T("Untick All"), func() { pv.setAll(false) })
-	intro := wrappedLabel(T("%s: %s. Tick the notes whose alternative to take; the others keep their lines and their notes.", doubtGroupTitle(g.Key), g.Notes[0].Reason))
-	top := container.NewVBox(intro, hbox(all, none, layout.NewSpacer()), widget.NewSeparator())
-	cancelB := widget.NewButton(T("Cancel"), func() { pv.d.Hide() })
-	pv.take = widget.NewButton("", pv.apply)
-	pv.take.Importance = widget.HighImportance
-	body := border(top, container.NewVBox(widget.NewSeparator(), pv.say, w.dialogButtons(cancelB, pv.take)), nil, nil, pv.list)
-	pv.d = dialog.NewCustomWithoutButtons(T("Take Group: %s", doubtGroupTitle(g.Key)), body, w.fyneWindow)
-	pv.d.SetOnClosed(func() {
-		w.textEditor.SetHighlights(nil)
-		if w.doubtAsked == pv {
-			w.doubtAsked = nil
-		}
-	})
-	pv.d.Resize(fitDialog(w.fyneWindow, 620, 640))
-	w.doubtAsked = pv
-	pv.counted()
-	pv.d.Show()
+	tp.say = wrappedLabel("")
+	all := widget.NewButton(T("Tick All"), func() { tp.setAll(true) })
+	none := widget.NewButton(T("Untick All"), func() { tp.setAll(false) })
+	top := container.NewVBox(wrappedLabel(intro), hbox(all, none, layout.NewSpacer()), widget.NewSeparator())
+	cancelB := widget.NewButton(T("Cancel"), func() { tp.d.Hide() })
+	tp.take = widget.NewButton("", apply)
+	tp.take.Importance = widget.HighImportance
+	body := border(top, container.NewVBox(widget.NewSeparator(), tp.say, w.dialogButtons(cancelB, append(more, tp.take)...)), nil, nil, tp.list)
+	tp.d = dialog.NewCustomWithoutButtons(title, body, w.fyneWindow)
+	return tp
 }
 
-// showItem fills a note's row: its box, its line and context, what it
-// becomes, and its alternatives when it has more than one.
-func (pv *doubtPreview) showItem(id int, row *fyne.Container) {
-	if id >= len(pv.notes) {
+// show ticks what can be taken and shows the dialog; closed is told when
+// it closes.
+func (tp *tickPreview) show(closed func()) {
+	for i := range tp.on {
+		tp.on[i] = !tp.off[i]
+	}
+	tp.d.SetOnClosed(func() {
+		tp.w.textEditor.SetHighlights(nil)
+		closed()
+	})
+	tp.counted()
+	tp.d.Resize(fitDialog(tp.w.fyneWindow, 620, 640)) // (laid out once fill is there)
+	tp.d.Show()
+}
+
+// showItem fills an item's row: its box, and what fill shows.
+func (tp *tickPreview) showItem(id int, row *fyne.Container) {
+	if id >= len(tp.on) {
 		return
 	}
-	n := pv.notes[id]
 	var check *widget.Check
 	var mid *fyne.Container
 	for _, o := range row.Objects {
@@ -350,22 +349,130 @@ func (pv *doubtPreview) showItem(id int, row *fyne.Container) {
 	}
 	what, change, pick := mid.Objects[0].(*widget.Label), mid.Objects[1].(*bidiLabel), mid.Objects[2].(*widget.Select)
 	check.OnChanged = nil
-	check.SetChecked(pv.on[id])
-	check.OnChanged = func(on bool) { pv.on[id] = on; pv.counted() }
-	fyne.SetAccessibleLabel(check, T("Take it, line %d", n.Line+1))
-	context := n.Context
-	if n.Rows {
-		context = ""
-	}
-	label := T("line %d", n.Line+1)
-	if context != "" {
-		label += " · " + context
-	}
-	if pv.stale[id] {
+	check.SetChecked(tp.on[id])
+	check.OnChanged = func(on bool) { tp.on[id] = on; tp.counted() }
+	if tp.off[id] {
 		check.Disable()
-		label = T("line %d · changed since it was read: cannot be taken", n.Line+1)
 	} else {
 		check.Enable()
+	}
+	pick.Hide()
+	tp.fill(id, what, change, pick)
+	fyne.SetAccessibleLabel(check, T("Take it: %s", what.Text))
+	mid.Refresh()
+	tp.list.SetItemHeight(id, row.MinSize().Height)
+}
+
+// setAll ticks (or unticks) every item that can be taken.
+func (tp *tickPreview) setAll(on bool) {
+	for i := range tp.on {
+		tp.on[i] = on && !tp.off[i]
+	}
+	tp.list.Refresh()
+	tp.counted()
+}
+
+// counted says how many are ticked, on the Take button, and lights them
+// in the script.
+func (tp *tickPreview) counted() {
+	n := 0
+	var lit [][2]int
+	for i, on := range tp.on {
+		if on {
+			n++
+			lit = append(lit, tp.lit(i))
+		}
+	}
+	tp.take.SetText(tp.taking(n))
+	if n == 0 {
+		tp.take.Disable()
+	} else {
+		tp.take.Enable()
+	}
+	tp.w.textEditor.SetHighlights(lit)
+}
+
+// refused says why Take could not be done, the dialog left open.
+func (tp *tickPreview) refused(why string) {
+	tp.say.SetText(why)
+	tp.say.Importance = widget.DangerImportance
+	tp.say.Refresh()
+}
+
+// doubtPreview is a group's preview: its notes, each with its box and
+// the alternative to take.
+type doubtPreview struct {
+	*tickPreview
+	notes []importNote
+	alt   []int
+}
+
+// previewDoubtGroup shows a group's notes, each with a box ticked to
+// take its alternative; Take makes the change for those ticked, and only
+// those, in one undo step. A note whose reading changed since cannot be
+// ticked. "…and All Like It", where the group's kind makes a rule of its
+// choice, goes on to that rule's preview (previewNoteRule).
+func (w *MainWindow) previewDoubtGroup(g doubtGroup) {
+	text := w.textEditor.Text()
+	lang := w.fixLanguage()
+	pv := &doubtPreview{}
+	var off []bool
+	for _, n := range importNotesOf(text) { // as the text is now
+		if n.Group() != g.Key {
+			continue
+		}
+		stale := false
+		if !n.Rows { // (a rows note's whole script is read to check it: Take says)
+			stale = noteStale(text, lang, n, 0)
+		}
+		pv.notes = append(pv.notes, n)
+		pv.alt = append(pv.alt, 0)
+		off = append(off, stale)
+	}
+	if len(pv.notes) == 0 {
+		w.setStatus(T("That group has no import notes left"))
+		return
+	}
+	var more []*widget.Button
+	if _, ok := noteRule(pv.notes[0], 0); ok {
+		like := widget.NewButton(T("…and All Like It"), func() {
+			pv.d.Hide()
+			w.previewNoteRule(pv.notes[0], pv.alt[0])
+		})
+		fyne.SetAccessibleLabel(like, T("Take it for every line like it: a rule kept in the script, previewed"))
+		more = append(more, like)
+	}
+	intro := T("%s: %s. Tick the notes whose alternative to take; the others keep their lines and their notes.", doubtGroupTitle(g.Key), g.Notes[0].Reason)
+	pv.tickPreview = w.newTickPreview(T("Take Group: %s", doubtGroupTitle(g.Key)), intro, len(pv.notes), pv.apply, more...)
+	pv.off = off
+	pv.fill = pv.fillItem
+	pv.lit = func(i int) [2]int {
+		m := pv.notes[i]
+		from := m.Start - utf8.RuneCountInString(m.Reading)
+		if m.Rows || from < 0 {
+			from = m.Start
+		}
+		return [2]int{from, m.End}
+	}
+	pv.taking = func(n int) string { return T("Take %s", TN(n, "%d note", "%d notes")) }
+	w.doubtAsked = pv
+	pv.show(func() {
+		if w.doubtAsked == pv {
+			w.doubtAsked = nil
+		}
+	})
+}
+
+// fillItem shows a note: its line and context, what it becomes, and its
+// alternatives when it has more than one.
+func (pv *doubtPreview) fillItem(id int, what *widget.Label, change *bidiLabel, pick *widget.Select) {
+	n := pv.notes[id]
+	label := T("line %d", n.Line+1)
+	if !n.Rows && n.Context != "" {
+		label += " · " + n.Context
+	}
+	if pv.off[id] {
+		label = T("line %d · changed since it was read: cannot be taken", n.Line+1)
 	}
 	what.SetText(label)
 	change.SetText(readingText(n.Doubt, n.Reading) + " → " + readingText(n.Doubt, n.Alternatives[pv.alt[id]]))
@@ -382,45 +489,7 @@ func (pv *doubtPreview) showItem(id int, row *fyne.Container) {
 			pv.list.RefreshItem(id)
 		}
 		pick.Show()
-	} else {
-		pick.Hide()
 	}
-	mid.Refresh()
-	pv.list.SetItemHeight(id, row.MinSize().Height)
-}
-
-// setAll ticks (or unticks) every note that can be taken.
-func (pv *doubtPreview) setAll(on bool) {
-	for i := range pv.on {
-		pv.on[i] = on && !pv.stale[i]
-	}
-	pv.list.Refresh()
-	pv.counted()
-}
-
-// counted says how many are ticked, on the Take button, and lights them
-// in the script.
-func (pv *doubtPreview) counted() {
-	n := 0
-	var lit [][2]int
-	for i, on := range pv.on {
-		if on {
-			n++
-			m := pv.notes[i]
-			from := m.Start - utf8.RuneCountInString(m.Reading)
-			if m.Rows || from < 0 {
-				from = m.Start
-			}
-			lit = append(lit, [2]int{from, m.End})
-		}
-	}
-	pv.take.SetText(T("Take %s", TN(n, "%d note", "%d notes")))
-	if n == 0 {
-		pv.take.Disable()
-	} else {
-		pv.take.Enable()
-	}
-	pv.w.textEditor.SetHighlights(lit)
 }
 
 // apply takes the ticked notes, and only those, in one undo step.
@@ -440,17 +509,113 @@ func (pv *doubtPreview) apply() {
 	text := w.textEditor.Text()
 	out, err := takeNotes(text, w.fixLanguage(), picked, alts)
 	if err != nil {
-		pv.say.SetText(noteError(err) + " (" + err.Error() + ")")
-		pv.say.Importance = widget.DangerImportance
-		pv.say.Refresh()
+		pv.refused(noteError(err) + " (" + err.Error() + ")")
 		return
 	}
 	pv.d.Hide()
 	w.replaceText(text, out)
 	w.setStatus(T("Took %s of %s, one undo step; the others are as they were", TN(len(picked), "%d import note", "%d import notes"), doubtGroupTitle(picked[0].Group())))
+	w.importNotesEdited()
+}
+
+// importNotesEdited reads the pane again after a change it made.
+func (w *MainWindow) importNotesEdited() {
 	if w.doubts != nil && w.paneOn("importNotes") {
 		w.doubts.read()
 	}
+}
+
+// rulePreview is a note's choice made a rule (fix.FromDoubt) for every
+// line like it: the rule in plain words and the lines it changes, each
+// with its box. Take keeps the rule in the script's Fix-Up block (to
+// apply again after a re-import) and makes the ticked changes, in one
+// undo step; the notes they settle go with them (Lexington takes them
+// out).
+type rulePreview struct {
+	*tickPreview
+	rule rules.Correction
+	run  correctionRun
+}
+
+// previewNoteRule shows the rule taking n's alternative alt makes, and
+// what it changes.
+func (w *MainWindow) previewNoteRule(n importNote, alt int) {
+	c, ok := noteRule(n, alt)
+	if !ok {
+		return
+	}
+	run, err := runCorrection(w.textEditor.Text(), w.fixLanguage(), c)
+	if err != nil {
+		w.setStatus(correctionError(c, err))
+		return
+	}
+	if len(run.changes) == 0 {
+		w.setStatus(T("No line is like it any more: nothing to change"))
+		return
+	}
+	rp := &rulePreview{rule: c, run: run}
+	reading, to := readingText(n.Doubt, n.Reading), readingText(n.Doubt, n.Alternatives[alt])
+	intro := T("%s. %s; kept in the script's Fix-Up block, to apply again after a re-import. Untick the lines to leave as they are.",
+		strings.TrimSuffix(correctionWords(c), "."), TN(len(run.changes), "%d line changes", "%d lines change"))
+	rp.tickPreview = w.newTickPreview(T("“%s” for “%s”, and All Like It", to, reading), intro, len(run.changes), rp.apply)
+	lines := strings.Split(run.text, "\n")
+	rp.fill = func(i int, what *widget.Label, change *bidiLabel, _ *widget.Select) {
+		ch := run.changes[i]
+		what.SetText(T("line %d · %s", ch.Line+1, shortReading(printedText(ch.Before), 120)))
+		change.SetText("→ " + shortReading(printedText(ch.After), 160))
+	}
+	rp.lit = func(i int) [2]int {
+		r := lineRanges(lines, []int{run.changes[i].Line})
+		if len(r) == 0 {
+			return [2]int{}
+		}
+		return r[0]
+	}
+	rp.taking = func(n int) string { return T("Take %s", TN(n, "%d line", "%d lines")) }
+	w.ruleAsked = rp
+	rp.show(func() {
+		if w.ruleAsked == rp {
+			w.ruleAsked = nil
+		}
+	})
+}
+
+// printedText is lines as a preview shows them: without their notes, on
+// one line ("⏎" between).
+func printedText(ls []string) string {
+	var p []string
+	for _, l := range ls {
+		if t := printedLine(l); t != "" {
+			p = append(p, t)
+		}
+	}
+	if len(p) == 0 {
+		return T("(taken out)")
+	}
+	return strings.Join(p, " ⏎ ")
+}
+
+// apply keeps the rule and makes the ticked changes, in one undo step.
+func (rp *rulePreview) apply() {
+	w := rp.w
+	text := w.textEditor.Text()
+	if text != rp.run.text {
+		rp.refused(T("The script changed since this was previewed: close it and try again"))
+		return
+	}
+	n := 0
+	for _, on := range rp.on {
+		if on {
+			n++
+		}
+	}
+	if n == 0 {
+		return
+	}
+	rp.d.Hide()
+	w.writeCorrected(text, rp.run.with(rp.on), []rules.Correction{rp.rule}, true, -1)
+	w.setStatus(T("%s: %s, one undo step; the rule is kept in the script's Fix-Up block", correctionTitle("", rp.rule), TN(n, "%d line", "%d lines")))
+	w.importNotesEdited()
 }
 
 // The chips.
@@ -506,6 +671,9 @@ func (w *MainWindow) doubtChipMenu(n importNote, at fyne.Position, cell fyne.Siz
 	var items []*fyne.MenuItem
 	for a, alt := range n.Alternatives {
 		items = append(items, fyne.NewMenuItem(T("Take “%s”", shortReading(readingText(n.Doubt, alt), 40)), func() { w.takeImportNote(n, a) }))
+		if _, ok := noteRule(n, a); ok {
+			items = append(items, fyne.NewMenuItem(T("Take “%s” and All Like It…", shortReading(readingText(n.Doubt, alt), 40)), func() { w.previewNoteRule(n, a) }))
+		}
 	}
 	items = append(items,
 		fyne.NewMenuItem(T("Keep “%s”", shortReading(readingText(n.Doubt, n.Reading), 40)), func() { w.takeImportNote(n, -1) }),

@@ -237,6 +237,7 @@ type MainWindow struct {
 	notes      *notesPanel
 	doubts     *doubtsPanel  // the import notes (doubts_pane.go)
 	doubtAsked *doubtPreview // a group's preview, while it is open
+	ruleAsked  *rulePreview  // a note's rule's preview, while it is open
 	source     *sourcePane
 	production *productionPane
 	help       *helpPane

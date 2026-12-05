@@ -597,10 +597,18 @@ func (w *MainWindow) applyCorrections(cs []rules.Correction, keep bool, at int) 
 	if n == 0 && !keep {
 		return 0, nil
 	}
+	w.writeCorrected(text, out, cs, keep, at)
+	return n, nil
+}
+
+// writeCorrected puts out in place of text (what corrections made of it),
+// in one undo step, and keeps cs in its Fix-Up block if keep (as
+// applyCorrections).
+func (w *MainWindow) writeCorrected(text, out string, cs []rules.Correction, keep bool, at int) {
 	start, end, mid := changedSpan(text, out)
 	w.textEditor.Edit(func(b *buffer.Buffer) {
 		b.Group(func() {
-			if n > 0 {
+			if out != text {
 				b.Replace(start, end, mid)
 			}
 			if keep { // the block at the end, of the text as it is now
@@ -612,7 +620,6 @@ func (w *MainWindow) applyCorrections(cs []rules.Correction, keep bool, at int) 
 			b.SetCursor(min(start, b.Len()), false)
 		})
 	})
-	return n, nil
 }
 
 // setScriptCorrections writes the script's Fix-Up block anew, in one

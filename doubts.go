@@ -9,6 +9,7 @@ import (
 	"sync"
 	"unicode/utf8"
 
+	"github.com/LaPingvino/lexington/fix"
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/rules"
@@ -171,6 +172,12 @@ func shortReading(s string, n int) string {
 	}
 	return string([]rune(s)[:n-1]) + "…"
 }
+
+// noteRule is the correction that takes n's alternative alt for every
+// line like it (fix.FromDoubt): a name variant's cues of that name, a
+// proper noun's word wherever it stands, a parenthetical as written; ok
+// false for a kind whose choice holds for its own place only.
+func noteRule(n importNote, alt int) (rules.Correction, bool) { return fix.FromDoubt(n.Doubt, alt) }
 
 // errNoteMoved: the note is no longer where the list read it (an edit
 // since): read the list again.

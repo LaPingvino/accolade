@@ -128,6 +128,43 @@ func applyCorrectionsTo(text string, lang rules.Language, cs []rules.Correction)
 	return text, counts
 }
 
+// correctionRun is what a correction does to a text, to take all of or
+// some: the text, the text with all of it, and each change (its lines
+// before and after, in order, none overlapping another).
+type correctionRun struct {
+	text, all string
+	changes   []fix.TextChange
+}
+
+// runCorrection is what c does to text.
+func runCorrection(text string, lang rules.Language, c rules.Correction) (correctionRun, error) {
+	out, res, err := fix.CorrectText(text, lang, c)
+	return correctionRun{text: text, all: out, changes: res.Changes}, err
+}
+
+// with is the text with only the changes on says made (on[k] for the
+// change k); the others' lines are kept as they are.
+func (r correctionRun) with(on []bool) string {
+	if !slices.Contains(on, false) {
+		return r.all
+	}
+	_, end := fountain.EndBlocks(r.text)
+	lines := strings.Split(r.text[:end], "\n")
+	var out []string
+	at := 0
+	for k, ch := range r.changes {
+		out = append(out, lines[at:ch.Line]...)
+		if on[k] {
+			out = append(out, ch.After...)
+		} else {
+			out = append(out, ch.Before...)
+		}
+		at = ch.Line + len(ch.Before)
+	}
+	out = append(out, lines[at:]...)
+	return strings.Join(out, "\n") + r.text[end:]
+}
+
 // --- in the interface's words ---
 
 // The words of Lexington's corrections, for the interface's languages:
@@ -137,6 +174,8 @@ func applyCorrectionsTo(text string, lang rules.Language, cs []rules.Correction)
 var correctionPhrases = []string{
 	TL("On %s"), TL("On every line"), TL("matching /%s/"), TL("like “%s”"), TL("take the line out"),
 	TL("rewrite it as “%s”"), TL("make runs of spaces one space"),
+	TL("reading exactly “%s”"), TL("with the word “%s”"), TL("write the word as “%s”"),
+	TL("write the word in capitals"), TL("write the word in small letters"), TL("capitalise the word"),
 	TL("put a parenthetical at its end on a line of its own"), TL("put what follows its first colon on a line of its own"),
 	TL("write it in capitals"), TL("write it in small letters"), TL("capitalise each word"),
 	TL("make it a character cue, the lines under it its speech"), TL("put the cue “%s” above it, the line its speech"),

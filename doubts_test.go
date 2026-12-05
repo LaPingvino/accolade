@@ -14,6 +14,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
+	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/lexington/lex"
 )
@@ -322,8 +323,8 @@ func TestImportNotesStale(t *testing.T) {
 	replaceText(t, w, "ANNA AND BEN [[import two-speakers", "ANNA OR BEN [[import two-speakers")
 	w.previewDoubtGroup(p.groups[2])
 	pv := w.doubtAsked
-	if pv == nil || !pv.stale[0] || pv.on[0] || pv.stale[1] || !pv.on[1] {
-		t.Fatalf("preview stale %v on %v", pv.stale, pv.on)
+	if pv == nil || !pv.off[0] || pv.on[0] || pv.off[1] || !pv.on[1] {
+		t.Fatalf("preview stale %v on %v", pv.off, pv.on)
 	}
 	test.Tap(pv.take)
 	text := w.textEditor.Text()
@@ -359,7 +360,7 @@ func TestImportNotesChips(t *testing.T) {
 	n := importNotesOf(text)[0]
 	w.doubtChipMenu(n, fyne.NewPos(0, 0), fyne.NewSize(8, 16), "")
 	labels := strings.Split(strings.TrimSuffix(dumpPopUp(w.fyneWindow.Canvas()), "\n"), "\n")
-	if got := strings.Join(labels, "|"); got != "Take “FUHRMANN”|Keep “FURHMANN”|---|All Import Notes…" {
+	if got := strings.Join(labels, "|"); got != "Take “FUHRMANN”|Take “FUHRMANN” and All Like It…|Keep “FURHMANN”|---|All Import Notes…" {
 		t.Errorf("menu %q", got)
 	}
 }
@@ -417,6 +418,12 @@ func TestImportNotesScreenshots(t *testing.T) {
 	snap("4-group-preview")
 	test.Tap(w.doubtAsked.take)
 	snap("5-after")
+	for _, n := range importNotesOf(w.textEditor.Text()) {
+		if n.Reading == "MARIKSA" {
+			w.previewNoteRule(n, 0)
+		}
+	}
+	snap("6-all-like-it")
 }
 
 // A writer's own note that starts like one ("[[import the old scene]]")
@@ -490,5 +497,121 @@ func TestImportNotesRows(t *testing.T) {
 	test.Tap(pv.take)
 	if w.textEditor.Text() != before || w.doubtAsked == nil || !strings.Contains(pv.say.Text, "changed where the note is") {
 		t.Errorf("a stale rows note: text changed %v, preview open %v, says %q", w.textEditor.Text() != before, w.doubtAsked != nil, pv.say.Text)
+	}
+}
+
+// ruleScript has a word read from small capitals in lower case, noted
+// twice and once not, and a name a letter off one used often, noted on
+// its cue: choices that make rules for every line like them.
+func ruleScript() string {
+	jews := lex.Doubt{Kind: lex.DoubtProperNoun, Reason: "small capitals hide the case; the script writes Jews elsewhere",
+		Reading: "jews", Alternatives: []string{"Jews"}}
+	note := " [[" + jews.Note() + "]]"
+	return "INT. HARBOUR - NIGHT\n\nThe jews" + note + " of the town wait on the quay.\n\n" +
+		"MARISKA\nThe jews" + note + " of Riga came by boat.\n\n" +
+		"The jews walk home. Jewsbury watches.\n"
+}
+
+// "…and All Like It": the note's choice a rule, its lines previewed each
+// with a box; one unticked keeps its line and note, the others change
+// and their notes go; the rule is kept in the Fix-Up block; one undo
+// step.
+func TestImportNotesRule(t *testing.T) {
+	w, _ := scriptWindow(t, ruleScript())
+	n := importNotesOf(w.textEditor.Text())[0]
+	if _, ok := noteRule(n, 0); !ok {
+		t.Fatal("a proper noun gives no rule")
+	}
+	w.showImportNotes()
+	w.previewNoteRule(n, 0)
+	rp := w.ruleAsked
+	if rp == nil || len(rp.run.changes) != 3 || rp.take.Text != "Take 3 lines" {
+		t.Fatalf("preview %+v", rp)
+	}
+	if words := correctionWords(rp.rule); !strings.Contains(words, "“jews”") || !strings.Contains(words, "“Jews”") {
+		t.Errorf("the rule in words: %q", words)
+	}
+	rp.on[1] = false // MARISKA's line stays
+	rp.counted()
+	steps := w.textEditor.UndoSteps()
+	test.Tap(rp.take)
+	text := w.textEditor.Text()
+	for _, want := range []string{"The Jews of the town wait", "The jews [[import proper-noun:", "The Jews walk home. Jewsbury watches."} {
+		if !strings.Contains(text, want) {
+			t.Errorf("no %q in\n%s", want, text)
+		}
+	}
+	if got := len(importNotesOf(text)); got != 1 {
+		t.Errorf("%d notes left, want the unticked one's", got)
+	}
+	if cs := scriptCorrections(text); len(cs) != 1 || cs[0].Word != "jews" || cs[0].Result != "Jews" {
+		t.Errorf("Fix-Up block %+v", cs)
+	}
+	if w.textEditor.UndoSteps() != steps+1 {
+		t.Errorf("undo steps %d, was %d", w.textEditor.UndoSteps(), steps)
+	}
+	w.textEditor.Undo()
+	if w.textEditor.Text() != ruleScript() {
+		t.Errorf("Undo left\n%s", w.textEditor.Text())
+	}
+	// an edit as typed: after an issue, the lines it changed are marked
+	issueNow(t, w, "White", time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local))
+	w.previewNoteRule(importNotesOf(w.textEditor.Text())[0], 0)
+	test.Tap(w.ruleAsked.take)
+	got := marked(w)
+	if len(got) != 3 || got["The Jews walk home. Jewsbury watches."] != "Blue" {
+		t.Errorf("marks after the rule: %v", got)
+	}
+}
+
+// Where a note's kind gives a rule, the pane, the chip's menu and the
+// group's preview offer "…and All Like It"; where it does not (two
+// speakers), none does. A name variant's rule takes its cue.
+func TestImportNotesRuleOffered(t *testing.T) {
+	w := doubtsWindow(t)
+	w.showImportNotes()
+	p := w.doubtsPane()
+	likes := 0
+	for id := range p.rows {
+		row := p.list.CreateItem().(*fyne.Container)
+		p.showRow(id, row)
+		box := row.Objects[1].(*fyne.Container).Objects[0].(*fyne.Container)
+		for _, r := range box.Objects[3].(*fyne.Container).Objects {
+			for _, o := range r.(*fyne.Container).Objects {
+				if b, ok := o.(*widget.Button); ok && b.Text == "…and All Like It" {
+					likes++
+				}
+			}
+		}
+	}
+	if likes != 2 { // FURHMANN and MARIKSA, not ANNA AND BEN's
+		t.Errorf("%d rows offer a rule, want 2", likes)
+	}
+	n := importNotesOf(w.textEditor.Text())[0] // FURHMANN
+	w.doubtChipMenu(n, fyne.NewPos(0, 0), fyne.NewSize(8, 16), "")
+	if got := dumpPopUp(w.fyneWindow.Canvas()); !strings.Contains(got, "Take “FUHRMANN” and All Like It…") {
+		t.Errorf("chip menu:\n%s", got)
+	}
+	w.previewDoubtGroup(p.groups[0])
+	pv := w.doubtAsked
+	pv.d.Hide()
+	w.previewDoubtGroup(p.groups[2]) // two speakers: no rule
+	pv = w.doubtAsked
+	pv.d.Hide()
+	// the name variant's rule: its cue, its note gone
+	w.previewNoteRule(n, 0)
+	rp := w.ruleAsked
+	if rp == nil || len(rp.run.changes) != 1 {
+		t.Fatalf("name variant's rule %+v", rp)
+	}
+	what, change := widget.NewLabel(""), wrappedLabel("")
+	rp.fill(0, what, change, widget.NewSelect(nil, nil))
+	if !strings.HasSuffix(what.Text, " · FURHMANN") || change.Text != "→ FUHRMANN" {
+		t.Errorf("the line's row: %q %q", what.Text, change.Text)
+	}
+	test.Tap(rp.take)
+	text := w.textEditor.Text()
+	if strings.Contains(text, "\nFURHMANN\n") || len(importNotesOf(text)) != 3 || len(scriptCorrections(text)) != 1 {
+		t.Errorf("after the rule, %d notes:\n%s", len(importNotesOf(text)), text)
 	}
 }
