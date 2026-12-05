@@ -101,7 +101,7 @@ func newDoubtsPanel(w *MainWindow) *doubtsPanel {
 	width := canvas.NewRectangle(color.Transparent)
 	width.SetMinSize(fyne.NewSize(280, 0))
 	body := border(p.count, nil, nil, nil, container.NewStack(p.list, container.NewVBox(p.empty)))
-	p.box = container.NewStack(width, body)
+	p.box = watchWidth(p.list.Refresh, width, body) // a row's height follows the pane's width
 	return p
 }
 
@@ -164,6 +164,11 @@ func (p *doubtsPanel) showRow(id int, row *fyne.Container) {
 	what, text, why, buttons := box.Objects[0].(*widget.Label), box.Objects[1].(*bidiLabel), box.Objects[2].(*bidiLabel), box.Objects[3].(*fyne.Container)
 	g := p.groups[r.group]
 	var bs, likes []fyne.CanvasObject // the buttons' rows: what to take, and its rules
+	type fitted struct {
+		b    *widget.Button
+		text string
+	}
+	var fits []fitted // the alternatives' buttons, their readings cut to the row's width
 	if r.note < 0 {
 		card.Hide()
 		bar.FillColor = color.Transparent
@@ -180,7 +185,10 @@ func (p *doubtsPanel) showRow(id int, row *fyne.Container) {
 			some := widget.NewButtonWithIcon(T("Take Group…"), theme.ConfirmIcon(), func() { p.w.previewDoubtGroup(g) })
 			some.Importance = widget.LowImportance
 			fyne.SetAccessibleLabel(some, T("Take this group's notes together: a preview with a box to tick for each"))
-			bs = append(bs, some)
+			all := widget.NewButton(TC("import note", "Keep All"), func() { p.w.keepDoubtGroup(g) })
+			all.Importance = widget.LowImportance
+			fyne.SetAccessibleLabel(all, T("Keep every reading of this group as it was read, its notes taken out, one undo step"))
+			bs = append(bs, some, all)
 		}
 	} else {
 		card.Show()
@@ -202,7 +210,8 @@ func (p *doubtsPanel) showRow(id int, row *fyne.Container) {
 			why.Hide()
 		}
 		for a, alt := range n.Alternatives {
-			b := widget.NewButton("→ "+shortReading(readingText(n.Doubt, alt), 28), func() { p.w.takeImportNote(n, a) })
+			b := widget.NewButton("", func() { p.w.takeImportNote(n, a) })
+			fits = append(fits, fitted{b, "→ " + shortReading(readingText(n.Doubt, alt), 60)})
 			if a == 0 {
 				b.Importance = widget.HighImportance
 			}
@@ -220,9 +229,9 @@ func (p *doubtsPanel) showRow(id int, row *fyne.Container) {
 		bs = append(bs, keep)
 	}
 	buttons.Objects = nil
-	for _, row := range [][]fyne.CanvasObject{bs, likes} { // a narrow pane: the rules under the choices
+	for _, row := range [][]fyne.CanvasObject{bs, likes} { // the rules under the choices; each row wraps
 		if len(row) > 0 {
-			buttons.Objects = append(buttons.Objects, hbox(row...))
+			buttons.Objects = append(buttons.Objects, newFlowBox(row...))
 		}
 	}
 	if len(bs) == 0 {
@@ -230,12 +239,32 @@ func (p *doubtsPanel) showRow(id int, row *fyne.Container) {
 	} else {
 		buttons.Show()
 	}
+	for _, f := range fits {
+		f.b.SetText(f.text)
+	}
 	buttons.Refresh()
 	bar.Refresh()
 	what.Refresh()
 	text.Refresh()
 	why.Refresh()
 	box.Refresh()
+	// laid out at the list's width, its height measured so (its labels
+	// and its buttons wrap at that width; a reading too long for a
+	// button is cut to it)
+	width := p.list.Size().Width - 2*theme.InnerPadding() // (a list item's inset)
+	if width <= 0 {
+		width = row.Size().Width
+	}
+	if width > 0 {
+		row.Resize(fyne.NewSize(width, row.MinSize().Height))
+		if len(fits) > 0 {
+			for _, f := range fits {
+				fitButton(f.b, f.text, buttons.Size().Width)
+			}
+			buttons.Refresh()
+			row.Resize(fyne.NewSize(width, row.MinSize().Height))
+		}
+	}
 	p.list.SetItemHeight(id, row.MinSize().Height)
 }
 
@@ -264,6 +293,32 @@ func (w *MainWindow) takeImportNote(n importNote, alt int) {
 	} else {
 		w.setStatus(T("“%s” in place of “%s” (Undo takes it back)", shortReading(readingText(n.Doubt, n.Alternatives[alt]), 40), shortReading(readingText(n.Doubt, n.Reading), 40)))
 	}
+	w.importNotesEdited()
+}
+
+// keepDoubtGroup keeps the reading of every note of g as the text has
+// them now (a group is kept only when asked: its Keep All), each note
+// taken out, the lines as they are, in one undo step. A note changed
+// since it was listed keeps none: the status says so.
+func (w *MainWindow) keepDoubtGroup(g doubtGroup) {
+	text := w.textEditor.Text()
+	var keep []importNote
+	for _, n := range importNotesOf(text) { // as the text is now
+		if n.Group() == g.Key {
+			keep = append(keep, n)
+		}
+	}
+	if len(keep) == 0 {
+		w.setStatus(T("That group has no import notes left"))
+		return
+	}
+	out, err := keepNotes(text, keep)
+	if err != nil {
+		w.setStatus(noteError(err))
+		return
+	}
+	w.replaceText(text, out)
+	w.setStatus(T("Kept %s of %s as they were read, one undo step; their notes are taken out (Undo brings them back)", TN(len(keep), "%d reading", "%d readings"), doubtGroupTitle(g.Key)))
 	w.importNotesEdited()
 }
 

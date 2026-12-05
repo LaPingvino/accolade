@@ -17,6 +17,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
+	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/lexington/lex"
@@ -587,7 +588,7 @@ func TestImportNotesRuleOffered(t *testing.T) {
 		p.showRow(id, row)
 		box := row.Objects[1].(*fyne.Container).Objects[0].(*fyne.Container)
 		for _, r := range box.Objects[3].(*fyne.Container).Objects {
-			for _, o := range r.(*fyne.Container).Objects {
+			for _, o := range r.(*flowBox).box.Objects {
 				if b, ok := o.(*widget.Button); ok && b.Text == "…and All Like It" {
 					likes++
 				}
@@ -770,6 +771,192 @@ func TestImportNotesCaseSweepReal(t *testing.T) {
 					t.Errorf("line %d: %q offered for %q: %q capitalised", n.Line+1, alt, n.Reading, word)
 				}
 			}
+		}
+	}
+}
+
+// bigText is a theme with its text sizes times scale: a large font.
+type bigText struct {
+	fyne.Theme
+	scale float32
+}
+
+func (b bigText) Size(n fyne.ThemeSizeName) float32 {
+	s := b.Theme.Size(n)
+	switch n {
+	case theme.SizeNameText, theme.SizeNameCaptionText, theme.SizeNameSubHeadingText, theme.SizeNameHeadingText:
+		return s * b.scale
+	}
+	return s
+}
+
+// rowsFit checks that every button drawn in the pane's list (in) is
+// inside the list's width, and every row's content inside its height.
+func rowsFit(t *testing.T, list fyne.CanvasObject, what string) {
+	t.Helper()
+	left, width := absPos(list).X, list.Size().Width
+	buttons := 0
+	var visit func(o fyne.CanvasObject)
+	visit = func(o fyne.CanvasObject) {
+		if !o.Visible() {
+			return
+		}
+		if b, ok := o.(*widget.Button); ok && b.Size().Width > 0 {
+			buttons++
+			if x := absPos(b).X; x < left-0.5 || x+b.Size().Width > left+width+0.5 {
+				t.Errorf("%s: %q at %.0f..%.0f, the list %.0f..%.0f", what, b.Text, x, x+b.Size().Width, left, left+width)
+			}
+			if b.MinSize().Width > width+0.5 {
+				t.Errorf("%s: %q wider than the list (%.0f, %.0f)", what, b.Text, b.MinSize().Width, width)
+			}
+			return
+		}
+		if c, ok := o.(*fyne.Container); ok && len(c.Objects) == 2 {
+			if _, ok := c.Objects[0].(*themedFill); ok && c.Size().Height > 0 && c.MinSize().Height > c.Size().Height+0.5 {
+				t.Errorf("%s: a row needs %.0f high, has %.0f", what, c.MinSize().Height, c.Size().Height)
+			}
+		}
+		switch c := o.(type) {
+		case *fyne.Container:
+			for _, k := range c.Objects {
+				visit(k)
+			}
+		case fyne.Widget:
+			for _, k := range test.WidgetRenderer(c).Objects() {
+				visit(k)
+			}
+		}
+	}
+	visit(list)
+	if buttons == 0 {
+		t.Errorf("%s: no button drawn", what)
+	}
+}
+
+// The pane's rows lay out at any width (Joop, 0.23.0: Keep went out of
+// the row): a note's alternatives, Keep and its rules wrap onto as many
+// lines as they need, a reading too long for a button is cut to it, in
+// the narrowest pane and a wide one, in German, with a large font; a
+// row's height follows the pane's width when it is dragged.
+func TestImportNotesRowsFit(t *testing.T) {
+	w, _ := scriptWindow(t, caseScript())
+	keepDockSettings(t, w)
+	w.fyneWindow.Resize(fyne.NewSize(1200, 760))
+	w.showImportNotes()
+	p := w.doubtsPane()
+	settings := fyne.CurrentApp().Settings()
+	was := settings.Theme()
+	t.Cleanup(func() { settings.SetTheme(was); setUILanguage("en") })
+	for _, lang := range []string{"en", "de"} {
+		for _, scale := range []float32{1, 1.6} {
+			setUILanguage(lang)
+			settings.SetTheme(bigText{was, scale})
+			for _, off := range []float64{0, 0.28, 0.6} {
+				w.sideSplit.SetOffset(off)
+				p.read()
+				w.fyneWindow.Content().Refresh()
+				rowsFit(t, p.list, fmt.Sprintf("%s, text ×%.1f, pane %.0f wide", lang, scale, p.list.Size().Width))
+			}
+		}
+	}
+	// dragged narrower with nothing read again: the rows follow
+	setUILanguage("en")
+	settings.SetTheme(was)
+	w.sideSplit.SetOffset(0.6)
+	p.read()
+	w.sideSplit.SetOffset(0)
+	rowsFit(t, p.list, "dragged narrow")
+}
+
+// The Notes pane's buttons under a finding (Keep, Dismiss) and a note
+// (Save, Restore … and its bin) wrap as the Import Notes pane's rows do:
+// in the narrowest pane, in German, with a large font, all in sight.
+func TestNotesButtonsFit(t *testing.T) {
+	w, _ := scriptWindow(t, dismissScript)
+	keepDockSettings(t, w)
+	w.fyneWindow.Resize(fyne.NewSize(1200, 760))
+	w.showNotes()
+	p := w.notesPane()
+	p.read()
+	finding := slices.IndexFunc(p.all, func(it openItem) bool { return it.Kind == openCheck })
+	if finding < 0 {
+		t.Fatal("no finding listed")
+	}
+	settings := fyne.CurrentApp().Settings()
+	was := settings.Theme()
+	t.Cleanup(func() { settings.SetTheme(was); setUILanguage("en") })
+	for _, lang := range []string{"en", "de"} {
+		for _, scale := range []float32{1, 1.6} {
+			setUILanguage(lang)
+			settings.SetTheme(bigText{was, scale})
+			w.sideSplit.SetOffset(0)
+			p.pick(finding, false)
+			w.fyneWindow.Content().Refresh()
+			if !p.keep.Visible() {
+				t.Fatal("no Keep under a finding")
+			}
+			rowsFit(t, p.detail, fmt.Sprintf("a finding, %s, text ×%.1f, pane %.0f wide", lang, scale, p.detail.Size().Width))
+		}
+	}
+}
+
+// Keep All on a group's head keeps every reading of that group, and only
+// that group, as read: their notes out, the lines as they were, no
+// revision mark, one undo step.
+func TestImportNotesKeepAll(t *testing.T) {
+	w := doubtsWindow(t)
+	issueNow(t, w, "White", time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local))
+	w.showImportNotes()
+	p := w.doubtsPane()
+	var keepAll *widget.Button
+	for id, r := range p.rows {
+		if r.note >= 0 || len(p.groups[r.group].Notes) < 2 { // the two speakers', the group of two
+			continue
+		}
+		row := p.list.CreateItem().(*fyne.Container)
+		p.showRow(id, row)
+		collect(row, func(b *widget.Button) {
+			if b.Text == "Keep All" {
+				keepAll = b
+			}
+		})
+	}
+	if keepAll == nil {
+		t.Fatalf("no Keep All on the two speakers' head; rows %v", paneRows(p))
+	}
+	before := w.textEditor.Text()
+	steps := w.textEditor.UndoSteps()
+	test.Tap(keepAll)
+	text := w.textEditor.Text()
+	if strings.Contains(text, "two-speakers") || !strings.Contains(text, "\nANNA AND BEN\n(quietly)") {
+		t.Fatalf("kept:\n%s", text)
+	}
+	if n := len(importNotesOf(text)); n != 2 { // FURHMANN's and MARIKSA's stay
+		t.Errorf("%d notes left, want the other groups' 2", n)
+	}
+	if got := marked(w); len(got) != 0 {
+		t.Errorf("marks after Keep All: %v", got)
+	}
+	if w.textEditor.UndoSteps() != steps+1 {
+		t.Errorf("undo steps %d, was %d", w.textEditor.UndoSteps(), steps)
+	}
+	if got := paneRows(p); len(got) != 4 {
+		t.Errorf("the pane after: %v", got)
+	}
+	w.textEditor.Undo()
+	if w.textEditor.Text() != before {
+		t.Error("Undo did not bring the notes back")
+	}
+	// a group of one has its note's Keep, no Keep All
+	for id, r := range p.rows {
+		if r.note < 0 && len(p.groups[r.group].Notes) == 1 {
+			row := p.list.CreateItem().(*fyne.Container)
+			p.showRow(id, row)
+			collect(row, func(b *widget.Button) {
+				if b.Text == "Keep All" {
+					t.Errorf("Keep All on %s, a group of one", p.groups[r.group].Key)
+				}
+			})
 		}
 	}
 }

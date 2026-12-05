@@ -222,6 +222,30 @@ func takeNotes(text string, lang rules.Language, picked []importNote, alts []int
 	return fountain.ApplyDoubts(text, lang, take)
 }
 
+// keepNotes is text with the notes picked taken out, their readings
+// kept (each by its place, as the notes were read from this text), the
+// last first so that the places before it stay; one not where it was:
+// none taken out.
+func keepNotes(text string, picked []importNote) (string, error) {
+	var ds []lex.Doubt
+	for _, n := range picked {
+		m, ok := findNote(text, n)
+		if !ok {
+			return "", errNoteMoved
+		}
+		ds = append(ds, m.Doubt)
+	}
+	slices.SortFunc(ds, func(a, b lex.Doubt) int { return b.At - a.At })
+	out := text
+	for _, d := range ds {
+		var err error
+		if out, err = fountain.DropDoubt(out, d); err != nil {
+			return "", err
+		}
+	}
+	return out, nil
+}
+
 // noteStale tells whether n's alternative alt can no longer be taken in
 // text: the note moved, or its reading changed (fountain.ErrStale).
 func noteStale(text string, lang rules.Language, n importNote, alt int) bool {

@@ -191,7 +191,7 @@ func newNotesPanel(w *MainWindow) *notesPanel {
 	fyne.SetAccessibleLabel(done, T("Close"))
 	p.detail = container.NewVBox(widget.NewSeparator(),
 		border(nil, nil, nil, done, p.where), p.entry,
-		hbox(p.save, p.keep, p.dismiss, p.restore, p.scene, layoutSpacer(), p.remove))
+		border(nil, nil, nil, p.remove, newFlowBox(p.save, p.keep, p.dismiss, p.restore, p.scene))) // a narrow pane: the buttons wrap
 	p.detail.Hide()
 
 	width := canvas.NewRectangle(color.Transparent)
@@ -206,12 +206,6 @@ func newNotesPanel(w *MainWindow) *notesPanel {
 	body := container.New(layout.NewBorderLayout(top, p.detail, nil, nil), top, container.NewStack(p.list, container.NewVBox(p.empty)), p.detail)
 	p.box = container.NewStack(width, body)
 	return p
-}
-
-// layoutSpacer pushes what follows to the row's end.
-func layoutSpacer() fyne.CanvasObject {
-	r := canvas.NewRectangle(color.Transparent)
-	return border(nil, nil, nil, nil, r)
 }
 
 // kindColor is the colour a kind is marked in: in the pane, the margin.
