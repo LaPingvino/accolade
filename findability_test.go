@@ -241,6 +241,8 @@ func findTable() []findSetting {
 			inPalette("break down", "production.breakdown"), inPalette("stripboard", "production.stripboard")}},
 		{"Import someone's version", []findRoute{onRibbon("Versions", "Versions", "versions.import"), inMenu("Versions", "versions.import"), inMenu("File", "versions.import"),
 			inPalette("import as version", "versions.import"), inPalette("revised pdf", "versions.import")}},
+		{"Merge a PDF someone sent back", []findRoute{inMenu("File", "file.mergeChanges"), onRibbon("Versions", "Compare", "file.mergeChanges"),
+			inPalette("merge changes", "file.mergeChanges")}},
 		{"Versions style", []findRoute{onRibbon("Versions", "Options", "versions.style"), inMenu("Versions", "versions.style"), inPrefs("versions style", revisionStylePref)}},
 		{"Suggest from the source", []findRoute{onRibbon("Adaptation", "Options", "set.suggest"), inPrefs("suggest", suggestPref), inPalette("suggest", "set.suggest")}},
 		{"Hide the title page (the view)", []findRoute{onRibbon("View", "Open Alone", "view.hideTitlePage"), inMenu("View", "view.hideTitlePage"), inPalette("hide title page", "view.hideTitlePage")}},

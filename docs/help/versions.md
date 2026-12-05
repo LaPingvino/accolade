@@ -39,6 +39,8 @@ For a screenplay, recording a version as sent out writes the scene numbers into 
 
 A received version is compared like any other. **Merge into Now…** in the Versions view takes its changes into your script, as Merge Changes… does ([Compare and Merging](merging.md)): compared against the version it is based on, each change taken or left, and the merge is a new version based on both yours and theirs.
 
+**File > Open…** and a file dropped on the window notice when the file looks like a version of the script open here: when at least a fifth of its scenes, speeches and lines are the same as in the script now or one of its versions (unrelated scripts share almost none; the script's own PDF read back shares nearly all). Accolade then asks: **Open as Its Own Script** (the default, as before) or **Add as a Version…**, which opens this dialog with the file. An unrelated file opens as before, without a question. **File > Merge Changes…** given a PDF keeps it as a version the same way and goes straight into merging it.
+
 Opening a Final Draft file (File > Open…) does the same for what it carries: its revision sets, or its locked pages, become a version received from that file.
 
 ## The Versions view

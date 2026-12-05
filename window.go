@@ -149,6 +149,7 @@ type MainWindow struct {
 	// (versions_commands.go)
 	versions    *versionsView
 	importing   *versionImport // the Import as Version dialog open, nil none (versions_import_view.go)
+	offering    dialog.Dialog  // Add as a Version offered for a file opened, nil none (versions_offer.go)
 	versionText *versionTextView
 	since       sinceChoice
 	scriptFolds *folds    // the script editor's (editor_folds.go)
@@ -1092,7 +1093,7 @@ func (w *MainWindow) writeScript(filePath string, data, native []byte) error {
 
 func (w *MainWindow) OpenFile() {
 	if inBrowser {
-		pickFile(openExtensions(), w.openPath)
+		pickFile(openExtensions(), w.openOrOffer)
 		return
 	}
 	fileDialog := dialog.NewFileOpen(func(closer fyne.URIReadCloser, err error) {
@@ -1102,7 +1103,7 @@ func (w *MainWindow) OpenFile() {
 
 		filePath := closer.URI().Path()
 		defer closer.Close()
-		w.openPath(filePath)
+		w.openOrOffer(filePath) // a version of the script here offered as one (versions_offer.go)
 	}, w.fyneWindow)
 
 	// what Accolade opens: scripts, Markdown, Final Draft, PDF, by kind
@@ -1200,11 +1201,13 @@ func (w *MainWindow) replaceQuestion() (title, msg string) {
 	return T("Replace the Script?"), T("The script here has changes not saved. Replace it? (Save first to keep it.)")
 }
 
-// onDropped opens the files dropped on the window, as Highland does.
+// onDropped opens the files dropped on the window, as Highland does;
+// one that resembles the script here is offered as a version of it
+// (versions_offer.go).
 func (w *MainWindow) onDropped(_ fyne.Position, uris []fyne.URI) {
 	for _, u := range uris {
 		if u.Scheme() == "file" {
-			w.openPath(u.Path())
+			w.openOrOffer(u.Path())
 		}
 	}
 }

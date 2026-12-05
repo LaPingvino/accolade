@@ -83,6 +83,8 @@ type receivedReader struct {
 	// outside reads any other file as Merge Changes… reads it
 	outside func(path string) (*outsideCopy, error)
 	starts  []string // the script's scene starts (withoutIndents)
+	// noOCR: a scan's pages are not read (a file looked at, not imported)
+	noOCR bool
 }
 
 // receivedReaderOf is the window's.
@@ -172,7 +174,7 @@ func (rr receivedReader) readPDF(ctx context.Context, f *receivedFile) error {
 	if _, ok := lex.RevisionSequenceIn(opts.RevisionOrder, nil); !ok {
 		opts.RevisionOrder = "" // an order of the script's own: the pages' names as they are
 	}
-	if ocr, done := pdfOCR(""); ocr != nil {
+	if ocr, done := pdfOCR(""); ocr != nil && !rr.noOCR {
 		defer done()
 		opts.OCR = ocr
 	}
