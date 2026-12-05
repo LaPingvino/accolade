@@ -10,6 +10,8 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/test"
+
+	"github.com/LaPingvino/lexington/rules"
 )
 
 // shownRows are the editor's rows as drawn, as text.
@@ -190,6 +192,15 @@ func TestBlockFoldFixUp(t *testing.T) {
 	}
 	w.textEditor.Refresh()
 	folded("opened again")
+	// a rule kept that changes no line (Fix Lines' Keep it with the
+	// script): the cursor stays out of the block, which stays folded
+	w.textEditor.SetCursorOffset(0)
+	text = w.textEditor.Text()
+	w.writeCorrected(text, text, []rules.Correction{{Name: "esperanto → Esperanto", Word: "esperanto", Result: "Esperanto"}}, true, -1)
+	w.textEditor.Refresh()
+	if rowWith(w, "▸ Fix-Up · 2 corrections") == "" {
+		t.Errorf("a rule kept with no line changed opened the block:\n%s", strings.Join(shownRows(w), "\n"))
+	}
 	// opened by hand it stays open, as the others
 	f := w.scriptFolds
 	var fb *blockFold
