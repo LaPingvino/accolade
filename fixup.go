@@ -3,6 +3,7 @@
 package main
 
 import (
+	"maps"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -238,4 +239,92 @@ var elementLabels = map[string]string{
 	"scene": elementScene, "action": elementAction, "speaker": elementCharacter, "dialog": elementDialogue,
 	"paren": elementParenthetical, "trans": elementTransition, "center": elementCentered, "lyrics": elementLyrics,
 	"section": TL("Section"), "synopse": TL("Synopsis"),
+}
+
+// --- the same-line formats ---
+
+// A correction that takes a same-line element apart (a parenthetical off
+// the name's line, a speech off NAME:) is the inverse of a format that
+// Joins it (Joop: "Fix Lines splits for Fountain, and the format joins
+// on output"). Fix Lines offers the format that puts it back, so that the
+// page still looks as it did: the script's own format with that element
+// joined, a file-local one (format_local.go).
+
+// sameLineElement is the element (Lexington's name) a correction takes
+// off the line before it, "" for none: its Inverts, else that of a
+// ready-made correction that splits the same way (the one definition:
+// a correction proposed from a line, or learnt from an example, says
+// none of its own).
+func sameLineElement(c rules.Correction) string {
+	if c.Split == "" || c.Drop {
+		return ""
+	}
+	if e, ok := rules.CorrectionElement(c.Inverts); ok {
+		return e
+	}
+	element := func(x rules.Correction) string { e, _ := rules.CorrectionElement(x.Element); return e }
+	presets := rules.CorrectionPresets()
+	for _, k := range slices.Sorted(maps.Keys(presets)) {
+		p := presets[k]
+		if p.Inverts != "" && p.Split == c.Split && element(p) == element(c) {
+			if e, ok := rules.CorrectionElement(p.Inverts); ok {
+				return e
+			}
+		}
+	}
+	return ""
+}
+
+// joinsLine tells whether the set prints element on the line before it.
+func joinsLine(set rules.Set, element string) bool {
+	f, ok := set[element]
+	return ok && f.Join != "" && !f.Hide
+}
+
+// sameLineFormat is p with element printed on the line of the one
+// before it (rules.Format.Join after: NAME (softly), NAME: text), under a
+// key of its own made from p's: what the script's lines looked like
+// before a correction split them.
+func sameLineFormat(p rules.Preset, element string) rules.Preset {
+	set := maps.Clone(p.Elements)
+	if set == nil {
+		set = maps.Clone(rules.Default)
+	}
+	f := set.Get(element)
+	f.Join, f.To = rules.JoinAfter, ""
+	if element == rules.KeyDialog.String() && !strings.HasSuffix(strings.TrimSpace(set.Get(rules.KeySpeaker.String()).Postfix), ":") {
+		f.Separator = ": " // NAME: text (a format that writes NAME: has its colon)
+	}
+	set[element] = f
+	words := T(correctionElementWords[element])
+	return rules.Preset{
+		Key:         formatKey(p.Key + "-" + element + "-joined"),
+		Name:        T("%s, %s on the line before", T(p.Name), words),
+		Description: T("%s, with %s printed on the line before them, as the script had them before a correction put them on lines of their own.", T(p.Name), words),
+		Elements:    set,
+		Page:        p.Page,
+	}
+}
+
+// useSameLineFormat makes the script's format, with element printed on
+// the line before it, the script's own (a file-local format, kept with
+// it as an imported one is: useImportedFormat), and is its name; one the
+// script already has is used again.
+func (w *MainWindow) useSameLineFormat(element string) string {
+	conf := w.lex()
+	p := sameLineFormat(conf.format(w.scriptFormatKey()), element)
+	c := &carriedConf{}
+	if w.carried != nil {
+		c.lex, c.formats = w.carried.lex, maps.Clone(w.carried.formats)
+	}
+	if c.formats == nil {
+		c.formats = map[string][]byte{}
+	}
+	c.formats[p.Key] = rules.FormatFile(p)
+	w.setCarried(c, p.Key)
+	if w.bundle != nil && carriesConf(w.currentFile) {
+		w.hasChanges = true // its info.json names it
+		w.updateTitle()
+	}
+	return p.Name
 }
