@@ -133,6 +133,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:export-treatment** — The sections, scenes' headings, synopses and notes as a document to read: PDF or Word (File > Export Treatment (PDF, Word)) (screenplay)
 - **:page-setup** — File > Page Setup
 - **:print** — File > Print
+- **:import-as-version** — File > Import as Version
 - **:new-from-structure** `item` — File > New from Structure
 - **:language-for-new-scripts** `item` — File > Language for New Scripts
 - **:export-writer** — The writer's draft as locked, without production's layers (File > Export Writer's Version) (screenplay)

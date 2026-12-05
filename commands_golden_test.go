@@ -348,12 +348,23 @@ func TestCommandsGolden(t *testing.T) {
 	}
 	for name, s := range got {
 		base := name
-		want := roleGoneMoves(base, importNotesMoves(base, pageTabMoves(base, zoomMoves(base, freeSpanMoves(base, versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base)))))))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
+		want := importVersionMoves(base, roleGoneMoves(base, importNotesMoves(base, pageTabMoves(base, zoomMoves(base, freeSpanMoves(base, versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base))))))))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
 		want = onThisSystem(want)
 		if s != want {
 			t.Errorf("%s differs from the golden (with the Adaptation, Help and regrouping moves):\n%s", name, lineDiff(want, s))
 		}
 	}
+}
+
+// importVersionMoves: Import as Version… (production model step 2b,
+// versions_import.go) after Merge Changes… in File and after Record as
+// Sent Out… in Versions.
+func importVersionMoves(name, golden string) string {
+	if !strings.HasPrefix(name, "menu-") {
+		return golden
+	}
+	golden = strings.Replace(golden, "  Merge Changes…\n", "  Merge Changes…\n  Import as Version…\n", 1)
+	return strings.Replace(golden, "  Record as Sent Out…\n", "  Record as Sent Out…\n  Import as Version…\n", 1)
 }
 
 // roleGoneMoves: the Writer/Production switch gone (0.24, the production

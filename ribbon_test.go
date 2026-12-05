@@ -143,6 +143,11 @@ func ribbonMoves(name, golden string) string {
 	if name == "screenplay-file" {
 		golden = strings.Replace(golden, "  T More Adapt icon=foreground_more-horizontal.svg name=More Adapt: the group's other commands and its settings, on a tab\n", "", 1)
 	}
+	// Import as Version… (production model step 2b) after Record as Sent
+	// Out… on the Versions tab
+	if strings.HasSuffix(name, "-versions") || strings.HasSuffix(name, "-versions-flexible") {
+		golden = strings.Replace(golden, "name=Record as Sent Out…\n", "name=Record as Sent Out…\n  S Import Version icon=foreground_upload.svg name=Import as Version…\n", 1)
+	}
 	return golden
 }
 

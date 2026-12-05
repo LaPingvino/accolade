@@ -91,6 +91,7 @@ var funLines = map[string][]funLine{
 		{run: "edit.importNotes", also: []string{"view.importNotes"}, line: "After a PDF import, settle what it was unsure of: a word's capital, a name's spelling, a group at a time"},
 		{run: "file.saveDraft", also: []string{"file.drafts", "collab.compare", "compare.", "set.draftsSide", "file.mergeChanges", "versions.continue", "versions.editHistory"}, line: "Save a version before the big rewrite, compare any two later, or go on from an old one"},
 		{run: "versions.sentOut", also: []string{"versions.since"}, sample: true, line: "Record what you sent out, and see in the margin what changed since"},
+		{run: "versions.import", line: "Import a producer's revised PDFs as versions: White, Blue and Pink come back in order, in their colours"},
 		{run: "view.changes", line: "See what changed since you opened the script"},
 		{run: "revision.next", also: []string{"revision.", "view.stages"}, line: "Walk through the open items, to-dos, cuts and notes, one by one"},
 		{run: "view.tableRead", also: []string{"tableread."}, line: "Hear it: the table read gives each character a voice"},

@@ -148,6 +148,7 @@ type MainWindow struct {
 	// opened (versions_view.go); since: Flexible's Changes Since
 	// (versions_commands.go)
 	versions    *versionsView
+	importing   *versionImport // the Import as Version dialog open, nil none (versions_import_view.go)
 	versionText *versionTextView
 	since       sinceChoice
 	scriptFolds *folds    // the script editor's (editor_folds.go)
@@ -823,6 +824,8 @@ func (w *MainWindow) importFile(filePath string) error {
 	w.rememberRecent(filePath)    // Open Recent imports it again
 	if len(sets) > 0 {
 		w.keepImportedRevisions(filepath.Base(filePath), sets, marks)
+	} else if pageLockOf(text) != nil {
+		w.keepImportedLock(filepath.Base(filePath)) // its lock, a version received (revisions.go)
 	}
 	if len(tags.Tags) > 0 {
 		if n := w.keepImportedBreakdown(tags); n > 0 {

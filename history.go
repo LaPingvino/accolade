@@ -271,7 +271,7 @@ func historyVersionOf(t map[string]any) (savedDraft, error) {
 	}
 	d.Name, d.Line, d.From, d.To = str("name"), str("line"), str("from"), str("to")
 	d.Colour, d.Issued, d.Withdrawn = str("colour"), str("sent"), str("withdrawn")
-	d.Text, d.Source = str("snapshot"), str("source")
+	d.Text, d.Source, d.Marks = str("snapshot"), str("source"), str("marks")
 	d.MergedFrom, d.Base = str("merged_from"), str("base")
 	switch v := t["date"].(type) {
 	case time.Time:
@@ -330,7 +330,7 @@ func historyVersionOf(t map[string]any) (savedDraft, error) {
 	}
 	known := map[string]bool{"id": true, "name": true, "kind": true, "line": true, "from": true, "to": true, "date": true,
 		"sent": true, "colour": true, "withdrawn": true, "parents": true, "snapshot": true, "source": true,
-		"merged_from": true, "base": true, "made": true, "received": true}
+		"merged_from": true, "base": true, "made": true, "received": true, "marks": true}
 	for k, v := range t {
 		if !known[k] {
 			if d.extra == nil {
@@ -441,7 +441,7 @@ func (h *history) check(data []byte, r extrasReader) error {
 			there = func(f string) bool { return slices.Contains(names, f) }
 		}
 		for _, d := range h.Versions {
-			for _, f := range []string{d.Text, d.Source} {
+			for _, f := range []string{d.Text, d.Source, d.Marks} {
 				if f == "" {
 					continue
 				}
@@ -609,6 +609,9 @@ func (h *history) add(d savedDraft) savedDraft {
 		if d.Base != "" && !slices.Contains(d.Parents, d.Base) {
 			d.Parents = append(d.Parents, d.Base)
 		}
+		if d.alsoBasedOn != "" && !slices.Contains(d.Parents, d.alsoBasedOn) {
+			d.Parents = append(d.Parents, d.alsoBasedOn)
+		}
 	}
 	if off, err := h.officialLine(); d.Line == "" && sentOut(d) && err == nil && off != "" {
 		d.Line = off // a revision set: on the official line, whatever the head's
@@ -630,6 +633,31 @@ func (h *history) add(d savedDraft) savedDraft {
 		// the first sent out makes its line official; one there already,
 		// named now so that a send from another line does not blur it
 		h.Official = cmp.Or(off, d.Line)
+	}
+	return d
+}
+
+// addReceived puts d last in the history as it is: a version from
+// someone else (Import as Version), on its own line, based on what its
+// Parents say. The head stays: the script's text is not this version.
+// With official, its line becomes the official one (its sets the
+// revision sets); without, the official line stays as it is, named now
+// if it was only the one line with sent-out versions, so that the
+// received sets do not blur it.
+func (h *history) addReceived(d savedDraft, official bool) savedDraft {
+	d.Received = true
+	d.From = cmp.Or(d.From, T("someone else"))
+	if d.Line == "" {
+		d.Line = mainLine
+	}
+	off, err := h.officialLine()
+	h.ensureLine(d.Line)
+	h.Versions = append(h.Versions, d)
+	switch {
+	case official && sentOut(d):
+		h.Official = d.Line
+	case h.Official == "" && err == nil && off != "" && off != d.Line:
+		h.Official = off
 	}
 	return d
 }

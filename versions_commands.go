@@ -18,10 +18,10 @@ import (
 )
 
 // The Versions menu and ribbon tab (docs/help/versions.md), for a
-// screenplay and a Markdown document alike, in any role: Save Version…,
-// Record as Sent Out…, the Versions view, Compare…, Continue from
-// Here…, Flexible's Changes Since, the style, and in the Rigid style
-// Final Draft's Lock Pages and Issue Revision….
+// screenplay and a Markdown document alike: Save Version…, Record as
+// Sent Out…, Import as Version… (versions_import.go), the Versions view,
+// Compare…, Continue from Here…, Flexible's Changes Since, the style,
+// and in the Rigid style Final Draft's Lock Pages and Issue Revision….
 
 // sentToPref is who the last version recorded as sent out went to: the
 // next's To starts with it.
@@ -56,6 +56,10 @@ func versionsCommands() []*command {
 		{id: "versions.sentOut", label: "Record as Sent Out…", icon: theme.MailSendIcon,
 			tip:      "Keep the script as it is now as the version that went out: strict and comparable, its changes marked from now on",
 			keywords: []string{"sent", "send", "issue", "revision", "deliver", "submit"}, run: (*MainWindow).showRecordSentOut},
+		{id: "versions.import", label: "Import as Version…", icon: theme.UploadIcon,
+			tip:      "A file from someone else (a PDF, Final Draft, Fountain…) as a version from their side; several revised PDFs rebuild their history",
+			keywords: []string{"received", "their version", "revised pdf", "blue pages", "import revision", "producer", "history", "fdx", "returned"},
+			run:      (*MainWindow).importAsVersion},
 		{id: "versions.continue", label: "Continue from Here…", icon: theme.HistoryIcon,
 			tip:      "Go on from an earlier version: the script as it is now is saved first",
 			keywords: []string{"restore", "go back", "revert", "earlier version"}, run: (*MainWindow).chooseContinue},

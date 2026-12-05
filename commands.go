@@ -997,7 +997,7 @@ func newRegistry() *registry {
 	r.menuBar = []menuDef{
 		{title: "File", homes: []home{
 			at("file.new"), at("file.newEmpty"), at("file.newWindow"), at("file.newEmptyWindow"), at("file.newMarkdown"), at("set.newLanguage"), at("set.newFormat"),
-			at("file.open"), at("file.openFolder"), at("file.recent"), at("file.openSample"), at("file.newStructure"), at("file.newFromPDF"), at("file.mergeChanges"), at("file.import"), at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importPandoc"), at("file.importStoryboarder"), at("file.startScreenplay"),
+			at("file.open"), at("file.openFolder"), at("file.recent"), at("file.openSample"), at("file.newStructure"), at("file.newFromPDF"), at("file.mergeChanges"), at("versions.import"), at("file.import"), at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importPandoc"), at("file.importStoryboarder"), at("file.startScreenplay"),
 			sep(), at("file.save"), at("file.saveAs"), at("file.rename"), at("file.undoRename"), at("file.addSettings"),
 			sep(), at("file.export"), at("file.exportPDF"), at("file.exportWriter"), at("file.exportShooting"), at("file.exportClean"), at("file.exportBoards"), at("file.exportOutline"), at("file.exportTreatment"), at("file.pageSetup"), at("file.print"),
 			// Fyne appends Quit (Ctrl+Q) to the first menu itself.
@@ -1047,7 +1047,7 @@ func newRegistry() *registry {
 		}, stripsMenuHomes()...)},
 		// for every document (versions_commands.go)
 		{title: "Versions", homes: []home{
-			at("file.saveDraft"), at("versions.sentOut"), at("file.drafts"),
+			at("file.saveDraft"), at("versions.sentOut"), at("versions.import"), at("file.drafts"),
 			sep(), at("collab.compare"), at("versions.since"), at("versions.continue"),
 			sep(), at("versions.issue"), at("versions.lockPages"),
 			sep(), at("versions.style"), at("versions.editHistory"),
@@ -1382,7 +1382,7 @@ var ribbonLabels = map[string]string{
 	"file.join": TL("Join"),
 	// Versions
 	"file.saveDraft": TL("Save Version"), "file.drafts": TL("Versions"), "versions.sentOut": TL("Sent Out"),
-	"versions.continue": TL("Continue from Here"), "versions.editHistory": TL("Relations File"), "versions.lockPages": TL("Lock Pages"),
+	"versions.continue": TL("Continue from Here"), "versions.import": TL("Import Version"), "versions.editHistory": TL("Relations File"), "versions.lockPages": TL("Lock Pages"),
 	// View
 	"view.preview": TL("Preview"), "view.foldHere": TL("Fold Here"), "view.foldSections": TL("Fold Sections"),
 	"view.previousPart": TL("Previous"), "view.nextPart": TL("Next"), "view.dialogueOnly": TL("Dialogue"), "view.hideTitlePage": TL("Title Page"),
@@ -1419,7 +1419,7 @@ func ribbonLayout() []ribbonTab {
 				at("set.newLanguage"), at("set.newFormat"), at("file.openSample")}, // "New in: English", "New as: Screenplay": the language and format they start in; the sample to try things on
 				more: []home{at("file.newStructure"), at("file.newFromPDF"), at("file.newEmptyWindow")}}, // (Empty Window: Shift+Alt and New)
 			{title: "Open", homes: []home{big("file.open"), at("file.recent"), at("file.import"), at("file.importPandoc")},
-				more: []home{at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importStoryboarder"), at("file.openFolder")}},
+				more: []home{at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importStoryboarder"), at("file.openFolder"), at("versions.import")}},
 			{title: "Save", homes: []home{big("file.save"), at("file.saveAs"), at("file.rename"), at("file.undoRename")}},
 			{title: "Output", when: noMarkdown, homes: []home{big("file.export"), big("file.print"), at("file.exportWriter"), at("file.exportClean"), at("file.pageSetup")},
 				more: outputMore},
@@ -1515,7 +1515,7 @@ func ribbonLayout() []ribbonTab {
 		}},
 		// for every document; the Rigid group in that style (versions_commands.go)
 		{title: "Versions", groups: []ribbonGroup{
-			{title: "Versions", homes: []home{big("file.saveDraft"), big("versions.sentOut"), at("file.drafts"), at("versions.continue")}},
+			{title: "Versions", homes: []home{big("file.saveDraft"), big("versions.sentOut"), at("versions.import"), at("file.drafts"), at("versions.continue")}},
 			{title: "Compare", homes: []home{big("collab.compare"), at("versions.since"), at("file.mergeChanges"), at("set.draftsSide")}},
 			{title: "Rigid", when: rigidScript, homes: []home{big("versions.issue"), big("versions.lockPages")}},
 			// the script's locked stages (stages.go): its versions' story, not a view

@@ -85,8 +85,15 @@ type savedDraft struct {
 	From     string   `json:"from,omitempty"`
 	To       string   `json:"to,omitempty"`
 	Received bool     `json:"received,omitempty"`
+	// Marks is the file of the marks a received version came with (a
+	// revised PDF's *, an FDX's RevisionIDs: importedMarkSet), used where
+	// there is no version before it to diff (revisions.go); "" none
+	Marks string `json:"marks,omitempty"`
 	// extra are history.toml's keys for it that Accolade does not know
 	extra map[string]any
+	// alsoBasedOn is a second parent for history.add (a merge's: the
+	// received version its changes were taken from); not kept
+	alsoBasedOn string
 }
 
 // issueMade is what an issue changed in the production block besides
@@ -180,11 +187,28 @@ func newDraft(r extrasReader, name, kind string, text []byte, ext string, source
 // newDraftAs is newDraft for a draft as like is (its name, kind, an
 // issue's colour and date).
 func newDraftAs(r extrasReader, like savedDraft, text []byte, ext string, source []byte, now time.Time, skipSame bool) (d savedDraft, files []bundleFile, ok bool, err error) {
-	name, kind := like.Name, like.Kind
 	h, err := readHistory(r)
 	if err != nil {
 		return savedDraft{}, nil, false, err
 	}
+	d, files = h.stored(r, like, text, ext, source, now)
+	if skipSame && len(files) == 0 {
+		return savedDraft{}, nil, false, nil
+	}
+	d = h.add(d)
+	idx, err := h.files()
+	if err != nil {
+		return savedDraft{}, nil, false, err
+	}
+	return d, append(files, idx...), true, nil
+}
+
+// stored is a version as like is, with its id and its text's (and
+// source's) file in the store, and the files to write for them: none for
+// a text (or source) the same as one stored already. It is not in the
+// history yet (add, addReceived).
+func (h *history) stored(r extrasReader, like savedDraft, text []byte, ext string, source []byte, now time.Time) (d savedDraft, files []bundleFile) {
+	name, kind := like.Name, like.Kind
 	ds := h.Versions
 	name = strings.TrimSpace(name)
 	if name == "" {
@@ -216,9 +240,6 @@ func newDraftAs(r extrasReader, like savedDraft, text []byte, ext string, source
 			d.Source = ds[i].Source
 		}
 	}
-	if skipSame && d.Text != "" && (source == nil || d.Source != "") {
-		return savedDraft{}, nil, false, nil
-	}
 	if d.Text == "" {
 		d.Text = draftsDir + d.ID + "/text" + ext
 		files = append(files, bundleFile{d.Text, text})
@@ -227,12 +248,7 @@ func newDraftAs(r extrasReader, like savedDraft, text []byte, ext string, source
 		d.Source = draftsDir + d.ID + "/source.md"
 		files = append(files, bundleFile{d.Source, source})
 	}
-	d = h.add(d)
-	idx, err := h.files()
-	if err != nil {
-		return savedDraft{}, nil, false, err
-	}
-	return d, append(files, idx...), true, nil
+	return d, files
 }
 
 // draftExt is the extension of a draft's text file.
@@ -286,7 +302,7 @@ func (w *MainWindow) addDraftLike(like savedDraft, skipSame bool, done func(d sa
 	text, ext, src, now := []byte(w.textEditor.Text()), draftExt(w.markdown), w.draftSource(), time.Now()
 	finish := func(d savedDraft, ok bool, err error) {
 		if ok {
-			w.revisionGen++ // the history read again (historyNow)
+			w.revisionGen++        // the history read again (historyNow)
 			if w.versions != nil { // the Versions view shows it (versions_view.go)
 				w.versions.refresh()
 			}

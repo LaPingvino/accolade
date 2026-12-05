@@ -44,6 +44,7 @@ Made from Accolade's own list of commands, so nothing is left out. In the app ea
 - After a PDF import, settle what it was unsure of: a word's capital, a name's spelling, a group at a time (Review Import Notes)
 - Save a version before the big rewrite, compare any two later, or go on from an old one (Save Version)
 - Record what you sent out, and see in the margin what changed since (Record as Sent Out)
+- Import a producer's revised PDFs as versions: White, Blue and Pink come back in order, in their colours (Import as Version)
 - See what changed since you opened the script (Changes) — **Ctrl+Shift+H**
 - Walk through the open items, to-dos, cuts and notes, one by one (Next Open Item) — **F8**
 - Hear it: the table read gives each character a voice (Table Read)

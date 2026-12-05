@@ -25,8 +25,10 @@ import (
 // middle tab listing the script's versions (history.go), newest first,
 // each with who, when, its colour, what it is based on and the official
 // line's ★. From it a version is opened (read only), compared with now
-// or another, continued from, its relations edited (Details…), and the
-// newest sent-out version withdrawn. It keeps nothing of its own: every
+// or another, continued from, its relations edited (Details…), a
+// received one's changes merged into the script (Merge into Now…), the
+// newest sent-out version withdrawn, and versions from someone else
+// imported (Import as Version…, versions_import.go). It keeps nothing of its own: every
 // change is written to history.toml.
 
 // versionsView is the Versions middle tab.
@@ -43,6 +45,7 @@ type versionsView struct {
 	problem                                       *bidiLabel
 	where                                         *bidiLabel
 	open, compare, continueBtn, details, withdraw *widget.Button
+	merge                                         *widget.Button // a received version's Merge into Now…
 }
 
 // showVersions is Versions > Versions…: the view, as a middle tab.
@@ -127,8 +130,14 @@ func newVersionsView(w *MainWindow) *versionsView {
 		}
 	})
 	vv.withdraw = widget.NewButtonWithIcon(T("Withdraw…"), theme.ContentUndoIcon(), w.withdrawLastIssue)
+	vv.merge = widget.NewButtonWithIcon(T("Merge into Now…"), res(compareIcon)(), func() {
+		if d, ok := vv.chosen(); ok {
+			w.mergeVersionIntoNow(vv.rows, d)
+		}
+	})
 	save := widget.NewButtonWithIcon(T("Save Version…"), res(draftIcon)(), w.showSaveDraft)
 	sent := widget.NewButtonWithIcon(T("Record as Sent Out…"), theme.MailSendIcon(), w.showRecordSentOut)
+	imp := widget.NewButtonWithIcon(T("Import as Version…"), theme.UploadIcon(), w.importAsVersion)
 	edit := widget.NewButtonWithIcon(T("Edit Relations File…"), theme.DocumentIcon(), w.editHistoryFile)
 	closeButton := widget.NewButtonWithIcon(T("Close"), theme.CancelIcon(), func() { w.closeMiddle("versions") })
 
@@ -139,15 +148,15 @@ func newVersionsView(w *MainWindow) *versionsView {
 	vv.listBox = container.NewStack()
 	var actions, more fyne.CanvasObject
 	if w.narrow { // the short labels: two buttons a row fit a phone
-		for b, short := range map[*widget.Button]string{vv.compare: T("Compare"), vv.continueBtn: T("Continue…"), sent: T("Sent Out…")} {
+		for b, short := range map[*widget.Button]string{vv.compare: T("Compare"), vv.continueBtn: T("Continue…"), sent: T("Sent Out…"), imp: T("Import…"), vv.merge: T("Merge…")} {
 			fyne.SetAccessibleLabel(b, b.Text)
 			b.SetText(short)
 		}
-		actions = gridCols(2, vv.open, vv.compare, vv.continueBtn, vv.details, vv.withdraw)
-		more = gridCols(2, save, sent, edit, closeButton)
+		actions = gridCols(2, vv.open, vv.compare, vv.continueBtn, vv.details, vv.merge, vv.withdraw)
+		more = gridCols(2, save, sent, imp, edit, closeButton)
 	} else {
-		actions = hbox(vv.open, vv.compare, vv.continueBtn, vv.details, vv.withdraw)
-		more = hbox(save, sent, layout.NewSpacer(), edit, closeButton)
+		actions = hbox(vv.open, vv.compare, vv.continueBtn, vv.details, vv.merge, vv.withdraw)
+		more = hbox(save, sent, imp, layout.NewSpacer(), edit, closeButton)
 	}
 	vv.box = border(container.NewVBox(vv.where, vv.problem),
 		container.NewVBox(widget.NewSeparator(), actions, more), nil, nil, vv.listBox)
@@ -194,6 +203,10 @@ func (vv *versionsView) follow() {
 		} else {
 			b.Disable()
 		}
+	}
+	vv.merge.Hide()
+	if ok && d.Received {
+		vv.merge.Show()
 	}
 	vv.withdraw.Disable()
 	vv.withdraw.Hide()

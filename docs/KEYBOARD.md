@@ -150,10 +150,11 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Reports… | `production.reports` |  |  |  | P T | :reports |
 | Compare… | `collab.compare` |  |  |  | S M | :compare |
 | Record as Sent Out… | `versions.sentOut` |  |  |  | S O | :record-as-sent-out |
+| Import as Version… | `versions.import` |  |  |  | S I | :import-as-version |
 | Continue from Here… | `versions.continue` |  |  |  | S C | :continue-from-here |
 | Changes Since | `versions.since` |  |  |  |  | :changes-since |
 | Edit Relations File… | `versions.editHistory` |  |  |  | S F | :edit-relations-file |
-| Issue Revision… | `versions.issue` |  |  |  | S I | :issue-revision |
+| Issue Revision… | `versions.issue` |  |  |  | S P | :issue-revision |
 | Lock Pages | `versions.lockPages` |  |  |  | S L | :lock-pages-rigid |
 | Versions Style | `versions.style` |  |  |  | S R | :versions-style |
 | Preview PDF | `view.preview` | Ctrl+Shift+P | Cmd+Shift+P | Ctrl+Shift+P | G V | :preview |

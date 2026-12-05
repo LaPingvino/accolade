@@ -239,6 +239,8 @@ func findTable() []findSetting {
 			inPrefs("line numbers", "show-line-numbers"), inPalette("line numbers", "set.lineNumbers")}},
 		{"Production: breakdown and schedule", []findRoute{onRibbon("Production", "Break Down", "production.tag"), inMenu("Production", "production.breakdown"),
 			inPalette("break down", "production.breakdown"), inPalette("stripboard", "production.stripboard")}},
+		{"Import someone's version", []findRoute{onRibbon("Versions", "Versions", "versions.import"), inMenu("Versions", "versions.import"), inMenu("File", "versions.import"),
+			inPalette("import as version", "versions.import"), inPalette("revised pdf", "versions.import")}},
 		{"Versions style", []findRoute{onRibbon("Versions", "Options", "versions.style"), inMenu("Versions", "versions.style"), inPrefs("versions style", revisionStylePref)}},
 		{"Suggest from the source", []findRoute{onRibbon("Adaptation", "Options", "set.suggest"), inPrefs("suggest", suggestPref), inPalette("suggest", "set.suggest")}},
 		{"Hide the title page (the view)", []findRoute{onRibbon("View", "Open Alone", "view.hideTitlePage"), inMenu("View", "view.hideTitlePage"), inPalette("hide title page", "view.hideTitlePage")}},

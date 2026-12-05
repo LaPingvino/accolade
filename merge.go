@@ -330,6 +330,9 @@ func (w *MainWindow) applyMerge(ms *mergeState, done func(error)) {
 			Msg: T("Merged %s from %s, kept as a new draft", TN(n, "%d change", "%d changes"), name)}
 		w.applyStruct(text, res, false, -1, 0)
 		like := savedDraft{Name: T("Merged from %s", name), Kind: kindDraft, MergedFrom: name, Base: ms.baseID}
+		if ms.theirsID != "" { // a version's changes: the merge is based on it too
+			like.Base, like.alsoBasedOn = "", ms.theirsID
+		}
 		w.addDraftLike(like, false, func(_ savedDraft, _ bool, err error) { finish(err) })
 	})
 }
