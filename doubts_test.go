@@ -145,6 +145,15 @@ func TestImportNotesFromPDF(t *testing.T) {
 	if a, b := computeStats(noted, 0, nil), computeStats(plain, 0, nil); a.Scenes != b.Scenes || a.Pages != b.Pages {
 		t.Errorf("stats with the notes %+v, without %+v", a, b)
 	}
+	if a, b := hasNamePairs(noted, nil), hasNamePairs(plain, nil); a != b {
+		t.Errorf("name pairs with the notes %v, without %v", a, b)
+	}
+	if a, b := headingsLanguage(noted, ""), headingsLanguage(plain, ""); a != b {
+		t.Errorf("headings' language with the notes %q, without %q", a, b)
+	}
+	if a, b := scriptCharacters(noted, nil), scriptCharacters(plain, nil); strings.Join(a, "|") != strings.Join(b, "|") {
+		t.Errorf("characters with the notes %v, without %v", a, b)
+	}
 	// a note is no plain note: the Notes pane leaves it to Import Notes
 	for _, it := range openItemsOf(noted, nil, false, false) {
 		if strings.Contains(it.Raw, "[[import") {
@@ -400,4 +409,78 @@ func TestImportNotesScreenshots(t *testing.T) {
 	snap("4-group-preview")
 	test.Tap(w.doubtAsked.take)
 	snap("5-after")
+}
+
+// A writer's own note that starts like one ("[[import the old scene]]")
+// is a plain note: the Notes pane's, not Import Notes'.
+func TestImportNotesOwnNote(t *testing.T) {
+	text := "INT. ROOM - DAY\n\nA line. [[import the old scene here]]\n"
+	if n := importNotesOf(text); len(n) != 0 {
+		t.Errorf("import notes %v", n)
+	}
+	items := openItemsOf(text, nil, false, false)
+	if len(items) != 1 || items[0].Kind != openNote {
+		t.Errorf("Notes pane items %+v", items)
+	}
+}
+
+// A script imported with notes opens without the loose reading's
+// question: its notes are no old reading.
+func TestImportNotesReopened(t *testing.T) {
+	w := doubtsWindow(t)
+	if w.notice.box.Visible() {
+		t.Errorf("a notice on opening: %q", w.notice.text.Text)
+	}
+}
+
+// rowsScript has two rows notes of one group (as Lexington's own tests
+// write them): a centred line with no speech under it, read as a
+// heading, that may be a name and its parenthetical.
+func rowsScript(t *testing.T) string {
+	t.Helper()
+	d := lex.Doubt{Kind: lex.DoubtHeading, Reason: "a centred line with no speech under it", Rows: true,
+		Reading:      lex.RowsText(lex.Screenplay{{Type: lex.TypeCenter, Contents: "INTERMISSION"}, {Type: lex.TypeCenter, Contents: "(Over music)"}}),
+		Alternatives: []string{lex.RowsText(lex.Screenplay{{Type: lex.TypeSpeaker, Contents: "INTERMISSION"}, {Type: lex.TypeParen, Contents: "(Over music)"}})}}
+	note := " [[" + d.Note() + "]]"
+	return "INT. HALL - NIGHT\n\nThe lights go down.\n\n> INTERMISSION" + note + " <\n> (Over music) <\n\nThe lights come up.\n\n" +
+		"EXT. YARD - DAY\n\nA dog.\n\n> INTERMISSION" + note + " <\n> (Over music) <\n\nThe dog sleeps.\n"
+}
+
+// A rows note (its reading rows, not text): listed, a chip of its kind,
+// taken as the rows it offers; changed since, its group's Take says so
+// and changes nothing.
+func TestImportNotesRows(t *testing.T) {
+	w, _ := scriptWindow(t, rowsScript(t))
+	ns := importNotesOf(w.textEditor.Text())
+	if len(ns) != 2 || !ns[0].Rows || ns[0].Group() != "heading" {
+		t.Fatalf("notes %+v", ns)
+	}
+	w.showImportNotes()
+	if got := paneRows(w.doubtsPane()); len(got) != 3 || got[0] != "# Heading or name" {
+		t.Errorf("rows %v", got)
+	}
+	var labels []string
+	for _, c := range w.doubtChips(w.textEditor.Text()) {
+		labels = append(labels, c.Label)
+	}
+	if strings.Join(labels, "|") != "⚑ Heading or name?|⚑ Heading or name?" {
+		t.Errorf("chips %v", labels)
+	}
+	w.takeImportNote(ns[0], 0)
+	text := w.textEditor.Text()
+	if !strings.Contains(text, "INTERMISSION\n(Over music)") || len(importNotesOf(text)) != 1 {
+		t.Fatalf("taken:\n%s", text)
+	}
+	// the other changed by hand: the preview's Take cannot take it
+	replaceText(t, w, "> (Over music) <", "> (Over drums) <")
+	before := w.textEditor.Text()
+	w.previewDoubtGroup(w.doubtsPane().groups[0])
+	pv := w.doubtAsked
+	if pv == nil || len(pv.notes) != 1 {
+		t.Fatalf("preview %+v", pv)
+	}
+	test.Tap(pv.take)
+	if w.textEditor.Text() != before || w.doubtAsked == nil || !strings.Contains(pv.say.Text, "changed where the note is") {
+		t.Errorf("a stale rows note: text changed %v, preview open %v, says %q", w.textEditor.Text() != before, w.doubtAsked != nil, pv.say.Text)
+	}
 }

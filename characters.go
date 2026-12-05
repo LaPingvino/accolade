@@ -13,6 +13,7 @@ import (
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 	"github.com/LaPingvino/accolade/internal/editor/syntax"
+	"github.com/LaPingvino/lexington/lex"
 )
 
 // The character picker (the toolbar's Character button), the quick one
@@ -45,9 +46,10 @@ func scriptCharacters(text string, starts []string) []string {
 	return names
 }
 
-// cueName is a cue's name: without @, ^, and extensions such as (V.O.).
+// cueName is a cue's name: without @, ^, its notes (an import's), and
+// extensions such as (V.O.).
 func cueName(cue string) string {
-	n := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(cue), "^"))
+	n := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(lex.StripNotes(cue)), "^"))
 	n = strings.TrimPrefix(n, "@")
 	if i := strings.Index(n, "("); i >= 0 {
 		n = n[:i]

@@ -502,7 +502,10 @@ func claimedNote(inside string) bool {
 	if t == "" {
 		return false
 	}
-	if lex.NoteColor("[["+inside+"]]") != "" || fountain.IsSourceLink(inside) || lex.IsDoubtNote(inside) {
+	if lex.NoteColor("[["+inside+"]]") != "" || fountain.IsSourceLink(inside) {
+		return true
+	}
+	if _, err := lex.ParseDoubt(inside); err == nil { // (a note of one's own that starts "import " is not one)
 		return true
 	}
 	if _, ok := lex.ParseBoard(inside); ok {
