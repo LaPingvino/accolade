@@ -4,13 +4,16 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+	"unicode"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
@@ -620,5 +623,153 @@ func TestImportNotesRuleOffered(t *testing.T) {
 	text := w.textEditor.Text()
 	if strings.Contains(text, "\nFURHMANN\n") || len(importNotesOf(text)) != 3 || len(scriptCorrections(text)) != 1 {
 		t.Errorf("after the rule, %d notes:\n%s", len(importNotesOf(text)), text)
+	}
+}
+
+// caseScript has a note of each case kind (Lexington writes them so): a
+// sentence start, a parenthetical in capitals with two alternatives, a
+// proper noun twice on a line.
+func caseScript() string {
+	sentence := lex.Doubt{Kind: lex.DoubtSentenceCase, Reason: "small capitals hide the case; typed in lower case at a sentence's start",
+		Reading: "grandpa", Alternatives: []string{"Grandpa"}}
+	paren := lex.Doubt{Kind: lex.DoubtParenCase, Scope: "speeches", Reason: "read as typed; parentheticals are in lower case, names and I kept",
+		Reading: "(GETTING UP AND PREPARING TO LEAVE)", Alternatives: []string{"(getting up and preparing to leave)", "(Getting up and preparing to leave)"}}
+	proper := lex.Doubt{Kind: lex.DoubtProperNoun, Reason: "small capitals hide the case; the script writes Esperanto elsewhere",
+		Reading: "esperanto", Alternatives: []string{"Esperanto"}}
+	note := func(d lex.Doubt) string { return " [[" + d.Note() + "]]" }
+	return "INT. STATION - DAY\n\nDOMINIK\nYes. grandpa" + note(sentence) + ", I see her.\n\n" +
+		"MARC\n(GETTING UP AND PREPARING TO LEAVE)" + note(paren) + "\nWe speak Esperanto.\n\n" +
+		"Films of esperanto" + note(proper) + "-meetings and talks in esperanto" + note(proper) + ", etc.\n"
+}
+
+// promisedText is text as note n promises it with its alternative alt:
+// the alternative in place of its reading, the note gone (as
+// fountain.ApplyDoubt takes it out), the rest as it was.
+func promisedText(t *testing.T, text string, n importNote, alt int) string {
+	t.Helper()
+	before, after := text[:n.Doubt.At], text[n.Doubt.End:] // (bytes: the note's own End is in runes)
+	if b, ok := strings.CutSuffix(before, " "); ok {
+		before = b
+	} else {
+		after = strings.TrimPrefix(after, " ")
+	}
+	if !strings.HasSuffix(before, n.Reading) {
+		t.Fatalf("line %d: the note does not follow its reading %q", n.Line+1, n.Reading)
+	}
+	return before[:len(before)-len(n.Reading)] + n.Alternatives[alt] + after
+}
+
+// sweepCaseNotes takes every alternative of every case note (sentence
+// start, parenthetical, proper noun) in text the ways the pane does:
+// the note's own button (as its chip's menu), the group's preview, and
+// "…and All Like It"; each gives exactly what the note promised (Joop,
+// 0.23.0: a case correction "only made the And uppercase").
+func sweepCaseNotes(t *testing.T, text string) {
+	t.Helper()
+	w, _ := scriptWindow(t, text)
+	text = w.textEditor.Text()
+	lang := w.fixLanguage()
+	swept := 0
+	for _, n := range importNotesOf(text) {
+		switch n.Kind {
+		case lex.DoubtSentenceCase, lex.DoubtParenCase, lex.DoubtProperNoun:
+		default:
+			continue
+		}
+		for a, alt := range n.Alternatives {
+			swept++
+			want := promisedText(t, text, n, a)
+			if got, err := takeNote(text, lang, n, a); err != nil || got != want {
+				t.Errorf("line %d, %q → %q taken: %v\n%s", n.Line+1, n.Reading, alt, err, firstDiff(got, want))
+			}
+			if got, err := takeNotes(text, lang, []importNote{n}, []int{a}); err != nil || got != want {
+				t.Errorf("line %d, %q → %q in its group: %v\n%s", n.Line+1, n.Reading, alt, err, firstDiff(got, want))
+			}
+			c, ok := noteRule(n, a)
+			if !ok {
+				continue
+			}
+			// the rule: its line as with every note like it on the line taken
+			var same []importNote
+			var alts []int
+			for _, m := range importNotesOf(text) {
+				if m.Line == n.Line && m.Kind == n.Kind && m.Reading == n.Reading {
+					same, alts = append(same, m), append(alts, slices.Index(m.Alternatives, alt))
+				}
+			}
+			all, err := takeNotes(text, lang, same, alts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			run, err := runCorrection(text, lang, c)
+			if err != nil {
+				t.Errorf("line %d, the rule %q → %q: %v", n.Line+1, n.Reading, alt, err)
+				continue
+			}
+			got, wantLine := strings.Split(run.all, "\n"), strings.Split(all, "\n")[n.Line]
+			if n.Line >= len(got) || got[n.Line] != wantLine {
+				t.Errorf("line %d, the rule %q → %q:\n%s", n.Line+1, n.Reading, alt, firstDiff(run.all, all))
+			}
+		}
+	}
+	if swept == 0 {
+		t.Error("no case note swept")
+	}
+	t.Logf("%d case-note alternatives swept", swept)
+}
+
+// firstDiff is the first line where got and want differ.
+func firstDiff(got, want string) string {
+	g, w := strings.Split(got, "\n"), strings.Split(want, "\n")
+	for i := range max(len(g), len(w)) {
+		var a, b string
+		if i < len(g) {
+			a = g[i]
+		}
+		if i < len(w) {
+			b = w[i]
+		}
+		if a != b {
+			return fmt.Sprintf("line %d:\n got %q\nwant %q", i+1, a, b)
+		}
+	}
+	return "(the same)"
+}
+
+// Every case note's every alternative is taken as promised.
+func TestImportNotesCaseSweep(t *testing.T) {
+	sweepCaseNotes(t, caseScript())
+}
+
+// The same on a real PDF (CASE_NOTES_PDF, a private file: never in the
+// repository), read with its notes as Accolade reads it; and no lower
+// case alternative of a parenthetical in capitals capitalises a little
+// word ("(getting up And preparing to leave)": Lexington 1.75 keeps
+// every word of every cue as a name, a misread cue's AND too).
+func TestImportNotesCaseSweepReal(t *testing.T) {
+	pdf := os.Getenv("CASE_NOTES_PDF")
+	if pdf == "" {
+		t.Skip("set CASE_NOTES_PDF to a PDF to read with its import notes")
+	}
+	noted, _, err := importPDF(context.Background(), pdf, nil, "", false, true, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sweepCaseNotes(t, noted)
+	little := map[string]bool{"and": true, "or": true, "but": true, "the": true, "a": true, "an": true, "of": true, "to": true, "in": true, "on": true, "at": true, "his": true, "her": true}
+	for _, n := range importNotesOf(noted) {
+		if n.Kind != lex.DoubtParenCase || strings.ContainsFunc(n.Reading, unicode.IsLower) {
+			continue
+		}
+		for _, alt := range n.Alternatives {
+			if !strings.ContainsFunc(alt, unicode.IsLower) {
+				continue
+			}
+			for _, word := range strings.FieldsFunc(alt, func(r rune) bool { return !unicode.IsLetter(r) }) {
+				if little[strings.ToLower(word)] && word != strings.ToLower(word) {
+					t.Errorf("line %d: %q offered for %q: %q capitalised", n.Line+1, alt, n.Reading, word)
+				}
+			}
+		}
 	}
 }
