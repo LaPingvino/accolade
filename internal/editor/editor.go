@@ -230,6 +230,10 @@ type ScriptEditor struct {
 	laid                laidOut                             // the last layout, for its key
 	// offstage: out of sight (SetOffstage); stale: changed since laid out
 	offstage, stale bool
+	// headless: no Fyne app behind it (NewHeadless): laid out, never
+	// drawn; pageSize is its page's rows (SetPageRows)
+	headless bool
+	pageSize int
 }
 
 // Chip is a stretch of the text, [Start, End) in runes, drawn as Label
@@ -622,6 +626,9 @@ func (e *ScriptEditor) relayout() {
 		}
 	}
 
+	if e.headless { // a terminal draws it from View (headless.go)
+		return
+	}
 	th := e.Theme()
 	v := theme.VariantLight
 	if app := fyne.CurrentApp(); app != nil {
@@ -2020,6 +2027,9 @@ func (e *ScriptEditor) Key(name fyne.KeyName, extend bool) {
 func (e *ScriptEditor) AcceptsTab() bool { return true }
 
 func (e *ScriptEditor) pageRows() int {
+	if e.headless {
+		return max(e.pageSize-1, 1)
+	}
 	return max(int(e.Size().Height/e.cellHeight())-1, 1)
 }
 

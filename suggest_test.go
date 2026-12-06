@@ -217,7 +217,7 @@ func TestSuggestUsed(t *testing.T) {
 		t.Errorf("all used, still: %q", h)
 	}
 	tabKey(w2)
-	if got := w2.textEditor.Text(); got != all || !w2.cueHere() {
+	if got := w2.textEditor.Text(); got != all || !cueHere(w2) {
 		t.Errorf("Tab with nothing to offer on an empty line starts a cue (keyflow.go): %q", got[len(all):])
 	}
 	typeText(w2, "\nTOM")
@@ -243,7 +243,7 @@ func TestSuggestDismiss(t *testing.T) {
 		t.Errorf("came back: %q", h)
 	}
 	tabKey(w)
-	if got := tail(w); got != "" || !w.cueHere() {
+	if got := tail(w); got != "" || !cueHere(w) {
 		t.Errorf("Tab after Esc: %q, not a cue started (keyflow.go)", got)
 	}
 	w.textEditor.Undo()
@@ -270,7 +270,7 @@ func TestSuggestPreference(t *testing.T) {
 		t.Errorf("off, a hint: %q", h)
 	}
 	tabKey(w)
-	if got := tail(w); got != "" || !w.cueHere() {
+	if got := tail(w); got != "" || !cueHere(w) {
 		t.Errorf("off, Tab: %q, not a cue started (keyflow.go)", got)
 	}
 	w.textEditor.Undo()
@@ -296,7 +296,7 @@ func TestSuggestNoSource(t *testing.T) {
 		t.Errorf("no source, a hint: %q", h)
 	}
 	tabKey(w)
-	if got := tail(w); got != "" || !w.cueHere() {
+	if got := tail(w); got != "" || !cueHere(w) {
 		t.Errorf("no source, Tab: %q, not a cue started (keyflow.go)", got)
 	}
 

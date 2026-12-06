@@ -85,7 +85,7 @@ func (c lexConf) plainFileForm(path, text, lang string) string {
 
 // writesBundle tells whether saving to path writes a bundle (a plain
 // .highland stays plain).
-func (w *MainWindow) writesBundle(path string) bool {
+func (w *docFile) writesBundle(path string) bool {
 	inBundle := bundleKindOf(path) != notBundle || w.bundle != nil && sameFile(path, w.bundle.Path) // a folder opened as one
 	return inBundle && (w.bundle != nil || !w.isPlainBundle(path))
 }
@@ -93,7 +93,7 @@ func (w *MainWindow) writesBundle(path string) bool {
 // scriptTexts are the texts saving to path writes for the editor's
 // text: the file's (a bundle's text.fountain), and a bundle's text in
 // the language ("" none, for the standard language and Markdown).
-func (w *MainWindow) scriptTexts(path, text string) (main, native string, hasNative bool) {
+func (w *docFile) scriptTexts(path, text string) (main, native string, hasNative bool) {
 	switch {
 	case w.markdown:
 		return text, "", false
@@ -111,6 +111,6 @@ func (w *MainWindow) scriptTexts(path, text string) (main, native string, hasNat
 
 // keepsFountainCopy tells whether a bundle at path keeps text.fountain
 // beside its language's text: always, but an .accolade as chosen.
-func (w *MainWindow) keepsFountainCopy(path string) bool {
+func (w *docFile) keepsFountainCopy(path string) bool {
 	return !w.noFountainCopy || !strings.EqualFold(filepath.Ext(strings.TrimRight(path, `/\`)), typeAccolade.ext)
 }

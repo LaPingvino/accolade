@@ -50,7 +50,7 @@ func newScriptEditor(w *MainWindow) *editor.ScriptEditor {
 		if (w == nil || !w.markdown) && tab.tab(e) { // names and headings: a screenplay's
 			return true
 		}
-		return w.flowTab() // the Final Draft flow (keyflow.go)
+		return flowTab(w) // the Final Draft flow (keyflow.go)
 	}
 	vi := attachVim(w, e, true)
 	if w != nil {
@@ -78,56 +78,15 @@ func newScriptEditor(w *MainWindow) *editor.ScriptEditor {
 // vim moves through the outline (a document's does not); each folds its
 // own headings.
 func attachVim(w *MainWindow, e *editor.ScriptEditor, script bool) *vim {
-	vi := newVim(e)
-	vi.on = func() bool { return w != nil && w.editorKeys() != "standard" }
-	vi.helix = func() bool { return w != nil && w.editorKeys() == "helix" }
-	vi.status = func(s string) {
-		if w != nil {
-			w.setStatus(s)
-		}
+	var s session
+	if w != nil {
+		s = w
 	}
-	vi.search = func() {
-		if w != nil {
-			w.showFind()
-		}
-	}
-	vi.ex = func(visual [2]int) {
-		if w != nil {
-			w.showEx(visual)
-		}
-	}
+	vi := attachKeys(s, e, script)
 	vi.org = func(cmd string) bool { return script && w != nil && w.org(cmd) }
-	vi.tree = func() *structure.Tree { // the script as the window reads it (its language's headings)
-		if !script || w == nil || w.markdown {
-			return nil
-		}
-		tr, _ := w.structTree(e.Text())
-		return tr
-	}
-	vi.beats = func() []beatAt { // the window's: its language's headings, Every Section Is a Beat
-		if !script || w == nil || w.markdown {
-			return nil
-		}
-		text := e.Text()
-		if b := scriptBeats(text, outlineOf(text, w.sceneStarts()), w.everySectionBeat); b != nil {
-			return b
-		}
-		return []beatAt{} // none: not read plainly again
-	}
-	vi.caseRead = func(lost []int) caseRead { // the script's names, its language's elements (case.go)
-		if w == nil {
-			return readForCase(e.Text(), nil, lost)
-		}
-		return w.caseReadOf(e, lost)
-	}
 	vi.noticed = func(what string, line int) {
 		if script && w != nil {
 			w.tipNoticed(what, line)
-		}
-	}
-	vi.exWith = func(visual [2]int, text string) {
-		if w != nil {
-			w.showExWith(visual, text)
 		}
 	}
 	vi.fold = func(cmd rune) {
@@ -167,11 +126,7 @@ func attachVim(w *MainWindow, e *editor.ScriptEditor, script bool) *vim {
 	if script && w != nil {
 		vi.zoomPage = w.zoomPage
 	}
-	vi.prompt = func(label string, names []string, done func(string)) {
-		if w != nil {
-			w.showPromptNames(label, names, done)
-		}
-	}
+	onKey, onShortcut, onRune := e.OnKey, e.OnShortcut, e.OnRune
 	e.OnKey = func(k *fyne.KeyEvent) bool {
 		if w != nil {
 			w.tipInput() // no tip while typing (tips.go)
@@ -186,33 +141,98 @@ func attachVim(w *MainWindow, e *editor.ScriptEditor, script bool) *vim {
 		if script && w != nil && w.citeKey(k) { // the @ list's keys while it is open (cite_complete.go)
 			return true
 		}
-		return vi.key(k)
+		return onKey(k)
 	}
 	e.OnShortcut = func(s fyne.Shortcut) bool {
 		if w != nil && w.menuShortcut(s) {
 			return true
 		}
-		return vi.shortcut(s)
+		return onShortcut(s)
 	}
 	e.OnRune = func(r rune) bool {
 		if w != nil {
 			w.tipInput()
 		}
-		if vi.rune(r) {
-			return true
-		}
-		if script && unicode.IsLower(r) && w.cueHere() { // a cue Tab started: in capitals
-			e.Edit(func(b *buffer.Buffer) { b.Insert(string(unicode.ToUpper(r))) })
-			return true
-		}
-		if w == nil || w.settings == nil || !w.settings.GetBoolean("auto-close-brackets") {
-			return false
-		}
-		return closeBracket(e, r)
+		return onRune(r)
 	}
 	if w != nil { // Alt let go alone: the ribbon's key tips (ribbon.go)
 		e.OnKeyUp = func(k *fyne.KeyEvent) { w.altUp(k.Name) }
 		e.OnFocusLost = w.altCancel
+	}
+	return vi
+}
+
+// attachKeys gives an editor a session's keys, as both front ends have
+// them: vim or helix as the preferences say (vim.go), Tab's cue typed in
+// capitals (keyflow.go), brackets closed as they are typed. s may be nil
+// (an editor alone). script: the script's editor, read as its units.
+func attachKeys(s session, e *editor.ScriptEditor, script bool) *vim {
+	none := isNilSession(s)
+	vi := newVim(e)
+	vi.on = func() bool { return !none && s.editorKeys() != "standard" }
+	vi.helix = func() bool { return !none && s.editorKeys() == "helix" }
+	vi.status = func(text string) {
+		if !none {
+			s.setStatus(text)
+		}
+	}
+	vi.search = func() {
+		if !none {
+			s.showFind()
+		}
+	}
+	vi.ex = func(visual [2]int) {
+		if !none {
+			s.showExWith(visual, "")
+		}
+	}
+	vi.tree = func() *structure.Tree { // the script as the session reads it (its language's headings)
+		if !script || none || s.isMarkdown() {
+			return nil
+		}
+		tr, _ := s.structTree(e.Text())
+		return tr
+	}
+	vi.beats = func() []beatAt { // the session's: its language's headings, Every Section Is a Beat
+		if !script || none || s.isMarkdown() {
+			return nil
+		}
+		text := e.Text()
+		if b := scriptBeats(text, outlineOf(text, s.sceneStarts()), s.everySection()); b != nil {
+			return b
+		}
+		return []beatAt{} // none: not read plainly again
+	}
+	vi.caseRead = func(lost []int) caseRead { // the script's names, its language's elements (case.go)
+		if none {
+			return readForCase(e.Text(), nil, lost)
+		}
+		return s.caseReadOf(e, lost)
+	}
+	vi.exWith = func(visual [2]int, text string) {
+		if !none {
+			s.showExWith(visual, text)
+		}
+	}
+	vi.prompt = func(label string, names []string, done func(string)) {
+		if !none {
+			s.showPromptNames(label, names, done)
+		}
+	}
+	e.OnKey = vi.key
+	e.OnShortcut = vi.shortcut
+	e.OnRune = func(r rune) bool {
+		if vi.rune(r) {
+			return true
+		}
+		if script && unicode.IsLower(r) && cueHere(s) { // a cue Tab started: in capitals
+			e.Edit(func(b *buffer.Buffer) { b.Insert(string(unicode.ToUpper(r))) })
+			return true
+		}
+		if none || s.prefs() == nil || !s.prefs().GetBoolean("auto-close-brackets") {
+			return false
+		}
+		return closeBracket(e, r)
 	}
 	return vi
 }
@@ -257,16 +277,26 @@ func closeBracket(e *editor.ScriptEditor, r rune) bool {
 // its end, then break the line. It reports false
 // to leave Enter to the editor (auto-indent off, or a selection).
 func completeLine(w *MainWindow, e *editor.ScriptEditor) bool {
-	if w != nil && w.settings != nil && !w.settings.GetBoolean("auto-indent") {
+	var s session
+	if w != nil {
+		s = w
+	}
+	return enterLine(s, e)
+}
+
+// enterLine is completeLine in a session (nil: an editor alone).
+func enterLine(s session, e *editor.ScriptEditor) bool {
+	none := isNilSession(s)
+	if !none && !autoIndent(s) {
 		return false
 	}
-	if w != nil && w.markdown { // no screenplay elements: lists go on
+	if !none && s.isMarkdown() { // no screenplay elements: lists go on
 		return continueList(e)
 	}
 	if e.SelectedText() != "" {
 		return false
 	}
-	if w.flowEnter() { // the Final Draft flow (keyflow.go)
+	if flowEnter(s) { // the Final Draft flow (keyflow.go)
 		return true
 	}
 
@@ -282,11 +312,15 @@ func completeLine(w *MainWindow, e *editor.ScriptEditor) bool {
 			ps, _ := lineBounds(text, start-1)
 			prev = string(text[ps : start-1])
 		}
-		formatted, kind = formatCompletedLine(prev, line, w.sceneStarts())
+		var starts []string
+		if !none {
+			starts = s.sceneStarts()
+		}
+		formatted, kind = formatCompletedLine(prev, line, starts)
 	}
 	// after a scene heading, the blank line Fountain wants and the action
 	breaks := "\n"
-	if kind == "Scene Heading" && w.flowOn() {
+	if kind == "Scene Heading" && flowOn(s) {
 		breaks = "\n\n"
 	}
 
@@ -299,7 +333,7 @@ func completeLine(w *MainWindow, e *editor.ScriptEditor) bool {
 		})
 	})
 	if len(breaks) == 2 {
-		w.flowHeadingDone()
+		flowHeadingDone(s)
 	}
 	return true
 }

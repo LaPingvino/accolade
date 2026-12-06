@@ -3,7 +3,6 @@
 package main
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -36,6 +35,9 @@ import (
 )
 
 type MainWindow struct {
+	// docFile is the document's file and the keys' state: what a
+	// terminal's session has too (doc_file.go)
+	docFile
 	fyneWindow fyne.Window
 	app        *Application
 	// fixupFrom: the file the script was imported from, until saved or
@@ -89,7 +91,6 @@ type MainWindow struct {
 	// (applyEditorSettings), "" before the first
 	keysApplied string
 	// the ex command line (ex_window.go)
-	exState       exState
 	exBar         *fyne.Container
 	exEntry       *exLine
 	exLabel       *widget.Label
@@ -174,26 +175,9 @@ type MainWindow struct {
 	}
 	countTimer *uiTimer // the status bar's counts, after typing (markdown.go)
 	countNow   bool     // count the status bar's words now, not after a pause
-	// language is the script's language ("en", "eo", ...): its scene
-	// headings (language.go)
-	language string
 	// newLanguage is the language picked on File > New in: since the
 	// script's language was last set: New's, before the script's
 	newLanguage string
-	// noFountainCopy: the script's .accolade keeps no text.fountain beside
-	// its language's text (script_text.go)
-	noFountainCopy bool
-	// everySectionBeat: every section of the script is a beat, marked
-	// [[beat]] or not (Revision > Beats: Every Section Is a Beat; the
-	// script's own, kept in its .accolade)
-	everySectionBeat bool
-	// carried is the Lexington configuration the script brought (an
-	// .accolade's, lexington_carried.go), laid over the machine's for it
-	// only; nil for none
-	carried *carriedConf
-	// ownFormat is the script's format when its .accolade names one
-	// (else the settings' "script-format"), scriptFormatKey
-	ownFormat string
 	// newFormat is the format picked on File > New as: (format_local.go):
 	// New's, here only ("" the settings')
 	newFormat string
@@ -201,24 +185,8 @@ type MainWindow struct {
 	// blocks whether it has buttons (cmdEnv's, read once a format)
 	menuFormat string
 	blocks     *bool
-	// titleChoice is the script's title page template, chosen for it or
-	// come with its .accolade ("" none); titleKept the one kept for its
-	// file on this machine ("" none yet: it prints with the default),
-	// titlepage_choice.go
-	titleChoice, titleKept string
-	// dualNames is the script's choice of a speech and its translation
-	// with the name once: "on", "off", "" none (dualnames_choice.go)
-	dualNames string
 	// adoptAsked is the Add to My Settings dialog shown last (for tests)
 	adoptAsked *adoptDialog
-	// languageSaid: the script's language was said (by its file, or chosen
-	// since), not only assumed from the preferences (script_text.go)
-	languageSaid bool
-	// format is how the script's file stores it (encoding.go)
-	format fileFormat
-	// bundle is the TextBundle (.textbundle, .textpack, .highland, .accolade) the
-	// script is the text of, nil for a plain file (bundle.go)
-	bundle *textBundle
 	// pics reads the document's pictures (pictures.go), for picsKey
 	pics    *images.Loader
 	picsKey picturesKey
@@ -226,9 +194,6 @@ type MainWindow struct {
 	// unsavedDir is where an unsaved document's pictures are read from
 	// (an import's folder: importedPictures)
 	unsavedDir string
-	// plainBundle is a file with a bundle's name holding plain text (a
-	// .highland that is no zip), saved as plain text again
-	plainBundle string
 	// bundleQ are the writes into the bundle, in the background
 	// (bundle_queue.go); bundleGen counts the bundles the window had
 	bundleQ      bundleQueue
@@ -260,7 +225,6 @@ type MainWindow struct {
 	sheetDown     bool
 	sheetBefore   float64
 	unsavedSource string        // the source chosen for a script not saved yet (source.go)
-	unsavedExtras string        // the kept extras of a script not saved yet (extras.go)
 	dismissed     *dismissCache // the findings dismissed beside the document, as read (dismissed_place.go)
 	freshPages    *freshPages   // a bundle's screenplay source pages, being written (screenplay_pages.go)
 	// flattenTo is where a bundle's extras go when it is saved as a plain
@@ -281,19 +245,14 @@ type MainWindow struct {
 	saveAsAsked            *saveAsAsk        // the Save As chooser last opened (saveas_dialog.go)
 	sourceBeside           string
 	highlandWarned         map[string]bool // the files the Highland warning was given for
-	// markdown: the document is Markdown, not a screenplay (markdown.go)
-	markdown       bool
-	previewPane    *previewPanel // a Markdown document's preview
-	previewSetup   *previewSetup // Preview PDF's page setup (pagesetup.go)
-	previewVisible bool
-	pages          *pageView // the page view: a PDF's pages (pageview.go)
-	pagesVisible   bool
-	previewDir     string // the folder of the PDF the page view shows
-	previewGen     int    // Preview PDF's latest making: an older one's pages are dropped
+	previewPane            *previewPanel   // a Markdown document's preview
+	previewSetup           *previewSetup   // Preview PDF's page setup (pagesetup.go)
+	previewVisible         bool
+	pages                  *pageView // the page view: a PDF's pages (pageview.go)
+	pagesVisible           bool
+	previewDir             string // the folder of the PDF the page view shows
+	previewGen             int    // Preview PDF's latest making: an older one's pages are dropped
 
-	// File management
-	currentFile string
-	hasChanges  bool
 	// filledWith is the text the window was filled with and has no file
 	// for: the sample script, or an import; while the text is that,
 	// opening a file replaces it (openPath)
@@ -323,9 +282,6 @@ type MainWindow struct {
 	quickTimer  *uiTimer    // the usage counts' save
 	ownQuick    *quickStore // the counts of a window with no app (a test's)
 	palette     *palette
-
-	// Settings
-	settings *Settings
 
 	// Find/Replace
 	findVisible bool
@@ -396,14 +352,12 @@ type MainWindow struct {
 
 	// Current cursor position for element detection
 	currentElement string
-	flow           keyFlow // the Final Draft keyboard flow (keyflow.go)
 }
 
 func NewMainWindow(app *Application) *MainWindow {
 	window := &MainWindow{
 		fyneWindow:   app.fyneApp.NewWindow(T("Accolade")),
 		app:          app,
-		hasChanges:   false,
 		isFullscreen: false,
 		findVisible:  false,
 		lexParser:    NewLexingtonParser(),
@@ -682,71 +636,30 @@ func (w *MainWindow) LoadFile(filePath string) error {
 		return w.openOutline(filePath)
 	}
 
-	// the text of a .textbundle folder opens the bundle
-	if b, ok := bundleOf(filePath); ok {
-		filePath = b
-	}
 	// all read before anything changes: a file that cannot be read
-	// leaves the window as it was
-	var bundle *textBundle
-	plain := ""
-	var content []byte
-	var err error
-	if isBundlePath(filePath) {
-		bundle, content, err = readBundle(filePath)
-		if errors.Is(err, errNotZip) && strings.EqualFold(filepath.Ext(filePath), ".highland") {
-			bundle, plain = nil, filePath // Fountain with Highland's name
-			content, err = os.ReadFile(filePath)
-		}
-	} else {
-		content, err = os.ReadFile(filePath)
-	}
+	// leaves the window as it was (doc_file.go)
+	r, err := w.readScript(filePath)
 	if err != nil {
-		return fmt.Errorf(T("failed to read file: %v"), err)
+		return err
 	}
-	w.newDocument() // read: a shared script stays with the peers
-	w.plainBundle = plain
-	w.setBundle(bundle)
+	filePath = r.path // a .textbundle's text: the bundle
+	w.newDocument()   // read: a shared script stays with the peers
+	w.plainBundle = r.plain
+	w.setBundle(r.bundle)
 	w.forgetUnsavedExtras()
-	// what an .accolade brought, for this script only (lexington_carried.go)
-	if bundle != nil && carriesConf(filePath) {
-		w.setCarried(bundle.carried, bundle.ours.Format)
-	} else {
-		w.setCarried(w.keptFormatsOf(filePath)) // its own formats, kept for it on this machine (format_local.go)
-	}
-	w.openTitleChoice(filePath, bundle)
-	w.openDualNames(filePath, bundle)
-
+	// what an .accolade brought, for this script only (lexington_carried.go),
+	// else its own formats, kept for it on this machine (format_local.go)
+	w.setCarried(r.carried, r.ownFormat)
+	w.openTitleChoice(filePath, r.bundle)
+	w.openDualNames(filePath, r.bundle)
 	// as stored: Windows-1252, a byte order mark, CR LF are kept for saving
-	text, format := decodeScript(content)
-	if bundle != nil && bundle.noText {
-		_, format = decodeScript(bundle.nativeText)
-	}
-	w.format = format
+	w.format = r.format
 	// as chosen for it (View > Document Type), else as its extension says
-	w.setMarkdown(w.typeOf(filePath))
-	// the language, and the text in it (script_text.go)
-	lang, before := "", ""
-	w.noFountainCopy = bundle != nil && bundle.ours.NoFountainCopy
-	w.everySectionBeat = bundle != nil && bundle.ours.EverySectionBeat
-	switch {
-	case w.markdown:
-		lang = languageOf(filePath)
-	case bundle != nil:
-		text, before = bundleScriptText(bundle, content, text)
-		lang = bundle.lang
-	default:
-		text, lang = plainFileText(filePath, text)
-	}
-	if bundle != nil && !w.markdown { // a bundle saying none is standard Fountain
-		lang = cmp.Or(lang, w.lex().standard())
-	}
-	w.setLanguage(lang) // none: the preferences', assumed
-	w.languageSaid = lang != ""
-	if !w.markdown { // Markdown's indents are its own (lists, code)
-		text = withoutIndents(text, w.sceneStarts())
-		before = withoutIndents(before, w.sceneStarts())
-	}
+	w.setMarkdown(r.markdown)
+	w.noFountainCopy, w.everySectionBeat = r.noFountainCopy, r.everySectionBeat
+	w.setLanguage(r.lang) // none: the preferences', assumed
+	w.languageSaid = r.lang != ""
+	text, before := r.text, r.before
 	if before != "" { // another app changed text.fountain: kept as a draft first
 		w.textEditor.SetText(before)
 		w.addDraft(T("Before the change to text.fountain made in another app"), true, nil)
@@ -993,17 +906,7 @@ func (w *MainWindow) SaveFileAs() error {
 
 func (w *MainWindow) saveToFile(filePath string) error {
 	w.countsNow()
-	main, native, hasNative := w.scriptTexts(filePath, w.textEditor.Text())
-	data, utf8Instead := encodeScript(main, w.format)
-	var nativeData []byte
-	if hasNative {
-		var also bool
-		nativeData, also = encodeScript(native, w.format)
-		utf8Instead = utf8Instead || also
-	}
-	w.pinTitleChoice(filePath) // the template it prints with is its own from now on
-	w.keepFor(dualNamesChoicesPref, filePath, w.dualNames)
-	w.keepFormatsFor(filePath) // its own formats, a plain file's (format_local.go)
+	data, nativeData, utf8Instead := w.encodeFor(filePath, w.textEditor.Text())
 	if err := w.writeScript(filePath, data, nativeData); err != nil {
 		return fmt.Errorf(T("failed to write file: %v"), err)
 	}
@@ -1030,10 +933,9 @@ func (w *MainWindow) writeScript(filePath string, data, native []byte) error {
 		if inBrowser && (form == bundleFolder || form == notBundle && bundleKindOf(filePath) == bundleFolder) {
 			return errors.New(T("a bundle folder cannot be saved in the browser: use .accolade or .textpack"))
 		}
-		markdown, gen, lang, noCopy := w.markdown, w.bundleGen, w.language, !w.keepsFountainCopy(filePath)
-		conf, format, titlePage, dualNames := w.lex(), w.scriptFormatKey(), w.bundleTitlePage(), w.dualNames
-		everyBeat := w.everySectionBeat
-		carry := carryFor(conf, lang, format, w.titleTemplate())
+		gen := w.bundleGen
+		save := w.bundleSaveOf(filePath, data, native)
+		save.form = form
 		var extra []bundleFile
 		if w.bundle == nil { // a plain script made a bundle: its extras carried in
 			var err error
@@ -1047,12 +949,12 @@ func (w *MainWindow) writeScript(filePath string, data, native []byte) error {
 		}
 		warn := w.warnsHighland(filePath, extra) || (source != nil && w.warnsHighland(filePath, []bundleFile{{bundleSourceName, source}}))
 		w.plainBundle = ""
+		save.extra, save.source, save.highlandWarned = extra, source, warn
 		// in the background (bundle_queue.go): an error makes the script
 		// unsaved again
 		w.queueBundle(bundleJob{
 			run: func(b *textBundle) (*textBundle, error) {
-				return saveBundleText(b, filePath, bundleSave{text: data, markdown: markdown, extra: extra, source: source,
-					highlandWarned: warn, native: native, lang: lang, noCopy: noCopy, conf: conf, carry: carry, format: format, titlePage: titlePage, dualNames: dualNames, form: form, everySectionBeat: everyBeat})
+				return saveBundleText(b, filePath, save)
 			},
 			done: func(err error) {
 				if err == nil && warn {
@@ -1245,7 +1147,7 @@ func (w *MainWindow) newFile(empty bool) {
 
 // editorKeys is how the editor's keys work: "standard", "vim" or
 // "helix" (an older "vim-mode" setting is vim).
-func (w *MainWindow) editorKeys() string {
+func (w *docFile) editorKeys() string {
 	if w == nil || w.settings == nil {
 		return "standard"
 	}
@@ -1262,15 +1164,8 @@ func (w *MainWindow) editorKeys() string {
 // setLanguage makes the script's language lang ("" for the one in the
 // preferences): its scene headings in the editor and exports.
 func (w *MainWindow) setLanguage(lang string) {
-	if lang == "" && w.settings != nil {
-		lang = w.settings.GetString("script-language")
-	}
 	conf := w.lex()
-	if !conf.knows(lang) {
-		lang = "en"
-	} else if k, ok := conf.Lookup(lang); ok {
-		lang = k // hi-deva: hi-Deva, as the configuration names it
-	}
+	lang = w.languageFor(conf, lang)
 	w.language, w.newLanguage = lang, ""
 	if w.headerBar != nil && w.headerBar.place != nil {
 		// the place button in the language: BIN./BUI. in Dutch
@@ -1673,7 +1568,7 @@ func (w *MainWindow) onCursorChanged() {
 		w.followSource()
 		return
 	}
-	w.flowCursorMoved()
+	flowCursorMoved(w)
 	if w.noteTipShown != "" && !w.markdown { // a chip's tip (a long press's) goes with a move
 		w.showEditorTip("", fyne.Position{}, fyne.Size{})
 	}
@@ -1726,7 +1621,7 @@ func (w *MainWindow) updateCurrentElement() {
 		kinds = syntax.ClassifyTypingIn(strings.Split(text, "\n"), w.sceneStarts(), w.dialect(), line)
 	}
 	w.currentElement = elementNames[kinds[min(line, len(kinds)-1)]]
-	if w.cueHere() { // Tab made it a cue (keyflow.go)
+	if cueHere(w) { // Tab made it a cue (keyflow.go)
 		w.currentElement = elementNames[syntax.Character]
 	}
 	w.followTitlePage(line) // the Title Page tab (contextual.go)
@@ -2293,7 +2188,7 @@ func (w *MainWindow) cyclePane(step int) {
 
 // isPlainBundle tells whether p is the bundle-named file of plain text
 // the window has (a .highland that is no zip).
-func (w *MainWindow) isPlainBundle(p string) bool {
+func (w *docFile) isPlainBundle(p string) bool {
 	return w.plainBundle != "" && sameFile(p, w.plainBundle)
 }
 

@@ -811,7 +811,7 @@ func (pd *PreferencesDialog) loadFrom(s *Settings) {
 	}
 	pd.autoIndentCheck.SetChecked(s.GetBoolean("auto-indent"))
 	pd.autoCloseBracketsCheck.SetChecked(s.GetBoolean("auto-close-brackets"))
-	pd.keysSelect.SetSelected(T((&MainWindow{settings: s}).editorKeys()))
+	pd.keysSelect.SetSelected(T((&docFile{settings: s}).editorKeys()))
 
 	machineLex().selectFormat(pd.scriptFormatSelect, s.GetString("script-format"))
 	selectOption(pd.languageSelect, s.GetString("script-language"), scriptLanguages())

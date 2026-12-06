@@ -109,13 +109,13 @@ func TestKeyFlowTransitions(t *testing.T) {
 func TestKeyFlowCueState(t *testing.T) {
 	w := flowWindow(t, "Rain.\n\n")
 	typeKeys(t, w, "\t")
-	if !w.cueHere() || w.currentElement != "Character" {
-		t.Fatalf("after Tab: cue %v, element %q", w.cueHere(), w.currentElement)
+	if !cueHere(w) || w.currentElement != "Character" {
+		t.Fatalf("after Tab: cue %v, element %q", cueHere(w), w.currentElement)
 	}
 	w.textEditor.SetCursorOffset(0)
 	w.onCursorChanged()
 	typeKeys(t, w, "x")
-	if w.cueHere() || !strings.HasPrefix(w.textEditor.Text(), "xRain.") {
+	if cueHere(w) || !strings.HasPrefix(w.textEditor.Text(), "xRain.") {
 		t.Errorf("the cue went on off its line: %q", w.textEditor.Text())
 	}
 	// in a script without capitals the cue gets Fountain's @
@@ -162,14 +162,14 @@ func TestKeyFlowSuggestionFirst(t *testing.T) {
 		t.Fatalf("hint %q", status(w))
 	}
 	typeKeys(t, w, "\t")
-	if got := tail(w); got == "" || w.cueHere() {
+	if got := tail(w); got == "" || cueHere(w) {
 		t.Errorf("the suggestion was not taken: %q", got)
 	}
 	w2 := suggestWindow(t, suggestScript)
 	w2.showSuggestionHint()
 	typeKeys(t, w2, "<esc>\t")
-	if got := tail(w2); got != "" || !w2.cueHere() {
-		t.Errorf("after Esc: %q, cue %v", got, w2.cueHere())
+	if got := tail(w2); got != "" || !cueHere(w2) {
+		t.Errorf("after Esc: %q, cue %v", got, cueHere(w2))
 	}
 }
 
@@ -188,7 +188,7 @@ func TestKeyFlowVimHelix(t *testing.T) {
 			if got := w.textEditor.Text(); got != text {
 				t.Fatalf("normal mode Tab/Enter wrote: %q", got)
 			}
-			if w.cueHere() {
+			if cueHere(w) {
 				t.Errorf("normal mode Tab started a cue")
 			}
 			w.textEditor.SetCursorOffset(len([]rune(text)))
@@ -207,7 +207,7 @@ func TestKeyFlowNotInBlocks(t *testing.T) {
 	start := "INT. BARN - DAY\n\nRain.\n\n/* Notes\nkeep\n\n"
 	w := flowWindow(t, start)
 	typeKeys(t, w, "\t")
-	if w.cueHere() {
+	if cueHere(w) {
 		t.Errorf("Tab started a cue in the notes block")
 	}
 	typeKeys(t, w, "int. x\nab")
@@ -229,7 +229,7 @@ func TestKeyFlowOff(t *testing.T) {
 	w2.setMarkdown(true)
 	w2.textEditor.SetCursorOffset(len([]rune(w2.textEditor.Text())))
 	typeKeys(t, w2, "\t")
-	if w2.cueHere() {
+	if cueHere(w2) {
 		t.Errorf("a cue in Markdown")
 	}
 }

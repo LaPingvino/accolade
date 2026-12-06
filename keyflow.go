@@ -47,14 +47,14 @@ type keyFlow struct {
 
 // flowOn reports whether the flow applies: a screenplay, auto-indent on
 // (Preferences > Look & Keys > Editor keys), one cursor and no selection.
-func (w *MainWindow) flowOn() bool {
-	if w == nil || w.markdown || w.textEditor == nil {
+func flowOn(s session) bool {
+	if isNilSession(s) || s.isMarkdown() || s.scriptEditor() == nil {
 		return false
 	}
-	if w.settings != nil && !w.settings.GetBoolean("auto-indent") {
+	if !autoIndent(s) {
 		return false
 	}
-	b := w.textEditor.Buffer()
+	b := s.scriptEditor().Buffer()
 	return !b.HasSelection() && !b.HasOthers() && !inBoneyard(b.Slice(0, b.Cursor()))
 }
 
@@ -67,37 +67,38 @@ func inBoneyard(before string) bool {
 }
 
 // cueHere reports whether the cursor is on the line Tab made a cue of.
-func (w *MainWindow) cueHere() bool {
-	if w == nil || w.flow.cue == 0 || w.textEditor == nil {
+func cueHere(s session) bool {
+	if isNilSession(s) || s.flowState().cue == 0 || s.scriptEditor() == nil {
 		return false
 	}
-	line, _ := w.textEditor.Buffer().Position(w.textEditor.CursorOffset())
-	return line+1 == w.flow.cue
+	e := s.scriptEditor()
+	line, _ := e.Buffer().Position(e.CursorOffset())
+	return line+1 == s.flowState().cue
 }
 
 // flowCursorMoved ends the cue when the cursor leaves its line.
-func (w *MainWindow) flowCursorMoved() {
-	if w.flow.cue != 0 && !w.cueHere() {
-		w.flow.cue = 0
+func flowCursorMoved(s session) {
+	if f := s.flowState(); f.cue != 0 && !cueHere(s) {
+		f.cue = 0
 	}
 }
 
 // flowLines is the text's lines, the cursor's line and column.
-func (w *MainWindow) flowLines() (lines []string, line, col int) {
-	b := w.textEditor.Buffer()
+func flowLines(s session) (lines []string, line, col int) {
+	b := s.scriptEditor().Buffer()
 	line, col = b.Position(b.Cursor())
 	return strings.Split(b.Text(), "\n"), line, col
 }
 
 // inSpeech reports whether line i is in a speech (dialogue or a
 // parenthetical), as Fountain reads it with something typed on it.
-func (w *MainWindow) inSpeech(lines []string, i int) bool {
+func inSpeechAt(s session, lines []string, i int) bool {
 	typed := lines
 	if strings.TrimSpace(lines[i]) == "" {
 		typed = append([]string(nil), lines...)
 		typed[i] = "x"
 	}
-	k := syntax.ClassifyIn(typed, w.sceneStarts(), w.dialect())[i]
+	k := syntax.ClassifyIn(typed, s.sceneStarts(), s.dialect())[i]
 	return k == syntax.Dialogue || k == syntax.Parenthetical
 }
 
@@ -108,17 +109,17 @@ func isParenthetical(trimmed string) bool {
 
 // asCue is a line typed as a cue (at rune offset start) made one: as
 // the language's rules read it already, or asCueOf's way.
-func (w *MainWindow) asCue(start int, line string) string {
+func cueOf(s session, start int, line string) string {
 	t := strings.TrimSpace(line)
 	up := strings.ToUpper(t)
 	if t == "" || strings.HasPrefix(t, "@") || strings.IndexFunc(up, unicode.IsUpper) >= 0 {
 		return asCue(line)
 	}
-	lines := strings.Split(w.textEditor.Text(), "\n")
-	i, _ := w.textEditor.Buffer().Position(start)
+	lines := strings.Split(s.scriptEditor().Text(), "\n")
+	i, _ := s.scriptEditor().Buffer().Position(start)
 	if i < len(lines) {
 		typed := append(append(slices.Clone(lines[:i]), t, "x"), lines[min(i+1, len(lines)):]...)
-		if syntax.ClassifyIn(typed, w.sceneStarts(), w.dialect())[i] == syntax.Character {
+		if syntax.ClassifyIn(typed, s.sceneStarts(), s.dialect())[i] == syntax.Character {
 			return t // the language reads it as a cue: no @ (a listed name, a registered one)
 		}
 	}
@@ -141,12 +142,12 @@ func asCue(line string) string {
 
 // flowTab is Tab's step in the flow, after completion and suggestions
 // had theirs; false leaves Tab to the editor (four spaces).
-func (w *MainWindow) flowTab() bool {
-	if !w.flowOn() {
+func flowTab(s session) bool {
+	if !flowOn(s) {
 		return false
 	}
-	e := w.textEditor
-	lines, i, col := w.flowLines()
+	e := s.scriptEditor()
+	lines, i, col := flowLines(s)
 	line := lines[i]
 	trimmed := strings.TrimSpace(line)
 	b := e.Buffer()
@@ -154,7 +155,7 @@ func (w *MainWindow) flowTab() bool {
 	atEnd := b.Cursor() == end
 
 	switch {
-	case trimmed == "" && w.inSpeech(lines, i):
+	case trimmed == "" && inSpeechAt(s, lines, i):
 		// a parenthetical, the cursor inside
 		e.Edit(func(b *buffer.Buffer) {
 			b.Group(func() {
@@ -168,7 +169,7 @@ func (w *MainWindow) flowTab() bool {
 		// a cue: Fountain's blank line before it (and after it, before
 		// action that follows, which would be read as its dialogue)
 		before, after := "", ""
-		defer w.updateCurrentElement()
+		defer s.updateCurrentElement()
 		if i > 0 && strings.TrimSpace(lines[i-1]) != "" {
 			before = "\n"
 		}
@@ -183,24 +184,24 @@ func (w *MainWindow) flowTab() bool {
 				})
 			})
 		}
-		w.flow.cue = i + len(before) + 1
-		w.setStatus(T("Character: type the name; Enter or Tab for the dialogue"))
+		s.flowState().cue = i + len(before) + 1
+		s.setStatus(T("Character: type the name; Enter or Tab for the dialogue"))
 		return true
 
-	case atEnd && w.cueHere():
-		w.toDialogue(start, end, w.asCue(start, line))
+	case atEnd && cueHere(s):
+		toDialogue(s, start, end, cueOf(s, start, line))
 		return true
 
-	case atEnd && (i == 0 || strings.TrimSpace(lines[i-1]) == "") && !isSceneHeadingIn(strings.ToUpper(trimmed), w.sceneStarts()) &&
+	case atEnd && (i == 0 || strings.TrimSpace(lines[i-1]) == "") && !isSceneHeadingIn(strings.ToUpper(trimmed), s.sceneStarts()) &&
 		(isCharacterCue(strings.TrimSuffix(trimmed, "^")) || strings.HasPrefix(trimmed, "@")):
-		w.toDialogue(start, end, line)
+		toDialogue(s, start, end, line)
 		return true
 
-	case !w.inSpeech(lines, i):
+	case !inSpeechAt(s, lines, i):
 		return false
 
 	case isParenthetical(trimmed) && (atEnd || closingRest(line, col)):
-		w.toDialogue(start, end, line)
+		toDialogue(s, start, end, line)
 		return true
 
 	case atEnd:
@@ -226,9 +227,9 @@ func closingRest(line string, col int) bool {
 
 // toDialogue puts line (from start to end) as it should be and goes to a
 // new line after it: the dialogue's.
-func (w *MainWindow) toDialogue(start, end int, line string) {
-	w.flow.cue = 0
-	w.textEditor.Edit(func(b *buffer.Buffer) {
+func toDialogue(s session, start, end int, line string) {
+	s.flowState().cue = 0
+	s.scriptEditor().Edit(func(b *buffer.Buffer) {
 		b.Group(func() {
 			if b.Slice(start, end) != line {
 				b.Replace(start, end, line)
@@ -242,28 +243,28 @@ func (w *MainWindow) toDialogue(start, end int, line string) {
 
 // flowEnter is Enter's step in the flow; false leaves Enter to
 // completeLine's formatting.
-func (w *MainWindow) flowEnter() bool {
-	if !w.flowOn() {
+func flowEnter(s session) bool {
+	if !flowOn(s) {
 		return false
 	}
-	e := w.textEditor
+	e := s.scriptEditor()
 	b := e.Buffer()
-	if a := w.flow.afterHeading; a.on {
-		w.flow.afterHeading.on = false
+	if a := s.flowState().afterHeading; a.on {
+		s.flowState().afterHeading.on = false
 		if a.rev == b.Rev() && a.cursor == b.Cursor() {
 			return true // the blank line is there already
 		}
 	}
-	lines, i, col := w.flowLines()
+	lines, i, col := flowLines(s)
 	line := lines[i]
 	trimmed := strings.TrimSpace(line)
 	start, end := b.LineStart(i), b.LineEnd(i)
 
 	switch {
-	case w.cueHere():
-		w.toDialogue(start, end, w.asCue(start, line))
+	case cueHere(s):
+		toDialogue(s, start, end, cueOf(s, start, line))
 		return true
-	case b.Cursor() != end && isParenthetical(trimmed) && closingRest(line, col) && w.inSpeech(lines, i):
+	case b.Cursor() != end && isParenthetical(trimmed) && closingRest(line, col) && inSpeechAt(s, lines, i):
 		if trimmed == "()" { // nothing in it: the dialogue's line instead
 			e.Edit(func(b *buffer.Buffer) {
 				b.Group(func() {
@@ -273,7 +274,7 @@ func (w *MainWindow) flowEnter() bool {
 			})
 			return true
 		}
-		w.toDialogue(start, end, line)
+		toDialogue(s, start, end, line)
 		return true
 	}
 	return false
@@ -281,10 +282,11 @@ func (w *MainWindow) flowEnter() bool {
 
 // flowHeadingDone notes that Enter just completed a scene heading with
 // the blank line after it, the cursor on the action's line.
-func (w *MainWindow) flowHeadingDone() {
-	if w == nil || w.textEditor == nil {
+func flowHeadingDone(s session) {
+	if isNilSession(s) || s.scriptEditor() == nil {
 		return
 	}
-	b := w.textEditor.Buffer()
-	w.flow.afterHeading.rev, w.flow.afterHeading.cursor, w.flow.afterHeading.on = b.Rev(), b.Cursor(), true
+	b := s.scriptEditor().Buffer()
+	f := s.flowState()
+	f.afterHeading.rev, f.afterHeading.cursor, f.afterHeading.on = b.Rev(), b.Cursor(), true
 }

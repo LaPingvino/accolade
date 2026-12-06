@@ -1,0 +1,619 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
+//go:build !(js && wasm)
+
+package main
+
+import (
+	"fmt"
+	"io"
+	"log"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/driver/desktop"
+	"github.com/gdamore/tcell/v2"
+	"github.com/mattn/go-runewidth"
+
+	"github.com/LaPingvino/accolade/internal/editor/syntax"
+)
+
+// The terminal (tcell): it draws the session — a title row, the text
+// laid out by the editor (the script format's columns, its elements
+// coloured), an info row and the bottom line — and turns its keys into
+// the session's: the bottom line's, the menu's, a list's, else the
+// editor's as the window's keys reach it (vim, helix, standard).
+
+// tuiArgs reports whether accolade was started for the terminal
+// (--tui, -tui), and the file named after it.
+func tuiArgs(args []string) (file string, ok bool) {
+	for i, a := range args {
+		if a == "--tui" || a == "-tui" {
+			rest := append(append([]string(nil), args[:i]...), args[i+1:]...)
+			if len(rest) > 0 {
+				file = rest[0]
+			}
+			return file, true
+		}
+	}
+	return "", false
+}
+
+// runTUI is accolade --tui [file]: the script in this terminal until :q.
+func runTUI(file string) int {
+	// nothing may write over the screen: the settings' log lines, a
+	// library's; the version said without the window's app
+	log.SetOutput(io.Discard)
+	appMetadata = func() fyne.AppMetadata { return fyne.AppMetadata{} }
+	t, err := newTUISession(GetSettings(), file)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "accolade:", err)
+		return 1
+	}
+	s, err := tcell.NewScreen()
+	if err == nil {
+		err = s.Init()
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "accolade:", err)
+		return 1
+	}
+	defer s.Fini()
+	m := newTUITerm(s, t)
+	for !t.quit {
+		m.draw()
+		m.handle(s.PollEvent())
+	}
+	return 0
+}
+
+// tuiTerm is a session on a screen.
+type tuiTerm struct {
+	s tcell.Screen
+	t *tuiSession
+	// top is the text's first row shown; listTop a list's
+	top, listTop int
+	// keys are the Ctrl keys of the commands that run here
+	keys map[rune][]*command
+}
+
+func newTUITerm(s tcell.Screen, t *tuiSession) *tuiTerm {
+	m := &tuiTerm{s: s, t: t, keys: map[rune][]*command{}}
+	for _, c := range commands().commands {
+		if k := tuiKeyOf(c); c.inTUI() && k != "" {
+			r := rune(strings.ToLower(strings.TrimPrefix(k, "Ctrl+"))[0])
+			m.keys[r] = append(m.keys[r], c)
+		}
+	}
+	if t.status == "" {
+		t.setStatus(tuiHint(t))
+	}
+	return m
+}
+
+// tuiHint is the first status line: the ways in.
+func tuiHint(t *tuiSession) string {
+	if t.editorKeys() == "standard" {
+		return T("F10: the menu · F1: help · Escape: the command line (:q quits)")
+	}
+	return T("F10: the menu · F1: help · : the command line (:q quits)")
+}
+
+// bodyRows is how many rows the text (or a list) has.
+func (m *tuiTerm) bodyRows() int {
+	_, h := m.s.Size()
+	return max(h-3, 1)
+}
+
+// handle takes an event.
+func (m *tuiTerm) handle(ev tcell.Event) {
+	switch ev := ev.(type) {
+	case *tcell.EventResize:
+		m.s.Sync()
+	case *tcell.EventKey:
+		m.key(tuiKeyFrom(ev))
+	case *tcell.EventPaste:
+	}
+}
+
+// tuiKeyFrom is a tcell key as the session's.
+func tuiKeyFrom(ev *tcell.EventKey) tuiKey {
+	mod := ev.Modifiers()
+	k := tuiKey{ctrl: mod&tcell.ModCtrl != 0, alt: mod&tcell.ModAlt != 0, shift: mod&tcell.ModShift != 0}
+	names := map[tcell.Key]string{
+		tcell.KeyEnter: "Enter", tcell.KeyTab: "Tab", tcell.KeyBacktab: "Backtab", tcell.KeyBackspace: "Backspace",
+		tcell.KeyBackspace2: "Backspace", tcell.KeyDelete: "Delete", tcell.KeyEscape: "Esc", tcell.KeyUp: "Up",
+		tcell.KeyDown: "Down", tcell.KeyLeft: "Left", tcell.KeyRight: "Right", tcell.KeyHome: "Home", tcell.KeyEnd: "End",
+		tcell.KeyPgUp: "PgUp", tcell.KeyPgDn: "PgDn", tcell.KeyInsert: "Insert",
+	}
+	switch key := ev.Key(); {
+	case key == tcell.KeyRune:
+		k.r = ev.Rune()
+	case names[key] != "":
+		k.name = names[key]
+		if key == tcell.KeyEnter || key == tcell.KeyTab || key == tcell.KeyBackspace || key == tcell.KeyEscape {
+			k.ctrl = false
+		}
+	case key >= tcell.KeyF1 && key <= tcell.KeyF12:
+		k.name = fmt.Sprintf("F%d", key-tcell.KeyF1+1)
+	case key >= tcell.KeyCtrlA && key <= tcell.KeyCtrlZ:
+		k.r, k.ctrl = rune('a'+key-tcell.KeyCtrlA), true
+	case key == tcell.KeyCtrlSpace:
+		k.r, k.ctrl = ' ', true
+	}
+	return k
+}
+
+// key gives a key to what is open: the bottom line, the menu, a list,
+// else the terminal's own keys, else the editor.
+func (m *tuiTerm) key(k tuiKey) {
+	t := m.t
+	t.status = ""
+	switch {
+	case t.line != nil:
+		t.lineKey(k)
+		return
+	case t.menu != nil:
+		t.menuKey(k)
+		if t.menu != nil {
+			t.setStatus(t.menuSaid())
+		}
+		return
+	case t.list != nil:
+		t.listKey(k, m.bodyRows()-2)
+		if l := t.list; l != nil {
+			t.setStatus(fmt.Sprintf("%d/%d", l.at+1, len(l.rows)))
+		}
+		return
+	}
+	switch {
+	case k.name == "F10" || k.name == "F9":
+		t.openMenu()
+		t.setStatus(t.menuSaid())
+		return
+	case k.name == "F1":
+		t.showHelpPage("tui")
+		return
+	case k.name == "F8":
+		t.stepOpen(map[bool]int{true: -1, false: 1}[k.shift])
+		return
+	case k.ctrl && k.r == 'q':
+		if !t.hasChanges {
+			t.quit = true
+			return
+		}
+		t.confirm(T("You have unsaved changes in %d window(s). Are you sure you want to quit?", 1), func() { t.quit = true })
+		return
+	case k.name == "Esc" && t.editorKeys() == "standard":
+		t.askEx("") // the standard keys' way to the command line (vim's and helix's is :)
+		return
+	case k.ctrl && k.r != 0:
+		env := t.cmdEnv()
+		for _, c := range m.keys[k.r] { // the one of the key that applies (Ctrl+1: an element, or a heading)
+			if c.applies(env) {
+				if err := t.runCommand(c, ""); err != nil {
+					t.setStatus(err.Error())
+				}
+				return
+			}
+		}
+	}
+	m.editorKey(k)
+}
+
+// editorKey gives a key to the editor as the window's keys reach it.
+func (m *tuiTerm) editorKey(k tuiKey) {
+	e := m.t.ed
+	if k.ctrl && k.r != 0 { // the editor's own: undo, redo, select all, the clipboard; vim's Ctrl+R
+		switch k.r {
+		case 'z':
+			e.TypedShortcut(&fyne.ShortcutUndo{})
+		case 'y':
+			e.TypedShortcut(&fyne.ShortcutRedo{})
+		case 'a':
+			e.TypedShortcut(&fyne.ShortcutSelectAll{})
+		case 'c', 'x', 'v':
+			m.t.clipboard(k.r == 'x', k.r == 'v')
+		default:
+			e.TypedShortcut(&desktop.CustomShortcut{KeyName: fyne.KeyName(strings.ToUpper(string(k.r))), Modifier: fyne.KeyModifierControl})
+		}
+		return
+	}
+	if k.alt && k.r != 0 { // Alt and a letter: the outline's moves (evil-org), helix's
+		mod := fyne.KeyModifierAlt
+		if k.r >= 'A' && k.r <= 'Z' {
+			mod |= fyne.KeyModifierShift
+		}
+		e.TypedShortcut(&desktop.CustomShortcut{KeyName: fyne.KeyName(strings.ToUpper(string(k.r))), Modifier: mod})
+		return
+	}
+	if k.name == "" {
+		if k.r != 0 {
+			e.TypedRune(k.r)
+		}
+		return
+	}
+	names := map[string]fyne.KeyName{"Enter": fyne.KeyReturn, "Tab": fyne.KeyTab, "Backtab": fyne.KeyTab, "Backspace": fyne.KeyBackspace,
+		"Delete": fyne.KeyDelete, "Esc": fyne.KeyEscape, "Up": fyne.KeyUp, "Down": fyne.KeyDown, "Left": fyne.KeyLeft,
+		"Right": fyne.KeyRight, "Home": fyne.KeyHome, "End": fyne.KeyEnd, "PgUp": fyne.KeyPageUp, "PgDn": fyne.KeyPageDown}
+	name, ok := names[k.name]
+	if !ok {
+		return
+	}
+	shift := k.shift || k.name == "Backtab"
+	if shift {
+		e.KeyDown(&fyne.KeyEvent{Name: desktop.KeyShiftLeft})
+	}
+	e.TypedKey(&fyne.KeyEvent{Name: name})
+	if shift {
+		e.KeyUp(&fyne.KeyEvent{Name: desktop.KeyShiftLeft})
+	}
+}
+
+// The styles: plain, the elements', and what is chosen.
+var (
+	tuiPlain    = tcell.StyleDefault
+	tuiBar      = tcell.StyleDefault.Reverse(true)
+	tuiChosen   = tcell.StyleDefault.Reverse(true)
+	tuiQuiet    = tcell.StyleDefault.Dim(true)
+	tuiSelected = tcell.StyleDefault.Reverse(true)
+)
+
+// kindStyle is how an element is drawn: scene headings bold in the
+// accent colour, cues bold, parentheticals, transitions and notes quiet.
+func kindStyleTUI(k syntax.Kind, markdown bool) tcell.Style {
+	if markdown {
+		switch k {
+		case syntax.Section:
+			return tuiPlain.Bold(true).Foreground(tcell.ColorTeal)
+		case syntax.Note:
+			return tuiQuiet
+		}
+		return tuiPlain
+	}
+	switch k {
+	case syntax.SceneHeading:
+		return tuiPlain.Bold(true).Foreground(tcell.ColorTeal)
+	case syntax.Character:
+		return tuiPlain.Bold(true)
+	case syntax.Section:
+		return tuiPlain.Bold(true).Underline(true)
+	case syntax.Parenthetical, syntax.Transition, syntax.TitlePage, syntax.Synopsis, syntax.Note, syntax.PageBreak:
+		return tuiQuiet
+	case syntax.Lyrics, syntax.Centered:
+		return tuiPlain.Italic(true)
+	}
+	return tuiPlain
+}
+
+// put writes s at x, y in style, cut at the screen's width; it returns
+// the column after it.
+func (m *tuiTerm) put(x, y int, s string, style tcell.Style) int {
+	w, _ := m.s.Size()
+	for _, r := range s {
+		if x >= w {
+			break
+		}
+		m.s.SetContent(x, y, r, nil, style)
+		x += max(runewidth.RuneWidth(r), 1)
+	}
+	return x
+}
+
+// fill writes style over the rest of row y from x.
+func (m *tuiTerm) fill(x, y int, style tcell.Style) {
+	w, _ := m.s.Size()
+	for ; x < w; x++ {
+		m.s.SetContent(x, y, ' ', nil, style)
+	}
+}
+
+// draw draws the session.
+func (m *tuiTerm) draw() {
+	t, s := m.t, m.s
+	s.Clear()
+	w, h := s.Size()
+	t.ed.SetColumns(max(w, 10))
+	t.ed.SetPageRows(m.bodyRows())
+	// the title row, or the menu bar
+	if t.menu != nil {
+		x := 0
+		for i, d := range t.menu.menus {
+			style := tuiBar
+			if i == t.menu.at {
+				style = tuiPlain.Bold(true)
+			}
+			x = m.put(x, 0, " "+d.title+" ", style)
+		}
+		m.fill(x, 0, tuiBar)
+	} else {
+		title := "Accolade · " + m.fileName()
+		if t.hasChanges {
+			title += " [+]"
+		}
+		x := m.put(0, 0, title+" ", tuiBar)
+		m.fill(x, 0, tuiBar)
+	}
+	cx, cy := -1, -1
+	if t.list != nil {
+		cx, cy = m.drawList()
+	} else {
+		cx, cy = m.drawText()
+	}
+	if t.menu != nil {
+		cx, cy = m.drawMenu()
+	}
+	// the info row: the keys' mode, the element, the place
+	x := m.put(0, h-2, m.info(), tuiBar)
+	m.fill(x, h-2, tuiBar)
+	// the bottom line: what is asked, or the status
+	if l := t.line; l != nil {
+		x := m.put(0, h-1, l.prompt, tuiPlain)
+		start := x
+		m.put(x, h-1, string(l.text), tuiPlain)
+		cx, cy = start+runewidth.StringWidth(string(l.text[:l.cur])), h-1
+	} else {
+		m.put(0, h-1, t.status, tuiPlain)
+	}
+	if cx >= 0 && cx < w && cy >= 0 {
+		s.ShowCursor(cx, cy)
+	} else {
+		s.HideCursor()
+	}
+	s.Show()
+}
+
+// fileName is the document's file's name, or what it is.
+func (m *tuiTerm) fileName() string {
+	if f := m.t.currentFile; f != "" {
+		return filepath.Base(f)
+	}
+	if m.t.markdown {
+		return T("New Markdown Document")
+	}
+	return T("New Screenplay")
+}
+
+// info is the info row: the keys' mode, the cursor's element, its line
+// and column.
+func (m *tuiTerm) info() string {
+	t := m.t
+	var parts []string
+	if v := t.vim; v.active() {
+		if v.helix != nil && v.helix() && v.mode != vimInsert {
+			parts = append(parts, T("-- HELIX NORMAL --"))
+		} else {
+			parts = append(parts, v.mode.String())
+		}
+	}
+	b := t.ed.Buffer()
+	line, col := b.Position(b.Cursor())
+	if v := t.ed.View(); !t.markdown && line < len(v.Kinds) {
+		if name := kindName(v.Kinds[line]); name != "" {
+			parts = append(parts, name)
+		}
+	}
+	parts = append(parts, fmt.Sprintf("%d:%d", line+1, col+1))
+	return strings.Join(parts, "  ")
+}
+
+// kindName is an element's name, as the window's header says it.
+func kindName(k syntax.Kind) string {
+	switch k {
+	case syntax.SceneHeading:
+		return T(elementScene)
+	case syntax.Action:
+		return T(elementAction)
+	case syntax.Character:
+		return T(elementCharacter)
+	case syntax.Parenthetical:
+		return T(elementParenthetical)
+	case syntax.Dialogue:
+		return T(elementDialogue)
+	case syntax.Transition:
+		return T(elementTransition)
+	case syntax.Centered:
+		return T(elementCentered)
+	case syntax.Lyrics:
+		return T(elementLyrics)
+	case syntax.Section:
+		return T("Section")
+	case syntax.Synopsis:
+		return T("Synopsis")
+	case syntax.Note:
+		return T("Note")
+	case syntax.TitlePage:
+		return T("Title Page")
+	}
+	return ""
+}
+
+// drawText draws the text's rows in view, and gives the cursor's place.
+func (m *tuiTerm) drawText() (cx, cy int) {
+	t := m.t
+	v := t.ed.View()
+	rows := v.Layout.Rows
+	body := m.bodyRows()
+	cur := t.ed.CursorOffset()
+	cr, cc := v.Layout.RowCol(cur)
+	if cr < m.top {
+		m.top = cr
+	}
+	if cr >= m.top+body {
+		m.top = cr - body + 1
+	}
+	m.top = max(min(m.top, len(rows)-1), 0)
+	spans := t.ed.Buffer().Spans()
+	selected := func(off int) bool {
+		for _, sp := range spans {
+			if off >= sp.Start() && off < sp.End() {
+				return true
+			}
+		}
+		return false
+	}
+	others := map[int]bool{}
+	for _, sp := range spans[1:] {
+		others[sp.Cursor] = true
+	}
+	w, _ := m.s.Size()
+	for y := 0; y < body; y++ {
+		i := m.top + y
+		if i >= len(rows) {
+			break
+		}
+		r := rows[i]
+		sy := 1 + y
+		first := i == 0 || rows[i-1].Line != r.Line
+		if v.Gutter > 0 && first {
+			m.put(0, sy, fmt.Sprintf("%*d", max(v.Gutter-1, 1), r.Line+1), tuiQuiet)
+		}
+		if first && v.Blocks[r.Line] { // a folded block: its summary
+			m.put(v.Gutter+r.Indent, sy, t.ed.BlockLabel(r.Line), tuiQuiet.Italic(true))
+			continue
+		}
+		for _, sg := range r.Segs() {
+			style := tuiPlain
+			if sg.Line < len(v.Kinds) {
+				style = kindStyleTUI(v.Kinds[sg.Line], t.markdown)
+			}
+			x := m.put(v.Gutter+sg.Col, sy, sg.Pre, style)
+			inline := v.Inline[sg.Line]
+			for off := sg.Start; off < sg.End && off < len(v.Text); off++ {
+				st := style
+				if sg.Line < len(v.LineStart) {
+					at := off - v.LineStart[sg.Line]
+					for _, sp := range inline {
+						if at >= sp.Start && at < sp.End {
+							switch sp.Kind {
+							case syntax.Strong:
+								st = st.Bold(true)
+							case syntax.Emphasis:
+								st = st.Italic(true)
+							case syntax.CodeSpan:
+								st = st.Foreground(tcell.ColorOlive)
+							case syntax.Link, syntax.Cite:
+								st = st.Underline(true)
+							}
+						}
+					}
+				}
+				if selected(off) || others[off] {
+					st = tuiSelected
+				}
+				cols := v.Layout.RuneCols(off)
+				if cols == 0 && x > 0 { // a mark of the cluster before
+					mc, comb, cs, _ := m.s.GetContent(x-1, sy)
+					m.s.SetContent(x-1, sy, mc, append(comb, v.Text[off]), cs)
+					continue
+				}
+				if x < w {
+					m.s.SetContent(x, sy, v.Text[off], nil, st)
+				}
+				x += max(cols, 1)
+			}
+			x = m.put(x, sy, sg.Post, style)
+			if r.Last && v.Folded[r.Line] {
+				m.put(x, sy, " …", tuiQuiet)
+			}
+		}
+	}
+	return v.Gutter + cc, 1 + cr - m.top
+}
+
+// drawList draws the open list: its title, what its keys do, its rows.
+func (m *tuiTerm) drawList() (cx, cy int) {
+	l := m.t.list
+	x := m.put(0, 1, l.title, tuiPlain.Bold(true))
+	m.fill(x, 1, tuiPlain)
+	y0 := 2
+	if l.keys != "" {
+		m.put(0, 2, l.keys, tuiQuiet)
+		y0 = 3
+	}
+	room := max(m.bodyRows()-(y0-1), 1)
+	if l.at < m.listTop {
+		m.listTop = l.at
+	}
+	if l.at >= m.listTop+room {
+		m.listTop = l.at - room + 1
+	}
+	m.listTop = max(min(m.listTop, len(l.rows)-1), 0)
+	for k := 0; k < room; k++ {
+		i := m.listTop + k
+		if i >= len(l.rows) {
+			break
+		}
+		style := tuiPlain
+		if l.rows[i].act == nil && i != l.at {
+			style = tuiPlain
+		}
+		if i == l.at {
+			style = tuiChosen
+			cx, cy = 0, y0+k
+		}
+		x := m.put(0, y0+k, l.rows[i].text, style)
+		if i == l.at {
+			m.fill(x, y0+k, style)
+		}
+	}
+	return cx, cy
+}
+
+// drawMenu draws the open menu under its title, and gives the chosen
+// row's place.
+func (m *tuiTerm) drawMenu() (cx, cy int) {
+	mn := m.t.menu
+	d := mn.menus[mn.at]
+	x0 := 0
+	for i := 0; i < mn.at; i++ {
+		x0 += runewidth.StringWidth(" " + mn.menus[i].title + " ")
+	}
+	width := 0
+	label := func(r tuiMenuRow) string {
+		s := strings.Repeat("  ", r.indent) + r.label
+		if r.key != "" {
+			s += "  " + r.key
+		}
+		if r.c != nil && !r.c.inTUI() {
+			s += "  (" + T("in the window") + ")"
+		}
+		return s
+	}
+	for _, r := range d.rows {
+		width = max(width, runewidth.StringWidth(label(r)))
+	}
+	w, _ := m.s.Size()
+	width = min(width+2, w)
+	x0 = max(min(x0, w-width), 0)
+	room := m.bodyRows()
+	top := 0
+	if mn.row >= room {
+		top = mn.row - room + 1
+	}
+	for k := 0; k < room && top+k < len(d.rows); k++ {
+		i := top + k
+		r := d.rows[i]
+		style := tuiBar
+		switch {
+		case i == mn.row:
+			style = tuiPlain
+			cx, cy = x0, 1+k
+		case r.head:
+			style = tuiBar.Bold(true)
+		case r.c != nil && !r.c.inTUI():
+			style = tuiBar.Dim(true)
+		}
+		text := " " + label(r)
+		if r.sep {
+			text = strings.Repeat("─", width)
+		}
+		x := m.put(x0, 1+k, text, style)
+		for ; x < x0+width; x++ {
+			m.s.SetContent(x, 1+k, ' ', nil, style)
+		}
+	}
+	return cx, cy
+}

@@ -16,20 +16,9 @@ const maxRecent = 10
 
 // rememberRecent puts path at the top of the recent files.
 func (w *MainWindow) rememberRecent(path string) {
-	if w.settings == nil || path == "" {
+	if !w.keepRecent(path) {
 		return
 	}
-	if abs, err := filepath.Abs(path); err == nil {
-		path = abs
-	}
-	list := []string{path}
-	for _, p := range w.settings.GetStringSlice("recent-files") {
-		if p != path && len(list) < maxRecent {
-			list = append(list, p)
-		}
-	}
-	w.settings.SetStringSlice("recent-files", list)
-	w.settings.Save()
 	if w.app != nil { // every window's menu shows the new list
 		for _, win := range w.app.windows {
 			win.refreshMenu()
@@ -69,4 +58,24 @@ func (w *MainWindow) recentMenu() *fyne.MenuItem {
 	}
 	item.ChildMenu = fyne.NewMenu("", items...)
 	return item
+}
+
+// keepRecent puts path first in the recent files (Open Recent's, in a
+// window or a terminal); false if there is nothing to keep it in.
+func (w *docFile) keepRecent(path string) bool {
+	if w.settings == nil || path == "" {
+		return false
+	}
+	if abs, err := filepath.Abs(path); err == nil {
+		path = abs
+	}
+	list := []string{path}
+	for _, p := range w.settings.GetStringSlice("recent-files") {
+		if p != path && len(list) < maxRecent {
+			list = append(list, p)
+		}
+	}
+	w.settings.SetStringSlice("recent-files", list)
+	w.settings.Save()
+	return true
 }

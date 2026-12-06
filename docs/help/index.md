@@ -45,6 +45,7 @@ Accolade is a screenplay editor that writes plain Fountain. These pages are in t
 - [Lexington on the Command Line](lexington.md) — converting scripts without the editor
 - [Vim and Helix Modes](vim.md) — every key of both modes, the screenplay's scenes and sections as motions and text objects, and what differs from vim and helix
 - [Ex Commands](ex.md) — every command of the `:` line, which completes them as you type
+- [Accolade in a Terminal](tui.md) — `accolade --tui`: the same files in a terminal, with vim, helix or standard keys, the menus on F10 and lists for scenes, notes and versions
 
 ## Cheat sheets
 

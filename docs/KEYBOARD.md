@@ -243,6 +243,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Lexington on the Command Line | `help.page.lexington` |  |  |  |  | :help lexington |
 | Vim and Helix Modes | `help.page.vim` |  |  |  |  | :help vim |
 | Ex Commands | `help.page.ex` |  |  |  |  | :help ex |
+| Accolade in a Terminal | `help.page.tui` |  |  |  |  | :help tui |
 | Keyboard Shortcuts | `help.cheat-shortcuts` |  |  |  |  | :help cheat-shortcuts |
 | Fountain Syntax | `help.cheat-fountain` |  |  |  |  | :help cheat-fountain |
 | Accolade Blocks & Links | `help.cheat-blocks` |  |  |  |  | :help cheat-blocks |

@@ -1,0 +1,213 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
+package main
+
+import (
+	"cmp"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// docFile is a document's file as Accolade keeps it while it is written
+// in, and the keys' state: the window's (MainWindow embeds it) and a
+// terminal's session's (tui_session.go) alike, so both read, write and
+// type in a script the same way. Its methods use nothing of a window.
+type docFile struct {
+	// settings are the preferences (settings.go)
+	settings *Settings
+	// currentFile is the file ("" none yet); hasChanges: changed since
+	// it was saved
+	currentFile string
+	hasChanges  bool
+	// markdown: the document is Markdown, not a screenplay (markdown.go)
+	markdown bool
+	// language is the script's language ("en", "eo", ...): its scene
+	// headings (language.go); languageSaid: it was said (by its file, or
+	// chosen since), not only assumed from the preferences (script_text.go)
+	language     string
+	languageSaid bool
+	// format is how the script's file stores it (encoding.go)
+	format fileFormat
+	// bundle is the TextBundle (.textbundle, .textpack, .highland, .accolade) the
+	// script is the text of, nil for a plain file (bundle.go)
+	bundle *textBundle
+	// plainBundle is a file with a bundle's name holding plain text (a
+	// .highland that is no zip), saved as plain text again
+	plainBundle string
+	// noFountainCopy: the script's .accolade keeps no text.fountain beside
+	// its language's text (script_text.go)
+	noFountainCopy bool
+	// everySectionBeat: every section of the script is a beat, marked
+	// [[beat]] or not (Revision > Beats: Every Section Is a Beat; the
+	// script's own, kept in its .accolade)
+	everySectionBeat bool
+	// carried is the Lexington configuration the script brought (an
+	// .accolade's, lexington_carried.go), laid over the machine's for it
+	// only; nil for none
+	carried *carriedConf
+	// ownFormat is the script's format when its .accolade names one
+	// (else the settings' "script-format"), scriptFormatKey
+	ownFormat string
+	// titleChoice is the script's title page template, chosen for it or
+	// come with its .accolade ("" none); titleKept the one kept for its
+	// file on this machine ("" none yet: it prints with the default),
+	// titlepage_choice.go
+	titleChoice, titleKept string
+	// dualNames is the script's choice of a speech and its translation
+	// with the name once: "on", "off", "" none (dualnames_choice.go)
+	dualNames string
+	// unsavedExtras: the kept extras of a script not saved yet (extras.go)
+	unsavedExtras string
+	// the keys' state: the Final Draft flow's (keyflow.go), the ex line's
+	// (ex.go)
+	flow    keyFlow
+	exState exState
+}
+
+// The window's lex and editorKeys take a nil window (an editor made
+// without one, in the tests), as they did before docFile.
+
+func (w *MainWindow) lex() lexConf {
+	if w == nil {
+		return machineLex()
+	}
+	return w.docFile.lex()
+}
+
+func (w *MainWindow) editorKeys() string {
+	if w == nil {
+		return "standard"
+	}
+	return w.docFile.editorKeys()
+}
+
+// languageFor is lang as the script's language is set (setLanguage): ""
+// the preferences' language for new scripts, one conf does not know
+// English, else as conf names it (hi-deva: hi-Deva).
+func (w *docFile) languageFor(conf lexConf, lang string) string {
+	if lang == "" && w.settings != nil {
+		lang = w.settings.GetString("script-language")
+	}
+	if !conf.knows(lang) {
+		return "en"
+	}
+	if k, ok := conf.Lookup(lang); ok {
+		return k
+	}
+	return lang
+}
+
+// scriptRead is a script's file as read, before a window or a terminal
+// takes it in (readScript).
+type scriptRead struct {
+	path   string      // the file (a .textbundle's text given: the bundle)
+	bundle *textBundle // its bundle, nil for a plain file
+	plain  string      // a .highland that is plain Fountain: its path
+	// carried, ownFormat: the configuration and format it brought (an
+	// .accolade's) or keeps on this machine (format_local.go)
+	carried   *carriedConf
+	ownFormat string
+	format    fileFormat // how it stores the text (encoding.go)
+	markdown  bool       // as chosen for it, else as its name or bundle says
+	// text is the editor's text; before, if another app changed a
+	// bundle's text.fountain, the language's text that change replaces
+	text, before string
+	// lang is the language its file says ("" none: the preferences')
+	lang                             string
+	noFountainCopy, everySectionBeat bool
+}
+
+// readScript reads the script at path, changing nothing: a .fountain or
+// .md (or other text), or a bundle (.accolade, .highland, .textbundle,
+// .textpack), as Accolade opens it in a window or a terminal alike.
+func (w *docFile) readScript(path string) (scriptRead, error) {
+	if b, ok := bundleOf(path); ok { // the text of a .textbundle folder opens the bundle
+		path = b
+	}
+	r := scriptRead{path: path}
+	var content []byte
+	var err error
+	if isBundlePath(path) {
+		r.bundle, content, err = readBundle(path)
+		if errors.Is(err, errNotZip) && strings.EqualFold(filepath.Ext(path), ".highland") {
+			r.bundle, r.plain = nil, path // Fountain with Highland's name
+			content, err = os.ReadFile(path)
+		}
+	} else {
+		content, err = os.ReadFile(path)
+	}
+	if err != nil {
+		return r, fmt.Errorf(T("failed to read file: %v"), err)
+	}
+	b := r.bundle
+	if b != nil && carriesConf(path) {
+		r.carried, r.ownFormat = b.carried, b.ours.Format
+	} else {
+		r.carried, r.ownFormat = w.keptFormatsOf(path)
+	}
+	text, format := decodeScript(content)
+	if b != nil && b.noText {
+		_, format = decodeScript(b.nativeText)
+	}
+	r.format = format
+	if md, ok := w.chosenType(path); ok {
+		r.markdown = md
+	} else if b != nil {
+		r.markdown = b.markdown()
+	} else {
+		r.markdown = isMarkdownFile(path)
+	}
+	r.noFountainCopy = b != nil && b.ours.NoFountainCopy
+	r.everySectionBeat = b != nil && b.ours.EverySectionBeat
+	conf := layered(r.carried)
+	switch {
+	case r.markdown:
+		r.lang = languageOf(path)
+	case b != nil:
+		text, r.before = bundleScriptText(b, content, text)
+		r.lang = b.lang
+	default:
+		text, r.lang = plainFileText(path, text)
+	}
+	if b != nil && !r.markdown { // a bundle saying none is standard Fountain
+		r.lang = cmp.Or(r.lang, conf.standard())
+	}
+	if !r.markdown { // Markdown's indents are its own (lists, code)
+		starts := conf.starts(w.languageFor(conf, r.lang))
+		text = withoutIndents(text, starts)
+		r.before = withoutIndents(r.before, starts)
+	}
+	r.text = text
+	return r, nil
+}
+
+// encodeFor is the script's text as saving it to path writes it: the
+// file's bytes (a bundle's text.fountain), a bundle's text in the
+// language (nil none), and whether Windows-1252 could not hold it (then
+// UTF-8). The choices it prints with are kept for path (pinChoices).
+func (w *docFile) encodeFor(path, text string) (data, native []byte, utf8Instead bool) {
+	main, nat, hasNative := w.scriptTexts(path, text)
+	data, utf8Instead = encodeScript(main, w.format)
+	if hasNative {
+		var also bool
+		native, also = encodeScript(nat, w.format)
+		utf8Instead = utf8Instead || also
+	}
+	w.pinTitleChoice(path) // the template it prints with is its own from now on
+	w.keepFor(dualNamesChoicesPref, path, w.dualNames)
+	w.keepFormatsFor(path) // its own formats, a plain file's (format_local.go)
+	return data, native, utf8Instead
+}
+
+// bundleSaveOf is a save of data (and native: encodeFor) into the
+// bundle at path: as the script's language, format, title page and
+// choices are now; the extras, source and form the caller's.
+func (w *docFile) bundleSaveOf(path string, data, native []byte) bundleSave {
+	conf, format := w.lex(), w.scriptFormatKey()
+	return bundleSave{text: data, markdown: w.markdown, native: native, lang: w.language, noCopy: !w.keepsFountainCopy(path),
+		conf: conf, carry: carryFor(conf, w.language, format, w.titleTemplate()), format: format,
+		titlePage: w.bundleTitlePage(), dualNames: w.dualNames, everySectionBeat: w.everySectionBeat}
+}
