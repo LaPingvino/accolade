@@ -242,10 +242,18 @@ func (w *docFile) encodeFor(path, text string) (data, native []byte, utf8Instead
 
 // bundleSaveOf is a save of data (and native: encodeFor) into the
 // bundle at path: as the script's language, format, title page and
-// choices are now; the extras, source and form the caller's.
-func (w *docFile) bundleSaveOf(path string, data, native []byte) bundleSave {
+// choices are now; a plain script becoming a bundle carries its extras
+// (its versions, its breakdown) in. The source and form are the caller's.
+func (w *docFile) bundleSaveOf(path string, data, native []byte) (bundleSave, error) {
 	conf, format := w.lex(), w.scriptFormatKey()
-	return bundleSave{text: data, markdown: w.markdown, native: native, lang: w.language, noCopy: !w.keepsFountainCopy(path),
+	s := bundleSave{text: data, markdown: w.markdown, native: native, lang: w.language, noCopy: !w.keepsFountainCopy(path),
 		conf: conf, carry: carryFor(conf, w.language, format, w.titleTemplate()), format: format,
 		titlePage: w.bundleTitlePage(), dualNames: w.dualNames, everySectionBeat: w.everySectionBeat}
+	if w.bundle == nil {
+		var err error
+		if s.extra, err = w.extrasHome().all(); err != nil {
+			return s, fmt.Errorf(T("could not read the drafts to carry in: %v"), err)
+		}
+	}
+	return s, nil
 }

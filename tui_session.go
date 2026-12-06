@@ -208,15 +208,10 @@ func (t *tuiSession) SaveFile() error {
 	}
 	data, native, utf8Instead := t.encodeFor(path, t.ed.Text())
 	if t.writesBundle(path) {
-		var extra []bundleFile
-		if t.bundle == nil { // a plain script made a bundle: its versions carried in
-			var err error
-			if extra, err = t.extrasHome().all(); err != nil {
-				return fmt.Errorf(T("could not read the drafts to carry in: %v"), err)
-			}
+		s, err := t.bundleSaveOf(path, data, native)
+		if err != nil {
+			return err
 		}
-		s := t.bundleSaveOf(path, data, native)
-		s.extra = extra
 		nb, err := saveBundleText(t.bundle, path, s)
 		if err != nil {
 			return fmt.Errorf(T("failed to write file: %v"), err)
