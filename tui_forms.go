@@ -48,7 +48,60 @@ func tuiFormRuns() map[string]func(t *tuiSession, arg string) error {
 		"format.language":     (*tuiSession).languageArg,
 		"set.defaultLanguage": func(t *tuiSession, _ string) error { t.toggleDefaultLanguage(); return nil },
 		"set.newLanguage":     (*tuiSession).newLanguageArg,
+		// the title page
+		"file.titlePage":     func(t *tuiSession, _ string) error { t.askTitlePage(); return nil },
+		"titlepage.toScript": func(t *tuiSession, _ string) error { toScriptIn(t.ed); return nil },
 	}
+}
+
+// tuiTitleKeyRuns are the Title Page tab's Add commands, a key each.
+func tuiTitleKeyRuns() map[string]func(t *tuiSession, arg string) error {
+	out := map[string]func(t *tuiSession, arg string) error{}
+	for _, k := range titleKeys {
+		std := k
+		out[titleKeyID(std)] = func(t *tuiSession, _ string) error { addTitleKeyIn(t, std); return nil }
+	}
+	return out
+}
+
+// askTitlePage asks Title Page…'s fields as a form, filled as the
+// window's dialog opens, and writes the title page as it does.
+func (t *tuiSession) askTitlePage() {
+	v := titlePageValuesOf(&t.docFile, t.ed.Text())
+	keys, names := t.lex().titleTemplateNames()
+	tpl := 0
+	for i, k := range keys {
+		if k == v.template || v.template == "" && i == 0 {
+			tpl = i
+		}
+	}
+	text := func(label, value string) askField { return askField{label: label, kind: askText, text: value} }
+	check := func(note string, on bool) askField { return askField{kind: askCheck, note: note, on: on} }
+	fields := []askField{
+		{kind: askNote, note: T("Title Information")},
+		text(T("Title:"), v.title), text(T("Credit:"), v.credit), text(T("Author:"), v.author),
+		text(T("Based on:"), v.source), text(T("Draft date:"), v.draftDate),
+		{kind: askNote, note: T("Contact Information")},
+		text(T("Name:"), v.name), {label: T("Address:"), kind: askText, text: strings.ReplaceAll(v.address, "\n", " / "), hint: T("Lines parted by /")},
+		text(T("Phone:"), v.phone), text(T("Email:"), v.email),
+		{kind: askNote, note: T("Options")},
+		{label: T("Template:"), kind: askChoice, choices: trAll(names), chosen: tpl},
+		check(T("Include title page"), v.include), check(T("Include contact information"), v.contact), check(T("Include draft date"), v.date),
+	}
+	askerOf(t).askForm(askForm{title: T("Title Page Configuration"), ok: T("Insert Title Page"), fields: fields}, func(fs []askField) {
+		address := strings.Split(fs[8].text, "/")
+		for i := range address {
+			address[i] = strings.TrimSpace(address[i])
+		}
+		v = titlePageValues{title: fs[1].text, credit: fs[2].text, author: fs[3].text, source: fs[4].text, draftDate: fs[5].text,
+			name: fs[7].text, address: strings.Join(address, "\n"), phone: fs[9].text, email: fs[10].text,
+			include: fs[13].on, contact: fs[14].on, date: fs[15].on}
+		if i := fs[12].chosen; i > 0 && i < len(keys) {
+			v.template = keys[i]
+		}
+		writeTitlePage(t, v)
+		t.setStatus(T("Title page written (Undo takes it back)"))
+	})
 }
 
 // languageArg changes the script's language to the one arg names (its

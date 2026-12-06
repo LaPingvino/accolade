@@ -292,3 +292,38 @@ func TestTUIScriptLanguageBothFrontEnds(t *testing.T) {
 		t.Errorf("back to English: %v, %q", err, ts.language)
 	}
 }
+
+// Title Page… in the terminal as in the window: the script's fields
+// read into the form, one changed, the same title page written; the
+// Title Page tab's Add and To the Script.
+func TestTUITitlePageBothFrontEnds(t *testing.T) {
+	const text = "Title: OLD NAME\nAuthor: Ann Writer\nCopyright: 2026\n\nINT. HALL - DAY\n\nAnna waits.\n"
+	w := newTestWindow(t, text)
+	m, s := newTestTUI(t, text, "standard", 100, 40)
+	ts := m.t
+	d := NewTitlePageDialog(w)
+	d.titleEntry.SetText("NEW NAME")
+	d.insertTitlePage()
+	if err := ts.runCommand(cmd("file.titlePage"), ""); err != nil {
+		t.Fatal(err)
+	}
+	m.draw()
+	if !onScreen(s, "Title: OLD NAME") || !onScreen(s, "Author: Ann Writer") {
+		t.Fatalf("the form:\n%s", strings.Join(screenText(s), "\n"))
+	}
+	tuiType(m, "<Enter><C-u>NEW NAME<Enter><C-s>")
+	if got, want := ts.ed.Text(), w.textEditor.Text(); got != want {
+		t.Fatalf("the terminal\n%s\nthe window\n%s", got, want)
+	}
+	if !strings.Contains(ts.ed.Text(), "Copyright: 2026") {
+		t.Errorf("a field the form does not edit went:\n%s", ts.ed.Text())
+	}
+	ts.ed.SetCursorOffset(0)
+	if err := ts.runCommand(cmd("titlepage.add.contact"), ""); err != nil || !strings.Contains(ts.status, "added to the title page") {
+		t.Errorf("Add Contact: %v, %q", err, ts.status)
+	}
+	_ = ts.runCommand(cmd("titlepage.toScript"), "")
+	if line, _ := ts.ed.Buffer().Position(ts.ed.CursorOffset()); ts.ed.Buffer().Line(line) != "INT. HALL - DAY" {
+		t.Errorf("To the Script: on %q", ts.ed.Buffer().Line(line))
+	}
+}

@@ -154,7 +154,7 @@ var tuiWindowOnly = map[string]string{
 	"file.startScreenplay": "",
 	"file.rename":          "", "file.undoRename": "",
 	"file.addSettings": "", "file.mergeChanges": "",
-	"file.share": "", "file.join": "", "file.titlePage": "",
+	"file.share": "", "file.join": "",
 	"file.exportBoards": "",
 	"file.newStructure": "",
 	"file.pageSetup":    tuiPDF + " -page a4", "file.print": tuiPDF,
@@ -221,10 +221,8 @@ var tuiWindowOnly = map[string]string{
 	// an import's Fix-Up tab, the Title Page tab, the Characters pane
 	"fixup.applyRules": "lexington -corrections", "fixup.ocrAgain": "lexington -i script.pdf -o script.fountain -ocr",
 	"fixup.checkText": "", "fixup.done": "",
-	"titlepage.toScript": "", "titlepage.add.title": "", "titlepage.add.credit": "", "titlepage.add.author": "",
-	"titlepage.add.source": "", "titlepage.add.draftdate": "", "titlepage.add.contact": "", "titlepage.add.notes": "",
-	"titlepage.add.copyright": "",
-	"chars.note":              "", "chars.close": "",
+
+	"chars.note": "", "chars.close": "",
 	// the Revision tab's other items
 	"revision.takeTheirs": "", "revision.keepMine": "", "revision.dismiss": "", "revision.done": "",
 	"revision.restore": "", "revision.newScene": "", "revision.edit": "", "revision.removeDone": "",
@@ -258,6 +256,9 @@ func applyTUIMarks(r *registry) {
 		mark(id, tuiMark{run: run})
 	}
 	for id, run := range tuiFormRuns() { // through the asker (tui_forms.go)
+		mark(id, tuiMark{run: run})
+	}
+	for id, run := range tuiTitleKeyRuns() { // the Title Page tab's Add (tui_forms.go)
 		mark(id, tuiMark{run: run})
 	}
 	for id, run := range tuiRenameRuns() { // the file's rename (tui_rename.go)

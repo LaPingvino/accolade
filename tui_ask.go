@@ -206,7 +206,7 @@ func (a tuiAsker) askForm(f askForm, done func([]askField)) {
 		if i, say := formProblem(fields); i >= 0 {
 			fill(i)
 			t.list = l
-			t.setStatus(fields[i].label + ": " + say)
+			t.setStatus(strings.TrimSuffix(fields[i].label, ":") + ": " + say)
 			return
 		}
 		t.list = nil
@@ -229,19 +229,19 @@ func (a tuiAsker) askForm(f askForm, done func([]askField)) {
 				}
 				text = lines[len(lines)-1]
 			case askText:
-				text = fl.label + ": " + fl.text
+				text = strings.TrimSuffix(fl.label, ":") + ": " + fl.text
 				act = func() {
 					a.askText("", fl.label, fields[i].text, nil, func(s string) {
 						fields[i].text = s
 						reopen(i)()
 						if say := checkField(fields[i]); say != "" {
-							t.setStatus(fl.label + ": " + say)
+							t.setStatus(strings.TrimSuffix(fl.label, ":") + ": " + say)
 						}
 					})
 					t.line.esc = reopen(i)
 				}
 			case askChoice:
-				text = fl.label + ": " + fieldValue(fields[i])
+				text = strings.TrimSuffix(fl.label, ":") + ": " + fieldValue(fields[i])
 				act = func() {
 					t.showChoice(fl.label, fl.choices, fields[i].chosen, func(c int) {
 						fields[i].chosen = c
@@ -251,7 +251,7 @@ func (a tuiAsker) askForm(f askForm, done func([]askField)) {
 			case askCheck:
 				text = fieldValue(fields[i]) + " " + fl.note
 				if fl.label != "" {
-					text = fl.label + ": " + text
+					text = strings.TrimSuffix(fl.label, ":") + ": " + text
 				}
 				act = func() {
 					fields[i].on = !fields[i].on

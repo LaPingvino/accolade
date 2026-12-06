@@ -3,7 +3,6 @@
 package main
 
 import (
-	"github.com/LaPingvino/accolade/internal/editor/buffer"
 	"strings"
 	"time"
 	"unicode"
@@ -124,25 +123,29 @@ func (tpd *TitlePageDialog) createWidgets() {
 }
 
 func (tpd *TitlePageDialog) loadDefaults() {
-	// Try to load from settings or use sensible defaults
-	settings := tpd.window.settings
+	w := tpd.window
+	tpd.setValues(titlePageValuesOf(&w.docFile, w.textEditor.Text()))
+}
 
-	if settings != nil {
-		tpd.titleEntry.SetText(settings.GetString("title-page-title"))
-		tpd.authorEntry.SetText(settings.GetString("title-page-author"))
-		tpd.nameEntry.SetText(settings.GetString("contact-name"))
-		tpd.addressEntry.SetText(settings.GetString("contact-address"))
-		tpd.phoneEntry.SetText(settings.GetString("contact-phone"))
-		tpd.emailEntry.SetText(settings.GetString("contact-email"))
+// setValues shows v in the fields.
+func (tpd *TitlePageDialog) setValues(v titlePageValues) {
+	for e, s := range map[*widget.Entry]string{tpd.titleEntry: v.title, tpd.creditEntry: v.credit, tpd.authorEntry: v.author,
+		tpd.basedOnEntry: v.source, tpd.draftDateEntry: v.draftDate, tpd.nameEntry: v.name, tpd.addressEntry: v.address,
+		tpd.phoneEntry: v.phone, tpd.emailEntry: v.email} {
+		e.SetText(s)
 	}
+	tpd.includeTitlePage.SetChecked(v.include)
+	tpd.includeContact.SetChecked(v.contact)
+	tpd.includeDate.SetChecked(v.date)
+}
 
-	// the script's own title page, if it has one, before the settings'
-	tpd.loadFromScript()
-
-	// Set default title if empty
-	if tpd.titleEntry.Text == "" {
-		tpd.titleEntry.SetText(T("UNTITLED SCREENPLAY"))
-	}
+// values are the fields as filled in.
+func (tpd *TitlePageDialog) values() titlePageValues {
+	return titlePageValues{title: tpd.titleEntry.Text, credit: tpd.creditEntry.Text, author: tpd.authorEntry.Text,
+		source: tpd.basedOnEntry.Text, draftDate: tpd.draftDateEntry.Text, name: tpd.nameEntry.Text,
+		address: tpd.addressEntry.Text, phone: tpd.phoneEntry.Text, email: tpd.emailEntry.Text,
+		include: tpd.includeTitlePage.Checked, contact: tpd.includeContact.Checked, date: tpd.includeDate.Checked,
+		template: tpd.window.chosenTitleTemplate(tpd.template)}
 }
 
 func (tpd *TitlePageDialog) createContent() fyne.CanvasObject {
@@ -190,39 +193,8 @@ func (tpd *TitlePageDialog) createContent() fyne.CanvasObject {
 }
 
 func (tpd *TitlePageDialog) insertTitlePage() {
-	if !tpd.includeTitlePage.Checked {
-		tpd.dialog.Hide()
-		return
-	}
-
-	titlePageText := tpd.fullTitlePageText()
-	currentText := tpd.window.textEditor.Text()
-	lines := strings.Split(currentText, "\n")
-	end := titlePageEnd(lines)
-	// the old title page (and the blank lines after it) replaced, as
-	// one step that undo takes back
-	oldEnd := len([]rune(strings.Join(lines[:end], "\n")))
-	if end > 0 && end < len(lines) {
-		oldEnd++ // the line break before the script
-	}
-	if end == 0 { // no title page: the blank lines before the script go
-		oldEnd = len(currentText) - len(strings.TrimLeft(currentText, "\n"))
-	}
-	tpd.window.textEditor.Edit(func(b *buffer.Buffer) {
-		b.Group(func() {
-			b.Replace(0, oldEnd, titlePageText+"\n\n")
-			b.SetCursor(0, false)
-		})
-	})
-
-	// Save settings
-	tpd.saveSettings()
-	tpd.window.setTitleTemplate(tpd.window.chosenTitleTemplate(tpd.template))
-
-	// Mark as changed
-	tpd.window.hasChanges = true
+	writeTitlePage(tpd.window, tpd.values())
 	tpd.window.updateTitle()
-
 	tpd.dialog.Hide()
 }
 
@@ -247,76 +219,10 @@ func (tpd *TitlePageDialog) previewTitlePage() {
 // then the script's fields it does not edit (Copyright, Logline, ...),
 // as they are.
 func (tpd *TitlePageDialog) fullTitlePageText() string {
-	text := tpd.generateTitlePageText()
-	lines := strings.Split(tpd.window.textEditor.Text(), "\n")
-	for _, f := range titleFields(lines[:titlePageEnd(lines)], tpd.window.dialect()) {
-		if !dialogField[strings.ToLower(f.std)] {
-			text += "\n" + strings.Join(f.raw, "\n")
-		}
-	}
-	return text
+	return tpd.values().fullText(tpd.window.textEditor.Text(), tpd.window.dialect())
 }
 
-func (tpd *TitlePageDialog) generateTitlePageText() string {
-	var lines []string
-
-	// Title (will be centered in formatted output)
-	if tpd.titleEntry.Text != "" {
-		lines = append(lines, "Title: "+tpd.titleEntry.Text)
-	}
-
-	// Credit line
-	if tpd.creditEntry.Text != "" {
-		lines = append(lines, "Credit: "+tpd.creditEntry.Text)
-	}
-
-	// Author
-	if tpd.authorEntry.Text != "" {
-		lines = append(lines, "Author: "+tpd.authorEntry.Text)
-	}
-
-	// Based on (source)
-	if tpd.basedOnEntry.Text != "" {
-		lines = append(lines, "Source: "+tpd.basedOnEntry.Text)
-	}
-
-	// Draft date
-	if tpd.includeDate.Checked && tpd.draftDateEntry.Text != "" {
-		lines = append(lines, "Draft date: "+tpd.draftDateEntry.Text)
-	}
-
-	// Contact information (will be positioned at bottom left in formatted output)
-	if tpd.includeContact.Checked {
-		var contactLines []string
-		if tpd.nameEntry.Text != "" {
-			contactLines = append(contactLines, tpd.nameEntry.Text)
-		}
-		if tpd.addressEntry.Text != "" {
-			// Handle multi-line addresses
-			addressLines := strings.Split(tpd.addressEntry.Text, "\n")
-			for _, addressLine := range addressLines {
-				if strings.TrimSpace(addressLine) != "" {
-					contactLines = append(contactLines, strings.TrimSpace(addressLine))
-				}
-			}
-		}
-		if tpd.phoneEntry.Text != "" {
-			contactLines = append(contactLines, tpd.phoneEntry.Text)
-		}
-		if tpd.emailEntry.Text != "" {
-			contactLines = append(contactLines, tpd.emailEntry.Text)
-		}
-
-		if len(contactLines) > 0 {
-			lines = append(lines, "Contact:")
-			for _, contactLine := range contactLines {
-				lines = append(lines, "    "+contactLine)
-			}
-		}
-	}
-
-	return strings.Join(lines, "\n")
-}
+func (tpd *TitlePageDialog) generateTitlePageText() string { return tpd.values().text() }
 
 func (tpd *TitlePageDialog) hasExistingTitlePage(text string) bool {
 	return titlePageEnd(strings.Split(text, "\n")) > 0
@@ -381,20 +287,6 @@ func isTitleField(line string, lines []string, i int) bool {
 		(strings.HasPrefix(lines[i+1], "   ") || strings.HasPrefix(lines[i+1], "\t"))
 }
 
-func (tpd *TitlePageDialog) saveSettings() {
-	if tpd.window.settings == nil {
-		return
-	}
-
-	settings := tpd.window.settings
-	settings.SetString("title-page-title", tpd.titleEntry.Text)
-	settings.SetString("title-page-author", tpd.authorEntry.Text)
-	settings.SetString("contact-name", tpd.nameEntry.Text)
-	settings.SetString("contact-address", tpd.addressEntry.Text)
-	settings.SetString("contact-phone", tpd.phoneEntry.Text)
-	settings.SetString("contact-email", tpd.emailEntry.Text)
-}
-
 func (tpd *TitlePageDialog) Show() {
 	tpd.dialog.Show()
 }
@@ -435,52 +327,9 @@ func titleFields(lines []string, d *fountain.Dialect) []titleField {
 
 // loadFromScript fills the dialog from the script's title page.
 func (tpd *TitlePageDialog) loadFromScript() {
-	lines := strings.Split(tpd.window.textEditor.Text(), "\n")
-	fields := titleFields(lines[:titlePageEnd(lines)], tpd.window.dialect())
-	if len(fields) == 0 {
-		return
-	}
-	for _, e := range []*widget.Entry{tpd.titleEntry, tpd.authorEntry, tpd.basedOnEntry, tpd.nameEntry,
-		tpd.addressEntry, tpd.phoneEntry, tpd.emailEntry} {
-		e.SetText("")
-	}
-	tpd.creditEntry.SetText("")
-	tpd.draftDateEntry.SetText("")
-	tpd.includeDate.SetChecked(false)
-	tpd.includeContact.SetChecked(false)
-	for _, f := range fields {
-		value := strings.TrimSpace(strings.Join(append([]string{f.value}, f.more...), " "))
-		switch strings.ToLower(f.std) {
-		case "title":
-			tpd.titleEntry.SetText(value)
-		case "credit":
-			tpd.creditEntry.SetText(value)
-		case "author", "authors":
-			tpd.authorEntry.SetText(value)
-		case "source":
-			tpd.basedOnEntry.SetText(value)
-		case "draft date":
-			tpd.draftDateEntry.SetText(value)
-			tpd.includeDate.SetChecked(true)
-		case "contact":
-			tpd.includeContact.SetChecked(true)
-			var address []string
-			for i, c := range append([]string{f.value}, f.more...) {
-				switch {
-				case c == "":
-				case strings.Contains(c, "@"):
-					tpd.emailEntry.SetText(c)
-				case isPhone(c):
-					tpd.phoneEntry.SetText(c)
-				case i <= 1 && tpd.nameEntry.Text == "":
-					tpd.nameEntry.SetText(c)
-				default:
-					address = append(address, c)
-				}
-			}
-			tpd.addressEntry.SetText(strings.Join(address, "\n"))
-		}
-	}
+	v := tpd.values()
+	v.fromScript(tpd.window.textEditor.Text(), tpd.window.dialect())
+	tpd.setValues(v)
 }
 
 // isPhone reports whether a contact line is a telephone number.
