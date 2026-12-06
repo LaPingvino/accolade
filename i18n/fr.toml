@@ -2283,7 +2283,7 @@ draft = true
 "%d cuts" = { one = "%d coupe", other = "%d coupes" }
 "%d done to-dos" = { one = "%d tâche faite", other = "%d tâches faites" }
 "%d items" = { one = "%d élément", other = "%d éléments" }
-"%s %d of %d" = "%s %d sur %d"
+"%s %d/%d" = "%s %d/%d"
 "%s %d of %d: %s" = "%s %d sur %d : %s"
 "%s restored (Undo takes them out again)" = "%s restaurées (Annuler les retire à nouveau)"
 "%s taken out (Undo brings it back)" = "%s retiré (Annuler le fait revenir)"

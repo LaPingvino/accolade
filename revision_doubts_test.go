@@ -37,7 +37,7 @@ func TestRevisionImportNotes(t *testing.T) {
 		t.Errorf("Next put the cursor before %q, not on the reading", got)
 	}
 	w.textEditor.SetCursorOffset(at[0])
-	if got := w.revisionReadout(); got != "Import 1 of 3" {
+	if got := w.revisionReadout(); got != "Import 1/3" {
 		t.Errorf("readout %q", got)
 	}
 	// Show > Import: off, they are passed over
@@ -169,5 +169,76 @@ func TestReachTakeOffNote(t *testing.T) {
 	m := paletteMatches(w.paletteEntries(w.cmdEnv()), "take alternative")
 	if len(m) == 0 || m[0].c.id != "revision.take" {
 		t.Fatalf("off a note, \"take alternative\" offers %d, not Take", len(m))
+	}
+}
+
+// The readout is short ("Revision 125/240", large: the kind over the
+// count), so that the Revision tab fits at 1000 px with two- and
+// three-digit counts of every kind it steps through (460 import notes
+// is an ordinary PDF), and four-digit ones as it is now (past that the
+// groups scroll, as at any narrow width).
+func TestRevisionReadoutFits(t *testing.T) {
+	holdUI(t)
+	many := func(n int, head, one, tail string) string {
+		var b strings.Builder
+		b.WriteString(head)
+		for range n {
+			b.WriteString(one)
+		}
+		return b.String() + tail
+	}
+	kinds := []struct {
+		name string
+		text func(n int) string
+	}{
+		{"To do", func(n int) string { return many(n, "", "INT. HARBOUR - NIGHT\n\nRain. [[todo: call Bram]]\n\n", "") }},
+		{"Note", func(n int) string { return many(n, "", "INT. HARBOUR - NIGHT\n\nRain. [[the boat is late]]\n\n", "") }},
+		{"Cut", func(n int) string {
+			return many(n, "INT. HARBOUR - NIGHT\n\nRain.\n\n", "/* EXT. QUAY - NIGHT\n\nGone.\n*/\n\n", "")
+		}},
+		{"Beat", func(n int) string { return many(n, "", "= Anna waits for a letter.\n\n", "") }},
+		{"Unsorted", func(n int) string {
+			return many(n, "INT. HARBOUR - NIGHT\n\nRain.\n\n/* Notes\n\n", "An idea for later.\n\n", "*/\n")
+		}},
+		{"Revision", func(n int) string {
+			return many(n, "", "INT. HARBOUR - NIGHT\n\nRain. [[revision: tighten this]]\n\n", "")
+		}},
+		{"Check", func(n int) string { return many(n, "", "INT. HARBOUR\n\nRain.\n\n", "") }},
+		{"Import", func(n int) string { return many(n/2, "", ruleScript()+"\n", "") }},
+	}
+	w := suggestWindow(t, suggestScript)
+	r := ribbonOnFor(t, w)
+	w.fyneWindow.Resize(fyne.NewSize(1000, 700))
+	r.selectTab("Revision")
+	for _, k := range kinds {
+		for _, n := range []int{42, 460, 1250} {
+			w.textEditor.SetText(k.text(n))
+			var of []openItem
+			for _, it := range w.shownOpenItems() {
+				if it.Kind.String() == k.name {
+					of = append(of, it)
+				}
+			}
+			if len(of) < n {
+				t.Fatalf("%s: %d items, want %d", k.name, len(of), n)
+			}
+			last := of[len(of)-1] // the widest count: its own number
+			w.textEditor.SetCursorOffset(last.Start)
+			r.refresh()
+			w.fyneWindow.Canvas().Capture()
+			got := w.revisionReadout()
+			if !strings.HasPrefix(got, k.name+" ") || !strings.Contains(got, "/") {
+				t.Errorf("readout %q, of a %s", got, k.name)
+			}
+			room, width := r.groups.Size().Width, r.groupBox.MinSize().Width
+			switch {
+			case width > room && n < 1000:
+				t.Errorf("%s: the Revision tab %v wide, more than %v", got, width, room)
+			case width > room: // four digits may go past: the groups scroll, as at any narrow width
+				t.Logf("%s: %v wide, %v room: the groups scroll", got, width, room)
+			case testing.Verbose():
+				t.Logf("%-20s %4.0f of %4.0f", got, width, room)
+			}
+		}
 	}
 }

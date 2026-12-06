@@ -600,7 +600,7 @@ func (w *MainWindow) revisionReadout() string {
 		return T("None Open")
 	}
 	if i := currentOpen(items, ed.CursorOffset()); i >= 0 {
-		return T("%s %d of %d", items[i].Kind, i+1, len(items))
+		return T("%s %d/%d", items[i].Kind, i+1, len(items)) // short: the ribbon fits with three-digit counts
 	}
 	return TN(len(items), "%d Item", "%d Items")
 }
@@ -705,7 +705,9 @@ var noteFilterLabels = [len(noteFilters)]string{TL("To-dos"), TL("Cuts"), TL("No
 // beats land.
 func revisionTab() ribbonTab {
 	return ribbonTab{title: "Revision", groups: []ribbonGroup{
-		{title: "Step", homes: []home{big("revision.next"), at("revision.previous"), at("revision.where")}},
+		// all three large: the readout, its kind over its count ("Import" /
+		// "125/240"), stays narrow with four-digit counts
+		{title: "Step", homes: []home{big("revision.next"), big("revision.previous"), {id: "revision.where", large: true, split: true}}},
 		{title: "Show", homes: []home{at("revision.show.todo"), at("revision.show.cut"), at("revision.show.note"),
 			at("revision.show.beats"), at("revision.show.revision"), at("revision.show.checks"), at("revision.show.import")}},
 		// Keep keeps a finding or an import note's reading, Take takes an

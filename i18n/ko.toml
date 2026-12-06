@@ -2283,7 +2283,7 @@ draft = true
 "%d cuts" = { other = "컷 %d개" }
 "%d done to-dos" = { other = "완료된 할 일 %d개" }
 "%d items" = { other = "항목 %d개" }
-"%s %d of %d" = "%s %d/%d"
+"%s %d/%d" = "%s %d/%d"
 "%s %d of %d: %s" = "%s %d/%d: %s"
 "%s restored (Undo takes them out again)" = "%s 복원됨(실행 취소로 다시 뺌)"
 "%s taken out (Undo brings it back)" = "%s 뺌(실행 취소로 되돌림)"

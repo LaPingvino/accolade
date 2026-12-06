@@ -2283,7 +2283,7 @@ draft = true
 "%d cuts" = { other = "%d 处删减" }
 "%d done to-dos" = { other = "%d 个已完成的待办" }
 "%d items" = { other = "%d 项" }
-"%s %d of %d" = "%s 第 %d 个，共 %d 个"
+"%s %d/%d" = "%s %d/%d"
 "%s %d of %d: %s" = "%s 第 %d 个，共 %d 个：%s"
 "%s restored (Undo takes them out again)" = "已恢复 %s（撤销可再次移除）"
 "%s taken out (Undo brings it back)" = "已移除 %s（撤销可恢复）"

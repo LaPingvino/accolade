@@ -2283,7 +2283,7 @@ draft = true
 "%d cuts" = { other = "%d potongan" }
 "%d done to-dos" = { other = "%d tugas selesai" }
 "%d items" = { other = "%d item" }
-"%s %d of %d" = "%s %d dari %d"
+"%s %d/%d" = "%s %d/%d"
 "%s %d of %d: %s" = "%s %d dari %d: %s"
 "%s restored (Undo takes them out again)" = "%s dipulihkan (Urungkan mengeluarkannya lagi)"
 "%s taken out (Undo brings it back)" = "%s dikeluarkan (Urungkan mengembalikannya)"

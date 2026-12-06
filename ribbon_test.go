@@ -152,7 +152,7 @@ func ribbonMoves(name, golden string) string {
 	// Import and Take (a screenplay's), the narrow ones of Item in a
 	// column of their own, Keep Reading behind its launcher; the Import
 	// Notes pane in All at Once, Dismissed in Doc behind its launcher;
-	// Insert Beats / Structure shorter there
+	// Insert Beats / Structure shorter there; Step's buttons all large
 	if strings.HasSuffix(name, "-revision") {
 		md := strings.HasPrefix(name, "markdown")
 		line := func(kind, label, icon, name string) string {
@@ -167,6 +167,9 @@ func ribbonMoves(name, golden string) string {
 			return line("T", "More "+group, "foreground_more-horizontal.svg", "More "+group+": the group's other commands and its settings, on a tab")
 		}
 		inDoc := line("S", "Dismissed in Doc", "foreground_visibility-off.svg", "Keep Dismissed Findings in the Document")
+		// Step's three large: the readout's count under its kind
+		golden = strings.Replace(golden, "  S Previous icon=foreground_arrow-back.svg name=Previous Open Item\n", "  L Previous icon=foreground_arrow-back.svg name=Previous Open Item\n", 1)
+		golden = strings.Replace(golden, "  S None Open icon=foreground_list.svg", "  L None Open icon=foreground_list.svg", 1)
 		if md {
 			golden = strings.Replace(golden, dismiss+done+restore+edit, done+edit+dismiss+restore, 1)
 			golden = strings.Replace(golden, inDoc, more("All at Once"), 1)

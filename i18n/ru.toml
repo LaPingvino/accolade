@@ -2283,7 +2283,7 @@ draft = true
 "%d cuts" = { one = "%d сокращение", few = "%d сокращения", many = "%d сокращений", other = "%d сокращения" }
 "%d done to-dos" = { one = "%d выполненная задача", few = "%d выполненные задачи", many = "%d выполненных задач", other = "%d выполненной задачи" }
 "%d items" = { one = "%d элемент", few = "%d элемента", many = "%d элементов", other = "%d элемента" }
-"%s %d of %d" = "%s %d из %d"
+"%s %d/%d" = "%s %d/%d"
 "%s %d of %d: %s" = "%s %d из %d: %s"
 "%s restored (Undo takes them out again)" = "%s: восстановлено («Отменить» снова убирает)"
 "%s taken out (Undo brings it back)" = "%s: убрано («Отменить» возвращает)"
