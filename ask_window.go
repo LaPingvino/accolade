@@ -168,7 +168,6 @@ func (a windowAsker) askForm(f askForm, done func([]askField)) {
 	}
 	asked.cancel = d.Hide
 	w.asked = asked
-	d.Resize(fitDialog(w.fyneWindow, 480, 600))
 	d.Show()
 	if first != nil {
 		w.fyneWindow.Canvas().Focus(first)
