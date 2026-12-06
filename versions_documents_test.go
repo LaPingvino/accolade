@@ -218,8 +218,21 @@ func TestHistoryDocuments(t *testing.T) {
 // Document… starts there; a prose PDF is taken as a document too. The
 // script's text and head never change.
 func TestScreenplayDocuments(t *testing.T) {
+	for _, kind := range []string{"plain", "bundle"} {
+		t.Run(kind, func(t *testing.T) { screenplayDocuments(t, kind) })
+	}
+}
+
+func screenplayDocuments(t *testing.T, kind string) {
 	holdUI(t)
-	w, _ := scriptWindow(t, revScript)
+	w, p := scriptWindow(t, revScript)
+	if kind == "bundle" {
+		p = filepath.Join(t.TempDir(), "Hope Talks.accolade")
+		os.WriteFile(p, makeZip(t, bundleItems("Hope Talks.textbundle/")), 0o644)
+		if err := w.LoadFile(p); err != nil {
+			t.Fatal(err)
+		}
+	}
 	saveDraftNow(t, w, "Mine")
 	head := mustHistory(t, w).Head
 	script := w.textEditor.Text()
@@ -309,8 +322,12 @@ func TestScreenplayDocuments(t *testing.T) {
 	}
 	iv.run()
 	waitFor(t, "imported", func() bool { return len(mustHistory(t, w).orderedOf("synopsis")) == 3 })
-	if s3, _ := mustHistory(t, w).latestOf("synopsis"); !slices.Equal(s3.Parents, []string{s2.ID}) {
+	s3, _ := mustHistory(t, w).latestOf("synopsis")
+	if !slices.Equal(s3.Parents, []string{s2.ID}) {
 		t.Errorf("the third %+v", s3)
+	}
+	if data, _ := w.extrasHome().readExtra(s3.Text); string(data) != "# Hope Talks\n\nA girl sings to the sea.\n" {
+		t.Errorf("the Markdown file kept as %q", data)
 	}
 	// Add a Document…: a source, as a prose PDF
 	pdf := filepath.Join(dir, "fuente.pdf")
@@ -351,6 +368,9 @@ func TestScreenplayDocuments(t *testing.T) {
 	if iv.doc.on || iv.rr.markdown || !strings.Contains(iv.list.Text, "Read as a screenplay") {
 		t.Errorf("chosen as the script's: document %v, %q", iv.doc.on, iv.list.Text)
 	}
+	if len(iv.bases) != 1 || iv.bases[0].Document != "" || len(iv.basedOn.Options) != 2 {
+		t.Errorf("Based on, back as the script's: %+v %v", iv.bases, iv.basedOn.Options)
+	}
 	iv.d.Hide()
 	w.importing = nil
 	h = mustHistory(t, w)
@@ -362,5 +382,87 @@ func TestScreenplayDocuments(t *testing.T) {
 	waitFor(t, "compare", func() bool { return w.compare != nil && w.compare.doc == "" })
 	if !slices.Contains(w.compare.what.Options, "Synopsis") || !slices.Contains(w.compare.what.Options, "Source") {
 		t.Errorf("Compare: %v", w.compare.what.Options)
+	}
+	if kind == "bundle" { // the .accolade opened again: the documents are in it
+		w.flushBundleWrites()
+		w2 := againWindow(t, w)
+		if err := w2.LoadFile(p); err != nil {
+			t.Fatal(err)
+		}
+		h2 := mustHistory(t, w2)
+		if len(h2.orderedOf("synopsis")) != 3 || len(h2.orderedOf("source")) != 1 || h2.docName("source") != "Source" {
+			t.Errorf("reopened: %+v", h2.Documents)
+		}
+	}
+}
+
+// A document kept before any version of the script: Save Version and
+// Record as Sent Out are the script's still, never based on it.
+func TestDocumentBeforeScriptVersions(t *testing.T) {
+	holdUI(t)
+	w, _ := scriptWindow(t, revScript)
+	w.settings.SetString(revisionStylePref, styleFlexible)
+	t.Cleanup(func() { w.settings.SetString(revisionStylePref, styleRigid) })
+	var files []bundleFile
+	w.writeHistoryFiles(func(r extrasReader) ([]bundleFile, error) {
+		_, fs, err := importReceived(r, receivedPlan{from: meOrigin, files: []*receivedFile{{name: "synopsis.md", text: "# S\n\nA.\n"}},
+			ext: docSnapshotExt, docName: "Synopsis"}, time.Now())
+		files = fs
+		return fs, err
+	}, func(err error) {
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+	if len(files) == 0 {
+		t.Fatal("no synopsis kept")
+	}
+	d, _ := saveDraftNow(t, w, "Mine")
+	if len(d.Parents) != 0 || d.Document != "" {
+		t.Errorf("the script's first version %+v", d)
+	}
+	called := false
+	w.recordSentOut("White", "Anna", time.Now(), func(d savedDraft, err error) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		called = true
+	})
+	waitFor(t, "sent", func() bool { return called })
+	h := mustHistory(t, w)
+	if len(h.ordered()) != 2 || h.Head == "" || h.Versions[0].Document != "synopsis" {
+		t.Errorf("history %+v", h.Versions)
+	}
+}
+
+// The adaptation's source lock is a version of the script, as before: in
+// the script's list, compared with the adaptation's Source, even beside
+// a document named Source.
+func TestSourceLockBesideDocuments(t *testing.T) {
+	holdUI(t)
+	w, _ := scriptWindow(t, revScript)
+	story := filepath.Join(t.TempDir(), "novel.md")
+	os.WriteFile(story, []byte("# Novel\n\nNight.\n"), 0o644)
+	if err := w.useSource(story); err != nil {
+		t.Fatal(err)
+	}
+	locked := false
+	w.lockSource(false, func(ok bool) { locked = ok })
+	waitFor(t, "locked", func() bool { return locked })
+	w.writeHistoryFiles(func(r extrasReader) ([]bundleFile, error) {
+		_, fs, err := importReceived(r, receivedPlan{from: meOrigin, files: []*receivedFile{{name: "fuente.md", text: "# Fuente\n\nNoche.\n"}},
+			ext: docSnapshotExt, docName: "Source"}, time.Now())
+		return fs, err
+	}, nil)
+	h := mustHistory(t, w)
+	ms := h.ordered()
+	if len(ms) != 1 || ms[0].Kind != kindSource || ms[0].Source == "" || h.Head != ms[0].ID || len(h.orderedOf("source")) != 1 {
+		t.Fatalf("the lock %+v, head %s", ms, h.Head)
+	}
+	w.compareStage(ms[0])
+	waitFor(t, "compare", func() bool { return w.compare != nil && w.compare.rows != nil })
+	cv := w.compare
+	if i := cv.what.SelectedIndex(); cv.what.Selected != "Source" || cv.whatDocs[i] != "" || !slices.Contains(cv.what.Options, "Source · Document") {
+		t.Errorf("Compare: %q of %v", cv.what.Selected, cv.what.Options)
 	}
 }

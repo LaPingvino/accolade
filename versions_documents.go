@@ -159,6 +159,9 @@ func (di *docImport) set(on bool) {
 		iv.from.SetText("") // a document of my own, unless said
 	}
 	iv.guessed, di.based = true, "\x00"
+	if !on {
+		iv.scriptBases()
+	}
 	di.follow()
 	paths := make([]string, 0, len(iv.files)+len(di.reading))
 	for _, f := range iv.files {
@@ -544,4 +547,21 @@ func (cv *compareView) whatChanged() {
 			back.what.SetSelectedIndex(i)
 		}
 	}
+}
+
+// scriptBases fills Based on with the script's versions, newest first:
+// what a version of the script is based on.
+func (iv *versionImport) scriptBases() {
+	iv.bases = nil
+	labels := []string{T("(nothing)")}
+	ds := slices.Clone(iv.h.ordered())
+	slices.Reverse(ds)
+	for _, d := range ds {
+		iv.bases = append(iv.bases, d)
+		labels = append(labels, draftLabel(d))
+	}
+	iv.setting = true
+	iv.basedOn.SetOptions(labels)
+	iv.basedOn.SetSelectedIndex(0)
+	iv.setting = false
 }

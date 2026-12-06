@@ -650,7 +650,7 @@ func (w *MainWindow) versionDetails(h *history, d savedDraft) {
 		items = append(items, widget.NewFormItem("", hint(T("and on %s (a merge): kept", strings.Join(more, ", ")))))
 	}
 	items = append(items, widget.NewFormItem(T("Line"), line))
-	if !w.markdown {
+	if !w.markdown && d.Document == "" { // a document's versions are never revision sets
 		items = append(items, widget.NewFormItem("", officialCheck))
 	}
 	items = append(items, widget.NewFormItem("", hint(T("A version's text is never changed: these say only what it is and what it is compared with."))))
@@ -699,7 +699,7 @@ func (w *MainWindow) versionDetails(h *history, d savedDraft) {
 			v.Parents = slices.Compact(ps)
 			v.Line = lineID
 			h.ensureLine(lineID)
-			if !w.markdown {
+			if !w.markdown && d.Document == "" {
 				switch {
 				case officialCheck.Checked:
 					h.Official = lineID

@@ -654,8 +654,8 @@ func (h *history) add(d savedDraft) savedDraft {
 	if d.Parents == nil {
 		if h.Head != "" {
 			d.Parents = []string{h.Head}
-		} else if n := len(h.Versions); n > 0 {
-			d.Parents = []string{h.Versions[n-1].ID}
+		} else if ms := h.mainVersions(); len(ms) > 0 { // the script's last: a document's is not its
+			d.Parents = []string{ms[len(ms)-1].ID}
 		}
 		if d.Base != "" && !slices.Contains(d.Parents, d.Base) {
 			d.Parents = append(d.Parents, d.Base)
