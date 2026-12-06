@@ -154,6 +154,9 @@ func TestVersionsViewPhone(t *testing.T) {
 		t.Errorf("compare in front %q, %v wide", w.mid.shown, cv.box.MinSize().Width)
 	}
 	for _, o := range cv.body.Objects {
+		if b, ok := o.(*diffRowBox); ok {
+			o = b.body
+		}
 		if _, ok := o.(*widget.RichText); ok {
 			return // one under the other
 		}
@@ -245,5 +248,88 @@ func TestDraftsScreenshots(t *testing.T) {
 		cv.step(1)
 		cv.step(1)
 		shot(w, "merge-"+size.name+"-2.png")
+	}
+}
+
+// A copy retyped compares as the same text: its changes of form (case,
+// a heading's dash, a scene number) and of the outline (a synopsis
+// added) counted in the summary, its scenes not shown as changed.
+func TestCompareFormAndOutline(t *testing.T) {
+	w := draftsShotWindow(t, fyne.NewSize(1100, 700))
+	w.showVersions()
+	test.Tap(w.versions.compare)
+	cv := w.compare
+	h := cv.headingTest(false)
+	old := "INT – KITCHEN - DAY #1#\n\nBRAM cooks a stew.\n\n.EXT – GARDEN - NIGHT\n\nRain falls.\n"
+	retyped := "INT. KITCHEN - DAY\n\n= Bram cooks.\n\nBram cooks a stew.\n\nEXT. GARDEN - NIGHT\n\nRain falls.\n"
+	cv.render(scriptdiff.Diff(scriptdiff.Split(old, h), scriptdiff.Split(retyped, h)))
+	if want := "The text is the same. Outline: 1 element cut, added or changed. 3 elements the same but for case, punctuation, spacing or notes."; cv.summary.Text != want {
+		t.Errorf("retyped: %q", cv.summary.Text)
+	}
+	changed := strings.Replace(retyped, "Rain falls.", "Rain falls hard.", 1)
+	cv.render(scriptdiff.Diff(scriptdiff.Split(old, h), scriptdiff.Split(changed, h)))
+	if !strings.HasPrefix(cv.summary.Text, "1 scene changed: 0 elements cut, 0 elements added, 1 element changed.") || len(cv.titles) != 1 || cv.titles[0] != "EXT. GARDEN - NIGHT" {
+		t.Errorf("changed: %q, scenes shown %q", cv.summary.Text, cv.titles)
+	}
+}
+
+// Line by line (git diff's way) or inline, word by word (the default):
+// the view's check and the command toggle it, remembered.
+func TestCompareLineByLine(t *testing.T) {
+	w := draftsShotWindow(t, fyne.NewSize(1100, 700))
+	w.showVersions()
+	test.Tap(w.versions.compare)
+	cv := w.compare
+	if w.compareByLine() || cv.byLine.Checked {
+		t.Fatal("line by line at first")
+	}
+	test.Tap(cv.byLine)
+	if !w.compareByLine() || !w.settings.GetBoolean(compareLinesPref) {
+		t.Error("the check did not remember line by line")
+	}
+	h := cv.headingTest(false)
+	cv.render(scriptdiff.Diff(scriptdiff.Split("INT. A - DAY\n\nANNA\n(softly)\nHello there.\n", h), scriptdiff.Split("INT. A - DAY\n\nANNA\nHello there, Tom.\n", h)))
+	if len(cv.titles) != 1 {
+		t.Errorf("scenes shown %q", cv.titles)
+	}
+	compareByLineCommand().run(w)
+	if w.compareByLine() || cv.byLine.Checked {
+		t.Error("the command did not turn it off")
+	}
+}
+
+// A row brought in front says its change in a phrase, under the summary
+// and in the status bar; a screen reader has it with the row.
+func TestCompareChangeNote(t *testing.T) {
+	w := draftsShotWindow(t, fyne.NewSize(1100, 700))
+	w.showVersions()
+	test.Tap(w.versions.compare)
+	cv := w.compare
+	h := cv.headingTest(false)
+	cv.render(scriptdiff.Diff(scriptdiff.Split("INT. A - DAY\n\nLidia waits by the door.\n", h), scriptdiff.Split("INT. A - DAY\n\nLydia waits by the door.\n", h)))
+	var box *diffRowBox
+	for _, o := range cv.body.Objects {
+		if b, ok := o.(*diffRowBox); ok {
+			box = b
+		}
+	}
+	if box == nil {
+		t.Fatal("no row to bring in front")
+	}
+	test.Tap(box)
+	if want := "“Lidia” → “Lydia”"; cv.note.Text != want || !cv.note.Visible() || w.statusText() != want {
+		t.Errorf("note %q, status %q", cv.note.Text, w.statusText())
+	}
+	if got := fyne.AccessibleLabel(box); !strings.HasPrefix(got, "“Lidia” → “Lydia”: Lydia waits") {
+		t.Errorf("accessible label %q", got)
+	}
+	for _, c := range []struct{ o, n, want string }{
+		{"LIDIA waits.", "Lidia waits.", "Case only"},
+		{"Lidia waits by the door.", "Lidia waits by the old red door.", "2 words added: “old red”"},
+		{"Lidia waits by the door at noon.", "Lydia waits by the door at night.", "2 words cut, 2 words added"},
+	} {
+		if got := changePhrase(scriptdiff.Diff(scriptdiff.Split(c.o, nil), scriptdiff.Split(c.n, nil))[0]); got != c.want {
+			t.Errorf("%q → %q: %q", c.o, c.n, got)
+		}
 	}
 }

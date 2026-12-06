@@ -147,7 +147,7 @@ func settingCommands() []*command {
 			w.setStatus(T("Toolbar hidden: View > Toolbar shows it again"))
 		}
 	})
-	return append(cs, editorKeysCommand(), fontCommand(), newLanguageCommand(), defaultLanguageCommand(), toolbar, numbers, draftsSideBySideCommand())
+	return append(cs, editorKeysCommand(), fontCommand(), newLanguageCommand(), defaultLanguageCommand(), toolbar, numbers, draftsSideBySideCommand(), compareByLineCommand())
 }
 
 // editorKeysChoices are the editor's keys, as Preferences names them, and
@@ -342,6 +342,32 @@ const draftsSidePref = "drafts-side-by-side"
 // (the default) or one under the other.
 func (w *MainWindow) draftsSideBySide() bool {
 	return w.settings != nil && (!w.settings.HasKey(draftsSidePref) || w.settings.GetBoolean(draftsSidePref))
+}
+
+// compareLinesPref is Compare's line by line, remembered: a changed
+// element as its old and new lines (git diff's way); off (the default),
+// inline, word by word (git diff --word-diff's).
+const compareLinesPref = "compare-line-by-line"
+
+// compareByLine reports whether Compare shows changes line by line.
+func (w *MainWindow) compareByLine() bool {
+	return w.settings != nil && w.settings.GetBoolean(compareLinesPref)
+}
+
+// compareByLineCommand is Compare's Line by line, on the Compare tab and
+// menu as in the Compare view.
+func compareByLineCommand() *command {
+	return &command{id: "set.compareLines", label: "Compare Versions Line by Line", tip: "A changed element as its old and new lines; off: word by word, inline",
+		icon:    res(lineByLineIcon),
+		checked: (*MainWindow).compareByLine,
+		run: func(w *MainWindow) {
+			on := !w.compareByLine()
+			w.changeSetting(compareLinesPref, func(s *Settings) { s.SetBoolean(compareLinesPref, on) })
+			if cv := w.compare; cv != nil { // the Compare tab open: it follows
+				cv.byLine.SetChecked(on)
+				cv.show()
+			}
+		}}
 }
 
 // draftsSideBySideCommand is Compare's Side by side, on Collaboration >

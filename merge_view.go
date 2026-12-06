@@ -262,7 +262,11 @@ func (cv *compareView) changeRow(c scriptdiff.Change, side bool) fyne.CanvasObje
 	case c.Row == scriptdiff.Added:
 		text = diffRow(scriptdiff.Row{Kind: scriptdiff.Added, New: c.Theirs}, side)
 	default:
-		text = diffRow(scriptdiff.Row{Kind: scriptdiff.Changed, Old: c.Ours, New: c.Theirs, Words: c.Words}, side)
+		words := c.Words
+		if cv.byLine.Checked {
+			words = scriptdiff.LineWords(c.Ours, c.Theirs)
+		}
+		text = diffRow(scriptdiff.Row{Kind: scriptdiff.Changed, Old: c.Ours, New: c.Theirs, Words: words}, side)
 	}
 	options := []string{choiceTake, choiceLeave}
 	editable := c.Conflict && c.Kind != scriptdiff.SceneCut && c.Row != scriptdiff.Removed

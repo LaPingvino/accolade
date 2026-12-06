@@ -388,6 +388,17 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:parenthetical-over-its-column** — Page > Parenthetical Over Its Column (screenplay)
 - **:after-contd-in-dual** `item` — Page > After (CONT'D) in a Dual (screenplay)
 
+### Compare
+
+- **:compare-versions-line-by-line** — Compare > Compare Versions Line by Line (while the Compare tab is there)
+- **:previous-change** — The changed scene before (Compare > Previous Change) (while the Compare tab is there)
+- **:next-change** — The next changed scene (Compare > Next Change) (while the Compare tab is there)
+- **:take** — Take this change into the script, then the next (Compare > Take) (while the Compare tab is there)
+- **:leave** — Leave the script as it is here, then the next change (Compare > Leave) (while the Compare tab is there)
+- **:take-scene** — Take every change in this change's scene (Compare > Take All From This Scene) (while the Compare tab is there)
+- **:merge-taken** — Write what is taken into the script, as a new draft (Compare > Merge Taken Changes) (while the Compare tab is there)
+- **:close-compare** — Compare > Close Compare (while the Compare tab is there)
+
 ### Preview
 
 - **:fit-width** — Preview > Zoom > Fit Width (while the Preview tab is there)
@@ -488,16 +499,6 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:stop-following** — Session > Stop Following (while the Session tab is there)
 - **:copy-link** — Session > Copy the Link (while the Session tab is there)
 - **:leave-shared-script** — Session > Leave the Shared Script (while the Session tab is there)
-
-### Compare
-
-- **:previous-change** — The changed scene before (Compare > Previous Change) (while the Compare tab is there)
-- **:next-change** — The next changed scene (Compare > Next Change) (while the Compare tab is there)
-- **:take** — Take this change into the script, then the next (Compare > Take) (while the Compare tab is there)
-- **:leave** — Leave the script as it is here, then the next change (Compare > Leave) (while the Compare tab is there)
-- **:take-scene** — Take every change in this change's scene (Compare > Take All From This Scene) (while the Compare tab is there)
-- **:merge-taken** — Write what is taken into the script, as a new draft (Compare > Merge Taken Changes) (while the Compare tab is there)
-- **:close-compare** — Compare > Close Compare (while the Compare tab is there)
 
 ### Table Read
 

@@ -481,7 +481,7 @@ func (m *Merge) merge3(b, o []melem, oi []int, t []melem, add func(Change) int, 
 			for x := range ts {
 				te[x] = Element{Text: ts[x], Heading: t[tat[k+x]].Heading}
 			}
-			for _, r := range diffIdx(oe, te) {
+			for _, r := range diffIdx(oe, te, false) {
 				switch r.kind {
 				case Same:
 					oursSlot([]int{j + r.i}, -1, nil)
@@ -491,7 +491,7 @@ func (m *Merge) merge3(b, o []melem, oi []int, t []melem, add func(Change) int, 
 				case Added:
 					tText := t[tat[k+r.j]].Text
 					oursSlot(nil, add(Change{Row: Added, Theirs: tText}), []string{tText})
-				case Changed:
+				case Changed: // if only in form, still their change
 					oText := o[oat[j+r.i]].Text
 					tText := carry(oText, t[tat[k+r.j]].Text)
 					oursSlot([]int{j + r.i}, add(Change{Row: Changed, Base: oText, Ours: oText, Theirs: tText, Words: Words(oText, tText)}), []string{tText})
@@ -847,9 +847,31 @@ func Taken(take map[int]bool, edits map[int]string) int {
 // theirs' elements (as keyed) it has too, and how many of its own theirs
 // has not. The base to merge from is the version most like theirs.
 func Resemblance(version, theirs string, o MergeOptions) (same, other int) {
+	return resemblance(version, theirs, o, false)
+}
+
+// ResemblanceInForm is Resemblance with the elements compared by what
+// they say, their form aside (case, quotes and dashes, spacing, notes,
+// numbers: align.go's norm): how much of theirs a version has, retyped
+// or not. For whether a file is a version at all; the base to merge
+// from is Resemblance's, as it is.
+func ResemblanceInForm(version, theirs string, o MergeOptions) (same, other int) {
+	return resemblance(version, theirs, o, true)
+}
+
+func resemblance(version, theirs string, o MergeOptions, inForm bool) (same, other int) {
 	key := o.Key
 	if key == nil {
 		key = func(s string) string { return s }
+	}
+	if inForm {
+		k := key
+		key = func(s string) string {
+			if s = k(s); s != "" {
+				s = norm(s)
+			}
+			return s
+		}
 	}
 	count := func(s string) map[string]int {
 		if o.Body != nil {

@@ -100,6 +100,8 @@ type compareView struct {
 	from, to   *widget.Select
 	what       *widget.Select // Script or Source, if any draft has one
 	sideBySide *widget.Check
+	byLine     *widget.Check // changes line by line, not word by word
+	note       *widget.Label // the change in front, in a phrase (compare_note.go)
 	narrow     bool
 	summary    *bidiLabel
 	body       *fyne.Container
@@ -168,8 +170,19 @@ func showCompareWith(w *MainWindow, drafts []savedDraft, fromID, toID string, oc
 		cv.show()
 	})
 	cv.sideBySide.SetChecked(w.draftsSideBySide())
+	cv.byLine = widget.NewCheck(T("Line by line"), func(on bool) {
+		if on == cv.w.compareByLine() {
+			return
+		}
+		cv.w.changeSetting(compareLinesPref, func(s *Settings) { s.SetBoolean(compareLinesPref, on) })
+		cv.show()
+	})
+	cv.byLine.SetChecked(w.compareByLine())
 	cv.summary = wrappedLabel("")
 	cv.summary.Importance = widget.LowImportance
+	cv.note = widget.NewLabel("")
+	cv.note.Wrapping = fyne.TextWrapWord
+	cv.note.Hide()
 	cv.body = container.NewVBox()
 	cv.scroll = container.NewVScroll(cv.body)
 
@@ -188,9 +201,9 @@ func showCompareWith(w *MainWindow, drafts []savedDraft, fromID, toID string, oc
 		extras = append(extras, labelled(T("Compare:"), cv.what))
 	}
 	if cv.narrow {
-		top = container.NewVBox(append([]fyne.CanvasObject{fromRow, toRow}, extras...)...)
+		top = container.NewVBox(append([]fyne.CanvasObject{fromRow, toRow}, append(extras, cv.byLine)...)...)
 	} else {
-		extras = append(extras, cv.sideBySide)
+		extras = append(extras, cv.sideBySide, cv.byLine)
 		top = container.NewVBox(gridCols(2, fromRow, toRow), hbox(extras...))
 	}
 	prev := widget.NewButtonWithIcon("", dirIcon(theme.NavigateBackIcon()), func() { cv.step(-1) })
@@ -200,7 +213,7 @@ func showCompareWith(w *MainWindow, drafts []savedDraft, fromID, toID string, oc
 	cv.mergeBar = cv.newMergeBar()
 	cv.bar = hbox(prev, next, cv.mergeBar, layout.NewSpacer(), closeButton)
 	cv.mergeRow = cv.newMergeRow()
-	cv.box = border(container.NewVBox(cv.bar, top, cv.summary, cv.mergeRow), nil, nil, nil, cv.scroll)
+	cv.box = border(container.NewVBox(cv.bar, top, cv.summary, cv.note, cv.mergeRow), nil, nil, nil, cv.scroll)
 	cv.follow()
 	cv.from.SetSelected(T(cv.labelOf(fromID)))
 	cv.to.SetSelected(T(cv.labelOf(toID)))
@@ -219,6 +232,7 @@ func showCompareWith(w *MainWindow, drafts []savedDraft, fromID, toID string, oc
 func (cv *compareView) follow() {
 	setVisible(cv.bar, !cv.w.ribbonOn())
 	setVisible(cv.sideBySide, !cv.w.ribbonOn())
+	setVisible(cv.byLine, !cv.w.ribbonOn())
 	setVisible(cv.mergeBar, cv.merge != nil)
 	setVisible(cv.mergeRow, cv.merge != nil)
 }
@@ -345,33 +359,73 @@ func (cv *compareView) headingTest(source bool) func(string) bool {
 		return func(l string) bool { return strings.HasPrefix(l, "#") }
 	}
 	starts := cv.w.sceneStarts()
-	return func(l string) bool { return isSceneHeadingIn(l, starts) }
+	return func(l string) bool { return isSceneHeadingIn(l, starts) || forcedHeading(l) }
 }
 
-// maxCompareRows is as many rows as Compare shows; past them, a note.
-const maxCompareRows = 400
+// maxCompareRows is as many rows of the text as Compare shows (the
+// outline's not counted); past them, a note. A script read from a PDF
+// against it retyped has some 460 (2026-12-06).
+const maxCompareRows = 600
 
 // render shows the rows by scene: a changed scene's heading, its changed
 // elements (the unchanged counted), and the unchanged scenes counted
-// between.
+// between. What changed only in form (case, punctuation, spacing, notes:
+// a retyped copy's) is the same; a scene whose text is the same but its
+// outline changed (a synopsis added) is counted with the same, the
+// outline's changes said in the summary.
 func (cv *compareView) render(rows []scriptdiff.Row) {
 	cv.rows = rows
 	cv.body.RemoveAll()
+	cv.note.Hide()
 	cv.changes, cv.titles, cv.at = nil, nil, -1
 	cv.scroll.Offset.Y = 0
-	removed, added, changed := scriptdiff.Count(rows)
+	removed, added, changed, outline, form := 0, 0, 0, 0, 0
+	for _, r := range rows {
+		switch {
+		case r.Form:
+			form++
+		case r.Kind == scriptdiff.Same:
+		case r.Outline:
+			outline++
+		case r.Kind == scriptdiff.Removed:
+			removed++
+		case r.Kind == scriptdiff.Added:
+			added++
+		default:
+			changed++
+		}
+	}
 	scenes := scriptdiff.Group(rows)
+	textChanged := func(s scriptdiff.Scene) bool {
+		for _, r := range s.Rows {
+			if r.Kind != scriptdiff.Same && !r.Outline {
+				return true
+			}
+		}
+		return false
+	}
 	nChanged := 0
 	for _, s := range scenes {
-		if s.Changed {
+		if textChanged(s) {
 			nChanged++
 		}
 	}
+	also := ""
+	if outline > 0 {
+		also += " " + T("Outline: %s cut, added or changed.", TN(outline, "%d element", "%d elements"))
+	}
+	if form > 0 {
+		also += " " + T("%s the same but for case, punctuation, spacing or notes.", TN(form, "%d element", "%d elements"))
+	}
 	if removed+added+changed == 0 {
-		cv.summary.SetText(T("The same, word for word."))
+		if also == "" {
+			cv.summary.SetText(T("The same, word for word."))
+		} else {
+			cv.summary.SetText(T("The text is the same.") + also)
+		}
 		return
 	}
-	cv.summary.SetText(T("%s changed: %s cut, %s added, %s changed.", TN(nChanged, "%d scene", "%d scenes"), TN(removed, "%d element", "%d elements"), TN(added, "%d element", "%d elements"), TN(changed, "%d element", "%d elements")))
+	cv.summary.SetText(T("%s changed: %s cut, %s added, %s changed.", TN(nChanged, "%d scene", "%d scenes"), TN(removed, "%d element", "%d elements"), TN(added, "%d element", "%d elements"), TN(changed, "%d element", "%d elements")) + also)
 	side := cv.sideBySide.Checked && !cv.narrow
 	shown, same := 0, 0
 	flushSame := func() {
@@ -381,7 +435,7 @@ func (cv *compareView) render(rows []scriptdiff.Row) {
 		}
 	}
 	for _, s := range scenes {
-		if !s.Changed {
+		if !textChanged(s) {
 			same++
 			continue
 		}
@@ -418,14 +472,25 @@ func (cv *compareView) render(rows []scriptdiff.Row) {
 				cv.body.Add(muted(T("⋯ %s the same", TN(run, "%d element", "%d elements"))))
 				run = 0
 			}
+			phrase, text := changePhrase(r), r.New
+			if text == "" {
+				text = r.Old
+			}
+			if r.Kind == scriptdiff.Changed && cv.byLine.Checked {
+				r.Words = scriptdiff.LineWords(r.Old, r.New)
+			}
 			if side && r.Kind == scriptdiff.Removed && i+1 < len(rows) && rows[i+1].Kind == scriptdiff.Added {
 				// cut on the left, what came instead on the right
-				cv.body.Add(gridCols(2, diffRow(r, false), diffRow(rows[i+1], false)))
+				phrase += "; " + changePhrase(rows[i+1])
+				text += " / " + rows[i+1].New
+				cv.body.Add(newDiffRowBox(gridCols(2, diffRow(r, false), diffRow(rows[i+1], false)), phrase, text, cv.showNote))
 				i++
 			} else {
-				cv.body.Add(diffRow(r, side))
+				cv.body.Add(newDiffRowBox(diffRow(r, side), phrase, text, cv.showNote))
 			}
-			shown++
+			if !r.Outline {
+				shown++
+			}
 		}
 		if run > 0 {
 			cv.body.Add(muted(T("⋯ %s the same", TN(run, "%d element", "%d elements"))))

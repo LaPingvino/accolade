@@ -33,11 +33,12 @@ import (
 const versionLikeness = 0.2
 
 // likeness is how alike two texts are, 0 to 1: the elements they have
-// the same (as Merge Changes… keys them), of the most either has.
+// the same (as Merge Changes… keys them, their form aside: a copy
+// retyped is as like), of the most either has.
 func (w *MainWindow) likeness(a, b string) float64 {
 	o := w.mergeOptions(b, false)
-	same, other := scriptdiff.Resemblance(a, b, o)
-	_, theirs := scriptdiff.Resemblance(b, a, o)
+	same, other := scriptdiff.ResemblanceInForm(a, b, o)
+	_, theirs := scriptdiff.ResemblanceInForm(b, a, o)
 	return float64(same) / float64(max(1, same+max(other, theirs)))
 }
 

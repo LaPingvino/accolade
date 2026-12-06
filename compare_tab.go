@@ -61,7 +61,7 @@ func compareCommands() []*command {
 // compareTab is the Compare tab's layout.
 func compareTab() ribbonTab {
 	return ribbonTab{title: "Compare", when: comparing, contextual: true, forward: true, groups: []ribbonGroup{
-		{title: "Changes", homes: []home{big("compare.next"), at("compare.previous")}},
+		{title: "Changes", homes: []home{big("compare.next"), at("compare.previous"), at("set.compareLines")}},
 		{title: "Merge", when: merging, homes: []home{big("compare.take"), at("compare.leave"), at("compare.takeScene"), big("compare.merge")}},
 		{title: "Show", when: compareSideBySide, homes: []home{big("set.draftsSide")}},
 		{title: "Close", homes: []home{big("compare.close")}},
@@ -72,5 +72,5 @@ func compareTab() ribbonTab {
 func compareMenu() []home {
 	return []home{at("compare.previous"), at("compare.next"),
 		sep(), at("compare.take"), at("compare.leave"), at("compare.takeScene"), at("compare.merge"),
-		sep(), at("compare.close")} // Side by side: the view's own check there
+		sep(), at("set.compareLines"), sep(), at("compare.close")} // Side by side: the view's own check there
 }
