@@ -311,6 +311,7 @@ toml_sample.go *
 treatment.go "A treatment"
 tui_ask.go "Backspace"
 tui_marks.go " -page a4"
+tui_marks.go ":export pdf"
 tui_marks.go "command marked twice for the terminal: "
 tui_marks.go "lexington -corrections"
 tui_marks.go "lexington -i script.pdf -o script.fountain -ocr"

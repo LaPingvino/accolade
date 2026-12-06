@@ -27,7 +27,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Start a Screenplay from This Source | `file.startScreenplay` |  |  |  |  | :start-screenplay-from-this-source |
 | Save | `file.save` | Ctrl+S | Cmd+S | Ctrl+S | F V | :write |
 | Save As… | `file.saveAs` | Ctrl+Shift+S | Cmd+Shift+S | Ctrl+Shift+S | F 1 | :save-as |
-| Rename… | `file.rename` |  |  |  | F 2 | :rename |
+| Rename… | `file.rename` |  |  |  | F 2 | :rename-file |
 | Undo Rename | `file.undoRename` |  |  |  |  | :undo-rename |
 | Add to My Settings… | `file.addSettings` |  |  |  |  | :add-to-my-settings |
 | Save Version… | `file.saveDraft` |  |  |  | S S | :draft |
