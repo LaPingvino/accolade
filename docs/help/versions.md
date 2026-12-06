@@ -2,7 +2,9 @@
 
 Accolade keeps earlier versions of a script or a Markdown document with it, so you can go back to one, compare two, and know exactly what went out to whom. Each version is a snapshot: once kept, its text never changes. What changes is only what is compared with what.
 
-The **Versions** menu and ribbon tab are there for every screenplay and every Markdown document.
+The **Versions** menu and ribbon tab are there for every screenplay and every Markdown document. A Markdown document has everything on this page except the screenplay's colours and locked pages: Save Version, Record as Sent Out, Import as Version, the Versions view, Compare, Merge into Now and Continue from Here work the same, its snapshots are Markdown, and Compare goes through it by its headings.
+
+A script can also keep **documents beside it**, such as its synopsis, its treatment or the book it adapts, each with versions of its own: see [Documents beside the script](#documents-beside-the-script).
 
 ## Two styles
 
@@ -30,6 +32,7 @@ For a screenplay, recording a version as sent out writes the scene numbers into 
 **Versions > Import as Version…** (also on File, beside Merge Changes…, and in the Versions view) keeps a file from someone else as a version **from their side**: a producer's notes pass, the production office's Blue pages, an editor's returned Word file. It is kept exactly as it came, on a line of its own, and never written into your script.
 
 - **Any format Accolade reads:** a screenplay's PDF, Final Draft (.fdx, .fdr), Fountain, Highland, Fade In and the others Open reads; for a Markdown document also Word (.docx), ODT and HTML.
+- **What it is:** the dialog starts with a choice between a version of the script and a document beside it. The list of files says how they are read: as a screenplay, or as a document (prose, Markdown). A Word, ODT, Markdown or HTML file given to a screenplay can only be a document, and a PDF that reads as prose (a book, not a script) is taken as one too. The dialog then says so, and you can choose otherwise.
 - **From** is who it came from. Their versions go on a line named after them; the next import from the same name joins it.
 - **Based on** is the version of yours it was made from. Accolade guesses it, as Merge Changes… does: the one it resembles most. Change it if it guessed wrong.
 - **Several files at once** rebuild a history. **Add a File…** and **Add a Folder…** add more: for example the White, Blue and Pink PDFs of a script that was in production before Accolade. Accolade reads each one's revision set and date from its pages' headers and its title page (Lexington's reading of revised PDFs), puts them in that order whatever order they came in, and bases each on the one before. A first PDF that names no set, before a Blue one, is taken as White, and the dialog says so.
@@ -42,6 +45,22 @@ A received version is compared like any other. **Merge into Now…** in the Vers
 **File > Open…** and a file dropped on the window notice when the file looks like a version of the script open here: when at least a fifth of its scenes, speeches and lines are the same as in the script now or one of its versions (unrelated scripts share almost none; the script's own PDF read back shares nearly all). Accolade then asks: **Open as Its Own Script** (the default, as before) or **Add as a Version…**, which opens this dialog with the file. An unrelated file opens as before, without a question. **File > Merge Changes…** given a PDF keeps it as a version the same way and goes straight into merging it.
 
 Opening a Final Draft file (File > Open…) does the same for what it carries: its revision sets, or its locked pages, become a version received from that file.
+
+## Documents beside the script
+
+A screenplay often comes with documents that are not the script: its synopsis, a treatment, the novel or play it adapts. Accolade keeps them with the script, inside the .accolade (or in its data folder for a plain file), each with versions of its own. They are always read as prose (Markdown), never as a screenplay, and they never change the script.
+
+- **Versions > Add a Document…** (also in the File menu and in the Versions view) chooses a file: Word (.docx), ODT, Markdown, HTML, or a PDF read as prose. The Import as Version dialog opens with **A document beside it** chosen. Give the document a name (Synopsis, Treatment, Source, or your own). A new name starts a new document; a name that is already there gets a new version, based on its newest.
+- **A scanned PDF** asks first what language its pages are in, so text recognition (OCR) reads a Spanish source in Spanish. Accolade remembers the language with the document.
+- **From** may stay empty for a document of your own. A name puts its versions on that person's line, as received.
+- **The Versions view** has a **Document** choice at the top once there is a document beside the script. Choose one to see its versions:
+  - **Open** shows its text in an editor. Change it and press **Save as New Version**: your edits become its next version, based on the one you opened. A version itself is never changed.
+  - **Compare…** compares it with its newest version (or the newest with the one before).
+  - **Import a New Version…** reads a newer file, for example the synopsis after you changed it in Word, as its next version.
+  - **Details…** names it and says what it is based on, as for the script's versions.
+- **Compare** (Versions > Compare…) lists the documents beside the script under **Compare:**, so you can go from the script's versions to the synopsis's and back.
+
+A document's versions are never the script's revision sets, never its head, and Continue from Here and Merge into Now are not offered for them: they belong to the document, not to the script.
 
 ## The Versions view
 
@@ -107,9 +126,28 @@ parents   = ["03-merged"]
 snapshot  = "assets/drafts/04-blue/text.fountain"
 ```
 
+A version of a document beside the script has `document = "synopsis"`, and the document's name is in its own table:
+
+```toml
+[documents.synopsis]
+name     = "Synopsis"
+language = "es"   # the language its scanned pages were read in
+
+[[versions]]
+id        = "05-synopsis"
+name      = "synopsis"
+kind      = "saved"
+document  = "synopsis"
+line      = "me"
+parents   = ["03-synopsis"]
+snapshot  = "assets/drafts/05-synopsis/text.md"
+```
+
 Change `parents` to change what a version is based on, `line` to move it to another line, and `official` to choose the official line. Names, colours and dates may be edited too. The snapshots never change, so no text can be lost.
 
-Accolade checks the file every time it reads it. A version based on one that is not there, versions based on each other in a circle, a missing snapshot, two versions with one id, or versions sent out on two lines with none named official: each is shown with the line of the file. Nothing writes over the file until it is right again.
+Accolade checks the file every time it reads it. A version based on one that is not there, versions based on each other in a circle, a version based on a version of another document, a missing snapshot, two versions with one id, or versions sent out on two lines with none named official: each is shown with the line of the file. Nothing writes over the file until it is right again.
+
+An Accolade of 0.24 or before does not know about documents beside the script: it shows their versions among the script's. It keeps them in `history.toml` as they are, and `drafts.json` leaves them out.
 
 A script from before Versions keeps its drafts and issues. Accolade reads its old `drafts.json` as one line of versions, each based on the one before, with the issues as the sent-out versions on the official line. It writes `history.toml` the first time you keep a version. From then on `history.toml` is the one Accolade reads; `drafts.json` is written again from it each time, so an older Accolade (0.19) still finds every draft and issue.
 
