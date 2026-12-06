@@ -673,7 +673,9 @@ func (w *MainWindow) showOpened(r opened) {
 		showErrorDialog(err, w.fyneWindow)
 	}
 	w.textEditor.SetText(text)
-	w.textEditor.SetCursorOffset(0)
+	if r.imported && r.markdown { // a document: from its start (a script's cursor stays where SetText puts it)
+		w.textEditor.SetCursorOffset(0)
+	}
 	w.cancelAutoSave()                          // opened, not typed: nothing to save yet
 	w.hasChanges = r.imported || r.before != "" // a bundle's: both texts the same again on the next save
 	w.rememberRecent(r.recentPath())            // Open Recent opens (imports) it again
@@ -688,7 +690,9 @@ func (w *MainWindow) showOpened(r opened) {
 	w.breakdownGen++ // its tags read again (breakdown_view.go)
 	w.updateBreakdown()
 	w.menusAgain()
-	w.setStatus(statusOf(said))
+	if say := statusOf(said); say != "" { // (newDocument cleared it: what the opening started says its own)
+		w.setStatus(say)
+	}
 	if !r.imported {
 		w.checkLooseReading() // read otherwise than Lexington before 1.19 did? (loose_reading.go)
 	}
