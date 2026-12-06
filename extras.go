@@ -212,7 +212,7 @@ func isKeptExtras(dir string) bool {
 }
 
 // chosenExtras is the kept extras folder remembered for a script.
-func (w *MainWindow) chosenExtras(script string) string {
+func (w *docFile) chosenExtras(script string) string {
 	if script == "" {
 		return w.unsavedExtras
 	}
@@ -229,7 +229,7 @@ func (w *MainWindow) chosenExtras(script string) string {
 }
 
 // rememberExtras keeps the extras folder for a script ("" forgets it).
-func (w *MainWindow) rememberExtras(script, dir string) {
+func (w *docFile) rememberExtras(script, dir string) {
 	if script == "" {
 		w.unsavedExtras = dir
 		return
@@ -257,7 +257,7 @@ func (w *MainWindow) rememberExtras(script, dir string) {
 
 // extrasHome is where a script's extras are: the window's bundle's, else
 // as a plain script finds them (the kept copy, else the folder beside).
-func (w *MainWindow) extrasHome() extrasHome {
+func (w *docFile) extrasHome() extrasHome {
 	if w.bundle != nil {
 		return extrasHome{kind: extrasBundle, b: w.bundle}
 	}
@@ -265,7 +265,7 @@ func (w *MainWindow) extrasHome() extrasHome {
 }
 
 // plainExtrasHome is where a plain script's extras are, if anywhere.
-func (w *MainWindow) plainExtrasHome(script string) extrasHome {
+func (w *docFile) plainExtrasHome(script string) extrasHome {
 	if d := w.chosenExtras(script); d != "" {
 		if st, err := os.Stat(d); err == nil && st.IsDir() {
 			return extrasHome{kind: extrasKept, dir: extrasFolder(d)}

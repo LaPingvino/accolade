@@ -130,7 +130,7 @@ func layered(c *carriedConf) lexConf {
 
 // lex is the configuration the window's script reads: the machine's, with
 // what it brought over it.
-func (w *MainWindow) lex() lexConf {
+func (w *docFile) lex() lexConf {
 	if w == nil {
 		return machineLex()
 	}
@@ -138,7 +138,7 @@ func (w *MainWindow) lex() lexConf {
 }
 
 // sceneHeaders are the script's language's scene heading words.
-func (w *MainWindow) sceneHeaders() []string { return w.lex().headers(w.language) }
+func (w *docFile) sceneHeaders() []string { return w.lex().headers(w.language) }
 
 // carryFor is what of c a script in lang, laid out with format, with the
 // title page template titlePage, carries: its language and the Standard

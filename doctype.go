@@ -44,7 +44,7 @@ func absPath(path string) string {
 }
 
 // chosenType is the type chosen for a file, if one was.
-func (w *MainWindow) chosenType(path string) (markdown, chosen bool) {
+func (w *docFile) chosenType(path string) (markdown, chosen bool) {
 	if w.settings == nil || path == "" {
 		return false, false
 	}
@@ -62,7 +62,7 @@ func (w *MainWindow) chosenType(path string) (markdown, chosen bool) {
 
 // typeOf tells whether a file opens as Markdown: as chosen for it, else
 // as its extension says (a bundle's: as it says, bundle.go).
-func (w *MainWindow) typeOf(path string) bool {
+func (w *docFile) typeOf(path string) bool {
 	if md, ok := w.chosenType(path); ok {
 		return md
 	}
@@ -72,7 +72,7 @@ func (w *MainWindow) typeOf(path string) bool {
 // naturalType is the type a file is without a choice: its extension's,
 // or for the window's bundle what the bundle says (its text file's name,
 // info.json's "type", Accolade's key).
-func (w *MainWindow) naturalType(path string) bool {
+func (w *docFile) naturalType(path string) bool {
 	if b := w.bundle; b != nil && path != "" && absPath(b.Path) == absPath(path) {
 		return b.markdown()
 	}

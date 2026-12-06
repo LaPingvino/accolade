@@ -453,7 +453,7 @@ func (pd *PreferencesDialog) followSetting(key string) {
 	case continuedsPref, "fountain-scene-numbers", pageSetupPref:
 		pd.showPageSetup()
 	case "editor-keys":
-		pd.keysSelect.SetSelected(T((&MainWindow{settings: s}).editorKeys()))
+		pd.keysSelect.SetSelected(T((&docFile{settings: s}).editorKeys()))
 	case "font-family":
 		pd.showFont(s.GetString(key))
 	case "script-language":

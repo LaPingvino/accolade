@@ -47,7 +47,7 @@ func (c lexConf) titleTemplateNames() (keys, names []string) {
 // its title page with: its own, else the default (titlepage_choice.go);
 // the standard one ("") if the configuration has none of that name (one's
 // own, deleted since).
-func (w *MainWindow) titleTemplate() string {
+func (w *docFile) titleTemplate() string {
 	if w.settings == nil {
 		return ""
 	}
@@ -56,7 +56,7 @@ func (w *MainWindow) titleTemplate() string {
 
 // validTitleTemplate is key if the script's configuration has a template
 // of that name, else "" (the standard one).
-func (w *MainWindow) validTitleTemplate(key string) string {
+func (w *docFile) validTitleTemplate(key string) string {
 	if _, ok := w.lex().TitlePage(key); !ok {
 		return ""
 	}

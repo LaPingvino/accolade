@@ -33,10 +33,10 @@ const titleChoicesPref = "title-page-templates"
 
 // titleChoiceOf is the template key kept for the script at path, "" for
 // none.
-func (w *MainWindow) titleChoiceOf(path string) string { return w.keptFor(titleChoicesPref, path) }
+func (w *docFile) titleChoiceOf(path string) string { return w.keptFor(titleChoicesPref, path) }
 
 // keepTitleChoice keeps key as the template of the script at path.
-func (w *MainWindow) keepTitleChoice(path, key string) {
+func (w *docFile) keepTitleChoice(path, key string) {
 	if key != "" {
 		w.keepFor(titleChoicesPref, path, key)
 	}
@@ -53,7 +53,7 @@ func titleChoiceKey(key string) string {
 
 // defaultTitleTemplate is the template new scripts start with ("" the
 // standard one).
-func (w *MainWindow) defaultTitleTemplate() string {
+func (w *docFile) defaultTitleTemplate() string {
 	if w.settings == nil {
 		return ""
 	}
@@ -64,7 +64,7 @@ func (w *MainWindow) defaultTitleTemplate() string {
 // for the standard one: its own, else the one it keeps on this machine,
 // else the default (not checked against the configuration:
 // titleTemplate).
-func (w *MainWindow) scriptTitleTemplate() string {
+func (w *docFile) scriptTitleTemplate() string {
 	key := cmp.Or(w.titleChoice, w.titleKept)
 	if key == "" {
 		key = w.defaultTitleTemplate()
@@ -81,7 +81,7 @@ func (w *MainWindow) scriptTitleTemplate() string {
 // nothing to name, so a bundle saved with only its text changed keeps
 // its info.json). One of one's own goes with it (carryFor, given
 // titleTemplate).
-func (w *MainWindow) bundleTitlePage() string {
+func (w *docFile) bundleTitlePage() string {
 	if w.titleChoice != "" {
 		return w.titleChoice
 	}
@@ -91,7 +91,7 @@ func (w *MainWindow) bundleTitlePage() string {
 // openTitleChoice takes the opened script's choice: its .accolade's, and
 // the one kept for its file on this machine; none, and it prints with the
 // default.
-func (w *MainWindow) openTitleChoice(path string, b *textBundle) {
+func (w *docFile) openTitleChoice(path string, b *textBundle) {
 	w.titleChoice, w.titleKept = "", w.titleChoiceOf(path)
 	if b != nil {
 		w.titleChoice = b.ours.TitlePage
@@ -101,7 +101,7 @@ func (w *MainWindow) openTitleChoice(path string, b *textBundle) {
 // pinTitleChoice keeps, as the script is saved to path, the template it
 // prints with: its own, else the default (from now on its own on this
 // machine).
-func (w *MainWindow) pinTitleChoice(path string) {
+func (w *docFile) pinTitleChoice(path string) {
 	if w.titleChoice == "" && w.titleKept == "" {
 		w.titleKept = titleChoiceKey(w.defaultTitleTemplate())
 	}

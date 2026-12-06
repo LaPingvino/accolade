@@ -301,7 +301,7 @@ func (w *MainWindow) hasLocalFormats() bool { return !w.markdown && len(w.lex().
 // keptFormatsValue is what a plain file keeps of the script's formats
 // ("" nothing): its file-local ones, and the one it uses if it is its own
 // choice (ownFormat).
-func (w *MainWindow) keptFormatsValue() string {
+func (w *docFile) keptFormatsValue() string {
 	k := keptFormats{Use: w.ownFormat}
 	conf := w.lex()
 	for _, key := range conf.localFormatKeys() {
@@ -322,7 +322,7 @@ func (w *MainWindow) keptFormatsValue() string {
 
 // keepFormatsFor keeps the script's formats for the plain file at path
 // (an .accolade carries them itself: nothing kept for it).
-func (w *MainWindow) keepFormatsFor(path string) {
+func (w *docFile) keepFormatsFor(path string) {
 	if path == "" || w.markdown {
 		return
 	}
@@ -336,7 +336,7 @@ func (w *MainWindow) keepFormatsFor(path string) {
 // keptFormatsOf is what is kept for the plain file at path: its
 // file-local formats (nil none) and the format it uses ("" the
 // settings').
-func (w *MainWindow) keptFormatsOf(path string) (*carriedConf, string) {
+func (w *docFile) keptFormatsOf(path string) (*carriedConf, string) {
 	v := w.keptFor(localFormatsPref, path)
 	if v == "" {
 		return nil, ""

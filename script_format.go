@@ -103,7 +103,7 @@ func (c lexConf) formatElements(key string) rules.Set {
 
 // scriptFormatKey is the key of the script's format: the one its
 // .accolade names, else the one in the settings.
-func (w *MainWindow) scriptFormatKey() string {
+func (w *docFile) scriptFormatKey() string {
 	if w.ownFormat != "" {
 		return w.ownFormat
 	}
@@ -126,7 +126,7 @@ func (w *MainWindow) setScriptFormat(key string) {
 }
 
 // currentScriptFormat is the element rules of the script's format.
-func (w *MainWindow) currentScriptFormat() rules.Set {
+func (w *docFile) currentScriptFormat() rules.Set {
 	return w.lex().formatElements(w.scriptFormatKey())
 }
 

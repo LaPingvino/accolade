@@ -73,7 +73,7 @@ func TestWhatTheSourceShows(t *testing.T) {
 // reads as talk; a plain list stays narration.
 func TestDashItemsAsDialogue(t *testing.T) {
 	ps := passagesOf("- Bonjour, dit Pierre.\n- Bonsoir, répondit Marie.\n\nText.\n\n- one thing\n- another\n")
-	r := (&sourcePane{passages: ps, src: "x", w: &MainWindow{language: "fr"}}).currentReading()
+	r := (&sourcePane{passages: ps, src: "x", w: &MainWindow{docFile: docFile{language: "fr"}}}).currentReading()
 	if l := r.Passages[0].Lines; len(l) != 1 || l[0].Speaker != "Pierre" {
 		t.Errorf("dialogue item: %+v", l)
 	}

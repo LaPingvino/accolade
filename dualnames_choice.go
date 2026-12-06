@@ -74,7 +74,7 @@ func (w *MainWindow) chooseDualNames(on bool) {
 
 // openDualNames takes the opened script's choice: its .accolade's, else
 // the one kept for its file on this machine.
-func (w *MainWindow) openDualNames(path string, b *textBundle) {
+func (w *docFile) openDualNames(path string, b *textBundle) {
 	w.dualNames = w.keptFor(dualNamesChoicesPref, path)
 	if b != nil && b.ours.DualNames != "" {
 		w.dualNames = b.ours.DualNames
@@ -83,7 +83,7 @@ func (w *MainWindow) openDualNames(path string, b *textBundle) {
 
 // keptFor is the value kept in the settings' list pref for the file at
 // path, "" for none: "value\t/path" entries, the latest first.
-func (w *MainWindow) keptFor(pref, path string) string {
+func (w *docFile) keptFor(pref, path string) string {
 	if path == "" || w.settings == nil {
 		return ""
 	}
@@ -98,7 +98,7 @@ func (w *MainWindow) keptFor(pref, path string) string {
 
 // keepFor keeps value in the settings' list pref for the file at path
 // ("" takes it out).
-func (w *MainWindow) keepFor(pref, path, value string) {
+func (w *docFile) keepFor(pref, path, value string) {
 	if path == "" || w.settings == nil || w.keptFor(pref, path) == value {
 		return
 	}
