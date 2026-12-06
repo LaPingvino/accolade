@@ -679,29 +679,10 @@ func (t *tuiSession) showOpenItems() {
 	t.showList(l)
 }
 
-// openItems are the items F8 steps through: the open items, the import
-// notes and the differences from a version, by place.
-func (t *tuiSession) openItems() []openItem {
-	text := t.ed.Text()
-	items := withImports(openItemsOf(text, t.sceneStarts(), t.markdown, t.everySectionBeat), importItems(text))
-	if d := t.diffs; d != nil {
-		if d.text != text {
-			d.text = text
-			d.stops = compareForSteps(text, d.theirs, nil, t.diffHeading(), t.markdown, false).stops
-		}
-		items = withImports(items, d.stops)
-	}
-	return items
-}
-
-// diffHeading tells a heading's line as Compare does.
-func (t *tuiSession) diffHeading() func(string) bool {
-	if t.markdown {
-		return func(l string) bool { return strings.HasPrefix(l, "#") }
-	}
-	starts := t.sceneStarts()
-	return func(l string) bool { return isSceneHeadingIn(l, starts) || forcedHeading(l) }
-}
+// openItems are the items F8 steps through, of the kinds shown: the open
+// items and findings, the import notes and the differences from a
+// version, by place (the window's Revision tab's).
+func (t *tuiSession) openItems() []openItem { return t.shownOf(t.scriptItems(t.ed.Text())) }
 
 // stepOpen goes to the next (1) or previous (-1) open item (F8, Shift+F8)
 // and says what it is, as the Revision tab's Next and Previous.
@@ -712,41 +693,7 @@ func (t *tuiSession) stepOpen(dir int) {
 		return
 	}
 	cur := t.ed.CursorOffset()
-	k, round := -1, false
-	i := currentOpen(items, cur)
-	if s := t.stepped; s != nil && s.cur == cur {
-		for j, it := range items {
-			if sameItem(it, s.it) {
-				i = j
-			}
-		}
-	}
-	switch {
-	case i >= 0:
-		k = i + dir
-		round = k < 0 || k >= len(items)
-		k = (k + len(items)) % len(items)
-	case dir > 0:
-		for j, it := range items {
-			if it.Start > cur {
-				k = j
-				break
-			}
-		}
-		if k < 0 {
-			k, round = 0, true
-		}
-	default:
-		for j := len(items) - 1; j >= 0; j-- {
-			if items[j].Start < cur {
-				k = j
-				break
-			}
-		}
-		if k < 0 {
-			k, round = len(items)-1, true
-		}
-	}
+	k, round := stepFrom(items, t.currentIn(t.ed, items, cur), cur, dir)
 	it := items[k]
 	t.ed.Navigate(func(b *buffer.Buffer) { b.SetCursor(max(0, min(it.Start, b.Len())), false) })
 	t.stepped = &steppedAt{ed: t.ed, cur: t.ed.CursorOffset(), it: it}
@@ -910,7 +857,8 @@ func (t *tuiSession) stepVersion(d savedDraft) error {
 	if err != nil {
 		return err
 	}
-	t.diffs = &tuiDiffs{label: draftLabel(d), theirs: theirs}
+	t.diffs = &diffStep{key: t.storeKey(), id: d.ID, label: draftLabel(d), theirs: theirs, kept: map[string]bool{}}
+	t.openHide[openDiff] = false
 	n := 0
 	for _, it := range t.openItems() {
 		if it.Kind == openDiff {

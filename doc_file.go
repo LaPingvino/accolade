@@ -19,6 +19,18 @@ import (
 type docFile struct {
 	// settings are the preferences (settings.go)
 	settings *Settings
+	// openHide are the kinds of open item the Notes pane, the Revision
+	// tab and the terminal's F8 leave out (their filters, one for all);
+	// the findings dismissed are in the notes block (revision_checks.go)
+	openHide [openKinds]bool
+	// stepped is the open item Next went to last (revision_tab.go)
+	stepped *steppedAt
+	// diffs are the differences from a version, stepped through
+	// (revision_diffs.go), nil none
+	diffs *diffStep
+	// dismissed are the findings dismissed beside the document, as read
+	// (dismissed_place.go)
+	dismissed *dismissCache
 	// currentFile is the file ("" none yet); hasChanges: changed since
 	// it was saved
 	currentFile string

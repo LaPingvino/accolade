@@ -87,3 +87,94 @@ func TestTUIMergeChangesBothFrontEnds(t *testing.T) {
 		t.Errorf("the window merged:\n%s\nthe terminal:\n%s", w.textEditor.Text(), got)
 	}
 }
+
+// The Revision tab's items in the window and the terminal: Done, Edit,
+// Dismiss, Remove Done To-dos, a filter, and Take Theirs and Keep Mine on
+// the differences from a version, leaving the same text.
+func TestTUIRevisionItemsBothFrontEnds(t *testing.T) {
+	const script = "INT. BARN - DAY\n\nRain [[todo: more rain]].\n\nMud [[a note]].\n\nEXT. YARD - DAY\n\nDogs bark.\n"
+	w, path := scriptWindow(t, script)
+	saveDraftNow(t, w, "Sent")
+	m, ts := tuiOn(t, w.settings, path)
+	at := func(s string) int { return strings.Index(script, s) + 2 }
+	both := func(id string, cursor int, answer func()) {
+		t.Helper()
+		w.textEditor.SetCursorOffset(cursor)
+		runCmd(w, id)
+		if answer != nil {
+			w.asked.answer(answerYes)
+		}
+		ts.ed.SetCursorOffset(cursor)
+		if err := ts.runCommand(cmd(id), ""); err != nil {
+			t.Fatal(err)
+		}
+		if answer != nil {
+			answer()
+		}
+		if got, want := ts.ed.Text(), w.textEditor.Text(); got != want {
+			t.Fatalf("%s: the terminal:\n%s\nthe window:\n%s", id, got, want)
+		}
+	}
+	both("revision.done", at("more rain"), nil)
+	if !strings.Contains(ts.ed.Text(), "[[done: more rain]]") {
+		t.Fatalf("not done: %q (%s)", ts.ed.Text(), ts.status)
+	}
+	both("revision.dismiss", at("a note"), nil)
+	if strings.Contains(ts.ed.Text(), "a note") {
+		t.Fatalf("the note stays: %q", ts.ed.Text())
+	}
+	both("revision.removeDone", 0, func() { tuiType(m, "y") })
+	if strings.Contains(ts.ed.Text(), "done:") {
+		t.Fatalf("the done to-do stays: %q", ts.ed.Text())
+	}
+	// Edit Item: the terminal asks the text
+	ts.ed.SetText(script)
+	ts.ed.SetCursorOffset(at("more rain"))
+	ts.runCommand(cmd("revision.edit"), "")
+	tuiType(m, "<C-u>more snow<Enter>")
+	if !strings.Contains(ts.ed.Text(), "[[todo: more snow]]") {
+		t.Fatalf("not edited: %q (%s)", ts.ed.Text(), ts.status)
+	}
+	// a filter: to-dos hidden, F8 passes them by
+	ts.runCommand(cmd("revision.show.todo"), "")
+	for _, it := range ts.openItems() {
+		if it.Kind == openTodo {
+			t.Fatalf("a to-do shown with the filter off: %+v", it)
+		}
+	}
+	ts.runCommand(cmd("revision.show.todo"), "")
+
+	// the differences from the version kept: Take Theirs, Keep Mine
+	changed := strings.Replace(strings.Replace(script, "Mud", "Sand", 1), "Dogs bark.", "Dogs howl.", 1)
+	w.textEditor.SetText(changed)
+	ts.ed.SetText(changed)
+	ds := readDraftsNewest(t, w)
+	w.startDiffs(ds[0].ID, "", ds[0].Name, script, false, func() {})
+	w.diffsNow()
+	if err := ts.stepVersion(ds[0]); err != nil {
+		t.Fatal(err)
+	}
+	both("revision.takeTheirs", strings.Index(changed, "Sand")+1, nil)
+	if strings.Contains(ts.ed.Text(), "Sand") {
+		t.Fatalf("theirs not taken: %q (%s)", ts.ed.Text(), ts.status)
+	}
+	diffs := func() int {
+		n := 0
+		for _, it := range ts.openItems() {
+			if it.Kind == openDiff {
+				n++
+			}
+		}
+		return n
+	}
+	before := diffs()
+	ts.ed.SetCursorOffset(strings.Index(ts.ed.Text(), "howl"))
+	ts.runCommand(cmd("revision.keepMine"), "")
+	if diffs() != before-1 {
+		t.Fatalf("Keep Mine: %d differences, %d before (%s)", diffs(), before, ts.status)
+	}
+	ts.undo()
+	if diffs() != before {
+		t.Errorf("after Undo of Keep Mine, %d differences, %d before", diffs(), before)
+	}
+}

@@ -223,22 +223,13 @@ func (t *tuiSession) afterWrites(_ int, then func(failed, moved bool)) {
 // writeDismissed writes the dismissed findings into the bundle, as the
 // window's writeBeside does.
 func (t *tuiSession) writeDismissed(keys []string) error {
-	if t.bundle == nil {
-		return nil
-	}
-	var files []bundleFile
-	var gone []string
-	if len(keys) > 0 {
-		files = []bundleFile{{dismissedExtra, []byte(withDismissed("", keys) + "\n")}}
-	} else {
-		gone = []string{dismissedExtra}
-	}
-	nb, err := saveBundleFilesWithout(t.bundle, files, gone, false)
-	if err != nil {
+	return t.writeBesideWith(keys, func(files []bundleFile, gone []string) error {
+		nb, err := saveBundleFilesWithout(t.bundle, files, gone, false)
+		if err == nil {
+			t.bundle = nb
+		}
 		return err
-	}
-	t.bundle = nb
-	return nil
+	})
 }
 
 func (t *tuiSession) scriptChange() func()            { return func() {} }

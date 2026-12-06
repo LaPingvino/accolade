@@ -143,8 +143,6 @@ type MainWindow struct {
 	changesPanel *changesPanel
 	cards        *cardsView
 	compare      *compareView // Compare, a middle tab (drafts_view.go)
-	diffs        *diffStep    // the differences from a version, stepped through on the Revision tab (revision_diffs.go)
-	stepped      *steppedAt   // the open item Next went to last (revision_tab.go)
 	// versions: the Versions view, a middle tab; versionText a version
 	// opened (versions_view.go); since: Flexible's Changes Since
 	// (versions_commands.go)
@@ -211,7 +209,6 @@ type MainWindow struct {
 	// it was, back as the board goes (middle.go: sheetFollow)
 	sheetDown      bool
 	sheetBefore    float64
-	dismissed      *dismissCache     // the findings dismissed beside the document, as read (dismissed_place.go)
 	freshPages     *freshPages       // a bundle's screenplay source pages, being written (screenplay_pages.go)
 	flattenAsked   *flattenAsk       // the question last asked (saveas.go)
 	renameAsked    *renameAsk        // the rename editor last opened (rename.go)
@@ -299,10 +296,6 @@ type MainWindow struct {
 	openLabel *linkLabel
 	openTimer *uiTimer
 	noteMarks map[int]color.Color
-	// openHide are the kinds of open item the Notes pane and the Revision
-	// tab leave out (their filters, one for both); the findings dismissed
-	// are in the notes block (revision_checks.go)
-	openHide [openKinds]bool
 	beats    beatLayout // where the beats land, as last laid out (beat_place.go)
 
 	// Lexington integration

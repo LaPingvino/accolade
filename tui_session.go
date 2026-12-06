@@ -51,11 +51,6 @@ type tuiSession struct {
 		pattern string
 		back    bool
 	}
-	// diffs are the differences from a version F8 steps through too
-	// (Compare's Step Through), nil none
-	diffs *tuiDiffs
-	// stepped is the item F8 went to last, and where it left the cursor
-	stepped *steppedAt
 	// told draws the status line at once, while something slow says how
 	// far it is (tell); nil before the screen is up
 	told func()
@@ -71,13 +66,6 @@ type tuiSession struct {
 	// newFormat is the format New starts a script in, picked for this
 	// terminal (set.newFormat, tui_forms.go); "" the settings'
 	newFormat string
-}
-
-// tuiDiffs are the differences from a version, as stops.
-type tuiDiffs struct {
-	label, theirs string
-	stops         []openItem
-	text          string // the text they were computed for
 }
 
 // newTUISession is a session in a terminal, with the file at path open
@@ -105,6 +93,7 @@ func newTUISession(settings *Settings, path string) (*tuiSession, error) {
 	t.vim.fold = func(rune) {
 		t.setStatus(tuiWayOut(cmd("view.foldHere"), t.cmdEnv(), t.currentFile))
 	}
+	e.OnTaggedStep = t.onTaggedStep // Keep Mine's step (tui_revision.go)
 	e.OnChanged = func(text string) {
 		t.hasChanges = true
 		shareEdit(t, text) // shared: to the others (collab_session.go)

@@ -92,7 +92,6 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 			return nil
 		},
 		"revision.keepReading": func(t *tuiSession, _ string) error { return t.keepImportNote() },
-		"revision.keep":        func(t *tuiSession, _ string) error { return t.keepImportNote() },
 		"revision.take":        func(t *tuiSession, _ string) error { return t.showTakes() },
 		"revision.show.diffs":  func(t *tuiSession, _ string) error { return t.showVersions(true) },
 		"md.link":              func(t *tuiSession, _ string) error { t.askLink(false); return nil },
@@ -231,12 +230,7 @@ var tuiWindowOnly = map[string]string{
 
 	"chars.note": "", "chars.close": "",
 	// the Revision tab's other items
-	"revision.takeTheirs": "", "revision.keepMine": "", "revision.dismiss": "", "revision.done": "",
-	"revision.restore": "", "revision.newScene": "", "revision.edit": "", "revision.removeDone": "",
-	"revision.restoreScene": "", "revision.notesMeantPrinted": "", "revision.dismissInDoc": "",
-	"revision.show.import": "", "revision.show.todo": "", "revision.show.cut": "", "revision.show.note": "",
-	"revision.show.beats": "", "revision.show.revision": "", "revision.show.checks": "", "revision.beats": "",
-	"revision.nextOff": "", "revision.previousOff": "",
+	"revision.newScene": "", "revision.beats": "", "revision.nextOff": "", "revision.previousOff": "",
 	// Compare's view, the Table Read
 	"compare.previous": "", "compare.next": "", "compare.take": "", "compare.leave": "", "compare.takeScene": "",
 	"compare.merge": "", "compare.stepThrough": "", "compare.close": "",
@@ -268,6 +262,9 @@ func applyTUIMarks(r *registry) {
 		mark(id, tuiMark{run: run})
 	}
 	for id, run := range tuiRenameRuns() { // the file's rename (tui_rename.go)
+		mark(id, tuiMark{run: run})
+	}
+	for id, run := range tuiRevisionRuns() { // the Revision tab's items (tui_revision.go)
 		mark(id, tuiMark{run: run})
 	}
 	for id, cli := range tuiWindowOnly {
