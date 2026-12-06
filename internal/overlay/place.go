@@ -514,28 +514,31 @@ func (ov *overlay) alignPage(ps *pageState, lo, hi int) {
 	a, b := 0, 0
 	var rem, add []int
 	flush := func() {
-		// pair the removed and the added that are alike, in order
-		used := 0
-		for _, i := range add {
-			paired := -1
-			for r := used; r < len(rem); r++ {
-				if scriptdiff.Alike(ov.base[rem[r]].text, ps.elems[i].text) {
-					paired = r
-					break
-				}
-			}
-			if paired < 0 {
-				items = append(items, item{kind: added, j: -1, i: i})
-				continue
-			}
-			for _, j := range rem[used:paired] {
+		// pair the removed and the added that are alike, in order: the
+		// pairing with the most words in common (scriptdiff.PairAlike)
+		rt, at := make([]string, len(rem)), make([]string, len(add))
+		for k, j := range rem {
+			rt[k] = ov.base[j].text
+		}
+		for k, i := range add {
+			at[k] = ps.elems[i].text
+		}
+		used, next := 0, 0
+		for _, p := range scriptdiff.PairAlike(rt, at) {
+			for _, j := range rem[used:p[0]] {
 				items = append(items, item{kind: removed, j: j, i: -1})
 			}
-			items = append(items, item{kind: changed, j: rem[paired], i: i})
-			used = paired + 1
+			for _, i := range add[next:p[1]] {
+				items = append(items, item{kind: added, j: -1, i: i})
+			}
+			items = append(items, item{kind: changed, j: rem[p[0]], i: add[p[1]]})
+			used, next = p[0]+1, p[1]+1
 		}
 		for _, j := range rem[used:] {
 			items = append(items, item{kind: removed, j: j, i: -1})
+		}
+		for _, i := range add[next:] {
+			items = append(items, item{kind: added, j: -1, i: i})
 		}
 		rem, add = rem[:0], add[:0]
 	}

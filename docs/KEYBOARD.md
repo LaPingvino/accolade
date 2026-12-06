@@ -271,6 +271,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Toolbar | `set.toolbar` |  |  |  |  | :toolbar |
 | Number the Scenes in Exports | `set.sceneNumbers` |  |  |  | G N | :number-scenes-in-exports |
 | Compare Versions Side by Side | `set.draftsSide` |  |  |  | S B | :compare-versions-side-by-side |
+| Compare Versions Line by Line | `set.compareLines` |  |  |  |  | :compare-versions-line-by-line |
 | Show a Tip | `view.tip` |  |  |  |  | :tip |
 | Tips in the Status Bar | `set.tips` |  |  |  |  | :tips-in-status-bar |
 | Select All Character Cues | `select.cue` |  |  |  |  | :select-cue |

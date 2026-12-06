@@ -1400,7 +1400,7 @@ var ribbonLabels = map[string]string{
 	// the settings (ribbon_settings.go)
 	"set.suggest":       TL("Suggest While Writing"),
 	"set.revisionMarks": TL("Marks Since"), "set.lettering": TL("Scene Lettering"), "set.continueds": TL("CONTINUEDs"),
-	"set.sceneNumbers": TL("Scene Numbers"), "set.draftsSide": TL("Side by Side"),
+	"set.sceneNumbers": TL("Scene Numbers"), "set.draftsSide": TL("Side by Side"), "set.compareLines": TL("Line by Line"),
 	// the Page tab (page_tab.go)
 	"page.titlePage": TL("Include"), "page.more": TL("MORE/CONT'D"), "page.revisions": TL("Revision Marks"),
 	"page.colors": TL("Colours"), "page.nameOnce": TL("Name Once"), "page.sideParen": TL("( ) To Its Side"),
