@@ -910,7 +910,7 @@ func (w *MainWindow) perScript(pref string, unsaved bool) bool {
 
 // keepPerScript puts the script at path in the preference's list or
 // takes it out; the window keeps an unsaved script's (returned).
-func (w *MainWindow) keepPerScript(pref, path string, on, unsaved bool) bool {
+func (w *docFile) keepPerScript(pref, path string, on, unsaved bool) bool {
 	if path == "" || w.settings == nil {
 		return on
 	}
@@ -935,7 +935,7 @@ func (w *MainWindow) keepPerScript(pref, path string, on, unsaved bool) bool {
 
 // perScriptAfterRename carries the script's place in the list to its new
 // name.
-func (w *MainWindow) titleHiddenAfterRename(from, to string) {
+func (w *docFile) titleHiddenAfterRename(from, to string) {
 	if to == "" {
 		return
 	}
@@ -947,7 +947,6 @@ func (w *MainWindow) titleHiddenAfterRename(from, to string) {
 	if on {
 		w.keepPerScript(hideTitlePref, to, true, false)
 	}
-	w.zoom.titleFor = "" // read again
 }
 
 // titleHiddenFollow shows the script's title page as the script has it

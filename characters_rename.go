@@ -403,22 +403,31 @@ func renameEdit(before, after string, starts []string, edits []lineEdit, from, t
 	}
 }
 
-// renameCharacter renames the character with key to name (scope) as one
-// undo step, the list, the learned notes and the extras following; it
-// reports how many places changed. known are the character's spellings
-// (renamePlacesIn); also, the blocks Rename Everywhere takes in besides the
-// body (renamePlaces).
+// renameCharacter is renameCharacterIn the window.
 func (w *MainWindow) renameCharacter(key, name string, scope renameScope, known []string, also renameAlso) int {
-	name = strings.Join(strings.Fields(name), " ")
-	newKey := charKey(name)
-	if w.textEditor == nil || key == "" || newKey == "" {
+	if w.textEditor == nil {
 		return 0
 	}
-	e := w.textEditor
+	return renameCharacterIn(w, key, name, scope, known, also)
+}
+
+// renameCharacterIn renames the character with key to name (scope) in
+// s's script as one undo step, the list, the learned notes and the
+// extras following; it reports how many places changed. known are the
+// character's spellings (renamePlacesIn); also, the blocks Rename
+// Everywhere takes in besides the body (renamePlaces). The window and
+// the terminal rename by it alike.
+func renameCharacterIn(s session, key, name string, scope renameScope, known []string, also renameAlso) int {
+	name = strings.Join(strings.Fields(name), " ")
+	newKey := charKey(name)
+	e, w := s.scriptEditor(), s.doc()
+	if e == nil || key == "" || newKey == "" {
+		return 0
+	}
 	before := e.Text()
 	edits := renamePlacesIn(before, w.markdown, w.sceneStarts(), key, name, scope, known).edits(also)
 	// the list: the entry renamed, or for Merge put into the other's
-	k := w.charBlock()
+	k := charBlock(w.markdown)
 	list := k.list(before)
 	entries := slices.Clone(list.entries)
 	if i := list.find(key); i >= 0 {
@@ -458,7 +467,7 @@ func (w *MainWindow) renameCharacter(key, name string, scope renameScope, known 
 	if len(edits) == 0 && len(blocks) == 0 {
 		return 0
 	}
-	w.followNumbers(true) // the extras in line with the text before
+	w.followNumbersIn(before, true) // the extras in line with the text before
 	fwd := slices.Clone(edits)
 	rs := []rune(before)
 	for _, b := range blocks { // a block's lines and words that changed, not the block
@@ -494,7 +503,7 @@ func (w *MainWindow) renameCharacter(key, name string, scope renameScope, known 
 	w.followRename(before, r.after, fwd, key, newKey, merge)
 	r.bd[1], r.sched[1] = w.extrasKept()
 	r.atAfter = true
-	w.followNumbers(true) // the headings that changed are the ones seen now
+	w.followNumbersIn(r.after, true) // the headings that changed are the ones seen now
 	return len(edits)
 }
 
@@ -533,7 +542,7 @@ func renamedEntries(inside, key, name string, known []string) string {
 // would find them by its own diff, which gives up past 2000 lines changed
 // (scriptdiff's maxEdits) and then takes the whole stretch between, a
 // co-writer's typing in it lost; a lead's rename in a feature is that many.
-func (w *MainWindow) shareEditsFirst(edits []lineEdit) {
+func (w *docFile) shareEditsFirst(edits []lineEdit) {
 	if w.shared == nil {
 		return
 	}
@@ -549,7 +558,7 @@ func (w *MainWindow) shareEditsFirst(edits []lineEdit) {
 }
 
 // extrasKept are the breakdown and the schedule as kept now (JSON).
-func (w *MainWindow) extrasKept() (bd, sched []byte) {
+func (w *docFile) extrasKept() (bd, sched []byte) {
 	if w.markdown {
 		return nil, nil
 	}
@@ -625,11 +634,21 @@ func mapThrough(edits []lineEdit, off int, end bool) int {
 // by its edits (a merge's cast members cannot be told apart again: left
 // as they are).
 func (w *MainWindow) followRenamed() {
-	r := w.followedLast
-	if r == nil || w.textEditor == nil {
+	if w.textEditor == nil {
 		return
 	}
-	text := w.textEditor.Text()
+	if say := w.followRenamedIn(w.textEditor.Text()); say != "" {
+		w.setStatus(say)
+	}
+}
+
+// followRenamedIn is followRenamed for the script's text now, in any
+// front end; it says what it left as it is ("": nothing to say).
+func (w *docFile) followRenamedIn(text string) string {
+	r := w.followedLast
+	if r == nil {
+		return ""
+	}
 	var from, to int // the snapshots: as now, to put back
 	switch {
 	case r.atAfter && len(text) == len(r.before) && text == r.before:
@@ -637,10 +656,12 @@ func (w *MainWindow) followRenamed() {
 	case !r.atAfter && len(text) == len(r.after) && text == r.after:
 		from, to = 0, 1
 	default:
-		return
+		return ""
 	}
 	r.atAfter = to == 1
-	defer w.noteNumbers() // the extras are this change's: no numbers to rename after it
+	if !w.markdown {
+		defer w.noteNumbersOf(text) // the extras are this change's: no numbers to rename after it
+	}
 	bd, sched := w.extrasKept()
 	follow, tagsFollow, stripsFollow := false, false, false
 	if string(bd) == string(r.bd[from]) {
@@ -648,7 +669,7 @@ func (w *MainWindow) followRenamed() {
 			var f breakdownFile
 			if json.Unmarshal(r.bd[to], &f) == nil {
 				*w.breakdownNow() = f
-				w.saveBreakdown()
+				w.storeFollowedExtras(true, false)
 			}
 		}
 	} else {
@@ -659,23 +680,21 @@ func (w *MainWindow) followRenamed() {
 			var f scheduleFile
 			if json.Unmarshal(r.sched[to], &f) == nil {
 				*w.scheduleNow() = f
-				w.writeSchedule()
+				w.storeFollowedExtras(false, true)
 			}
 		}
 	} else {
 		follow, stripsFollow = true, true
 	}
 	if !follow {
-		return
+		return ""
 	}
 	if r.refollow == nil {
-		if say := keptAsIs(to == 0, tagsFollow && string(r.bd[0]) != string(r.bd[1]),
-			stripsFollow && string(r.sched[0]) != string(r.sched[1])); say != "" {
-			w.setStatus(say)
-		}
-		return
+		return keptAsIs(to == 0, tagsFollow && string(r.bd[0]) != string(r.bd[1]),
+			stripsFollow && string(r.sched[0]) != string(r.sched[1]))
 	}
 	r.refollow(to == 0, tagsFollow, stripsFollow)
+	return ""
 }
 
 // keptAsIs says that an Undo (back) or Redo of a merge was the script's
@@ -705,17 +724,18 @@ func keptAsIs(back, bd, sched bool) string {
 // to after (edits): the cast member from takes the name to (merge: into
 // to's own), the tags are anchored again where their words went, the
 // scenes' keys and the strips' sums follow their headings.
-func (w *MainWindow) followRename(before, after string, edits []lineEdit, from, to string, merge bool) {
+func (w *docFile) followRename(before, after string, edits []lineEdit, from, to string, merge bool) {
 	w.followEdit(before, after, renameEdit(before, after, w.sceneStarts(), edits, from, to), true, true)
 }
 
 // followEdit brings the breakdown (tags), the schedule (strips), or both
 // from the text before to after, as ed says the text went.
-func (w *MainWindow) followEdit(before, after string, ed extrasEdit, tags, strips bool) {
+func (w *docFile) followEdit(before, after string, ed extrasEdit, tags, strips bool) {
 	from, to := ed.from, ed.to
 	if w.markdown {
 		return
 	}
+	var tagsChanged, stripsChanged bool
 	bf := w.breakdownNow()
 	hasTags := tags && w.breakdown.err == nil && (len(bf.Tags) > 0 || len(bf.Done) > 0 || len(bf.Elements) > 0)
 	s := w.scheduleNow()
@@ -811,10 +831,9 @@ func (w *MainWindow) followEdit(before, after string, ed extrasEdit, tags, strip
 		if len(retarget) > 0 {
 			bf.pruneElements()
 		}
-		if changed {
-			w.saveBreakdown()
-		}
+		tagsChanged = changed
 	}
+	defer func() { w.storeFollowedExtras(tagsChanged, stripsChanged) }()
 	if !hasStrips {
 		return
 	}
@@ -847,9 +866,7 @@ func (w *MainWindow) followEdit(before, after string, ed extrasEdit, tags, strip
 	if w.schedule.undo != nil {
 		follow(w.schedule.undo)
 	}
-	if follow(s) {
-		w.writeSchedule()
-	}
+	stripsChanged = follow(s)
 }
 
 // renameStatus says what a rename did.

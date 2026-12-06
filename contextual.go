@@ -12,6 +12,7 @@ import (
 
 	"github.com/LaPingvino/lexington/rules"
 
+	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 )
 
@@ -257,9 +258,18 @@ func (w *MainWindow) addTitleKey(std string) {
 	if w.scriptAway(T("Title Page")) {
 		return
 	}
-	e := w.textEditor
+	addTitleKeyIn(w, std)
+	w.focusMain()
+}
+
+// addTitleKeyIn is addTitleKey in any session.
+func addTitleKeyIn(s session, std string) {
+	w, e := s.doc(), s.scriptEditor()
 	l := w.lex().Language(w.language)
-	key := w.titleKeyHere(std)
+	key := std
+	if w.settings != nil {
+		key = titleKeyIn(l, std)
+	}
 	text := e.Text()
 	lines := strings.Split(text, "\n")
 	end := max(titlePageLines(text), titlePageEnd(lines))
@@ -273,8 +283,7 @@ func (w *MainWindow) addTitleKey(std string) {
 	for i := 0; i < end && i < len(lines); i++ {
 		if k, _, ok := strings.Cut(lines[i], ":"); ok && !strings.HasPrefix(lines[i], " ") && !strings.HasPrefix(lines[i], "\t") && titleKeyIs(l, k, std) {
 			e.SetCursorOffset(offset(i) + len([]rune(lines[i])))
-			w.focusMain()
-			w.setStatus(T("The title page has %s already: the cursor is on it", key))
+			s.setStatus(T("The title page has %s already: the cursor is on it", key))
 			return
 		}
 	}
@@ -309,8 +318,7 @@ func (w *MainWindow) addTitleKey(std string) {
 	}
 	e.Edit(func(b *buffer.Buffer) { b.Replace(pos, pos, put) })
 	e.SetCursorOffset(cursor)
-	w.focusMain()
-	w.setStatus(T("%s added to the title page: type its value", key))
+	s.setStatus(T("%s added to the title page: type its value", key))
 }
 
 // toScript puts the cursor on the script's first line after the title
@@ -319,7 +327,13 @@ func (w *MainWindow) toScript() {
 	if w.scriptAway(T("To the Script")) {
 		return
 	}
-	e := w.textEditor
+	toScriptIn(w.textEditor)
+	w.focusMain()
+}
+
+// toScriptIn puts e's cursor on the script's first line after the title
+// page.
+func toScriptIn(e *editor.ScriptEditor) {
 	text := e.Text()
 	lines := strings.Split(text, "\n")
 	end := max(titlePageLines(text), titlePageEnd(lines))
@@ -332,7 +346,6 @@ func (w *MainWindow) toScript() {
 		n += len([]rune(s)) + 1
 	}
 	e.SetCursorOffset(min(n, len([]rune(text))))
-	w.focusMain()
 }
 
 // titlePageTab is the Title Page tab's layout.

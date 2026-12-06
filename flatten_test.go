@@ -29,7 +29,7 @@ func saveAsPlain(t *testing.T, w *MainWindow, to string, how flattenChoice) {
 	if err := w.saveToFile(to); err != nil {
 		t.Fatal(err)
 	}
-	w.typeAfterRename(from, from, to, to)
+	typeAfterRename(w, from, from, to, to)
 	w.currentFile = to
 }
 

@@ -490,12 +490,10 @@ func learnCue(sg *suggester, o *sourceOffers, c *sceneCtx, b dialogueBlock, next
 func (w *MainWindow) writeLearned(l learned, quiet bool) bool {
 	e := w.textEditor
 	text := e.Text()
-	inside, _ := adaptationBlock(text)
-	nu := withLearned(inside, l)
-	if nu == inside {
+	start, end, block, ok := learnedEdit(text, l)
+	if !ok {
 		return false
 	}
-	start, end, block := withAdaptationBlock(text, nu)
 	sg := w.suggester()
 	b := e.Buffer()
 	keep := -1 // the cursor on an empty line before the block: kept there, a blank line after it
@@ -517,12 +515,7 @@ func (w *MainWindow) writeLearned(l learned, quiet bool) bool {
 			}
 			return
 		}
-		cursor := b.Cursor()
-		b.Replace(start, end, block)
-		if cursor > start {
-			cursor = min(cursor, start)
-		}
-		b.SetCursor(cursor, false)
+		replaceBlockKeepingCursor(b, start, end, block)
 	})
 	sg.learn.busy = false
 	if dismissed { // Esc put the hint away: the block changing does not bring it back

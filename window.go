@@ -75,11 +75,10 @@ type MainWindow struct {
 	statusBar *fyne.Container
 	// bottom is the status bar with the notice row above it (a script
 	// that relied on Lexington's old reading, an import's notes in doubt)
-	bottom       *fyne.Container
-	notice       *noticeRow // a question about the script (loose_reading.go)
-	openedAs     *openedAsBar
-	dropLine     *fyne.Container // "Got a screenplay as a PDF? Drop it here" (fun.go)
-	looseUnsaved string          // the answer for a script not saved yet
+	bottom   *fyne.Container
+	notice   *noticeRow // a question about the script (loose_reading.go)
+	openedAs *openedAsBar
+	dropLine *fyne.Container // "Got a screenplay as a PDF? Drop it here" (fun.go)
 	// headerArea is the header bar (the toolbar) with its separator
 	headerArea *fyne.Container
 	// the sidebar beside the editor: the outline (View > Outline) or the
@@ -126,11 +125,10 @@ type MainWindow struct {
 	// main cursor (source_passage_lines.go)
 	passageSeen linesSeen
 	cardsDock   *cardsPane // the Cards pane (cards_pane.go)
-	// the Characters pane, and the last rename or structural move the
-	// extras followed, for Undo (characters_pane.go, characters_rename.go,
-	// structure_window.go)
-	charsPane    *charactersPane
-	followedLast *followed
+	// the Characters pane (characters_pane.go)
+	charsPane *charactersPane
+	// asked is the dialog the window's asker opened last (ask_window.go)
+	asked *windowAsked
 	// structSel is what Expand Selection grew from, structPick the open
 	// Swap… or Move… (structure_window.go, structure_picker.go)
 	structSel  *structSelection
@@ -157,8 +155,6 @@ type MainWindow struct {
 	versionText *versionTextView
 	scriptFolds *folds    // the script editor's (editor_folds.go)
 	zoom        zoomState // a part of the script open alone, the title page hidden (zoom.go)
-	// hideTitleUnsaved: an unsaved script's title page hidden (zoom.go)
-	hideTitleUnsaved bool
 	// the Table Read (tableread_view.go), its reading again as typing pauses
 	tableRead      *tableReadView
 	tableReadTimer *uiTimer
@@ -213,36 +209,23 @@ type MainWindow struct {
 	// sheetDown: a phone's sheet of panes folded down to its tab row (the
 	// stripboard in front: the board the room); sheetBefore: the split as
 	// it was, back as the board goes (middle.go: sheetFollow)
-	sheetDown     bool
-	sheetBefore   float64
-	unsavedSource string        // the source chosen for a script not saved yet (source.go)
-	dismissed     *dismissCache // the findings dismissed beside the document, as read (dismissed_place.go)
-	freshPages    *freshPages   // a bundle's screenplay source pages, being written (screenplay_pages.go)
-	// flattenTo is where a bundle's extras go when it is saved as a plain
-	// file, as asked (flatten.go); then back to the kept copy
-	flattenTo flattenChoice
-	// bundleForm is the bundle form the save under way writes (Save As,
-	// Rename: a zip or a folder), notBundle for the file's own
-	bundleForm   bundleKind
-	flattenAsked *flattenAsk // the question last asked (saveas.go)
-	// a rename or Save As under way, and the last rename, to take back
-	// (relocate.go); the source carried into a new bundle, or put beside
-	// a plain file leaving one, as it is written
-	relocating, renameUndo *fileJournal
-	carrySource            []byte
-	renameAsked            *renameAsk        // the rename editor last opened (rename.go)
-	cleanAsked             *cleanFountainDlg // Export Clean Fountain… last opened (clean_fountain.go)
-	fixAsked               *fixupDlg         // Fix Lines Like This… while open (fixup_dialog.go)
-	saveAsAsked            *saveAsAsk        // the Save As chooser last opened (saveas_dialog.go)
-	sourceBeside           string
-	highlandWarned         map[string]bool // the files the Highland warning was given for
-	previewPane            *previewPanel   // a Markdown document's preview
-	previewSetup           *previewSetup   // Preview PDF's page setup (pagesetup.go)
-	previewVisible         bool
-	pages                  *pageView // the page view: a PDF's pages (pageview.go)
-	pagesVisible           bool
-	previewDir             string // the folder of the PDF the page view shows
-	previewGen             int    // Preview PDF's latest making: an older one's pages are dropped
+	sheetDown      bool
+	sheetBefore    float64
+	dismissed      *dismissCache     // the findings dismissed beside the document, as read (dismissed_place.go)
+	freshPages     *freshPages       // a bundle's screenplay source pages, being written (screenplay_pages.go)
+	flattenAsked   *flattenAsk       // the question last asked (saveas.go)
+	renameAsked    *renameAsk        // the rename editor last opened (rename.go)
+	cleanAsked     *cleanFountainDlg // Export Clean Fountain… last opened (clean_fountain.go)
+	fixAsked       *fixupDlg         // Fix Lines Like This… while open (fixup_dialog.go)
+	saveAsAsked    *saveAsAsk        // the Save As chooser last opened (saveas_dialog.go)
+	highlandWarned map[string]bool   // the files the Highland warning was given for
+	previewPane    *previewPanel     // a Markdown document's preview
+	previewSetup   *previewSetup     // Preview PDF's page setup (pagesetup.go)
+	previewVisible bool
+	pages          *pageView // the page view: a PDF's pages (pageview.go)
+	pagesVisible   bool
+	previewDir     string // the folder of the PDF the page view shows
+	previewGen     int    // Preview PDF's latest making: an older one's pages are dropped
 
 	// filledWith is the text the window was filled with and has no file
 	// for: the sample script, or an import; while the text is that,
@@ -264,7 +247,6 @@ type MainWindow struct {
 	strip                    *storyStrip
 	stripTimer, measureTimer *uiTimer
 	story                    storyCache
-	cardsUnsaved             string
 	// ribbonOrder is the ribbon's order in this window, as its lock set it:
 	// "smart", "fixed", or "" (Smart on a phone, Fixed on the desktop: quick.go)
 	ribbonOrder string
@@ -274,10 +256,6 @@ type MainWindow struct {
 
 	// Find/Replace
 	findVisible bool
-
-	// suggestedForm is the form Rename chose for a script not saved yet
-	// (the Accolade folder), notBundle for its name's own (nowType)
-	suggestedForm bundleKind
 
 	// Auto-save (autosave.go)
 	autoSaveTimer *uiTimer
@@ -295,7 +273,6 @@ type MainWindow struct {
 	}
 	draftTimer       *uiTimer                // the browser keeping the script, after typing
 	sceneNumberTimer *uiTimer                // a locked script's new scenes numbered, after typing (production.go)
-	keepingInStep    bool                    // the numbers in the headings being kept in step (scene_numbers.go)
 	revisionTimer    *uiTimer                // the revision marks updated, after typing (revisions.go)
 	menuGone         bool                    // the ribbon replaces the in-window menu bar (ribbon.go)
 	issueRecords     map[string]*issueRecord // this session's issues, by store and id (issue_undo.go)
@@ -899,22 +876,9 @@ func (w *MainWindow) writeScript(filePath string, data, native []byte) error {
 	}
 	if b := w.bundle; b != nil {
 		entry, src := w.bundleSource()
-		how := w.flattenTo
-		w.flattenTo = flattenKept
 		w.setBundle(nil)
-		switch {
-		case entry == "":
-		case w.sourceBeside != "": // beside it, with the drafts' folder (relocate.go)
-			if err := writeFileAtomic(w.sourceBeside, src); err != nil {
-				return fmt.Errorf(T("the script is saved, but its source could not be put beside it: %v"), err)
-			}
-		case w.chosenSource(filePath) == "":
-			if kept, err := keepSourceCopy(w.sourceName(sourceRef{}), string(src)); err == nil {
-				w.rememberSource(filePath, kept)
-			}
-		}
-		if err := w.placeFlattened(b, filePath, how); err != nil {
-			return fmt.Errorf(T("the script is saved, but its drafts could not be kept: %v"), err)
+		if err := w.leftBundle(b, filePath, entry, src); err != nil {
+			return err
 		}
 	}
 	if bundleKindOf(filePath) != notBundle {
@@ -1110,7 +1074,7 @@ func (w *MainWindow) setLanguage(lang string) {
 
 // preferredLanguage is the preferences' language for new scripts, as
 // setLanguage takes it.
-func (w *MainWindow) preferredLanguage() string {
+func (w *docFile) preferredLanguage() string {
 	if w.settings == nil || !w.lex().knows(w.settings.GetString("script-language")) {
 		return "en"
 	}

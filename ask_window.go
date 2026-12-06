@@ -1,0 +1,175 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
+package main
+
+import (
+	"errors"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/widget"
+)
+
+// windowAsker asks in Accolade's window: Fyne dialogs (ask.go).
+type windowAsker struct{ w *MainWindow }
+
+// windowAsked is the dialog the window's asker opened last, for the tests:
+// its fields as widgets, and its buttons.
+type windowAsked struct {
+	entries map[int]*widget.Entry
+	selects map[int]*filterSelect
+	checks  map[int]*widget.Check
+	ok      func()
+	cancel  func()
+	// answer gives a yes/no/cancel question its answer
+	answer func(answer)
+}
+
+func (a windowAsker) askText(title, label, text string, check func(string) error, done func(string)) {
+	a.askForm(askForm{title: title, ok: T("OK"), fields: []askField{{label: label, kind: askText, text: text, check: check}}},
+		func(fs []askField) { done(fs[0].text) })
+}
+
+func (a windowAsker) askChoice(title string, choices []string, chosen int, done func(int)) {
+	a.askForm(askForm{title: title, ok: T("OK"), fields: []askField{{kind: askChoice, choices: choices, chosen: chosen}}},
+		func(fs []askField) {
+			if fs[0].chosen >= 0 {
+				done(fs[0].chosen)
+			}
+		})
+}
+
+func (a windowAsker) askYesNo(title, question, yes, no string, cancel bool, done func(answer)) {
+	w := a.w
+	if !cancel {
+		d := dialog.NewConfirm(title, question, func(ok bool) {
+			done(map[bool]answer{true: answerYes, false: answerNo}[ok])
+		}, w.fyneWindow)
+		d.SetConfirmText(yes)
+		d.SetDismissText(no)
+		w.asked = &windowAsked{answer: func(an answer) { d.Hide(); done(an) }}
+		d.Show()
+		return
+	}
+	var d *dialog.CustomDialog
+	gave := func(an answer) func() {
+		return func() {
+			d.Hide()
+			done(an)
+		}
+	}
+	yesB := widget.NewButton(yes, gave(answerYes))
+	yesB.Importance = widget.HighImportance
+	noB := widget.NewButton(no, gave(answerNo))
+	cancelB := widget.NewButton(T("Cancel"), gave(answerCancel))
+	d = dialog.NewCustomWithoutButtons(title, border(nil, w.dialogButtons(cancelB, noB, yesB), nil, nil, wrappedLabel(question)), w.fyneWindow)
+	w.asked = &windowAsked{answer: func(an answer) { gave(an)() }}
+	d.Show()
+}
+
+func (a windowAsker) askForm(f askForm, done func([]askField)) {
+	w := a.w
+	fields := append([]askField(nil), f.fields...)
+	asked := &windowAsked{entries: map[int]*widget.Entry{}, selects: map[int]*filterSelect{}, checks: map[int]*widget.Check{}}
+	var items []*widget.FormItem
+	var first fyne.Focusable
+	if f.live != nil {
+		f.live(fields)
+	}
+	notes := map[int]*bidiLabel{}
+	var live func() // the notes follow the values (askForm's live)
+	changed := func() {
+		if live != nil {
+			live()
+		}
+	}
+	for i, fl := range fields {
+		var obj fyne.CanvasObject
+		switch fl.kind {
+		case askText:
+			e := widget.NewEntry()
+			e.SetText(fl.text)
+			e.SetPlaceHolder(fl.placeholder)
+			if fl.check != nil {
+				e.Validator = func(s string) error {
+					if err := fl.check(s); err != nil {
+						return errors.New(err.Error())
+					}
+					return nil
+				}
+			}
+			e.OnChanged = func(string) { changed() }
+			asked.entries[i] = e
+			obj = e
+			if first == nil {
+				first = e
+			}
+		case askChoice:
+			s := newFilterSelect(fl.choices, func(j int) string { return fl.choices[j] }, nil)
+			if fl.chosen >= 0 && fl.chosen < len(fl.choices) {
+				s.SetSelectedIndex(fl.chosen)
+			}
+			s.OnChanged = func(string) { changed() }
+			asked.selects[i] = s
+			obj = s
+		case askCheck:
+			c := widget.NewCheck(fl.note, func(bool) { changed() })
+			c.Checked = fl.on
+			asked.checks[i] = c
+			obj = c
+		default:
+			notes[i] = wrappedLabel(fl.note)
+			obj = notes[i]
+		}
+		it := widget.NewFormItem(fl.label, obj)
+		it.HintText = fl.hint
+		items = append(items, it)
+	}
+	take := func() []askField {
+		for i := range fields {
+			if e := asked.entries[i]; e != nil {
+				fields[i].text = e.Text
+			}
+			if s := asked.selects[i]; s != nil {
+				fields[i].chosen = s.SelectedIndex()
+			}
+			if c := asked.checks[i]; c != nil {
+				fields[i].on = c.Checked
+			}
+		}
+		return fields
+	}
+	if f.live != nil {
+		live = func() {
+			fs := take()
+			f.live(fs)
+			for i, l := range notes {
+				l.SetText(fs[i].note)
+			}
+		}
+	}
+	d := dialog.NewForm(f.title, f.ok, T("Cancel"), items, func(ok bool) {
+		if !ok {
+			return
+		}
+		fs := take()
+		if _, say := formProblem(fs); say != "" {
+			showErrorDialog(errors.New(say), w.fyneWindow)
+			return
+		}
+		done(fs)
+	}, w.fyneWindow)
+	asked.ok = func() {
+		d.Hide()
+		fs := take()
+		if _, say := formProblem(fs); say == "" {
+			done(fs)
+		}
+	}
+	asked.cancel = d.Hide
+	w.asked = asked
+	d.Show()
+	if first != nil {
+		w.fyneWindow.Canvas().Focus(first)
+	}
+}

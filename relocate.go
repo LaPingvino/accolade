@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/LaPingvino/accolade/internal/editor"
 )
 
 // Renaming a script, or saving it as another file, with every file that
@@ -55,9 +57,48 @@ type windowState struct {
 	markdown, hasChanges, noFountainCopy, languageSaid bool
 }
 
-// beginJournal starts a journal of the window as it is.
-func (w *MainWindow) beginJournal(from, to string) *fileJournal {
-	j := &fileJournal{settings: map[string][]string{}, from: from, to: to, text: w.textEditor.Text()}
+// relocFront is a front end's part in a rename or Save As: the window's
+// (MainWindow) or a terminal's (tuiSession). What a rename does to the
+// files and the settings is the same code for both (relocateIn,
+// rollback, undoRenameIn); the front end shows the script as it becomes,
+// and writes it its own way (the window's bundles in the background, the
+// terminal's at once).
+type relocFront interface {
+	doc() *docFile
+	scriptEditor() *editor.ScriptEditor
+	setStatus(text string)
+	// the script's language, type and bundle as a rename sets them, the
+	// views following
+	setLanguage(lang string)
+	setMarkdown(on bool)
+	setBundle(b *textBundle)
+	// the script's source and its Markdown now (an open source document's)
+	sourceRef() sourceRef
+	sourceText(r sourceRef) (string, error)
+	// saveToFile writes the script to path, the file still the old one
+	saveToFile(path string) error
+	// afterBundleWrites runs f once the writes under way are done (at
+	// once if none is); saveFailures counts the writes that failed, and
+	// afterWrites runs then with whether one failed since failures and
+	// whether another document came meanwhile
+	afterBundleWrites(f func())
+	saveFailCount() int
+	afterWrites(failures int, then func(failed, moved bool))
+	// writeDismissed writes the dismissed findings into the bundle
+	writeDismissed(keys []string) error
+	// what shows the script follows: scriptChange's at its end, the title,
+	// the ribbon, the recent files' menus, what the views keep by its name
+	scriptChange() func()
+	updateTitle()
+	ribbonRefresh()
+	rememberRecent(path string)
+	viewsAfterRename(oldPath, newPath string)
+}
+
+// beginJournal starts a journal of the script as f has it.
+func beginJournal(f relocFront, from, to string) *fileJournal {
+	w := f.doc()
+	j := &fileJournal{settings: map[string][]string{}, from: from, to: to, text: f.scriptEditor().Text()}
 	if w.settings != nil {
 		for _, k := range journalKeys {
 			j.settings[k] = w.settings.GetStringSlice(k)
@@ -157,9 +198,10 @@ func (j *fileJournal) forget() {
 	j.parked = nil
 }
 
-// rollback puts the files, the settings and the window back as the
-// journal found them.
-func (w *MainWindow) rollback(j *fileJournal) error {
+// rollback puts the files, the settings and the script (as f has it)
+// back as the journal found them.
+func rollback(f relocFront, j *fileJournal) error {
+	w := f.doc()
 	err := j.undoFiles()
 	if w.settings != nil {
 		// only the entries of the script's two names: what other windows
@@ -200,17 +242,17 @@ func (w *MainWindow) rollback(j *fileJournal) error {
 			b.Path = s.currentFile
 		}
 	}
-	w.setBundle(b)
+	f.setBundle(b)
 	if w.markdown != s.markdown {
-		w.setMarkdown(s.markdown)
+		f.setMarkdown(s.markdown)
 	}
 	if w.language != s.language {
-		w.setLanguage(s.language)
+		f.setLanguage(s.language)
 	}
 	w.noFountainCopy, w.languageSaid = s.noFountainCopy, s.languageSaid
-	w.hasChanges = s.hasChanges || w.textEditor.Text() != j.text
-	w.updateTitle()
-	w.ribbonRefresh()
+	w.hasChanges = s.hasChanges || f.scriptEditor().Text() != j.text
+	f.updateTitle()
+	f.ribbonRefresh()
 	return err
 }
 
@@ -242,7 +284,7 @@ func slicesEqual(a, b []string) bool {
 
 // discard lets go of a file a rename leaves behind: parked while a rename
 // runs (so it can be taken back), else deleted.
-func (w *MainWindow) discard(p string) {
+func (w *docFile) discard(p string) {
 	if j := w.relocating; j != nil {
 		if err := j.park(p); err == nil {
 			return
@@ -325,21 +367,23 @@ func (w *MainWindow) relocate(r relocation, done func(error)) error {
 				done(errors.New(T("another document was opened meanwhile: nothing was renamed or saved")))
 				return
 			}
-			if err := w.relocateNow(r, done); err != nil {
+			if err := relocateIn(w, r, done); err != nil {
 				done(err)
 			}
 		})
 		return nil
 	}
-	return w.relocateNow(r, done)
+	return relocateIn(w, r, done)
 }
 
-// relocateNow is relocate with no bundle write pending. Its error is
-// what failed at once (then nothing changed); a bundle written in the
+// relocateIn is a rename or Save As in f, with no bundle write pending:
+// the window's (relocate) and the terminal's alike. Its error is what
+// failed at once (then nothing changed); a bundle written in the
 // background that fails puts everything back and says so (done).
-func (w *MainWindow) relocateNow(r relocation, done func(error)) error {
+func relocateIn(f relocFront, r relocation, done func(error)) error {
+	w := f.doc()
 	// the views follow at the end (state.go)
-	defer w.scriptChange()()
+	defer f.scriptChange()()
 	oldName := cmp.Or(r.from, w.suggestedName, w.untitledName())
 	if r.rename && r.how == flattenDrop { // the bundle goes: nothing would keep them
 		r.how = flattenKept
@@ -348,9 +392,9 @@ func (w *MainWindow) relocateNow(r relocation, done func(error)) error {
 	said := w.languageSaid || r.lang != ""
 	if r.rename && r.from == "" { // not saved yet: only the name it will be saved by
 		w.suggestedName, w.suggestedForm = filepath.Base(r.to), r.form // the form chosen, for the first save
-		w.setLanguage(lang)
+		f.setLanguage(lang)
 		w.noFountainCopy, w.languageSaid = noCopy, said
-		w.afterNewName(oldName, "", filepath.Base(r.to))
+		afterNewName(f, oldName, "", filepath.Base(r.to))
 		done(nil)
 		return nil
 	}
@@ -362,16 +406,16 @@ func (w *MainWindow) relocateNow(r relocation, done func(error)) error {
 		}
 		// the same file, in another language: saved so (Edit > Script
 		// Language… changes it back)
-		w.setLanguage(lang)
+		f.setLanguage(lang)
 		w.noFountainCopy, w.languageSaid = noCopy, said
 		w.hasChanges = true
 		_, w.bundleForm = w.kinds(r)
-		err := w.saveToFile(r.from)
+		err := f.saveToFile(r.from)
 		w.bundleForm = notBundle
 		if err != nil {
 			return err
 		}
-		w.afterBundleWrites(func() { done(nil) })
+		f.afterBundleWrites(func() { done(nil) })
 		return nil
 	}
 	if _, err := os.Lstat(r.to); err == nil && r.rename && !same {
@@ -381,15 +425,15 @@ func (w *MainWindow) relocateNow(r relocation, done func(error)) error {
 	reform := w.reforms(r)
 	ref := sourceRef{}
 	if !w.markdown {
-		ref = w.sourceRef()
+		ref = f.sourceRef()
 	}
 	home := w.extrasHome()
-	j := w.beginJournal(r.from, r.to)
+	j := beginJournal(f, r.from, r.to)
 	j.rename = r.rename
 	j.carried = carries(fromKind, toKind, ref)
 	w.relocating = j
 	// the language and the Fountain copy as chosen (rollback puts them back)
-	w.setLanguage(lang)
+	f.setLanguage(lang)
 	w.noFountainCopy, w.languageSaid = noCopy, said
 	// what may be made for the new name, to know it was
 	keptSource, keptExtras := w.chosenSource(r.to), w.chosenExtras(r.to)
@@ -419,7 +463,7 @@ func (w *MainWindow) relocateNow(r relocation, done func(error)) error {
 		w.flattenTo = flattenKept
 		w.carrySource, w.sourceBeside = nil, ""
 		w.relocating = nil
-		w.rollback(j)
+		rollback(f, j)
 		return err
 	}
 
@@ -436,7 +480,7 @@ func (w *MainWindow) relocateNow(r relocation, done func(error)) error {
 		}
 	}
 	var after []func() // once the script is written: what the rename leaves behind
-	failures := w.saveFailures
+	failures := f.saveFailCount()
 	if r.rename && sameKind(fromKind, toKind) && !reform {
 		// the same kind of file: renamed, the folder beside it too
 		wasPlain := w.isPlainBundle(r.from)
@@ -469,7 +513,7 @@ func (w *MainWindow) relocateNow(r relocation, done func(error)) error {
 		w.flattenTo = r.how
 		w.carrySource = nil
 		if j.carried {
-			md, err := w.sourceText(ref)
+			md, err := f.sourceText(ref)
 			if err != nil {
 				return fail(fmt.Errorf(T("could not read the source to carry in: %v"), err))
 			}
@@ -480,7 +524,7 @@ func (w *MainWindow) relocateNow(r relocation, done func(error)) error {
 			w.sourceBeside = sourceOutBeside(r)
 		}
 		w.bundleForm = toKind
-		err := w.saveToFile(r.to)
+		err := f.saveToFile(r.to)
 		w.carrySource, w.sourceBeside, w.bundleForm = nil, "", notBundle
 		if !same { // a bundle may be written yet (in the background): its name noted now
 			j.created = append(j.created, r.to)
@@ -508,8 +552,8 @@ func (w *MainWindow) relocateNow(r relocation, done func(error)) error {
 	// type and language
 	w.currentFile = r.to
 	w.suggestedName, w.suggestedForm = "", notBundle
-	w.rememberRecent(r.to)
-	w.afterNewName(oldName, r.from, r.to)
+	f.rememberRecent(r.to)
+	afterNewName(f, oldName, r.from, r.to)
 	noteMade()
 	if j.carried {
 		// carried in: the bundle has it now
@@ -528,18 +572,15 @@ func (w *MainWindow) relocateNow(r relocation, done func(error)) error {
 			})
 		}
 	}
-	w.updateTitle()
-	gen, file := w.bundleGen, w.currentFile
-	w.afterBundleWrites(func() {
-		moved := w.bundleGen != gen || w.currentFile != file // another document since
-		if w.saveFailures != failures || !exists(r.to) {     // the bundle could not be written: all back
+	f.updateTitle()
+	f.afterWrites(failures, func(failed, moved bool) { // moved: another document since
+		if failed || !exists(r.to) { // the bundle could not be written: all back
 			w.relocating = nil
 			var err error
 			if moved { // the files only: the window is another's now
 				err = j.undoFiles()
 			} else {
-				w.saveFailures = failures
-				err = w.rollback(j)
+				err = rollback(f, j)
 			}
 			done(cmp.Or(err, fmt.Errorf(T("%s could not be written: nothing was changed"), filepath.Base(r.to))))
 			return
@@ -552,13 +593,13 @@ func (w *MainWindow) relocateNow(r relocation, done func(error)) error {
 		w.dropRenameUndo() // only the last one, and not after a Save As
 		if r.rename && !moved {
 			if j.wrote {
-				j.print = w.extrasPrint()
+				j.print = extrasPrint(f)
 			}
 			w.renameUndo = j
 		} else {
 			j.forget() // the file it replaced is gone for good
 		}
-		w.ribbonRefresh()
+		f.ribbonRefresh()
 		done(nil)
 	})
 	return nil
@@ -570,26 +611,25 @@ func carries(fromKind, toKind bundleKind, ref sourceRef) bool {
 	return fromKind == notBundle && toKind != notBundle && (ref.Origin == sourceKept || ref.Origin == sourceBeside)
 }
 
-// afterNewName is what a new name means for the window (a rename, Save
-// As): the type and language it says, the source's and drafts' memories
-// following (typeAfterRename).
-func (w *MainWindow) afterNewName(oldName, oldPath, newName string) {
-	newPath := ""
-	if w.currentFile != "" {
-		newPath = w.currentFile
-	}
+// afterNewName is what a new name means for the script (a rename, Save
+// As): the type and language it says, the source's, drafts' and other
+// memories of it following.
+func afterNewName(f relocFront, oldName, oldPath, newName string) {
+	w := f.doc()
+	newPath := w.currentFile
 	if l := languageOf(newName); l != "" && bundleKindOf(newName) == notBundle {
-		w.setLanguage(l)
+		f.setLanguage(l)
 		w.languageSaid = true
 	}
-	w.typeAfterRename(oldPath, oldName, newPath, newName)
+	typeAfterRename(f, oldPath, oldName, newPath, newName)
 	w.looseAfterRename(oldPath, newPath)
 	w.cardsLookAfterRename(oldPath, newPath)
 	w.titleHiddenAfterRename(oldPath, newPath)
+	f.viewsAfterRename(oldPath, newPath)
 	w.keepTitleChoice(newPath, cmp.Or(w.titleChoice, w.titleKept))
 	w.keepFor(dualNamesChoicesPref, newPath, w.dualNames)
 	w.keepFormatsFor(newPath)
-	w.updateTitle()
+	f.updateTitle()
 }
 
 // exists tells whether something is at p.
@@ -598,36 +638,54 @@ func exists(p string) bool {
 	return p != "" && err == nil
 }
 
+// errRenameChanged: Undo Rename would lose what changed since.
+var errRenameChanged = errors.New(TL("Drafts, production files or the source changed since the rename: taking it back would lose that. Rename it back instead (File > Rename…)."))
+
 // undoRename takes the last rename back (File > Undo Rename), once the
 // writes under way are done.
 func (w *MainWindow) undoRename() {
+	undoRenameIn(w, func(err error) {
+		switch {
+		case errors.Is(err, errRenameChanged):
+			showInfoDialog(T("Undo Rename"), T(err.Error()), w.fyneWindow)
+		case err != nil:
+			showErrorDialog(err, w.fyneWindow)
+		}
+	})
+}
+
+// undoRenameIn takes the last rename back in f, once the writes under
+// way are done, saying so; done gets what failed (errRenameChanged: it
+// would lose what changed since), not called if nothing was tried.
+func undoRenameIn(f relocFront, done func(error)) {
+	w := f.doc()
 	j := w.renameUndo
 	if j == nil || !w.canUndoRename() {
-		w.setStatus(T("No rename to take back"))
+		f.setStatus(T("No rename to take back"))
 		return
 	}
-	w.afterBundleWrites(func() {
+	f.afterBundleWrites(func() {
 		if w.renameUndo != j {
 			return
 		}
-		if j.wrote && j.print != w.extrasPrint() {
-			showInfoDialog(T("Undo Rename"),
-				T("Drafts, production files or the source changed since the rename: taking it back would lose that. Rename it back instead (File > Rename…)."), w.fyneWindow)
+		if j.wrote && j.print != extrasPrint(f) {
+			done(errRenameChanged)
 			return
 		}
 		w.renameUndo = nil
 		name := filepath.Base(j.to)
-		if err := w.rollback(j); err != nil {
-			showErrorDialog(err, w.fyneWindow)
+		if err := rollback(f, j); err != nil {
+			done(err)
 			return
 		}
-		w.setStatus(T("Rename taken back: %s is %s again", name, filepath.Base(cmp.Or(j.from, w.scriptName(), w.untitledName()))))
+		f.setStatus(T("Rename taken back: %s is %s again", name, filepath.Base(cmp.Or(j.from, w.scriptName(), w.untitledName()))))
+		done(nil)
 	})
 }
 
 // canUndoRename tells whether Undo Rename can be given: the script is
 // still the file the last rename made.
-func (w *MainWindow) canUndoRename() bool {
+func (w *docFile) canUndoRename() bool {
 	j := w.renameUndo
 	return j != nil && w.currentFile != "" && absPath(w.currentFile) == absPath(j.to)
 }
@@ -635,7 +693,8 @@ func (w *MainWindow) canUndoRename() bool {
 // extrasPrint is a fingerprint of the script's drafts, production files
 // and source as they are now: Undo Rename after a conversion would lose
 // what changed since.
-func (w *MainWindow) extrasPrint() string {
+func extrasPrint(f relocFront) string {
+	w := f.doc()
 	h := sha256.New()
 	files, _ := w.extrasHome().all()
 	for _, f := range files {
@@ -643,7 +702,7 @@ func (w *MainWindow) extrasPrint() string {
 		h.Write(f.data)
 	}
 	if !w.markdown {
-		if md, err := w.sourceText(w.sourceRef()); err == nil {
+		if md, err := f.sourceText(f.sourceRef()); err == nil {
 			fmt.Fprintf(h, "source %d\n%s", len(md), md)
 		}
 	}
@@ -652,7 +711,30 @@ func (w *MainWindow) extrasPrint() string {
 
 // dropRenameUndo lets the last rename's undo go (another document, the
 // window closed): what it parked is deleted.
-func (w *MainWindow) dropRenameUndo() {
+func (w *docFile) dropRenameUndo() {
 	w.renameUndo.forget()
 	w.renameUndo = nil
+}
+
+// The window's part (relocFront); the rest of it is the window's own
+// methods.
+
+func (w *MainWindow) saveFailCount() int { return w.saveFailures }
+
+func (w *MainWindow) afterWrites(failures int, then func(failed, moved bool)) {
+	gen, file := w.bundleGen, w.currentFile
+	w.afterBundleWrites(func() {
+		moved := w.bundleGen != gen || w.currentFile != file
+		failed := w.saveFailures != failures
+		if failed && !moved {
+			w.saveFailures = failures
+		}
+		then(failed, moved)
+	})
+}
+
+func (w *MainWindow) writeDismissed(keys []string) error { return w.writeBeside(keys) }
+
+func (w *MainWindow) viewsAfterRename(oldPath, newPath string) {
+	w.zoom.titleFor = "" // read again
 }

@@ -41,20 +41,26 @@ type exRefs struct {
 
 // scriptRefs reads the script for the commands.
 func (w *MainWindow) scriptRefs() (exRefs, error) {
-	if w.markdown || w.textEditor == nil {
-		return exRefs{}, errors.New(T("Scenes are a screenplay's"))
-	}
-	if !w.scriptInMain() {
+	if !w.markdown && w.textEditor != nil && !w.scriptInMain() {
 		return exRefs{}, errors.New(T("The script's tab is not in front"))
 	}
-	text := w.textEditor.Text()
+	return scriptRefsIn(w)
+}
+
+// scriptRefsIn is scriptRefs in any session.
+func scriptRefsIn(s session) (exRefs, error) {
+	w, e := s.doc(), s.scriptEditor()
+	if w.markdown || e == nil {
+		return exRefs{}, errors.New(T("Scenes are a screenplay's"))
+	}
+	text := e.Text()
 	body := text[:bodyEndByte(text)]
 	r := exRefs{heads: sceneHeads(body, w.sceneStarts()), lines: strings.Split(text, "\n")}
 	r.items = outlineOf(body, w.sceneStarts())
 	for _, h := range r.heads {
 		r.numbered = r.numbered || h.num != ""
 	}
-	r.cursor, _ = w.textEditor.Buffer().Position(w.textEditor.CursorOffset())
+	r.cursor, _ = e.Buffer().Position(e.CursorOffset())
 	return r, nil
 }
 
@@ -428,7 +434,15 @@ func exStructural(rest string) bool {
 // ('<,'>move after Z) the units they are in: through the structure
 // engine, one undo step.
 func (w *MainWindow) exMoveUnits(arg string, from, to int, given bool) error {
-	r, err := w.scriptRefs()
+	if _, err := w.scriptRefs(); err != nil {
+		return err
+	}
+	return exMoveUnitsIn(w, arg, from, to, given)
+}
+
+// exMoveUnitsIn is :move in any session.
+func exMoveUnitsIn(s session, arg string, from, to int, given bool) error {
+	r, err := scriptRefsIn(s)
 	if err != nil {
 		return err
 	}
@@ -443,8 +457,8 @@ func (w *MainWindow) exMoveUnits(arg string, from, to int, given bool) error {
 		return errors.New(T(":move wants where: :move 3..5 after 9"))
 	}
 	after := strings.EqualFold(words[at], "after")
-	text := w.textEditor.Text()
-	tr, read := w.structTree(text)
+	text := s.scriptEditor().Text()
+	tr, read := s.structTree(text)
 	var x, y int
 	if src := strings.Join(words[:at], " "); src != "" {
 		if x, y, err = r.rangeLines(src); err != nil {
@@ -475,14 +489,22 @@ func (w *MainWindow) exMoveUnits(arg string, from, to int, given bool) error {
 	if err != nil {
 		return err
 	}
-	_, _, sel, col := selLines(w.textEditor)
-	w.applyStruct(text, res, sel, r.cursor, col)
+	_, _, sel, col := selLines(s.scriptEditor())
+	applyStructOf(s, text, res, sel, r.cursor, col)
 	return nil
 }
 
 // exSwap is :swap X..Y with Z..W.
 func (w *MainWindow) exSwap(arg string) error {
-	r, err := w.scriptRefs()
+	if _, err := w.scriptRefs(); err != nil {
+		return err
+	}
+	return exSwapIn(w, arg)
+}
+
+// exSwapIn is :swap in any session.
+func exSwapIn(s session, arg string) error {
+	r, err := scriptRefsIn(s)
 	if err != nil {
 		return err
 	}
@@ -498,14 +520,14 @@ func (w *MainWindow) exSwap(arg string) error {
 	if err != nil {
 		return err
 	}
-	text := w.textEditor.Text()
-	tr, read := w.structTree(text)
+	text := s.scriptEditor().Text()
+	tr, read := s.structTree(text)
 	res, err := tr.Swap(structure.Range{First: x0, Last: x1}, structure.Range{First: y0, Last: y1}, read)
 	if err != nil {
 		return err
 	}
-	_, _, sel, col := selLines(w.textEditor)
-	w.applyStruct(text, res, sel, r.cursor, col)
+	_, _, sel, col := selLines(s.scriptEditor())
+	applyStructOf(s, text, res, sel, r.cursor, col)
 	return nil
 }
 

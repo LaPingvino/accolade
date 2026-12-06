@@ -122,20 +122,39 @@ func selLines(e *editor.ScriptEditor) (a, b int, sel bool, col int) {
 
 // structDo makes the move op at the cursor or on the selection.
 func (w *MainWindow) structDo(op structure.Op) {
-	e := w.structEditor()
-	if e == nil {
+	if w.structEditor() == nil {
+		return
+	}
+	structDoIn(w, op)
+}
+
+// structDoIn makes the move op at the cursor or on the selection of s's
+// script.
+func structDoIn(s session, op structure.Op) {
+	e := s.scriptEditor()
+	if s.isMarkdown() {
+		s.setStatus(T("Structure moves work in a screenplay's editor"))
 		return
 	}
 	text := e.Text()
-	tr, read := w.structTree(text)
+	tr, read := s.structTree(text)
 	a, b, sel, col := selLines(e)
 	cur, _ := e.Buffer().Position(e.CursorOffset())
 	res, err := tr.Do(op, a, b, read)
 	if err != nil {
-		w.setStatus(err.Error())
+		s.setStatus(err.Error())
 		return
 	}
-	w.applyStruct(text, res, sel, cur, col)
+	applyStructOf(s, text, res, sel, cur, col)
+}
+
+// applyStructOf is applyStruct as s's front end does it.
+func applyStructOf(s session, text string, res structure.Result, sel bool, cur, col int) {
+	if w, ok := s.(*MainWindow); ok {
+		w.applyStruct(text, res, sel, cur, col)
+		return
+	}
+	applyStructIn(s, text, res, sel, cur, col)
 }
 
 // applyStruct puts a move's text in as one undo step, the extras
@@ -143,16 +162,24 @@ func (w *MainWindow) structDo(op structure.Op) {
 // stays where it was in it.
 func (w *MainWindow) applyStruct(text string, res structure.Result, sel bool, cur, col int) {
 	defer w.zoomAcross()() // a part open alone goes with the cursor, once it is put (zoom.go)
-	e := w.textEditor
+	applyStructIn(w, text, res, sel, cur, col)
+	w.structSel = nil
+}
+
+// applyStructIn is applyStruct in any session.
+func applyStructIn(s session, text string, res structure.Result, sel bool, cur, col int) {
+	w, e := s.doc(), s.scriptEditor()
 	after := structure.Text(res.Lines)
 	held := w.keepingInStep // the numbers in step after the move, below, not meanwhile
 	w.keepingInStep = true
-	w.followNumbers(true) // the extras in line with the text before
+	if !w.markdown {
+		w.followNumbersIn(text, true) // the extras in line with the text before
+	}
 	r := &followed{before: text, after: after}
 	r.bd[0], r.sched[0] = w.extrasKept()
 	w.followedLast = nil // (what follows the text's changes leaves it be meanwhile)
 	w.noteNumbersOf(after)
-	w.replaceText(text, after)
+	replaceTextIn(e, text, after)
 	fwd, back := moveEdit(text, after, res), moveEdit(after, text, invertResult(res))
 	r.refollow = func(toBefore, tags, strips bool) {
 		if toBefore {
@@ -165,7 +192,9 @@ func (w *MainWindow) applyStruct(text string, res structure.Result, sel bool, cu
 	r.bd[1], r.sched[1] = w.extrasKept()
 	r.atAfter = true
 	w.followedLast = r
-	w.noteNumbers() // scenes that moved, not numbers that changed
+	if !w.markdown {
+		w.noteNumbersOf(e.Text()) // scenes that moved, not numbers that changed
+	}
 	e.Navigate(func(b *buffer.Buffer) {
 		if sel {
 			b.Select(b.LineStart(res.First), b.LineEnd(res.Last))
@@ -177,13 +206,12 @@ func (w *MainWindow) applyStruct(text string, res structure.Result, sel bool, cu
 		}
 		b.SetCursor(b.LineStart(line)+min(col, b.LineEnd(line)-b.LineStart(line)), false)
 	})
-	w.structSel = nil
 	w.keepingInStep = held
 	said := res.Msg + lockedNote(text, after, w.sceneStarts())
-	w.setStatus(said)
+	s.setStatus(said)
 	// the numbers in the headings in step, in the move's undo step: the
 	// move's record is of the text and extras with them
-	if w.keepInStepSaying(said) != said {
+	if keepInStepSayingIn(s, said) != said {
 		r.after = e.Text()
 		r.bd[1], r.sched[1] = w.extrasKept()
 	}
@@ -461,11 +489,17 @@ func structureMenu() []home {
 // raiseLower is Promote on a speech's line (raise), Demote on action
 // (lower), saying so where the cursor is on something else.
 func (w *MainWindow) raiseLower(raise bool) {
-	e := w.structEditor()
-	if e == nil {
+	if w.structEditor() == nil {
 		return
 	}
-	tr, _ := w.structTree(e.Text())
+	raiseLowerIn(w, raise)
+}
+
+// raiseLowerIn is Line to Action (raise) or Action into the Speech in
+// any session.
+func raiseLowerIn(s session, raise bool) {
+	w, e := s, s.scriptEditor()
+	tr, _ := s.structTree(e.Text())
 	a, _, _, _ := selLines(e)
 	speech, ok := tr.InSpeech(a)
 	switch {
@@ -474,8 +508,8 @@ func (w *MainWindow) raiseLower(raise bool) {
 	case !raise && (!ok || speech):
 		w.setStatus(T("Put the cursor in action to make it a speech's lines"))
 	case raise:
-		w.structDo(structure.Promote)
+		structDoIn(s, structure.Promote)
 	default:
-		w.structDo(structure.Demote)
+		structDoIn(s, structure.Demote)
 	}
 }

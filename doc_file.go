@@ -92,12 +92,43 @@ type docFile struct {
 	schedule      scheduleState
 	numbers       numbersSeen
 	storeFollowed func(tags, strips bool)
+	// followedLast is the last rename or move the extras followed, for
+	// Undo and Redo to take them with it (characters_rename.go)
+	followedLast *followed
+	// keepingInStep: the numbers in the headings being kept in step
+	// (scene_numbers.go)
+	keepingInStep bool
 	// the keys' state: the Final Draft flow's (keyflow.go), the ex line's
 	// (ex.go)
 	flow    keyFlow
 	exState exState
 	// shared: the script edited together with peers (collab_session.go)
 	shared *shared
+
+	// What a rename or Save As (relocate.go) works with, in a window or a
+	// terminal alike:
+	// suggestedForm is the form Rename chose for a script not saved yet
+	// (the Accolade folder), notBundle for its name's own (nowType)
+	suggestedForm bundleKind
+	// unsavedSource is the source chosen for a script not saved yet
+	// (source_file.go)
+	unsavedSource string
+	// the answers, looks and choices of a script not saved yet, kept by
+	// path once it is (loose_reading.go, cards_tab.go, zoom.go)
+	looseUnsaved, cardsUnsaved string
+	hideTitleUnsaved           bool
+	// flattenTo is where a bundle's extras go when it is saved as a plain
+	// file, as asked (flatten.go); then back to the kept copy
+	flattenTo flattenChoice
+	// bundleForm is the bundle form the save under way writes (Save As,
+	// Rename: a zip or a folder), notBundle for the file's own
+	bundleForm bundleKind
+	// a rename or Save As under way, and the last rename, to take back
+	// (relocate.go); the source carried into a new bundle, or put beside
+	// a plain file leaving one, as it is written
+	relocating, renameUndo *fileJournal
+	carrySource            []byte
+	sourceBeside           string
 }
 
 // The window's lex and editorKeys take a nil window (an editor made

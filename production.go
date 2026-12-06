@@ -234,7 +234,7 @@ func applyBackwards(edits []lineEdit, replace func(start, end int, text string))
 }
 
 // sceneNumberStyle is the lettering a new lock gets (Preferences).
-func (w *MainWindow) sceneNumberStyle() lex.NumberStyle {
+func (w *docFile) sceneNumberStyle() lex.NumberStyle {
 	if w.settings == nil {
 		return lex.NumberAfter
 	}
@@ -246,22 +246,25 @@ const sceneNumberStylePref = "scene-number-style"
 
 // lockSceneNumbers numbers every scene without a number and locks them:
 // one undo step, the cursor kept where it was.
-func (w *MainWindow) lockSceneNumbers() {
-	if w.markdown || w.textEditor == nil {
+func (w *MainWindow) lockSceneNumbers() { lockSceneNumbersIn(w) }
+
+// lockSceneNumbersIn is Lock Scene Numbers in any session.
+func lockSceneNumbersIn(s session) {
+	w, e := s.doc(), s.scriptEditor()
+	if w.markdown || e == nil {
 		return
 	}
-	e := w.textEditor
 	text := e.Text()
 	if l := sceneLockOf(text); l.locked {
-		w.setStatus(T("The scene numbers are locked already (%s)", l.style.String()))
+		s.setStatus(T("The scene numbers are locked already (%s)", l.style.String()))
 		return
 	}
 	heads := sceneHeads(text, w.sceneStarts())
 	if len(heads) == 0 {
-		w.setStatus(T("No scenes to number: lock the numbers once the script has scene headings"))
+		s.setStatus(T("No scenes to number: lock the numbers once the script has scene headings"))
 		return
 	}
-	w.followSceneNumbers() // the extras in line with the text before
+	followSceneNumbersIn(s) // the extras in line with the text before
 	lock := sceneLock{locked: true, style: w.sceneNumberStyle()}
 	nums := sceneNumbersFor(heads, lex.NumberOptions{Locked: true, Style: lock.style})
 	inside, _ := productionBlock(text)
@@ -284,8 +287,8 @@ func (w *MainWindow) lockSceneNumbers() {
 			n++
 		}
 	}
-	w.setStatus(T("Scene numbers locked: %s, %s written. Once issued, a new scene gets a letter (%s)", TN(len(heads), "%d scene", "%d scenes"), TN(n, "%d number", "%d numbers"), lock.style.String()))
-	w.followSceneNumbers()
+	s.setStatus(T("Scene numbers locked: %s, %s written. Once issued, a new scene gets a letter (%s)", TN(len(heads), "%d scene", "%d scenes"), TN(n, "%d number", "%d numbers"), lock.style.String()))
+	followSceneNumbersIn(s)
 }
 
 // sceneNumberPause is how long typing pauses before a new scene in a
@@ -458,8 +461,11 @@ func (w *MainWindow) numberedApart(a, b int) bool {
 // it included), the last scene to the script's end before the blocks
 // there; false on the title page, in a section before any scene, or in
 // the blocks at the end.
-func (w *MainWindow) sceneAtCursor() (start, end int, ok bool) {
-	e := w.textEditor
+func (w *MainWindow) sceneAtCursor() (start, end int, ok bool) { return sceneAtCursorIn(w) }
+
+// sceneAtCursorIn is sceneAtCursor in any session.
+func sceneAtCursorIn(s session) (start, end int, ok bool) {
+	e := s.scriptEditor()
 	b := e.Buffer()
 	text := e.Text()
 	body := bodyEnd(text)
@@ -468,7 +474,7 @@ func (w *MainWindow) sceneAtCursor() (start, end int, ok bool) {
 	}
 	line, _ := b.Position(e.CursorOffset())
 	from, to := -1, -1
-	for _, it := range outlineOf(text, w.sceneStarts()) {
+	for _, it := range outlineOf(text, s.sceneStarts()) {
 		if b.LineStart(it.Line) >= body {
 			break
 		}
@@ -498,33 +504,39 @@ func (w *MainWindow) omitScene() {
 	if w.scriptAway(T("Omit Scene")) { // another middle tab in front (middle.go)
 		return
 	}
-	if w.markdown || w.textEditor == nil {
+	omitSceneIn(w)
+}
+
+// omitSceneIn is it in any session.
+func omitSceneIn(s session) {
+	w, e := s.doc(), s.scriptEditor()
+	if w.markdown || e == nil {
 		return
 	}
-	start, end, ok := w.sceneAtCursor()
+	start, end, ok := sceneAtCursorIn(s)
 	if !ok {
-		w.setStatus(T("Put the cursor in the scene to omit"))
+		s.setStatus(T("Put the cursor in the scene to omit"))
 		return
 	}
-	scene := string([]rune(w.textEditor.Text())[start:end])
+	scene := string([]rune(e.Text())[start:end])
 	heading, _, _ := strings.Cut(scene, "\n")
 	if _, omitted := lex.OmittedNumber(heading); omitted {
-		w.setStatus(T("This scene is omitted already: Restore Scene brings it back"))
+		s.setStatus(T("This scene is omitted already: Restore Scene brings it back"))
 		return
 	}
 	out, ok := fountain.OmitScene(scene)
 	if !ok {
-		w.setStatus(T("An omitted scene keeps its number: lock the scene numbers first (Production > Lock Scene Numbers)"))
+		s.setStatus(T("An omitted scene keeps its number: lock the scene numbers first (Production > Lock Scene Numbers)"))
 		return
 	}
-	w.textEditor.Edit(func(b *buffer.Buffer) {
+	e.Edit(func(b *buffer.Buffer) {
 		b.Group(func() {
 			b.Replace(start, end, out)
 			b.SetCursor(start, false)
 		})
 	})
 	_, n := lex.SceneNumber(heading)
-	w.setStatus(T("Scene %s omitted: its number is kept, the scene below it in boneyard (Restore Scene brings it back)", n))
+	s.setStatus(T("Scene %s omitted: its number is kept, the scene below it in boneyard (Restore Scene brings it back)", n))
 }
 
 // restoreScene brings the cursor's omitted scene back as it was: one
@@ -533,31 +545,37 @@ func (w *MainWindow) restoreScene() {
 	if w.scriptAway(T("Restore Scene")) { // another middle tab in front (middle.go)
 		return
 	}
-	if w.markdown || w.textEditor == nil {
+	restoreSceneIn(w)
+}
+
+// restoreSceneIn is it in any session.
+func restoreSceneIn(s session) {
+	w, e := s.doc(), s.scriptEditor()
+	if w.markdown || e == nil {
 		return
 	}
-	start, end, ok := w.sceneAtCursor()
+	start, end, ok := sceneAtCursorIn(s)
 	if !ok {
-		w.setStatus(T("Put the cursor on the OMITTED heading to restore"))
+		s.setStatus(T("Put the cursor on the OMITTED heading to restore"))
 		return
 	}
-	scene := string([]rune(w.textEditor.Text())[start:end])
+	scene := string([]rune(e.Text())[start:end])
 	heading, _, _ := strings.Cut(scene, "\n")
 	n, omitted := lex.OmittedNumber(heading)
 	if !omitted {
-		w.setStatus(T("This scene is not omitted"))
+		s.setStatus(T("This scene is not omitted"))
 		return
 	}
 	out, ok := fountain.RestoreScene(scene)
 	if !ok {
-		w.setStatus(T("Scene %s's text is not under its heading (no /* Omitted %s … */ block): write it again over OMITTED", n, n))
+		s.setStatus(T("Scene %s's text is not under its heading (no /* Omitted %s … */ block): write it again over OMITTED", n, n))
 		return
 	}
-	w.textEditor.Edit(func(b *buffer.Buffer) {
+	e.Edit(func(b *buffer.Buffer) {
 		b.Group(func() {
 			b.Replace(start, end, out)
 			b.SetCursor(start, false)
 		})
 	})
-	w.setStatus(T("Scene %s restored", n))
+	s.setStatus(T("Scene %s restored", n))
 }

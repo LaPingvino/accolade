@@ -46,6 +46,7 @@ type tuiLine struct {
 	ex     bool     // the ex line: completes from its table, has its history
 	names  []string // a prompt's names to complete (helix s: @cue …)
 	done   func(text string)
+	esc    func() // what Escape does after closing it, if anything (tui_ask.go)
 	// Tab's completion and the history, as the window's ex line has them
 	exInput
 }
@@ -83,6 +84,8 @@ type tuiList struct {
 	// list's own keys beyond Enter (Take, Keep, Compare …)
 	keys string
 	more func(k tuiKey, row int) bool
+	// esc, if set, is what Escape does after closing it (tui_ask.go)
+	esc func()
 }
 
 // tuiRow is a row of a list; act is what Enter does with it.
@@ -664,26 +667,6 @@ func (t *tuiSession) showList(l *tuiList) {
 	}
 }
 
-// showScenes lists the sections and scenes; Enter goes to one.
-func (t *tuiSession) showScenes() {
-	l := &tuiList{title: cmd("view.outline").labelIn(t.cmdEnv())}
-	cur, _ := t.ed.Buffer().Position(t.ed.CursorOffset())
-	scene := 0
-	for _, it := range t.outline() {
-		text := strings.Repeat("  ", max(it.Level-1, 0)) + it.Text
-		if it.Scene {
-			scene++
-			text = strconv.Itoa(scene) + ". " + text
-		}
-		line := it.Line
-		if line <= cur {
-			l.at = len(l.rows)
-		}
-		l.rows = append(l.rows, tuiRow{text: text, act: func() { t.goToLine(line) }})
-	}
-	t.showList(l)
-}
-
 // showOpenItems lists what is open in the script: to-dos, notes, cuts,
 // beats, revision notes, import notes; Enter goes to one.
 func (t *tuiSession) showOpenItems() {
@@ -1231,9 +1214,15 @@ func (t *tuiSession) menuSaid() string {
 func (t *tuiSession) listKey(k tuiKey, page int) {
 	l := t.list
 	n := len(l.rows)
+	if k.alt && l.more != nil && l.more(k, l.at) { // a list's own Alt keys first (the cards' moves)
+		return
+	}
 	switch k.name {
 	case "Esc":
 		t.list = nil
+		if l.esc != nil {
+			l.esc()
+		}
 	case "Up":
 		l.at = max(l.at-1, 0)
 	case "Down":
@@ -1268,6 +1257,9 @@ func (t *tuiSession) lineKey(k tuiKey) {
 	case "Esc":
 		t.line = nil
 		t.exVisual = [2]int{-1, -1}
+		if l.esc != nil {
+			l.esc()
+		}
 	case "Enter":
 		text := string(l.text)
 		t.line = nil

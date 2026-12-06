@@ -199,6 +199,7 @@ var exNames = map[string]string{
 	"file.recent":       "recent",
 	"file.export":       "export",
 	"file.saveAs":       "save-as",
+	"file.rename":       "rename-file",
 	"app.palette":       "palette",
 	"app.preferences":   "preferences",
 	"preview.pageSetup": "preview-page-setup",
@@ -359,6 +360,9 @@ func exRegistryCmd(c *command) *exCmd {
 	}
 	if c.id == "file.join" { // the link (or key) given: joined without asking it
 		ec.usage = "[link]"
+	}
+	if c.id == "file.rename" {
+		ec.arg, ec.usage = argFile, "[name]"
 	}
 	if strings.HasPrefix(name, "move-") || strings.HasPrefix(c.id, "structure.") && !strings.HasPrefix(exKeywords[c.id], "select") {
 		ec.group = exGroupMoves

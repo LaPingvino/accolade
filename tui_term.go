@@ -119,7 +119,9 @@ func runTUI(file, note string) int {
 	}
 	defer s.Fini()
 	m := newTUITerm(s, t)
+	t.keepAutoSaving(t.autoSaveInterval) // as Preferences say (tui_prefs.go)
 	m.run()
+	t.dropRenameUndo() // what the last rename parked goes with the terminal
 	return 0
 }
 
@@ -260,7 +262,7 @@ func (m *tuiTerm) key(k tuiKey) {
 		return
 	case t.list != nil:
 		t.listKey(k, m.bodyRows()-2)
-		if l := t.list; l != nil {
+		if l := t.list; l != nil && t.status == "" { // unless the list said something
 			t.setStatus(fmt.Sprintf("%d/%d", l.at+1, len(l.rows)))
 		}
 		return
@@ -282,6 +284,11 @@ func (m *tuiTerm) key(k tuiKey) {
 			return
 		}
 		t.confirm(T("You have unsaved changes in %d window(s). Are you sure you want to quit?", 1), func() { t.quit = true })
+		return
+	case k.alt && tuiAltMoves[[2]string{k.name, map[bool]string{true: "S"}[k.shift]}] != "": // the structural moves' keys
+		if err := t.runCommand(cmd(tuiAltMoves[[2]string{k.name, map[bool]string{true: "S"}[k.shift]}]), ""); err != nil {
+			t.setStatus(err.Error())
+		}
 		return
 	case k.name == "Esc" && t.editorKeys() == "standard":
 		t.askEx("") // the standard keys' way to the command line (vim's and helix's is :)

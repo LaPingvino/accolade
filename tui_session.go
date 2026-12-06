@@ -68,6 +68,9 @@ type tuiSession struct {
 	wake    func()
 	timers  uiTimers
 	copyOut func(string)
+	// newFormat is the format New starts a script in, picked for this
+	// terminal (set.newFormat, tui_forms.go); "" the settings'
+	newFormat string
 }
 
 // tuiDiffs are the differences from a version, as stops.
@@ -105,6 +108,7 @@ func newTUISession(settings *Settings, path string) (*tuiSession, error) {
 	e.OnChanged = func(text string) {
 		t.hasChanges = true
 		shareEdit(t, text) // shared: to the others (collab_session.go)
+		t.followUndone()   // an Undo of a rename: the extras with it (tui_forms.go)
 	}
 	e.OnCursorChanged = func() {
 		flowCursorMoved(t)
@@ -192,6 +196,7 @@ func endProgress() {
 // it kept (keepOpened) as the window keeps it.
 func (t *tuiSession) show(r opened) {
 	left := t.leaveForAnother()
+	t.dropRenameUndo() // another document: the last rename is not taken back now
 	text := r.text
 	if r.imported && !r.markdown { // a re-import keeps the fix-up rules (fixup_dialog.go)
 		text, _ = t.carryFixRules(t.ed.Text(), r.source, text)
@@ -234,9 +239,11 @@ func (t *tuiSession) newDoc(markdown bool, text string) {
 	if left := t.leaveForAnother(); left != "" {
 		t.setStatus(left)
 	}
+	t.dropRenameUndo() // another document: the last rename is not taken back now
 	t.dropUnsavedExtras()
 	t.docFile = docFile{settings: t.settings, exState: t.exState} // the ex line's history stays
 	t.markdown = markdown
+	t.ownFormat = t.newFormat // New as:'s, else the settings'
 	t.language = t.languageFor(t.lex(), "")
 	t.diffs, t.stepped = nil, nil
 	t.applyFormat()
@@ -253,11 +260,27 @@ func (t *tuiSession) SaveFile() error {
 	if path == "" {
 		return errors.New(T("No file name yet: :w name.fountain (or name.accolade) saves it"))
 	}
+	if err := t.saveToFile(path); err != nil {
+		return err
+	}
+	t.keepRecent(path)
+	return nil
+}
+
+// saveToFile writes the document to path, as the window's saveToFile:
+// a plain file, or a bundle (in the form a rename chose, a plain
+// script's source carried in). A bundle becomes a plain file only in a
+// rename, which asked where its drafts go (tui_rename.go).
+func (t *tuiSession) saveToFile(path string) error {
 	data, native, utf8Instead := t.encodeFor(path, t.ed.Text())
 	if t.writesBundle(path) {
 		s, err := t.bundleSaveOf(path, data, native)
 		if err != nil {
 			return err
+		}
+		s.form = t.bundleForm
+		if t.bundle == nil { // and its source (relocate.go)
+			s.source = t.carrySource
 		}
 		nb, err := saveBundleText(t.bundle, path, s)
 		if err != nil {
@@ -265,11 +288,18 @@ func (t *tuiSession) SaveFile() error {
 		}
 		t.bundle, t.plainBundle = nb, ""
 	} else {
-		if t.bundle != nil { // its versions would have to go somewhere: the window asks where
+		b := t.bundle
+		if b != nil && t.relocating == nil { // its versions would have to go somewhere: Rename asks where
 			return errors.New(T("%s is in Accolade's window: %s", T("Saving a bundle as a plain file"), T("File")+" > "+T("Save As…")))
 		}
 		if err := writeFileAtomic(path, data); err != nil {
 			return fmt.Errorf(T("failed to write file: %v"), err)
+		}
+		if b != nil {
+			t.bundle = nil
+			if err := t.leftBundle(b, path, b.source, b.srcText); err != nil {
+				return err
+			}
 		}
 		if bundleKindOf(path) != notBundle {
 			t.plainBundle = path
@@ -280,7 +310,6 @@ func (t *tuiSession) SaveFile() error {
 		t.setStatus(T("Saved as UTF-8: Windows-1252 cannot hold every character now in the script"))
 	}
 	t.hasChanges = false
-	t.keepRecent(path)
 	return nil
 }
 
@@ -362,7 +391,8 @@ func (t *tuiSession) structTree(text string) (*structure.Tree, structure.Reader)
 // cmdEnv is what the commands' rules look at, as a terminal has it: a
 // screenplay or Markdown, its locks; nothing of the window's views.
 func (t *tuiSession) cmdEnv() cmdEnv {
-	e := cmdEnv{markdown: t.markdown, pandoc: hasPandoc(), editorKeys: t.editorKeys()}
+	e := cmdEnv{markdown: t.markdown, pandoc: hasPandoc(), editorKeys: t.editorKeys(), renamed: t.canUndoRename()}
+	tuiCharactersEnv(&e)
 	t.sessionEnv(&e) // shared: the Session menu (session_tab.go)
 	if !t.markdown {
 		text := t.ed.Text()
@@ -387,10 +417,9 @@ func (t *tuiSession) showPromptNames(label string, names []string, done func(str
 	t.ask(label, "", names, done)
 }
 
-// exMoveUnits: the structural moves carry the script's breakdown,
-// schedule and numbers with them: the window's.
-func (t *tuiSession) exMoveUnits(string, int, int, bool) error {
-	return errors.New(T("%s is in Accolade's window: %s", ":move X..Y after Z", T("View")+" > "+T("Structure")))
+// exMoveUnits is :move, as the window's (ex_production.go).
+func (t *tuiSession) exMoveUnits(arg string, from, to int, given bool) error {
+	return exMoveUnitsIn(t, arg, from, to, given)
 }
 
 // shellQuote is s as a shell reads it as one word.

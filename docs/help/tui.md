@@ -51,6 +51,23 @@ A script in the terminal can be shared with people in Accolade's window, in the 
 
 The window's breakdown tags and shooting schedule come to the terminal as they change, kept beside your copy of the script. The source and the Table Read's follow link stay the window's.
 
+## Questions and forms
+
+A command that asks something asks it here as the window's dialog does, in plain text:
+
+- **A name or a line:** on the bottom line, what it is now typed in to change; Enter takes it, Escape gives nothing. A wrong one is said in front of it, and the line stays.
+- **A choice:** a list, the one now marked `*`. Typing narrows it to the rows holding every word typed; Backspace widens it again, Escape clears what was typed, then closes.
+- **Yes, no or cancel:** a list of the answers under the question; Enter on one, or its first letter.
+- **A form:** one row a field, `Label: value`, then OK and Cancel. Enter changes the field chosen — its text on the bottom line, its choice in a list, a check on or off (Space too) — and on OK takes the form; **Ctrl+S** takes it from anywhere. A field that is wrong keeps the form open with the cursor on it, and says why.
+
+What runs this way: **Rename Everywhere**, Merge Into, Add Alias and Not a Character (`:rename-character`, or View > Characters: the characters, Enter on one for what to do with them; the one whose cue the cursor is on, else asked); **File > Rename…** and Undo Rename (`:rename-file new-name`; the script's files go with it, as in the window); **Script Language…** (only mark, keep words or translate the heading words) and the language and format of new scripts; **Lock, Unlock, Renumber, Omit and Restore** scene numbers and Number Scenes in Headings; **Title Page…** and the Title Page tab's Add; **Preferences…** (the editor keys, Enter's formatting, auto-save, new scripts' language and numbering, the interface language, your name — auto-save saves here too).
+
+## Structure and the cards
+
+**Alt+Up** and **Alt+Down** move the scene, section or speech at the cursor past the one before or after; **Alt+Left** and **Alt+Right** promote and demote it; with **Shift**, into the one before or after, and pass a speech on or take one in. `:move 3..5 after 9` and `:swap 3 with 8` move by scene numbers. The breakdown's tags, the schedule's strips and the scene numbers go with what moved, and back with Undo — as they do after a Rename Everywhere.
+
+**View > Outline** and **View > Cards** list the sections and scenes as the cards show them: each with its synopsis (`= …`), the beats in it (`· …`) and its tags. Enter goes to one; Alt with the arrows moves it there in the list.
+
 ## What is the window's
 
-Full parity with the window is not the aim: the panes, the cards, the page view, the stripboard, dialogs such as Page Setup and Preferences stay in the window. They are still in the terminal's menu, marked "(in the window)", and giving one says where it is in Accolade's window — and, where Lexington's command line does the same, its line, such as `lexington -i film.fountain -o film.pdf` for Print.
+Full parity with the window is not the aim: the page view and the preview, the stripboard, the Table Read, the cards' grid and timeline, the source beside the script, and the window's looks stay in the window. They are still in the terminal's menu, marked "(in the window)", and giving one says where it is in Accolade's window — and, where Lexington's command line does the same, its line, such as `lexington -i film.fountain -o film.pdf` for Print.

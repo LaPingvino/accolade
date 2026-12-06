@@ -316,7 +316,7 @@ type relocation struct {
 }
 
 // langAfter are r's language and Fountain copy choice, those now filled in.
-func (w *MainWindow) langAfter(r relocation) (lang string, noCopy bool) {
+func (w *docFile) langAfter(r relocation) (lang string, noCopy bool) {
 	lang, noCopy = cmp.Or(r.lang, w.language), w.noFountainCopy
 	if r.noCopy != nil {
 		noCopy = *r.noCopy
@@ -326,7 +326,7 @@ func (w *MainWindow) langAfter(r relocation) (lang string, noCopy bool) {
 
 // diskForm is how a script is written to path in language lang: two
 // that differ are different files for the same text (script_text.go).
-func (w *MainWindow) diskForm(path, lang string, noCopy, said bool, kind bundleKind) string {
+func (w *docFile) diskForm(path, lang string, noCopy, said bool, kind bundleKind) string {
 	switch {
 	case w.markdown:
 		return "markdown"
@@ -346,7 +346,7 @@ func (w *MainWindow) diskForm(path, lang string, noCopy, said bool, kind bundleK
 
 // reforms tells whether r writes the script in another form than it is
 // now: then written anew, not only renamed.
-func (w *MainWindow) reforms(r relocation) bool {
+func (w *docFile) reforms(r relocation) bool {
 	fromKind, toKind := w.kinds(r)
 	lang, noCopy := w.langAfter(r)
 	if fromKind != notBundle && toKind != notBundle && fromKind != toKind {
@@ -376,7 +376,7 @@ func languageHome(c lexConf, path, lang string, said bool, kind bundleKind) stri
 
 // kinds are what the script is now and will be: a plain .highland stays
 // plain when renamed to another .highland.
-func (w *MainWindow) kinds(r relocation) (from, to bundleKind) {
+func (w *docFile) kinds(r relocation) (from, to bundleKind) {
 	if r.from != "" && w.bundle != nil {
 		from = bundleKindOf(r.from)
 	}
@@ -401,7 +401,7 @@ func sameKind(from, to bundleKind) bool { return from == to }
 // besideTarget is where the source beside the script goes for the
 // script's new name (story.md beside film.fountain: film.md), "" if it
 // keeps its name or one is there already.
-func (w *MainWindow) besideTarget(r relocation, ref sourceRef) string {
+func (w *docFile) besideTarget(r relocation, ref sourceRef) string {
 	if ref.Origin != sourceBeside || r.keepBesideName || r.to == "" {
 		return ""
 	}

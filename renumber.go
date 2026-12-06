@@ -251,12 +251,17 @@ func pageLockFollowing(text, inside string, heads []sceneHead, p numberPlan) str
 // the cursor kept on its line; the numbers written where the script has
 // them (in the headings' words or as #12#).
 func (w *MainWindow) applyNumberPlan(heads []sceneHead, p numberPlan, inside string) {
-	w.applyNumberPlanWith(heads, p, inside, w.numberWriterFor(w.textEditor.Text()))
+	applyNumberPlan(w, heads, p, inside)
+}
+
+// applyNumberPlan is it in any session.
+func applyNumberPlan(s session, heads []sceneHead, p numberPlan, inside string) {
+	applyNumberPlanWith(s, heads, p, inside, s.doc().numberWriterFor(s.scriptEditor().Text()))
 }
 
 // firstIssue tells whether the script has an issue: its numbers went
 // out with it. The name and date of the first, for the dialogs.
-func (w *MainWindow) firstIssue() (bool, string) {
+func (w *docFile) firstIssue() (bool, string) {
 	chain, err := w.revisionChainNow()
 	if err != nil || chain == nil || len(chain.issues) == 0 {
 		return false, ""
@@ -285,13 +290,13 @@ func (w *MainWindow) unlockSceneNumbers() {
 	w.afterBundleWrites(func() { w.unlockDialog().Show() })
 }
 
-// unlockDialog is the Unlock dialog (not shown).
-func (w *MainWindow) unlockDialog() dialog.Dialog {
-	text := w.textEditor.Text()
+// unlockQuestion is what Unlock asks, said: whether the script was
+// issued, and how many numbers Remove takes out (gone).
+func unlockQuestion(w *docFile, text string) (question string, issued bool, gone int) {
 	heads := sceneHeads(text[:bodyEndByte(text)], w.sceneStarts())
 	keep, known := handNumbersOf(text)
 	p := removePlan(heads, keep)
-	gone, kept, omitted := 0, []string{}, 0
+	kept, omitted := []string{}, 0
 	for i, h := range heads {
 		switch {
 		case h.num == "":
@@ -327,7 +332,13 @@ func (w *MainWindow) unlockDialog() dialog.Dialog {
 	}
 	msg.WriteString(T("\n\nEither way, new scenes get no number until you lock again, and Undo takes it back."))
 
-	label := wrappedLabel(msg.String())
+	return msg.String(), issued, gone
+}
+
+// unlockDialog is the Unlock dialog (not shown).
+func (w *MainWindow) unlockDialog() dialog.Dialog {
+	question, issued, gone := unlockQuestion(&w.docFile, w.textEditor.Text())
+	label := wrappedLabel(question)
 	var d dialog.Dialog
 	keepBtn := widget.NewButton(T("Keep the Numbers"), func() { d.Hide(); w.unlockNow(false) })
 	removeBtn := widget.NewButton(T("Remove the Numbers"), func() { d.Hide(); w.unlockNow(true) })
@@ -369,8 +380,11 @@ func (w *MainWindow) dialogButtons(cancel *widget.Button, bs ...*widget.Button) 
 // unlockNow takes the lock's lines out of the production block (the
 // block too if nothing else is in it), and with remove the numbers the
 // lock wrote: one undo step.
-func (w *MainWindow) unlockNow(remove bool) {
-	e := w.textEditor
+func (w *MainWindow) unlockNow(remove bool) { unlockNumbersIn(w, remove) }
+
+// unlockNumbersIn is it in any session.
+func unlockNumbersIn(s session, remove bool) {
+	w, e := s.doc(), s.scriptEditor()
 	text := e.Text()
 	inside, _ := productionBlock(text)
 	inside = withoutBlockLine(withSceneLock(inside, nil), handNumbersKey)
@@ -384,9 +398,9 @@ func (w *MainWindow) unlockNow(remove bool) {
 		p = removePlan(heads, keep)
 		inside = pageLockFollowing(text, inside, heads, p)
 	}
-	w.applyNumberPlan(heads, p, inside)
+	applyNumberPlan(s, heads, p, inside)
 	if !remove {
-		w.setStatus(T("Scene numbers unlocked; the numbers stay in the script"))
+		s.setStatus(T("Scene numbers unlocked; the numbers stay in the script"))
 		return
 	}
 	n := 0
@@ -395,7 +409,7 @@ func (w *MainWindow) unlockNow(remove bool) {
 			n++
 		}
 	}
-	w.setStatus(T("Scene numbers unlocked: %s taken out (Undo puts them back)", TN(n, "%d number", "%d numbers")))
+	s.setStatus(T("Scene numbers unlocked: %s taken out (Undo puts them back)", TN(n, "%d number", "%d numbers")))
 }
 
 // renumberScenes is Production > Renumber Scenes…: the dialog of
@@ -433,11 +447,17 @@ func (w *MainWindow) renumberNow() string {
 // the breakdown and the schedule following. It says what it did in the
 // status bar, and returns that.
 func (w *MainWindow) renumberWith(c renumberChoice, ctx renumberContext) string {
-	text := w.textEditor.Text()
+	return renumberWithIn(w, c, ctx)
+}
+
+// renumberWithIn is it in any session.
+func renumberWithIn(s session, c renumberChoice, ctx renumberContext) string {
+	w, e := s.doc(), s.scriptEditor()
+	text := e.Text()
 	heads := sceneHeads(text[:bodyEndByte(text)], w.sceneStarts())
 	if bad := c.problems(heads); len(bad) > 0 {
 		msg := T("Not renumbered: %s", strings.Join(bad, "; "))
-		w.setStatus(msg)
+		s.setStatus(msg)
 		return msg
 	}
 	p := strategyPlan(heads, c, ctx)
@@ -450,7 +470,7 @@ func (w *MainWindow) renumberWith(c renumberChoice, ctx renumberContext) string 
 		inside = withOmittedRuns(inside, c.Omitted == omitPrintRuns)
 	}
 	inside = pageLockFollowing(text, inside, heads, p)
-	w.applyNumberPlan(heads, p, inside)
+	applyNumberPlan(s, heads, p, inside)
 	_, changed := previewRows(heads, p, nil)
 	dropped := 0
 	for i := range heads {
@@ -462,10 +482,10 @@ func (w *MainWindow) renumberWith(c renumberChoice, ctx renumberContext) string 
 	if dropped > 0 {
 		msg += T("; %s kept as boneyard", TN(dropped, "%d OMITTED scene", "%d OMITTED scenes"))
 	}
-	if now := omittedRunsPrinted(w.textEditor.Text()); now != printRunsWas {
+	if now := omittedRunsPrinted(e.Text()); now != printRunsWas {
 		msg += map[bool]string{true: T("; OMITTED runs now print as one (12-14 OMITTED)"), false: T("; OMITTED runs now print one heading a scene")}[now]
 	}
 	msg += T(" (Undo takes it back)")
-	w.setStatus(msg)
+	s.setStatus(msg)
 	return msg
 }
