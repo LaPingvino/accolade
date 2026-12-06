@@ -96,6 +96,60 @@ func TestLooseReadingNewWay(t *testing.T) {
 	}
 }
 
+// Check Each Place writes each place in as an import note, one undo
+// step, that the Import Notes pane and the Revision tab step through:
+// taking every one is keeping it as it was, keeping every one reading it
+// the new way.
+func TestLooseReadingCheckEachPlace(t *testing.T) {
+	w, _ := newDialogTestWindow(t)
+	p := filepath.Join(t.TempDir(), "old.fountain")
+	os.WriteFile(p, []byte(looseScript), 0o644)
+	if err := w.LoadFile(p); err != nil {
+		t.Fatal(err)
+	}
+	if !w.notice.third.Visible() || w.notice.third.Text != "Check Each Place" {
+		t.Fatalf("third answer %v %q", w.notice.third.Visible(), w.notice.third.Text)
+	}
+	steps := w.textEditor.UndoSteps()
+	test.Tap(w.notice.third)
+	text := w.textEditor.Text()
+	notes := importNotesOf(text)
+	if len(notes) != 2 || w.textEditor.UndoSteps() != steps+1 || w.notice.box.Visible() {
+		t.Fatalf("%d notes, undo steps %d (was %d), notice %v:\n%s", len(notes), w.textEditor.UndoSteps(), steps, w.notice.box.Visible(), text)
+	}
+	if !w.paneOn("importNotes") || len(importItems(text)) != 2 || w.looseAnswer(p) != "check" {
+		t.Errorf("pane %v, %d Revision tab items, answer %q", w.paneOn("importNotes"), len(importItems(text)), w.looseAnswer(p))
+	}
+	if !w.importsShown() {
+		t.Error("the Revision tab does not step through them")
+	}
+	for _, n := range notes {
+		if doubtKindName(n.Kind) == n.Kind || strings.Contains(doubtGroupTitle(n.Group()), ">") {
+			t.Errorf("%s unnamed: %q", n.Kind, doubtGroupTitle(n.Group()))
+		}
+	}
+	for len(importNotesOf(w.textEditor.Text())) > 0 {
+		w.takeImportNote(importNotesOf(w.textEditor.Text())[0], 0)
+	}
+	if got := w.textEditor.Text(); got != keptScript {
+		t.Errorf("every place taken:\n%q\nwant\n%q", got, keptScript)
+	}
+	for i := 0; i < 5 && w.textEditor.Text() != text; i++ {
+		w.textEditor.Undo()
+	}
+	for len(importNotesOf(w.textEditor.Text())) > 0 {
+		w.takeImportNote(importNotesOf(w.textEditor.Text())[0], -1)
+	}
+	if got := w.textEditor.Text(); got != looseScript {
+		t.Errorf("every place kept:\n%q", got)
+	}
+	// a question of two answers has no third
+	w.offerImportNotes(text)
+	if w.notice.third.Visible() {
+		t.Error("the import notes' notice shows a third answer")
+	}
+}
+
 // A bundle is asked about as a plain file is, its answer kept by its
 // path; a rename carries it.
 func TestLooseReadingBundle(t *testing.T) {

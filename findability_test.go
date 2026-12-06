@@ -248,6 +248,11 @@ func findTable() []findSetting {
 			inPalette("merge changes", "file.mergeChanges")}},
 		{"Versions style", []findRoute{onRibbon("Versions", "Options", "versions.style"), inMenu("Versions", "versions.style"), inPrefs("versions style", revisionStylePref)}},
 		{"Suggest from the source", []findRoute{onRibbon("Adaptation", "Options", "set.suggest"), inPrefs("suggest", suggestPref), inPalette("suggest", "set.suggest")}},
+		{"Heading pattern (a format's, Edit Format… > Elements > scene)", []findRoute{inPrefs("heading pattern", "script-format"), inPrefs("scene heading", "script-format")}},
+		{"OCR languages (every one Tesseract reads)", []findRoute{inPrefs("ocr", ocrEngineRow), inPrefs("tesseract", ocrEngineRow)}},
+		{"Notes meant printed (a sound cue in [[…]])", []findRoute{onRibbon("Revision", "All at Once", "revision.notesMeantPrinted"),
+			onRibbon("Fix-Up", "Fix", "revision.notesMeantPrinted"), inPalette("sfx", "revision.notesMeantPrinted"),
+			inPalette("notes meant printed", "revision.notesMeantPrinted"), inPalette("sound cue", "revision.notesMeantPrinted")}},
 		{"Hide the title page (the view)", []findRoute{onRibbon("View", "Open Alone", "view.hideTitlePage"), inMenu("View", "view.hideTitlePage"), inPalette("hide title page", "view.hideTitlePage")}},
 	}
 }

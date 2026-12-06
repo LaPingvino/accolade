@@ -7,7 +7,6 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
@@ -22,8 +21,12 @@ import (
 // or a bundle, on the desktop or in the browser), Accolade asks once,
 // above the status bar: Keep It As It Was (Lexington's fountain.KeepLoose:
 // blank lines and force marks added so that it reads as it did; one undo
-// step) or Read It the New Way. The answer is remembered per script
-// (settings.json "loose-reading", "keep\t/path" or "new\t/path", moved
+// step), Check Each Place (each place written in as an import note,
+// fountain.LoosePlaces and NoteDoubts, one undo step: the Import Notes
+// pane and the Revision tab step through them, Take reading it as before,
+// Keep as the spec does) or Read It the New Way. The answer is remembered per script
+// (settings.json "loose-reading", "keep\t/path", "check\t/path" or
+// "new\t/path", moved
 // with a rename), so it never asks twice; a script not saved yet is asked
 // once while it is open.
 
@@ -31,7 +34,7 @@ import (
 const looseReadingPref = "loose-reading"
 
 // noticeRow is the row above the status bar that asks something of the
-// script in the window: what it says, and its two answers. The loose
+// script in the window: what it says, and its answers (two, or three). The loose
 // reading's question is one (below); an import with readings in doubt
 // another (doubts_pane.go). One at a time: a script opened or imported
 // hides what was asked of the one before.
@@ -39,6 +42,7 @@ type noticeRow struct {
 	box                *fyne.Container
 	text               *widget.Label
 	primary, secondary *widget.Button
+	third              *widget.Button // hidden for a question of two answers
 }
 
 // noticeAnswer is one of a notice's buttons.
@@ -54,18 +58,21 @@ func (w *MainWindow) newNoticeRow() *fyne.Container {
 	n.primary = widget.NewButton("", nil)
 	n.primary.Importance = widget.HighImportance
 	n.secondary = widget.NewButton("", nil)
+	n.third = widget.NewButton("", nil)
+	n.third.Hide()
 	n.box = container.NewVBox(
 		widget.NewSeparator(),
 		n.text,
-		hbox(layout.NewSpacer(), n.secondary, n.primary),
+		newFlowBox(n.primary, n.third, n.secondary), // three wrap on a narrow window
 	)
 	n.box.Hide()
 	w.notice = n
 	return n.box
 }
 
-// showNotice asks text, with the answers primary and secondary.
-func (w *MainWindow) showNotice(text string, primary, secondary noticeAnswer) {
+// showNotice asks text, with the answers primary and secondary, and a
+// third if one is given.
+func (w *MainWindow) showNotice(text string, primary, secondary noticeAnswer, third ...noticeAnswer) {
 	n := w.notice
 	if n == nil {
 		return
@@ -77,6 +84,12 @@ func (w *MainWindow) showNotice(text string, primary, secondary noticeAnswer) {
 	}
 	set(n.primary, primary)
 	set(n.secondary, secondary)
+	if len(third) > 0 {
+		set(n.third, third[0])
+		n.third.Show()
+	} else {
+		n.third.Hide()
+	}
 	n.text.SetText(text)
 	n.box.Show()
 }
@@ -103,7 +116,8 @@ func (w *MainWindow) checkLooseReading() {
 func (w *MainWindow) showLooseNotice(places int) {
 	w.showNotice(T("This script relied on Lexington's old, looser reading in %s.", placesText(places)),
 		noticeAnswer{T("Keep It As It Was"), theme.HistoryIcon(), w.keepLooseReading},
-		noticeAnswer{T("Read It the New Way"), nil, w.readTheNewWay})
+		noticeAnswer{T("Read It the New Way"), nil, w.readTheNewWay},
+		noticeAnswer{T("Check Each Place"), theme.SearchIcon(), w.checkEachPlace})
 }
 
 // placesText is "1 place", "2 places".
@@ -129,6 +143,21 @@ func (w *MainWindow) keepLooseReading() {
 	w.setStatus(T("Kept as it was: blank lines and force marks in %s (Undo takes them back)", placesText(places)))
 }
 
+// checkEachPlace writes each place of the old reading into the script as
+// an import note (one edit, one undo step), to take or keep one by one
+// in the Import Notes pane or on the Revision tab: Take reads it as
+// before, Keep as the spec does.
+func (w *MainWindow) checkEachPlace() {
+	w.hideNotice()
+	w.rememberLooseAnswer(w.currentFile, "check")
+	n := w.noteFoundDoubts(fountain.LoosePlaces(w.textEditor.Text(), w.sceneHeaders()))
+	if n == 0 {
+		w.setStatus(T("The script reads the same either way: nothing to change"))
+		return
+	}
+	w.setStatus(T("%s noted where they are: Take reads one as before, Keep as the spec does (Undo takes the notes out)", placesText(n)))
+}
+
 // readTheNewWay leaves the script as it is, read as the spec has it.
 func (w *MainWindow) readTheNewWay() {
 	w.hideNotice()
@@ -136,7 +165,8 @@ func (w *MainWindow) readTheNewWay() {
 	w.setStatus(T("Read the new way, as the Fountain spec has it"))
 }
 
-// looseAnswer is what was answered for a script: "keep", "new" or "".
+// looseAnswer is what was answered for a script: "keep", "check", "new"
+// or "".
 // A script not saved yet: the window's answer, while it is open.
 func (w *MainWindow) looseAnswer(script string) string {
 	if script == "" {

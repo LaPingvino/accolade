@@ -287,7 +287,7 @@ func (e *tomlEditor) overrideElement(path []string, from rules.Format) {
 }
 
 // formatOrder is the order an element's keys are written in.
-var formatOrder = []string{"Left", "Right", "Font", "Size", "Style", "Align", "Hide", "Prefix", "Postfix"}
+var formatOrder = []string{"Left", "Right", "Font", "Size", "Style", "Align", "Hide", "Prefix", "Postfix", "Pattern"}
 
 // formatMap is a format's fields that are set.
 func formatMap(f rules.Format) map[string]any {
@@ -319,6 +319,9 @@ func formatMap(f rules.Format) map[string]any {
 	if f.Postfix != "" {
 		m["Postfix"] = f.Postfix
 	}
+	if p := f.ScenePattern(); p != "" { // an old Number written as the Pattern it is read as
+		m["Pattern"] = p
+	}
 	return m
 }
 
@@ -349,6 +352,9 @@ func formatSummary(key string, f rules.Format) string {
 	}
 	if f.Prefix != "" || f.Postfix != "" {
 		parts = append(parts, fmt.Sprintf("%q…%q", f.Prefix, f.Postfix))
+	}
+	if p := f.ScenePattern(); p != "" {
+		parts = append(parts, T("printed as %s", p))
 	}
 	if f.Hide {
 		parts = append(parts, T("not printed"))
@@ -455,7 +461,7 @@ func (e *tomlEditor) formatControls(path []string, key string, f rules.Format) f
 		l := widget.NewLabel(name)
 		return border(nil, nil, l, nil, o)
 	}
-	return container.NewVBox(
+	box := container.NewVBox(
 		gridCols(2, labelled(T("Left (in)"), left), labelled(T("Right (in)"), right)),
 		gridCols(2, labelled(T("Font"), font), labelled(T("Size (pt)"), size)),
 		styleBox,
@@ -463,6 +469,59 @@ func (e *tomlEditor) formatControls(path []string, key string, f rules.Format) f
 		gridCols(2, labelled(T("Before"), prefix), labelled(T("After"), postfix)),
 		hide,
 	)
+	if key == rules.KeyScene.String() {
+		box.Add(e.headingPattern(f, at, setText("Pattern")))
+	}
+	return box
+}
+
+// headingSlots are the parts of a heading a Pattern prints, with what
+// each is (rules.Slots).
+var headingSlots = []struct{ slot, what string }{
+	{rules.SlotNumber, TL("the scene number")}, {rules.SlotIO, TL("INT., EXT. (the scene word)")}, {rules.SlotPlace, TL("the place")},
+	{rules.SlotTime, TL("the time of day")}, {rules.SlotAny, TL("the heading as typed, without the parts printed elsewhere")},
+}
+
+// headingPattern is Scene Heading's Pattern (Lexington's heading
+// patterns, docs/heading-parts.md): how a heading prints, its parts
+// filled from the heading as the script's language reads it, with a
+// chip for each part to put in at the cursor. An old Number shows as
+// the Pattern it is read as, and is written as one once changed.
+func (e *tomlEditor) headingPattern(f rules.Format, at func(string) []string, set func(string)) fyne.CanvasObject {
+	entry := widget.NewEntry()
+	entry.SetText(f.ScenePattern())
+	entry.SetPlaceHolder(T("As typed (its number in the margins)"))
+	fyne.SetAccessibleLabel(entry, T("Heading Pattern"))
+	number := f.Number != ""
+	entry.OnChanged = func(v string) {
+		if number { // the old form gives way to the new
+			number = false
+			e.do(drop(at("Number")...))
+		}
+		set(strings.TrimSpace(v))
+	}
+	var chips []fyne.CanvasObject
+	var said []string
+	for _, s := range headingSlots {
+		slot := "{" + s.slot + "}"
+		b := widget.NewButton(slot, func() {
+			r := []rune(entry.Text)
+			c := min(max(entry.CursorColumn, 0), len(r))
+			entry.SetText(string(r[:c]) + slot + string(r[c:]))
+			entry.CursorColumn = c + len([]rune(slot))
+			entry.Refresh()
+		})
+		b.Importance = widget.LowImportance
+		fyne.SetAccessibleLabel(b, T("Put in %s: %s", slot, T(s.what)))
+		chips = append(chips, b)
+		said = append(said, slot+" "+T(s.what))
+	}
+	slots := wrappedLabel(strings.Join(said, " · "))
+	slots.Importance = widget.LowImportance
+	doc := T("How a heading prints: its parts filled from the heading as the script's language reads it. " +
+		"{n}. {io} {place} - {time} prints INT. KITCHEN - DAY #12# as 12. INT. KITCHEN - DAY; " +
+		"a part the heading does not have drops out with the text joining it. Empty: as typed, its number in the margins.")
+	return fieldBox(T("Heading Pattern"), doc, container.NewVBox(entry, newFlowBox(chips...), slots))
 }
 
 // switchStyle is the Style of notecolors (how colors show) or pagination

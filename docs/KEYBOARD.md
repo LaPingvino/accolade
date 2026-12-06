@@ -366,6 +366,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Edit Item | `revision.edit` |  |  |  |  | :edit-item |
 | Remove Done To-dos… | `revision.removeDone` |  |  |  |  | :remove-done |
 | Restore Cuts in This Scene… | `revision.restoreScene` |  |  |  |  | :restore-scene-cuts |
+| Find Notes Meant Printed | `revision.notesMeantPrinted` |  |  |  |  | :notes-meant-printed |
 | Keep Dismissed Findings in the Document | `revision.dismissInDoc` |  |  |  |  | :dismissed-in-document |
 | Show To-dos | `revision.show.todo` |  |  |  | R T | :show-to-dos |
 | Show Cuts | `revision.show.cut` |  |  |  | R C | :show-cuts |

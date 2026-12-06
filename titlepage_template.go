@@ -281,7 +281,7 @@ func (w *MainWindow) titlePageDrawing(text, key string) (pdf.Drawing, error) {
 	var d pdf.Drawing
 	pw := &pdf.PDFWriter{Elements: conf.formatElements(w.scriptFormatKey()), Page: w.paperOf(w.pageSetup().paper),
 		TitlePage: &tpl, TitlePictures: w.titlePictures(text, j), Record: &d, RTL: lang.RTL(),
-		Language: fontLanguage(w.language)}
+		Language: fontLanguage(w.language), ScriptLanguage: lang} // its headings read in it (a format's Pattern)
 	if _, err := pw.Render(s); err != nil {
 		return d, err
 	}

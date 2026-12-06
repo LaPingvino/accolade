@@ -7,9 +7,12 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/lexington/lex"
@@ -136,6 +139,7 @@ func setRevisionOrder(key string) error {
 // showOCREngine says which OCR reads scanned pages, and in what
 // languages.
 func (pd *PreferencesDialog) showOCREngine() {
+	pd.ocrAllButton.Hide()
 	if inBrowser {
 		pd.ocrEngineLabel.SetText("—")
 		pd.ocrLanguagesLine.SetText("")
@@ -150,15 +154,47 @@ func (pd *PreferencesDialog) showOCREngine() {
 	pd.ocrEngineLabel.SetText("Tesseract" + strings.TrimPrefix(version, "tesseract")) // its version line: "tesseract 5.5.0"
 	const shown = 10
 	var names []string
-	for i, l := range langs {
+	for i, l := range firstLanguages(langs, uiLanguage(), pd.settings.GetString("script-language")) {
 		if i == shown {
 			names = append(names, TN(len(langs)-shown, "%d more", "%d more"))
+			pd.ocrAllButton.SetText(T("All %d Languages…", len(langs)))
+			pd.ocrAllButton.OnTapped = func() { pd.showOCRLanguages(langs) }
+			pd.ocrAllButton.Show()
 			break
 		}
-		names = append(names, languageLabel(l))
+		names = append(names, ocrLanguageLabel(l))
 	}
 	pd.ocrLanguagesLine.SetText(T("Reads %s", strings.Join(names, ", ")) + "\n" +
 		T("Only the languages whose data Tesseract has are listed: install more (tesseract-data-heb, …) to read others."))
+}
+
+// firstLanguages are langs with those of first that are among them
+// (the interface's, new scripts') in front: what the line names first.
+func firstLanguages(langs []string, first ...string) []string {
+	var out []string
+	for _, f := range first {
+		if m := ocrMatch(f, langs); m != "" && !slices.Contains(out, m) {
+			out = append(out, m)
+		}
+	}
+	for _, l := range langs {
+		if !slices.Contains(out, l) {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// showOCRLanguages lists every language OCR reads, to look one up by
+// typing its name or code.
+func (pd *PreferencesDialog) showOCRLanguages(langs []string) {
+	p := newLanguagePicker(langs, "")
+	p.says.Hide() // nothing is chosen here: only looked up
+	info := wrappedLabel(T("Tesseract reads %d languages here. Only the languages whose data Tesseract has are listed: install more (tesseract-data-heb, …) to read others.", len(langs)))
+	d := dialog.NewCustom(T("Languages OCR Reads"), T("Close"), container.NewBorder(info, nil, nil, nil, p), pd.host)
+	d.Resize(fyne.NewSize(460, 520))
+	d.Show()
+	pd.host.Canvas().Focus(p.filter)
 }
 
 // showOCRCache puts the cache's size on its button (none: nothing to
@@ -237,6 +273,8 @@ func byteSize(n int64) string {
 func (pd *PreferencesDialog) newOCRWidgets() {
 	pd.ocrEngineLabel = bidiText("")
 	pd.ocrLanguagesLine = hint("")
+	pd.ocrAllButton = widget.NewButton("", nil)
+	pd.ocrAllButton.Importance = widget.LowImportance
 	pd.ocrCacheButton = widget.NewButton("", pd.clearOCRCacheTapped)
 	pd.showOCREngine()
 	pd.showOCRCache()

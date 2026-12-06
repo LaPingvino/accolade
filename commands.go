@@ -653,7 +653,7 @@ func newRegistry() *registry {
 			icon: theme.SearchReplaceIcon, when: scriptEditing, run: (*MainWindow).showPatternFixer},
 		// a PDF import's readings in doubt, taken or kept (doubts_pane.go)
 		&command{id: "edit.importNotes", label: "Review Import Notes", ribbonLabel: "Import Notes",
-			tip:  "The readings a PDF import was in doubt about, by group: each taken or kept, a group through a preview",
+			tip:  "The readings in doubt that a PDF import or a check of the script noted, by group: each taken or kept, a group through a preview",
 			icon: theme.QuestionIcon, when: screenplayOnly, run: (*MainWindow).showImportNotes},
 		&command{id: "edit.cut", label: "Cut", shownKeys: "X", icon: theme.ContentCutIcon, run: clip(func(c fyne.Clipboard) fyne.Shortcut { return &fyne.ShortcutCut{Clipboard: c} })},
 		&command{id: "edit.copy", label: "Copy", shownKeys: "C", icon: theme.ContentCopyIcon, run: clip(func(c fyne.Clipboard) fyne.Shortcut { return &fyne.ShortcutCopy{Clipboard: c} })},
