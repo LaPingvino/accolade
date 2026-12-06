@@ -10,7 +10,7 @@ Plain `accolade film.fountain` starts here too when there is no display to open 
 
 - **The top row:** the file's name, `[+]` while it has changes not saved.
 - **The text:** laid out as the window lays it out — the script format's columns (cues and dialogue indented), scene headings in bold and colour, cues bold, parentheticals, transitions and notes quieter. A Markdown document is a column of prose, its emphasis shown.
-- **The info row:** the keys' mode (`-- NORMAL --` with vim or helix keys), the cursor's element (Scene Heading, Character, Dialogue …) and its line and column.
+- **The info row:** the keys' mode (`-- NORMAL --` with vim or helix keys), the cursor's element (Scene Heading, Character, Dialogue …) and its line and column; while the script is shared, how many others are here and who, each with the line they are on.
 - **The bottom line:** what happened (saved, found, a version kept), and where a command asks for something — the command line, a name, a search — what you type.
 
 ## Keys
@@ -37,6 +37,19 @@ Some commands show a list over the text: Up and Down choose, Enter acts on the r
 `accolade --tui film.celtx` (or `:e`) opens everything the window opens, through the same code: a Final Draft file (FDX, or 5–7's FDR) with its revisions, locked pages and breakdown tags; a Celtx project with its breakdown, in its kind's format; Fade In, Trelby, KIT Scenarist and the other programs Lexington reads; an outline (OPML); a PDF, as a screenplay or, a novel's, as Markdown — its scanned pages read with OCR in the language the file name or the preferences give, the pages read so far said on the line under the text. An import is a new script not saved yet: `:w` offers its name as a `.fountain`, and its revisions and tags go with it into the file. File > Import as Markdown…, Import with pandoc…, Import PDF as Screenplay… and as Markdown… take the file's path typed on the bottom line; Open Sample lists the samples.
 
 `:export pdf` (or fdx, html, docx, opml, treatment-pdf …; Tab lists them, and `:export` alone shows them as a list) writes the export beside the script with the page setup's settings, as the window's Export writes it, and says where; `:export pdf ~/out/film.pdf` writes it there. A Markdown document exports the same way (`:export html`, `:export-as-pdf`). Export as PDF, Outline, Treatment, Writer's and Shooting Version and Clean Fountain (what was chosen last taken out) run here too. A script with no file yet is asked where.
+
+## Writing together
+
+A script in the terminal can be shared with people in Accolade's window, in the web version or in other terminals, as the window shares it ([Writing Together](together.md)): the same link, the same script, every edit reaching the others as you type.
+
+- **Share:** `:edit-together` (Collaboration > Edit Together… in F10) says first what sharing means; Share makes the link and shows it, wrapped over a few lines. It is on the terminal's clipboard (`:paste` puts it in) and, where the terminal passes it on, on your computer's clipboard too. `:edit-together` again shows the link of the script shared.
+- **Join:** `:join-shared-script` and the link (or its key) — or the command alone, and paste the link where it asks. The shared script takes the place of the one open, asking first if it has changes not saved.
+- **Who is here:** the info row says how many others are here and who, each on which line: "Shared · 2 others: Ana on line 12; Bo on line 40". The line under the text says when someone comes or goes: "Ana is here", "Bo left the shared script".
+- **Their places in the text:** where someone's cursor is, that letter is underlined (on a coloured background where the terminal has colours, in their colour), and their name follows the row in brackets: `[Ana]`. What they have selected is underlined (in their colour). Without colours the marks and names read the same.
+- **Follow:** Session > Follow in F10 lists who is here; Enter follows one: your cursor goes to their line each time theirs moves, until you type. `:follow Ana` does the same, `:stop-following` stops.
+- **Leaving:** `:leave-shared-script` (Session > Leave) leaves: the script stays here as it is, and goes on with the others. Opening or starting another document leaves too. Quitting lets go of the others at once; the script is kept for its link, so joining again with it later starts from where you were.
+
+The window's breakdown tags and shooting schedule come to the terminal as they change, kept beside your copy of the script. The source and the Table Read's follow link stay the window's.
 
 ## What is the window's
 
