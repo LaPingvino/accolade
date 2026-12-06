@@ -531,3 +531,52 @@ func TestTUIArgsAndHelp(t *testing.T) {
 		t.Error("accolade --help does not mention --tui")
 	}
 }
+
+// Every key the vim and helix help names, typed through the terminal
+// after each primer the help's test uses: none panics (the terminal has
+// no folds, Open Alone or tips to hand them to).
+func TestTUIEveryModeKey(t *testing.T) {
+	const text = "Title: Barn\n\n# Act One\n\nINT. BARN - DAY\n\nRain [[todo: more]].\n\nANNA\n(quietly)\nHello.\n\n= a beat\n\nEXT. FIELD - NIGHT\n\nWind.\n"
+	for _, mode := range []string{"vim", "helix"} {
+		for _, d := range documented(mode) {
+			for _, primer := range []string{"", "jj", "jjjjjjjj", "yy"} {
+				m, _ := newTestTUI(t, text, mode, 80, 24)
+				func() {
+					defer func() {
+						if r := recover(); r != nil {
+							t.Errorf("%s: %q after %q panicked: %v", mode, d, primer, r)
+						}
+					}()
+					tuiType(m, primer)
+					for _, r := range d {
+						m.key(tuiKey{r: r})
+					}
+					m.t.line, m.t.list, m.t.menu = nil, nil, nil
+					m.draw()
+				}()
+			}
+		}
+	}
+}
+
+// :w with another name a bundle cannot be saved as leaves the file as it
+// was; Ctrl keys give the command of theirs that applies.
+func TestTUIWriteAndCtrlKeys(t *testing.T) {
+	m, _ := newTestTUI(t, "INT. BARN - DAY\n\nRain.\n", "standard", 80, 24)
+	path := filepath.Join(t.TempDir(), "barn.accolade")
+	if err := m.t.saveTo(path); err != nil {
+		t.Fatal(err)
+	}
+	runExIn(m.t, "w "+filepath.Join(filepath.Dir(path), "plain.fountain"), [2]int{-1, -1})
+	if m.t.currentFile != path {
+		t.Errorf("a refused :w name left the file %q", m.t.currentFile)
+	}
+	if err := m.t.SaveFile(); err != nil {
+		t.Errorf(":w after it: %v", err)
+	}
+	// Ctrl+L is a Markdown link: nothing asked in a screenplay
+	tuiType(m, "<C-l>")
+	if m.t.line != nil {
+		t.Error("Ctrl+L asked for a link in a screenplay")
+	}
+}

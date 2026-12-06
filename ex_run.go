@@ -60,14 +60,18 @@ func runExIn(s session, cmd string, visual [2]int) {
 		s.setStatus(res.msg)
 	}
 	if res.write {
+		old := s.filePath()
 		if res.file != "" {
 			p := res.file
-			if !filepath.IsAbs(p) && s.filePath() != "" {
-				p = filepath.Join(filepath.Dir(s.filePath()), p)
+			if !filepath.IsAbs(p) && old != "" {
+				p = filepath.Join(filepath.Dir(old), p)
 			}
 			s.setFilePath(p)
 		}
 		if err := s.SaveFile(); err != nil {
+			if res.file != "" { // not saved there: the file stays the one it was
+				s.doc().currentFile = old
+			}
 			s.setStatus(err.Error())
 			return
 		}

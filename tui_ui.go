@@ -282,8 +282,20 @@ func (t *tuiSession) saveAsArg(arg string) error {
 		t.askEx("write ")
 		return nil
 	}
-	t.setFilePath(t.pathOf(arg))
-	return t.saveAsked()
+	return t.saveTo(t.pathOf(arg))
+}
+
+// saveTo saves to path; the file stays the one it was if that fails
+// (a bundle cannot become a plain file here).
+func (t *tuiSession) saveTo(path string) error {
+	old, lang, said := t.currentFile, t.language, t.languageSaid
+	t.setFilePath(path)
+	if err := t.saveAsked(); err != nil {
+		t.currentFile, t.language, t.languageSaid = old, lang, said
+		t.applyFormat()
+		return err
+	}
+	return nil
 }
 
 // saveVersionArg keeps the script as a version named arg, or asks the
@@ -1202,7 +1214,7 @@ func (t *tuiSession) lineKey(k tuiKey) {
 			l.edited()
 			return
 		}
-		if k.ctrl || k.alt {
+		if k.ctrl || k.alt || k.r == 0 {
 			return
 		}
 		l.text = append(l.text[:l.cur], append([]rune{k.r}, l.text[l.cur:]...)...)

@@ -76,17 +76,15 @@ type tuiTerm struct {
 	// top is the text's first row shown; listTop a list's
 	top, listTop int
 	// keys are the Ctrl keys of the commands that run here
-	keys map[rune]*command
+	keys map[rune][]*command
 }
 
 func newTUITerm(s tcell.Screen, t *tuiSession) *tuiTerm {
-	m := &tuiTerm{s: s, t: t, keys: map[rune]*command{}}
+	m := &tuiTerm{s: s, t: t, keys: map[rune][]*command{}}
 	for _, c := range commands().commands {
 		if k := tuiKeyOf(c); c.inTUI() && k != "" {
 			r := rune(strings.ToLower(strings.TrimPrefix(k, "Ctrl+"))[0])
-			if _, dup := m.keys[r]; !dup {
-				m.keys[r] = c
-			}
+			m.keys[r] = append(m.keys[r], c)
 		}
 	}
 	if t.status == "" {
@@ -192,11 +190,14 @@ func (m *tuiTerm) key(k tuiKey) {
 		t.askEx("") // the standard keys' way to the command line (vim's and helix's is :)
 		return
 	case k.ctrl && k.r != 0:
-		if c := m.keys[k.r]; c != nil {
-			if err := t.runCommand(c, ""); err != nil {
-				t.setStatus(err.Error())
+		env := t.cmdEnv()
+		for _, c := range m.keys[k.r] { // the one of the key that applies (Ctrl+1: an element, or a heading)
+			if c.applies(env) {
+				if err := t.runCommand(c, ""); err != nil {
+					t.setStatus(err.Error())
+				}
+				return
 			}
-			return
 		}
 	}
 	m.editorKey(k)

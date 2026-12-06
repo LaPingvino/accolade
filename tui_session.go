@@ -5,6 +5,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -73,9 +74,28 @@ func newTUISession(settings *Settings, path string) (*tuiSession, error) {
 	e.OnEnter = func() bool { return enterLine(t, e) }
 	e.OnTab = func() bool { return flowTab(t) }
 	t.vim = attachKeys(t, e, true)
+	// the outline's jumps (gj gk); folding and Open Alone are the window's
+	t.vim.org = func(c string) bool {
+		switch c {
+		case "gj", "gk":
+			if err := t.headingStep(map[string]int{"gj": 1, "gk": -1}[c]); err != nil {
+				t.setStatus(err.Error())
+			}
+			return true
+		}
+		return false
+	}
+	t.vim.fold = func(rune) {
+		t.setStatus(tuiWayOut(cmd("view.foldHere"), t.cmdEnv(), t.currentFile))
+	}
 	e.OnChanged = func(string) { t.hasChanges = true }
 	e.OnCursorChanged = func() { flowCursorMoved(t) }
 	t.vim.reset(t.editorKeys() != "standard")
+	if _, err := os.Stat(path); path != "" && errors.Is(err, os.ErrNotExist) { // a new file: written by :w
+		t.newDoc(isMarkdownFile(path), "")
+		t.setFilePath(path)
+		return t, nil
+	}
 	if path != "" {
 		if err := t.open(path); err != nil {
 			return nil, err
