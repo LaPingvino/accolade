@@ -35,6 +35,7 @@ type revEnv struct {
 	kind                                   openKind
 	finding, todo, restorable, beat, notes bool
 	keepable, dismissable                  bool
+	doubt                                  bool // an import note: Take, Keep (revision_doubts.go)
 	doneTodos, sceneCuts                   int
 	any                                    bool // items to step through
 	src                                    bool // in the source (revEditor)
@@ -57,8 +58,9 @@ func (w *MainWindow) revisionEnv(e *cmdEnv) {
 		r.todo = it.Kind == openTodo && mine
 		r.restorable = it.restorable() && mine
 		r.beat = it.Kind == openBeat && !w.markdown && mine
-		r.notes = !r.finding && mine
-		r.keepable = it.keepable() && mine
+		r.doubt = it.Kind == openImport && mine
+		r.notes = !r.finding && !r.doubt && mine
+		r.keepable = (it.keepable() || r.doubt) && mine
 		r.dismissable = r.finding || (it.noteLike() && mine)
 	}
 	if src {
@@ -111,7 +113,7 @@ func (w *MainWindow) stepOpen(dir int) {
 	}
 	items := w.shownOpenItems()
 	if len(items) == 0 {
-		w.setStatus(T("Nothing open of the kinds shown: no to-dos, cuts, notes, beats without a scene, revision notes or findings"))
+		w.setStatus(T("Nothing open of the kinds shown: no to-dos, cuts, notes, beats without a scene, revision notes, findings or import notes"))
 		return
 	}
 	cur := ed.CursorOffset()
@@ -158,6 +160,9 @@ func (w *MainWindow) stepOpen(dir int) {
 				break
 			}
 		}
+	}
+	if it.Kind == openImport && w.doubts != nil && w.paneOn("importNotes") {
+		w.doubts.reveal(it.End)
 	}
 	say := T("%s %d of %d: %s", it.Kind, k+1, len(items), firstLine(itemWords(it)))
 	if round {
@@ -445,6 +450,10 @@ func (w *MainWindow) editCurrent() {
 		w.setStatus(T("A finding is the checks', not the script's: Keep makes it a revision note to edit"))
 		return
 	}
+	if it.Kind == openImport {
+		w.setStatus(T("An import note is taken or kept: Take, Keep, or the Import Notes pane"))
+		return
+	}
 	w.showNotes()
 	p := w.notesPane()
 	p.read()
@@ -591,7 +600,7 @@ func (w *MainWindow) revisionReadout() string {
 		return T("None Open")
 	}
 	if i := currentOpen(items, ed.CursorOffset()); i >= 0 {
-		return T("%s %d of %d", items[i].Kind, i+1, len(items))
+		return T("%s %d/%d", items[i].Kind, i+1, len(items)) // short: the ribbon fits with three-digit counts
 	}
 	return TN(len(items), "%d Item", "%d Items")
 }
@@ -604,9 +613,25 @@ func (w *MainWindow) revisionNamed() string {
 	}
 	items := w.shownOpenItems()
 	if i := currentOpen(items, ed.CursorOffset()); i >= 0 {
+		if items[i].Kind == openImport {
+			return T("Open Items: %s, %s (the Import Notes pane lists them by group)", items[i].Kind.String(), firstLine(itemWords(items[i])))
+		}
 		return T("Open Items: %s, %s (the Notes pane lists them all)", items[i].Kind.String(), firstLine(itemWords(items[i])))
 	}
 	return T("Open Items: %s of the kinds shown (the Notes pane lists them)", TN(len(items), "%d item", "%d items"))
+}
+
+// showOpenList is the readout's list: the Notes pane, the Import Notes
+// pane for an import note.
+func (w *MainWindow) showOpenList() {
+	if ed, src := w.revEditor(); ed != nil && !src {
+		items := w.shownOpenItems()
+		if i := currentOpen(items, ed.CursorOffset()); i >= 0 && items[i].Kind == openImport {
+			w.showImportNotes()
+			return
+		}
+	}
+	w.showNotes()
 }
 
 // revisionCommands are the Revision tab's.
@@ -614,22 +639,30 @@ func revisionCommands() []*command {
 	script := func(e cmdEnv) bool { return !e.away || e.rev.src }
 	cmds := []*command{
 		{id: "revision.next", label: "Next Open Item", ribbonLabel: "Next", ex: "next-item", icon: theme.NavigateNextIcon,
-			tip:  "The next to-do, cut, note, beat, revision note or finding of the kinds shown, from the cursor (round at the end)",
+			tip:  "The next to-do, cut, note, beat, revision note, finding or import note of the kinds shown, from the cursor (round at the end)",
 			keys: []fyne.Shortcut{plainKey(fyne.KeyF8, 0)}, when: script, run: func(w *MainWindow) { w.stepOpen(1) }},
 		{id: "revision.previous", label: "Previous Open Item", ribbonLabel: "Previous", ex: "previous-item", icon: theme.NavigateBackIcon,
 			tip:  "The open item before the cursor's, of the kinds shown",
 			keys: []fyne.Shortcut{plainKey(fyne.KeyF8, fyne.KeyModifierShift)}, when: script, run: func(w *MainWindow) { w.stepOpen(-1) }},
 		{id: "revision.where", label: "Open Items", ex: "open-items", icon: theme.ListIcon,
 			tip: "Where the cursor is among the open items: the Notes pane lists them", ribbonLabelFor: (*MainWindow).revisionReadout,
-			nameFor: (*MainWindow).revisionNamed, run: (*MainWindow).showNotes},
+			nameFor: (*MainWindow).revisionNamed, run: (*MainWindow).showOpenList},
 		{id: "revision.keep", label: "Keep as Revision Note", ribbonLabel: "Keep", ex: "keep-finding", icon: theme.DocumentSaveIcon,
-			tip:  "The finding at the cursor written into the text as a revision note ([[revision: …]] at its line's end; in Markdown <!-- revision: … --> under its paragraph): saved with it, picked up later",
-			when: script, enabled: func(e cmdEnv) bool { return e.rev.keepable },
-			run: func(w *MainWindow) {
-				if it, ok := w.currentItem(T("Keep")); ok {
-					w.keepFinding(it)
-				}
-			}},
+			tip:     "The finding at the cursor written into the text as a revision note ([[revision: …]] at its line's end; in Markdown <!-- revision: … --> under its paragraph): saved with it, picked up later; an import note's reading kept as read, its note taken out",
+			nameFor: (*MainWindow).keepNamed,
+			when:    script, enabled: func(e cmdEnv) bool { return e.rev.keepable }, run: (*MainWindow).keepCurrent},
+		// the import note at the cursor's (revision_doubts.go): Keep above keeps its reading
+		{id: "revision.take", label: "Take Alternative", ribbonLabel: "Take", ex: "take-alternative", icon: theme.SearchReplaceIcon,
+			tip:  "The import note at the cursor: one of its alternatives in place of the reading, its note taken out (or on every line like it, previewed); Keep keeps the reading",
+			when: func(e cmdEnv) bool { return !e.away && !e.markdown }, enabled: func(e cmdEnv) bool { return e.rev.doubt }, submenu: (*MainWindow).takeMenu},
+		{id: "revision.keepReading", label: "Keep Reading", ex: "keep-reading", icon: theme.DocumentSaveIcon,
+			tip:  "The import note at the cursor: its reading kept as the PDF import read it, the note taken out (Undo brings it back)",
+			when: func(e cmdEnv) bool { return !e.away && !e.markdown }, enabled: func(e cmdEnv) bool { return e.rev.doubt }, run: (*MainWindow).keepReading},
+		{id: "revision.show.import", label: "Show Import Notes", ex: "show-import-notes",
+			tip:            "Step through import notes too: the readings a PDF import was in doubt about (the Import Notes pane lists them by group)",
+			ribbonLabelFor: func(*MainWindow) string { return TC("note", "Import") },
+			when:           func(e cmdEnv) bool { return !e.markdown && !e.rev.src },
+			checked:        (*MainWindow).importsShown, run: (*MainWindow).toggleImports},
 		{id: "revision.dismiss", label: "Dismiss Item", ribbonLabel: "Dismiss", ex: "dismiss-item", icon: theme.VisibilityOffIcon,
 			tip:  "A finding out of sight, a line beside the document or in its notes, as Dismissed in Doc says (opening the file again keeps it so; deleting the line brings it back); a note, to-do or revision note taken out of the script (Undo brings it back)",
 			when: script, enabled: func(e cmdEnv) bool { return e.rev.dismissable }, run: (*MainWindow).dismissCurrent},
@@ -672,14 +705,22 @@ var noteFilterLabels = [len(noteFilters)]string{TL("To-dos"), TL("Cuts"), TL("No
 // beats land.
 func revisionTab() ribbonTab {
 	return ribbonTab{title: "Revision", groups: []ribbonGroup{
-		{title: "Step", homes: []home{big("revision.next"), at("revision.previous"), at("revision.where")}},
+		// all three large: the readout, its kind over its count ("Import" /
+		// "125/240"), stays narrow with four-digit counts
+		{title: "Step", homes: []home{big("revision.next"), big("revision.previous"), {id: "revision.where", large: true, split: true}}},
 		{title: "Show", homes: []home{at("revision.show.todo"), at("revision.show.cut"), at("revision.show.note"),
-			at("revision.show.beats"), at("revision.show.revision"), at("revision.show.checks")}},
-		{title: "Item", homes: []home{big("revision.keep"), at("revision.dismiss"), at("revision.done"),
-			at("revision.restore"), at("revision.newScene"), at("revision.edit")}},
-		{title: "All at Once", homes: []home{at("revision.removeDone"), at("revision.restoreScene"), at("revision.dismissInDoc")}},
+			at("revision.show.beats"), at("revision.show.revision"), at("revision.show.checks"), at("revision.show.import")}},
+		// Keep keeps a finding or an import note's reading, Take takes an
+		// alternative; the narrow ones in a column of their own
+		{title: "Item", homes: []home{big("revision.keep"), at("revision.take"), at("revision.done"), at("revision.edit"),
+			at("revision.dismiss"), at("revision.restore"), at("revision.newScene")},
+			more: []home{at("revision.keepReading")}},
+		// the Import Notes pane takes a group of them at once (doubts_pane.go);
+		// where dismissed findings are kept is a setting, behind the launcher
+		{title: "All at Once", homes: []home{at("revision.removeDone"), at("revision.restoreScene"), at("edit.importNotes")},
+			more: []home{at("revision.dismissInDoc")}},
 		// a statistic with its call to action (beat_place.go)
-		{title: "Beats", when: func(e cmdEnv) bool { return !e.markdown }, homes: []home{big("revision.beats"), at("revision.nextOff"), at("revision.previousOff"), at("write.insertStructure")},
+		{title: "Beats", when: func(e cmdEnv) bool { return !e.markdown }, homes: []home{big("revision.beats"), at("revision.nextOff"), at("revision.previousOff"), {id: "write.insertStructure", short: "Insert Beats"}},
 			// its settings, behind its launcher
 			more: []home{at("set.everySectionBeat")}},
 	}}

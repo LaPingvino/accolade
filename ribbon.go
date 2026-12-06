@@ -802,7 +802,7 @@ func (r *ribbonBar) groupContent(g ribbonGroup) fyne.CanvasObject {
 			continue
 		}
 		b := newRibbonButton(r, c, h.large)
-		b.compact = h.compact
+		b.compact, b.split = h.compact, h.split
 		if h.keys {
 			b.keys = c.keysShort()
 		}
@@ -1646,6 +1646,7 @@ type ribbonButton struct {
 	iconOnly  bool   // no label on a phone (the palette's: the tabs have the row)
 	top       bool   // added to the top row (toprow.go)
 	compact   bool   // an icon alone, always (B I U)
+	split     bool   // large: always two lines, at its last space (a readout: its count under its kind)
 	launcher  bool   // a group's launcher (groupLauncher)
 	moreOf    string // a launcher's: its group's caption
 	toggle    bool   // on a More tab: a setting or a choice, ✓ when on (ribbon_more.go)
@@ -1998,6 +1999,9 @@ func (b *ribbonButton) CreateRenderer() fyne.WidgetRenderer {
 		if b.large || b.r.phone {
 			if b.r.phone {
 				return []string{b.label}
+			}
+			if i := strings.LastIndex(b.label, " "); b.split && i > 0 {
+				return []string{b.label[:i], b.label[i+1:]}
 			}
 			return largeLines(b.label)
 		}

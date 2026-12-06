@@ -37,12 +37,13 @@ const (
 	openUnsorted                 // a paragraph of the notes block at the end
 	openRevision                 // [[revision: …]]: a finding kept, to come back to
 	openCheck                    // a check's finding: computed, never stored (revision_checks.go)
+	openImport                   // an import note: a reading in doubt (doubts.go), the Revision tab's only (revision_doubts.go)
 	openKinds
 )
 
 // String is the kind's name, as the pane's filters and rows say it.
 func (k openKind) String() string {
-	return [...]string{T("To do"), TC("note", "Cut"), T("Note"), T("Beat"), T("Unsorted"), T("Revision"), T("Check")}[k]
+	return [...]string{T("To do"), TC("note", "Cut"), T("Note"), T("Beat"), T("Unsorted"), T("Revision"), T("Check"), TC("note", "Import")}[k]
 }
 
 // open tells whether the item is still to be dealt with: the status
@@ -67,6 +68,7 @@ const (
 	shapeSynopsis                  // = … lines
 	shapePara                      // a paragraph of the notes block
 	shapeFinding                   // a check's finding: its line, nothing written
+	shapeImport                    // an import note: its reading and its note, taken or kept (revision_doubts.go)
 )
 
 // openItem is one item: where it is in the text (runes), what it says,
