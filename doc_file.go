@@ -85,6 +85,13 @@ type docFile struct {
 	// again for an import (breakdownGen)
 	breakdown    breakdownState
 	breakdownGen int
+	// schedule is the shooting schedule (schedule_state.go); numbers the
+	// scene numbers the breakdown and schedule follow (renumber_follow.go),
+	// storeFollowed writes them after they followed (nil: written here;
+	// the window shares and shows them)
+	schedule      scheduleState
+	numbers       numbersSeen
+	storeFollowed func(tags, strips bool)
 	// the keys' state: the Final Draft flow's (keyflow.go), the ex line's
 	// (ex.go)
 	flow    keyFlow

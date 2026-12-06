@@ -303,10 +303,8 @@ type MainWindow struct {
 	issueRecords     map[string]*issueRecord // this session's issues, by store and id (issue_undo.go)
 	revisionRun      int                     // the marks being computed
 	breakdownTimer   *uiTimer                // the tags found again, after typing (breakdown_view.go)
-	numbers          numbersSeen             // the scene numbers the extras follow (renumber_follow.go)
 	renumbering      *renumberDlg            // Renumber Scenes… as last opened (renumber_dialog.go)
 	breakdownRun     int                     // the tags being found
-	schedule         scheduleState           // the shooting schedule (schedule_state.go)
 	stripboard       *stripboardView
 	lastTagCategory  string         // the category last tagged in (offered first)
 	lastReports      *reportsDialog // the reports last shown (tests)
@@ -348,7 +346,15 @@ func NewMainWindow(app *Application) *MainWindow {
 		lexParser:    NewLexingtonParser(),
 	}
 
-	window.settings = GetSettings() // shared with the preferences dialog
+	window.settings = GetSettings()                  // shared with the preferences dialog
+	window.storeFollowed = func(tags, strips bool) { // shared with the peers, shown again
+		if tags {
+			window.saveBreakdown()
+		}
+		if strips {
+			window.writeSchedule()
+		}
+	}
 	if inBrowser {
 		window.keepUnsaved = window.keepDraft // a reload keeps an unsaved script's extras and choices with it
 	}

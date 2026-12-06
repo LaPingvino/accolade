@@ -245,6 +245,7 @@ func (w *docFile) exportJobOf(p pageSetup, format, version, text string, part fu
 	if version == versionWriter {
 		j = w.writerJob(p, format, text, part)
 	} else {
+		w.followNumbersIn(text, false) // the tags and strips with the scenes' numbers now
 		j = w.outputJob(p, format, text, part)
 	}
 	if mode.Clean() {

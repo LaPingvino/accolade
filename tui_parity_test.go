@@ -465,3 +465,40 @@ func otherAppHighland(t *testing.T, dir string) string {
 	os.WriteFile(p, withEntry(t, data, "Script.textbundle/text.fountain", theirs), 0o644)
 	return p
 }
+
+// An export follows scenes renumbered since the script was opened: the
+// breakdown's tags (and the schedule's strips) take the scenes' new
+// numbers before the export is laid out, in a terminal as in the window
+// (exportJobOf, followNumbersIn).
+func TestExportFollowsRenumberedScenes(t *testing.T) {
+	holdUI(t)
+	w, p := scriptWindow(t, followScript)
+	w.lockSceneNumbers()
+	tagNow(t, w, "revolver", 1, "Props") // the second kitchen: scene 3
+	if err := w.SaveFile(); err != nil {
+		t.Fatal(err)
+	}
+	if f := w.breakdownNow(); len(f.Tags) != 1 || f.Tags[0].Scene != "3" {
+		t.Fatalf("tag %+v", f.Tags)
+	}
+	ts, err := newTUISession(w.settings, p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := ts.ed.Text()
+	if !strings.Contains(text, "INT. KITCHEN - NIGHT #3#") {
+		t.Fatalf("not numbered:\n%s", text)
+	}
+	ts.ed.SetText(strings.Replace(text, "INT. KITCHEN - NIGHT #3#", "INT. KITCHEN - NIGHT #7#", 1)) // renumbered by hand
+	if err := ts.exportArg("fdx"); err != nil {
+		t.Fatal(err)
+	}
+	f, err := readBreakdown(ts.extrasHome())
+	if err != nil || len(f.Tags) != 1 || f.Tags[0].Scene != "7" {
+		t.Fatalf("after the export the tag is %+v (%v), not scene 7's", f.Tags, err)
+	}
+	fdx, _ := os.ReadFile(strings.TrimSuffix(p, filepath.Ext(p)) + ".fdx")
+	if !strings.Contains(string(fdx), "revolver") {
+		t.Errorf("the FDX has no tag on the revolver:\n%.400s", fdx)
+	}
+}

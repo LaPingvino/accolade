@@ -179,6 +179,7 @@ func (t *tuiSession) show(r opened) {
 	}
 	t.ed.SetText(text)
 	t.ed.SetCursorOffset(0)
+	t.noteNumbersOf(text) // what an export's renumbered scenes are followed from (followNumbersIn)
 	t.hasChanges = r.imported || r.before != ""
 	t.keepRecent(r.recentPath())
 	t.vim.reset(t.editorKeys() != "standard")
