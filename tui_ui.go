@@ -46,12 +46,8 @@ type tuiLine struct {
 	ex     bool     // the ex line: completes from its table, has its history
 	names  []string // a prompt's names to complete (helix s: @cue …)
 	done   func(text string)
-	// Tab's completion: the choices of stem, the one written in (-1 none);
-	// back: how far up the history
-	stem   string
-	comp   exCompletion
-	chosen int
-	back   int
+	// Tab's completion and the history, as the window's ex line has them
+	exInput
 }
 
 // tuiMenu is the menu bar open (F10): the menu and its row chosen.
@@ -98,7 +94,7 @@ type tuiRow struct {
 // ask opens the bottom line with label, then gives done what was typed
 // (Escape gives nothing). names complete with Tab.
 func (t *tuiSession) ask(label, text string, names []string, done func(string)) {
-	t.line = &tuiLine{prompt: label, text: []rune(text), cur: len([]rune(text)), names: names, done: done, chosen: -1}
+	t.line = &tuiLine{prompt: label, text: []rune(text), cur: len([]rune(text)), names: names, done: done, exInput: exInput{chosen: -1}}
 }
 
 // askEx opens the ex line with text typed.
@@ -1356,49 +1352,39 @@ func (t *tuiSession) lineKey(k tuiKey) {
 }
 
 // edited: what was typed changed; Tab completes it afresh.
-func (l *tuiLine) edited() {
-	l.stem, l.comp, l.chosen = string(l.text), exCompletion{}, -1
-}
+func (l *tuiLine) edited() { l.retype(string(l.text), exCompletion{}) }
+
+// set writes text in the line, the cursor at its end.
+func (l *tuiLine) set(text string) { l.text, l.cur = []rune(text), len([]rune(text)) }
 
 // completeLine writes the next choice that completes the line (back:
-// the one before), as the window's ex line does with Tab.
+// the one before), as the window's ex line does with Tab (exInput); a
+// choice taken completes afresh at the next Tab.
 func (t *tuiSession) completeLine(back bool) {
 	l := t.line
-	if l.chosen < 0 {
-		l.stem = string(l.text)
+	if l.chosen < 0 && !l.moved {
 		switch {
 		case l.ex:
-			l.comp = exCommands().complete(t.exCtx(), l.stem)
+			l.retype(string(l.text), exCommands().complete(t.exCtx(), string(l.text)))
 		case len(l.names) > 0:
-			l.comp = promptCompletion(l.names, l.stem)
+			l.retype(string(l.text), promptCompletion(l.names, string(l.text)))
 		default:
 			return
 		}
 	}
-	n := len(l.comp.choices)
-	if n == 0 {
+	text, took, ok := l.step(map[bool]int{true: -1, false: 1}[back])
+	if !ok {
 		t.setStatus(T("Nothing completes it"))
 		return
 	}
-	switch {
-	case l.chosen < 0 && back:
-		l.chosen = n - 1
-	case l.chosen < 0:
-		l.chosen = 0
-	case back:
-		l.chosen = (l.chosen - 1 + n) % n
-	default:
-		l.chosen = (l.chosen + 1) % n
-	}
-	c := l.comp.choices[l.chosen]
-	text := l.stem[:min(l.comp.start, len(l.stem))] + c.text
-	l.text, l.cur = []rune(text), len([]rune(text))
+	c, n := l.comp.choices[l.chosen], len(l.comp.choices)
+	l.set(text)
 	say := fmt.Sprintf("%d/%d %s", l.chosen+1, n, c.label)
 	if c.desc != "" {
 		say += " — " + c.desc
 	}
 	t.setStatus(say)
-	if n == 1 { // the only one: taken, what it takes next completes afresh
+	if took { // what it takes next completes afresh
 		l.edited()
 	}
 }
@@ -1406,18 +1392,7 @@ func (t *tuiSession) completeLine(back bool) {
 // lineHistory goes up or down through the ex commands given before.
 func (t *tuiSession) lineHistory(up bool) {
 	l := t.line
-	h := t.exState.history
-	if up {
-		l.back = min(l.back+1, len(h))
-	} else {
-		l.back = max(l.back-1, 0)
-	}
-	text := ""
-	if l.back > 0 {
-		text = h[len(h)-l.back]
-	}
-	l.text, l.cur = []rune(text), len([]rune(text))
-	l.stem, l.comp, l.chosen = text, exCompletion{}, -1
+	l.set(l.recall(t.exState.history, up))
 }
 
 // exCtx is what the ex line completes from in the terminal.

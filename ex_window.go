@@ -41,20 +41,15 @@ import (
 // exLine is the command line's entry.
 type exLine struct {
 	widget.Entry
-	w    *MainWindow
-	back int // how far back in the history (0: what is typed)
-
-	ctx    exCtx
-	stem   string // what was typed (Tab writes choices over its word)
-	comp   exCompletion
-	chosen int  // the choice chosen (-1 none)
-	moved  bool // chosen by the arrows, not written in yet
-	quiet  bool // the text set by completion, not typed
-	shift  bool
+	exInput
+	w     *MainWindow
+	ctx   exCtx
+	quiet bool // the text set by completion, not typed
+	shift bool
 }
 
 func newExLine(w *MainWindow) *exLine {
-	l := &exLine{w: w, chosen: -1}
+	l := &exLine{w: w, exInput: exInput{chosen: -1}}
 	l.ExtendBaseWidget(l)
 	l.OnSubmitted = func(string) { l.submit() }
 	l.OnChanged = func(text string) {
@@ -120,19 +115,9 @@ func (l *exLine) TypedKey(k *fyne.KeyEvent) {
 
 // history goes up or down through the commands run before.
 func (l *exLine) history(up bool) {
-	h := l.w.exState.history
-	if up {
-		l.back = min(l.back+1, len(h))
-	} else {
-		l.back = max(l.back-1, 0)
-	}
-	text := ""
-	if l.back > 0 {
-		text = h[len(h)-l.back]
-	}
+	text := l.recall(l.w.exState.history, up)
 	l.set(text)
 	if l.back > 0 { // the history's line, not a list's: Tab and Enter leave it be
-		l.stem, l.comp, l.chosen, l.moved = text, exCompletion{}, -1, false
 		l.w.exPopup().hide()
 	} else {
 		l.typed(text)
@@ -150,7 +135,7 @@ func (l *exLine) set(text string) {
 
 // typed lists what completes text, nothing chosen.
 func (l *exLine) typed(text string) {
-	l.stem, l.chosen, l.moved = text, -1, false
+	l.retype(text, l.comp)
 	if !l.completing() {
 		return
 	}
@@ -167,34 +152,18 @@ func (l *exLine) typed(text string) {
 	l.w.exPopup().show(l)
 }
 
-// choiceText is the line with choice i written in.
-func (l *exLine) choiceText(i int) string {
-	return l.stem[:min(l.comp.start, len(l.stem))] + l.comp.choices[i].text
-}
-
 // cycle writes the next choice in (step -1: the one before); a choice
 // alone is taken, and what it takes listed.
 func (l *exLine) cycle(step int) {
-	n := len(l.comp.choices)
-	if n == 0 {
+	text, took, ok := l.step(step)
+	if !ok {
 		return
 	}
-	if n == 1 || l.moved {
-		if l.chosen < 0 {
-			l.chosen = 0
-		}
-		l.take(l.chosen)
+	l.set(text)
+	if took {
+		l.typed(text)
 		return
 	}
-	switch {
-	case l.chosen < 0 && step < 0:
-		l.chosen = n - 1
-	case l.chosen < 0:
-		l.chosen = 0
-	default:
-		l.chosen = (l.chosen + step + n) % n
-	}
-	l.set(l.choiceText(l.chosen))
 	l.w.exPopup().show(l)
 }
 
@@ -207,22 +176,10 @@ func (l *exLine) take(i int) {
 
 // choose moves the choice by step without writing it in.
 func (l *exLine) choose(step int) {
-	n := len(l.comp.choices)
-	if n == 0 {
+	if len(l.comp.choices) == 0 {
 		return
 	}
-	switch {
-	case l.chosen < 0 && step < 0:
-		l.chosen = n - 1
-	case l.chosen < 0:
-		l.chosen = 0
-	default:
-		l.chosen = min(max(l.chosen+step, 0), n-1)
-		if step == 1 || step == -1 {
-			l.chosen = (l.chosen + n) % n
-		}
-	}
-	l.moved = true
+	l.move(step)
 	l.w.exPopup().show(l)
 }
 
