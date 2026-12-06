@@ -5,6 +5,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -347,5 +348,59 @@ func TestTUIProductionBothFrontEnds(t *testing.T) {
 	tuiType(m, "c")
 	if _, err := os.Stat(filepath.Join(filepath.Dir(p2), "other - Elements.csv")); err != nil {
 		t.Errorf("no CSV: %v (%s)", err, ts.status)
+	}
+}
+
+// The stripboard in the terminal: a day added, a strip moved to it and
+// down, the board's Undo; the schedule as the window's board makes it.
+func TestTUIStripboardBothFrontEnds(t *testing.T) {
+	const script = "INT. BARN - DAY\n\nRain.\n\nEXT. FIELD - NIGHT\n\nMud.\n\nINT. KITCHEN - DAY\n\nTea.\n"
+	w, _ := scriptWindow(t, script)
+	p2 := filepath.Join(t.TempDir(), "other.fountain")
+	os.WriteFile(p2, []byte(script), 0o644)
+	m, ts := tuiOn(t, w.settings, p2)
+
+	if err := ts.runCommand(cmd("production.stripboard"), ""); err != nil {
+		t.Fatal(err)
+	}
+	if ts.list == nil || !strings.Contains(ts.list.rows[ts.list.at].text, "BARN") {
+		t.Fatalf("no board, or not on the first strip: %+v", ts.list)
+	}
+	tuiType(m, "a")
+	if len(ts.scheduleNow().Days) != 1 {
+		t.Fatalf("no day: %s", ts.status)
+	}
+	// the barn and the kitchen onto Day 1, then the kitchen up
+	for _, h := range []string{"BARN", "KITCHEN"} {
+		for i, r := range ts.list.rows {
+			if strings.Contains(r.text, h) {
+				ts.list.at = i
+			}
+		}
+		tuiType(m, "m<Enter>")
+		if !strings.Contains(ts.status, "on Day 1") {
+			t.Fatalf("%s not moved: %s", h, ts.status)
+		}
+	}
+	tuiType(m, "<A-Up>")
+	_, bt, p := scheduleFoundIn(ts)
+	day := p.scenesOf(0)
+	if len(day) != 2 || !strings.Contains(bt.scenes[day[0]].heading, "KITCHEN") {
+		t.Fatalf("Day 1: %v", day)
+	}
+	tuiType(m, "z")
+	if _, _, p := scheduleFoundIn(ts); !strings.Contains(bt.scenes[p.scenesOf(0)[0]].heading, "BARN") {
+		t.Errorf("the board's Undo: %v (%s)", p.scenesOf(0), ts.status)
+	}
+
+	// the window's board, the same moves
+	runCmd(w, "production.addDay")
+	_, wbt, _ := scheduleFoundIn(w)
+	moveStripIn(w, 0, 0, 0)
+	moveStripIn(w, 2, 0, 1)
+	_, _, wp := scheduleFoundIn(w)
+	_, _, tp := scheduleFoundIn(ts)
+	if fmt.Sprint(wp.scenesOf(0)) != fmt.Sprint(tp.scenesOf(0)) || len(wbt.scenes) != len(bt.scenes) {
+		t.Errorf("the window's Day 1 %v, the terminal's %v", wp.scenesOf(0), tp.scenesOf(0))
 	}
 }

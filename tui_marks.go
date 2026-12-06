@@ -184,7 +184,7 @@ var tuiWindowOnly = map[string]string{
 	"source.learned": "", "source.lock": "", "source.unlock": "", "source.relinkFromHere": "", "view.source": "",
 	// Production
 	"production.showTags":  "",
-	"production.breakdown": "", "production.stripboard": "", "production.schedule": "", "production.addDay": "", "view.production": "",
+	"production.breakdown": "", "view.production": "",
 	// Versions
 	"versions.import": "", "versions.addDocument": "",
 	"versions.editHistory": "", "set.draftsSide": "",
@@ -211,8 +211,7 @@ var tuiWindowOnly = map[string]string{
 	"preview.nextPage": tuiExportPDF, "preview.openViewer": tuiExportPDF, "preview.pageSetup": tuiExportPDF,
 	"preview.text": tuiExportPDF, "preview.pages": tuiExportPDF, "preview.refresh": tuiExportPDF, "preview.follow": tuiExportPDF, "preview.close": tuiExportPDF,
 	// the stripboard's
-	"strips.moveTo": "", "strips.up": "", "strips.down": "", "strips.unschedule": "", "strips.undo": "",
-	"strips.editDay": "", "strips.fold": "", "strips.unfold": "", "strips.byLocation": "", "strips.byCast": "",
+	"strips.moveTo": "", "strips.up": "", "strips.down": "", "strips.unschedule": "", "strips.editDay": "", "strips.fold": "", "strips.unfold": "", "strips.byLocation": "", "strips.byCast": "",
 	"strips.open": "", "strips.checked": "", "strips.close": "",
 	// the cards'
 	"cards.grid": "", "cards.timeline": "", "cards.lanesCharacters": "", "cards.lanesTags": "", "cards.zoomIn": "",
@@ -266,6 +265,9 @@ func applyTUIMarks(r *registry) {
 		mark(id, tuiMark{run: run})
 	}
 	for id, run := range tuiProductionRuns() { // Production as text (tui_production.go)
+		mark(id, tuiMark{run: run})
+	}
+	for id, run := range tuiStripsRuns() { // the stripboard as a table (tui_strips.go)
 		mark(id, tuiMark{run: run})
 	}
 	for id, cli := range tuiWindowOnly {
