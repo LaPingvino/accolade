@@ -70,6 +70,7 @@ type diffStep struct {
 	shownOK   bool
 
 	running, again bool
+	taken          int // comparisons kept: one made at once meanwhile wins over the background's
 	timer          *uiTimer
 	landed         func() // once the first comparison is in
 }
@@ -211,6 +212,7 @@ func compareForSteps(text, theirs string, old []scriptdiff.Element, heading func
 // take keeps a comparison made of text.
 func (d *diffStep) take(text string, gen int, c diffComputed) {
 	d.old = c.old
+	d.taken++
 	d.done, d.text, d.doneAt = true, text, gen
 	d.rows, d.ats, d.placed, d.stops, d.keys = c.rows, c.ats, c.placed, c.stops, c.keys
 	d.shownOK = false
@@ -250,7 +252,7 @@ func (w *MainWindow) updateDiffs() {
 		return
 	}
 	d.running = true
-	gen, theirs, old, heading, md, form := d.gen, d.theirs, d.old, w.diffHeading(), w.markdown, d.form
+	gen, theirs, old, heading, md, form, taken := d.gen, d.theirs, d.old, w.diffHeading(), w.markdown, d.form, d.taken
 	inBackground(func() diffComputed {
 		return compareForSteps(text, theirs, old, heading, md, form)
 	}, func(c diffComputed) {
@@ -258,7 +260,9 @@ func (w *MainWindow) updateDiffs() {
 		if w.diffs != d {
 			return // stopped, or another version's
 		}
-		d.take(text, gen, c)
+		if d.taken == taken { // (not if Take made one of a later text meanwhile)
+			d.take(text, gen, c)
+		}
 		if d.again {
 			d.again = false
 			w.updateDiffs()
