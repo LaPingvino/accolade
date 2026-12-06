@@ -3,7 +3,6 @@
 package main
 
 import (
-	"hash/fnv"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -31,23 +30,13 @@ func sharedNow(e cmdEnv) bool    { return e.shared }
 func othersHere(e cmdEnv) bool   { return e.others }
 func followingNow(e cmdEnv) bool { return e.following }
 
-func (w *MainWindow) sessionEnv(e *cmdEnv) {
+func (w *docFile) sessionEnv(e *cmdEnv) {
 	s := w.shared
 	e.shared = s != nil
 	if s != nil {
 		e.others = len(s.session.Here()) > 0
 		e.following = s.follow != ""
 	}
-}
-
-// peerColors are the colours the people here are told apart by.
-var peerColors = []string{"#e8590c", "#1c7ed6", "#2f9e44", "#ae3ec9", "#f08c00", "#0c8599", "#e03131", "#5f3dc4"}
-
-// peerColor is replica's colour (the same on every side).
-func peerColor(replica string) string {
-	h := fnv.New32a()
-	_, _ = h.Write([]byte(replica))
-	return peerColors[h.Sum32()%uint32(len(peerColors))]
 }
 
 // peerDot is a dot in replica's colour, as an icon.
@@ -88,48 +77,9 @@ func (w *MainWindow) scriptCursorLine() int {
 
 // sayHere tells the others this side is here, and its place (its
 // cursor's line, its selection): when it changed, or always (again).
-func (w *MainWindow) sayHere(always bool) { w.sayPlace(always) }
+func (w *MainWindow) sayHere(always bool) { sayPlace(w, always) }
 
-// hereBeat says this side is still here every collab.HereEvery, and
-// lets the ribbon see who went quiet.
-func (w *MainWindow) hereBeat(s *shared) {
-	s.beat = w.after(collab.HereEvery, func() {
-		if w.shared != s {
-			return
-		}
-		w.sayHere(true)
-		w.hereChanged()
-		w.hereBeat(s)
-	})
-}
-
-// hereChanged follows who is here: the one followed, the ribbon.
-func (w *MainWindow) hereChanged() {
-	s := w.shared
-	if s == nil {
-		return
-	}
-	if s.follow != "" {
-		var them *collab.Presence
-		for _, p := range s.session.Here() {
-			if p.Replica == s.follow {
-				them = &p
-			}
-		}
-		switch {
-		case them == nil:
-			w.setStatus(T("%s left: not following any more", s.followName))
-			s.follow = ""
-		case them.Line != s.followLine:
-			s.followLine = them.Line
-			w.followTo(them.Line)
-		}
-	}
-	w.tableReadFollowHere() // the Table Read following someone (tableread_follow.go)
-	w.showPeers()           // their places in the editor, the outline and the cards (collab_cursors.go)
-	w.updateStatusBar()     // "Shared · 1 other"
-	w.ribbonFollow()
-}
+func (w *MainWindow) hereChanged() { hereChanged(w) }
 
 // followTo puts the script's cursor on line, as followed (the script's
 // tab in front; the focus where it is).
@@ -148,46 +98,10 @@ func (w *MainWindow) followTo(line int) {
 }
 
 // follow follows replica (again: no longer).
-func (w *MainWindow) follow(replica string) {
-	s := w.shared
-	if s == nil {
-		return
-	}
-	if s.follow == replica {
-		w.stopFollowing()
-		return
-	}
-	for _, p := range s.session.Here() {
-		if p.Replica == replica {
-			s.follow, s.followName, s.followLine = replica, p.Name, p.Line
-			w.followTo(p.Line)
-			w.setStatus(T("Following %s: typing stops it", p.Name))
-			w.ribbonRefresh()
-			return
-		}
-	}
-	w.setStatus(T("They are not here any more"))
-}
+func (w *MainWindow) follow(replica string) { follow(w, replica) }
 
 // stopFollowing is Stop Following.
-func (w *MainWindow) stopFollowing() {
-	s := w.shared
-	if s == nil || s.follow == "" {
-		return
-	}
-	w.setStatus(T("Not following %s any more", s.followName))
-	s.follow = ""
-	w.ribbonRefresh()
-}
-
-// typedWhileFollowing: an edit of this side's own stops following.
-func (w *MainWindow) typedWhileFollowing() {
-	if s := w.shared; s != nil && s.follow != "" {
-		w.setStatus(T("You typed: not following %s any more", s.followName))
-		s.follow = ""
-		w.ribbonFollow()
-	}
-}
+func (w *MainWindow) stopFollowing() { stopFollowing(w) }
 
 // followMenu is Follow's menu: each one here, the one followed checked.
 func (w *MainWindow) followMenu() *fyne.Menu {

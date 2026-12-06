@@ -247,9 +247,7 @@ type MainWindow struct {
 	// filledWith is the text the window was filled with and has no file
 	// for: the sample script, or an import; while the text is that,
 	// opening a file replaces it (openPath)
-	filledWith string
-	// shared: the script edited together with peers (collab_window.go)
-	shared       *shared
+	filledWith   string
 	stages       stagesState // the locked stages as last read, the title's (stages.go)
 	isFullscreen bool
 	// menuShortcuts are the menu's shortcuts in full screen, without the

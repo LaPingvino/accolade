@@ -83,7 +83,13 @@ func (p *pipe) close() {
 // function takes the connection away again.
 func connect(t *testing.T, a, b *MainWindow) func() {
 	t.Helper()
-	sa, sb := a.shared.session, b.shared.session
+	return connectSessions(t, a.shared.session, b.shared.session)
+}
+
+// connectSessions joins two sessions as peers a and b, whatever shows
+// them (a window, a terminal: collab_tui_test.go).
+func connectSessions(t *testing.T, sa, sb *collab.Session) func() {
+	t.Helper()
 	toB, toA := newPipe(sb, "a"), newPipe(sa, "b")
 	sa.AddPeer("b", toB.send)
 	sb.AddPeer("a", toA.send)
