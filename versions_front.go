@@ -19,8 +19,9 @@ type versionsFront interface {
 	// addDraftLike keeps the script now as a version like like (skipSame:
 	// not if one holds it already); done gets it and whether one was added
 	addDraftLike(like savedDraft, skipSame bool, done func(d savedDraft, added bool, err error))
-	// writeHistoryFiles writes the files made from the store as it is
-	writeHistoryFiles(filesOf func(r extrasReader) ([]bundleFile, error), done func(error))
+	// writeStoreFiles writes the files made from the store as it is, and
+	// takes away those gone
+	writeStoreFiles(filesOf func(r extrasReader) (files []bundleFile, gone []string, err error), done func(error))
 	// versionsChanged: what shows the versions follows
 	versionsChanged()
 }
@@ -35,16 +36,16 @@ func showErrorIn(s session, err error) {
 	s.setStatus(err.Error())
 }
 
-// writeHistoryNow writes the files made from the store at once: into the
-// bundle, else where the plain script's extras are (a kept copy made if
-// it has none).
-func (w *docFile) writeHistoryNow(filesOf func(r extrasReader) ([]bundleFile, error)) error {
+// writeStoreNow writes the files made from the store at once, and takes
+// away those gone: in the bundle, else where the plain script's extras
+// are (a kept copy made if it has none).
+func (w *docFile) writeStoreNow(filesOf func(r extrasReader) ([]bundleFile, []string, error)) error {
 	if w.bundle != nil {
-		files, err := filesOf(w.bundle)
+		files, gone, err := filesOf(w.bundle)
 		if err != nil {
 			return err
 		}
-		nb, err := saveBundleFiles(w.bundle, files, false)
+		nb, err := saveBundleFilesWithout(w.bundle, files, gone, false)
 		if err == nil {
 			w.bundle = nb
 		}
@@ -54,17 +55,31 @@ func (w *docFile) writeHistoryNow(filesOf func(r extrasReader) ([]bundleFile, er
 	if err != nil {
 		return err
 	}
-	files, err := filesOf(home.dir)
+	files, gone, err := filesOf(home.dir)
 	if err == nil {
 		err = home.dir.write(files)
 	}
+	if err == nil && len(gone) > 0 {
+		err = home.dir.remove(gone)
+	}
 	return err
+}
+
+// writeHistoryNow is writeStoreNow with nothing gone.
+func (w *docFile) writeHistoryNow(filesOf func(r extrasReader) ([]bundleFile, error)) error {
+	return w.writeStoreNow(func(r extrasReader) ([]bundleFile, []string, error) {
+		files, err := filesOf(r)
+		return files, nil, err
+	})
 }
 
 // writeHistoryIn changes the store's history.toml as edit says, checked
 // first; done (may be nil) gets the error.
 func writeHistoryIn(f versionsFront, edit func(h *history) error, done func(error)) {
-	f.writeHistoryFiles(func(r extrasReader) ([]bundleFile, error) { return writeHistoryWith(r, edit) }, done)
+	f.writeStoreFiles(func(r extrasReader) ([]bundleFile, []string, error) {
+		files, err := writeHistoryWith(r, edit)
+		return files, nil, err
+	}, done)
 }
 
 // versionsNewest are the versions, newest first.

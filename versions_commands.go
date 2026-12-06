@@ -3,16 +3,12 @@
 package main
 
 import (
-	"errors"
-	"fmt"
 	"slices"
 	"strings"
 	"time"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
-	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/lexington/lex"
 )
@@ -98,99 +94,13 @@ func (w *MainWindow) showRecordSentOut() {
 	if w.textEditor == nil {
 		return
 	}
-	w.afterBundleWrites(func() {
-		h, err := readHistory(w.extrasHome())
-		if err != nil {
-			showErrorDialog(err, w.fyneWindow)
-			return
-		}
-		name := widget.NewEntry()
-		var what string
-		if w.markdown {
-			name.SetText(T("Version %d", len(h.mainVersions())+1))
-			what = T("Kept as it is now: strict and comparable, never changed. Compare it with the document later, or continue from it.")
-		} else {
-			chain, err := w.revisionChainNow()
-			if err != nil {
-				showErrorDialog(err, w.fyneWindow)
-				return
-			}
-			set := chain.nextSet(time.Now())
-			name.SetText(set.Name)
-			what = T("Kept as %s: strict and comparable, never changed. The changes after it are marked against it.", set.Name)
-			if !sceneLockOf(w.textEditor.Text()).locked {
-				what += "\n\n" + T("The scene numbers are written into the headings (#12#), so other programs see them too.")
-			}
-		}
-		to := widget.NewEntry()
-		to.SetPlaceHolder(T("a producer, an editor, a contest…"))
-		if w.settings != nil {
-			to.SetText(w.settings.GetString(sentToPref))
-		}
-		date := widget.NewEntry()
-		date.SetText(time.Now().Format("2006-01-02"))
-		where := wrappedLabel(draftsWhere(w))
-		where.Importance = widget.LowImportance
-		var fd *dialog.FormDialog
-		fd = dialog.NewForm(T("Record as Sent Out"), T("Record"), T("Cancel"), []*widget.FormItem{
-			widget.NewFormItem("", wrappedLabel(what)),
-			widget.NewFormItem(T("Name"), name),
-			widget.NewFormItem(T("To"), to),
-			widget.NewFormItem(T("Date"), date),
-			widget.NewFormItem("", where),
-		}, func(ok bool) {
-			if !ok {
-				return
-			}
-			day, err := time.ParseInLocation("2006-01-02", strings.TrimSpace(date.Text), time.Local)
-			if err != nil {
-				showErrorDialog(errors.New(T("the date is written as 2026-11-20")), w.fyneWindow)
-				return
-			}
-			w.recordSentOut(strings.TrimSpace(name.Text), strings.TrimSpace(to.Text), day, func(d savedDraft, err error) {
-				if err != nil {
-					showErrorDialog(fmt.Errorf(T("could not record it as sent out: %v"), err), w.fyneWindow)
-					return
-				}
-				w.setStatus(T("“%s” recorded as sent out", d.Name))
-			})
-		}, w.fyneWindow)
-		name.OnSubmitted = func(string) { fd.Submit() }
-		fd.Resize(fitDialog(w.fyneWindow, 520, 380))
-		fd.Show()
-		w.fyneWindow.Canvas().Focus(name)
-	})
+	w.afterBundleWrites(func() { askSentOutIn(w) })
 }
 
 // recordSentOut keeps the script as it is now as a sent-out version
-// named name, gone to to on day. A screenplay's is the next revision set
-// (issueDraftAs: the scene numbers written into the headings, the
-// revision line, the pages locked again if they are locked); a Markdown
-// document's is its text as it is. done gets the version.
+// (recordSentOutIn).
 func (w *MainWindow) recordSentOut(name, to string, day time.Time, done func(savedDraft, error)) {
-	if w.settings != nil && to != "" {
-		w.settings.SetString(sentToPref, to)
-		_ = w.settings.Save()
-	}
-	finish := func(d savedDraft, err error) {
-		w.versionsChanged()
-		if done != nil {
-			done(d, err)
-		}
-	}
-	if w.markdown {
-		like := savedDraft{Name: name, Kind: kindIssue, To: to, Issued: day.Format("2006-01-02")}
-		w.addDraftLike(like, false, func(d savedDraft, _ bool, err error) { finish(d, err) })
-		return
-	}
-	chain, err := w.revisionChainNow()
-	if err != nil {
-		finish(savedDraft{}, err)
-		return
-	}
-	set := chain.nextSet(time.Now())
-	set.Date = day
-	w.issueDraftAs(set, savedDraft{Name: name, To: to}, "", false, finish)
+	recordSentOutIn(w, name, to, day, done)
 }
 
 // Changes Since (Flexible).

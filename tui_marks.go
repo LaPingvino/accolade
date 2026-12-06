@@ -183,16 +183,11 @@ var tuiWindowOnly = map[string]string{
 	"source.linkUp": "", "source.linkGuess": "", "source.update": "", "source.sections": "", "source.middle": "",
 	"source.learned": "", "source.lock": "", "source.unlock": "", "source.relinkFromHere": "", "view.source": "",
 	// Production
-	"production.issue": "", "production.withdraw": "",
-	"production.lockPages": tuiPDF + " -lockpages", "production.unlockPages": "", "production.revisedPages": "",
-	"production.compare": "", "production.tag": "", "production.untag": "", "production.showTags": "",
-	"production.breakdown": "", "production.nextScene": "", "production.sceneDone": "", "production.sheets": "",
-	"production.stripboard": "", "production.schedule": "", "production.addDay": "", "production.oneLiner": "",
-	"production.dood": "", "production.ics": "", "production.reports": "", "view.production": "",
+	"production.showTags":  "",
+	"production.breakdown": "", "production.stripboard": "", "production.schedule": "", "production.addDay": "", "view.production": "",
 	// Versions
-	"versions.sentOut": "", "versions.import": "", "versions.addDocument": "",
-	"versions.editHistory": "", "versions.issue": "", "versions.lockPages": "",
-	"set.draftsSide": "",
+	"versions.import": "", "versions.addDocument": "",
+	"versions.editHistory": "", "set.draftsSide": "",
 	// View
 	"view.preview": tuiExportPDF, "view.foldHere": "", "view.foldSections": "", "view.headingsOnly": "",
 	"view.unfoldAll": "", "view.openAlone": "", "view.zoomIn": "", "view.zoomOut": "", "view.showAll": "",
@@ -268,6 +263,9 @@ func applyTUIMarks(r *registry) {
 		mark(id, tuiMark{run: run})
 	}
 	for id, run := range tuiVersionsRuns() { // the Versions menu's (tui_versions.go)
+		mark(id, tuiMark{run: run})
+	}
+	for id, run := range tuiProductionRuns() { // Production as text (tui_production.go)
 		mark(id, tuiMark{run: run})
 	}
 	for id, cli := range tuiWindowOnly {

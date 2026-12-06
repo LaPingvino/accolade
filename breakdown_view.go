@@ -226,47 +226,7 @@ func (w *MainWindow) tagSelectionAs(category string) {
 
 // tagSelectionNamed is tagSelectionAs, the element given a short name
 // for the lists and reports ("": as it is, the words if new).
-func (w *MainWindow) tagSelectionNamed(category, short string) {
-	if w.markdown || w.textEditor == nil {
-		return
-	}
-	f, bt, _ := w.breakdownNowFound()
-	start, end := w.textEditor.Buffer().Selection()
-	i, j := bt.wordRange(start, end)
-	if i == j && bt.inNote(start, end) {
-		w.setStatus(T("Tags go on the script's words, not a note's or a source link's"))
-		return
-	}
-	if i == j {
-		w.setStatus(T("Select the words to tag (or put the cursor in a word)"))
-		return
-	}
-	if bt.sceneOf[i] < 0 {
-		w.setStatus(T("Tags go in a scene: these words are before the first"))
-		return
-	}
-	if l1, _ := bt.lineCol(bt.words[i].start); func() bool { l2, _ := bt.lineCol(bt.words[j-1].start); return l1 != l2 }() {
-		w.setStatus(T("Tag words on one line"))
-		return
-	}
-	e, added := f.tagWords(bt, i, j, category)
-	renamed := strings.TrimSpace(short) != "" && f.setShort(e.ID, short)
-	if el, ok := f.element(e.ID); ok {
-		e = el
-	}
-	w.lastTagCategory = e.Category
-	if !added && !renamed {
-		w.setStatus(T("%q is tagged as %s here already", e.shown(), e.Category))
-		return
-	}
-	w.saveBreakdown()
-	scene := bt.scenes[bt.sceneOf[i]].label
-	if added {
-		w.setStatus(T("Tagged %q as %s in scene %s", e.shown(), e.Category, scene))
-	} else {
-		w.setStatus(T("Renamed to %q", e.shown()))
-	}
-}
+func (w *MainWindow) tagSelectionNamed(category, short string) { tagSelectionIn(w, category, short) }
 
 // untagSelection takes away the tags on the words selected (or at the
 // cursor).
@@ -274,17 +234,7 @@ func (w *MainWindow) untagSelection() {
 	if w.scriptAway(T("Untag")) { // another middle tab in front (middle.go)
 		return
 	}
-	if w.markdown || w.textEditor == nil {
-		return
-	}
-	f, bt, _ := w.breakdownNowFound()
-	start, end := w.textEditor.Buffer().Selection()
-	if n := f.untag(bt, start, end); n > 0 {
-		w.saveBreakdown()
-		w.setStatus(T("Untagged %s", TN(n, "%d tag", "%d tags")))
-		return
-	}
-	w.setStatus(T("No tag here"))
+	untagSelectionIn(w)
 }
 
 // tagsAt are the tags placed over the cursor or selection.

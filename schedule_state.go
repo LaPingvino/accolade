@@ -288,7 +288,7 @@ func (w *MainWindow) scheduleTitle() string {
 // lexScheduleNow is the schedule as Lexington's reports take it, with the
 // report it is of (measured now if need be).
 func (w *MainWindow) lexScheduleFor(rep *lexreport.Report) lexreport.Schedule {
-	f, bt, p := w.scheduleFound()
+	f, bt, p := scheduleFoundIn(w)
 	return f.lexSchedule(p, reportScenes(bt, rep))
 }
 

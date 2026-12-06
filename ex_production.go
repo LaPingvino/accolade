@@ -556,12 +556,7 @@ func (w *MainWindow) tagCategoryNames() []string {
 	if w.markdown || w.textEditor == nil {
 		return nil
 	}
-	f, _, _ := w.breakdownNowFound()
-	var out []string
-	for _, c := range f.categories() {
-		out = append(out, c.Name)
-	}
-	return out
+	return tagCategoryNamesIn(w)
 }
 
 // exTag is :tag <category>: the selection (or the word at the cursor)

@@ -150,6 +150,8 @@ func (t *tuiSession) onTaggedStep(tag any, redo bool) bool {
 		tag.d.keep(tag.keys, redo)
 	case *headStep: // Continue from Here's: the head with the text
 		return headStepIn(t, tag, redo)
+	case *issueStep: // an issue's, or a withdrawal's: the drafts store follows
+		return issueStepIn(t, tag, redo)
 	}
 	return true
 }

@@ -28,6 +28,11 @@ type docFile struct {
 	// diffs are the differences from a version, stepped through
 	// (revision_diffs.go), nil none
 	diffs *diffStep
+	// issueRecords are this session's issues, by store and id
+	// (issue_undo.go)
+	issueRecords map[string]*issueRecord
+	// lastTagCategory is the category last tagged in (offered first)
+	lastTagCategory string
 	// dismissed are the findings dismissed beside the document, as read
 	// (dismissed_place.go)
 	dismissed *dismissCache

@@ -231,3 +231,121 @@ func TestTUIContinueFromHereBothFrontEnds(t *testing.T) {
 		t.Errorf("since %v %v (%s)", d, ok, ts.status)
 	}
 }
+
+// Production as text: Issue Draft… in the window and the terminal makes
+// the same script and the same issue; Withdraw takes it back in both;
+// a tag at the cursor and the reports in the terminal.
+func TestTUIProductionBothFrontEnds(t *testing.T) {
+	const script = "INT. BARN - DAY\n\nRain falls on the roof.\n\nJOHN\nIt's coming.\n\nEXT. FIELD - NIGHT\n\nMud.\n"
+	w, _ := scriptWindow(t, script)
+	p2 := filepath.Join(t.TempDir(), "other.fountain")
+	os.WriteFile(p2, []byte(script), 0o644)
+	m, ts := tuiOn(t, w.settings, p2)
+
+	// the window: its form, as it opens
+	runCmd(w, "production.issue")
+	if w.asked == nil || w.asked.ok == nil {
+		t.Fatal("the window asked nothing")
+	}
+	w.asked.ok()
+	waitFor(t, "the window's issue", func() bool { ds := draftsOf(t, w); return len(ds) == 1 })
+	// the terminal: the form, taken as it is
+	if err := ts.runCommand(cmd("production.issue"), ""); err != nil {
+		t.Fatal(err)
+	}
+	if ts.list == nil || !strings.HasPrefix(ts.list.title, "Issue White") {
+		t.Fatalf("no form: %+v (%s)", ts.list, ts.status)
+	}
+	tuiType(m, "<C-s>")
+	if !strings.Contains(ts.status, "White issued") {
+		t.Fatalf("not issued: %s", ts.status)
+	}
+	if got, want := ts.ed.Text(), w.textEditor.Text(); got != want {
+		t.Errorf("the terminal issued:\n%s\nthe window:\n%s", got, want)
+	}
+	ds, _ := ts.versionsNewest()
+	if len(ds) != 1 || ds[0].Kind != kindIssue || ds[0].Name != "White" {
+		t.Errorf("the terminal's store: %+v", ds)
+	}
+	if pageLockOf(ts.ed.Text()) == nil {
+		t.Error("the pages are not locked as White prints them")
+	}
+
+	// Withdraw: asked, then taken back as if not issued
+	if err := ts.runCommand(cmd("production.withdraw"), ""); err != nil {
+		t.Fatal(err)
+	}
+	if ts.list == nil || !strings.Contains(ts.list.title, "Withdraw White") {
+		t.Fatalf("not asked: %+v (%s)", ts.list, ts.status)
+	}
+	tuiType(m, "<Enter>")
+	if !strings.Contains(ts.status, "White withdrawn") {
+		t.Fatalf("not withdrawn: %s", ts.status)
+	}
+	if ds, _ := ts.versionsNewest(); len(ds) != 0 {
+		t.Errorf("the store keeps %v", ds)
+	}
+	wd, err := w.planWithdrawal()
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.withdrawNow(wd)
+	if got, want := ts.ed.Text(), w.textEditor.Text(); got != want {
+		t.Errorf("withdrawn, the terminal:\n%s\nthe window:\n%s", got, want)
+	}
+	ts.undo() // Undo issues it again
+	if ds, _ := ts.versionsNewest(); len(ds) != 1 {
+		t.Errorf("Undo of the withdrawal: %v (%s)", ds, ts.status)
+	}
+
+	// a tag at the cursor, by :tag and by the list
+	ts.ed.SetCursorOffset(strings.Index(ts.ed.Text(), "roof") + 1)
+	if err := ts.runCommand(cmd("production.tag"), "prop"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(ts.status, `Tagged "roof" as Props`) {
+		t.Fatalf("not tagged: %s", ts.status)
+	}
+	ts.ed.SetCursorOffset(strings.Index(ts.ed.Text(), "Mud") + 1)
+	ts.runCommand(cmd("production.tag"), "")
+	if ts.list == nil || !strings.Contains(ts.list.rows[0].text, "Props") {
+		t.Fatalf("no categories, the last first: %+v", ts.list)
+	}
+	tuiType(m, "<Enter>")
+	got := strings.Join(foundIn(&ts.docFile, ts.ed.Text()), " ")
+	if !strings.Contains(got, "@roof@") || !strings.Contains(got, "@Mud@") {
+		t.Errorf("tags %s", got)
+	}
+	ts.runCommand(cmd("production.untag"), "")
+	if strings.Contains(strings.Join(foundIn(&ts.docFile, ts.ed.Text()), " "), "@Mud@") {
+		t.Error("Untag left the tag")
+	}
+
+	// the reports: the elements, saved as CSV beside the script
+	if err := ts.runCommand(cmd("production.reports"), ""); err != nil {
+		t.Fatal(err)
+	}
+	if ts.list == nil {
+		t.Fatalf("no report: %s", ts.status)
+	}
+	tuiType(m, "k")
+	for i, r := range ts.list.rows {
+		if strings.Contains(r.text, "Elements") {
+			ts.list.at = i
+		}
+	}
+	tuiType(m, "<Enter>")
+	if !strings.Contains(strings.Join(func() []string {
+		var s []string
+		for _, r := range ts.list.rows {
+			s = append(s, r.text)
+		}
+		return s
+	}(), "\n"), "roof") {
+		t.Errorf("the elements report has no roof: %+v", ts.list.rows)
+	}
+	tuiType(m, "c")
+	if _, err := os.Stat(filepath.Join(filepath.Dir(p2), "other - Elements.csv")); err != nil {
+		t.Errorf("no CSV: %v (%s)", err, ts.status)
+	}
+}

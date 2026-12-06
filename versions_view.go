@@ -223,7 +223,7 @@ func newVersionsView(w *MainWindow) *versionsView {
 func (vv *versionsView) refresh() {
 	w := vv.w
 	vv.h, vv.err = readHistory(w.extrasHome())
-	vv.where.SetText(draftsWhere(w))
+	vv.where.SetText(draftsWhere(&w.docFile))
 	vv.rows, vv.official, vv.selected = nil, "", -1 // the newest chosen again
 	vv.filter.shown = vv.filter.shown[:0]           // rows of another document may come: none shown until applyFilter
 	if vv.err != nil {
@@ -464,6 +464,16 @@ func (w *MainWindow) writeHistory(edit func(h *history) error, done func(error))
 // writeHistoryFiles writes the files made from the store as it is: in a
 // bundle in the background, else where the plain script's extras are.
 func (w *MainWindow) writeHistoryFiles(filesOf func(r extrasReader) ([]bundleFile, error), done func(error)) {
+	w.writeStoreFiles(func(r extrasReader) ([]bundleFile, []string, error) {
+		files, err := filesOf(r)
+		return files, nil, err
+	}, done)
+}
+
+// writeStoreFiles writes the files made from the store as it is, and
+// takes away those gone: in a bundle in the background, else where the
+// plain script's extras are.
+func (w *MainWindow) writeStoreFiles(filesOf func(r extrasReader) ([]bundleFile, []string, error), done func(error)) {
 	finish := func(err error) {
 		if done != nil {
 			done(err)
@@ -475,17 +485,17 @@ func (w *MainWindow) writeHistoryFiles(filesOf func(r extrasReader) ([]bundleFil
 				if b == nil {
 					return nil, errors.New(T("the script's bundle is gone"))
 				}
-				files, err := filesOf(b)
+				files, gone, err := filesOf(b)
 				if err != nil {
 					return b, err
 				}
-				return saveBundleFiles(b, files, false)
+				return saveBundleFilesWithout(b, files, gone, false)
 			},
 			done: finish,
 		})
 		return
 	}
-	finish(w.writeHistoryNow(filesOf))
+	finish(w.writeStoreNow(filesOf))
 }
 
 // versionDetails is a version's Details…: its name, colour, who, when,

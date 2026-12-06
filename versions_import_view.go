@@ -249,7 +249,7 @@ func (iv *versionImport) show() {
 	}
 	iv.doc = newDocImport(iv)
 	intro := iv.doc.intro
-	where := wrappedLabel(draftsWhere(w))
+	where := wrappedLabel(draftsWhere(&w.docFile))
 	where.Importance = widget.LowImportance
 	form := widget.NewForm(
 		widget.NewFormItem(T("From"), iv.from),

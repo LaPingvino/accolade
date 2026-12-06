@@ -18,8 +18,8 @@ func (t *tuiSession) addDraftLike(like savedDraft, skipSame bool, done func(d sa
 	}
 }
 
-func (t *tuiSession) writeHistoryFiles(filesOf func(r extrasReader) ([]bundleFile, error), done func(error)) {
-	err := t.writeHistoryNow(filesOf)
+func (t *tuiSession) writeStoreFiles(filesOf func(r extrasReader) ([]bundleFile, []string, error), done func(error)) {
+	err := t.writeStoreNow(filesOf)
 	if done != nil {
 		done(err)
 	}

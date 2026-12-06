@@ -272,13 +272,11 @@ type MainWindow struct {
 	sceneNumberTimer *uiTimer                // a locked script's new scenes numbered, after typing (production.go)
 	revisionTimer    *uiTimer                // the revision marks updated, after typing (revisions.go)
 	menuGone         bool                    // the ribbon replaces the in-window menu bar (ribbon.go)
-	issueRecords     map[string]*issueRecord // this session's issues, by store and id (issue_undo.go)
 	revisionRun      int                     // the marks being computed
 	breakdownTimer   *uiTimer                // the tags found again, after typing (breakdown_view.go)
 	renumbering      *renumberDlg            // Renumber Scenes… as last opened (renumber_dialog.go)
 	breakdownRun     int                     // the tags being found
 	stripboard       *stripboardView
-	lastTagCategory  string         // the category last tagged in (offered first)
 	lastReports      *reportsDialog // the reports last shown (tests)
 	lastPicker       *tagPicker     // the tag picker last shown (tests)
 	sourceGen        int            // the Choose Source under way
