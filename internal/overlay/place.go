@@ -10,12 +10,12 @@ import (
 )
 
 // The thresholds, measured on the synthetic sets (overlay_test.go) and
-// Accolade's own revised pages (the main package's test): a page that
-// kept its place scores 2 or more with all of its elements found but the
-// changed ones (0.6–0.95 of them found); a page laid over the wrong
-// script, or pages of another script, score under 0.5 found, their
-// chains under 0.9 (repeated cues, "Yes."). Both lean to flagging: a
-// flagged page is a look, a wrong splice is text lost.
+// Accolade's own revised pages (the main package's tests): a page with a
+// few changed elements has 0.6–1.0 of its elements found; an A-page or a
+// page of mostly new text 0.25–0.6, unflagged only where the base's pages
+// confirm both its edges. Another script's pages chain under 0.9 (their
+// shared lines are repeated cues and short words) and go nowhere. Both
+// lean to flagging: a flagged page is a look, a wrong splice is text lost.
 const (
 	// minChain is the least a span's anchors must weigh for a page to be
 	// placed by its text: a unique element of six words or more weighs 1,
@@ -185,6 +185,10 @@ func (ps *pageState) rekey() {
 func (ov *overlay) splitJoined() {
 	for k := 0; k+1 < len(ov.pages); k++ {
 		p, q := ov.pages[k], ov.pages[k+1]
+		if len(p.keyed) > 0 && len(q.keyed) > 0 && !p.JoinedAfter && adjacent(p, q) {
+			ov.joinSplit(p, q)
+			continue
+		}
 		if !p.JoinedAfter || !q.JoinedBefore || len(p.keyed) == 0 || len(q.keyed) == 0 {
 			continue
 		}
@@ -240,6 +244,42 @@ func (ov *overlay) splitJoined() {
 		}
 		pe.text, pe.key, pe.marked = head, ov.o.Key(head), hm
 		qe.text, qe.key, qe.marked = tail, ov.o.Key(tail), tm
+	}
+}
+
+// joinSplit joins an element over two neighbouring pages that pdfin
+// read as two (another layout's page break, no CONT'D to tell): the
+// first page's last element begins a base element and the second's
+// first ends it (its last words), neither of them being that element.
+func (ov *overlay) joinSplit(p, q *pageState) {
+	pe, qe := &p.elems[p.keyed[len(p.keyed)-1]], &q.elems[q.keyed[0]]
+	if len(ov.index[pe.key]) > 0 || len(ov.index[qe.key]) > 0 {
+		return
+	}
+	pw, qw := wordsOf(pe.text), wordsOf(qe.text)
+	if len(pw) < anchorLen || len(qw) < anchorLen {
+		return
+	}
+	for _, b := range ov.base {
+		bw := wordsOf(b.text)
+		// (its first word: what the first page changed may follow it)
+		if b.key == "" || len(bw) < 2*anchorLen || bw[0].w != pw[0].w ||
+			!sameWords(bw[len(bw)-anchorLen:], qw[len(qw)-anchorLen:]) {
+			continue
+		}
+		body, dropped := withoutCue(qe.text, pe.text)
+		off := strings.Count(pe.text, "\n") - dropped
+		for _, m := range qe.marked {
+			if m-dropped >= 0 && !slices.Contains(pe.marked, off+m) {
+				pe.marked = append(pe.marked, off+m)
+			}
+		}
+		slices.Sort(pe.marked)
+		pe.text += " " + body
+		pe.key = ov.o.Key(pe.text)
+		qe.key = ""
+		q.rekey()
+		return
 	}
 }
 

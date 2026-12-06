@@ -67,8 +67,13 @@ func (w *MainWindow) putPagesOver(fs []*receivedFile, base, baseName string, hea
 // named baseName, or to keep as they are.
 func (w *MainWindow) askPagesOver(f *receivedFile, baseName string, then func(pagesAnswer)) {
 	var d dialog.Dialog
+	answered := false
 	answer := func(a pagesAnswer) func() {
 		return func() {
+			if answered {
+				return
+			}
+			answered = true
 			w.offering = nil
 			d.Hide()
 			then(a)
@@ -81,6 +86,7 @@ func (w *MainWindow) askPagesOver(f *receivedFile, baseName string, then func(pa
 	over := widget.NewButtonWithIcon(T("Put Them Over…"), theme.ConfirmIcon(), answer(pagesPutOver))
 	over.Importance = widget.HighImportance
 	d = dialog.NewCustomWithoutButtons(T("Revised Pages?"), border(nil, w.dialogButtons(cancel, keep, over), nil, nil, msg), w.fyneWindow)
+	d.SetOnClosed(answer(pagesCancel)) // Escape: as Cancel
 	w.offering = d
 	d.Resize(fitDialog(w.fyneWindow, 560, 260))
 	d.Show()
@@ -104,6 +110,7 @@ type pagesReview struct {
 	apply   *widget.Button
 	d       dialog.Dialog
 	then    func(bool)
+	closed  bool
 }
 
 // reviewPagesOver lays f's pages over base (in the background), then
@@ -184,6 +191,7 @@ func (w *MainWindow) showPagesReview(po *pagesOver, then func(bool)) *pagesRevie
 	}
 	top := container.NewVBox(intro, r.summary, widget.NewSeparator())
 	r.d = dialog.NewCustomWithoutButtons(T("Put Pages Over “%s”", po.baseName), border(top, w.dialogButtons(cancel, r.apply), nil, nil, body), w.fyneWindow)
+	r.d.SetOnClosed(func() { r.close(false) }) // Escape: as Cancel
 	w.reviewing = r
 	r.d.Resize(fitDialog(w.fyneWindow, 900, 620))
 	r.refresh()
@@ -273,6 +281,10 @@ func (r *pagesReview) toggleSkip() {
 
 // close ends the review: with apply, the file becomes the result.
 func (r *pagesReview) close(apply bool) {
+	if r.closed {
+		return
+	}
+	r.closed = true
 	r.w.reviewing = nil
 	r.d.Hide()
 	if apply {

@@ -571,3 +571,29 @@ func TestPartialAndLabels(t *testing.T) {
 		t.Errorf("labels %q", got)
 	}
 }
+
+// A page whose text is in the base twice has two places: the best taken,
+// Place takes the other.
+func TestOverlayChoices(t *testing.T) {
+	block := "INT. HALL - DAY\n\nThe clock on the wall strikes twelve and nobody moves at all.\n\n" +
+		"MARA\nWe wait until the bell rings for the second time tonight.\n\n" +
+		"She sits down by the door and folds her hands in her lap.\n\n"
+	base := "INT. KITCHEN - DAY\n\nBread on the table, still warm from the oven this morning.\n\n" + block +
+		"INT. GARDEN - NIGHT\n\nRain on the leaves, and a light in the window upstairs.\n\n" + block
+	page := Page{Label: "", Set: "Blue", Text: strings.Replace(strings.TrimSpace(block), "twelve", "one", 1), Marked: []int{2}}
+	o := testOptions(nil)
+	_, rep := Overlay(base, []Page{page}, o)
+	p := rep.Pages[0]
+	if p.Choices != 2 || p.Skipped {
+		t.Fatalf("%+v", p)
+	}
+	o.Place = map[int]int{0: 1 - p.Choice}
+	got, rep2 := Overlay(base, []Page{page}, o)
+	q := rep2.Pages[0]
+	if q.Choice != 1-p.Choice || q.From == p.From || q.Problems&Elsewhere != 0 {
+		t.Errorf("moved: %+v, was %+v", q, p)
+	}
+	if strings.Count(got, "strikes one") != 1 || strings.Count(got, "strikes twelve") != 1 {
+		t.Errorf("result:\n%s", got)
+	}
+}

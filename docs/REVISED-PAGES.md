@@ -110,8 +110,11 @@ mergeable.
   everything between their texts; an element pdfin joined over them is taken once, with both pages' marks.
 - **Thresholds** (internal/overlay/place.go): a page is placed by its text when its anchors weigh 0.9 (a
   unique element of six words or more weighs 1); it is flagged under half its elements found, unless the
-  base's pages confirm both edges (a page of mostly new text). Measured on the synthetic sets: placed pages
-  0.6–1.0 found, other scripts' pages placed nowhere.
+  base's pages confirm both edges (a page of mostly new text). Measured on the synthetic sets: pages with a
+  few changes 0.6–1.0 found, A-pages and pages of mostly new text 0.25–0.6, other scripts' pages placed
+  nowhere. Step 4 tunes them on real sets.
+- **A paragraph over two neighbouring pages that pdfin read as two** (another layout, no CONT'D) is joined
+  again when the first begins a base element and the second ends it.
 - **Apply** takes every page not skipped, flagged ones as placed; a page with no place is left out.
 - Lexington: revised pages whose first page is an A-page of new text alone were read as a title page
   (fixed on the parens branch: a page whose header carries a page number is never one).

@@ -251,6 +251,15 @@ func TestRevisedPagesImport(t *testing.T) {
 	if w.importing != iv || len(mustHistory(t, w).Versions) != 1 {
 		t.Fatal("Cancel did not go back to the import")
 	}
+	// Escape on the question: as Cancel
+	iv.d.Hide()
+	w.importing = nil
+	iv.run()
+	waitFor(t, "the question", func() bool { return w.offering != nil })
+	w.offering.Hide()
+	if w.offering != nil || w.importing != iv {
+		t.Fatal("Escape did not go back to the import")
+	}
 	iv.d.Hide()
 	w.importing = nil
 	// Put Them Over…, Apply
@@ -259,6 +268,9 @@ func TestRevisedPagesImport(t *testing.T) {
 	tapIn(t, w, "Put Them Over…")
 	waitFor(t, "the review", func() bool { return w.reviewing != nil })
 	r := w.reviewing
+	if !r.up.Disabled() || !r.down.Disabled() { // one place each: nowhere to move
+		t.Error("Move Up or Down offered for a page with one place")
+	}
 	if len(r.rows) != len(iv.files[0].pages) || r.sel < 0 || r.apply.Disabled() {
 		t.Fatalf("the review: %d rows of %d pages, selected %d", len(r.rows), len(iv.files[0].pages), r.sel)
 	}
@@ -351,4 +363,20 @@ func TestRevisedPagesReview(t *testing.T) {
 	if po.text != before {
 		t.Error("taken again, not as before")
 	}
+}
+
+// Another script format (a German Drehbuch: its headings printed in
+// another order, its pages broken elsewhere): the same.
+func TestOverlayOwnOtherFormat(t *testing.T) {
+	holdUI(t)
+	w, _ := scriptWindow(t, pagesScript())
+	was := w.settings.GetString("script-format")
+	t.Cleanup(func() { w.settings.SetString("script-format", was) })
+	w.setScriptFormat("drehbuch")
+	lockNow(t, w)
+	issueWait(t, w, "White", 1, "")
+	replaceText(t, w, "R2P2 Anna walks", "R2P2 Anna runs")
+	replaceText(t, w, "R6P1 ", "R6P1 "+strings.Repeat("Blue words go on and on here. ", 40))
+	_, po, job := revisedPagesOf(t, w)
+	checkOverlaid(t, w, po, job)
 }
