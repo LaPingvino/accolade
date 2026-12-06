@@ -4,7 +4,7 @@ Fountain is plain text with a few rules. A line's place and its capitals say wha
 
 Every example below is a piece of a .fountain file, exactly as typed.
 
-Accolade reads these rules as the Fountain spec has them. Lexington, which prints the script, read four of them more loosely before (version 1.19): a scene heading or a character cue right under a line of action, any line ending in TO: as a transition, a line of spaces as the end of a speech. A script written against that reading says so when it opens, once: *Keep It As It Was* adds the blank lines and force marks that make it read as before (one Undo takes them back), *Read It the New Way* leaves it as it is.
+Accolade reads these rules as the Fountain spec has them. Lexington, which prints the script, read four of them more loosely before (version 1.19): a scene heading or a character cue right under a line of action, any line ending in TO: as a transition, a line of spaces as the end of a speech. A script written against that reading says so when it opens, once: *Keep It As It Was* adds the blank lines and force marks that make it read as before (one Undo takes them back), *Read It the New Way* leaves it as it is, and *Check Each Place* notes each place where the two readings differ, to settle one by one: each becomes an import note on its line (one Undo takes them all out), which the **Revision** tab steps through and the **Import Notes** pane lists ("Old, looser reading — Transition → Dialogue"), **Take** reading the line as before and **Keep** as the spec does ([Readings in doubt](fixing-imports.md#readings-in-doubt-import-notes)).
 
 ## Title page
 

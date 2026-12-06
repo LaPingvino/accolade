@@ -455,7 +455,8 @@ func titleSampleImage(conf rules.TOMLConf, key, text string, pictures map[string
 	}
 	s := fountain.ParseIn(conf.Language(lang), strings.NewReader(strings.TrimRight(text, "\n")+"\n\n.THE SCRIPT\n"))
 	var d pdf.Drawing
-	pw := &pdf.PDFWriter{Elements: rules.Default, TitlePage: &tpl, TitlePictures: pictures, Record: &d, Language: fontLanguage(lang)}
+	pw := &pdf.PDFWriter{Elements: rules.Default, TitlePage: &tpl, TitlePictures: pictures, Record: &d, Language: fontLanguage(lang),
+		ScriptLanguage: conf.Language(lang)}
 	if _, err := pw.Render(s); err != nil {
 		return nil, err
 	}

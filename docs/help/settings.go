@@ -65,7 +65,7 @@ func settingsPage() string {
 	b.WriteString("\nIn Accolade the editor and the page view follow the script format's margins and styles; the PDF, Word, ODT and HTML exports print with all of it. The sample in the editors is Lexington's own printing.\n")
 
 	b.WriteString("\n## Format files\n\n")
-	b.WriteString("The format editor has these pages: **Format** (name, description, paper, Base), **Elements** (one at a time, with a sample) and **Buttons**.\n\n")
+	b.WriteString("The format editor has these pages: **Format** (name, description, paper, Base), **Elements** (one at a time, with a sample; the scene's has a **Heading Pattern** box, a chip for each part) and **Buttons**.\n\n")
 	for _, f := range rules.FormatFileFields() {
 		fmt.Fprintf(&b, "- **`%s`** — %s\n", f.Key, f.Doc)
 	}

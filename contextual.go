@@ -163,7 +163,7 @@ func (w *MainWindow) ocrAgain() {
 // fixUpTab is the Fix-Up tab's layout.
 func fixUpTab() ribbonTab {
 	return ribbonTab{title: "Fix-Up", contextual: true, forward: true, when: fixingUp, groups: []ribbonGroup{
-		{title: "Fix", homes: []home{big("edit.fixLines"), at("fixup.applyRules")}},
+		{title: "Fix", homes: []home{big("edit.fixLines"), at("fixup.applyRules"), at("revision.notesMeantPrinted")}},
 		// its readings in doubt, by group (doubts_pane.go)
 		{title: "PDF", when: fixingUpPDF, homes: []home{big("edit.importNotes"), big("fixup.ocrAgain"), at("fixup.checkText")}},
 		// an import's own layout (a Final Draft file's), or the standard

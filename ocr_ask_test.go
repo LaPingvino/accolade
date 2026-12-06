@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -47,11 +48,12 @@ func TestScanAsksLanguage(t *testing.T) {
 	}
 	w.importPDFAsync("testdata/scanned-tv-episode.pdf")
 	top := w.fyneWindow.Canvas().Overlays().Top()
-	var pick *widget.Select
+	var pick *languagePicker
 	var walk func(fyne.CanvasObject)
 	walk = func(o fyne.CanvasObject) {
-		if s, ok := o.(*widget.Select); ok {
+		if s, ok := o.(*languagePicker); ok {
 			pick = s
+			return
 		}
 		if c, ok := o.(*fyne.Container); ok {
 			for _, x := range c.Objects {
@@ -70,7 +72,7 @@ func TestScanAsksLanguage(t *testing.T) {
 	if pick == nil {
 		t.Fatal("no language question before OCR")
 	}
-	if pick.Selected == "" {
+	if pick.Selected() == "" {
 		t.Error("no language guessed")
 	}
 	if w.imported != nil {
@@ -231,5 +233,60 @@ func TestGarbledAskReads(t *testing.T) {
 	tapDialogButton(t, w, "Read")
 	if gotText || kept {
 		t.Errorf("tick off: ocrText %v (kept %v)", gotText, kept)
+	}
+}
+
+// tesseractLanguages are the 116 languages Tesseract's data gives
+// Lexington (pdfin.Tesseract.Languages, all of them installed).
+var tesseractLanguages = strings.Fields(`af am ar as az az-Cyrl be bg bn bo br bs ca ceb chr co cs cy da de dv dz el en enm eo es
+	et eu fa fi fil fo fr frk frm fy ga gd gl grc gu he hi hr ht hu hy id is it iu ja jv ka kk km kmr kn ko ky la lb lo lt lv mi
+	mk ml mn mr ms mt my ne nl no oc or pa pl ps pt qu ro ru sa sd si sk sl sq sr sr-Latn su sv sw syr ta te tg th ti to tr tt
+	ug uk ur uz uz-Cyrl vi yi yo zh-Hans zh-Hant`)
+
+// With every language Tesseract reads, the picker is typed to filter:
+// the guess chosen and in sight, a name in itself, in English or by its
+// code finds a language, and the one lit is the one read with.
+func TestLanguagePicker(t *testing.T) {
+	newDialogTestWindow(t)
+	if len(tesseractLanguages) != 116 {
+		t.Fatalf("%d languages", len(tesseractLanguages))
+	}
+	p := newLanguagePicker(tesseractLanguages, "es")
+	if p.Selected() != "es" || len(p.shown) != 116 || p.says.Text != "Chosen: español (es)" {
+		t.Fatalf("chosen %q, %d shown, says %q", p.Selected(), len(p.shown), p.says.Text)
+	}
+	for typed, want := range map[string]string{"Hebrew": "he", "עברית": "he", "uz-cyrl": "uz-Cyrl", "Cebuano": "ceb", "deutsch": "de", "Fraktur": "frk"} {
+		test.Type(p.filter, typed)
+		if p.Selected() != want || len(p.shown) == 0 || p.codes[p.shown[0]] != want && !slices.Contains(p.shown, p.chosen) {
+			t.Errorf("%q: chosen %q, shown %v", typed, p.Selected(), p.shown)
+		}
+		p.filter.SetText("")
+	}
+	// the one chosen stays chosen while the filter shows it
+	p.choose(slices.Index(tesseractLanguages, "pt"))
+	p.filter.SetText("o") // português among many
+	if p.Selected() != "pt" {
+		t.Errorf("a wider filter changed the choice: %q", p.Selected())
+	}
+	p.filter.SetText("zzzz")
+	if p.Selected() != "pt" || len(p.shown) != 0 || !strings.Contains(p.says.Text, "português (pt)") {
+		t.Errorf("nothing found: %q, %q", p.Selected(), p.says.Text)
+	}
+	// every language has a name of its own, not only its code
+	for _, c := range tesseractLanguages {
+		if l := ocrLanguageLabel(c); strings.HasPrefix(l, c+" ") || l == c {
+			t.Errorf("%s: %q", c, l)
+		}
+	}
+	// the guess from a file's name, any language (a Spanish source PDF)
+	w, _ := newDialogTestWindow(t)
+	if got := w.guessOCRLanguage(fileLanguageTag("/s/novela.es.pdf"), tesseractLanguages); got != "es" {
+		t.Errorf("novela.es.pdf: %q", got)
+	}
+	if got := w.guessOCRLanguage(fileLanguageTag("/s/hadithi.sw.pdf"), tesseractLanguages); got != "sw" {
+		t.Errorf("hadithi.sw.pdf: %q", got)
+	}
+	if got := ocrMatch("pt-BR", tesseractLanguages); got != "pt" {
+		t.Errorf("pt-BR: %q", got)
 	}
 }

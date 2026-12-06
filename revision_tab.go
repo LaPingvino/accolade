@@ -656,10 +656,10 @@ func revisionCommands() []*command {
 			tip:  "The import note at the cursor: one of its alternatives in place of the reading, its note taken out (or on every line like it, previewed); Keep keeps the reading",
 			when: func(e cmdEnv) bool { return !e.away && !e.markdown }, enabled: func(e cmdEnv) bool { return e.rev.doubt }, submenu: (*MainWindow).takeMenu},
 		{id: "revision.keepReading", label: "Keep Reading", ex: "keep-reading", icon: theme.DocumentSaveIcon,
-			tip:  "The import note at the cursor: its reading kept as the PDF import read it, the note taken out (Undo brings it back)",
+			tip:  "The import note at the cursor: its reading kept as it is, the note taken out (Undo brings it back)",
 			when: func(e cmdEnv) bool { return !e.away && !e.markdown }, enabled: func(e cmdEnv) bool { return e.rev.doubt }, run: (*MainWindow).keepReading},
 		{id: "revision.show.import", label: "Show Import Notes", ex: "show-import-notes",
-			tip:            "Step through import notes too: the readings a PDF import was in doubt about (the Import Notes pane lists them by group)",
+			tip:            "Step through import notes too: the readings in doubt that a PDF import or a check of the script noted (the Import Notes pane lists them by group)",
 			ribbonLabelFor: func(*MainWindow) string { return TC("note", "Import") },
 			when:           func(e cmdEnv) bool { return !e.markdown && !e.rev.src },
 			checked:        (*MainWindow).importsShown, run: (*MainWindow).toggleImports},
@@ -685,6 +685,10 @@ func revisionCommands() []*command {
 			tip:  "Every cut in the cursor's scene back in the script, one undo step",
 			when: func(e cmdEnv) bool { return !e.away && !e.markdown }, enabled: func(e cmdEnv) bool { return e.rev.sceneCuts > 0 }, run: (*MainWindow).restoreSceneCuts},
 	}
+	cmds = append(cmds, &command{id: "revision.notesMeantPrinted", label: "Find Notes Meant Printed", ribbonLabel: "Meant Printed?", ex: "notes-meant-printed",
+		icon: theme.SearchIcon,
+		tip:  "Notes that read as a sound or music cue ([[SFX: a door slams]]), which no output prints: each noted where it is, to print it (Take) or leave it a note (Keep)",
+		when: func(e cmdEnv) bool { return !e.away && !e.markdown }, run: (*MainWindow).findNotesMeantPrinted})
 	cmds = append(cmds, dismissedPlaceCommand())
 	for k := range noteFilters {
 		name, what := noteFilterNames[k], noteFilterLabels[k]
@@ -718,7 +722,7 @@ func revisionTab() ribbonTab {
 		// the Import Notes pane takes a group of them at once (doubts_pane.go);
 		// where dismissed findings are kept is a setting, behind the launcher
 		{title: "All at Once", homes: []home{at("revision.removeDone"), at("revision.restoreScene"), at("edit.importNotes")},
-			more: []home{at("revision.dismissInDoc")}},
+			more: []home{at("revision.notesMeantPrinted"), at("revision.dismissInDoc")}},
 		// a statistic with its call to action (beat_place.go)
 		{title: "Beats", when: func(e cmdEnv) bool { return !e.markdown }, homes: []home{big("revision.beats"), at("revision.nextOff"), at("revision.previousOff"), {id: "write.insertStructure", short: "Insert Beats"}},
 			// its settings, behind its launcher
