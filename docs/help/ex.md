@@ -398,6 +398,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:leave** — Leave the script as it is here, then the next change (Compare > Leave) (while the Compare tab is there)
 - **:take-scene** — Take every change in this change's scene (Compare > Take All From This Scene) (while the Compare tab is there)
 - **:merge-taken** — Write what is taken into the script, as a new draft (Compare > Merge Taken Changes) (while the Compare tab is there)
+- **:step-through-changes** — The differences from this version, stepped through in the script on the Revision tab: Next (F8) stops at each, Take Theirs or Keep Mine (Compare > Step Through in the Script) (while the Compare tab is there)
 - **:close-compare** — Compare > Close Compare (while the Compare tab is there)
 
 ### Preview
@@ -475,7 +476,10 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:previous-item** — The open item before the cursor's, of the kinds shown (Revision > Step > Previous Open Item)
 - **:open-items** — Where the cursor is among the open items: the Notes pane lists them (Revision > Step > Open Items)
 - **:keep-finding** — The finding at the cursor written into the text as a revision note ([[revision: …]] at its line's end; in Markdown <!-- revision: … --> under its paragraph): saved with it, picked up later; an import note's reading kept as read, its note taken out (Revision > Item > Keep as Revision Note)
-- **:take-alternative** `item` — The import note at the cursor: one of its alternatives in place of the reading, its note taken out (or on every line like it, previewed); Keep keeps the reading (Revision > Item > Take Alternative) (screenplay)
+- **:take-alternative** `item` — The import note at the cursor: one of its alternatives in place of the reading, its note taken out (or on every line like it, previewed); Keep keeps the reading. A difference from a version: its text taken in place of the script's (Take Theirs) (Revision > Item > Take Alternative) (screenplay)
+- **:take-theirs** — The difference at the cursor: the version's text in its place (a join or a split, all its pieces), what the script carries that the version has not kept; one undo step (Revision > Item > More… > Take Theirs) (not in the browser)
+- **:keep-mine** — The difference at the cursor set aside: the script stays as it is, Next no longer stops there (Undo brings it back) (Revision > Item > More… > Keep Mine) (not in the browser)
+- **:differences-from** — Step through the places the script differs from a version too: a version picked (a Markdown document's documents' too), form-only changes or not; or stop (Revision > Show > Differences From)
 - **:keep-reading** — The import note at the cursor: its reading kept as it is, the note taken out (Undo brings it back) (Revision > Item > More… > Keep Reading) (screenplay)
 - **:show-import-notes** — Step through import notes too: the readings in doubt that a PDF import or a check of the script noted (the Import Notes pane lists them by group) (Revision > Show > Show Import Notes) (screenplay)
 - **:dismiss-item** — A finding out of sight, a line beside the document or in its notes, as Dismissed in Doc says (opening the file again keeps it so; deleting the line brings it back); a note, to-do or revision note taken out of the script (Undo brings it back) (Revision > Item > Dismiss Item)

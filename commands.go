@@ -94,6 +94,7 @@ type cmdEnv struct {
 	// compare: Compare is the middle tab in front; compareChanged: with
 	// changes to go to (compare_tab.go)
 	compare, compareChanged bool
+	compareVersion          bool // Compare compares a version Step Through in the Script can step through
 	// merging: Compare is merging (File > Merge Changes…); mergeTaken:
 	// with a change taken
 	merging, mergeTaken bool
@@ -231,6 +232,9 @@ type command struct {
 	// grey them; the palette and the ribbon look at it.
 	enabled func(cmdEnv) bool
 	checked func(w *MainWindow) bool
+	// direct, with a submenu: while true, its button runs it instead of
+	// showing the menu (Take on a difference: Take Theirs at once)
+	direct func(w *MainWindow) bool
 	// nameFor, if set, is its ribbon button's tooltip and screen-reader
 	// name as the window has it now (Page Setup…'s summary)
 	nameFor func(w *MainWindow) string

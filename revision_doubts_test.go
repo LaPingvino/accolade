@@ -188,23 +188,25 @@ func TestRevisionReadoutFits(t *testing.T) {
 		return b.String() + tail
 	}
 	kinds := []struct {
-		name string
-		text func(n int) string
+		name    string
+		text    func(n int) string
+		version func(n int) string // a version to step through the differences from (revision_diffs.go)
 	}{
-		{"To do", func(n int) string { return many(n, "", "INT. HARBOUR - NIGHT\n\nRain. [[todo: call Bram]]\n\n", "") }},
-		{"Note", func(n int) string { return many(n, "", "INT. HARBOUR - NIGHT\n\nRain. [[the boat is late]]\n\n", "") }},
+		{"To do", func(n int) string { return many(n, "", "INT. HARBOUR - NIGHT\n\nRain. [[todo: call Bram]]\n\n", "") }, nil},
+		{"Note", func(n int) string { return many(n, "", "INT. HARBOUR - NIGHT\n\nRain. [[the boat is late]]\n\n", "") }, nil},
 		{"Cut", func(n int) string {
 			return many(n, "INT. HARBOUR - NIGHT\n\nRain.\n\n", "/* EXT. QUAY - NIGHT\n\nGone.\n*/\n\n", "")
-		}},
-		{"Beat", func(n int) string { return many(n, "", "= Anna waits for a letter.\n\n", "") }},
+		}, nil},
+		{"Beat", func(n int) string { return many(n, "", "= Anna waits for a letter.\n\n", "") }, nil},
 		{"Unsorted", func(n int) string {
 			return many(n, "INT. HARBOUR - NIGHT\n\nRain.\n\n/* Notes\n\n", "An idea for later.\n\n", "*/\n")
-		}},
+		}, nil},
 		{"Revision", func(n int) string {
 			return many(n, "", "INT. HARBOUR - NIGHT\n\nRain. [[revision: tighten this]]\n\n", "")
-		}},
-		{"Check", func(n int) string { return many(n, "", "INT. HARBOUR\n\nRain.\n\n", "") }},
-		{"Import", func(n int) string { return many(n/2, "", ruleScript()+"\n", "") }},
+		}, nil},
+		{"Check", func(n int) string { return many(n, "", "INT. HARBOUR\n\nRain.\n\n", "") }, nil},
+		{"Import", func(n int) string { return many(n/2, "", ruleScript()+"\n", "") }, nil},
+		{"Change", func(n int) string { _, now := bigDiffScript(n); return now }, func(n int) string { v, _ := bigDiffScript(n); return v }},
 	}
 	w := suggestWindow(t, suggestScript)
 	r := ribbonOnFor(t, w)
@@ -213,6 +215,11 @@ func TestRevisionReadoutFits(t *testing.T) {
 	for _, k := range kinds {
 		for _, n := range []int{42, 460, 1250} {
 			w.textEditor.SetText(k.text(n))
+			if k.version != nil {
+				w.startDiffs("v1", "", "First Draft", k.version(n), false, nil)
+			} else {
+				w.stopDiffs()
+			}
 			var of []openItem
 			for _, it := range w.shownOpenItems() {
 				if it.Kind.String() == k.name {
@@ -232,10 +239,8 @@ func TestRevisionReadoutFits(t *testing.T) {
 			}
 			room, width := r.groups.Size().Width, r.groupBox.MinSize().Width
 			switch {
-			case width > room && n < 1000:
+			case width > room: // four digits too
 				t.Errorf("%s: the Revision tab %v wide, more than %v", got, width, room)
-			case width > room: // four digits may go past: the groups scroll, as at any narrow width
-				t.Logf("%s: %v wide, %v room: the groups scroll", got, width, room)
 			case testing.Verbose():
 				t.Logf("%-20s %4.0f of %4.0f", got, width, room)
 			}

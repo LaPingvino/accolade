@@ -322,10 +322,13 @@ func (w *MainWindow) openItems() []openItem {
 func (w *MainWindow) revItems() []openItem {
 	ed, src := w.revEditor()
 	items := w.itemsIn(ed, w.markdown || src)
-	if ed == nil || src || w.markdown {
+	if ed == nil || src {
 		return items
 	}
-	return withImports(items, importItems(ed.Text()))
+	if !w.markdown {
+		items = withImports(items, importItems(ed.Text()))
+	}
+	return withImports(items, w.diffItems(ed.Text())) // the differences from a version (revision_diffs.go)
 }
 
 // itemsIn are an editor's open items and findings: a screenplay's

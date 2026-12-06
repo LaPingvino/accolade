@@ -222,3 +222,28 @@ func TestJoinSinceAndTag(t *testing.T) {
 		t.Error("joined nothing")
 	}
 }
+
+// A marked step changes no text: undone and redone in its turn, its tag
+// told, the cursor back where it was.
+func TestMarkStep(t *testing.T) {
+	b := New("one two")
+	b.SetCursor(3, false)
+	b.Insert("!")
+	b.SetCursor(0, false)
+	b.Mark("kept")
+	if b.UndoTag() != "kept" || b.Steps() != 2 {
+		t.Fatalf("tag %v, %d steps", b.UndoTag(), b.Steps())
+	}
+	b.SetCursor(5, false)
+	rev := b.Rev()
+	if !b.Undo() || b.Text() != "one! two" || b.Rev() != rev || b.Cursor() != 0 {
+		t.Fatalf("undo of the mark: %q rev %d→%d cursor %d", b.Text(), rev, b.Rev(), b.Cursor())
+	}
+	if b.RedoTag() != "kept" || !b.Redo() || b.UndoTag() != "kept" {
+		t.Fatalf("redo of the mark")
+	}
+	b.Undo()
+	if !b.Undo() || b.Text() != "one two" {
+		t.Fatalf("the edit before: %q", b.Text())
+	}
+}

@@ -59,8 +59,8 @@ func doubtWords(n importNote) string {
 	return T("“%s” or %s?", readingText(n.Doubt, n.Reading), strings.Join(alts, T(" or ")))
 }
 
-// withImports are items with the import notes put in among them by
-// place (the unsorted notes still last).
+// withImports are items with the import notes (or the differences from
+// a version) put in among them by place (the unsorted notes still last).
 func withImports(items, imports []openItem) []openItem {
 	if len(imports) == 0 {
 		return items
@@ -123,8 +123,12 @@ func (w *MainWindow) keepCurrent() {
 	if !ok {
 		return
 	}
-	if it.Kind == openImport {
+	switch it.Kind {
+	case openImport:
 		w.keepReading()
+		return
+	case openDiff:
+		w.keepMine()
 		return
 	}
 	w.keepFinding(it)
@@ -136,6 +140,9 @@ func (w *MainWindow) takeMenu() *fyne.Menu {
 	var items []*fyne.MenuItem
 	if ed, src := w.revEditor(); ed != nil && !src {
 		items = append(items, w.takeItems(ed.CursorOffset())...)
+	}
+	if w.onDiff() {
+		items = append([]*fyne.MenuItem{fyne.NewMenuItem(T("Take Theirs"), w.takeTheirs)}, items...)
 	}
 	if len(items) == 0 { // the cursor on none: the list of them (and the palette finds Take)
 		items = append(items, fyne.NewMenuItem(T("All Import Notes…"), w.showImportNotes))
@@ -175,6 +182,9 @@ func (w *MainWindow) keepNamed() string {
 			if n, ok := w.importNoteOf(items[i]); ok {
 				return T("Keep “%s”", shortReading(readingText(n.Doubt, n.Reading), 40))
 			}
+			if items[i].Kind == openDiff {
+				return T("Keep Mine: %s", firstLine(items[i].Text))
+			}
 		}
 	}
 	return T("Keep as Revision Note")
@@ -199,4 +209,33 @@ func (w *MainWindow) importsShown() bool { return !w.openHide[openImport] }
 func (w *MainWindow) toggleImports() {
 	w.openHide[openImport] = !w.openHide[openImport]
 	w.ribbonRefresh()
+}
+
+// onDiff tells whether the cursor is on a difference from a version
+// (revision_diffs.go): Take and Keep take or keep it.
+func (w *MainWindow) onDiff() bool {
+	ed, src := w.revEditor()
+	if ed == nil || src || w.diffs == nil {
+		return false
+	}
+	items := w.shownOpenItems()
+	i := currentOpen(items, ed.CursorOffset())
+	return i >= 0 && items[i].Kind == openDiff
+}
+
+// keepLabel is Keep's label on the ribbon: on a difference, Keep Mine
+// (over two lines, as narrow as Keep).
+func (w *MainWindow) keepLabel() string {
+	if w.onDiff() {
+		return T("Keep Mine")
+	}
+	return T("Keep")
+}
+
+// takeNamed is Take's name: what it takes now.
+func (w *MainWindow) takeNamed() string {
+	if w.onDiff() {
+		return T("Take Theirs")
+	}
+	return T("Take Alternative")
 }

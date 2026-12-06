@@ -147,7 +147,24 @@ func SplitAt(text string, isHeading func(string) bool) []Placed {
 
 // Diff compares the old elements with the new, as aligned (align.go).
 func Diff(old, new []Element) []Row {
+	rows, _ := DiffAt(old, new)
+	return rows
+}
+
+// At is where a row's texts are: the old and the new element it is (or
+// is a piece of), -1 where it has none.
+type At struct{ Old, New int }
+
+// DiffAt is Diff with where each row is: a step through the differences
+// in the text goes to the new element's place, and takes a piece's
+// whole element.
+func DiffAt(old, new []Element) ([]Row, []At) {
 	var rows []Row
+	var ats []At
+	put := func(r Row, i, j int) {
+		rows = append(rows, r)
+		ats = append(ats, At{i, j})
+	}
 	ok, nk := outlineKinds(old), outlineKinds(new)
 	pair := func(o, n string, heading, ol bool, form bool) Row {
 		if o == n {
@@ -162,13 +179,13 @@ func Diff(old, new []Element) []Row {
 	for _, r := range diffIdx(old, new, true) {
 		switch {
 		case r.kind == Same:
-			rows = append(rows, Row{Kind: Same, Old: old[r.i].Text, New: new[r.j].Text, Heading: new[r.j].Heading, Outline: nk[r.j] != 0})
+			put(Row{Kind: Same, Old: old[r.i].Text, New: new[r.j].Text, Heading: new[r.j].Heading, Outline: nk[r.j] != 0}, r.i, r.j)
 		case r.kind == Removed:
-			rows = append(rows, Row{Kind: Removed, Old: old[r.i].Text, Heading: old[r.i].Heading, Outline: ok[r.i] != 0})
+			put(Row{Kind: Removed, Old: old[r.i].Text, Heading: old[r.i].Heading, Outline: ok[r.i] != 0}, r.i, -1)
 		case r.kind == Added:
-			rows = append(rows, Row{Kind: Added, New: new[r.j].Text, Heading: new[r.j].Heading, Outline: nk[r.j] != 0})
+			put(Row{Kind: Added, New: new[r.j].Text, Heading: new[r.j].Heading, Outline: nk[r.j] != 0}, -1, r.j)
 		case r.ni == 1 && r.nj == 1:
-			rows = append(rows, pair(old[r.i].Text, new[r.j].Text, new[r.j].Heading, nk[r.j] != 0, false))
+			put(pair(old[r.i].Text, new[r.j].Text, new[r.j].Heading, nk[r.j] != 0, false), r.i, r.j)
 		case r.ni == 1: // the old one, cut in the new's pieces
 			es := new[r.j : r.j+r.nj]
 			var parts []string
@@ -180,17 +197,17 @@ func Diff(old, new []Element) []Row {
 			ps := cut(old[r.i].Text, parts)
 			for x, e := range es {
 				if nk[r.j+x] != 0 {
-					rows = append(rows, Row{Kind: Added, New: e.Text, Outline: true})
+					put(Row{Kind: Added, New: e.Text, Outline: true}, -1, r.j+x)
 					continue
 				}
 				if ps[0] == "" {
-					rows = append(rows, Row{Kind: Added, New: e.Text, Heading: e.Heading})
+					put(Row{Kind: Added, New: e.Text, Heading: e.Heading}, -1, r.j+x)
 				} else {
 					p := pair(ps[0], e.Text, e.Heading, false, true)
 					if p.Piece = SplitNext; len(ps) == 1 {
 						p.Piece = SplitPrev
 					}
-					rows = append(rows, p)
+					put(p, r.i, r.j+x)
 				}
 				ps = ps[1:]
 			}
@@ -205,17 +222,17 @@ func Diff(old, new []Element) []Row {
 			ps := cut(new[r.j].Text, parts)
 			for x, e := range es {
 				if ok[r.i+x] != 0 {
-					rows = append(rows, Row{Kind: Removed, Old: e.Text, Outline: true})
+					put(Row{Kind: Removed, Old: e.Text, Outline: true}, r.i+x, -1)
 					continue
 				}
 				if ps[0] == "" {
-					rows = append(rows, Row{Kind: Removed, Old: e.Text, Heading: e.Heading})
+					put(Row{Kind: Removed, Old: e.Text, Heading: e.Heading}, r.i+x, -1)
 				} else {
 					p := pair(e.Text, ps[0], e.Heading, false, true)
 					if p.Piece = JoinsNext; len(ps) == 1 {
 						p.Piece = JoinsPrev
 					}
-					rows = append(rows, p)
+					put(p, r.i+x, r.j)
 				}
 				ps = ps[1:]
 			}
@@ -239,7 +256,7 @@ func Diff(old, new []Element) []Row {
 			gone[k] = gone[k][1:]
 		}
 	}
-	return rows
+	return rows, ats
 }
 
 // Alike tells whether two elements share half their words or more, in

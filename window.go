@@ -145,6 +145,7 @@ type MainWindow struct {
 	changesPanel *changesPanel
 	cards        *cardsView
 	compare      *compareView // Compare, a middle tab (drafts_view.go)
+	diffs        *diffStep    // the differences from a version, stepped through on the Revision tab (revision_diffs.go)
 	// versions: the Versions view, a middle tab; versionText a version
 	// opened (versions_view.go); since: Flexible's Changes Since
 	// (versions_commands.go)
@@ -1540,6 +1541,7 @@ func (w *MainWindow) onTextChanged(text string) {
 	}
 	w.scheduleSceneNumbers()
 	w.scheduleRevisionMarks()
+	w.scheduleDiffs() // the differences stepped through (revision_diffs.go)
 	w.scheduleBreakdown()
 	w.scheduleOpen()    // what is open: the status bar's count, the margin's marks (notes_marks.go)
 	w.dock.edited(text) // the panes in the dock (dock.go)

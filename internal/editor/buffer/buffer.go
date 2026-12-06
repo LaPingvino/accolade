@@ -253,6 +253,19 @@ func (b *Buffer) Amend(start, end int, text string) {
 	}
 }
 
+// Mark makes a step of no edit, tagged: something done that changes no
+// text but is undone and redone with the edits (Accolade's Keep Mine).
+// Undo and Redo of it change nothing; the owner hears of it by its tag
+// (UndoTag, RedoTag). Nothing within a Group.
+func (b *Buffer) Mark(tag any) {
+	if b.group != nil {
+		return
+	}
+	b.breakTyping()
+	b.undo = append(b.undo, step{beforeCursor: b.cursor, beforeAnchor: b.anchor, afterCursor: b.cursor, afterAnchor: b.anchor, tag: tag})
+	b.redo = nil
+}
+
 // Steps is how many steps there are to undo: a mark for JoinSince.
 func (b *Buffer) Steps() int { return len(b.undo) }
 

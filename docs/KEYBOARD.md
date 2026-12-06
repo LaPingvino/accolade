@@ -358,6 +358,9 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Open Items | `revision.where` |  |  |  | R 4 | :open-items |
 | Keep as Revision Note | `revision.keep` |  |  |  |  | :keep-finding |
 | Take Alternative | `revision.take` |  |  |  |  | :take-alternative |
+| Take Theirs | `revision.takeTheirs` |  |  |  |  | :take-theirs |
+| Keep Mine | `revision.keepMine` |  |  |  |  | :keep-mine |
+| Differences From… | `revision.show.diffs` |  |  |  | R S | :differences-from |
 | Keep Reading | `revision.keepReading` |  |  |  |  | :keep-reading |
 | Show Import Notes | `revision.show.import` |  |  |  | R I | :show-import-notes |
 | Dismiss Item | `revision.dismiss` |  |  |  |  | :dismiss-item |
@@ -375,8 +378,8 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Show Beats | `revision.show.beats` |  |  |  | R B | :show-beats |
 | Show Revision Notes | `revision.show.revision` |  |  |  | R R | :show-revision-notes |
 | Show Findings | `revision.show.checks` |  |  |  | R H | :show-findings |
-| Where the Beats Land | `revision.beats` |  |  |  | R S | :where-beats-land |
-| Next Section Off Its Range | `revision.nextOff` |  |  |  | R E | :next-off-range |
+| Where the Beats Land | `revision.beats` |  |  |  | R E | :where-beats-land |
+| Next Section Off Its Range | `revision.nextOff` |  |  |  | R X | :next-off-range |
 | Previous Section Off Its Range | `revision.previousOff` |  |  |  | R V | :previous-off-range |
 | Every Section Is a Beat | `set.everySectionBeat` |  |  |  |  | :every-section-beat |
 | Follow | `session.follow` |  |  |  |  | :follow |
@@ -389,6 +392,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Leave | `compare.leave` |  |  |  |  | :leave |
 | Take All From This Scene | `compare.takeScene` |  |  |  |  | :take-scene |
 | Merge Taken Changes | `compare.merge` |  |  |  |  | :merge-taken |
+| Step Through in the Script | `compare.stepThrough` |  |  |  |  | :step-through-changes |
 | Close Compare | `compare.close` |  |  |  |  | :close-compare |
 | Stages… | `view.stages` |  |  |  | S T | :stages |
 | Lock Source | `source.lock` |  |  |  |  | :lock-source |
@@ -441,7 +445,7 @@ The browser's are Chromium's reserved commands (chrome/browser/ui/accelerator_ta
 
 ## Clashes, per mode and platform
 
-None: TestNoKeyClashes looks at every state of the window with commands of its own (screenplay, Markdown, screenplay, adapting and in production, the source in the middle, the stripboard, the cards, the cards' timeline, the pages, Markdown's Live Preview, the ribbon, Smart, the ribbon, Fixed, with pandoc, an import to fix, the title page, a character, a shared script, Compare, merging, the Table Read, a phone, a format with buttons of its own), on each platform, and fails on two commands with one key, a command with a key its platform keeps, and a command with a key vim's or helix's normal mode takes (vim: Ctrl+R, Alt+J, Alt+K, Alt+H, Alt+L, Shift+Alt+J, Shift+Alt+K, Shift+Alt+H, Shift+Alt+L; helix: Ctrl+R, Alt+J, Alt+K, Alt+H, Alt+L, Shift+Alt+J, Shift+Alt+K, Shift+Alt+H, Shift+Alt+L, Alt+S, Alt+,, Alt+\`, Shift+Alt+\`; the menus' shortcuts are seen first, so such a command would take the key from the mode). TestModeKeysDocumented types every key in each mode and fails on one that does something without a line in the modes' table (vim_keys.go), which the help pages are made from.
+None: TestNoKeyClashes looks at every state of the window with commands of its own (screenplay, Markdown, screenplay, adapting and in production, the source in the middle, the stripboard, the cards, the cards' timeline, the pages, Markdown's Live Preview, the ribbon, Smart, the ribbon, Fixed, with pandoc, an import to fix, the title page, a character, a shared script, Compare, merging, the differences from a version, the Table Read, a phone, a format with buttons of its own), on each platform, and fails on two commands with one key, a command with a key its platform keeps, and a command with a key vim's or helix's normal mode takes (vim: Ctrl+R, Alt+J, Alt+K, Alt+H, Alt+L, Shift+Alt+J, Shift+Alt+K, Shift+Alt+H, Shift+Alt+L; helix: Ctrl+R, Alt+J, Alt+K, Alt+H, Alt+L, Shift+Alt+J, Shift+Alt+K, Shift+Alt+H, Shift+Alt+L, Alt+S, Alt+,, Alt+\`, Shift+Alt+\`; the menus' shortcuts are seen first, so such a command would take the key from the mode). TestModeKeysDocumented types every key in each mode and fails on one that does something without a line in the modes' table (vim_keys.go), which the help pages are made from.
 
 Found and fixed by this audit:
 
