@@ -644,7 +644,6 @@ func (w *MainWindow) showOpened(r opened) {
 		}
 	}
 	w.newDocument() // read: a shared script stays with the peers
-	w.cancelAutoSave()
 	w.forgetUnsavedSource()
 	w.forgetUnsavedExtras()
 	w.setBundle(r.bundle)
@@ -667,6 +666,7 @@ func (w *MainWindow) showOpened(r opened) {
 	}
 	w.textEditor.SetText(text)
 	w.textEditor.SetCursorOffset(0)
+	w.cancelAutoSave()                          // opened, not typed: nothing to save yet
 	w.hasChanges = r.imported || r.before != "" // a bundle's: both texts the same again on the next save
 	w.rememberRecent(cmp.Or(r.source, r.path))  // Open Recent opens (imports) it again
 	if r.imported {
@@ -846,15 +846,12 @@ func (w *MainWindow) writeScript(filePath string, data, native []byte) error {
 			return errors.New(T("a bundle folder cannot be saved in the browser: use .accolade or .textpack"))
 		}
 		gen := w.bundleGen
-		save := w.bundleSaveOf(filePath, data, native)
-		save.form = form
-		var extra []bundleFile
-		if w.bundle == nil { // a plain script made a bundle: its extras carried in
-			var err error
-			if extra, err = w.extrasHome().all(); err != nil {
-				return fmt.Errorf(T("could not read the drafts to carry in: %v"), err)
-			}
+		save, err := w.bundleSaveOf(filePath, data, native)
+		if err != nil {
+			return err
 		}
+		save.form = form
+		extra := save.extra
 		var source []byte
 		if w.bundle == nil { // and its source (relocate.go)
 			source = w.carrySource
