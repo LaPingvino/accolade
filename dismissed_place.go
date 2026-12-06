@@ -242,8 +242,9 @@ func (w *MainWindow) moveDismissed() error {
 
 // dismissedAfterRename follows a loose document's sidecar to its new
 // name (a rename takes it along, Save As copies it); into a bundle it
-// goes once the bundle is written.
-func (w *MainWindow) dismissedAfterRename(oldPath, newPath string) {
+// goes once the bundle is written (f's writes, relocate.go).
+func dismissedAfterRename(f relocFront, oldPath, newPath string) {
+	w := f.doc()
 	if oldPath == "" || newPath == "" || inBrowser || sameFile(oldPath, newPath) {
 		return
 	}
@@ -264,12 +265,12 @@ func (w *MainWindow) dismissedAfterRename(oldPath, newPath string) {
 		_ = os.WriteFile(to, data, 0o644)
 		return
 	}
-	w.afterBundleWrites(func() {
+	f.afterBundleWrites(func() {
 		if w.bundle == nil || !sameFile(w.bundle.Path, newPath) {
 			return
 		}
 		keys := slices.Collect(maps.Keys(parseDismissed(data)))
-		if w.writeBeside(keys) == nil && gone {
+		if f.writeDismissed(keys) == nil && gone {
 			_ = os.Remove(from)
 		}
 	})

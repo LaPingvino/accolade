@@ -402,7 +402,7 @@ func TestIssuesInBundle(t *testing.T) {
 	if err := w.saveToFile(p); err != nil {
 		t.Fatal(err)
 	}
-	w.typeAfterRename("", "untitled.fountain", p, p)
+	typeAfterRename(w, "", "untitled.fountain", p, p)
 	w.currentFile = p
 	issueNow(t, w, "White", time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local))
 	replaceText(t, w, "Mud everywhere.", "Mud, and a dog.")

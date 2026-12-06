@@ -120,15 +120,19 @@ func decisiveExtension(name string) bool {
 // what it is, and the choice moves with it. oldName and newName are the
 // names (an unsaved document's too), oldPath and newPath the files ("" for
 // none).
-func (w *MainWindow) typeAfterRename(oldPath, oldName, newPath, newName string) {
-	w.sourceAfterRename(oldPath, newPath)    // and its source with it (source.go)
-	w.extrasAfterRename(oldPath, newPath)    // and its drafts (extras.go)
-	w.dismissedAfterRename(oldPath, newPath) // and its dismissed findings (dismissed_place.go)
+// In a window or a terminal alike (f, relocate.go).
+func typeAfterRename(f relocFront, oldPath, oldName, newPath, newName string) {
+	w := f.doc()
+	w.sourceAfterRename(oldPath, newPath)                      // and its source with it (source.go)
+	w.extrasAfterRename(oldPath, newPath, f.afterBundleWrites) // and its drafts (extras.go)
+	dismissedAfterRename(f, oldPath, newPath)                  // and its dismissed findings (dismissed_place.go)
 	if oldPath != "" && absPath(oldPath) != absPath(newPath) {
 		w.rememberType(oldPath, isMarkdownFile(oldPath)) // forgotten
 	}
 	if decisiveExtension(newName) && !strings.EqualFold(filepath.Ext(oldName), filepath.Ext(newName)) {
-		w.modeFromName(newName)
+		if md, ok := kindOfName(newName); ok { // the mode its name says
+			f.setMarkdown(md)
+		}
 	}
 	w.rememberType(newPath, w.markdown)
 }

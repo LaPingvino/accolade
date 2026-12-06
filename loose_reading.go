@@ -168,7 +168,7 @@ func (w *MainWindow) readTheNewWay() {
 // looseAnswer is what was answered for a script: "keep", "check", "new"
 // or "".
 // A script not saved yet: the window's answer, while it is open.
-func (w *MainWindow) looseAnswer(script string) string {
+func (w *docFile) looseAnswer(script string) string {
 	if script == "" {
 		return w.looseUnsaved
 	}
@@ -185,7 +185,7 @@ func (w *MainWindow) looseAnswer(script string) string {
 }
 
 // rememberLooseAnswer keeps the answer for a script ("" forgets it).
-func (w *MainWindow) rememberLooseAnswer(script, how string) {
+func (w *docFile) rememberLooseAnswer(script, how string) {
 	if script == "" {
 		w.looseUnsaved = how
 		return
@@ -213,7 +213,7 @@ func (w *MainWindow) rememberLooseAnswer(script, how string) {
 
 // looseAfterRename carries a script's answer to its new name (a script
 // saved for the first time: the window's answer).
-func (w *MainWindow) looseAfterRename(from, to string) {
+func (w *docFile) looseAfterRename(from, to string) {
 	how := w.looseAnswer(from)
 	if how == "" || to == "" {
 		return

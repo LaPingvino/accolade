@@ -318,8 +318,10 @@ func (w *docFile) dropUnsavedExtras() {
 // (writeScript), the old kept copy then let go of if the old file is
 // gone; from plain to plain the kept copy's memory moves, the folder
 // beside is copied (Save As) or renamed (rename). A bundle saved as a
-// plain file placed its extras itself (flatten.go).
-func (w *MainWindow) extrasAfterRename(oldPath, newPath string) {
+// plain file placed its extras itself (flatten.go). afterWrites runs
+// what waits for the bundle written (the window's background writes;
+// the terminal's are done).
+func (w *docFile) extrasAfterRename(oldPath, newPath string, afterWrites func(func())) {
 	if newPath == "" || (oldPath != "" && absPath(oldPath) == absPath(newPath)) {
 		return
 	}
@@ -340,7 +342,7 @@ func (w *MainWindow) extrasAfterRename(oldPath, newPath string) {
 		if old.kind == extrasKept && oldGone {
 			w.rememberExtras(oldPath, "")
 			dir := string(old.dir)
-			w.afterBundleWrites(func() {
+			afterWrites(func() {
 				if w.bundle != nil && sameFile(w.bundle.Path, newPath) {
 					w.discard(dir) // parked while a rename can be taken back
 				}

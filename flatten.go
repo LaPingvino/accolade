@@ -3,6 +3,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 )
 
@@ -23,9 +24,34 @@ const (
 	flattenDrop                        // left out
 )
 
+// leftBundle puts what bundle b kept beside the plain script at p, now
+// written, as the script leaves the bundle: its source (entry, src;
+// entry "" none) beside it where a rename put it (sourceBeside), else
+// kept by Accolade; its drafts and production files as flattenTo says.
+// A window's save and a terminal's alike.
+func (w *docFile) leftBundle(b *textBundle, p, entry string, src []byte) error {
+	how := w.flattenTo
+	w.flattenTo = flattenKept
+	switch {
+	case entry == "":
+	case w.sourceBeside != "": // beside it, with the drafts' folder (relocate.go)
+		if err := writeFileAtomic(w.sourceBeside, src); err != nil {
+			return fmt.Errorf(T("the script is saved, but its source could not be put beside it: %v"), err)
+		}
+	case w.chosenSource(p) == "":
+		if kept, err := keepSourceCopy(w.sourceName(sourceRef{}), string(src)); err == nil {
+			w.rememberSource(p, kept)
+		}
+	}
+	if err := w.placeFlattened(b, p, how); err != nil {
+		return fmt.Errorf(T("the script is saved, but its drafts could not be kept: %v"), err)
+	}
+	return nil
+}
+
 // placeFlattened puts bundle b's extras where how says, for the plain
 // script at p.
-func (w *MainWindow) placeFlattened(b *textBundle, p string, how flattenChoice) error {
+func (w *docFile) placeFlattened(b *textBundle, p string, how flattenChoice) error {
 	if len(b.extras) == 0 {
 		return nil
 	}
