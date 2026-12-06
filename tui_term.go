@@ -221,7 +221,7 @@ func (m *tuiTerm) key(k tuiKey) {
 		return
 	case t.list != nil:
 		t.listKey(k, m.bodyRows()-2)
-		if l := t.list; l != nil {
+		if l := t.list; l != nil && t.status == "" { // unless the list said something
 			t.setStatus(fmt.Sprintf("%d/%d", l.at+1, len(l.rows)))
 		}
 		return

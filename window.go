@@ -131,6 +131,8 @@ type MainWindow struct {
 	// structure_window.go)
 	charsPane    *charactersPane
 	followedLast *followed
+	// asked is the dialog the window's asker opened last (ask_window.go)
+	asked *windowAsked
 	// structSel is what Expand Selection grew from, structPick the open
 	// Swap… or Move… (structure_window.go, structure_picker.go)
 	structSel  *structSelection

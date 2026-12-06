@@ -46,6 +46,7 @@ type tuiLine struct {
 	ex     bool     // the ex line: completes from its table, has its history
 	names  []string // a prompt's names to complete (helix s: @cue …)
 	done   func(text string)
+	esc    func() // what Escape does after closing it, if anything (tui_ask.go)
 	// Tab's completion and the history, as the window's ex line has them
 	exInput
 }
@@ -83,6 +84,8 @@ type tuiList struct {
 	// list's own keys beyond Enter (Take, Keep, Compare …)
 	keys string
 	more func(k tuiKey, row int) bool
+	// esc, if set, is what Escape does after closing it (tui_ask.go)
+	esc func()
 }
 
 // tuiRow is a row of a list; act is what Enter does with it.
@@ -1234,6 +1237,9 @@ func (t *tuiSession) listKey(k tuiKey, page int) {
 	switch k.name {
 	case "Esc":
 		t.list = nil
+		if l.esc != nil {
+			l.esc()
+		}
 	case "Up":
 		l.at = max(l.at-1, 0)
 	case "Down":
@@ -1268,6 +1274,9 @@ func (t *tuiSession) lineKey(k tuiKey) {
 	case "Esc":
 		t.line = nil
 		t.exVisual = [2]int{-1, -1}
+		if l.esc != nil {
+			l.esc()
+		}
 	case "Enter":
 		text := string(l.text)
 		t.line = nil
