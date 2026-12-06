@@ -72,6 +72,8 @@ func importWithLook(t *testing.T) (*MainWindow, rules.Preset) {
 		t.Fatal(err)
 	}
 	w, _ := newDialogTestWindow(t)
+	was := w.settings.GetString("script-format") // (the run's settings: the switch to the standard is not left to the next test)
+	t.Cleanup(func() { w.settings.SetString("script-format", was) })
 	if err := w.LoadFile(path); err != nil {
 		t.Fatal(err)
 	}
