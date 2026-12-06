@@ -4,7 +4,7 @@ Accolade keeps earlier versions of the script with it ([Versions and Revisions](
 
 ## Compare
 
-**Versions > Compare…** opens the Compare middle tab: From and To, any two versions, the script now, or a file (**File…**). The changed scenes are shown with their changed elements, word by word: side by side on a wide screen, one under the other on a phone. Next and Previous Change go round the changed scenes. Comparing only reads: nothing is written.
+**Versions > Compare…** opens the Compare middle tab: From and To, any two versions, the script now, or a file (**File…**). Past eight versions, From and To open a filter instead of a plain list: type a word of a version's name, who it is from, its colour or its date, ↑ and ↓ to choose, Enter to take it, Esc to close. The changed scenes are shown with their changed elements, word by word: side by side on a wide screen, one under the other on a phone. Next and Previous Change go round the changed scenes. Comparing only reads: nothing is written.
 
 ## Merge Changes
 
