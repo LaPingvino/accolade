@@ -209,6 +209,10 @@ func pairUp(old, new []Element, del, ins []int) []idxRow {
 	return rows
 }
 
+// Alike tells whether two elements share half their words or more: one
+// is the other changed, not another element.
+func Alike(a, b string) bool { return alike(a, b) }
+
 // alike tells whether two elements share half their words or more.
 func alike(a, b string) bool {
 	wa, wb := words(a), words(b)
