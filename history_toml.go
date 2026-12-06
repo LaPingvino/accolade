@@ -54,7 +54,8 @@ func (h *history) encode() []byte {
 	b.WriteString("# Accolade's versions of this script: what each one is and what it came from.\n")
 	b.WriteString("# The snapshots are never changed; editing this file changes only what is\n")
 	b.WriteString("# compared with what (docs/help/versions.md). Kinds: saved, sent, received,\n")
-	b.WriteString("# withdrawn, source.\n")
+	b.WriteString("# withdrawn, source. A version with a document = is one of a document\n")
+	b.WriteString("# beside the script ([documents]), not of the script.\n")
 	b.WriteString("version = 1\n")
 	if h.Official != "" {
 		fmt.Fprintf(&b, "official = %s  # the line whose sent-out versions are the revision sets\n", tomlStr(h.Official))
@@ -83,6 +84,13 @@ func (h *history) encode() []byte {
 		}
 		tomlExtra(&b, l.extra)
 	}
+	for _, l := range h.Documents {
+		fmt.Fprintf(&b, "\n[documents.%s]\n", tomlKey(l.ID))
+		if l.Name != "" {
+			fmt.Fprintf(&b, "name = %s\n", tomlStr(l.Name))
+		}
+		tomlExtra(&b, l.extra)
+	}
 	for _, d := range h.Versions {
 		b.WriteString("\n[[versions]]\n")
 		kv := func(k, v string) {
@@ -93,6 +101,7 @@ func (h *history) encode() []byte {
 		kv("id", d.ID)
 		kv("name", d.Name)
 		kv("kind", historyKind(d))
+		kv("document", d.Document) // a document beside the script's ("" the script's)
 		kv("line", d.Line)
 		kv("from", d.From)
 		kv("to", d.To)

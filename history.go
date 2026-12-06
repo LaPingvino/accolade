@@ -42,6 +42,17 @@ import (
 // memory (migrateDrafts) and written as history.toml the first time the
 // store is written to. drafts.json is written again with every write,
 // made from the history (projection), for an older Accolade.
+//
+// Documents beside the script (a synopsis, a treatment, a source read
+// from a PDF) are versions in the same history, each with the document
+// it belongs to (document = "synopsis") beside its kind, their snapshots
+// Markdown, their names in [documents]. A document's versions are a
+// graph of their own: based on its own versions only, never the head
+// (the script's text is not theirs), never a revision set; its newest
+// is what it is now (latestOf). Lines stay who a version came from, for
+// the script and its documents alike. The script's versions alone are
+// what the revisions, the margin, Continue from Here and drafts.json
+// see (mainVersions, ordered).
 
 const (
 	historyName = draftsDir + "history.toml"
@@ -78,9 +89,12 @@ type history struct {
 	Official string
 	// Head is the version the script's text now comes from: the next
 	// version kept is based on it
-	Head     string
-	Lines    []historyLine
-	Versions []savedDraft
+	Head  string
+	Lines []historyLine
+	// Documents are the documents beside the script, by id, with
+	// their names ([documents.synopsis] name = "Synopsis")
+	Documents []historyLine
+	Versions  []savedDraft
 	// extra are the keys Accolade does not know, written back as read
 	extra map[string]any
 	// migrated: read from drafts.json, history.toml not written yet
@@ -210,27 +224,13 @@ func parseHistory(data []byte) (*history, error) {
 			if !ok {
 				return nil, &historyError{msg: T("[lines] is a table of lines")}
 			}
-			ids := make([]string, 0, len(m))
-			for id := range m {
-				ids = append(ids, id)
+			h.Lines = namedTables(m)
+		case "documents":
+			m, ok := v.(map[string]any)
+			if !ok {
+				return nil, &historyError{msg: T("[documents] is a table of documents")}
 			}
-			sort.Strings(ids)
-			for _, id := range ids {
-				l := historyLine{ID: id}
-				if t, ok := m[id].(map[string]any); ok {
-					for k, v := range t {
-						if k == "name" {
-							l.Name, _ = v.(string)
-							continue
-						}
-						if l.extra == nil {
-							l.extra = map[string]any{}
-						}
-						l.extra[k] = v
-					}
-				}
-				h.Lines = append(h.Lines, l)
-			}
+			h.Documents = namedTables(m)
 		case "versions", "checkpoint": // [[checkpoint]]: the production map's first name for them
 			list, ok := v.([]map[string]any)
 			if !ok {
@@ -253,6 +253,34 @@ func parseHistory(data []byte) (*history, error) {
 	return h, nil
 }
 
+// namedTables are [lines]' or [documents]' tables, by id: each one's
+// name, its other keys kept as read.
+func namedTables(m map[string]any) []historyLine {
+	ids := make([]string, 0, len(m))
+	for id := range m {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	var out []historyLine
+	for _, id := range ids {
+		l := historyLine{ID: id}
+		if t, ok := m[id].(map[string]any); ok {
+			for k, v := range t {
+				if k == "name" {
+					l.Name, _ = v.(string)
+					continue
+				}
+				if l.extra == nil {
+					l.extra = map[string]any{}
+				}
+				l.extra[k] = v
+			}
+		}
+		out = append(out, l)
+	}
+	return out
+}
+
 // historyVersionOf is a [[versions]] table as a version.
 func historyVersionOf(t map[string]any) (savedDraft, error) {
 	var d savedDraft
@@ -273,6 +301,7 @@ func historyVersionOf(t map[string]any) (savedDraft, error) {
 	d.Colour, d.Issued, d.Withdrawn = str("colour"), str("sent"), str("withdrawn")
 	d.Text, d.Source, d.Marks = str("snapshot"), str("source"), str("marks")
 	d.MergedFrom, d.Base = str("merged_from"), str("base")
+	d.Document = str("document")
 	switch v := t["date"].(type) {
 	case time.Time:
 		d.Date = v.UTC()
@@ -330,7 +359,7 @@ func historyVersionOf(t map[string]any) (savedDraft, error) {
 	}
 	known := map[string]bool{"id": true, "name": true, "kind": true, "line": true, "from": true, "to": true, "date": true,
 		"sent": true, "colour": true, "withdrawn": true, "parents": true, "snapshot": true, "source": true,
-		"merged_from": true, "base": true, "made": true, "received": true, "marks": true}
+		"merged_from": true, "base": true, "made": true, "received": true, "marks": true, "document": true}
 	for k, v := range t {
 		if !known[k] {
 			if d.extra == nil {
@@ -390,7 +419,7 @@ func (h *history) files() ([]bundleFile, error) {
 // draft and issue. Once history.toml is there it is never read back:
 // history.toml is the source, drafts.json only follows it.
 func (h *history) projection() (bundleFile, error) {
-	idx, err := json.MarshalIndent(draftsIndex{Version: 1, Drafts: h.Versions}, "", "  ")
+	idx, err := json.MarshalIndent(draftsIndex{Version: 1, Drafts: h.mainVersions()}, "", "  ")
 	if err != nil {
 		return bundleFile{}, err
 	}
@@ -420,6 +449,9 @@ func (h *history) check(data []byte, r extrasReader) error {
 			if !ids[p] {
 				return &historyError{line: at(d.ID), msg: T("version “%s” is based on “%s”, which is not in the history", d.ID, p)}
 			}
+			if o, _ := h.byID(p); o.Document != d.Document {
+				return &historyError{line: at(d.ID), msg: T("version “%s” is based on “%s”, a version of another document", d.ID, p)}
+			}
 		}
 	}
 	if c := h.cycle(); c != nil {
@@ -427,6 +459,9 @@ func (h *history) check(data []byte, r extrasReader) error {
 	}
 	if h.Head != "" && !ids[h.Head] {
 		return &historyError{msg: T("head = “%s”, which is not in the history", h.Head)}
+	}
+	if d, _ := h.byID(h.Head); d.Document != "" {
+		return &historyError{msg: T("head = “%s”, a version of a document beside the script, not of the script", h.Head)}
 	}
 	if _, err := h.officialLine(); err != nil {
 		return err
@@ -506,7 +541,7 @@ func sentOut(d savedDraft) bool { return d.Kind == kindIssue }
 func (h *history) officialLine() (string, error) {
 	lines := map[string]bool{}
 	var sentLines []string
-	for _, d := range h.Versions {
+	for _, d := range h.mainVersions() { // a document's are never revision sets
 		lines[d.Line] = true
 		if sentOut(d) && !slices.Contains(sentLines, d.Line) {
 			sentLines = append(sentLines, d.Line)
@@ -538,12 +573,17 @@ func quoted(ss []string) []string {
 	return out
 }
 
-// ordered are the versions with each after the versions it is based on,
-// otherwise as kept (the file's order).
-func (h *history) ordered() []savedDraft {
+// ordered are the script's versions with each after the versions it is
+// based on, otherwise as kept (the file's order).
+func (h *history) ordered() []savedDraft { return h.orderedOf("") }
+
+// orderedOf is ordered for the document doc ("" the script).
+func (h *history) orderedOf(doc string) []savedDraft {
 	pos := map[string]int{}
 	for i, d := range h.Versions {
-		pos[d.ID] = i
+		if d.Document == doc {
+			pos[d.ID] = i
+		}
 	}
 	done := map[string]bool{}
 	var out []savedDraft
@@ -561,10 +601,18 @@ func (h *history) ordered() []savedDraft {
 		}
 		out = append(out, d)
 	}
-	for i := range h.Versions {
-		put(i)
+	for i, d := range h.Versions {
+		if d.Document == doc {
+			put(i)
+		}
 	}
 	return out
+}
+
+// mainVersions are the script's versions, as kept: none of the
+// documents' beside it.
+func (h *history) mainVersions() []savedDraft {
+	return slices.DeleteFunc(slices.Clone(h.Versions), func(d savedDraft) bool { return d.Document != "" })
 }
 
 // byID is the version with id (ok false if none).
@@ -600,6 +648,9 @@ func (h *history) ensureLine(id string) {
 // on the head's line (or like's), and makes it the head. The first
 // sent-out version makes its line official, if none is.
 func (h *history) add(d savedDraft) savedDraft {
+	if d.Document != "" {
+		return h.addToDocument(d)
+	}
 	if d.Parents == nil {
 		if h.Head != "" {
 			d.Parents = []string{h.Head}

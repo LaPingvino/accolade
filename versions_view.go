@@ -19,6 +19,8 @@ import (
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+
+	"github.com/LaPingvino/accolade/internal/editor"
 )
 
 // The Versions view (Versions > Versions…, docs/help/versions.md): a
@@ -46,6 +48,14 @@ type versionsView struct {
 	where                                         *bidiLabel
 	open, compare, continueBtn, details, withdraw *widget.Button
 	merge                                         *widget.Button // a received version's Merge into Now…
+	save, sent, imp                               *widget.Button
+	// doc is the document whose versions are shown ("" the script's; a
+	// document beside it: versions_documents.go), docPick the choice of
+	// it (docIDs its options' documents), shown while there are any
+	doc     string
+	docIDs  []string
+	docPick *widget.Select
+	docRow  fyne.CanvasObject
 }
 
 // showVersions is Versions > Versions…: the view, as a middle tab.
@@ -110,12 +120,16 @@ func newVersionsView(w *MainWindow) *versionsView {
 	vv.list.OnUnselected = func(widget.ListItemID) { vv.selected = -1; vv.follow() }
 
 	vv.open = widget.NewButtonWithIcon(T("Open"), theme.FileTextIcon(), func() {
-		if d, ok := vv.chosen(); ok {
+		if d, ok := vv.chosen(); ok && d.Document != "" {
+			w.openDocumentText(vv.h, d)
+		} else if ok {
 			w.openVersionText(d)
 		}
 	})
 	vv.compare = widget.NewButtonWithIcon(T("Compare with Now"), res(compareIcon)(), func() {
-		if d, ok := vv.chosen(); ok {
+		if d, ok := vv.chosen(); ok && d.Document != "" {
+			w.compareDocument(d.Document, d.ID, "")
+		} else if ok {
 			showCompare(w, vv.rows, d.ID, nowID)
 		}
 	})
@@ -137,7 +151,22 @@ func newVersionsView(w *MainWindow) *versionsView {
 	})
 	save := widget.NewButtonWithIcon(T("Save Version…"), res(draftIcon)(), w.showSaveDraft)
 	sent := widget.NewButtonWithIcon(T("Record as Sent Out…"), theme.MailSendIcon(), w.showRecordSentOut)
-	imp := widget.NewButtonWithIcon(T("Import as Version…"), theme.UploadIcon(), w.importAsVersion)
+	imp := widget.NewButtonWithIcon(T("Import as Version…"), theme.UploadIcon(), func() {
+		if vv.doc != "" && vv.h != nil {
+			w.importDocumentVersion(vv.h.docName(vv.doc))
+			return
+		}
+		w.importAsVersion()
+	})
+	addDoc := widget.NewButtonWithIcon(T("Add a Document…"), theme.FileApplicationIcon(), w.addDocument)
+	vv.save, vv.sent, vv.imp = save, sent, imp
+	vv.docPick = widget.NewSelect(nil, func(string) {
+		if i := vv.docPick.SelectedIndex(); i >= 0 && i < len(vv.docIDs) && vv.docIDs[i] != vv.doc {
+			vv.doc = vv.docIDs[i]
+			vv.refresh()
+		}
+	})
+	vv.docRow = labelled(T("Document"), vv.docPick)
 	edit := widget.NewButtonWithIcon(T("Edit Relations File…"), theme.DocumentIcon(), w.editHistoryFile)
 	closeButton := widget.NewButtonWithIcon(T("Close"), theme.CancelIcon(), func() { w.closeMiddle("versions") })
 
@@ -153,12 +182,12 @@ func newVersionsView(w *MainWindow) *versionsView {
 			b.SetText(short)
 		}
 		actions = gridCols(2, vv.open, vv.compare, vv.continueBtn, vv.details, vv.merge, vv.withdraw)
-		more = gridCols(2, save, sent, imp, edit, closeButton)
+		more = gridCols(2, save, sent, imp, addDoc, edit, closeButton)
 	} else {
 		actions = hbox(vv.open, vv.compare, vv.continueBtn, vv.details, vv.merge, vv.withdraw)
-		more = hbox(save, sent, imp, layout.NewSpacer(), edit, closeButton)
+		more = hbox(save, sent, imp, addDoc, layout.NewSpacer(), edit, closeButton)
 	}
-	vv.box = border(container.NewVBox(vv.where, vv.problem),
+	vv.box = border(container.NewVBox(vv.docRow, vv.where, vv.problem),
 		container.NewVBox(widget.NewSeparator(), actions, more), nil, nil, vv.listBox)
 	return vv
 }
@@ -175,11 +204,18 @@ func (vv *versionsView) refresh() {
 	} else {
 		vv.problem.Hide()
 		vv.official, _ = vv.h.officialLine()
-		vv.rows = slices.Clone(vv.h.ordered())
+	}
+	vv.followDocs()
+	if vv.err == nil {
+		vv.rows = slices.Clone(vv.h.orderedOf(vv.doc))
 		slices.Reverse(vv.rows)
 	}
 	if len(vv.rows) == 0 && vv.err == nil {
-		none := wrappedLabel(T("No versions yet. Save Version… keeps the script as it is now, to come back to or compare with; Record as Sent Out… keeps what went to someone, strict and comparable."))
+		empty := T("No versions yet. Save Version… keeps the script as it is now, to come back to or compare with; Record as Sent Out… keeps what went to someone, strict and comparable.")
+		if w.markdown {
+			empty = T("No versions yet. Save Version… keeps the document as it is now, to come back to or compare with; Record as Sent Out… keeps what went to someone, strict and comparable.")
+		}
+		none := wrappedLabel(empty)
 		vv.listBox.Objects = []fyne.CanvasObject{container.NewVBox(none)}
 	} else {
 		vv.listBox.Objects = []fyne.CanvasObject{vv.list.view()}
@@ -205,12 +241,29 @@ func (vv *versionsView) follow() {
 		}
 	}
 	vv.merge.Hide()
-	if ok && d.Received {
+	if ok && d.Received && vv.doc == "" {
 		vv.merge.Show()
+	}
+	// a document beside the script: its versions opened to edit,
+	// compared with each other, a newer file imported as its next
+	beside := vv.doc != ""
+	setVisible(vv.continueBtn, !beside)
+	setVisible(vv.save, !beside)
+	setVisible(vv.sent, !beside)
+	if beside {
+		vv.compare.SetText(T("Compare…"))
+		vv.imp.SetText(T("Import a New Version…"))
+	} else {
+		vv.compare.SetText(T("Compare with Now"))
+		vv.imp.SetText(T("Import as Version…"))
+	}
+	if vv.w.narrow { // the short labels (newVersionsView)
+		vv.compare.SetText(T("Compare"))
+		vv.imp.SetText(T("Import…"))
 	}
 	vv.withdraw.Disable()
 	vv.withdraw.Hide()
-	if ok && !vv.w.markdown && sentOut(d) && d.Withdrawn == "" && d.Line == vv.official {
+	if ok && !beside && !vv.w.markdown && sentOut(d) && d.Withdrawn == "" && d.Line == vv.official {
 		vv.withdraw.Show()
 		if vv.newestIssue() == d.ID {
 			vv.withdraw.Enable()
@@ -274,7 +327,9 @@ func (vv *versionsView) describe(d savedDraft) string {
 	if len(vv.h.Lines) > 1 {
 		parts = append(parts, T("line: %s", vv.h.lineName(d.Line)))
 	}
-	if vv.h.Head == d.ID {
+	if vv.h.Head == d.ID && vv.w.markdown {
+		parts = append(parts, T("the document continues from here"))
+	} else if vv.h.Head == d.ID {
 		parts = append(parts, T("the script continues from here"))
 	}
 	return strings.Join(parts, " · ")
@@ -304,6 +359,7 @@ func versionKindWord(d savedDraft, rigid bool) string {
 type versionTextView struct {
 	d   savedDraft
 	box fyne.CanvasObject
+	ed  *editor.ScriptEditor // a document's, to edit (versions_documents.go); nil the script's
 }
 
 // openVersionText opens version d's text, read only, in a middle tab
@@ -341,8 +397,13 @@ func (w *MainWindow) openVersionText(d savedDraft) {
 
 // askContinueFrom asks, then continues from version d.
 func (w *MainWindow) askContinueFrom(d savedDraft) {
-	showConfirmDialog(T("Continue from “%s”?", d.Name),
-		T("The script becomes this version's text again, and the next version is based on it. The script as it is now is saved as a version first, so nothing is lost; Undo takes the text back."),
+	what := T("The script becomes this version's text again, and the next version is based on it. The script as it is now is saved as a version first, so nothing is lost; Undo takes the text back.")
+	done := T("Continuing from “%s”: the script as it was is saved as a version", d.Name)
+	if w.markdown {
+		what = T("The document becomes this version's text again, and the next version is based on it. The document as it is now is saved as a version first, so nothing is lost; Undo takes the text back.")
+		done = T("Continuing from “%s”: the document as it was is saved as a version", d.Name)
+	}
+	showConfirmDialog(T("Continue from “%s”?", d.Name), what,
 		func(ok bool) {
 			if !ok {
 				return
@@ -352,7 +413,7 @@ func (w *MainWindow) askContinueFrom(d savedDraft) {
 					showErrorDialog(err, w.fyneWindow)
 					return
 				}
-				w.setStatus(T("Continuing from “%s”: the script as it was is saved as a version", d.Name))
+				w.setStatus(done)
 			})
 		}, w.fyneWindow)
 }
@@ -546,7 +607,7 @@ func (w *MainWindow) versionDetails(h *history, d savedDraft) {
 	none := T("(nothing)")
 	var others []savedDraft
 	labels := []string{none}
-	for _, o := range h.ordered() {
+	for _, o := range h.orderedOf(d.Document) {
 		if o.ID != d.ID {
 			others = append(others, o)
 			labels = append(labels, draftLabel(o))
@@ -728,4 +789,25 @@ func (w *MainWindow) editHistoryFile() {
 		d.Show()
 		w.fyneWindow.Canvas().Focus(entry)
 	})
+}
+
+// followDocs shows the choice of document while there are documents
+// beside the script, the one shown chosen (the script's again if it is
+// gone).
+func (vv *versionsView) followDocs() {
+	w := vv.w
+	vv.docIDs = []string{""}
+	labels := []string{w.mainDocLabel()}
+	if vv.h != nil {
+		for _, id := range vv.h.documentIDs() {
+			vv.docIDs = append(vv.docIDs, id)
+			labels = append(labels, vv.h.docName(id))
+		}
+	}
+	if !slices.Contains(vv.docIDs, vv.doc) {
+		vv.doc = ""
+	}
+	vv.docPick.SetOptions(labels)
+	vv.docPick.SetSelectedIndex(slices.Index(vv.docIDs, vv.doc))
+	setVisible(vv.docRow, len(vv.docIDs) > 1)
 }

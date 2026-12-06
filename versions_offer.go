@@ -53,7 +53,7 @@ func (w *MainWindow) likenessToScript(text string) float64 {
 		return best
 	}
 	seen := map[string]bool{}
-	for _, d := range h.Versions {
+	for _, d := range h.mainVersions() {
 		if d.Kind == kindSource || seen[d.Text] {
 			continue
 		}
