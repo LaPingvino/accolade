@@ -4127,3 +4127,8 @@ draft = true
 "%d left out" = { one = "%d laissée de côté", other = "%d laissées de côté" }
 "%d of them flagged" = { one = "%d d'entre elles signalée", other = "%d d'entre elles signalées" }
 "%d pages go in" = { one = "%d page s'insère", other = "%d pages s'insèrent" }
+"changed but not marked" = "modifié sans marque"
+"Changed but not marked: %s" = "Modifié sans marque : %s"
+"Changed but not marked, the version's kept: %s" = "Modifié sans marque, le texte de la version gardé : %s"
+"Keep the Version's" = "Garder celui de la version"
+"Take Theirs" = "Prendre le leur"

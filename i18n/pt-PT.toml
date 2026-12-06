@@ -1780,3 +1780,8 @@ fallback = "pt-BR"
 "%d left out" = { one = "%d deixada de fora", other = "%d deixadas de fora" }
 "%d of them flagged" = { one = "%d delas assinalada", other = "%d delas assinaladas" }
 "%d pages go in" = { one = "%d página entra", other = "%d páginas entram" }
+"changed but not marked" = "alterado sem marca"
+"Changed but not marked: %s" = "Alterado sem marca: %s"
+"Changed but not marked, the version's kept: %s" = "Alterado sem marca, mantido o texto da versão: %s"
+"Keep the Version's" = "Manter o da Versão"
+"Take Theirs" = "Usar o Deles"

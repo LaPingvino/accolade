@@ -597,3 +597,76 @@ func TestOverlayChoices(t *testing.T) {
 		t.Errorf("result:\n%s", got)
 	}
 }
+
+func TestFormatSame(t *testing.T) {
+	h := func(l string) bool { return strings.HasPrefix(l, "INT.") }
+	for _, c := range []struct {
+		a, b string
+		same bool
+	}{
+		{"INT. ROOM 1 - DAY #1#", ".ROOM 1 - INT/DAY", true},
+		{"ANNA\nWe go now.", "ANNA (CONT'D)\nwe go\nnow", true},
+		{"She runs to the door.", "She walks to the door.", false},
+		{"INT. ROOM 1 - DAY", "INT. ROOM 2 - DAY", false},
+	} {
+		if got := FormatSame(c.a, c.b, h); got != c.same {
+			t.Errorf("%q, %q: same %v", c.a, c.b, got)
+		}
+	}
+}
+
+// A real change the sender did not mark, in a set that marks: the page's
+// text is taken and the page flagged with it; KeepBase keeps the base's.
+func TestOverlayUnmarked(t *testing.T) {
+	white := source(12)
+	_, pages, breaks := revised(t, white, change{
+		edit: func(t *testing.T, s string) string {
+			s = replaceOnce(t, s, "S4P2 ", "S4P2 Rewritten: ")
+			return replaceOnce(t, s, "S4P3 ", "S4P3 Quietly changed: ")
+		},
+		changed: prefixed("S4P2"),
+	})
+	o := testOptions(breaks)
+	got, rep := Overlay(white, pages, o)
+	var u *Unmarked
+	for k := range rep.Pages {
+		if p := rep.Pages[k]; p.Problems&UnmarkedChange != 0 && len(p.Unmarked) == 1 {
+			u = &p.Unmarked[0]
+		}
+	}
+	if u == nil || !strings.Contains(got, "S4P3 Quietly changed:") || !strings.Contains(u.Text, "Quietly") {
+		t.Fatalf("the unmarked change: %+v", rep.Pages)
+	}
+	o.KeepBase = map[[2]int]bool{{u.Page, u.Elem}: true}
+	got, rep = Overlay(white, pages, o)
+	if strings.Contains(got, "Quietly changed") || !strings.Contains(got, "S4P2 Rewritten:") {
+		t.Error("the base's not kept, or the marked change lost")
+	}
+	for _, p := range rep.Pages {
+		if p.Problems&UnmarkedChange != 0 || len(p.Unmarked) > 0 && !p.Unmarked[0].Kept {
+			t.Errorf("kept, still flagged: %+v", p)
+		}
+	}
+}
+
+// pdfin joins a paragraph over two pages that were not neighbours (12,
+// then 30): each page's part goes back to the base element it belongs
+// to, and both stay as they were.
+func TestOverlayJoinedNonNeighbours(t *testing.T) {
+	para := func(tok string, seed int) string { return tok + " " + prose(seed, 60) }
+	x, y := para("XLONG", 1), para("YLONG", 2)
+	base := strings.Join([]string{"INT. ROOM - DAY", para("A1", 3), para("A2", 4), para("A3", 5), x,
+		para("M1", 6), para("M2", 7), "INT. HALL - NIGHT", para("M3", 8), y, para("B1", 9), para("B2", 10), para("B3", 11)}, "\n\n") + "\n"
+	xw, yw := strings.Fields(x), strings.Fields(y)
+	joined := strings.Join(xw[:25], " ") + " " + strings.Join(yw[40:], " ")
+	p12 := Page{Label: "12", Set: "Blue", Text: para("A2", 4) + "\n\n" + strings.Replace(para("A3", 5), "A3 ", "A3 Changed: ", 1) + "\n\n" + joined,
+		Marked: []int{2}, JoinedAfter: true}
+	p30 := Page{Label: "30", Set: "Blue", Text: joined + "\n\n" + para("B1", 9) + "\n\n" + strings.Replace(para("B2", 10), "B2 ", "B2 Changed: ", 1),
+		Marked: []int{4}, JoinedBefore: true}
+	got, rep := Overlay(base, []Page{p12, p30}, testOptions(nil))
+	want := strings.Replace(strings.Replace(base, "A3 ", "A3 Changed: ", 1), "B2 ", "B2 Changed: ", 1)
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", short(got), short(want))
+	}
+	noFlags(t, rep)
+}

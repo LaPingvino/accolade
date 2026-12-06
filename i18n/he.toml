@@ -4127,3 +4127,8 @@ draft = true
 "%d left out" = { one = "אחד הושמט", two = "שניים הושמטו", other = "%d הושמטו" }
 "%d of them flagged" = { one = "אחד מהם מסומן", two = "שניים מהם מסומנים", other = "%d מהם מסומנים" }
 "%d pages go in" = { one = "עמוד אחד נכנס", two = "שני עמודים נכנסים", other = "%d עמודים נכנסים" }
+"changed but not marked" = "שונה בלי סימון"
+"Changed but not marked: %s" = "שונה בלי סימון: %s"
+"Changed but not marked, the version's kept: %s" = "שונה בלי סימון, הטקסט של הגרסה נשמר: %s"
+"Keep the Version's" = "שמירת הטקסט של הגרסה"
+"Take Theirs" = "לקיחת שלהם"

@@ -95,22 +95,23 @@ func (w *MainWindow) askPagesOver(f *receivedFile, baseName string, then func(pa
 
 // pagesReview is the review of revised pages put over a version.
 type pagesReview struct {
-	w       *MainWindow
-	po      *pagesOver
-	rows    []int // the pages in the list's order
-	sel     int   // the page selected (an index in the pages; -1 none)
-	list    *widget.List
-	summary *bidiLabel
-	what    *bidiLabel
-	replace *bidiLabel
-	puts    *bidiLabel
-	up      *widget.Button
-	down    *widget.Button
-	skip    *widget.Button
-	apply   *widget.Button
-	d       dialog.Dialog
-	then    func(bool)
-	closed  bool
+	w        *MainWindow
+	po       *pagesOver
+	rows     []int // the pages in the list's order
+	sel      int   // the page selected (an index in the pages; -1 none)
+	list     *widget.List
+	summary  *bidiLabel
+	what     *bidiLabel
+	replace  *bidiLabel
+	puts     *bidiLabel
+	unmarked *fyne.Container // the selected page's unmarked changes, each with its button
+	up       *widget.Button
+	down     *widget.Button
+	skip     *widget.Button
+	apply    *widget.Button
+	d        dialog.Dialog
+	then     func(bool)
+	closed   bool
 }
 
 // reviewPagesOver lays f's pages over base (in the background), then
@@ -178,7 +179,8 @@ func (w *MainWindow) showPagesReview(po *pagesOver, then func(bool)) *pagesRevie
 	r.apply = widget.NewButtonWithIcon(T("Apply"), theme.ConfirmIcon(), func() { r.close(true) })
 	r.apply.Importance = widget.HighImportance
 	intro := wrappedLabel(T("Each page replaces what its text covers in “%s”. Flagged pages come first: look at them, move them to another place their text fits, or skip them. Apply takes every page that is not skipped, flagged ones as they are placed.", po.baseName))
-	detail := container.NewVBox(r.what, r.replace, r.puts, hbox(r.up, r.down, r.skip))
+	r.unmarked = container.NewVBox()
+	detail := container.NewVBox(r.what, r.replace, r.puts, hbox(r.up, r.down, r.skip), r.unmarked)
 	var body fyne.CanvasObject
 	if c := w.fyneWindow.Canvas().Size(); c.Width > 0 && c.Width < 600 {
 		s := container.NewVSplit(r.list, container.NewVScroll(detail))
@@ -237,6 +239,8 @@ func (r *pagesReview) showSelected() {
 		r.up.Disable()
 		r.down.Disable()
 		r.skip.Disable()
+		r.unmarked.Objects = nil
+		r.unmarked.Refresh()
 		return
 	}
 	p := r.po.rep.Pages[r.sel]
@@ -252,6 +256,23 @@ func (r *pagesReview) showSelected() {
 			b.Disable()
 		}
 	}
+	r.unmarked.Objects = nil
+	for _, u := range p.Unmarked {
+		label := wrappedLabel(T("Changed but not marked: %s", wordDiff(u.Base, u.Text)))
+		label.Importance = widget.WarningImportance
+		text, keep := T("Keep the Version's"), true
+		if u.Kept {
+			label.SetText(T("Changed but not marked, the version's kept: %s", wordDiff(u.Base, u.Text)))
+			label.Importance = widget.LowImportance
+			text, keep = T("Take Theirs"), false
+		}
+		b := widget.NewButton(text, func() {
+			r.po.keepBase(u, keep)
+			r.refresh()
+		})
+		r.unmarked.Add(container.NewVBox(label, b))
+	}
+	r.unmarked.Refresh()
 	enable(r.up, !p.Skipped && p.Choice > 0)
 	enable(r.down, !p.Skipped && p.Choice >= 0 && p.Choice+1 < p.Choices)
 	r.skip.Enable()

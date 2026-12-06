@@ -380,3 +380,109 @@ func TestOverlayOwnOtherFormat(t *testing.T) {
 	_, po, job := revisedPagesOf(t, w)
 	checkOverlaid(t, w, po, job)
 }
+
+// Blue pages, then Pink pages: Import as Version puts Blue over White and
+// Pink over that, each a version of its own; Pink is the script now.
+func TestRevisedPagesBlueThenPink(t *testing.T) {
+	holdUI(t)
+	s, _ := scriptWindow(t, pagesScript())
+	screenplayFormat(t, s)
+	lockNow(t, s)
+	issueWait(t, s, "White", 1, "")
+	white := s.textEditor.Text()
+	replaceText(t, s, "R2P2 Anna walks", "R2P2 Anna runs")
+	replaceText(t, s, "R6P1 ", "R6P1 "+strings.Repeat("Blue words go on and on here. ", 40))
+	dir := t.TempDir()
+	blue, pink := filepath.Join(dir, "blue-pages.pdf"), filepath.Join(dir, "pink-pages.pdf")
+	if err := exportAs(s.textEditor.Text(), blue, "pdf", pdfJob(s, true)); err != nil {
+		t.Fatal(err)
+	}
+	issueWait(t, s, "Blue", 10, "")
+	replaceText(t, s, "R8P2 Anna walks", "R8P2 Anna stops")
+	replaceText(t, s, "R2P3 Anna walks", "R2P3 Anna waits")
+	if err := exportAs(s.textEditor.Text(), pink, "pdf", pdfJob(s, true)); err != nil {
+		t.Fatal(err)
+	}
+	w, _ := scriptWindow(t, white)
+	saveDraftNow(t, w, "White")
+	w.importVersionsFrom([]string{pink, blue})
+	waitFor(t, "the files read", func() bool { return w.importing != nil && len(w.importing.files) == 2 && w.importing.busy == 0 })
+	iv := w.importing
+	if iv.files[0].title() != "Blue" || iv.files[1].title() != "Pink" {
+		t.Fatalf("ordered %s, %s", iv.files[0].title(), iv.files[1].title())
+	}
+	iv.d.Hide()
+	w.importing = nil
+	iv.run()
+	for _, set := range []string{"Blue", "Pink"} {
+		waitFor(t, set+": the question", func() bool { return w.offering != nil })
+		tapIn(t, w, "Put Them Over…")
+		waitFor(t, set+": the review", func() bool { return w.reviewing != nil })
+		if r := w.reviewing; strings.Contains(r.summary.Text, "flagged") {
+			for _, p := range r.po.rep.Pages {
+				t.Logf("%s page %q: %s", set, p.Label, problemText(p, false))
+			}
+			t.Errorf("%s: %s", set, r.summary.Text)
+		}
+		w.reviewing.apply.OnTapped()
+	}
+	var h *history
+	waitFor(t, "the versions", func() bool {
+		h, _ = readHistory(w.extrasHome())
+		return h != nil && len(h.Versions) == 3
+	})
+	read := func(d savedDraft) string {
+		data, err := w.extrasHome().readExtra(d.Text)
+		if err != nil {
+			t.Fatal(err)
+		}
+		text, _ := decodeScript(data)
+		return text
+	}
+	b, p := h.Versions[1], h.Versions[2]
+	if b.Colour != "Blue" || p.Colour != "Pink" || !slices.Equal(p.Parents, []string{b.ID}) {
+		t.Fatalf("versions %+v / %+v", b, p)
+	}
+	if text := read(p); !sameBody(t, w, text, s.textEditor.Text()) {
+		t.Error("Pink over Blue over White is not the script now")
+	}
+	if text := read(b); !strings.Contains(text, "Anna runs") || strings.Contains(text, "Anna stops") {
+		t.Error("Blue is not Blue")
+	}
+}
+
+// Apply with a page still flagged (a change not marked) takes it as
+// placed; Keep the Version's keeps the base's text with one click.
+func TestRevisedPagesApplyFlagged(t *testing.T) {
+	holdUI(t)
+	w, pdf, _ := sentPages(t)
+	white, _ := w.extrasHome().readExtra(mustHistory(t, w).Versions[0].Text)
+	base, _ := decodeScript(white)
+	setup := func() (*receivedFile, *pagesReview) {
+		f := readReceivedFor(t, w, pdf)
+		for k := range f.pages { // the page with R2P2's change, its mark lost
+			if strings.Contains(f.pages[k].Text, "Anna runs") {
+				f.pages[k].Marked = nil
+			}
+		}
+		po := newPagesOver(f, base, "White", w.mergeOptions(f.text, true), w.layoutJob())
+		return f, w.showPagesReview(po, func(bool) {})
+	}
+	f, r := setup()
+	if !strings.Contains(r.summary.Text, "flagged") || r.sel < 0 || len(r.po.rep.Pages[r.sel].Unmarked) != 1 {
+		t.Fatalf("not flagged first: %q", r.summary.Text)
+	}
+	r.apply.OnTapped()
+	if !strings.Contains(f.text, "Anna runs") {
+		t.Error("Apply did not take the flagged page's change")
+	}
+	f, r = setup()
+	tapIn(t, w, "Keep the Version's")
+	if len(r.po.rep.Pages[r.sel].Unmarked) != 1 || !r.po.rep.Pages[r.sel].Unmarked[0].Kept || r.po.rep.Pages[r.sel].Flagged() {
+		t.Errorf("kept: %+v", r.po.rep.Pages[r.sel])
+	}
+	r.apply.OnTapped()
+	if strings.Contains(f.text, "Anna runs") || !strings.Contains(f.text, "R2P2 Anna walks") {
+		t.Error("the version's text not kept")
+	}
+}

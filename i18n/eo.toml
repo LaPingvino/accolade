@@ -4127,3 +4127,8 @@ draft = true
 "%d left out" = { one = "%d preterlasita", other = "%d preterlasitaj" }
 "%d of them flagged" = { one = "%d el ili markita", other = "%d el ili markitaj" }
 "%d pages go in" = { one = "%d paĝo eniras", other = "%d paĝoj eniras" }
+"changed but not marked" = "ŝanĝita sed ne markita"
+"Changed but not marked: %s" = "Ŝanĝita sed ne markita: %s"
+"Changed but not marked, the version's kept: %s" = "Ŝanĝita sed ne markita, la teksto de la versio konservita: %s"
+"Keep the Version's" = "Konservi la tekston de la versio"
+"Take Theirs" = "Preni ilian"

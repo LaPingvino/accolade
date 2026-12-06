@@ -4127,3 +4127,8 @@ draft = true
 "%d left out" = { one = "%d не включена", few = "%d не включены", many = "%d не включены", other = "%d не включены" }
 "%d of them flagged" = { one = "из них %d отмечена", few = "из них %d отмечены", many = "из них %d отмечено", other = "из них %d отмечено" }
 "%d pages go in" = { one = "%d страница входит", few = "%d страницы входят", many = "%d страниц входят", other = "%d страницы входят" }
+"changed but not marked" = "изменено, но не отмечено"
+"Changed but not marked: %s" = "Изменено, но не отмечено: %s"
+"Changed but not marked, the version's kept: %s" = "Изменено, но не отмечено, текст версии оставлен: %s"
+"Keep the Version's" = "Оставить текст версии"
+"Take Theirs" = "Взять их текст"

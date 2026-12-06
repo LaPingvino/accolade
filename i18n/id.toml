@@ -4127,3 +4127,8 @@ draft = true
 "%d left out" = { other = "%d ditinggalkan" }
 "%d of them flagged" = { other = "%d di antaranya ditandai" }
 "%d pages go in" = { other = "%d halaman masuk" }
+"changed but not marked" = "diubah tetapi tidak ditandai"
+"Changed but not marked: %s" = "Diubah tetapi tidak ditandai: %s"
+"Changed but not marked, the version's kept: %s" = "Diubah tetapi tidak ditandai, teks versi dipertahankan: %s"
+"Keep the Version's" = "Pertahankan Teks Versi"
+"Take Theirs" = "Ambil Milik Mereka"

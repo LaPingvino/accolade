@@ -524,10 +524,21 @@ func (ov *overlay) pieces(ps *pageState) []piece {
 			out = append(out, piece{raw, clampLines(e.marked, raw)})
 		case changed:
 			if len(e.marked) == 0 && ov.marking {
-				// unmarked where the set marks its changes: the reading's
-				// difference (a format's heading order, a hyphen), not theirs
-				out = append(out, piece{text: ov.raw(it.j)})
-				continue
+				// unmarked where the set marks its changes: the same text
+				// read otherwise keeps the base's; a real change is theirs,
+				// taken, and said (the base's kept when chosen)
+				raw := ov.raw(it.j)
+				if ov.sameReading(raw, e.text) {
+					out = append(out, piece{text: raw})
+					continue
+				}
+				u := Unmarked{Page: ps.idx, Elem: it.i, Base: raw, Text: e.text, Kept: ov.o.KeepBase[[2]int{ps.idx, it.i}]}
+				ps.rep.Unmarked = append(ps.rep.Unmarked, u)
+				if u.Kept {
+					out = append(out, piece{text: raw})
+					continue
+				}
+				ps.rep.Problems |= UnmarkedChange
 			}
 			t := e.text
 			if ov.o.Carry != nil {
@@ -552,4 +563,13 @@ func clampLines(marked []int, text string) []int {
 		out = append(out, min(m, n-1))
 	}
 	return slices.Compact(out)
+}
+
+// sameReading tells whether base and page elements are one text read two
+// ways (Options.SameReading).
+func (ov *overlay) sameReading(base, page string) bool {
+	if ov.o.SameReading != nil {
+		return ov.o.SameReading(base, page)
+	}
+	return FormatSame(base, page, ov.o.IsHeading)
 }

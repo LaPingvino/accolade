@@ -4127,3 +4127,8 @@ draft = true
 "%d left out" = { other = "略去 %d 页" }
 "%d of them flagged" = { other = "其中 %d 页已标记" }
 "%d pages go in" = { other = "插入 %d 页" }
+"changed but not marked" = "有改动但未标记"
+"Changed but not marked: %s" = "有改动但未标记：%s"
+"Changed but not marked, the version's kept: %s" = "有改动但未标记，保留该版本的文本：%s"
+"Keep the Version's" = "保留版本的文本"
+"Take Theirs" = "采用对方的"

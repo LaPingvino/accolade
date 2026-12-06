@@ -4127,3 +4127,8 @@ draft = true
 "%d left out" = { other = "%d개 제외됨" }
 "%d of them flagged" = { other = "그중 %d개 표시됨" }
 "%d pages go in" = { other = "%d페이지가 들어감" }
+"changed but not marked" = "바뀌었지만 표시 없음"
+"Changed but not marked: %s" = "바뀌었지만 표시 없음: %s"
+"Changed but not marked, the version's kept: %s" = "바뀌었지만 표시 없음, 버전의 텍스트 유지: %s"
+"Keep the Version's" = "버전의 텍스트 유지"
+"Take Theirs" = "상대 것 사용"

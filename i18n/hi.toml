@@ -4127,3 +4127,8 @@ draft = true
 "%d left out" = { one = "%d छोड़ा गया", other = "%d छोड़े गए" }
 "%d of them flagged" = { one = "इनमें से %d फ़्लैग किया गया", other = "इनमें से %d फ़्लैग किए गए" }
 "%d pages go in" = { one = "%d पेज जाता है", other = "%d पेज जाते हैं" }
+"changed but not marked" = "बदला गया पर चिह्नित नहीं"
+"Changed but not marked: %s" = "बदला गया पर चिह्नित नहीं: %s"
+"Changed but not marked, the version's kept: %s" = "बदला गया पर चिह्नित नहीं, संस्करण का टेक्स्ट रखा गया: %s"
+"Keep the Version's" = "संस्करण का टेक्स्ट रखें"
+"Take Theirs" = "उनका लें"

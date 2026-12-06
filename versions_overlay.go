@@ -97,7 +97,8 @@ type pagesOver struct {
 // pages are laid out); o is the window's merge options for f's text.
 func newPagesOver(f *receivedFile, base, baseName string, o scriptdiff.MergeOptions, job exportJob) *pagesOver {
 	po := &pagesOver{f: f, base: base, baseName: baseName}
-	po.o = overlay.Options{IsHeading: o.IsHeading, Key: o.Key, Carry: o.Carry, Body: o.Body, Place: map[int]int{}}
+	po.o = overlay.Options{IsHeading: o.IsHeading, Key: o.Key, Carry: o.Carry, Body: o.Body, Place: map[int]int{},
+		KeepBase: map[[2]int]bool{}}
 	po.o.Breaks, po.o.Locked = baseBreaks(base, job)
 	po.lay()
 	return po
@@ -164,6 +165,35 @@ func (po *pagesOver) skip(k int, out bool) {
 	po.lay()
 }
 
+// keepBase keeps the base's text for an unmarked change (or takes the
+// page's again).
+func (po *pagesOver) keepBase(u overlay.Unmarked, keep bool) {
+	if keep {
+		po.o.KeepBase[[2]int{u.Page, u.Elem}] = true
+	} else {
+		delete(po.o.KeepBase, [2]int{u.Page, u.Elem})
+	}
+	po.lay()
+}
+
+// wordDiff is an unmarked change's words: the base's taken out in [- -],
+// the page's put in in {+ +}, long runs alike shortened.
+func wordDiff(base, page string) string {
+	var b strings.Builder
+	for _, w := range scriptdiff.Words(base, page) {
+		t := strings.Join(strings.Fields(w.Text), " ")
+		switch w.Kind {
+		case scriptdiff.Removed:
+			b.WriteString(" [-" + t + "-] ")
+		case scriptdiff.Added:
+			b.WriteString(" {+" + t + "+} ")
+		default:
+			b.WriteString(excerpt(t, 25))
+		}
+	}
+	return strings.Join(strings.Fields(b.String()), " ")
+}
+
 // order is the pages as the review lists them: the flagged first, each
 // group in the pages' order.
 func (po *pagesOver) order() []int {
@@ -198,6 +228,9 @@ func problemText(r overlay.PageReport, chosen bool) string {
 	}
 	if r.Problems&overlay.Elsewhere != 0 {
 		why = append(why, T("put where it fits second best"))
+	}
+	if r.Problems&overlay.UnmarkedChange != 0 {
+		why = append(why, T("changed but not marked"))
 	}
 	switch {
 	case len(why) > 0:

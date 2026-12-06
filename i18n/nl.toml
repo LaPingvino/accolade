@@ -4127,3 +4127,8 @@ draft = true
 "%d left out" = { one = "%d weggelaten", other = "%d weggelaten" }
 "%d of them flagged" = { one = "%d ervan gemarkeerd", other = "%d ervan gemarkeerd" }
 "%d pages go in" = { one = "%d pagina gaat erin", other = "%d pagina's gaan erin" }
+"changed but not marked" = "gewijzigd maar niet gemarkeerd"
+"Changed but not marked: %s" = "Gewijzigd maar niet gemarkeerd: %s"
+"Changed but not marked, the version's kept: %s" = "Gewijzigd maar niet gemarkeerd, de tekst van de versie behouden: %s"
+"Keep the Version's" = "Die van de versie houden"
+"Take Theirs" = "Die van hen nemen"

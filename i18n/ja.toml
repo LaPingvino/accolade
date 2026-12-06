@@ -4127,3 +4127,8 @@ draft = true
 "%d left out" = { other = "%d 件を除外" }
 "%d of them flagged" = { other = "うち %d 件にフラグ" }
 "%d pages go in" = { other = "%d ページが入る" }
+"changed but not marked" = "変更されているが印がない"
+"Changed but not marked: %s" = "変更されているが印がない: %s"
+"Changed but not marked, the version's kept: %s" = "変更されているが印がない（版のテキストを保持）: %s"
+"Keep the Version's" = "版のテキストを保持"
+"Take Theirs" = "相手のものを使う"

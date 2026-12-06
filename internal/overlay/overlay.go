@@ -20,8 +20,10 @@ package overlay
 
 import (
 	"cmp"
+	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 )
 
 // Page is a revised page as read.
@@ -72,6 +74,13 @@ type Options struct {
 	// Place are the places chosen for pages (by index in pages): a
 	// Report's PageReport.Choice, or Skip.
 	Place map[int]int
+	// SameReading tells whether a base element and a page's are the same
+	// text read two ways (a format's heading order, case, wrapping,
+	// CONT'D, scene numbers). nil: FormatSame.
+	SameReading func(base, page string) bool
+	// KeepBase are the page elements changed but not marked whose base
+	// text is kept (by page and element: Unmarked.Page, Unmarked.Elem).
+	KeepBase map[[2]int]bool
 }
 
 // Skip leaves a page out (Options.Place).
@@ -105,7 +114,19 @@ const (
 	// Elsewhere: it was placed in another span than where its text fits
 	// best (another page holds that one).
 	Elsewhere
+	// UnmarkedChange: an element differs from the base's without a
+	// mark, in a set that marks its changes (Unmarked): its text taken.
+	UnmarkedChange
 )
+
+// Unmarked is a page's element that differs from the base's, unmarked
+// where the set marks its changes: the page's text is taken, unless kept
+// (Options.KeepBase).
+type Unmarked struct {
+	Page, Elem int    // the page's index and its element's
+	Base, Text string // the base's text and the page's
+	Kept       bool   // the base's kept
+}
 
 // PageReport is what was done with a page.
 type PageReport struct {
@@ -129,6 +150,8 @@ type PageReport struct {
 	From, To int
 	// At and End are the result's bytes of what it put in.
 	At, End int
+	// Unmarked are its unmarked changes.
+	Unmarked []Unmarked
 }
 
 // Flagged tells whether the page is to be looked at before it is taken.
@@ -324,3 +347,39 @@ func Labels(pages []Page, most int) []string {
 	}
 	return out
 }
+
+// FormatSame tells whether two elements are the same text read two
+// ways: the same words in the same order once case, punctuation,
+// wrapping, CONT'D, scene numbers and forcing marks are set aside; a
+// scene heading's words in any order (a format's heading slots: "INT.
+// ROOM - DAY", "ROOM - INT/DAY").
+func FormatSame(a, b string, isHeading func(string) bool) bool {
+	norm := func(s string) ([]string, bool) {
+		var out []string
+		heading := strings.HasPrefix(strings.TrimSpace(s), ".")
+		for i, l := range strings.Split(s, "\n") {
+			l = strings.TrimSpace(l)
+			if i == 0 && isHeading != nil && isHeading(l) {
+				heading = true
+			}
+			l = numberMark.ReplaceAllString(l, " ")
+			l = contdMark.ReplaceAllString(l, " ")
+			for _, w := range strings.FieldsFunc(strings.ToLower(l), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
+				out = append(out, w)
+			}
+		}
+		return out, heading
+	}
+	wa, ha := norm(a)
+	wb, hb := norm(b)
+	if ha || hb {
+		slices.Sort(wa)
+		slices.Sort(wb)
+	}
+	return slices.Equal(wa, wb)
+}
+
+var (
+	numberMark = regexp.MustCompile(`#[^#\s]+#`)
+	contdMark  = regexp.MustCompile(`(?i)\(\s*(cont'?d|cont\.|continued|more)\s*\)|\b(cont'?d)\b`)
+)

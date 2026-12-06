@@ -4127,3 +4127,8 @@ draft = true
 "%d left out" = { other = "ijo %d li weka" }
 "%d of them flagged" = { other = "ijo %d li jo e sitelen lukin" }
 "%d pages go in" = { other = "lipu %d li kama insa" }
+"changed but not marked" = "ante li lon taso sitelen ala"
+"Changed but not marked: %s" = "ante li lon taso sitelen ala: %s"
+"Changed but not marked, the version's kept: %s" = "ante li lon taso sitelen ala; sitelen pi lipu tenpo li awen: %s"
+"Keep the Version's" = "o awen e sitelen pi lipu tenpo"
+"Take Theirs" = "o kama jo e sitelen ona"

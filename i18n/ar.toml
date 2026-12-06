@@ -4127,3 +4127,8 @@ draft = true
 "%d left out" = { zero = "لا شيء مستبعد", one = "واحدة مستبعدة", two = "اثنتان مستبعدتان", few = "%d مستبعدة", many = "%d مستبعدة", other = "%d مستبعدة" }
 "%d of them flagged" = { zero = "لا شيء منها معلَّم", one = "واحدة منها معلَّمة", two = "اثنتان منها معلَّمتان", few = "%d منها معلَّمة", many = "%d منها معلَّمة", other = "%d منها معلَّمة" }
 "%d pages go in" = { zero = "لا تدخل أي صفحة", one = "تدخل صفحة واحدة", two = "تدخل صفحتان", few = "تدخل %d صفحات", many = "تدخل %d صفحة", other = "تدخل %d صفحة" }
+"changed but not marked" = "تغيّر دون علامة"
+"Changed but not marked: %s" = "تغيّر دون علامة: %s"
+"Changed but not marked, the version's kept: %s" = "تغيّر دون علامة، وأُبقي نص الإصدار: %s"
+"Keep the Version's" = "إبقاء نص الإصدار"
+"Take Theirs" = "أخذ نصهم"

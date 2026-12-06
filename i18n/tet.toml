@@ -4127,3 +4127,8 @@ draft = true
 "%d left out" = { other = "%d hasai" }
 "%d of them flagged" = { other = "%d husi sira ho marka" }
 "%d pages go in" = { other = "pájina %d tama" }
+"changed but not marked" = "muda maibé la iha marka"
+"Changed but not marked: %s" = "Muda maibé la iha marka: %s"
+"Changed but not marked, the version's kept: %s" = "Muda maibé la iha marka, rai testu versaun nian: %s"
+"Keep the Version's" = "Rai Testu Versaun Nian"
+"Take Theirs" = "Foti Sira-nia"
