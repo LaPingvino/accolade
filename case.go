@@ -364,23 +364,23 @@ func recase(e *editor.ScriptEditor, spans [][2]int, c caseChange, read func(lost
 
 // changeCase is a case command: the main editor's selections (or the
 // cursor's line) in case c.
-func (w *MainWindow) changeCase(c caseChange) {
-	e := w.writeEditor()
+func changeCase(s session, c caseChange) {
+	e := s.writeEditor()
 	if e == nil {
 		return
 	}
-	recase(e, spansOf(e), c, func(lost []int) caseRead { return w.caseReadOf(e, lost) }, w.setStatus)
+	recase(e, spansOf(e), c, func(lost []int) caseRead { return s.caseReadOf(e, lost) }, s.setStatus)
 }
 
 // cycleCase is Shift+F3: the selection's (the line's) case in turn, as
 // a word processor's: in capitals, Sentence case (the usual fix); in
 // mixed case, lowercase; in lowercase, UPPERCASE.
-func (w *MainWindow) cycleCase() {
-	e := w.writeEditor()
+func cycleCase(s session) {
+	e := s.writeEditor()
 	if e == nil {
 		return
 	}
-	w.changeCase(nextCase(e.Text(), spansOf(e)))
+	changeCase(s, nextCase(e.Text(), spansOf(e)))
 }
 
 // nextCase is the case Shift+F3 gives spans of text.
@@ -411,19 +411,19 @@ func nextCase(text string, spans [][2]int) caseChange {
 
 // caseCommands are the case commands.
 func caseCommands() []*command {
-	run := func(c caseChange) func(w *MainWindow) { return func(w *MainWindow) { w.changeCase(c) } }
+	run := func(c caseChange) func(s session) { return func(s session) { changeCase(s, c) } }
 	icon := func() fyne.Resource { return caseIcon }
 	return []*command{
-		{id: "edit.caseUpper", label: "UPPERCASE", ex: "uppercase", icon: icon, editing: true, run: run(caseUpper),
+		{id: "edit.caseUpper", label: "UPPERCASE", ex: "uppercase", icon: icon, editing: true, sess: run(caseUpper),
 			tip: "The selection (or the line) in capitals", keywords: []string{"upper case", "capitals", "caps", "change case"}},
-		{id: "edit.caseLower", label: "lowercase", ex: "lowercase", icon: icon, editing: true, run: run(caseLower),
+		{id: "edit.caseLower", label: "lowercase", ex: "lowercase", icon: icon, editing: true, sess: run(caseLower),
 			tip: "The selection (or the line) in lower case", keywords: []string{"lower case", "small letters", "change case"}},
-		{id: "edit.caseSentence", label: "Sentence case", ex: "sentence-case", icon: icon, editing: true, run: run(caseSentence),
+		{id: "edit.caseSentence", label: "Sentence case", ex: "sentence-case", icon: icon, editing: true, sess: run(caseSentence),
 			tip:      "The selection (or the line) with a capital at each sentence's start, the names as the script writes them: for a line left in capitals",
 			keywords: []string{"capitals", "caps lock", "all caps", "fix case", "change case"}},
-		{id: "edit.caseTitle", label: "Title Case", ex: "title-case", icon: icon, editing: true, run: run(caseTitle),
+		{id: "edit.caseTitle", label: "Title Case", ex: "title-case", icon: icon, editing: true, sess: run(caseTitle),
 			tip: "A capital at each word's start but the short words inside (of, the); names as the script writes them", keywords: []string{"capitalize", "change case"}},
-		{id: "edit.caseCycle", label: "Cycle Case", icon: icon, editing: true, run: (*MainWindow).cycleCase,
+		{id: "edit.caseCycle", label: "Cycle Case", icon: icon, editing: true, sess: cycleCase,
 			keys: []fyne.Shortcut{plainKey(fyne.KeyF3, fyne.KeyModifierShift)},
 			tip:  "The case in turn: capitals to Sentence case, then lowercase, then UPPERCASE", keywords: []string{"case", "capitals", "caps"}},
 	}

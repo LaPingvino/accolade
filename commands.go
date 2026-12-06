@@ -216,6 +216,12 @@ type command struct {
 	// button with the focus given back to the editor
 	editing bool
 	run     func(w *MainWindow)
+	// sess, if set, is what it does in any session: the window's (run is
+	// made from it) or a terminal's (accolade --tui)
+	sess func(s session)
+	// tui is how it is given in a terminal (tui_marks.go): it runs there,
+	// or it is the window's, with the way to it
+	tui tuiMark
 	// onCards, if set, is what it does while the cards are in front
 	// (cards_tab.go): on the current card; key: given by its key (or a
 	// menu, the palette), not a ribbon button (the timeline's Alt+Left
@@ -517,6 +523,10 @@ func newRegistry() *registry {
 			if _, dup := r.byID[c.id]; dup {
 				panic("command defined twice: " + c.id)
 			}
+			if c.sess != nil && c.run == nil { // a session's command: the window is one
+				sess := c.sess
+				c.run = func(w *MainWindow) { sess(w) }
+			}
 			r.byID[c.id] = c
 			r.commands = append(r.commands, c)
 		}
@@ -641,8 +651,8 @@ func newRegistry() *registry {
 		return func(w *MainWindow) { w.editShortcut(s(w.clipboard())) }
 	}
 	add(
-		&command{id: "edit.undo", label: "Undo", shownKeys: "Z", icon: theme.ContentUndoIcon, run: (*MainWindow).undo},
-		&command{id: "edit.redo", label: "Redo", keys: []fyne.Shortcut{shortcut(fyne.KeyZ, fyne.KeyModifierShift)}, icon: theme.ContentRedoIcon, run: (*MainWindow).redo},
+		&command{id: "edit.undo", label: "Undo", shownKeys: "Z", icon: theme.ContentUndoIcon, sess: session.undo},
+		&command{id: "edit.redo", label: "Redo", keys: []fyne.Shortcut{shortcut(fyne.KeyZ, fyne.KeyModifierShift)}, icon: theme.ContentRedoIcon, sess: session.redo},
 		&command{id: "edit.find", label: "Find…", keys: []fyne.Shortcut{shortcut(fyne.KeyF, 0)}, icon: theme.SearchIcon, run: (*MainWindow).showFind},
 		&command{id: "edit.replace", label: "Replace…", keys: []fyne.Shortcut{shortcut(fyne.KeyH, 0)},
 			macKeys: []fyne.Shortcut{plainKey(fyne.KeyF, fyne.KeyModifierSuper|fyne.KeyModifierAlt)}, // Cmd+H hides the app on a Mac; Cmd+Option+F is its Replace
@@ -676,21 +686,21 @@ func newRegistry() *registry {
 	for i, el := range toolbarElements {
 		add(&command{id: elementCommandID(el), label: el, text: elementMarks[el], keys: []fyne.Shortcut{shortcut(fyne.KeyName(rune('1'+i)), 0)},
 			editing: true, when: scriptEditing,
-			run: func(w *MainWindow) { w.markLineElement(el) }})
+			sess: func(s session) { markLineElement(s, el) }})
 	}
-	emphasis := func(marker string) func(w *MainWindow) {
-		return func(w *MainWindow) { toggleEmphasis(w.writeEditor(), marker) }
+	emphasis := func(marker string) func(s session) {
+		return func(s session) { toggleEmphasis(s.writeEditor(), marker) }
 	}
 	add(
-		&command{id: "format.rtl", label: "Right to Left Line", icon: func() fyne.Resource { return rtlIcon }, editing: true, run: func(w *MainWindow) { toggleDirection(w.writeEditor()) }},
+		&command{id: "format.rtl", label: "Right to Left Line", icon: func() fyne.Resource { return rtlIcon }, editing: true, sess: func(s session) { toggleDirection(s.writeEditor()) }},
 		&command{id: "format.language", label: "Script Language…", icon: func() fyne.Resource { return languageIcon }, when: screenplayOnly, run: (*MainWindow).pickLanguage},
 		&command{id: "format.color", label: "Scene or Section Color…", text: "Color", tip: "Color of the scene or section", icon: theme.ColorPaletteIcon,
 			keys: []fyne.Shortcut{shortcut(fyne.KeyL, fyne.KeyModifierShift)}, when: screenplayOnly, pick: (*MainWindow).pickColorHere},
-		&command{id: "format.bold", label: "Bold", keys: []fyne.Shortcut{shortcut(fyne.KeyB, 0)}, icon: func() fyne.Resource { return boldIcon }, editing: true, run: emphasis("**")},
-		&command{id: "format.italic", label: "Italic", keys: []fyne.Shortcut{shortcut(fyne.KeyI, 0)}, icon: func() fyne.Resource { return italicIcon }, editing: true, run: emphasis("*")},
+		&command{id: "format.bold", label: "Bold", keys: []fyne.Shortcut{shortcut(fyne.KeyB, 0)}, icon: func() fyne.Resource { return boldIcon }, editing: true, sess: emphasis("**")},
+		&command{id: "format.italic", label: "Italic", keys: []fyne.Shortcut{shortcut(fyne.KeyI, 0)}, icon: func() fyne.Resource { return italicIcon }, editing: true, sess: emphasis("*")},
 		// Markdown's _ is italic, not underline
 		&command{id: "format.underline", label: "Underline", keys: []fyne.Shortcut{shortcut(fyne.KeyU, 0)}, icon: func() fyne.Resource { return underlineIcon }, editing: true,
-			when: scriptEditing, run: emphasis("_")},
+			when: scriptEditing, sess: emphasis("_")},
 		// the editing row's pickers and its switch
 		&command{id: "write.storyboardFrame", label: "Storyboard Frame…", text: "Frame", ribbonLabel: "Frame",
 			tip: "A storyboard frame under this line: a picture, kept with the script ([[board: …]])", icon: func() fyne.Resource { return imageIcon },
@@ -750,7 +760,7 @@ func newRegistry() *registry {
 	// screenplay's elements have those keys), Ctrl+0 normal text
 	md := func(id, label string, ic fyne.Resource, run func(b *buffer.Buffer)) *command {
 		return &command{id: id, label: label, icon: func() fyne.Resource { return ic }, editing: true, when: markdownEditing,
-			run: func(w *MainWindow) { w.mdEdit(run) }}
+			sess: func(s session) { s.writeEditor().Edit(run) }}
 	}
 	for level := 0; level <= 6; level++ {
 		label, text := T("Normal Text"), T("Normal")
@@ -763,29 +773,29 @@ func newRegistry() *registry {
 		add(c)
 	}
 	strike := md("md.strike", T("Strikethrough"), strikeIcon, nil)
-	strike.run = emphasis("~~")
+	strike.sess = emphasis("~~")
 	code := md("md.code", T("Inline Code"), codeIcon, nil)
-	code.run = emphasis("`")
+	code.sess = emphasis("`")
 	link := md("md.link", T("Link…"), linkIcon, nil)
-	link.run, link.keys = func(w *MainWindow) { w.askLink(false) }, []fyne.Shortcut{shortcut(fyne.KeyL, 0)}
+	link.run, link.keys, link.sess = func(w *MainWindow) { w.askLink(false) }, []fyne.Shortcut{shortcut(fyne.KeyL, 0)}, nil
 	image := md("md.image", T("Image…"), imageIcon, nil)
-	image.run = func(w *MainWindow) { w.askLink(true) }
+	image.run, image.sess = func(w *MainWindow) { w.askLink(true) }, nil
 	table := md("md.table", T("Table…"), tableIcon, nil)
-	table.run = (*MainWindow).askTable
+	table.run, table.sess = (*MainWindow).askTable, nil
 	// a note's mark and its text (markdown_notes.go)
 	noteJump := &command{id: "md.noteJump", label: "Go to Note or Reference", text: "Go to Note", ribbonLabel: "To Note", tip: "From a [^1] to its note, from a note back to its mark",
-		icon: theme.NavigateNextIcon, when: markdownEditing, run: func(w *MainWindow) {
+		icon: theme.NavigateNextIcon, when: markdownEditing, sess: func(s session) {
 			var said string
-			w.writeEditor().Navigate(func(b *buffer.Buffer) { said = jumpNote(b) })
-			w.setStatus(said)
+			s.writeEditor().Navigate(func(b *buffer.Buffer) { said = jumpNote(b) })
+			s.setStatus(said)
 		}}
 	renumberNotes := md("md.renumberNotes", T("Renumber Notes"), nil, nil)
 	renumberNotes.icon, renumberNotes.ribbonLabel = res(renumberIcon), "Renumber"
 	renumberNotes.tip = "Number the notes 1, 2, 3… in the order the text refers to them"
-	renumberNotes.run = func(w *MainWindow) {
+	renumberNotes.sess = func(s session) {
 		var said string
-		w.mdEdit(func(b *buffer.Buffer) { said = renumberNotesIn(b) })
-		w.setStatus(said)
+		s.writeEditor().Edit(func(b *buffer.Buffer) { said = renumberNotesIn(b) })
+		s.setStatus(said)
 	}
 	add(
 		// a picker of the headings, for the Markdown row and the ribbon
@@ -1139,6 +1149,7 @@ func newRegistry() *registry {
 	r.ribbon = ribbonLayout()
 	r.ribbonEnd = []home{at("app.palette"), at("view.ribbonLock"), at("view.menu")}
 	r.previewKeys = previewKeysOf(r)
+	applyTUIMarks(r) // how each is given in a terminal (tui_marks.go)
 	return r
 }
 

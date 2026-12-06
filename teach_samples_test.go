@@ -23,7 +23,7 @@ func TestElementSampleOnEmptyLine(t *testing.T) {
 	} {
 		w := newTestWindow(t, script)
 		w.textEditor.SetCursorOffset(len([]rune(script)))
-		w.markLineElement(c.el)
+		markLineElement(w, c.el)
 		if got := w.textEditor.Text(); got != script+c.line {
 			t.Errorf("%s: %q, want the line %q", c.el, got, c.line)
 		}
@@ -38,7 +38,7 @@ func TestElementSampleOnEmptyLine(t *testing.T) {
 	// a line with words: made the element, no sample
 	w := newTestWindow(t, script+"the end")
 	w.textEditor.SetCursorOffset(len([]rune(script)) + 3)
-	w.markLineElement(elementCentered)
+	markLineElement(w, elementCentered)
 	if got := w.textEditor.Text(); got != script+"> the end <" || w.textEditor.SelectedText() != "" {
 		t.Errorf("a line with text: %q, selected %q", got, w.textEditor.SelectedText())
 	}
@@ -49,7 +49,7 @@ func TestElementSampleOnEmptyLine(t *testing.T) {
 func TestElementSampleTypedOver(t *testing.T) {
 	const script = "INT. BARN - DAY\n\nRain.\n\n"
 	w := flowWindow(t, script)
-	w.markLineElement(elementScene)
+	markLineElement(w, elementScene)
 	typeKeys(t, w, "KITCHEN - NIGHT\nShe waits.")
 	want := script + "INT. KITCHEN - NIGHT\n\nShe waits."
 	if got := w.textEditor.Text(); got != want {
@@ -69,7 +69,7 @@ func TestElementSampleNotInVimNormal(t *testing.T) {
 	w.vim.on = func() bool { return true }
 	defer func() { w.vim.on = on }()
 	w.vim.mode = vimNormal
-	w.markLineElement(elementParenthetical)
+	markLineElement(w, elementParenthetical)
 	if got := w.textEditor.Text(); strings.Contains(got, "quietly") {
 		t.Errorf("a sample in normal mode: %q", got)
 	}

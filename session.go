@@ -54,6 +54,7 @@ type session interface {
 	flowState() *keyFlow
 	exLineState() *exState
 	mainVim() *vim
+	scriptVim() *vim
 	// the lines asked for: the ex line (with the lines given and text
 	// typed), a prompt completing names, the search
 	showExWith(visual [2]int, text string)
@@ -67,6 +68,8 @@ type session interface {
 	// command (ex_table.go); exMoveUnits a structural move (:move scene)
 	runExCommand(name, arg string) error
 	exMoveUnits(arg string, from, to int, given bool) error
+	// doc is the document's file and keys' state (doc_file.go)
+	doc() *docFile
 	// updateCurrentElement shows the cursor's element (the window's
 	// header bar; a terminal's status line asks itself)
 	updateCurrentElement()
@@ -129,3 +132,9 @@ func autoIndent(s session) bool {
 	p := s.prefs()
 	return p == nil || p.GetBoolean("auto-indent")
 }
+
+// doc is the document's file and keys' state (doc_file.go).
+func (w *MainWindow) doc() *docFile { return &w.docFile }
+
+// scriptVim is the script's editor's vim state.
+func (w *MainWindow) scriptVim() *vim { return w.vim }

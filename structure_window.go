@@ -3,6 +3,8 @@
 package main
 
 import (
+	"github.com/LaPingvino/lexington/fountain"
+
 	"runtime"
 	"slices"
 
@@ -47,8 +49,12 @@ var onMac = runtime.GOOS == "darwin"
 // body up to the blocks at its end; a Markdown document's paragraphs and
 // headings.
 func (w *MainWindow) structReader() structure.Reader {
-	starts, md := w.sceneStarts(), w.markdown
-	var d = w.dialect()
+	return structReaderOf(w.sceneStarts(), w.markdown, w.dialect())
+}
+
+// structReaderOf reads lines as their units: a screenplay's in a
+// language (its heading starts, its dialect), or a Markdown document's.
+func structReaderOf(starts []string, md bool, d *fountain.Dialect) structure.Reader {
 	return func(lines []string) structure.Script {
 		text := strings.Join(lines, "\n")
 		s := structure.Script{Lines: lines, End: len(lines)}

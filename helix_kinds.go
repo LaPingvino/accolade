@@ -222,8 +222,8 @@ func kindCommands() []*command {
 		name := k.name
 		out = append(out, &command{id: "select." + name, label: T("Select All %s", k.title), ex: "select-" + name,
 			icon: theme.ListIcon, editing: true, when: screenplayOnly, keywords: []string{"@" + name, T("select every %s", name)},
-			tip: T("Select %s in the selection (none: the whole script), to type at all of them", k.desc),
-			run: func(w *MainWindow) { w.selectKind(name) }})
+			tip:  T("Select %s in the selection (none: the whole script), to type at all of them", k.desc),
+			sess: func(s session) { selectKind(s, name) }})
 	}
 	return out
 }
@@ -239,16 +239,17 @@ func kindHomes() []home {
 
 // selectKind selects the elements of a kind in the main editor's
 // selections (none: the whole script).
-func (w *MainWindow) selectKind(name string) {
-	v := w.vim
-	if v == nil || w.textEditor == nil {
+func selectKind(s session, name string) {
+	e := s.scriptEditor()
+	v := s.scriptVim()
+	if v == nil || e == nil {
 		return
 	}
-	spans, _ := v.kindSpans(name, w.textEditor.Buffer().Spans(), false)
+	spans, _ := v.kindSpans(name, e.Buffer().Spans(), false)
 	if len(spans) == 0 {
-		w.setStatus(T("None here: @%s", name))
+		s.setStatus(T("None here: @%s", name))
 		return
 	}
-	w.textEditor.Navigate(func(b *buffer.Buffer) { b.SetSpans(spans) })
-	w.setStatus(T("%d selected (@%s): typing goes to all of them", len(spans), name))
+	e.Navigate(func(b *buffer.Buffer) { b.SetSpans(spans) })
+	s.setStatus(T("%d selected (@%s): typing goes to all of them", len(spans), name))
 }

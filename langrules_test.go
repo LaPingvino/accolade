@@ -96,7 +96,7 @@ func TestMarkCharacterByRules(t *testing.T) {
 	w.textEditor.SetText("场景1 咖啡馆 日 内\n\n王五\n你好。\n")
 	w.textEditor.SetCursorOffset(len([]rune("场景1 咖啡馆 日 内\n\n王五")))
 	before := w.textEditor.Text()
-	w.markLineElement(elementCharacter)
+	markLineElement(w, elementCharacter)
 	text := w.textEditor.Text()
 	if !strings.Contains(text, "\n王五\n你好。") || !isListed(text, "王五") {
 		t.Fatalf("not listed:\n%s", text)
@@ -111,7 +111,7 @@ func TestMarkCharacterByRules(t *testing.T) {
 	// a name the rules read already: nothing added
 	w.textEditor.SetText("场景1 咖啡馆 日 内\n\n王五（画外音）\n你好。\n")
 	w.textEditor.SetCursorOffset(len([]rune("场景1 咖啡馆 日 内\n\n王五")))
-	w.markLineElement(elementCharacter)
+	markLineElement(w, elementCharacter)
 	if strings.Contains(w.textEditor.Text(), "/* Characters") {
 		t.Errorf("listed though read:\n%s", w.textEditor.Text())
 	}
@@ -119,7 +119,7 @@ func TestMarkCharacterByRules(t *testing.T) {
 	w.setLanguage(rules.Hekaya)
 	w.textEditor.SetText("داخلي - قهوة - نهار\n\nسمير\nأهلا.\n")
 	w.textEditor.SetCursorOffset(len([]rune("داخلي - قهوة - نهار\n\nسمير")))
-	w.markLineElement(elementCharacter)
+	markLineElement(w, elementCharacter)
 	if !strings.Contains(w.textEditor.Text(), "\n@سمير\n") {
 		t.Errorf("hekaya:\n%s", w.textEditor.Text())
 	}
@@ -127,7 +127,7 @@ func TestMarkCharacterByRules(t *testing.T) {
 	w.setLanguage("en")
 	w.textEditor.SetText("INT. CAFE - DAY\n\nanna\nHi.\n")
 	w.textEditor.SetCursorOffset(len([]rune("INT. CAFE - DAY\n\nanna")))
-	w.markLineElement(elementCharacter)
+	markLineElement(w, elementCharacter)
 	if !strings.Contains(w.textEditor.Text(), "\nANNA\n") {
 		t.Errorf("en:\n%s", w.textEditor.Text())
 	}
@@ -284,17 +284,17 @@ func TestMarkActionTransitionByRules(t *testing.T) {
 		w.textEditor.SetCursorOffset(len([]rune(text[:i+len(line)-len(strings.TrimPrefix(line, "\n"))+len(first)])))
 	}
 	set(rules.Hekaya, "داخلي - قهوة - نهار\n\n@سمير\nأهلا.\n\nقطع\n\nسمير\nكلام.\n", "قطع")
-	w.markLineElement(elementTransition)
+	markLineElement(w, elementTransition)
 	if !strings.Contains(w.textEditor.Text(), "\n\nقطع\n\n") {
 		t.Errorf("a transition by its word got a mark:\n%s", w.textEditor.Text())
 	}
 	set(rules.Hekaya, "داخلي - قهوة - نهار\n\n@سمير\nأهلا.\n\nسمير\nكلام.\n", "\nسمير\nكلام")
-	w.markLineElement(elementAction)
+	markLineElement(w, elementAction)
 	if !strings.Contains(w.textEditor.Text(), "\n!سمير\nكلام") {
 		t.Errorf("a registered name marked Action got no !:\n%q", w.textEditor.Text())
 	}
 	set("zh", "场景1 咖啡馆 日 内\n\n他走了。\n", "他走了。")
-	w.markLineElement(elementAction)
+	markLineElement(w, elementAction)
 	if !strings.Contains(w.textEditor.Text(), "\n他走了。\n") {
 		t.Errorf("action marked:\n%s", w.textEditor.Text())
 	}

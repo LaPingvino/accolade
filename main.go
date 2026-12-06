@@ -398,6 +398,10 @@ func (app *Application) quit() {
 }
 
 func main() {
+	// accolade --tui [file]: the script in this terminal (tui_term.go)
+	if file, ok := tuiArgs(os.Args[1:]); ok {
+		os.Exit(runTUI(file))
+	}
 	// options (accolade -i script.fountain -o script.pdf) or one of its
 	// commands (accolade serve --celtx-render, accolade check): Lexington's
 	// command line, without a window
@@ -435,6 +439,9 @@ func runCLI(args []string, out io.Writer) int {
 	if wantsVersion(args) {
 		fmt.Fprintln(out, versionLine())
 		return 0
+	}
+	if wantsHelp(args) { // Accolade's own ways in, then Lexington's options
+		fmt.Fprint(out, accoladeUsage)
 	}
 	cli.Version = moduleVersion(lexingtonModule) // the Lexington built in
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -528,3 +535,24 @@ func isFountainFile(filename string) bool {
 func getResourcePath(path string) string {
 	return filepath.Join("/eu/kiefte/Accolade", path)
 }
+
+// wantsHelp reports whether the command line asks for help.
+func wantsHelp(args []string) bool {
+	for _, a := range args {
+		if a == "-help" || a == "--help" || a == "-h" {
+			return true
+		}
+	}
+	return false
+}
+
+// accoladeUsage is what accolade --help says before Lexington's options.
+const accoladeUsage = `Accolade: a screenwriting app (Fountain, Markdown, .accolade bundles).
+
+  accolade [file]          open Accolade's window
+  accolade --tui [file]    write in this terminal: the same files, vim, helix or
+                           standard keys, F10 for the menu, : for commands
+                           (:help tui tells more)
+  accolade -i in -o out    Lexington's command line, its options below
+
+`

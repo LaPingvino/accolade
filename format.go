@@ -208,20 +208,20 @@ func moveLines(e *editor.ScriptEditor, dir int) {
 // the script's character list (the list rule, one undo step with the
 // line), or, where the language has no list (Hekaya's .hekaya keeps its
 // registry in the script's own @ uses), @ before it.
-func (w *MainWindow) markLineElement(element string) {
-	e := w.textEditor
+func markLineElement(s session, element string) {
+	e := s.scriptEditor()
 	if e == nil {
 		return
 	}
-	d := w.dialect()
+	d := s.dialect()
 	text := e.Text()
 	lines := strings.Split(text, "\n")
 	line, _ := e.Buffer().Position(e.CursorOffset())
-	if line < len(lines) && w.elementSample(line, lines[line], element) {
+	if line < len(lines) && elementSample(s, line, lines[line], element) {
 		return
 	}
 	if line >= len(lines) || element != elementCharacter && element != elementAction && element != elementTransition {
-		setLineElement(e, element, w.sceneStarts())
+		setLineElement(e, element, s.sceneStarts())
 		return
 	}
 	bare := strings.TrimSpace(strings.TrimLeft(lines[line], directionMarks))
@@ -232,29 +232,29 @@ func (w *MainWindow) markLineElement(element string) {
 		b := strings.TrimSpace(strings.TrimPrefix(bare, ">"))
 		to := ""
 		switch {
-		case element == elementAction && w.readsAs(lines, line, b) != syntax.Action:
+		case element == elementAction && readsAsIn(s, lines, line, b) != syntax.Action:
 			to = "!" + b
 		case element == elementAction:
 			to = b
 		case d.Transition(b):
 			to = b
 		default:
-			setLineElement(e, element, w.sceneStarts())
+			setLineElement(e, element, s.sceneStarts())
 			return
 		}
-		w.replaceLine(line, to)
+		replaceLineIn(e, line, to)
 		return
 	}
 	cased := strings.ToUpper(bare) != strings.ToLower(bare)
 	if bare == "" || cased && d.Lang.Has(rules.CueCaps) {
-		setLineElement(e, element, w.sceneStarts())
+		setLineElement(e, element, s.sceneStarts())
 		return
 	}
 	cue := bare
 	var listEdit func(b *buffer.Buffer)
 	switch {
-	case w.readsAs(lines, line, bare) == syntax.Character:
-	case d.Lang.Has(rules.CueList) && w.language != rules.Hekaya:
+	case readsAsIn(s, lines, line, bare) == syntax.Character:
+	case d.Lang.Has(rules.CueList) && s.doc().language != rules.Hekaya:
 		if start, end, block, ok := addedName(text, bare); ok {
 			listEdit = func(b *buffer.Buffer) { replaceLeast(b, start, end, block) }
 		}
@@ -274,7 +274,7 @@ func (w *MainWindow) markLineElement(element string) {
 		})
 	})
 	if listEdit != nil {
-		w.setStatus(T("%s is in the character list now, so the script reads it as a character", bare))
+		s.setStatus(T("%s is in the character list now, so the script reads it as a character", bare))
 	}
 }
 
@@ -294,26 +294,26 @@ var elementSamples = map[string][3]string{ // before, words, after
 // the line shows what the element looks like; it reports whether it did.
 // Not in vim's or helix's normal mode, where typing does not replace a
 // selection.
-func (w *MainWindow) elementSample(line int, text, element string) bool {
+func elementSample(ss session, line int, text, element string) bool {
 	s, ok := elementSamples[element]
 	if !ok || strings.TrimSpace(strings.TrimLeft(text, directionMarks)) != "" {
 		return false
 	}
-	if w.vim != nil && w.vim.active() && w.vim.mode != vimInsert {
+	if v := ss.mainVim(); v != nil && v.active() && v.mode != vimInsert {
 		return false
 	}
-	start, words := headingPlaceholder(w.sceneStarts())
+	start, words := headingPlaceholder(ss.sceneStarts())
 	english := start == "INT."
 	before, after := s[0], s[2]
 	if element == elementScene {
-		h := asElement(start+" "+words, elementScene, w.sceneStarts())
+		h := asElement(start+" "+words, elementScene, ss.sceneStarts())
 		before = strings.TrimSuffix(h, words)
 	} else if !english {
 		words = "…"
 	} else {
 		words = s[1]
 	}
-	w.textEditor.Edit(func(b *buffer.Buffer) {
+	ss.scriptEditor().Edit(func(b *buffer.Buffer) {
 		b.Group(func() {
 			from, to := b.LineStart(line), b.LineEnd(line)
 			old := b.Slice(from, to)
@@ -323,14 +323,14 @@ func (w *MainWindow) elementSample(line int, text, element string) bool {
 			b.Select(at, at+len([]rune(words)))
 		})
 	})
-	w.setStatus(T("%s: type over the sample", element))
+	ss.setStatus(T("%s: type over the sample", element))
 	return true
 }
 
 // replaceLine puts to in place of a line (keeping its direction mark),
 // the cursor at its end.
-func (w *MainWindow) replaceLine(line int, to string) {
-	w.textEditor.Edit(func(b *buffer.Buffer) {
+func replaceLineIn(e *editor.ScriptEditor, line int, to string) {
+	e.Edit(func(b *buffer.Buffer) {
 		b.Group(func() {
 			start, end := b.LineStart(line), b.LineEnd(line)
 			old := b.Slice(start, end)
@@ -344,8 +344,8 @@ func (w *MainWindow) replaceLine(line int, to string) {
 // readsAs is the element line reads as with its text bare, by the
 // language's rules and everything before and after it (the cues before
 // it register names: the list rule).
-func (w *MainWindow) readsAs(lines []string, line int, bare string) syntax.Kind {
+func readsAsIn(s session, lines []string, line int, bare string) syntax.Kind {
 	typed := slices.Clone(lines)
 	typed[line] = bare
-	return syntax.ClassifyIn(typed, w.sceneStarts(), w.dialect())[line]
+	return syntax.ClassifyIn(typed, s.sceneStarts(), s.dialect())[line]
 }

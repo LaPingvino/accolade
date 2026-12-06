@@ -1,0 +1,292 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
+package main
+
+import (
+	"fmt"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+)
+
+// Every command of the registry is marked for the terminal (accolade
+// --tui): it runs there, or it is the window's. TestTUIMarks keeps every
+// command marked, so a new command is decided on, not forgotten.
+//
+//   - A command with a session's run (command.sess) runs in the terminal
+//     as it is: the same code as the window's.
+//   - tuiRuns are the terminal's own ways of doing a command: a list in
+//     place of a pane, the bottom line in place of a dialog.
+//   - tuiWindowOnly are the window's. The terminal's menu keeps them, and
+//     giving one says where it is in Accolade's window, and the Lexington
+//     command line that does it where one does (a template: {in} is the
+//     script's file, {stem} it without its extension).
+//
+// The help pages and cheat sheets (help.page.*, help.cheat-*) are made
+// from the help's catalogue: they all run (shown in the terminal).
+
+// tuiMark is how a command is given in the terminal.
+type tuiMark struct {
+	// run does it in the terminal session (arg: what the ex line gave
+	// after its name, "" from the menu)
+	run func(t *tuiSession, arg string) error
+	// window: the window's; cli, if set, the Lexington line that does it
+	window bool
+	cli    string
+}
+
+// inTUI reports whether c runs in the terminal.
+func (c *command) inTUI() bool { return c.sess != nil || c.tui.run != nil }
+
+// tuiRuns are the commands the terminal gives its own way (a function:
+// they give commands of the registry, which is made with them).
+func tuiRuns() map[string]func(t *tuiSession, arg string) error {
+	return map[string]func(t *tuiSession, arg string) error{
+		"file.new":         func(t *tuiSession, _ string) error { return t.newAsked(false, defaultScript(time.Now())) },
+		"file.newEmpty":    func(t *tuiSession, _ string) error { return t.newAsked(false, "") },
+		"file.newMarkdown": func(t *tuiSession, _ string) error { return t.newAsked(true, "") },
+		"file.open":        func(t *tuiSession, arg string) error { return t.openArg(arg) },
+		"file.recent":      func(t *tuiSession, _ string) error { t.showRecent(); return nil },
+		"file.save":        func(t *tuiSession, _ string) error { return t.saveAsked() },
+		"file.saveAs":      func(t *tuiSession, arg string) error { return t.saveAsArg(arg) },
+		"file.saveDraft":   func(t *tuiSession, arg string) error { return t.saveVersionArg(arg) },
+		"file.drafts":      func(t *tuiSession, _ string) error { return t.showVersions(false) },
+		"collab.compare":   func(t *tuiSession, _ string) error { return t.showVersions(true) },
+		"file.export":      func(t *tuiSession, arg string) error { return t.exportArg(arg) },
+		"file.exportPDF":   func(t *tuiSession, _ string) error { return t.exportArg("pdf") },
+		"edit.find":        func(t *tuiSession, arg string) error { return t.findArg(arg, false) },
+		"edit.findNext":    func(t *tuiSession, _ string) error { t.findAgain(false); return nil },
+		"edit.findPrevious": func(t *tuiSession, _ string) error {
+			t.findAgain(true)
+			return nil
+		},
+		"edit.replace":     func(t *tuiSession, _ string) error { t.askEx("%s/"); return nil },
+		"edit.findReplace": func(t *tuiSession, _ string) error { t.askEx("%s/"); return nil },
+		"edit.cut":         func(t *tuiSession, _ string) error { t.clipboard(true, false); return nil },
+		"edit.copy":        func(t *tuiSession, _ string) error { t.clipboard(false, false); return nil },
+		"edit.paste":       func(t *tuiSession, _ string) error { t.clipboard(false, true); return nil },
+		"edit.selectAll":   func(t *tuiSession, _ string) error { t.selectAll(); return nil },
+		"edit.importNotes": func(t *tuiSession, _ string) error { t.showImportNotes(); return nil },
+		"view.importNotes": func(t *tuiSession, _ string) error { t.showImportNotes(); return nil },
+		"view.outline":     func(t *tuiSession, _ string) error { t.showScenes(); return nil },
+		"view.notes":       func(t *tuiSession, _ string) error { t.showOpenItems(); return nil },
+		"revision.where":   func(t *tuiSession, _ string) error { t.showOpenItems(); return nil },
+		"revision.next":    func(t *tuiSession, _ string) error { t.stepOpen(1); return nil },
+		"revision.previous": func(t *tuiSession, _ string) error {
+			t.stepOpen(-1)
+			return nil
+		},
+		"revision.keepReading": func(t *tuiSession, _ string) error { return t.keepImportNote() },
+		"revision.keep":        func(t *tuiSession, _ string) error { return t.keepImportNote() },
+		"revision.take":        func(t *tuiSession, _ string) error { return t.showTakes() },
+		"revision.show.diffs":  func(t *tuiSession, _ string) error { return t.showVersions(true) },
+		"md.link":              func(t *tuiSession, _ string) error { t.askLink(false); return nil },
+		"md.image":             func(t *tuiSession, _ string) error { t.askLink(true); return nil },
+		"md.headings":          func(t *tuiSession, _ string) error { t.askEx("heading "); return nil },
+		"view.help":            func(t *tuiSession, _ string) error { t.showHelpPage("tui"); return nil },
+		"help.cheats":          func(t *tuiSession, _ string) error { t.showCheats(); return nil },
+		"help.about":           func(t *tuiSession, _ string) error { t.setStatus(versionLine()); return nil },
+		"app.palette":          func(t *tuiSession, _ string) error { t.askEx(""); return nil },
+		"view.menu":            func(t *tuiSession, _ string) error { t.openMenu(); return nil },
+		"set.editorKeys":       func(t *tuiSession, arg string) error { return t.cycleKeys(arg) },
+		"set.lineNumbers":      func(t *tuiSession, _ string) error { t.toggleLineNumbers(); return nil },
+	}
+}
+
+// tuiPDF is the Lexington line for a PDF of the script.
+const tuiPDF = "lexington -i {in} -o {stem}.pdf"
+
+// tuiWindowOnly are the window's commands, with the Lexington line that
+// does it where one does.
+var tuiWindowOnly = map[string]string{
+	// File
+	"file.newWindow": "", "file.newEmptyWindow": "", "file.openFolder": "", "file.openSample": "",
+	"file.import": "", "file.importStoryboarder": "",
+	"file.importPDFScreenplay": "lexington -i script.pdf -o script.fountain -importnotes",
+	"file.newFromPDF":          "lexington -i script.pdf -o script.fountain -importnotes",
+	"file.importPDFMarkdown":   "", "file.importPandoc": "", "file.startScreenplay": "",
+	"file.rename": "", "file.undoRename": "", "file.addSettings": "", "file.mergeChanges": "",
+	"file.share": "", "file.join": "", "file.titlePage": "",
+	"file.exportBoards": "", "file.exportClean": "", "file.exportOutline": "", "file.exportTreatment": "",
+	"file.exportWriter": "", "file.exportShooting": "", "file.newStructure": "",
+	"file.pageSetup": tuiPDF + " -page a4", "file.print": tuiPDF,
+	"app.preferences": "", "set.newLanguage": "", "set.defaultLanguage": "", "set.newFormat": "",
+	// Edit
+	"edit.fixLines": "lexington -corrections", "edit.pasteStructure": "",
+	// Format, writing
+	"format.language": "", "format.color": "", "format.numberScenes": tuiPDF + " -number", "format.scriptFormat": tuiPDF + " -e screenplay",
+	"write.storyboardFrame": "", "write.newFrame": "", "write.editFrame": "", "write.include": "",
+	"write.marker": "", "write.nextMarker": "", "write.previousMarker": "", "write.newScene": "",
+	"write.place": "", "write.character": "", "write.elementKind": "", "write.insertStructure": "",
+	"write.formatBlocks": "", "write.note": "", "write.unsortedNote": "", "write.newCharacter": "",
+	"write.section": "", "write.synopsis": "", "md.table": "",
+	// Adaptation
+	"source.choose": "", "source.saveAs": "", "source.keepInside": "", "source.link": "", "source.newScene": "",
+	"source.show": "", "source.openAlone": "", "source.goScene": "", "source.next": "", "source.previous": "",
+	"source.linkUp": "", "source.linkGuess": "", "source.update": "", "source.sections": "", "source.middle": "",
+	"source.learned": "", "source.lock": "", "source.unlock": "", "source.relinkFromHere": "", "view.source": "",
+	// Production
+	"production.lockNumbers": "", "production.unlockNumbers": "", "production.renumber": "",
+	"production.omit": "", "production.restore": "", "production.issue": "", "production.withdraw": "",
+	"production.lockPages": tuiPDF + " -lockpages", "production.unlockPages": "", "production.revisedPages": "",
+	"production.compare": "", "production.tag": "", "production.untag": "", "production.showTags": "",
+	"production.breakdown": "", "production.nextScene": "", "production.sceneDone": "", "production.sheets": "",
+	"production.stripboard": "", "production.schedule": "", "production.addDay": "", "production.oneLiner": "",
+	"production.dood": "", "production.ics": "", "production.reports": "", "view.production": "",
+	// Versions
+	"versions.sentOut": "", "versions.import": "", "versions.addDocument": "", "versions.continue": "",
+	"versions.since": "", "versions.editHistory": "", "versions.issue": "", "versions.lockPages": "",
+	"versions.style": "", "set.draftsSide": "", "set.compareLines": "",
+	// View
+	"view.preview": tuiPDF, "view.foldHere": "", "view.foldSections": "", "view.headingsOnly": "",
+	"view.unfoldAll": "", "view.openAlone": "", "view.zoomIn": "", "view.zoomOut": "", "view.showAll": "",
+	"view.nextPart": "", "view.previousPart": "", "view.dialogueOnly": "", "view.hideTitlePage": tuiPDF + " -notitlepage",
+	"view.timelineStrip": "", "view.statistics": "", "view.fullscreen": "", "view.documentType": "",
+	"view.nextPane": "", "view.previousPane": "", "view.keyTips": "", "view.characters": "", "view.cards": "",
+	"view.references": "", "view.changes": "", "view.dock": "", "view.paneTop": "", "view.paneBottom": "",
+	"view.paneMiddle": "", "view.paneSide": "", "view.midNext": "", "view.midPrev": "", "view.stages": "",
+	"view.tableRead": "", "view.ribbonLock": "", "view.topRowAdd": "", "view.topRowReset": "", "view.tip": "",
+	// Structure: the moves carry the breakdown, schedule and numbers
+	"structure.up": "", "structure.down": "", "structure.promote": "", "structure.demote": "",
+	"structure.intoPrev": "", "structure.intoNext": "", "structure.barf": "", "structure.slurp": "",
+	"structure.transpose": "", "structure.raise": "", "structure.lower": "", "structure.expand": "",
+	"structure.shrink": "", "structure.swap": "", "structure.move": "",
+	// Help
+	"help.online": "", "help.report": "",
+	// Settings
+	"set.theme": "", "set.textLarger": "", "set.textSmaller": "", "set.statusBar": "", "set.ribbon": "",
+	"set.suggest": "", "set.revisionMarks": "", "set.lettering": "", "set.continueds": tuiPDF + " -continueds",
+	"set.font": "", "set.toolbar": "", "set.sceneNumbers": tuiPDF + " -number", "set.tips": "", "set.quickRow": "",
+	"set.everySectionBeat": "",
+	// the page's settings (the Page tab)
+	"page.paper": tuiPDF + " -page a4", "page.titlePage": tuiPDF + " -notitlepage", "page.titleTemplate": "",
+	"page.more": tuiPDF + " -more \"(MORE)\"", "page.breaks": tuiPDF + " -pagination", "page.revisions": "",
+	"page.colors": tuiPDF + " -colors", "page.colorStyle": tuiPDF + " -colors -colorstyle", "page.nameOnce": tuiPDF + " -dualnames",
+	"page.paren": tuiPDF + " -parenmerge", "page.sideParen": "", "page.dualContd": tuiPDF + " -dualcontd",
+	// the preview's
+	"preview.fit": "", "preview.actual": "", "preview.zoomIn": "", "preview.zoomOut": "", "preview.previousPage": "",
+	"preview.nextPage": "", "preview.savePDF": tuiPDF, "preview.openViewer": "", "preview.pageSetup": "",
+	"preview.text": "", "preview.pages": "", "preview.refresh": "", "preview.follow": "", "preview.close": "",
+	// the stripboard's
+	"strips.moveTo": "", "strips.up": "", "strips.down": "", "strips.unschedule": "", "strips.undo": "",
+	"strips.editDay": "", "strips.fold": "", "strips.unfold": "", "strips.byLocation": "", "strips.byCast": "",
+	"strips.open": "", "strips.checked": "", "strips.close": "",
+	// the cards'
+	"cards.grid": "", "cards.timeline": "", "cards.lanesCharacters": "", "cards.lanesTags": "", "cards.zoomIn": "",
+	"cards.zoomOut": "", "cards.makeOrder": "", "cards.newScene": "", "cards.foldSynopses": "", "cards.open": "",
+	"cards.tapSelect": "", "cards.tapJump": "", "cards.tapOpen": "", "cards.close": "", "cards.groupSection": "",
+	"cards.groupColor": "", "cards.groupCharacter": "", "cards.groupTag": "",
+	// an import's Fix-Up tab, the Title Page tab, the Characters pane
+	"fixup.applyRules": "lexington -corrections", "fixup.ocrAgain": "lexington -i script.pdf -o script.fountain -ocr",
+	"fixup.checkText": "", "fixup.done": "",
+	"titlepage.toScript": "", "titlepage.add.title": "", "titlepage.add.credit": "", "titlepage.add.author": "",
+	"titlepage.add.source": "", "titlepage.add.draftdate": "", "titlepage.add.contact": "", "titlepage.add.notes": "",
+	"titlepage.add.copyright": "",
+	"chars.rename":            "", "chars.merge": "", "chars.alias": "", "chars.not": "", "chars.note": "",
+	"chars.nextCue": "", "chars.previousCue": "", "chars.scenes": "", "chars.close": "",
+	// the Revision tab's other items
+	"revision.takeTheirs": "", "revision.keepMine": "", "revision.dismiss": "", "revision.done": "",
+	"revision.restore": "", "revision.newScene": "", "revision.edit": "", "revision.removeDone": "",
+	"revision.restoreScene": "", "revision.notesMeantPrinted": "", "revision.dismissInDoc": "",
+	"revision.show.import": "", "revision.show.todo": "", "revision.show.cut": "", "revision.show.note": "",
+	"revision.show.beats": "", "revision.show.revision": "", "revision.show.checks": "", "revision.beats": "",
+	"revision.nextOff": "", "revision.previousOff": "",
+	// sharing, Compare's view, the Table Read
+	"session.follow": "", "session.stopFollowing": "", "session.copyLink": "", "session.leave": "",
+	"compare.previous": "", "compare.next": "", "compare.take": "", "compare.leave": "", "compare.takeScene": "",
+	"compare.merge": "", "compare.stepThrough": "", "compare.close": "",
+	"tableread.previous": "", "tableread.next": "", "tableread.pick": "", "tableread.narrator": "",
+	"tableread.storyboard": "", "tableread.beside": "", "tableread.tints": "", "tableread.fullscreen": "",
+	"tableread.follow": "", "tableread.followLink": "", "tableread.close": "",
+}
+
+// applyTUIMarks marks the registry's commands for the terminal; a
+// mark for no command, or two for one, is a mistake found at once.
+func applyTUIMarks(r *registry) {
+	mark := func(id string, m tuiMark) {
+		c, ok := r.byID[id]
+		if !ok {
+			panic("tui mark for no command: " + id)
+		}
+		if c.tui.run != nil || c.tui.window {
+			panic("command marked twice for the terminal: " + id)
+		}
+		c.tui = m
+	}
+	for id, run := range tuiRuns() {
+		mark(id, tuiMark{run: run})
+	}
+	for id, cli := range tuiWindowOnly {
+		mark(id, tuiMark{window: true, cli: cli})
+	}
+	for _, c := range r.commands {
+		if slug, ok := helpSlugOf(c.id); ok && c.tui.run == nil {
+			c.tui = tuiMark{run: func(t *tuiSession, _ string) error { t.showHelpPage(slug); return nil }}
+		}
+	}
+}
+
+// helpSlugOf is the help page a help command shows.
+func helpSlugOf(id string) (string, bool) {
+	if s, ok := strings.CutPrefix(id, "help.page."); ok {
+		return s, true
+	}
+	if s, ok := strings.CutPrefix(id, "help."); ok && strings.HasPrefix(s, "cheat-") {
+		return s, true
+	}
+	return "", false
+}
+
+// tuiWayOut is where a command of the window's is, said in the
+// terminal: its menu (or ribbon tab) and label in Accolade's window, and
+// the Lexington line that does it, if one does.
+func tuiWayOut(c *command, env cmdEnv, file string) string {
+	say := T("%s is in Accolade's window: %s", strings.TrimSuffix(c.labelIn(env), "…"), commandPlace(c, env))
+	if c.tui.cli != "" {
+		say += "; " + T("on the command line: %s", cliLine(c.tui.cli, file))
+	}
+	return say
+}
+
+// cliLine is a Lexington line with the script's file in it.
+func cliLine(tmpl, file string) string {
+	in, stem := "script.fountain", "script"
+	if file != "" {
+		in, stem = shellQuote(file), shellQuote(strings.TrimSuffix(file, filepath.Ext(file)))
+	}
+	return strings.NewReplacer("{in}", in, "{stem}", stem).Replace(tmpl)
+}
+
+// commandPlace is where c is in the window: its menu's path ("File >
+// Export…"), else its ribbon tab and group, else the palette.
+func commandPlace(c *command, env cmdEnv) string {
+	r := commands()
+	var path []string
+	var find func(hs []home, at []string) bool
+	find = func(hs []home, at []string) bool {
+		for _, h := range hs {
+			if h.sub != nil && find(h.sub, append(slices.Clone(at), T(h.label))) {
+				return true
+			}
+			if h.id == c.id {
+				path = append(slices.Clone(at), c.labelIn(env))
+				return true
+			}
+		}
+		return false
+	}
+	for _, m := range r.menuBar {
+		if find(m.homes, []string{T(m.title)}) {
+			return strings.Join(path, " > ")
+		}
+	}
+	for _, tab := range r.ribbon {
+		for _, g := range tab.groups {
+			if containsHome(g.homes, c.id) || containsHome(g.more, c.id) {
+				return fmt.Sprintf("%s > %s > %s", T(tab.title), T(g.title), c.labelIn(env))
+			}
+		}
+	}
+	return T("Help") + " > " + cmd("app.palette").labelIn(env) + " " + c.labelIn(env)
+}
