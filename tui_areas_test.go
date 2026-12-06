@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/LaPingvino/lexington/rules"
 )
 
 // Merge Changes in the window and in the terminal: the same base found,
@@ -403,4 +405,232 @@ func TestTUIStripboardBothFrontEnds(t *testing.T) {
 	if fmt.Sprint(wp.scenesOf(0)) != fmt.Sprint(tp.scenesOf(0)) || len(wbt.scenes) != len(bt.scenes) {
 		t.Errorf("the window's Day 1 %v, the terminal's %v", wp.scenesOf(0), tp.scenesOf(0))
 	}
+}
+
+// rowAt puts the terminal list's cursor on the row starting with want.
+func rowAt(t *testing.T, ts *tuiSession, want string) {
+	t.Helper()
+	if ts.list == nil {
+		t.Fatalf("no list for %q (%s)", want, ts.status)
+	}
+	for i, r := range ts.list.rows {
+		if strings.HasPrefix(strings.TrimSpace(r.text), want) {
+			ts.list.at = i
+			return
+		}
+	}
+	var rows []string
+	for _, r := range ts.list.rows {
+		rows = append(rows, r.text)
+	}
+	t.Fatalf("no row %q in:\n%s", want, strings.Join(rows, "\n"))
+}
+
+// The writing pickers in the window and in the terminal: a character's
+// cue, the place word, a new character, a new scene and an unsorted
+// note written alike, each through the code both share.
+func TestTUIWritingPickersBothFrontEnds(t *testing.T) {
+	const script = "INT. KITCHEN - NIGHT\n\nANNA\nHello.\n\nBEN\nHi.\n\nEXT. YARD - DAY\n\nDogs bark.\n"
+	w, path := scriptWindow(t, script)
+	m, ts := tuiOn(t, w.settings, path)
+	same := func(what string) {
+		t.Helper()
+		if got, want := ts.ed.Text(), w.textEditor.Text(); got != want {
+			t.Fatalf("%s: the terminal:\n%s\nthe window:\n%s", what, got, want)
+		}
+	}
+	end := func() {
+		w.textEditor.SetCursorOffset(len([]rune(w.textEditor.Text())))
+		ts.ed.SetCursorOffset(len([]rune(ts.ed.Text())))
+	}
+	// Character Name…: the first offered, a cue
+	end()
+	characterPicks(w, nil)[0].do()
+	if err := ts.runCommand(cmd("write.character"), ""); err != nil {
+		t.Fatal(err)
+	}
+	tuiType(m, "<Enter>")
+	same("Character Name")
+	if !strings.HasSuffix(ts.ed.Text(), "\nANNA\n") {
+		t.Fatalf("no cue: %q", ts.ed.Text())
+	}
+	// Inside or Outside…: a line made a heading
+	for _, e := range []interface{ SetText(string) }{w.textEditor, ts.ed} {
+		e.SetText(script + "\ngarden\n")
+	}
+	end()
+	w.textEditor.SetCursorOffset(w.textEditor.CursorOffset() - 2)
+	ts.ed.SetCursorOffset(ts.ed.CursorOffset() - 2)
+	for _, p := range placePicks(w, nil, nil, nil) {
+		if p.label == "EXT." {
+			p.do()
+		}
+	}
+	ts.runCommand(cmd("write.place"), "")
+	rowAt(t, ts, "EXT.")
+	tuiType(m, "<Enter>")
+	same("Inside or Outside")
+	if !strings.Contains(ts.ed.Text(), "\nEXT. garden\n") {
+		t.Fatalf("no place: %q", ts.ed.Text())
+	}
+	// New Character: asked, written with a sample line
+	end()
+	runCmd(w, "write.newCharacter")
+	w.asked.entries[0].SetText("Clara")
+	w.asked.ok()
+	ts.runCommand(cmd("write.newCharacter"), "")
+	tuiType(m, "<Enter>Clara<Enter><C-s>")
+	same("New Character")
+	if !strings.Contains(ts.ed.Text(), "CLARA\nWhat Clara says") {
+		t.Fatalf("no new character: %q (%s)", ts.ed.Text(), ts.status)
+	}
+	// New Scene…: the form, the place typed; refused while it reads as
+	// no heading
+	w.textEditor.SetCursorOffset(3)
+	ts.ed.SetCursorOffset(3)
+	d, at := w.newSceneDraft()
+	d.values[rules.SlotPlace] = "GARDEN"
+	d.values[rules.SlotTime] = slotSourceOf(w.textEditor.Text(), d.l, w.sceneStarts()).timeWords()[0] // as the form fills it in
+	w.insertScene(at, d.heading())
+	ts.runCommand(cmd("write.newScene"), "")
+	if ts.list == nil || !strings.Contains(ts.list.title, "New Scene") {
+		t.Fatalf("no form: %+v", ts.list)
+	}
+	rowAt(t, ts, "Place:")
+	tuiType(m, "<Enter>GARDEN<Enter>")
+	rowAt(t, ts, "Heading:")
+	if row := ts.list.rows[ts.list.at].text; !strings.Contains(row, "INT. GARDEN - NIGHT") {
+		t.Errorf("the heading said: %q", row)
+	}
+	tuiType(m, "<C-s>")
+	same("New Scene")
+	if !strings.Contains(ts.ed.Text(), "\nINT. GARDEN - NIGHT\n") {
+		t.Fatalf("no scene: %q (%s)", ts.ed.Text(), ts.status)
+	}
+	// New Unsorted Note: kept at the script's end
+	w.showNotes()
+	w.notesPane().newUnsorted()
+	w.notesPane().entry.SetText("Who is Clara?")
+	w.notesPane().commit()
+	ts.runCommand(cmd("write.unsortedNote"), "")
+	tuiType(m, "Who is Clara?<Enter>")
+	same("Unsorted Note")
+	if !strings.Contains(ts.ed.Text(), "Who is Clara?") {
+		t.Fatalf("no note: %q", ts.ed.Text())
+	}
+	ts.ed.Undo()
+	w.textEditor.Undo()
+	same("Undo")
+	// New Scene from Beat: the beat at the cursor, New Scene's form there
+	beat := "INT. KITCHEN - NIGHT\n\nRain.\n\n= Anna finds the key.\n"
+	ts.ed.SetText(beat)
+	ts.ed.SetCursorOffset(strings.Index(beat, "finds"))
+	ts.runCommand(cmd("revision.newScene"), "")
+	rowAt(t, ts, "Place:")
+	tuiType(m, "<Enter>CELLAR<Enter><C-s>")
+	if !strings.Contains(ts.ed.Text(), "INT. CELLAR - NIGHT\n\n= Anna finds the key.") {
+		t.Errorf("no scene from the beat: %q (%s)", ts.ed.Text(), ts.status)
+	}
+}
+
+// A Markdown table asked in the window and in the terminal.
+func TestTUITableBothFrontEnds(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "notes.md")
+	os.WriteFile(path, []byte("# Notes\n\nText.\n"), 0o644)
+	w := newTestWindow(t, "")
+	w.openPath(path)
+	m, ts := tuiOn(t, w.settings, path)
+	runCmd(w, "md.table")
+	w.asked.entries[0].SetText("2")
+	w.asked.entries[1].SetText("4")
+	w.asked.ok()
+	ts.runCommand(cmd("md.table"), "")
+	tuiType(m, "<Enter><C-u>2<Enter><Down><Enter><C-u>4<Enter><C-s>")
+	if got, want := ts.ed.Text(), w.textEditor.Text(); got != want || !strings.Contains(got, "|") {
+		t.Fatalf("the terminal:\n%s\nthe window:\n%s", got, want)
+	}
+	if err := ts.runCommand(cmd("md.table"), "1 30"); err == nil {
+		t.Error("a table of 30 columns")
+	}
+}
+
+// Fix Lines and the Fix-Up tab in the window and in the terminal: the
+// correction the cursor's line proposes applied alike and kept; an
+// import's tab there until Done Fixing.
+func TestTUIFixLinesBothFrontEnds(t *testing.T) {
+	w, path := scriptWindow(t, fixScript)
+	m, ts := tuiOn(t, w.settings, path)
+	at := len([]rune(fixScript[:strings.Index(fixScript, "Scene 4")]))
+	w.textEditor.SetCursorOffset(at)
+	ts.ed.SetCursorOffset(at)
+	f := w.newPatternFixer()
+	f.d.Show()
+	f.applyNow()
+	if err := ts.runCommand(cmd("edit.fixLines"), ""); err != nil {
+		t.Fatal(err)
+	}
+	rowAt(t, ts, "On action, like")
+	rowAt(t, ts, "3 lines match")
+	rowAt(t, ts, "[ Apply to 3 ]")
+	tuiType(m, "a")
+	if got, want := ts.ed.Text(), w.textEditor.Text(); got != want || !strings.Contains(got, "EXT. YARD #4#") {
+		t.Fatalf("the terminal:\n%s\nthe window:\n%s (%s)", got, want, ts.status)
+	}
+	// the correction loaded and edited as a form: capitals off
+	ts.runCommand(cmd("edit.fixLines"), "")
+	rowAt(t, ts, "The correction")
+	tuiType(m, "<Enter>")
+	rowAt(t, ts, "Case:")
+	tuiType(m, "<Enter><Home><Enter><C-s>")
+	if ts.list == nil || strings.Contains(strings.Join(listRows(ts), "\n"), "write it in capitals") {
+		t.Errorf("still in capitals:\n%s", strings.Join(listRows(ts), "\n"))
+	}
+	tuiType(m, "<Esc>")
+
+	// an import: its Fix-Up commands, until Done Fixing
+	opml := filepath.Join(t.TempDir(), "plan.opml")
+	os.WriteFile(opml, []byte(`<?xml version="1.0"?><opml version="2.0"><body><outline text="Act One"><outline text="Scene 9 - int. hall"/></outline></body></opml>`), 0o644)
+	if err := ts.runCommand(cmd("file.open"), opml); err != nil {
+		t.Fatal(err)
+	}
+	tuiType(m, "y<Enter>") // the changes not saved: replaced
+	if e := ts.cmdEnv(); !e.fixup || e.fixupPDF {
+		t.Fatalf("no Fix-Up after the import: %v %q %q", e.fixup, ts.fixupFrom, ts.status)
+	}
+	if err := ts.runCommand(cmd("fixup.checkText"), ""); err == nil {
+		t.Error("an outline's text checked as a PDF's")
+	}
+	ts.runCommand(cmd("fixup.done"), "")
+	if ts.cmdEnv().fixup || !strings.Contains(ts.status, "Done fixing up") {
+		t.Errorf("Done Fixing: %s", ts.status)
+	}
+	// the corrections kept, applied again (asked first)
+	ts.ed.SetText(fixScript + "\n" + fixupBlockOf(w.textEditor.Text()))
+	ts.runCommand(cmd("fixup.applyRules"), "")
+	tuiType(m, "a") // Apply
+	if !strings.Contains(ts.ed.Text(), "EXT. YARD #4#") {
+		t.Errorf("not applied again: %q (%s)", ts.ed.Text(), ts.status)
+	}
+}
+
+// listRows are the terminal list's rows.
+func listRows(ts *tuiSession) []string {
+	var out []string
+	if ts.list != nil {
+		for _, r := range ts.list.rows {
+			out = append(out, r.text)
+		}
+	}
+	return out
+}
+
+// fixupBlockOf is text's /* Fix-Up */ block.
+func fixupBlockOf(text string) string {
+	i := strings.Index(text, "/* Fix-Up")
+	if i < 0 {
+		return ""
+	}
+	j := strings.Index(text[i:], "*/")
+	return text[i : i+j+2]
 }

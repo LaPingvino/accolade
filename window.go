@@ -39,10 +39,8 @@ type MainWindow struct {
 	docFile
 	fyneWindow fyne.Window
 	app        *Application
-	// fixupFrom: the file the script was imported from, until saved or
-	// done fixing (the Fix-Up tab); inTitlePage: the cursor is in the
-	// title page (the Title Page tab): contextual.go
-	fixupFrom   string
+	// inTitlePage: the cursor is in the title page (the Title Page tab):
+	// contextual.go
 	inTitlePage bool
 
 	// Core components
@@ -224,10 +222,6 @@ type MainWindow struct {
 	previewDir     string // the folder of the PDF the page view shows
 	previewGen     int    // Preview PDF's latest making: an older one's pages are dropped
 
-	// filledWith is the text the window was filled with and has no file
-	// for: the sample script, or an import; while the text is that,
-	// opening a file replaces it (openPath)
-	filledWith   string
 	stages       stagesState // the locked stages as last read, the title's (stages.go)
 	isFullscreen bool
 	// menuShortcuts are the menu's shortcuts in full screen, without the

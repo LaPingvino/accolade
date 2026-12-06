@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"github.com/LaPingvino/lexington/fountain"
+	"github.com/LaPingvino/lexington/rules"
 
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/structure"
@@ -187,8 +188,9 @@ func (t *tuiSession) show(r opened) {
 	left := t.leaveForAnother()
 	t.dropRenameUndo() // another document: the last rename is not taken back now
 	text := r.text
+	var carried []rules.Correction
 	if r.imported && !r.markdown { // a re-import keeps the fix-up rules (fixup_dialog.go)
-		text, _ = t.carryFixRules(t.ed.Text(), r.source, text)
+		text, carried = t.carryFixRules(t.ed.Text(), r.source, text)
 	}
 	t.dropUnsavedExtras()
 	t.docFile = docFile{settings: t.settings, exState: t.exState} // the ex line's history stays
@@ -204,11 +206,17 @@ func (t *tuiSession) show(r opened) {
 	}
 	t.ed.SetText(text)
 	t.ed.SetCursorOffset(0)
+	if r.imported {
+		t.filledWith = text // read again as it came: nothing to ask (contextual.go)
+	}
 	t.noteNumbersOf(text) // what an export's renumbered scenes are followed from (followNumbersIn)
 	t.hasChanges = r.imported || r.before != ""
 	t.keepRecent(r.recentPath())
 	t.vim.reset(t.editorKeys() != "standard")
 	t.setStatus(cmp.Or(statusOf(append(said, left)), T("Opened %s", filepath.Base(r.path))))
+	if len(carried) > 0 { // offered again, as the window offers them (offerFixRules)
+		askApplySavedIn(t, carried, nil)
+	}
 }
 
 // leaveForAnother leaves a shared script before the session takes
@@ -299,6 +307,7 @@ func (t *tuiSession) saveToFile(path string) error {
 		t.setStatus(T("Saved as UTF-8: Windows-1252 cannot hold every character now in the script"))
 	}
 	t.hasChanges = false
+	t.fixupFrom = "" // saved: fixed up (contextual.go)
 	return nil
 }
 
@@ -382,7 +391,8 @@ func (t *tuiSession) structTree(text string) (*structure.Tree, structure.Reader)
 func (t *tuiSession) cmdEnv() cmdEnv {
 	e := cmdEnv{markdown: t.markdown, pandoc: hasPandoc(), editorKeys: t.editorKeys(), renamed: t.canUndoRename()}
 	tuiCharactersEnv(&e)
-	t.sessionEnv(&e) // shared: the Session menu (session_tab.go)
+	t.sessionEnv(&e)            // shared: the Session menu (session_tab.go)
+	t.fixupEnv(&e, t.ed.Text()) // the Fix-Up tab's (contextual.go)
 	if !t.markdown {
 		text := t.ed.Text()
 		e.locked = sceneLockOf(text).locked

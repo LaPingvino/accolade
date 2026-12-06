@@ -506,9 +506,7 @@ func (p *notesPanel) commit() {
 		if note == "" {
 			return
 		}
-		text := w.textEditor.Text()
-		w.applyTextEdit(newUnsorted(text, note, w.notesMarks()), w.textEditor.CursorOffset())
-		w.setStatus(T("Unsorted note kept at the script's end"))
+		addUnsortedIn(w, note)
 		p.read()
 		return
 	}

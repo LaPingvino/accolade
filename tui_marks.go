@@ -169,14 +169,10 @@ var tuiWindowOnly = map[string]string{
 	"file.pageSetup":       tuiPDF + " -page a4", "file.print": tuiExportPDF,
 
 	// Edit
-	"edit.fixLines": "lexington -corrections",
 	// Format, writing
 	"format.color":          "",
 	"write.storyboardFrame": "", "write.newFrame": "", "write.editFrame": "", "file.importStoryboarder": "",
-	"write.newScene": "",
-	"write.place":    "", "write.character": "", "write.elementKind": "",
-	"write.formatBlocks": "", "write.unsortedNote": "", "write.newCharacter": "",
-	"md.table": "",
+	"write.elementKind": "", "write.formatBlocks": "",
 	// Adaptation
 	"source.choose": "", "source.saveAs": "", "source.keepInside": "", "source.link": "", "source.newScene": "",
 	"source.show": "", "source.openAlone": "", "source.goScene": "", "source.next": "", "source.previous": "",
@@ -219,12 +215,9 @@ var tuiWindowOnly = map[string]string{
 	"cards.tapSelect": "", "cards.tapJump": "", "cards.tapOpen": "", "cards.close": "", "cards.groupSection": "",
 	"cards.groupColor": "", "cards.groupCharacter": "", "cards.groupTag": "",
 	// an import's Fix-Up tab, the Title Page tab, the Characters pane
-	"fixup.applyRules": "lexington -corrections", "fixup.ocrAgain": "lexington -i script.pdf -o script.fountain -ocr",
-	"fixup.checkText": "", "fixup.done": "",
-
 	"chars.note": "", "chars.close": "",
 	// the Revision tab's other items
-	"revision.newScene": "", "revision.beats": "", "revision.nextOff": "", "revision.previousOff": "",
+	"revision.beats": "", "revision.nextOff": "", "revision.previousOff": "",
 	// Compare's view, the Table Read
 	"compare.previous": "", "compare.next": "", "compare.take": "", "compare.leave": "", "compare.takeScene": "",
 	"compare.merge": "", "compare.stepThrough": "", "compare.close": "",
@@ -268,6 +261,9 @@ func applyTUIMarks(r *registry) {
 		mark(id, tuiMark{run: run})
 	}
 	for id, run := range tuiStripsRuns() { // the stripboard as a table (tui_strips.go)
+		mark(id, tuiMark{run: run})
+	}
+	for id, run := range tuiWritingRuns() { // the writing pickers, Fix Lines, Fix-Up (tui_writing.go)
 		mark(id, tuiMark{run: run})
 	}
 	for id, cli := range tuiWindowOnly {

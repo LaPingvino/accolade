@@ -372,26 +372,9 @@ func (w *MainWindow) askLink(image bool) {
 	w.fyneWindow.Canvas().Focus(url)
 }
 
-// askTable asks for a table's rows and columns, then writes it.
-func (w *MainWindow) askTable() {
-	rows, cols := widget.NewEntry(), widget.NewEntry()
-	rows.SetText("3")
-	cols.SetText("3")
-	fyne.SetAccessibleLabel(rows, T("Rows"))
-	fyne.SetAccessibleLabel(cols, T("Columns"))
-	d := dialog.NewForm(T("Table"), T("Insert"), T("Cancel"), []*widget.FormItem{
-		widget.NewFormItem(T("Rows"), rows), widget.NewFormItem(T("Columns"), cols),
-	}, func(ok bool) {
-		r, err1 := strconv.Atoi(strings.TrimSpace(rows.Text))
-		c, err2 := strconv.Atoi(strings.TrimSpace(cols.Text))
-		if ok && err1 == nil && err2 == nil && r >= 0 && c >= 1 && r <= 100 && c <= 20 {
-			w.mdEdit(func(b *buffer.Buffer) { insertTable(b, r, c) })
-		}
-		w.focusMain()
-	}, w.fyneWindow)
-	d.Show()
-	w.fyneWindow.Canvas().Focus(rows)
-}
+// askTable asks for a table's rows and columns, then writes it
+// (askTableIn).
+func (w *MainWindow) askTable() { askTableIn(w, w.focusMain) }
 
 // pickHeading is the Markdown row's heading list, as a menu by the button.
 func (w *MainWindow) pickHeading(anchor fyne.CanvasObject) {
