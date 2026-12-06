@@ -10,7 +10,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -423,73 +422,10 @@ func (w *MainWindow) openVersionText(d savedDraft) {
 // Continue from Here.
 
 // askContinueFrom asks, then continues from version d.
-func (w *MainWindow) askContinueFrom(d savedDraft) {
-	what := T("The script becomes this version's text again, and the next version is based on it. The script as it is now is saved as a version first, so nothing is lost; Undo takes the text back.")
-	done := T("Continuing from “%s”: the script as it was is saved as a version", d.Name)
-	if w.markdown {
-		what = T("The document becomes this version's text again, and the next version is based on it. The document as it is now is saved as a version first, so nothing is lost; Undo takes the text back.")
-		done = T("Continuing from “%s”: the document as it was is saved as a version", d.Name)
-	}
-	showConfirmDialog(T("Continue from “%s”?", d.Name), what,
-		func(ok bool) {
-			if !ok {
-				return
-			}
-			w.continueFrom(d, func(err error) {
-				if err != nil {
-					showErrorDialog(err, w.fyneWindow)
-					return
-				}
-				w.setStatus(done)
-			})
-		}, w.fyneWindow)
-}
+func (w *MainWindow) askContinueFrom(d savedDraft) { askContinueIn(w, d) }
 
-// continueFrom makes version d's text the script's, the script as it
-// was saved as a version first (unless one holds it already), the text
-// replaced in one undo step, and d made the head: the next version is
-// based on it.
-func (w *MainWindow) continueFrom(d savedDraft, done func(error)) {
-	finish := func(err error) {
-		w.versionsChanged()
-		if done != nil {
-			done(err)
-		}
-	}
-	data, err := w.extrasHome().readExtra(d.Text)
-	if err != nil {
-		finish(fmt.Errorf(T("could not read the version %s: %v"), d.Name, err))
-		return
-	}
-	text, _ := decodeScript(data)
-	w.addDraft(T("Before continuing from %s", d.Name), true, func(_ savedDraft, _ bool, err error) {
-		if err != nil {
-			finish(err)
-			return
-		}
-		before := ""
-		if h, err := readHistory(w.extrasHome()); err == nil {
-			before = h.Head
-		}
-		e := w.textEditor
-		mark := e.UndoSteps()
-		e.Replace(0, utf8.RuneCountInString(e.Text()), text)
-		step := &headStep{store: w.storeKey(), before: before, after: d.ID, pending: true}
-		if e.UndoSteps() > mark {
-			e.TagLastStep(step) // Undo takes the head back with the text
-		}
-		w.writeHistory(func(h *history) error {
-			if _, ok := h.byID(d.ID); !ok {
-				return fmt.Errorf(T("the drafts store has no %s"), d.ID)
-			}
-			h.Head = d.ID
-			return nil
-		}, func(err error) {
-			step.pending = false
-			finish(err)
-		})
-	})
-}
+// continueFrom makes version d's text the script's (continueIn).
+func (w *MainWindow) continueFrom(d savedDraft, done func(error)) { continueIn(w, d, done) }
 
 // headStep tags Continue from Here's undo step: Undo puts the history's
 // head back where it was, Redo on the version continued from, so the
@@ -503,34 +439,7 @@ type headStep struct {
 // headStepTaken follows a Continue from Here step being undone (redo
 // false) or redone: the head with the text. false keeps the step (its
 // write is still under way).
-func (w *MainWindow) headStepTaken(st *headStep, redo bool) bool {
-	if st.pending {
-		w.setStatus(T("The versions are still being written: try again in a moment"))
-		return false
-	}
-	if st.store != w.storeKey() {
-		return true
-	}
-	head := st.before
-	if redo {
-		head = st.after
-	}
-	st.pending = true
-	w.writeHistory(func(h *history) error {
-		if _, ok := h.byID(head); !ok && head != "" {
-			return nil // gone since: the head stays
-		}
-		h.Head = head
-		return nil
-	}, func(err error) {
-		st.pending = false
-		if err != nil {
-			showErrorDialog(fmt.Errorf(T("could not change the version: %v"), err), w.fyneWindow)
-		}
-		w.versionsChanged()
-	})
-	return true
-}
+func (w *MainWindow) headStepTaken(st *headStep, redo bool) bool { return headStepIn(w, st, redo) }
 
 // chooseContinue is Versions > Continue from Here… from a menu: which
 // version, then the same.
@@ -540,30 +449,7 @@ func (w *MainWindow) chooseContinue() {
 
 // chooseVersion asks for one of the versions, newest first.
 func (w *MainWindow) chooseVersion(title, verb string, then func(savedDraft)) {
-	w.afterBundleWrites(func() {
-		h, err := readHistory(w.extrasHome())
-		if err != nil {
-			showErrorDialog(err, w.fyneWindow)
-			return
-		}
-		ds := slices.Clone(h.ordered())
-		slices.Reverse(ds)
-		if len(ds) == 0 {
-			w.setStatus(T("No versions yet: Save Version… keeps one"))
-			return
-		}
-		labels := make([]string, len(ds))
-		for i, d := range ds {
-			labels[i] = draftLabel(d)
-		}
-		pick := newFilterSelect(labels, func(i int) string { return versionHaystack(ds[i]) }, nil)
-		pick.SetSelectedIndex(0)
-		dialog.ShowForm(title, verb, T("Cancel"), []*widget.FormItem{widget.NewFormItem(T("Version"), pick)}, func(ok bool) {
-			if ok && pick.SelectedIndex() >= 0 {
-				then(ds[pick.SelectedIndex()])
-			}
-		}, w.fyneWindow)
-	})
+	w.afterBundleWrites(func() { chooseVersionIn(w, title, verb, then) })
 }
 
 // Writing the relations.
@@ -599,16 +485,7 @@ func (w *MainWindow) writeHistoryFiles(filesOf func(r extrasReader) ([]bundleFil
 		})
 		return
 	}
-	home, err := w.ensureExtrasHome()
-	if err != nil {
-		finish(err)
-		return
-	}
-	files, err := filesOf(home.dir)
-	if err == nil {
-		err = home.dir.write(files)
-	}
-	finish(err)
+	finish(w.writeHistoryNow(filesOf))
 }
 
 // versionDetails is a version's Details…: its name, colour, who, when,

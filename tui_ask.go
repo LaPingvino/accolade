@@ -206,6 +206,14 @@ func firstLetter(s string) string {
 
 func (a tuiAsker) askForm(f askForm, done func([]askField)) {
 	t := a.t
+	if len(f.fields) == 1 && f.fields[0].kind == askChoice && f.live == nil { // a choice alone: chosen is taken
+		fields := append([]askField(nil), f.fields...)
+		t.showChoice(f.title, fields[0].choices, fields[0].chosen, func(c int) {
+			fields[0].chosen = c
+			done(fields)
+		}, nil)
+		return
+	}
 	fields := append([]askField(nil), f.fields...)
 	l := &tuiList{title: f.title, keys: T("Enter: change or take · Space: on or off · Ctrl+S: %s · Escape: cancel", f.ok)}
 	var fill func(at int)

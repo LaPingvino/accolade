@@ -145,8 +145,11 @@ func (t *tuiSession) flipDismissedPlace() {
 // onTaggedStep follows a tagged undo step: Keep Mine's, the difference
 // back on Undo (the window's onTaggedStep, issue_undo.go).
 func (t *tuiSession) onTaggedStep(tag any, redo bool) bool {
-	if k, ok := tag.(*diffKept); ok {
-		k.d.keep(k.keys, redo)
+	switch tag := tag.(type) {
+	case *diffKept:
+		tag.d.keep(tag.keys, redo)
+	case *headStep: // Continue from Here's: the head with the text
+		return headStepIn(t, tag, redo)
 	}
 	return true
 }

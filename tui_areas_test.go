@@ -178,3 +178,56 @@ func TestTUIRevisionItemsBothFrontEnds(t *testing.T) {
 		t.Errorf("after Undo of Keep Mine, %d differences, %d before", diffs(), before)
 	}
 }
+
+// Continue from Here in the window and the terminal: the same text, the
+// script kept as a version first, the head on the version continued
+// from, Undo taking both back; Changes Since chosen in the terminal.
+func TestTUIContinueFromHereBothFrontEnds(t *testing.T) {
+	const script = "INT. BARN - DAY\n\nRain.\n"
+	w, path := scriptWindow(t, script)
+	saveDraftNow(t, w, "First")
+	later := script + "\nSnow.\n"
+	os.WriteFile(path, []byte(later), 0o644)
+	m, ts := tuiOn(t, w.settings, path)
+	if err := ts.runCommand(cmd("versions.continue"), ""); err != nil {
+		t.Fatal(err)
+	}
+	if ts.list == nil || !strings.Contains(ts.list.rows[ts.list.at].text, "First") {
+		t.Fatalf("no choice of versions: %+v (%s)", ts.list, ts.status)
+	}
+	tuiType(m, "<Enter>y")
+	if ts.ed.Text() != script || !strings.Contains(ts.status, "Continuing from") {
+		t.Fatalf("not continued: %q (%s)", ts.ed.Text(), ts.status)
+	}
+	h, _ := readHistory(ts.extrasHome())
+	first := draftsOf(t, w)[0]
+	if h.Head != first.ID {
+		t.Errorf("the head %q, want %q", h.Head, first.ID)
+	}
+	ds, _ := ts.versionsNewest()
+	if len(ds) != 2 || !strings.HasPrefix(ds[0].Name, "Before continuing from First") {
+		t.Errorf("versions %v", ds)
+	}
+	ts.undo()
+	if h, _ := readHistory(ts.extrasHome()); ts.ed.Text() != later || h.Head == first.ID {
+		t.Errorf("Undo: %q, head %q", ts.ed.Text(), h.Head)
+	}
+
+	// the window, from the same version: the same text
+	w.textEditor.SetText(later)
+	var err error
+	w.continueFrom(first, func(e error) { err = e })
+	if err != nil || w.textEditor.Text() != script {
+		t.Errorf("the window: %v %q", err, w.textEditor.Text())
+	}
+
+	// Changes Since: a version chosen
+	ts.runCommand(cmd("versions.since"), "")
+	if ts.list == nil || len(ts.list.rows) < 2 {
+		t.Fatalf("no choice: %+v", ts.list)
+	}
+	tuiType(m, "<Down><Down><Enter>")
+	if d, ok := ts.sinceVersion(); !ok || !strings.Contains(ts.status, d.Name) {
+		t.Errorf("since %v %v (%s)", d, ok, ts.status)
+	}
+}

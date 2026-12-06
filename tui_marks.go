@@ -190,9 +190,9 @@ var tuiWindowOnly = map[string]string{
 	"production.stripboard": "", "production.schedule": "", "production.addDay": "", "production.oneLiner": "",
 	"production.dood": "", "production.ics": "", "production.reports": "", "view.production": "",
 	// Versions
-	"versions.sentOut": "", "versions.import": "", "versions.addDocument": "", "versions.continue": "",
-	"versions.since": "", "versions.editHistory": "", "versions.issue": "", "versions.lockPages": "",
-	"versions.style": "", "set.draftsSide": "", "set.compareLines": "",
+	"versions.sentOut": "", "versions.import": "", "versions.addDocument": "",
+	"versions.editHistory": "", "versions.issue": "", "versions.lockPages": "",
+	"set.draftsSide": "",
 	// View
 	"view.preview": tuiExportPDF, "view.foldHere": "", "view.foldSections": "", "view.headingsOnly": "",
 	"view.unfoldAll": "", "view.openAlone": "", "view.zoomIn": "", "view.zoomOut": "", "view.showAll": "",
@@ -265,6 +265,9 @@ func applyTUIMarks(r *registry) {
 		mark(id, tuiMark{run: run})
 	}
 	for id, run := range tuiRevisionRuns() { // the Revision tab's items (tui_revision.go)
+		mark(id, tuiMark{run: run})
+	}
+	for id, run := range tuiVersionsRuns() { // the Versions menu's (tui_versions.go)
 		mark(id, tuiMark{run: run})
 	}
 	for id, cli := range tuiWindowOnly {

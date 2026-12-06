@@ -906,6 +906,9 @@ func (t *tuiSession) compareWith(d savedDraft) error {
 				continue
 			}
 			l.rows = append(l.rows, tuiRow{text: "  " + changePhrase(r)})
+			if r.Kind == scriptdiff.Changed && t.settings != nil && t.settings.GetBoolean(compareLinesPref) { // Line by Line
+				r.Words = scriptdiff.LineWords(r.Old, r.New)
+			}
 			for _, ln := range strings.Split(wordDiffText(r), "\n") {
 				l.rows = append(l.rows, tuiRow{text: "    " + ln})
 			}

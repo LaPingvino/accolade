@@ -6,7 +6,6 @@ import (
 	"errors"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/LaPingvino/accolade/internal/scriptdiff"
 )
@@ -37,12 +36,6 @@ func (t *tuiSession) mergeArg(arg string) error {
 		t.showMergeList(ms, -1)
 		return nil
 	})
-}
-
-// keepDraftNow keeps the script now as a version like like, at once.
-func (t *tuiSession) keepDraftNow(like savedDraft, skipSame bool, done func(error)) {
-	_, _, err := t.keepVersion(like, []byte(t.ed.Text()), draftExt(t.markdown), draftSourceOf(t.sourceRef(), t.sourceText), time.Now(), skipSame, false)
-	done(err)
 }
 
 // mergeChangeLines are a change as the terminal says it: the words cut
