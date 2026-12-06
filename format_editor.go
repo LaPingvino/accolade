@@ -514,7 +514,7 @@ func (e *tomlEditor) headingPattern(f rules.Format, at func(string) []string, se
 		b.Importance = widget.LowImportance
 		fyne.SetAccessibleLabel(b, T("Put in %s: %s", slot, T(s.what)))
 		chips = append(chips, b)
-		said = append(said, T("%s %s", slot, T(s.what)))
+		said = append(said, slot+" "+T(s.what))
 	}
 	slots := wrappedLabel(strings.Join(said, " · "))
 	slots.Importance = widget.LowImportance

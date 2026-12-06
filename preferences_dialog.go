@@ -345,7 +345,7 @@ func (pd *PreferencesDialog) makeSections() []*prefSection {
 		}},
 		{id: "script", title: TL("Script & Pages"), icon: theme.FileTextIcon(), rows: []*prefRow{
 			{key: "script-format", label: TL("Script format"), hint: TL("How the editor and the exports lay the script out"),
-				words:   []string{"screenplay", "stage play", "lexington", "format"},
+				words:   []string{"screenplay", "stage play", "lexington", "format", "heading pattern", "scene heading"},
 				control: pd.scriptFormatSelect, below: container.NewVBox(pd.scriptFormatDesc, formatButtons)},
 			{key: pageSetupPref, label: TL("Page Setup"), hint: TL("How Export, Print and Preview PDF lay the page out"),
 				// (the Page tab's words too: someone looking here finds the button)
