@@ -5,8 +5,11 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gdamore/tcell/v2"
 )
@@ -325,5 +328,47 @@ func TestTUITitlePageBothFrontEnds(t *testing.T) {
 	_ = ts.runCommand(cmd("titlepage.toScript"), "")
 	if line, _ := ts.ed.Buffer().Position(ts.ed.CursorOffset()); ts.ed.Buffer().Line(line) != "INT. HALL - DAY" {
 		t.Errorf("To the Script: on %q", ts.ed.Buffer().Line(line))
+	}
+}
+
+// Preferences in the terminal: the form over the settings, the editor
+// keys taking at once; auto-save saving a script with a file and changes.
+func TestTUIPreferencesAndAutoSave(t *testing.T) {
+	m, s := newTestTUI(t, "INT. HALL - DAY\n", "standard", 100, 40)
+	ts := m.t
+	if err := ts.runCommand(cmd("app.preferences"), ""); err != nil {
+		t.Fatal(err)
+	}
+	m.draw()
+	if !onScreen(s, "Editor keys: standard") || !onScreen(s, "Auto-save documents") {
+		t.Fatalf("the form:\n%s", strings.Join(screenText(s), "\n"))
+	}
+	tuiType(m, "<Enter>vim<Enter>")
+	for !strings.Contains(ts.list.rows[ts.list.at].text, "Auto-save interval") {
+		tuiType(m, "<Down>")
+	}
+	tuiType(m, "<Enter><C-u>0<Enter><C-s>")
+	if ts.list == nil || !strings.Contains(ts.status, "How long between two saves") {
+		t.Fatalf("a 0 s interval taken: %q", ts.status)
+	}
+	tuiType(m, "<Enter><C-u>45<Enter><C-s>")
+	if ts.editorKeys() != "vim" || ts.settings.GetInt("auto-save-interval") != 45 || ts.status != "Preferences saved" {
+		t.Errorf("keys %q, interval %d, %q", ts.editorKeys(), ts.settings.GetInt("auto-save-interval"), ts.status)
+	}
+	// auto-save, on: a script with a file and changes is saved
+	path := filepath.Join(t.TempDir(), "hall.fountain")
+	ts.settings.SetBoolean("auto-save", true)
+	ts.setFilePath(path)
+	ts.ed.SetText("INT. HALL - DAY\n\nNew.\n")
+	ts.hasChanges = true
+	ts.keepAutoSaving(func() time.Duration { return time.Millisecond })
+	deadline := time.Now().Add(5 * time.Second)
+	for ts.hasChanges && time.Now().Before(deadline) {
+		ts.runJobs()
+		time.Sleep(5 * time.Millisecond)
+	}
+	ts.quit = true
+	if got, _ := os.ReadFile(path); string(got) != "INT. HALL - DAY\n\nNew.\n" || !strings.Contains(ts.status, "Auto-saved") {
+		t.Errorf("not auto-saved: %q, %q", got, ts.status)
 	}
 }

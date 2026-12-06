@@ -119,6 +119,7 @@ func runTUI(file, note string) int {
 	}
 	defer s.Fini()
 	m := newTUITerm(s, t)
+	t.keepAutoSaving(t.autoSaveInterval) // as Preferences say (tui_prefs.go)
 	m.run()
 	return 0
 }

@@ -51,6 +51,7 @@ func tuiFormRuns() map[string]func(t *tuiSession, arg string) error {
 		// the title page
 		"file.titlePage":     func(t *tuiSession, _ string) error { t.askTitlePage(); return nil },
 		"titlepage.toScript": func(t *tuiSession, _ string) error { toScriptIn(t.ed); return nil },
+		"app.preferences":    func(t *tuiSession, _ string) error { t.askPreferences(); return nil },
 	}
 }
 
