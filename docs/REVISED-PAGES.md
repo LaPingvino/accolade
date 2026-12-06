@@ -1,0 +1,97 @@
+# Revised pages over a version
+
+Status: design, 2026-12-05. Proposed by Claude; for Joop to look over. Builds on the production model
+(PRODUCTION.md) and Import as Version (0.24).
+
+## The case
+
+In production, nobody resends the whole script. A revision goes out as **revised pages**: only the pages that
+changed, with the set's name and date in the header, a mark in the right margin by each changed line,
+A-pages (12A) where a page overflowed, and OMITTED pages where text was cut. The receiver slots them into
+their binder. Accolade prints such PDFs itself: Production > Revised Pages PDF…, Lexington's
+`Revisions.PagesOnly`.
+
+Accolade 0.24 refuses such a PDF when it comes in: a coloured PDF with fewer than half the scenes of the
+version it is based on gives "looks like revised pages only". This design slots the pages into the version
+they revise, as a binder does. The result is an ordinary received version: full text, comparable and
+mergeable.
+
+## Decisions (proposed)
+
+1. **Content first, page numbers second.** A revised page is mostly unchanged text with a few marked lines.
+   It is placed by **aligning its text with the base version** (scriptdiff, the diff Compare and Merge use).
+   It is not placed by trusting that our pagination of the base matches theirs, which it rarely will: other
+   fonts, margins, software.
+   - **The printed page label:** decides only order and ties, and places a page with no text in common with
+     the base (all new) between its neighbours.
+   - **No labels at all:** the pages' order in the file is used. Labels are a help, never a requirement, so
+     no coloured PDF ends at a refusal.
+2. **A page replaces a span, not a page.** Each revised page maps to a span of base rows, from the first base
+   row its text aligns to, to the last. The spans of consecutive revised pages (12, 12A, 13) meet, so text cut
+   between them goes with them.
+3. **The seams are checked.** A span's edges must sit where the base's text continues an unchanged page
+   before and after it. A seam that doesn't fit is flagged, never silently guessed.
+4. **OMITTED pages delete.** A page saying only OMITTED (or "12-13 OMITTED") removes the base span between
+   the revised pages around it. A heading marked OMITTED stays as the omitted heading.
+5. **Marks become the version's marks** (history.toml `marks`, as 0.24 writes for whole revised PDFs).
+   Unmarked changes still show in Compare; they are not hidden.
+6. **The base is chosen by likeness, over the pages' spans only**, because a handful of pages is always
+   unlike a whole script. The dialog lets you pick another base.
+7. **Several sets at once** (Blue pages, then Pink pages) apply in revision order, each on the previous
+   result, and each is a version of its own.
+8. **Confidence decides what is asked.** A page that aligns well and has good seams goes in. A page with weak
+   alignment or a flagged seam is listed in the dialog, with the span it would replace shown, to accept,
+   move to the next or previous possible span, or skip.
+
+## Where the pieces live
+
+- **Lexington** (`pdfin`) keeps each printed page's facts, which it reads today and then drops. Each page
+  has:
+  - its printed label ("12", "12A", "12-13"), taken from the page number pdfin already removes from the text;
+  - its set and date, from the header (`ReadRevisions` already returns the sets);
+  - whether it is an OMITTED page;
+  - its rows (a range in the result);
+  - its marked rows (pdfin's star reading).
+
+  New: a `ReadPages` beside `ReadRevisions` returns them. The script's text stays as it is now.
+- **Accolade** (`internal/overlay`, beside `internal/scriptdiff`):
+  - `Overlay(base, pages) (text, Report)` aligns, builds the spans, checks the seams and splices. Where a seam
+    cuts a speech, it is joined back as pdfin joins across pages.
+  - The Report lists each page's span, its confidence (the share of its rows aligned) and its seam checks.
+  - It lives in Accolade because scriptdiff does. If Lexington later gets scriptdiff, Overlay can move with
+    it, along with an `-overlay` command-line option.
+
+## Accolade: the flow
+
+- **The question:** Import as Version, given a coloured PDF that holds few scenes, asks "These look like
+  revised pages (12, 12A, 30–31, Blue, 1 December). Put them over 'Production Draft'?"
+  - **Put Them Over…** opens the review below.
+  - **Keep as They Are** keeps the pages alone as a version, for reference.
+- **Put Them Over…** shows the Report: each page with its span lit up in the base, flagged pages first.
+  **Apply** makes the received version on the sender's line, with the marks.
+- **Other ways in:** Merge Changes… with a PDF, and opening or dropping a file, take the same route.
+- **Flexible or Rigid:** no difference; it's the same model.
+
+## Tests
+
+- **Synthetic:**
+  - print a script with Accolade, locked;
+  - change it and print Revised Pages PDF;
+  - overlay the pages on the White: the result must be the changed script, with the marks on the changed
+    lines.
+  - Variants: an A-page, an OMITTED page, a speech split over a seam, an all-new page, and pages without
+    labels.
+- **Real:** any revision sets of revised pages in the screenplay test set (private, never committed).
+- **Never a wrong splice:** pages with no alignment, or with labels out of order, give a flagged page.
+
+## Steps
+
+1. **Groundwork (Lexington):** `ReadPages`, with nothing using it yet; the corpus output stays identical.
+2. **Overlay and Report** in Accolade, with the synthetic tests.
+3. **The dialog** (strings in all languages, help, findability routes).
+4. **Real revision sets,** and tuning the confidence thresholds on them.
+
+## Out of scope
+
+- Repairing a base other than the one the pages were made against: the seams flag it, and Compare shows it.
+- Tuning for scanned (OCR) revised pages.
