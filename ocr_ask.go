@@ -151,7 +151,11 @@ func (w *MainWindow) readPDFAsking(path, nameLang string, read func(lang string,
 // all: plain keeps the text.
 func (w *MainWindow) askOCRLanguage(n pdfPages, guess string, langs []string, tesseract bool, read func(lang string, ocrText bool), plain func()) {
 	pick := newLanguagePicker(langs, guess) // a hundred or more: typed to filter (language_picker.go)
-	fyne.SetAccessibleLabel(pick, T("The script's language"))
+	language := T("The script's language")
+	if w.importing != nil && w.importing.rr.markdown { // a document coming in (versions_documents.go): its own
+		language = T("Language")
+	}
+	fyne.SetAccessibleLabel(pick, language)
 	title, yes, no := T("Read the Scanned Pages"), T("Read"), T("Cancel")
 	what := T("%d of the %d pages are scans: text recognition (OCR) reads them, a page at a time, which takes a while.", n.scanned, n.pages)
 	if n.scanned == n.pages {
@@ -176,7 +180,7 @@ func (w *MainWindow) askOCRLanguage(n pdfPages, guess string, langs []string, te
 	}
 	note := wrappedLabel(more)
 	note.Importance = widget.LowImportance
-	items = append(items, widget.NewLabel(T("The script's language")), pick, note)
+	items = append(items, widget.NewLabel(language), pick, note)
 	d := dialog.NewCustomConfirm(title, yes, no, container.NewVBox(items...), func(ok bool) {
 		switch {
 		case ok && pick.Selected() != "":

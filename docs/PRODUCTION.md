@@ -1659,3 +1659,54 @@ setting alone, the HTML print, the FDX and the PDF (pdftotext), Keep taking it o
 - The scheme is narrower than the old engine: `01`, `10a`, `12b` are fixed labels now (never renumbered).
 - After an issue, Renumber marks every renumbered heading as revised in the next colour. That is correct (the
   headings changed), but it is a lot of asterisks.
+
+## 16. Documents beside the script, and a Markdown document's versions (2026-12-06)
+
+Joop: ".md files should support the same version system as the .fountain files do, and have an intuitive interface
+for this." His case: Hope Talks (a screenplay) should hold its synopsis and its Spanish source PDF, read as prose,
+beside the script's versions.
+
+**What worked before.** A Markdown document already had the whole version system at the data level, plain .md and
+bundle alike: Save Version and Record as Sent Out keep `text.md` snapshots, Import as Version reads Markdown, Word,
+ODT, HTML and prose PDFs, Compare goes by Markdown headings, Merge into Now and Continue from Here work. What was
+wrong was what it said: "the script now", "scenes", "the script continues from here", "never written into your
+script", and a PDF's scanned pages read with OCR in English whatever the document's language. A screenplay could
+not hold a document at all: its Import as Version offered no Word or Markdown, and read every PDF as a screenplay.
+The `source` kind is the adaptation's source lock (stages.go): a snapshot of the *script* when its source was
+locked, with the source's Markdown beside it (`source = …`). It is a version of the script (it goes through
+`history.add` and becomes the head), shown as "source lock", compared with Compare's Source; it is not a document
+of its own and stays as it was.
+
+**The model.** A document beside the script is versions in the same `history.toml`, not a store of its own:
+
+- which document a version belongs to sits **beside its kind** (`document = "synopsis"`; "" the script). A
+  synopsis can itself be saved, received or sent, so it is not a kind;
+- the documents' names (and the language a PDF's scans were read in) are in `[documents.<id>]`, as lines' are in
+  `[lines.<id>]`;
+- each document is a **graph of its own**: a version is based on versions of its own document only (checked),
+  never the head (the head is the script's, checked), never a revision set (`officialLine` sees the script's
+  versions alone), its newest what it is now (`latestOf`);
+- **lines stay who a version came from**, for the script and its documents alike: a synopsis from Anna is on
+  Anna's line, received; mine is on mine;
+- the script's versions alone (`mainVersions`, `ordered`) are what the revisions, the margin, Changes Since,
+  Continue from Here, the version offer and `drafts.json` see. An Accolade of 0.24 keeps `document` and
+  `[documents]` as unknown keys (written back as read) and so lists the documents' versions among the script's;
+  `drafts.json` (for 0.19) leaves them out.
+
+**The interface** is Import as Version's, not a new one: its dialog starts with "What it is" (a version of the
+script, or a document beside it, by name); its list says how the files are read (as a screenplay, or as a document:
+prose, Markdown); a Word, ODT, Markdown or HTML file, or a PDF that reads as prose (`fileKindOf`), given to a
+screenplay is taken as a document by itself and the dialog says why; a document's PDF asks the language of its
+scans first (`readPDFAsking`). Versions > Add a Document… opens the same dialog with a document chosen. The Versions
+view chooses the document shown; a document's version opens in an editor whose Save as New Version keeps the edits
+as its next version; Compare… compares two of its versions; Import a New Version… reads a newer file as its next.
+Compare's "Compare:" choice lists the documents beside the Script and the Source.
+
+A document's version can be recorded as sent out (the editor's and the view's Record as Sent Out…: a synopsis to a
+producer): `kind = "sent"`, its To and date, never a revision set and never starred. A document's edits in the
+version tab are never let go of silently: its Close, the tab's × and opening another version all ask first
+(`midView.keep`). The version filter (version_filter.go) works over a document's versions as over the script's.
+
+**Rough**
+
+- A document cannot be made the adaptation source from here yet (Adaptation's Choose Source reads a file).

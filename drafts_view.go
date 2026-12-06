@@ -95,10 +95,14 @@ const nowID = ""
 // base and To the copy whose changes are offered, each to Take or Leave,
 // into the script now.
 type compareView struct {
-	w          *MainWindow
-	drafts     []savedDraft   // newest first
-	from, to   *filterSelect  // a filter past a few versions (version_filter.go)
-	what       *widget.Select // Script or Source, if any draft has one
+	w        *MainWindow
+	drafts   []savedDraft   // newest first
+	from, to *filterSelect  // a filter past a few versions (version_filter.go)
+	what     *widget.Select // Script or Source (if any draft has one), or a document beside it
+	whatDocs []string       // the document each of what's options is ("" the script, or its source)
+	// doc is the document beside the script compared (versions_documents.go):
+	// its versions alone, no "now"; "" the script's
+	doc        string
 	sideBySide *widget.Check
 	narrow     bool
 	summary    *bidiLabel
@@ -130,6 +134,14 @@ type compareView struct {
 
 var nowLabel = TL("The script now")
 
+// nowLabelOf is how Compare names the window's text as it is now.
+func nowLabelOf(w *MainWindow) string {
+	if w.markdown {
+		return TL("The document now")
+	}
+	return nowLabel
+}
+
 // showCompare compares draft fromID with toID (nowID: the script now),
 // in the Compare middle tab (one at a time: a new compare replaces it).
 func showCompare(w *MainWindow, drafts []savedDraft, fromID, toID string) *compareView {
@@ -139,12 +151,26 @@ func showCompare(w *MainWindow, drafts []savedDraft, fromID, toID string) *compa
 // showCompareWith is showCompare with a copy from outside among the
 // versions (outsideID), and merging: its changes since fromID offered.
 func showCompareWith(w *MainWindow, drafts []savedDraft, fromID, toID string, oc *outsideCopy, merging bool) *compareView {
-	cv := &compareView{w: w, drafts: drafts, at: -1, outside: oc}
+	return showCompareIn(w, drafts, fromID, toID, oc, merging, "")
+}
+
+// showCompareWithDoc compares two versions of the document doc beside
+// the script (versions_documents.go): its versions alone.
+func showCompareWithDoc(w *MainWindow, drafts []savedDraft, fromID, toID, doc string) *compareView {
+	return showCompareIn(w, drafts, fromID, toID, nil, false, doc)
+}
+
+// showCompareIn is showCompareWith for the document doc ("" the script).
+func showCompareIn(w *MainWindow, drafts []savedDraft, fromID, toID string, oc *outsideCopy, merging bool, doc string) *compareView {
+	cv := &compareView{w: w, drafts: drafts, at: -1, outside: oc, doc: doc}
 	if merging {
 		cv.merge = &mergeState{}
 	}
 	cv.narrow = w.narrow
-	cv.labels, cv.ids = []string{nowLabel}, []string{nowID}
+	cv.labels, cv.ids = []string{nowLabelOf(w)}, []string{nowID}
+	if doc != "" {
+		cv.labels, cv.ids = nil, nil // a document's versions: no "now"
+	}
 	if oc != nil {
 		cv.labels, cv.ids = append(cv.labels, outsideLabel(oc)), append(cv.ids, outsideID)
 	}
@@ -156,8 +182,7 @@ func showCompareWith(w *MainWindow, drafts []savedDraft, fromID, toID string, oc
 	}
 	cv.from = newFilterSelect(trAll(cv.labels), cv.haystack, func(string) { cv.show() })
 	cv.to = newFilterSelect(trAll(cv.labels), cv.haystack, func(string) { cv.show() })
-	cv.what = widget.NewSelect(trAll([]string{T("Script"), T("Source")}), func(string) { cv.show() })
-	cv.what.SetSelected(T("Script"))
+	cv.what = cv.newWhat(hasSource && doc == "")
 	cv.sideBySide = widget.NewCheck(T("Side by side"), func(on bool) {
 		if on == cv.w.draftsSideBySide() {
 			return
@@ -184,7 +209,7 @@ func showCompareWith(w *MainWindow, drafts []savedDraft, fromID, toID string, oc
 	file := widget.NewButtonWithIcon(T("File…"), theme.FolderOpenIcon(), cv.chooseOutside)
 	fyne.SetAccessibleLabel(file, T("Compare with a file"))
 	extras := []fyne.CanvasObject{file}
-	if hasSource && !merging {
+	if len(cv.what.Options) > 1 && !merging {
 		extras = append(extras, labelled(T("Compare:"), cv.what))
 	}
 	if cv.narrow {
@@ -272,7 +297,7 @@ func (cv *compareView) labelOf(id string) string {
 			return cv.labels[i]
 		}
 	}
-	return nowLabel
+	return nowLabelOf(cv.w)
 }
 
 func (cv *compareView) idOf(label string) string {
@@ -328,7 +353,8 @@ func (cv *compareView) show() {
 		cv.showMerged()
 		return
 	}
-	source := fromUI(cv.what.Selected) == "Source"
+	i := cv.what.SelectedIndex()
+	source := i > 0 && cv.whatDocs[i] == "" // the script's source, not a document beside it
 	a, err := cv.version(cv.idOf(fromUI(cv.from.Selected)), source)
 	if err == nil {
 		var b string
@@ -355,7 +381,7 @@ func (cv *compareView) show() {
 // headingTest tells a scene heading's line (a Markdown heading's for a
 // source or a Markdown document).
 func (cv *compareView) headingTest(source bool) func(string) bool {
-	if source || cv.w.markdown {
+	if source || cv.w.markdown || cv.doc != "" {
 		return func(l string) bool { return strings.HasPrefix(l, "#") }
 	}
 	starts := cv.w.sceneStarts()
@@ -385,12 +411,19 @@ func (cv *compareView) render(rows []scriptdiff.Row) {
 		cv.summary.SetText(T("The same, word for word."))
 		return
 	}
-	cv.summary.SetText(T("%s changed: %s cut, %s added, %s changed.", TN(nChanged, "%d scene", "%d scenes"), TN(removed, "%d element", "%d elements"), TN(added, "%d element", "%d elements"), TN(changed, "%d element", "%d elements")))
+	prose := cv.w.markdown || cv.doc != "" // sections, not scenes
+	unit := func(n int) string {
+		if prose {
+			return TN(n, "%d section", "%d sections")
+		}
+		return TN(n, "%d scene", "%d scenes")
+	}
+	cv.summary.SetText(T("%s changed: %s cut, %s added, %s changed.", unit(nChanged), TN(removed, "%d element", "%d elements"), TN(added, "%d element", "%d elements"), TN(changed, "%d element", "%d elements")))
 	side := cv.sideBySide.Checked && !cv.narrow
 	shown, same := 0, 0
 	flushSame := func() {
 		if same > 0 {
-			cv.body.Add(muted(T("⋯ %s the same", TN(same, "%d scene", "%d scenes"))))
+			cv.body.Add(muted(T("⋯ %s the same", unit(same))))
 			same = 0
 		}
 	}
@@ -413,6 +446,9 @@ func (cv *compareView) render(rows []scriptdiff.Row) {
 		}
 		if title == "" {
 			title = T("Before the first scene")
+			if prose {
+				title = T("Before the first heading")
+			}
 		}
 		h := wrappedLabel(title)
 		h.TextStyle.Bold = true

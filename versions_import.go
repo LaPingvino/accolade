@@ -93,6 +93,10 @@ type receivedReader struct {
 	starts  []string // the script's scene starts (withoutIndents)
 	// noOCR: a scan's pages are not read (a file looked at, not imported)
 	noOCR bool
+	// ocrLang, ocrText: a document's scanned pages read in that language,
+	// its garbled ones too (asked first: versions_documents.go)
+	ocrLang string
+	ocrText bool
 }
 
 // receivedReaderOf is the window's.
@@ -119,7 +123,7 @@ func (rr receivedReader) read(ctx context.Context, path string) (*receivedFile, 
 	var err error
 	switch {
 	case rr.markdown && ext == ".pdf":
-		f.text, _, err = importProsePDF(ctx, path, "", false, nil)
+		f.text, _, err = importProsePDF(ctx, path, rr.ocrLang, rr.ocrText, nil)
 	case rr.markdown && slices.Contains([]string{".docx", ".odt", ".html", ".htm", ".xhtml"}, ext):
 		f.text, _, _, err = toMarkdownSaving(path, func(string, []byte) (string, error) { return "", errNoPictures })
 	case rr.outside == nil && (rr.markdown || ext != ".pdf" && ext != ".fdx" && !isFDRFile(path)):
@@ -281,6 +285,9 @@ type receivedPlan struct {
 	official bool
 	files    []*receivedFile // in order
 	ext      string          // the snapshots' extension (draftExt)
+	// docName: the files are versions of the document beside the script
+	// of that name (versions_documents.go), read in docLang; "" the script's
+	docName, docLang string
 }
 
 // receivedLine is the line of versions from from: the one named so, else
@@ -332,11 +339,12 @@ func importReceived(r extrasReader, p receivedPlan, now time.Time) ([]savedDraft
 		}
 	}
 	line := h.receivedLine(p.from)
+	doc := p.documentIn(h, &line)
 	var out []savedDraft
 	var files []bundleFile
 	prev := p.base
 	for i, f := range p.files {
-		like := savedDraft{Name: f.title(), Kind: kindDraft, From: p.from, Line: line}
+		like := savedDraft{Name: f.title(), Kind: kindDraft, From: p.from, Line: line, Document: doc}
 		date := f.date
 		if !f.dated && i+1 < len(p.files) && p.files[i+1].dated && p.files[i+1].date.Before(date) {
 			date = p.files[i+1].date // the file's time, not when it went out: not after the next
@@ -368,9 +376,13 @@ func importReceived(r extrasReader, p receivedPlan, now time.Time) ([]savedDraft
 			d.Marks = draftsDir + d.ID + "/marks.json"
 			fs = append(fs, bundleFile{d.Marks, append(data, '\n')})
 		}
-		d = h.addReceived(d, p.official)
+		if doc != "" {
+			d = h.addToDocument(d)
+		} else {
+			d = h.addReceived(d, p.official)
+		}
 		for i, l := range h.Lines {
-			if l.ID == line && l.Name == "" {
+			if l.ID == line && l.Name == "" && line != mainLine {
 				h.Lines[i].Name = p.from
 			}
 		}

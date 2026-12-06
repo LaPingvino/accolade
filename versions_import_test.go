@@ -332,6 +332,20 @@ func TestImportVersionRoutes(t *testing.T) {
 		if findButton(w.versions.box, "Import as Version…") == nil {
 			t.Error("the Versions view has no Import as Version…")
 		}
+		// a document beside it (versions_documents.go): the File and
+		// Versions menus, the tab, the palette, the view
+		if !inMenuDef("Versions", "versions.addDocument") || !inMenuDef("File", "versions.addDocument") || buttonOf(r, "versions.addDocument") == nil {
+			t.Errorf("markdown %v: Add a Document… is not in the menus or on the Versions tab", md)
+		}
+		for _, q := range []string{"synopsis", "treatment", "add document", "attach"} {
+			m := paletteMatches(entries, q)
+			if !slices.ContainsFunc(m[:min(4, len(m))], func(e paletteEntry) bool { return e.c.id == "versions.addDocument" }) {
+				t.Errorf("markdown %v: the palette's %q does not find Add a Document…", md, q)
+			}
+		}
+		if findButton(w.versions.box, "Add a Document…") == nil {
+			t.Error("the Versions view has no Add a Document…")
+		}
 	}
 }
 

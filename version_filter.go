@@ -283,9 +283,7 @@ func (vv *versionsView) newFilter() {
 	f := &versionsFilter{}
 	vv.filter = f
 	f.field = newFilterField(vv.stepFiltered, func() {
-		if d, ok := vv.chosen(); ok {
-			vv.w.openVersionText(d)
-		}
+		vv.open.OnTapped() // a document's opens to edit (versions_documents.go)
 	})
 	f.field.OnChanged = func(string) { vv.applyFilter(f.field.clearing) }
 	f.none = widget.NewLabel("")
@@ -293,9 +291,7 @@ func (vv *versionsView) newFilter() {
 	f.none.Wrapping = fyne.TextWrapWord
 	vv.list.keyed = func(k *fyne.KeyEvent) bool {
 		if k.Name == fyne.KeyReturn || k.Name == fyne.KeyEnter {
-			if d, ok := vv.chosen(); ok {
-				vv.w.openVersionText(d)
-			}
+			vv.open.OnTapped()
 			return true
 		}
 		return false

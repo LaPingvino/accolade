@@ -134,6 +134,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:page-setup** — File > Page Setup
 - **:print** — File > Print
 - **:import-as-version** — File > Import as Version
+- **:add-document** — File > Add a Document
 - **:new-from-structure** `item` — File > New from Structure
 - **:language-for-new-scripts** `item` — File > Language for New Scripts
 - **:export-writer** — The writer's draft as locked, without production's layers (File > Export Writer's Version) (screenplay)

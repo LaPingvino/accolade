@@ -373,7 +373,7 @@ func (w *MainWindow) guessBaseFor(h *history, f *receivedFile) string {
 // revise (asked about, reviewed) before they are imported: the first's
 // base is the plan's; then done (false: cancelled).
 func (w *MainWindow) pagesOverPlan(p receivedPlan, done func(ok bool)) {
-	if w.markdown || !slices.ContainsFunc(p.files, func(f *receivedFile) bool { return len(f.pages) > 0 }) {
+	if w.markdown || p.docName != "" || !slices.ContainsFunc(p.files, func(f *receivedFile) bool { return len(f.pages) > 0 }) {
 		done(true)
 		return
 	}

@@ -57,10 +57,14 @@ func versionsCommands() []*command {
 			tip:      "Keep the script as it is now as the version that went out: strict and comparable, its changes marked from now on",
 			keywords: []string{"sent", "send", "issue", "revision", "deliver", "submit"}, run: (*MainWindow).showRecordSentOut},
 		{id: "versions.import", label: "Import as Version…", icon: theme.UploadIcon,
-			tip:      "A file from someone else (a PDF, Final Draft, Fountain…) as a version from their side; several revised PDFs rebuild their history",
+			tip: "A file from someone else (a PDF, Final Draft, Fountain…) as a version from their side; several revised PDFs rebuild their history",
 			keywords: []string{"received", "their version", "revised pdf", "blue pages", "import revision", "producer", "history", "fdx", "returned",
 				"revised pages", "put pages over", "binder"},
-			run:      (*MainWindow).importAsVersion},
+			run: (*MainWindow).importAsVersion},
+		{id: "versions.addDocument", label: "Add a Document…", icon: theme.FileApplicationIcon,
+			tip:      "Keep a synopsis, a treatment or a source beside it, read as prose (Word, ODT, Markdown, a PDF), with versions of its own",
+			keywords: []string{"synopsis", "treatment", "source", "companion", "attach", "document", "prose pdf", "docx", "word", "beside the script"},
+			run:      (*MainWindow).addDocument},
 		{id: "versions.continue", label: "Continue from Here…", icon: theme.HistoryIcon,
 			tip:      "Go on from an earlier version: the script as it is now is saved first",
 			keywords: []string{"restore", "go back", "revert", "earlier version"}, run: (*MainWindow).chooseContinue},
@@ -103,7 +107,7 @@ func (w *MainWindow) showRecordSentOut() {
 		name := widget.NewEntry()
 		var what string
 		if w.markdown {
-			name.SetText(T("Version %d", len(h.Versions)+1))
+			name.SetText(T("Version %d", len(h.mainVersions())+1))
 			what = T("Kept as it is now: strict and comparable, never changed. Compare it with the document later, or continue from it.")
 		} else {
 			chain, err := w.revisionChainNow()

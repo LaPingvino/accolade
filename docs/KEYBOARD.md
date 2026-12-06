@@ -156,6 +156,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Compare… | `collab.compare` |  |  |  | S M | :compare |
 | Record as Sent Out… | `versions.sentOut` |  |  |  | S O | :record-as-sent-out |
 | Import as Version… | `versions.import` |  |  |  | S I | :import-as-version |
+| Add a Document… | `versions.addDocument` |  |  |  | S A | :add-document |
 | Continue from Here… | `versions.continue` |  |  |  | S C | :continue-from-here |
 | Changes Since | `versions.since` |  |  |  |  | :changes-since |
 | Edit Relations File… | `versions.editHistory` |  |  |  | S F | :edit-relations-file |

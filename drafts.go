@@ -89,6 +89,10 @@ type savedDraft struct {
 	// revised PDF's *, an FDX's RevisionIDs: importedMarkSet), used where
 	// there is no version before it to diff (revisions.go); "" none
 	Marks string `json:"marks,omitempty"`
+	// Document is the document beside the script this is a version of
+	// (history.go's documents: a synopsis, a treatment, a source), its
+	// snapshot Markdown; "" the script (or the Markdown document) itself
+	Document string `json:"document,omitempty"`
 	// extra are history.toml's keys for it that Accolade does not know
 	extra map[string]any
 	// alsoBasedOn is a second parent for history.add (a merge's: the
@@ -138,7 +142,7 @@ func readDrafts(r extrasReader) ([]savedDraft, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.Versions, nil
+	return h.mainVersions(), nil
 }
 
 // draftSlug is a draft's name as a folder's: letters and digits in lower

@@ -147,6 +147,8 @@ func ribbonMoves(name, golden string) string {
 	// Out… on the Versions tab
 	if strings.HasSuffix(name, "-versions") || strings.HasSuffix(name, "-versions-flexible") {
 		golden = strings.Replace(golden, "name=Record as Sent Out…\n", "name=Record as Sent Out…\n  S Import Version icon=foreground_upload.svg name=Import as Version…\n", 1)
+		// Add a Document… (versions_documents.go) after it
+		golden = strings.Replace(golden, "name=Import as Version…\n", "name=Import as Version…\n  S Add Document icon=foreground_file-application.svg name=Add a Document…\n", 1)
 	}
 	// import notes on the Revision tab (revision_doubts.go): Show >
 	// Import and Take (a screenplay's), the narrow ones of Item in a

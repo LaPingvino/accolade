@@ -101,7 +101,7 @@ func (ed *ExportDialog) recordNow() {
 	w := ed.window
 	name := T("Version %d", 1)
 	if h, err := readHistory(w.extrasHome()); err == nil {
-		name = T("Version %d", len(h.Versions)+1)
+		name = T("Version %d", len(h.mainVersions())+1)
 	}
 	w.recordSentOut(name, "", time.Now(), func(d savedDraft, err error) {
 		if err != nil {

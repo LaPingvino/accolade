@@ -73,6 +73,9 @@ type midView struct {
 	focus   func(w *MainWindow) fyne.Focusable // nil: its tab
 	shown   func(w *MainWindow)                // coming to the front
 	closed  func(w *MainWindow)                // its tab closed
+	// keep asks before it closes (edits not kept): true keeps it open,
+	// to be closed after a yes; nil closes it at once
+	keep func(w *MainWindow) bool
 }
 
 // middleViews are the middle tabs that are no dock pane, by id (made in
@@ -133,6 +136,7 @@ func makeMiddleViews() map[string]*midView {
 				}
 				return w.versionText.box
 			},
+			keep:   (*MainWindow).keepVersionText,
 			closed: func(w *MainWindow) { w.versionText = nil }},
 		// on a phone, the page view (pageview_window.go): beside the script's
 		// tab, so the way back to the script is a tap
@@ -387,6 +391,9 @@ func (w *MainWindow) closeMiddle(id string) {
 	m := &w.mid
 	if !m.has(id) {
 		return
+	}
+	if v := middleView(id); v != nil && v.keep != nil && v.keep(w) {
+		return // asked first: closed after a yes
 	}
 	if m.shown == id {
 		i := slices.Index(m.tabs, id)

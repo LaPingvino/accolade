@@ -157,10 +157,10 @@ type flattenAsk struct {
 func (w *MainWindow) askFlatten(p string, then func(flattenChoice)) {
 	bundle := filepath.Base(w.bundle.Path)
 	what := "drafts"
-	if n, err := readDrafts(w.extrasHome()); err == nil && len(n) == 1 {
+	if h, err := readHistory(w.extrasHome()); err == nil && len(h.Versions) == 1 { // the documents' beside it too
 		what = "draft"
-	} else if err == nil && len(n) > 1 {
-		what = T("%d drafts", len(n))
+	} else if err == nil && len(h.Versions) > 1 {
+		what = T("%d drafts", len(h.Versions))
 	}
 	choices := flattenChoices(inBrowser)
 	labels := make([]string, len(choices))
