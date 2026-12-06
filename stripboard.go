@@ -3,7 +3,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"image/color"
 	"strconv"
@@ -13,7 +12,6 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
@@ -61,7 +59,6 @@ type stripboardView struct {
 	narrow   bool
 	of       docKey // the script it shows (state.go)
 
-	lastDayForm dialog.Dialog // the day's form last shown (tests)
 
 	// found as last shown
 	bt   *bdText
@@ -152,14 +149,7 @@ func (w *MainWindow) showStripboard(d, sc int) {
 }
 
 // addShootDay adds a day at the end.
-func (w *MainWindow) addShootDay() {
-	var n int
-	w.changeSchedule(func(f *scheduleFile, _ *bdText, _ schedPlaced) bool {
-		n = f.newDay()
-		return true
-	})
-	w.setStatus(T("Day %d added: drag strips onto it, or select one and Move to Day %d", n+1, n+1))
-}
+func (w *MainWindow) addShootDay() { addShootDayIn(w) }
 
 // update shows the schedule as it is (rows made again only when what they
 // show changed).
@@ -353,11 +343,7 @@ func (sb *stripboardView) shift(dir int) {
 	if sc < 0 {
 		return
 	}
-	w := sb.w
-	moved := w.changeSchedule(func(f *scheduleFile, bt *bdText, p schedPlaced) bool {
-		return f.shift(bt, p, sc, dir, w.currentSet(), f.pool(bt, p, sb.measuredStrips()))
-	})
-	if moved {
+	if shiftStripIn(sb.w, sc, dir, sb.measuredStrips()) {
 		sb.afterMove(sc)
 	}
 }
@@ -373,14 +359,7 @@ func (sb *stripboardView) moveSelected(d, at int) {
 }
 
 func (sb *stripboardView) moveScene(sc, d, at int) {
-	w := sb.w
-	w.changeSchedule(func(f *scheduleFile, bt *bdText, p schedPlaced) bool {
-		if p.dayOf[sc] == d && (d < 0 || p.at[sc] == at) {
-			return false
-		}
-		f.move(bt, p, sc, d, at, w.currentSet())
-		return true
-	})
+	moveStripIn(sb.w, sc, d, at)
 	sb.afterMove(sc)
 }
 
@@ -394,11 +373,7 @@ func (sb *stripboardView) afterMove(sc int) {
 	}
 	sb.selected = -1
 	sb.selectScene(sc, true)
-	if d := sb.p.dayOf[sc]; d >= 0 {
-		sb.w.setStatus(T("Scene %s on Day %d", sb.bt.scenes[sc].label, d+1))
-	} else {
-		sb.w.setStatus(T("Scene %s unscheduled", sb.bt.scenes[sc].label))
-	}
+	sb.w.setStatus(stripMovedSaid(sb.w, sc))
 }
 
 // moveItems are Move To's choices for scene sc's strip: the days and the
@@ -499,24 +474,11 @@ func (sb *stripboardView) unfold(f *scheduleFile, d int) bool {
 // group sorts the selected strip's day (or the unscheduled) by location
 // or cast, once.
 func (sb *stripboardView) group(by string) {
-	w := sb.w
 	day := -1
 	if sb.selected >= 0 {
 		day = sb.p.dayOf[sb.selected]
 	}
-	w.changeSchedule(func(f *scheduleFile, _ *bdText, p schedPlaced) bool {
-		if day < 0 {
-			f.Pool = by
-			return true
-		}
-		f.sortDay(p, day, by, sb.measuredStrips())
-		return true
-	})
-	what := T("the unscheduled")
-	if day >= 0 {
-		what = T("Day %d", day+1)
-	}
-	w.setStatus(T("Grouped %s by %s (Undo takes it back)", what, by))
+	groupDayIn(sb.w, day, by, sb.measuredStrips())
 }
 
 // poolInScriptOrder lists the unscheduled in script order again.
@@ -529,15 +491,9 @@ func (sb *stripboardView) poolInScriptOrder() {
 
 // checkSelected takes the selected strip's change flag away.
 func (sb *stripboardView) checkSelected() {
-	sc := sb.selected
-	w := sb.w
-	if sc < 0 {
-		return
+	if sb.selected >= 0 {
+		checkStripIn(sb.w, sb.selected)
 	}
-	w.changeSchedule(func(f *scheduleFile, bt *bdText, p schedPlaced) bool {
-		f.check(bt, p, sc, w.currentSet())
-		return true
-	})
 }
 
 // removeLost asks, then takes a lost strip away.
@@ -1028,72 +984,9 @@ func newDayBreak(text string) fyne.CanvasObject {
 }
 
 // editDay asks for a day's date, call and notes (or to remove it).
-func (sb *stripboardView) editDay(d int) {
-	w := sb.w
-	f := w.scheduleNow()
-	if d >= len(f.Days) {
-		return
-	}
-	day := f.Days[d]
-	date := widget.NewEntry()
-	date.SetPlaceHolder("2026-12-01")
-	date.SetText(day.Date)
-	date.Validator = func(s string) error {
-		if s = strings.TrimSpace(s); s == "" {
-			return nil
-		}
-		if _, err := time.Parse("2006-01-02", s); err != nil {
-			return errors.New(T("a date as 2026-12-01"))
-		}
-		return nil
-	}
-	call := widget.NewEntry()
-	call.SetPlaceHolder("07:00")
-	call.SetText(day.Call)
-	call.Validator = func(s string) error {
-		if s = strings.TrimSpace(s); s == "" {
-			return nil
-		}
-		if _, _, ok := lexreport.ParseCall(s); !ok {
-			return errors.New(T("a time as 07:00"))
-		}
-		return nil
-	}
-	notes := widget.NewMultiLineEntry()
-	notes.Wrapping = fyne.TextWrapWord
-	notes.SetPlaceHolder(T("Where the unit goes: address, parking, base camp"))
-	notes.SetText(day.Notes)
-	remove := widget.NewCheck(T("Remove this day (its scenes go back to the unscheduled)"), nil)
-	form := dialog.NewForm(T("Day %d", d+1), T("Done"), T("Cancel"), []*widget.FormItem{
-		widget.NewFormItem(T("Date"), date),
-		widget.NewFormItem(T("Call"), call),
-		widget.NewFormItem(T("Notes"), notes),
-		widget.NewFormItem("", remove),
-	}, func(ok bool) {
-		if !ok {
-			return
-		}
-		sb.setDay(d, strings.TrimSpace(date.Text), strings.TrimSpace(call.Text), strings.TrimSpace(notes.Text), remove.Checked)
-	}, w.fyneWindow)
-	form.Resize(fitDialog(w.fyneWindow, 460, 380))
-	form.Show()
-	sb.lastDayForm = form
-}
+func (sb *stripboardView) editDay(d int) { askDayIn(sb.w, d) }
 
 // setDay sets a day's date, call and notes, or removes it.
 func (sb *stripboardView) setDay(d int, date, call, notes string, remove bool) {
-	sb.w.changeSchedule(func(f *scheduleFile, _ *bdText, _ schedPlaced) bool {
-		if d >= len(f.Days) {
-			return false
-		}
-		if remove {
-			f.removeDay(d)
-			return true
-		}
-		if h, m, ok := lexreport.ParseCall(call); ok {
-			call = fmt.Sprintf("%02d:%02d", h, m)
-		}
-		f.Days[d].Date, f.Days[d].Call, f.Days[d].Notes = date, call, notes
-		return true
-	})
+	setDayIn(sb.w, d, date, call, notes, remove)
 }

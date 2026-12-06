@@ -31,7 +31,7 @@ func (w *MainWindow) showSaveDraft() {
 		ds, _ := readDrafts(w.extrasHome())
 		entry := widget.NewEntry()
 		entry.SetPlaceHolder(T("Version %d", len(ds)+1))
-		where := wrappedLabel(draftsWhere(w))
+		where := wrappedLabel(draftsWhere(&w.docFile))
 		where.Importance = widget.LowImportance
 		var d *dialog.FormDialog
 		sent := widget.NewButtonWithIcon(T("Record as Sent Out Instead…"), theme.MailSendIcon(), func() {
@@ -69,7 +69,7 @@ func (w *MainWindow) showSaveDraft() {
 }
 
 // draftsWhere says where the drafts are kept.
-func draftsWhere(w *MainWindow) string {
+func draftsWhere(w *docFile) string {
 	h := w.extrasHome()
 	switch h.kind {
 	case extrasNone:

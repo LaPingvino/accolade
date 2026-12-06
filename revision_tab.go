@@ -3,8 +3,6 @@
 package main
 
 import (
-	"maps"
-	"slices"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -85,15 +83,7 @@ func (w *MainWindow) revisionEnv(e *cmdEnv) {
 }
 
 // shownOpenItems are the open items of the kinds shown.
-func (w *MainWindow) shownOpenItems() []openItem {
-	var out []openItem
-	for _, it := range w.revItems() {
-		if !w.openHide[it.Kind] && !(it.Kind == openUnsorted && strings.HasPrefix(it.Text, dismissedHead)) { // the dismissed: the pane's
-			out = append(out, it)
-		}
-	}
-	return out
-}
+func (w *MainWindow) shownOpenItems() []openItem { return w.shownOf(w.revItems()) }
 
 // currentOpen is the item the cursor is in (the narrowest, a note in a
 // finding's line before the line), -1 none.
@@ -126,16 +116,8 @@ func sameItem(a, b openItem) bool {
 // currentAt is the item at cur among items: the one stepped to last
 // while the cursor is where Next put it, else currentOpen's.
 func (w *MainWindow) currentAt(items []openItem, cur int) int {
-	if s := w.stepped; s != nil && s.cur == cur {
-		if ed, _ := w.revEditor(); ed == s.ed {
-			for i, it := range items {
-				if sameItem(it, s.it) {
-					return i
-				}
-			}
-		}
-	}
-	return currentOpen(items, cur)
+	ed, _ := w.revEditor()
+	return w.currentIn(ed, items, cur)
 }
 
 // stepOpen goes to the next (dir 1) or previous (-1) item shown from the
@@ -151,33 +133,7 @@ func (w *MainWindow) stepOpen(dir int) {
 		return
 	}
 	cur := ed.CursorOffset()
-	from := cur
-	k, round := -1, false
-	if i := w.currentAt(items, cur); i >= 0 { // from it by its place in the list: one at the same place is not skipped
-		k = i + dir
-		round = k < 0 || k >= len(items)
-		k = (k + len(items)) % len(items)
-	} else if dir > 0 {
-		for i, it := range items {
-			if it.Start > from {
-				k = i
-				break
-			}
-		}
-		if k < 0 {
-			k, round = 0, true
-		}
-	} else {
-		for i := len(items) - 1; i >= 0; i-- {
-			if items[i].Start < from {
-				k = i
-				break
-			}
-		}
-		if k < 0 {
-			k, round = len(items)-1, true
-		}
-	}
+	k, round := stepFrom(items, w.currentAt(items, cur), cur, dir)
 	w.goToItem(ed, src, items, k, round)
 }
 
@@ -301,15 +257,7 @@ func (w *MainWindow) keepFinding(it openItem) {
 	if w.inSource(T("Keep")) { // a note in the source would be read as its passages' text
 		return
 	}
-	text := w.textEditor.Text()
-	if !it.still(text) {
-		w.setStatus(T("That line has changed since: nothing written"))
-		w.openChanged()
-		return
-	}
-	e := it.keepEdit()
-	w.applyTextEdit(e, e.Start+len([]rune(e.Text)))
-	w.setStatus(T("Kept as a revision note: %s", firstLine(it.Text)))
+	keepFindingIn(w, it)
 	w.openChanged()
 }
 
@@ -322,43 +270,15 @@ func (w *MainWindow) dismissFinding(it openItem) {
 	if it.Kind != openCheck || w.textEditor == nil {
 		return
 	}
-	gone := w.allDismissed()
-	now := map[string]bool{it.dismissKey(): true}
-	for k := range gone {
-		if sourceDecision(k) { // the Source pane's (screenplay_pages.go): no finding's
-			now[k] = true
-		}
-	}
-	if w.sourceRef().Origin != sourceNone && w.srcEditor() == nil { // the source's not read now: none let go
-		maps.Copy(now, gone)
-	}
+	var texts []string
+	var md []bool
 	for _, ed := range []*editor.ScriptEditor{w.textEditor, w.srcEditor()} {
-		if ed == nil {
-			continue
-		}
-		md := w.markdown || ed != w.textEditor
-		all := proseItemsOf
-		if !md {
-			all = func(t string) []openItem { return checkItemsOf(t, w.sceneStarts()) }
-		}
-		for _, f := range all(ed.Text()) {
-			if k := f.dismissKey(); gone[k] {
-				now[k] = true
-			}
+		if ed != nil {
+			texts, md = append(texts, ed.Text()), append(md, w.markdown || ed != w.textEditor)
 		}
 	}
-	keys := make([]string, 0, len(now))
-	for k := range now {
-		keys = append(keys, k)
-	}
-	switch err := w.storeDismissed(keys); {
-	case err != nil:
-		w.setStatus(T("Could not keep the dismissal beside the document: %s", err.Error()))
-	case w.dismissInDocument():
-		w.setStatus(T("Dismissed (kept in the notes at the end, where deleting its line brings it back): %s", firstLine(it.Text)))
-	default:
-		w.setStatus(T("Dismissed (kept beside the document, where deleting its line brings it back): %s", firstLine(it.Text)))
-	}
+	keys := w.dismissedKeys(it, w.allDismissed(), texts, md, w.sourceRef().Origin != sourceNone && w.srcEditor() == nil)
+	w.setStatus(w.dismissedSaid(it, w.storeDismissed(keys)))
 	if w.notes != nil {
 		w.notes.close()
 	}
@@ -389,13 +309,7 @@ func (w *MainWindow) dismissCurrent() {
 	if w.inSource(T("Dismiss of a note")) {
 		return
 	}
-	if !it.noteLike() { // a cut has Restore, a beat New Scene: the Notes pane's bin takes them out
-		w.setStatus(T("Dismiss takes out a [[note]], a to-do or a revision note; a cut or a beat goes with the Notes pane's bin"))
-		return
-	}
-	e := it.removal(w.textEditor.Text())
-	w.applyTextEdit(e, -1)
-	w.setStatus(T("%s taken out (Undo brings it back)", it.Kind.String()))
+	dismissNoteIn(w, it)
 	w.openChanged()
 }
 
@@ -423,17 +337,7 @@ func (w *MainWindow) markDone() {
 	if !ok {
 		return
 	}
-	if it.Kind != openTodo {
-		w.setStatus(T("Done is for a to-do: [[todo: …]]"))
-		return
-	}
-	e := it.doneEdit(w.markdown)
-	w.applyTextEdit(e, keptCursor(w.textEditor.CursorOffset(), e, w.textEditor.Text()))
-	if it.Done {
-		w.setStatus(T("To do again: %s", firstLine(it.Text)))
-	} else {
-		w.setStatus(T("Done: %s (Remove Done To-dos takes the done ones out)", firstLine(it.Text)))
-	}
+	markDoneIn(w, it)
 	w.openChanged()
 }
 
@@ -446,17 +350,7 @@ func (w *MainWindow) restoreCurrent() {
 	if !ok {
 		return
 	}
-	if !it.restorable() {
-		w.setStatus(T("Restore is for a cut, or any /* … */ boneyard"))
-		return
-	}
-	e, ok := it.restore(w.textEditor.Text(), w.markdown)
-	if !ok {
-		w.setStatus(T("Scene %s's text is not as Omit Scene kept it: Restore Scene cannot bring it back", it.Omitted))
-		return
-	}
-	w.applyTextEdit(e, -1)
-	w.setStatus(T("Restored: %s", firstLine(itemWords(it))))
+	restoreItemIn(w, it)
 	w.openChanged()
 }
 
@@ -509,69 +403,14 @@ func (w *MainWindow) editCurrent() {
 
 // applyTextEdits makes edits (not overlapping) in the script as one undo
 // step, the last first so that each one's place holds; the cursor kept.
-func (w *MainWindow) applyTextEdits(edits []textEdit) {
-	slices.SortFunc(edits, func(a, b textEdit) int { return b.Start - a.Start })
-	cur := w.textEditor.CursorOffset()
-	text := w.textEditor.Text()
-	var made []textEdit
-	limit := len([]rune(text)) + 1
-	for _, e := range edits {
-		if e.End > limit { // overlaps the one after it: left
-			continue
-		}
-		made = append(made, e)
-		limit = e.Start
-	}
-	for _, e := range made {
-		cur = keptCursor(cur, e, text)
-	}
-	w.textEditor.Edit(func(b *buffer.Buffer) {
-		b.Group(func() {
-			for _, e := range made {
-				b.Replace(e.Start, e.End, e.Text)
-			}
-			b.SetCursor(max(0, min(cur, b.Len())), false)
-		})
-	})
-}
-
-// confirmCount asks before an action on n items, the count in the
-// question; yes runs it.
-func (w *MainWindow) confirmCount(title, question string, yes func()) {
-	showConfirmDialog(title, question, func(ok bool) {
-		if ok {
-			yes()
-		}
-	}, w.fyneWindow)
-}
+func (w *MainWindow) applyTextEdits(edits []textEdit) { applyTextEditsIn(w.textEditor, edits) }
 
 // removeDoneTodos takes every done to-do out of the script, one undo step.
 func (w *MainWindow) removeDoneTodos() {
 	if w.textEditor == nil || w.scriptAway(T("Remove Done To-dos")) {
 		return
 	}
-	var done []openItem
-	for _, it := range w.openItems() {
-		if it.Kind == openTodo && it.Done {
-			done = append(done, it)
-		}
-	}
-	if len(done) == 0 {
-		w.setStatus(T("No done to-dos: Done marks one ([[done: …]])"))
-		return
-	}
-	w.confirmCount(T("Remove Done To-dos"), T("Take the %s out of the script? (One undo step brings them back.)", TN(len(done), "%d done to-do", "%d done to-dos")), func() {
-		text := w.textEditor.Text()
-		var edits []textEdit
-		for _, it := range done {
-			if it.still(text) {
-				edits = append(edits, it.removal(text))
-			}
-		}
-		w.applyTextEdits(edits)
-		w.setStatus(T("%s taken out (Undo brings them back)", TN(len(edits), "%d done to-do", "%d done to-dos")))
-		w.openChanged()
-	})
+	removeDoneIn(w, w.openItems(), w.openChanged)
 }
 
 // sceneCuts are the cuts in the scene (or section) the cursor is in: the
@@ -602,31 +441,7 @@ func (w *MainWindow) restoreSceneCuts() {
 	if w.textEditor == nil || w.scriptAway(T("Restore Cuts in This Scene")) {
 		return
 	}
-	text := w.textEditor.Text()
-	cuts := sceneCuts(w.openItems(), text, w.textEditor.CursorOffset(), w.sceneStarts(), w.markdown)
-	if len(cuts) == 0 {
-		w.setStatus(T("No cuts in this scene: a cut is a /* boneyard */ that reads as script"))
-		return
-	}
-	where := cuts[0].Ctx
-	if where == "" {
-		where = T("before the first scene")
-	}
-	w.confirmCount(T("Restore Cuts"), T("Restore the %s in %s? (One undo step takes them out again.)", TN(len(cuts), "%d cut", "%d cuts"), where), func() {
-		text := w.textEditor.Text()
-		var edits []textEdit
-		for _, it := range cuts {
-			if !it.still(text) {
-				continue
-			}
-			if e, ok := it.restore(text, w.markdown); ok {
-				edits = append(edits, e)
-			}
-		}
-		w.applyTextEdits(edits)
-		w.setStatus(T("%s restored (Undo takes them out again)", TN(len(edits), "%d cut", "%d cuts")))
-		w.openChanged()
-	})
+	restoreSceneCutsIn(w, w.openItems(), w.openChanged)
 }
 
 // revisionReadout is the Step group's readout: where the cursor is among

@@ -143,8 +143,6 @@ type MainWindow struct {
 	changesPanel *changesPanel
 	cards        *cardsView
 	compare      *compareView // Compare, a middle tab (drafts_view.go)
-	diffs        *diffStep    // the differences from a version, stepped through on the Revision tab (revision_diffs.go)
-	stepped      *steppedAt   // the open item Next went to last (revision_tab.go)
 	// versions: the Versions view, a middle tab; versionText a version
 	// opened (versions_view.go); since: Flexible's Changes Since
 	// (versions_commands.go)
@@ -211,7 +209,6 @@ type MainWindow struct {
 	// it was, back as the board goes (middle.go: sheetFollow)
 	sheetDown      bool
 	sheetBefore    float64
-	dismissed      *dismissCache     // the findings dismissed beside the document, as read (dismissed_place.go)
 	freshPages     *freshPages       // a bundle's screenplay source pages, being written (screenplay_pages.go)
 	flattenAsked   *flattenAsk       // the question last asked (saveas.go)
 	renameAsked    *renameAsk        // the rename editor last opened (rename.go)
@@ -275,13 +272,11 @@ type MainWindow struct {
 	sceneNumberTimer *uiTimer                // a locked script's new scenes numbered, after typing (production.go)
 	revisionTimer    *uiTimer                // the revision marks updated, after typing (revisions.go)
 	menuGone         bool                    // the ribbon replaces the in-window menu bar (ribbon.go)
-	issueRecords     map[string]*issueRecord // this session's issues, by store and id (issue_undo.go)
 	revisionRun      int                     // the marks being computed
 	breakdownTimer   *uiTimer                // the tags found again, after typing (breakdown_view.go)
 	renumbering      *renumberDlg            // Renumber Scenes… as last opened (renumber_dialog.go)
 	breakdownRun     int                     // the tags being found
 	stripboard       *stripboardView
-	lastTagCategory  string         // the category last tagged in (offered first)
 	lastReports      *reportsDialog // the reports last shown (tests)
 	lastPicker       *tagPicker     // the tag picker last shown (tests)
 	sourceGen        int            // the Choose Source under way
@@ -299,10 +294,6 @@ type MainWindow struct {
 	openLabel *linkLabel
 	openTimer *uiTimer
 	noteMarks map[int]color.Color
-	// openHide are the kinds of open item the Notes pane and the Revision
-	// tab leave out (their filters, one for both); the findings dismissed
-	// are in the notes block (revision_checks.go)
-	openHide [openKinds]bool
 	beats    beatLayout // where the beats land, as last laid out (beat_place.go)
 
 	// Lexington integration

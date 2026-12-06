@@ -378,10 +378,7 @@ func (p *notesPanel) toggle(k int) { p.w.toggleOpenKind(k) }
 // toggleOpenKind shows or hides filter k's kinds, in the Notes pane and
 // the Revision tab's stepping alike.
 func (w *MainWindow) toggleOpenKind(k int) {
-	h := !w.openHide[noteFilters[k][0]]
-	for _, kind := range noteFilters[k] {
-		w.openHide[kind] = h
-	}
+	w.toggleOpenKindOf(k)
 	if w.notes != nil {
 		w.notes.show()
 	}
@@ -482,17 +479,7 @@ func (p *notesPanel) cancel() {
 
 // apply makes an edit in the script, one undo step, the cursor at
 // cursor (-1: the edit's start).
-func (w *MainWindow) applyTextEdit(e textEdit, cursor int) {
-	if cursor < 0 {
-		cursor = e.Start
-	}
-	w.textEditor.Edit(func(b *buffer.Buffer) {
-		b.Group(func() {
-			b.Replace(e.Start, e.End, e.Text)
-			b.SetCursor(min(cursor, b.Len()), false)
-		})
-	})
-}
+func (w *MainWindow) applyTextEdit(e textEdit, cursor int) { applyTextEditIn(w.textEditor, e, cursor) }
 
 // current is the item picked as the text has it now; false (said in
 // the status bar) if the text no longer has it as it was.

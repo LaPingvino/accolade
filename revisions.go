@@ -743,13 +743,19 @@ func (w *MainWindow) issueDraft(s lex.RevisionSet, lockFrom string, lockNow bool
 // version too (as: its name, if other than the set's, and who it went
 // to); done gets the version kept.
 func (w *MainWindow) issueDraftAs(s lex.RevisionSet, as savedDraft, lockFrom string, lockNow bool, done func(savedDraft, error)) {
+	issueIn(w, s, as, lockFrom, lockNow, done)
+}
+
+// issueIn is issueDraftAs in either front end.
+func issueIn(f versionsFront, s lex.RevisionSet, as savedDraft, lockFrom string, lockNow bool, done func(savedDraft, error)) {
+	w := f.doc()
 	var kept savedDraft
 	finish := func(err error) {
 		if done != nil {
 			done(kept, err)
 		}
 	}
-	e := w.textEditor
+	e := f.scriptEditor()
 	mark := e.UndoSteps()
 	before, _ := productionBlock(e.Text())
 	made := &issueMade{Revision: currentRevisionOf(e.Text())}
@@ -757,14 +763,14 @@ func (w *MainWindow) issueDraftAs(s lex.RevisionSet, as savedDraft, lockFrom str
 		made.PagesBefore = l.text()
 	}
 	if !sceneLockOf(e.Text()).locked {
-		w.lockSceneNumbers()
+		lockSceneNumbersIn(f)
 		if !sceneLockOf(e.Text()).locked {
 			finish(errors.New(T("the scene numbers could not be locked: the script needs scene headings")))
 			return
 		}
 		made.SceneLock = true
 	} else {
-		w.letterBareScenes() // scenes written since the lock, bare: lettered in this issue
+		letterBareScenesIn(f) // scenes written since the lock, bare: lettered in this issue
 	}
 	text := e.Text()
 	revision := func(inside string) string { return withBlockLine(inside, revisionLineKey, revisionLine(s, "")) }
@@ -774,7 +780,7 @@ func (w *MainWindow) issueDraftAs(s lex.RevisionSet, as savedDraft, lockFrom str
 			return
 		}
 		if l != nil {
-			w.writePageLock(l, revision)
+			writePageLockIn(e, l, revision)
 			made.PageLock = true
 		} else {
 			text := e.Text()
@@ -797,16 +803,14 @@ func (w *MainWindow) issueDraftAs(s lex.RevisionSet, as savedDraft, lockFrom str
 		if !s.Date.IsZero() {
 			like.Issued = s.Date.Format("2006-01-02")
 		}
-		w.addDraftLike(like, false, func(d savedDraft, ok bool, err error) {
+		f.addDraftLike(like, false, func(d savedDraft, ok bool, err error) {
 			rec.pending = false
 			if err == nil && ok {
 				rec.id, rec.inStore = d.ID, true
 				w.keepRecord(rec)
 				kept = d
 			}
-			w.revisionGen++
-			w.updateRevisionMarks()
-			w.refreshMenu()
+			f.versionsChanged()
 			finish(err)
 		})
 	}
@@ -814,7 +818,7 @@ func (w *MainWindow) issueDraftAs(s lex.RevisionSet, as savedDraft, lockFrom str
 	// prints them, its A-pages kept (Final Draft's Lock A Pages); offered
 	// a first lock, locked as the issue before printed them, then so
 	again := func(job exportJob) {
-		lockedPagesOf(text, job, func(l *pageLock, err error) {
+		lockedPagesIn(f, text, job, func(l *pageLock, err error) {
 			if err != nil {
 				finish(fmt.Errorf(T("the pages could not be locked: %v"), err))
 				return
@@ -827,7 +831,7 @@ func (w *MainWindow) issueDraftAs(s lex.RevisionSet, as savedDraft, lockFrom str
 		again(w.lockJob(text))
 	case lockFrom != "":
 		job := w.lockJob(text)
-		lockedPagesOf(lockFrom, job, func(l *pageLock, err error) {
+		lockedPagesIn(f, lockFrom, job, func(l *pageLock, err error) {
 			if err != nil {
 				finish(fmt.Errorf(T("the pages could not be locked: %v"), err))
 				return

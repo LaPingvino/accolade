@@ -52,6 +52,7 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 		"file.save":          func(t *tuiSession, _ string) error { return t.saveAsked() },
 		"file.saveAs":        func(t *tuiSession, arg string) error { return t.saveAsArg(arg) },
 		"file.saveDraft":     func(t *tuiSession, arg string) error { return t.saveVersionArg(arg) },
+		"file.mergeChanges":  func(t *tuiSession, arg string) error { return t.mergeArg(arg) },
 		"file.drafts":        func(t *tuiSession, _ string) error { return t.showVersions(false) },
 		"collab.compare":     func(t *tuiSession, _ string) error { return t.showVersions(true) },
 		"file.export":        func(t *tuiSession, arg string) error { return t.exportArg(arg) },
@@ -91,7 +92,6 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 			return nil
 		},
 		"revision.keepReading": func(t *tuiSession, _ string) error { return t.keepImportNote() },
-		"revision.keep":        func(t *tuiSession, _ string) error { return t.keepImportNote() },
 		"revision.take":        func(t *tuiSession, _ string) error { return t.showTakes() },
 		"revision.show.diffs":  func(t *tuiSession, _ string) error { return t.showVersions(true) },
 		"md.link":              func(t *tuiSession, _ string) error { t.askLink(false); return nil },
@@ -163,10 +163,10 @@ var tuiWindowOnly = map[string]string{
 	"file.newWindow": "", "file.newEmptyWindow": "",
 
 	"file.startScreenplay": "",
-	"file.addSettings":     "", "file.mergeChanges": "",
-	"file.exportBoards": "",
-	"file.newStructure": "",
-	"file.pageSetup":    tuiPDF + " -page a4", "file.print": tuiExportPDF,
+	"file.addSettings":     "",
+	"file.exportBoards":    "",
+	"file.newStructure":    "",
+	"file.pageSetup":       tuiPDF + " -page a4", "file.print": tuiExportPDF,
 
 	// Edit
 	"edit.fixLines": "lexington -corrections",
@@ -183,16 +183,11 @@ var tuiWindowOnly = map[string]string{
 	"source.linkUp": "", "source.linkGuess": "", "source.update": "", "source.sections": "", "source.middle": "",
 	"source.learned": "", "source.lock": "", "source.unlock": "", "source.relinkFromHere": "", "view.source": "",
 	// Production
-	"production.issue": "", "production.withdraw": "",
-	"production.lockPages": tuiPDF + " -lockpages", "production.unlockPages": "", "production.revisedPages": "",
-	"production.compare": "", "production.tag": "", "production.untag": "", "production.showTags": "",
-	"production.breakdown": "", "production.nextScene": "", "production.sceneDone": "", "production.sheets": "",
-	"production.stripboard": "", "production.schedule": "", "production.addDay": "", "production.oneLiner": "",
-	"production.dood": "", "production.ics": "", "production.reports": "", "view.production": "",
+	"production.showTags":  "",
+	"production.breakdown": "", "view.production": "",
 	// Versions
-	"versions.sentOut": "", "versions.import": "", "versions.addDocument": "", "versions.continue": "",
-	"versions.since": "", "versions.editHistory": "", "versions.issue": "", "versions.lockPages": "",
-	"versions.style": "", "set.draftsSide": "", "set.compareLines": "",
+	"versions.import": "", "versions.addDocument": "",
+	"versions.editHistory": "", "set.draftsSide": "",
 	// View
 	"view.preview": tuiExportPDF, "view.foldHere": "", "view.foldSections": "", "view.headingsOnly": "",
 	"view.unfoldAll": "", "view.openAlone": "", "view.zoomIn": "", "view.zoomOut": "", "view.showAll": "",
@@ -216,8 +211,7 @@ var tuiWindowOnly = map[string]string{
 	"preview.nextPage": tuiExportPDF, "preview.openViewer": tuiExportPDF, "preview.pageSetup": tuiExportPDF,
 	"preview.text": tuiExportPDF, "preview.pages": tuiExportPDF, "preview.refresh": tuiExportPDF, "preview.follow": tuiExportPDF, "preview.close": tuiExportPDF,
 	// the stripboard's
-	"strips.moveTo": "", "strips.up": "", "strips.down": "", "strips.unschedule": "", "strips.undo": "",
-	"strips.editDay": "", "strips.fold": "", "strips.unfold": "", "strips.byLocation": "", "strips.byCast": "",
+	"strips.moveTo": "", "strips.up": "", "strips.down": "", "strips.unschedule": "", "strips.editDay": "", "strips.fold": "", "strips.unfold": "", "strips.byLocation": "", "strips.byCast": "",
 	"strips.open": "", "strips.checked": "", "strips.close": "",
 	// the cards'
 	"cards.grid": "", "cards.timeline": "", "cards.lanesCharacters": "", "cards.lanesTags": "", "cards.zoomIn": "",
@@ -230,12 +224,7 @@ var tuiWindowOnly = map[string]string{
 
 	"chars.note": "", "chars.close": "",
 	// the Revision tab's other items
-	"revision.takeTheirs": "", "revision.keepMine": "", "revision.dismiss": "", "revision.done": "",
-	"revision.restore": "", "revision.newScene": "", "revision.edit": "", "revision.removeDone": "",
-	"revision.restoreScene": "", "revision.notesMeantPrinted": "", "revision.dismissInDoc": "",
-	"revision.show.import": "", "revision.show.todo": "", "revision.show.cut": "", "revision.show.note": "",
-	"revision.show.beats": "", "revision.show.revision": "", "revision.show.checks": "", "revision.beats": "",
-	"revision.nextOff": "", "revision.previousOff": "",
+	"revision.newScene": "", "revision.beats": "", "revision.nextOff": "", "revision.previousOff": "",
 	// Compare's view, the Table Read
 	"compare.previous": "", "compare.next": "", "compare.take": "", "compare.leave": "", "compare.takeScene": "",
 	"compare.merge": "", "compare.stepThrough": "", "compare.close": "",
@@ -267,6 +256,18 @@ func applyTUIMarks(r *registry) {
 		mark(id, tuiMark{run: run})
 	}
 	for id, run := range tuiRenameRuns() { // the file's rename (tui_rename.go)
+		mark(id, tuiMark{run: run})
+	}
+	for id, run := range tuiRevisionRuns() { // the Revision tab's items (tui_revision.go)
+		mark(id, tuiMark{run: run})
+	}
+	for id, run := range tuiVersionsRuns() { // the Versions menu's (tui_versions.go)
+		mark(id, tuiMark{run: run})
+	}
+	for id, run := range tuiProductionRuns() { // Production as text (tui_production.go)
+		mark(id, tuiMark{run: run})
+	}
+	for id, run := range tuiStripsRuns() { // the stripboard as a table (tui_strips.go)
 		mark(id, tuiMark{run: run})
 	}
 	for id, cli := range tuiWindowOnly {

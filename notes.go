@@ -88,7 +88,7 @@ func notesStart(text string) int        { return fountainNotes.start(text) }
 func notesText(notes string) string     { return fountainNotes.text(notes) }
 
 // notesMarks are the window's document's kind's.
-func (w *MainWindow) notesMarks() notesMarks {
+func (w *docFile) notesMarks() notesMarks {
 	if w.markdown {
 		return markdownNotes
 	}

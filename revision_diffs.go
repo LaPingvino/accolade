@@ -95,7 +95,7 @@ type diffComputed struct {
 }
 
 // diffHeading tells a heading's line as Compare does (cv.headingTest).
-func (w *MainWindow) diffHeading() func(string) bool {
+func (w *docFile) diffHeading() func(string) bool {
 	if w.markdown {
 		return func(l string) bool { return strings.HasPrefix(l, "#") }
 	}
@@ -297,7 +297,7 @@ func (w *MainWindow) diffsNow() {
 
 // diffItems are the stops in text (the script's now): the differences
 // not set aside, moved with the edits since they were compared.
-func (w *MainWindow) diffItems(text string) []openItem {
+func (w *docFile) diffItems(text string) []openItem {
 	d := w.diffs
 	if d == nil || !d.done || d.key != w.storeKey() {
 		return nil
@@ -576,27 +576,7 @@ func (w *MainWindow) takeTheirs() {
 	if !ok {
 		return
 	}
-	d := w.diffs
-	text := w.textEditor.Text()
-	group := d.diffGroup(it.Diff)
-	a, b, repl := d.theirsAt(text, group)
-	ws, we := d.window(a, b, len(text))
-	o := w.mergeOptions(d.theirs, false)
-	o.Key = nil  // every difference theirs, form too: only this place differs
-	o.Body = nil // the window is the script's body
-	sub := text[ws:we]
-	m := scriptdiff.NewMerge(sub, sub, sub[:a-ws]+repl+sub[b-ws:], o)
-	take := map[int]bool{}
-	for _, c := range m.Changes {
-		take[c.ID] = true
-	}
-	subAfter, subMap, subPos := m.Apply(take, nil)
-	if subAfter == sub {
-		w.setStatus(T("Nothing to take here: what %s has differently, the script keeps (its notes, links or scene number)", d.label))
-		return
-	}
-	after, lineMap, pos := inWindow(text, ws, we, subAfter, subMap, subPos)
-	w.applyMerged(text, after, lineMap, pos, T("Took from %s: %s (Undo takes it back)", d.label, it.Text))
+	takeTheirsIn(w, it)
 	w.ribbonRefresh()
 }
 
@@ -608,14 +588,7 @@ func (w *MainWindow) keepMine() {
 	if !ok {
 		return
 	}
-	d := w.diffs
-	var keys []string
-	for _, y := range d.diffGroup(it.Diff) {
-		keys = append(keys, d.keys[y])
-	}
-	d.keep(keys, true)
-	w.textEditor.MarkStep(&diffKept{d: d, keys: keys})
-	w.setStatus(T("Kept yours: %s (Undo brings the difference back)", it.Text))
+	keepMineIn(w, it)
 	w.ribbonRefresh()
 }
 

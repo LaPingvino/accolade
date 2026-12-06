@@ -330,8 +330,11 @@ func (w *MainWindow) lettersNewScenes(text string) bool {
 // have no number yet (or a stray one): Issue does it first, so that the
 // issued text has every number its PDF shows. As one edit (the caller's
 // undo step); the number of scenes lettered.
-func (w *MainWindow) letterBareScenes() int {
-	e := w.textEditor
+func (w *MainWindow) letterBareScenes() int { return letterBareScenesIn(w) }
+
+// letterBareScenesIn is letterBareScenes in any session.
+func letterBareScenesIn(s session) int {
+	w, e := s.doc(), s.scriptEditor()
 	text := e.Text()
 	lock := sceneLockOf(text)
 	if !lock.locked {

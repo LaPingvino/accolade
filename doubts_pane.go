@@ -17,7 +17,6 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/accolade/internal/editor"
-	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/rules"
 )
@@ -765,22 +764,12 @@ func (w *MainWindow) doubtChipMenu(n importNote, at fyne.Position, cell fyne.Siz
 // shows them and the Revision tab's Next steps through them. It says how
 // many it noted.
 func (w *MainWindow) noteFoundDoubts(ds []lex.Doubt) int {
-	old := w.textEditor.Text()
-	var put []lex.Doubt
-	for _, d := range ds {
-		if d.At <= len(old) && !strings.HasPrefix(old[d.At:], " [[import "+d.Kind) {
-			put = append(put, d)
-		}
+	n := noteDoubtsIn(w, ds)
+	if n > 0 {
+		w.ribbonRefresh()
+		w.showImportNotes()
 	}
-	if len(put) == 0 {
-		return 0
-	}
-	w.replaceText(old, fountain.NoteDoubts(old, put))
-	if !w.importsShown() {
-		w.toggleImports()
-	}
-	w.showImportNotes()
-	return len(put)
+	return n
 }
 
 // findNotesMeantPrinted notes each note that reads as a sound or music
@@ -789,12 +778,10 @@ func (w *MainWindow) findNotesMeantPrinted() {
 	if w.scriptAway(T("Find Notes Meant Printed")) {
 		return
 	}
-	n := w.noteFoundDoubts(fountain.NotesMeantPrinted(w.textEditor.Text()))
-	if n == 0 {
-		w.setStatus(T("No note reads as a sound or music cue: nothing that may be meant printed"))
-		return
+	if notesMeantPrintedIn(w) > 0 {
+		w.ribbonRefresh()
+		w.showImportNotes()
 	}
-	w.setStatus(T("%s noted: Take prints one, Keep leaves it a note (Undo takes the notes out)", TN(n, "%d note that may be meant printed", "%d notes that may be meant printed")))
 }
 
 // The notice.

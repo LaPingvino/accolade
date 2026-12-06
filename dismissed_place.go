@@ -50,13 +50,13 @@ type dismissCache struct {
 }
 
 // dismissInDocument tells whether dismissals go in the document.
-func (w *MainWindow) dismissInDocument() bool {
+func (w *docFile) dismissInDocument() bool {
 	return w.settings != nil && w.settings.GetBoolean(dismissedInDocPref)
 }
 
 // looseSidecar is the sidecar of the window's document, "" when it has
 // none (a bundle, not saved, the browser).
-func (w *MainWindow) looseSidecar() string {
+func (w *docFile) looseSidecar() string {
 	if w.bundle != nil || w.currentFile == "" || inBrowser {
 		return ""
 	}
@@ -64,7 +64,7 @@ func (w *MainWindow) looseSidecar() string {
 }
 
 // besideKey says where the window's document's dismissals beside it are.
-func (w *MainWindow) besideKey() string {
+func (w *docFile) besideKey() string {
 	if w.bundle != nil {
 		return "bundle\t" + w.bundle.Path
 	}
@@ -83,7 +83,7 @@ func parseDismissed(data []byte) map[string]bool {
 
 // besideDismissed are the findings dismissed beside the window's
 // document (read once per place).
-func (w *MainWindow) besideDismissed() map[string]bool {
+func (w *docFile) besideDismissed() map[string]bool {
 	key := w.besideKey()
 	if c := w.dismissed; c != nil && c.key == key {
 		return c.set
@@ -115,13 +115,28 @@ func (w *MainWindow) inDocDismissed() (map[string]bool, string) {
 	if w.textEditor == nil {
 		return nil, ""
 	}
+	return w.inDocDismissedOf(w.textEditor.Text())
+}
+
+// inDocDismissedOf are the findings text's notes block keeps dismissed,
+// and its notes without them.
+func (w *docFile) inDocDismissedOf(text string) (map[string]bool, string) {
 	m := w.notesMarks()
-	return dismissedIn(strings.ReplaceAll(m.of(w.textEditor.Text()), m.escaped, m.close))
+	return dismissedIn(strings.ReplaceAll(m.of(text), m.escaped, m.close))
 }
 
 // allDismissed are the findings dismissed in either place.
 func (w *MainWindow) allDismissed() map[string]bool {
-	in, _ := w.inDocDismissed()
+	if w.textEditor == nil {
+		return w.besideDismissed()
+	}
+	return w.allDismissedOf(w.textEditor.Text())
+}
+
+// allDismissedOf are the findings dismissed in either place, text the
+// document's.
+func (w *docFile) allDismissedOf(text string) map[string]bool {
+	in, _ := w.inDocDismissedOf(text)
 	beside := w.besideDismissed()
 	if len(in) == 0 {
 		return beside
@@ -134,18 +149,22 @@ func (w *MainWindow) allDismissed() map[string]bool {
 // storeDismissed keeps keys as the document's dismissed findings, where
 // the setting says, the other place emptied (the notes block's change one
 // undo step).
-func (w *MainWindow) storeDismissed(keys []string) error {
+func (w *MainWindow) storeDismissed(keys []string) error { return storeDismissedIn(w, keys) }
+
+// storeDismissedIn is storeDismissed in either front end.
+func storeDismissedIn(f relocFront, keys []string) error {
+	w, e := f.doc(), f.scriptEditor()
 	slices.Sort(keys)
 	in := w.dismissInDocument()
 	besideKeys := keys
 	if in {
 		besideKeys = nil
 	}
-	err := w.writeBeside(besideKeys)
+	err := f.writeDismissed(besideKeys)
 	if err != nil && !in {
 		return err // the notes block keeps them: nothing lost
 	}
-	old, rest := w.inDocDismissed()
+	old, rest := w.inDocDismissedOf(e.Text())
 	if !in {
 		keys = nil
 	}
@@ -153,8 +172,8 @@ func (w *MainWindow) storeDismissed(keys []string) error {
 		return err
 	}
 	m := w.notesMarks()
-	from, block := m.edit(w.textEditor.Text(), withDismissed(rest, keys))
-	w.textEditor.Edit(func(b *buffer.Buffer) {
+	from, block := m.edit(e.Text(), withDismissed(rest, keys))
+	e.Edit(func(b *buffer.Buffer) {
 		cursor := b.Cursor()
 		b.Group(func() {
 			replaceLeast(b, from, b.Len(), block)
@@ -167,6 +186,20 @@ func (w *MainWindow) storeDismissed(keys []string) error {
 // writeBeside writes the dismissed findings beside the document (none:
 // the file taken away).
 func (w *MainWindow) writeBeside(keys []string) error {
+	return w.writeBesideWith(keys, func(files []bundleFile, gone []string) error {
+		w.queueBundle(bundleJob{run: func(b *textBundle) (*textBundle, error) {
+			if b == nil {
+				return nil, errors.New(T("the script's bundle is gone"))
+			}
+			return saveBundleFilesWithout(b, files, gone, false)
+		}})
+		return nil
+	})
+}
+
+// writeBesideWith is writeBeside, a bundle written by inBundle (the
+// window's queue, a terminal's at once).
+func (w *docFile) writeBesideWith(keys []string, inBundle func(files []bundleFile, gone []string) error) error {
 	set := map[string]bool{}
 	for _, k := range keys {
 		set[k] = true
@@ -189,13 +222,7 @@ func (w *MainWindow) writeBeside(keys []string) error {
 		} else {
 			gone = []string{dismissedExtra}
 		}
-		w.queueBundle(bundleJob{run: func(b *textBundle) (*textBundle, error) {
-			if b == nil {
-				return nil, errors.New(T("the script's bundle is gone"))
-			}
-			return saveBundleFilesWithout(b, files, gone, false)
-		}})
-		return nil
+		return inBundle(files, gone)
 	}
 	h := w.plainExtrasHome(w.currentFile)
 	if s := w.looseSidecar(); s != "" {

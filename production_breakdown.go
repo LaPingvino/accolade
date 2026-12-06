@@ -395,34 +395,12 @@ func (w *MainWindow) tagWordsAs(i, j int, category string) {
 // nextBreakdownScene is Next Scene: the cursor to the first scene not
 // marked done, its cast and location shown.
 func (w *MainWindow) nextBreakdownScene() {
-	f, bt, _ := w.breakdownNowFound()
-	prog := f.progress(bt)
-	if prog.next < 0 {
-		w.setStatus(T("Every scene is broken down"))
-		return
-	}
-	s := bt.scenes[prog.next]
-	w.goToLine(s.line)
-	w.setStatus(T("Scene %s: %d%% broken down, %s to go", s.label, prog.percent(), TN(prog.total-prog.done, "%d scene", "%d scenes")))
+	nextBreakdownSceneIn(w)
 	w.productionFollow()
 }
 
 // markSceneDone marks a scene done (or, if it is, not done).
-func (w *MainWindow) markSceneDone(sc int) {
-	f, bt, _ := w.breakdownNowFound()
-	if sc < 0 || sc >= len(bt.scenes) {
-		return
-	}
-	s := bt.scenes[sc]
-	done := !f.isDone(s)
-	f.setDone(s, done)
-	w.saveBreakdown()
-	if done {
-		w.setStatus(T("Scene %s broken down", s.label))
-	} else {
-		w.setStatus(T("Scene %s not done", s.label))
-	}
-}
+func (w *MainWindow) markSceneDone(sc int) { markSceneDoneIn(w, sc) }
 
 // markSceneDoneHere is Mark Scene Done: the scene the Break down stage
 // shows, else the cursor's.

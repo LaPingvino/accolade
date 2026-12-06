@@ -103,55 +103,69 @@ keys without a screen. The bottom line and the lists already were a
 prompt and a list; the four primitives are a few functions on them,
 and the editor's key handling is untouched.
 
-## Where it stands (tuiforms, 2026-12-06)
+## Where it stands (tuirest, 2026-12-06)
 
-Of the registry's 423 commands, 213 run in the terminal and 210 are the
-window's (162 and 261 at 0.26.1; main's collaboration in the terminal is
-counted in both). In through the asker, the logic moved from the window
-to the session or docFile so both run one code: Rename Everywhere,
-Merge Into, Add Alias, Not a Character, the characters' cues and scenes
-(characters_ask.go); File > Rename… and Undo Rename (relocate.go's
-relocateIn over a relocFront); Script Language… and new scripts'
-language and format; Lock, Unlock, Renumber, Omit, Restore and Number Scenes in
-Headings; Title Page… and its tab's Add keys (titlepage_values.go);
-Preferences (tui_prefs.go, with auto-save); the structural moves and
-:move/:swap (applyStructIn); the cards and the outline as one list with
-synopses, beats and tags, moved with Alt+arrows (tui_views.go).
+Of the registry's 423 commands, 257 run in the terminal and 166 are the
+window's (213 and 210 at 0.26.2; 162 and 261 at 0.26.1). TestTUIMarks
+logs the count. What came in on tuirest, each through code shared with
+the window (the window keeps its own drawing):
 
-Critical, still the window's:
+- **Merge Changes** (tui_merge.go over merge.go's mergeIn and the
+  mergeState's choices): the copy's file typed, its base found among the
+  versions, theirs listed by scene, each `[Take]`/`[Leave]`/`[Edit]`;
+  t or Enter takes, l leaves, e edits a conflict's text on the bottom
+  line (lines between ⏎), a takes the scene, m merges (the script kept
+  as a draft first, one undo step, a new draft) and offers what is left.
+  A PDF is merged in the window (it is read back and kept as a version
+  first).
+- **The Revision tab's items** (revision_items.go, tui_revision.go):
+  F8 steps through the window's items now (findings and the kinds shown
+  included); Done, Restore, Dismiss (a finding kept dismissed where the
+  setting says), Keep, Edit (the text on the bottom line), Take Theirs
+  and Keep Mine (the window's diffStep, Undo of Keep Mine followed),
+  Remove Done To-dos, Restore Cuts in This Scene, the Show filters,
+  Notes Meant Printed, Dismissed in Doc.
+- **Versions** (versions_front.go, a versionsFront: the window writes
+  the store through its queue, the terminal at once): Continue from
+  Here (its Undo moves the head back), Changes Since, the style, Line by
+  Line.
+- **Production as text** (issue_ask.go, breakdown_tags.go,
+  reports_data.go, tui_production.go): Issue Draft… and Record as Sent
+  Out… as forms, Withdraw asked, an issue's Undo and Redo following the
+  store; Lock and Unlock Pages; the Revised Pages PDF; Compare with the
+  Last Issue; Tag Selection (`:tag props`, or the categories listed, the
+  last used first, or a new one), Untag, Next Scene, Mark Scene Done;
+  the reports as tables (k another, c CSV, p the PDF Lexington draws),
+  the shoot days as .ics.
+- **The stripboard** (schedule_board.go, tui_strips.go): the days with
+  their strips (length, INT/EXT, D/N, cast), then the unscheduled;
+  Alt+Up/Down moves a strip, m to a day, u unschedules, c checks a
+  changed one, a adds a day, e edits the day (the window's Edit Day… is
+  that form too), g groups by location or cast, z is the board's Undo.
 
-- `file.mergeChanges`: Merge Changes is the Compare tab's take/leave view
-  over internal/scriptdiff's merge (merge_view.go). The terminal needs
-  that view as a list (each change: take, leave, edit; then merge) and
-  applyMerged through applyStructIn, which is in now. About half a day.
+Still the window's, the brief's order, with rough sizes:
 
-Useful, next, with rough sizes:
-
-- Production as text: Issue Draft…/Withdraw (forms over issue_undo.go),
-  Lock/Unlock Pages, Revised Pages PDF (an export), tags (Tag Selection…
-  as a choice of categories, Untag, Show Tags), Next Scene to Break Down,
-  Mark Scene Done, and the reports (sheets, one-liner, DOOD, .ics) as
-  `:export`-like writes. One day.
-- The stripboard and schedule as a table of days and strips, strips
-  moved with Alt+arrows and to a day by a choice (production_schedule.go's
-  state is docFile's already). One day.
-- Versions' other commands (Sent Out, Import as Version, Continue from
-  Here, Since, Edit History, Style) and the Revision tab's items
-  (Take Theirs, Keep Mine, Done, Restore …) as keys on the open items'
-  list. One day.
-- Writing pickers: Character Name…, Inside or Outside…, New Scene…, New
-  Character, Unsorted Note, Markdown table; Fix Lines and the Fix-Up
-  tab. Half a day each group.
-- Folding (Fold Here, Headings Only, Open Alone …) needs the terminal's
-  drawing to hide lines. Half a day.
-- The Table Read has no audio: it is the script shown to read aloud,
-  one scene at a time, each actor's lines tinted, the pick of what is
-  read in a panel (tableread.go reads it, tableread_view.go shows it).
-  In a terminal: the pick as a form, then a stepping view, scene by
-  scene, with the cue names said. Half a day.
-- The source beside the script: its passages as a list, the links' keys.
-  One day.
+- **Writing pickers and Fix-Up** (5): Character Name…, Inside or
+  Outside…, New Scene… (and New Scene from Beat), New Character,
+  Unsorted Note, Markdown table; Fix Lines and the Fix-Up tab. Half a
+  day each group: the pickers are choices and forms over writing code
+  the window has in its dialogs.
+- **Folding** (6): Fold Here, Fold Sections, Headings Only, Unfold All,
+  Open Alone, Show All, Next/Previous Part, Dialogue Only. The terminal
+  draws every line; it needs a map of hidden lines to fold markers in
+  its drawing (tui_term.go) and the cursor kept out of them. Half a day
+  to a day.
+- **Table Read** (7): the pick as a form, then a stepping view, scene by
+  scene, the cue names said. Half a day.
+- **The source beside the script** (8): its passages as a list (or a
+  toggle to the source as the document), the links' keys. One day.
+- Smaller: the stripboard's own commands (`strips.*`) as menu items on
+  the board's cursor, Show Tagged Words, Import as Version… and Add a
+  Document… (the received-file reading asks a lot), Edit Relations
+  File…, Break Down… and Schedule… as the Production pane's stages,
+  the beats' places (`revision.beats`, Next/Previous Off: the pages laid
+  out at once in the terminal), Merge Changes' PDF.
 
 Window-only by nature: the preview and page view (`:export pdf` and the
 file), Print, the cards' grid and timeline looks, storyboard frames, the
-window's looks and panes.
+window's looks and panes, Compare's side by side.

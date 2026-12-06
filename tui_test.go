@@ -315,8 +315,13 @@ func TestTUIMenuFromRegistry(t *testing.T) {
 func TestTUIMarks(t *testing.T) {
 	m, _ := newTestTUI(t, "INT. BARN - DAY\n\nRain.\n", "standard", 80, 24)
 	env := m.t.cmdEnv()
+	in := 0
+	defer func() { t.Logf("%d of %d commands run in the terminal", in, len(commands().commands)) }()
 	for _, c := range commands().commands {
 		runs := c.inTUI()
+		if runs {
+			in++
+		}
 		switch {
 		case runs && c.tui.window:
 			t.Errorf("%s runs in the terminal and is marked the window's", c.id)

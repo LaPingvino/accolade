@@ -337,25 +337,7 @@ func (w *MainWindow) itemsIn(ed *editor.ScriptEditor, markdown bool) []openItem 
 	if ed == nil {
 		return nil
 	}
-	text := ed.Text()
-	starts := w.sceneStarts()
-	items := openItemsOf(text, starts, markdown, w.everySectionBeat)
-	found := proseItemsOf
-	if !markdown {
-		found = func(text string) []openItem { return checkItemsOf(text, starts) }
-	}
-	all := found(text)
-	if len(all) == 0 {
-		return items
-	}
-	gone := w.dismissedOf()
-	var kept []openItem
-	for _, f := range all {
-		if !gone[f.dismissKey()] {
-			kept = append(kept, f)
-		}
-	}
-	return mergeFindings(items, kept)
+	return w.itemsOfText(ed.Text(), markdown, w.dismissedOf())
 }
 
 // revEditor is the editor the Revision tab works in, and whether it is

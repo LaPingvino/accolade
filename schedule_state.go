@@ -63,13 +63,26 @@ func (w *MainWindow) scheduleFound() (*scheduleFile, *bdText, schedPlaced) {
 	return f, bt, f.place(bt)
 }
 
+// scheduleFront is a session that keeps a breakdown and a schedule.
+type scheduleFront interface {
+	breakdownFront
+	// writeSchedule writes the schedule, shared, and shows it again
+	writeSchedule()
+}
+
 // changeSchedule changes the schedule (change says whether it did) and
 // writes it, keeping the one before for the board's Undo.
 func (w *MainWindow) changeSchedule(change func(f *scheduleFile, bt *bdText, p schedPlaced) bool) bool {
-	f, bt, p := w.scheduleFound()
+	return changeScheduleIn(w, change)
+}
+
+// changeScheduleIn is changeSchedule in either front end.
+func changeScheduleIn(s scheduleFront, change func(f *scheduleFile, bt *bdText, p schedPlaced) bool) bool {
+	w := s.doc()
+	f, bt, p := scheduleFoundIn(s)
 	if err := w.schedule.err; err != nil { // never written over what could not be read
-		showErrorDialog(fmt.Errorf(T("the schedule could not be read, so it is not written over (%v): "+
-			"mend or move %s first"), err, scheduleName), w.fyneWindow)
+		showErrorIn(s, fmt.Errorf(T("the schedule could not be read, so it is not written over (%v): "+
+			"mend or move %s first"), err, scheduleName))
 		w.schedule.key = ""
 		return false
 	}
@@ -79,18 +92,23 @@ func (w *MainWindow) changeSchedule(change func(f *scheduleFile, bt *bdText, p s
 	}
 	f.prune(bt)
 	w.schedule.undo = &before
-	w.writeSchedule()
+	s.writeSchedule()
 	return true
 }
 
 // undoSchedule takes the board's last change back.
-func (w *MainWindow) undoSchedule() {
+func (w *MainWindow) undoSchedule() { undoScheduleIn(w) }
+
+// undoScheduleIn is undoSchedule in either front end.
+func undoScheduleIn(s scheduleFront) {
+	w := s.doc()
 	if w.schedule.undo == nil {
+		s.setStatus(T("No board change to undo"))
 		return
 	}
 	w.schedule.file, w.schedule.undo = *w.schedule.undo, nil
-	w.writeSchedule()
-	w.setStatus(T("Schedule: the last change undone"))
+	s.writeSchedule()
+	s.setStatus(T("Schedule: the last change undone"))
 }
 
 // writeSchedule writes the schedule where the script's extras are, and
@@ -138,7 +156,7 @@ func cloneSchedule(f scheduleFile) scheduleFile {
 
 // currentSet is the revision a strip put on a day now is of: the open
 // set, or the last issued ("" before any issue).
-func (w *MainWindow) currentSet() string {
+func (w *docFile) currentSet() string {
 	if w.schedule.set != "" {
 		return w.schedule.set
 	}
@@ -172,56 +190,69 @@ func (w *MainWindow) measureSchedule() {
 	file := *f
 	chain, _ := w.revisionChainNow()
 	lang := w.language
-	type made struct {
-		rep      *lexreport.Report
-		toReport []int
-		strips   []*lexreport.Strip
-		bd       lexreport.Breakdown
-		marks    []string
-		set      string
-	}
-	inBackground(func() made {
-		var m made
-		r, err := scriptReport(text, job)
-		if err != nil {
-			r = lexreport.Report{}
-		}
-		r, m.bd = productionReport(&file, ps, bt, r)
-		m.rep = &r
-		m.toReport = reportScenes(bt, &r)
-		all := r.Strips(m.bd, lexreport.StripOptions{Lang: lang})
-		m.strips = make([]*lexreport.Strip, len(bt.scenes))
-		for i, k := range m.toReport {
-			if k >= 0 && k < len(all) {
-				m.strips[i] = &all[k]
-			}
-		}
-		if chain != nil && len(chain.issues) > 0 {
-			var cur lex.RevisionSet
-			m.marks, _, cur = chain.marksOf(text, true, time.Now())
-			m.set = cur.Name
-		}
-		return m
-	}, func(m made) {
+	inBackground(func() scheduleMeasure {
+		return measureScheduleOf(text, job, &file, bt, ps, chain, lang)
+	}, func(m scheduleMeasure) {
 		if run != s.run {
 			return
 		}
-		s.measuredFor, s.pendingFor = text, ""
-		s.rep, s.toReport, s.strips, s.breakdown, s.marks, s.set = m.rep, m.toReport, m.strips, m.bd, m.marks, m.set
-		heads := make([]int, len(bt.scenes))
-		for i, sc := range bt.scenes {
-			heads[i] = sc.line
-		}
-		s.lens = map[string]int{}
-		for i, key := range headingKeys(strings.Split(text, "\n"), heads) {
-			if i < len(m.strips) && m.strips[i] != nil && m.strips[i].Eighths > 0 {
-				s.lens[key] = int(m.strips[i].Eighths)
-			}
-		}
-		s.lensRun++
+		s.took(text, bt, m)
 		w.scheduleFollow()
 		w.storyMeasured()
 	})
+}
+
+// scheduleMeasure is a measure of the text for the schedule.
+type scheduleMeasure struct {
+	rep      *lexreport.Report
+	toReport []int
+	strips   []*lexreport.Strip
+	bd       lexreport.Breakdown
+	marks    []string
+	set      string
+}
+
+// measureScheduleOf measures text (laid out as job prints it) with its
+// breakdown: the reports' scenes, the strips, all issues' marks.
+func measureScheduleOf(text string, job exportJob, file *breakdownFile, bt *bdText, ps []placed, chain *revisionChain, lang string) scheduleMeasure {
+	var m scheduleMeasure
+	r, err := scriptReport(text, job)
+	if err != nil {
+		r = lexreport.Report{}
+	}
+	r, m.bd = productionReport(file, ps, bt, r)
+	m.rep = &r
+	m.toReport = reportScenes(bt, &r)
+	all := r.Strips(m.bd, lexreport.StripOptions{Lang: lang})
+	m.strips = make([]*lexreport.Strip, len(bt.scenes))
+	for i, k := range m.toReport {
+		if k >= 0 && k < len(all) {
+			m.strips[i] = &all[k]
+		}
+	}
+	if chain != nil && len(chain.issues) > 0 {
+		var cur lex.RevisionSet
+		m.marks, _, cur = chain.marksOf(text, true, time.Now())
+		m.set = cur.Name
+	}
+	return m
+}
+
+// took takes measure m of text as the schedule's.
+func (s *scheduleState) took(text string, bt *bdText, m scheduleMeasure) {
+	s.measuredFor, s.pendingFor = text, ""
+	s.rep, s.toReport, s.strips, s.breakdown, s.marks, s.set = m.rep, m.toReport, m.strips, m.bd, m.marks, m.set
+	heads := make([]int, len(bt.scenes))
+	for i, sc := range bt.scenes {
+		heads[i] = sc.line
+	}
+	s.lens = map[string]int{}
+	for i, key := range headingKeys(strings.Split(text, "\n"), heads) {
+		if i < len(m.strips) && m.strips[i] != nil && m.strips[i].Eighths > 0 {
+			s.lens[key] = int(m.strips[i].Eighths)
+		}
+	}
+	s.lensRun++
 }
 
 // measured tells whether the schedule's measures are of the text now.
@@ -288,7 +319,7 @@ func (w *MainWindow) scheduleTitle() string {
 // lexScheduleNow is the schedule as Lexington's reports take it, with the
 // report it is of (measured now if need be).
 func (w *MainWindow) lexScheduleFor(rep *lexreport.Report) lexreport.Schedule {
-	f, bt, p := w.scheduleFound()
+	f, bt, p := scheduleFoundIn(w)
 	return f.lexSchedule(p, reportScenes(bt, rep))
 }
 

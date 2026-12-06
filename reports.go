@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"cmp"
 	"fmt"
-	"github.com/LaPingvino/lexington/pdf"
 	"os"
 	"path/filepath"
 	"slices"
@@ -79,11 +78,7 @@ type reportsDialog struct {
 	w       *MainWindow
 	pdfB    *widget.Button // PDF… (Print… for a table the browser prints)
 	dialog  *dialog.CustomDialog
-	rep     lexreport.Report
-	bd      lexreport.Breakdown // the tags, for the breakdown's reports
-	lost    int                 // the tags lost
-	tags    [2]int              // the tags found, and the scenes they are in
-	sched   lexreport.Schedule  // the shoot days, for the schedule's reports
+	reportData // the reports, the tags and the days (reports_data.go)
 	kind    *widget.Select
 	sortBy  *widget.Select
 	reverse *widget.Button
@@ -102,12 +97,6 @@ func (w *MainWindow) showReports() {
 	}
 	content, job := w.textEditor.Text(), w.layoutJob()
 	f, bt, ps := w.breakdownNowFound()
-	lost := 0
-	for _, p := range ps {
-		if p.lost {
-			lost++
-		}
-	}
 	w.setStatus(T("Making the reports..."))
 	type made struct {
 		r   lexreport.Report
@@ -122,17 +111,9 @@ func (w *MainWindow) showReports() {
 			return
 		}
 		w.setStatus("")
-		r, bd := productionReport(f, ps, bt, m.r)
-		rd := newReportsDialogWith(w, r, bd, lost)
-		scenes := map[int]bool{}
-		for _, p := range ps {
-			if !p.lost && p.scene >= 0 {
-				rd.tags[0]++
-				scenes[p.scene] = true
-			}
-		}
-		rd.tags[1] = len(scenes)
-		rd.sched = w.lexScheduleFor(&m.r)
+		data := reportDataOf(w, f, bt, ps, m.r)
+		rd := newReportsDialogWith(w, data.rep, data.bd, data.lost)
+		rd.reportData = *data
 		rd.kindChanged() // shown again with the days
 		rd.dialog.Show()
 		w.lastReports = rd
@@ -146,21 +127,6 @@ func (w *MainWindow) showReportsOf(kind string) {
 		w.settings.SetString("report-kind", kind)
 	}
 	w.showReports()
-}
-
-// tableOf is a report as a table: the breakdown's made with the tags.
-func (rd *reportsDialog) tableOf(kind string) (lexreport.Table, error) {
-	switch kind {
-	case lexreport.KindSheets:
-		return rd.bd.SheetTable(rd.rep.Sheets(rd.bd)), nil
-	case lexreport.KindElements:
-		return rd.rep.ElementTable(rd.bd), nil
-	case lexreport.KindOneLiner:
-		return rd.rep.OneLinerTable(rd.bd, rd.sched, lexreport.StripOptions{Lang: rd.w.language}), nil
-	case lexreport.KindDOOD:
-		return rd.rep.DOODTable(rd.bd, rd.sched), nil
-	}
-	return rd.rep.Table(kind)
 }
 
 // shownOf are a table's columns shown: a breakdown's without the
@@ -188,7 +154,8 @@ func newReportsDialog(w *MainWindow, r lexreport.Report) *reportsDialog {
 }
 
 func newReportsDialogWith(w *MainWindow, r lexreport.Report, bd lexreport.Breakdown, lost int) *reportsDialog {
-	rd := &reportsDialog{w: w, rep: r, bd: bd, lost: lost}
+	rd := &reportsDialog{w: w, reportData: reportData{rep: r, bd: bd, lost: lost, lang: w.language, paper: w.layoutJob().page,
+		title: strings.TrimSuffix(w.scriptName(), filepath.Ext(w.scriptName()))}}
 	size := fitDialog(w.fyneWindow, 900+dialogMargin, 620+dialogMargin).SubtractWidthHeight(dialogMargin, dialogMargin)
 	rd.narrow = size.Width < 600
 	var labels []string
@@ -326,14 +293,7 @@ func (rd *reportsDialog) show() {
 	} else {
 		rd.reverse.SetIcon(theme.MoveDownIcon())
 	}
-	sum := reportSummary(rd.rep, kind, rd.w.layoutJob().page)
-	if kind == lexreport.KindSheets || kind == lexreport.KindElements {
-		sum = breakdownSummary(rd.tags[0], rd.tags[1], rd.lost) + " " + sum
-	}
-	if kind == lexreport.KindOneLiner || kind == lexreport.KindDOOD {
-		sum = scheduleSummary(rd.rep, rd.sched, kind)
-	}
-	rd.summary.SetText(sum)
+	rd.summary.SetText(rd.summaryOf(kind))
 	if rd.narrow {
 		rd.body.Objects = []fyne.CanvasObject{stackedRows(rd.table)}
 	} else {
@@ -550,8 +510,7 @@ func (rd *reportsDialog) reportPage() ([]byte, error) {
 // savePDF makes a PDF of the report shown: Chromium writes it, or the
 // print dialog does (Save as PDF), as a Markdown document's export.
 func (rd *reportsDialog) savePDF() {
-	switch k := rd.kindOf(); k {
-	case lexreport.KindSheets, lexreport.KindOneLiner, lexreport.KindDOOD: // Lexington's PDF: its pages shown
+	if k := rd.kindOf(); drawsPDF(k) { // Lexington's PDF: its pages shown
 		rd.showReportPDF(k)
 		return
 	}
@@ -599,19 +558,7 @@ func (rd *reportsDialog) savePDF() {
 // again.
 func (rd *reportsDialog) showReportPDF(kind string) {
 	w := rd.w
-	var b bytes.Buffer
-	paper := w.layoutJob().page
-	var d pdf.Drawing
-	var err error
-	switch kind {
-	case lexreport.KindSheets:
-		name := strings.TrimSuffix(w.scriptName(), filepath.Ext(w.scriptName()))
-		d, err = lexreport.DrawSheetsPDF(&b, name, rd.rep.Sheets(rd.bd), paper)
-	case lexreport.KindOneLiner:
-		d, err = lexreport.DrawOneLinerPDF(&b, w.scheduleTitle(), rd.rep, rd.bd, rd.sched, lexreport.StripOptions{Lang: w.language}, paper)
-	default:
-		d, err = lexreport.DrawDOODPDF(&b, w.scheduleTitle(), rd.rep, rd.bd, rd.sched, paper)
-	}
+	data, d, err := rd.pdfOf(kind)
 	if err != nil {
 		showErrorDialog(err, w.fyneWindow)
 		return
@@ -623,7 +570,7 @@ func (rd *reportsDialog) showReportPDF(kind string) {
 	}
 	name := rd.reportFileName("pdf")
 	out := filepath.Join(dir, name)
-	if err := os.WriteFile(out, b.Bytes(), 0o644); err != nil {
+	if err := os.WriteFile(out, data, 0o644); err != nil {
 		showErrorDialog(err, w.fyneWindow)
 		return
 	}

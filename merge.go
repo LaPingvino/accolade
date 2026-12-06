@@ -66,7 +66,7 @@ func mergeChangesExtensions() []string {
 // readOutside reads a copy of the script from outside as the editor has
 // a script's text: a bundle's text (Highland's change if it made one), a
 // Final Draft file converted, a plain file as opening it reads it.
-func (w *MainWindow) readOutside(path string) (*outsideCopy, error) {
+func (w *docFile) readOutside(path string) (*outsideCopy, error) {
 	oc := &outsideCopy{path: path, name: filepath.Base(path)}
 	ext := strings.ToLower(filepath.Ext(path))
 	if b, ok := bundleOf(path); ok {
@@ -162,7 +162,7 @@ func outlineElement(s string) bool {
 
 // mergeOptions are how the script now, its drafts and theirs are
 // compared for a merge.
-func (w *MainWindow) mergeOptions(theirs string, lossy bool) scriptdiff.MergeOptions {
+func (w *docFile) mergeOptions(theirs string, lossy bool) scriptdiff.MergeOptions {
 	var heading func(string) bool
 	if w.markdown {
 		heading = func(l string) bool { return strings.HasPrefix(l, "#") }
@@ -244,10 +244,10 @@ func mergeCarry(c mergeCarried) func(o, t string) string {
 }
 
 // mergeBase is the version theirs was most likely made from: of the
-// drafts (newest first) and the script now, the one with most of
+// drafts (newest first) and the script now (ours), the one with most of
 // theirs' elements as they are, then the fewest of its own theirs has
 // not, then the newest (a draft before the script now).
-func (w *MainWindow) mergeBase(drafts []savedDraft, theirs string, o scriptdiff.MergeOptions) string {
+func (w *docFile) mergeBase(drafts []savedDraft, theirs, ours string, o scriptdiff.MergeOptions) string {
 	best, bestSame, bestOther := nowID, -1, 0
 	seen := map[string]bool{}
 	try := func(id, text string) {
@@ -268,7 +268,7 @@ func (w *MainWindow) mergeBase(drafts []savedDraft, theirs string, o scriptdiff.
 		text, _ := decodeScript(data)
 		try(d.ID, text)
 	}
-	try(nowID, w.textEditor.Text())
+	try(nowID, ours)
 	return best
 }
 
@@ -298,22 +298,36 @@ func (w *MainWindow) mergeFrom(path string) {
 			return
 		}
 		slices.Reverse(ds) // newest first
-		base := w.mergeBase(ds, oc.text, w.mergeOptions(oc.text, oc.lossy))
+		base := w.mergeBase(ds, oc.text, w.textEditor.Text(), w.mergeOptions(oc.text, oc.lossy))
 		showMerge(w, ds, base, oc)
 	})
 }
 
-// applyMerge puts what was taken into the script: the script as it is
-// kept as a draft first (unless one holds it), the text changed in one
-// undo step with the extras following, and kept as a new draft. done
-// (may be nil) gets the error, on the UI goroutine.
+// applyMerge puts what was taken into the script (mergeIn), the window
+// keeping its drafts through its bundle's queue.
 func (w *MainWindow) applyMerge(ms *mergeState, done func(error)) {
+	mergeIn(w, ms, func(like savedDraft, skipSame bool, done func(error)) {
+		w.addDraftLike(like, skipSame, func(_ savedDraft, _ bool, err error) { done(err) })
+	}, done)
+}
+
+// draftKeeper keeps the script now as a version like like (skipSame: not
+// if one holds it already); done gets the error.
+type draftKeeper func(like savedDraft, skipSame bool, done func(error))
+
+// mergeIn puts what was taken into s's script: the script as it is kept
+// as a draft first (unless one holds it), the text changed in one undo
+// step with the extras following, and kept as a new draft (keep keeps
+// them: the window's queue, the terminal's at once). done (may be nil)
+// gets the error.
+func mergeIn(s session, ms *mergeState, keep draftKeeper, done func(error)) {
 	finish := func(err error) {
 		if done != nil {
 			done(err)
 		}
 	}
-	text := w.textEditor.Text()
+	e := s.scriptEditor()
+	text := e.Text()
 	if ms.m == nil || text != ms.ours {
 		finish(errors.New(T("the script changed since it was compared: compare again")))
 		return
@@ -325,21 +339,21 @@ func (w *MainWindow) applyMerge(ms *mergeState, done func(error)) {
 	}
 	n := scriptdiff.Taken(ms.take, ms.edits)
 	name := ms.from
-	w.addDraft(T("Before merging %s", name), true, func(_ savedDraft, _ bool, err error) {
+	keep(savedDraft{Name: T("Before merging %s", name), Kind: kindDraft}, true, func(err error) {
 		if err != nil {
 			finish(err)
 			return
 		}
-		if w.textEditor.Text() != text {
+		if e.Text() != text {
 			finish(errors.New(T("the script changed since it was compared: compare again")))
 			return
 		}
-		w.applyMerged(text, after, lineMap, pos, T("Merged %s from %s, kept as a new draft", TN(n, "%d change", "%d changes"), name))
+		applyMergedIn(s, text, after, lineMap, pos, T("Merged %s from %s, kept as a new draft", TN(n, "%d change", "%d changes"), name))
 		like := savedDraft{Name: T("Merged from %s", name), Kind: kindDraft, MergedFrom: name, Base: ms.baseID}
 		if ms.theirsID != "" { // a version's changes: the merge is based on it too
 			like.Base, like.alsoBasedOn = "", ms.theirsID
 		}
-		w.addDraftLike(like, false, func(_ savedDraft, _ bool, err error) { finish(err) })
+		keep(like, false, finish)
 	})
 }
 
@@ -348,6 +362,11 @@ func (w *MainWindow) applyMerge(ms *mergeState, done func(error)) {
 // the first line that changed: Merge into Now's, and the Revision tab's
 // Take Theirs (revision_diffs.go).
 func (w *MainWindow) applyMerged(text, after string, lineMap, pos []int, msg string) {
+	applyMergedIn(w, text, after, lineMap, pos, msg)
+}
+
+// applyMergedIn is applyMerged in either front end.
+func applyMergedIn(s session, text, after string, lineMap, pos []int, msg string) {
 	first := 0
 	for first < len(lineMap) && lineMap[first] == first {
 		first++
@@ -355,5 +374,132 @@ func (w *MainWindow) applyMerged(text, after string, lineMap, pos []int, msg str
 	lines := strings.Split(after, "\n")
 	first = min(first, len(lines)-1)
 	res := structure.Result{Lines: lines, Map: lineMap, Pos: pos, First: first, Last: first, Msg: msg}
-	w.applyStruct(text, res, false, -1, 0)
+	if w, ok := s.(*MainWindow); ok { // the window's: a part open alone follows
+		w.applyStruct(text, res, false, -1, 0)
+		return
+	}
+	applyStructIn(s, text, res, false, -1, 0)
+}
+
+// The take/leave choices, as both front ends make them.
+
+// choose sets change id's choice: Take, Leave, or Edit with its text.
+func (ms *mergeState) choose(id int, choice, edited string) {
+	delete(ms.edits, id)
+	ms.take[id] = choice == choiceTake
+	if choice == choiceEdit {
+		ms.edits[id] = edited
+	}
+}
+
+// choice is change id's choice.
+func (ms *mergeState) choice(id int) string {
+	switch _, edited := ms.edits[id]; {
+	case edited:
+		return choiceEdit
+	case ms.take[id]:
+		return choiceTake
+	}
+	return choiceLeave
+}
+
+// editable: a conflict whose text can be edited (not a cut).
+func editable(c scriptdiff.Change) bool {
+	return c.Conflict && c.Kind != scriptdiff.SceneCut && c.Row != scriptdiff.Removed
+}
+
+// takeSceneOf takes every change in scene si but the edited ones (Take
+// All From This Scene), and says so.
+func (ms *mergeState) takeSceneOf(si int) string {
+	if ms.m == nil || si < 0 || si >= len(ms.m.Scenes) {
+		return ""
+	}
+	for _, id := range ms.m.Scenes[si].Changes {
+		if _, edited := ms.edits[id]; !edited {
+			ms.choose(id, choiceTake, "")
+		}
+	}
+	return T("Took all from %s", cmpTitle(ms.m.Scenes[si].Heading))
+}
+
+// sceneTitle is scene si's title as the merge shows it.
+func (ms *mergeState) sceneTitle(si int) string {
+	m := ms.m
+	sc := m.Scenes[si]
+	title := sc.Heading
+	if title == "" {
+		title = T("Before the first scene")
+	}
+	if sc.New {
+		if len(sc.Changes) > 0 && m.Changes[sc.Changes[0]].Conflict {
+			title += T("  (you cut it)")
+		} else {
+			title += "  (new)"
+		}
+	}
+	return title
+}
+
+// summary says what the merge offers and how much is taken.
+func (ms *mergeState) summary() string {
+	m := ms.m
+	if len(m.Changes) == 0 {
+		s := T("Nothing of theirs to take: the copy has no changes of its own since the base.")
+		if m.Kept > 0 {
+			s += T(" %s of yours since then stay as they are.", TN(m.Kept, "%d change", "%d changes"))
+		}
+		return s
+	}
+	n := scriptdiff.Taken(ms.take, ms.edits)
+	conflicts := 0
+	for _, c := range m.Changes {
+		if c.Conflict {
+			conflicts++
+		}
+	}
+	s := T("%s from %s in %s", TN(len(m.Changes), "%d change", "%d changes"), ms.from, TN(len(m.Scenes), "%d scene", "%d scenes"))
+	if conflicts > 0 {
+		s += T(", %s (you changed it too)", TN(conflicts, "%d conflict", "%d conflicts"))
+	}
+	if m.Kept > 0 {
+		verb := "stay"
+		if m.Kept == 1 {
+			verb = "stays"
+		}
+		s += T("; %s of yours %s", TN(m.Kept, "%d change", "%d changes"), verb)
+	}
+	return T("%s. %d taken.", s, n)
+}
+
+// mergeLabel is Merge Taken's label, with how many are taken.
+func (ms *mergeState) mergeLabel() string {
+	if n := scriptdiff.Taken(ms.take, ms.edits); n > 0 {
+		return T("Merge %s", TN(n, "%d Taken Change", "%d Taken Changes"))
+	}
+	return T("Merge Taken Changes")
+}
+
+// prepareMerge reads the copy at path and finds its base among the
+// versions (newest first) and the script now (ours): the merge to show,
+// computed (File > Merge Changes… in a terminal; the window computes it
+// in its Compare tab, in the background). baseText reads a version.
+func (w *docFile) prepareMerge(path, ours string, drafts []savedDraft, baseText func(savedDraft) (string, error)) (*mergeState, error) {
+	oc, err := w.readOutside(path)
+	if err != nil {
+		return nil, err
+	}
+	o := w.mergeOptions(oc.text, oc.lossy)
+	baseID := w.mergeBase(drafts, oc.text, ours, o)
+	base := ours
+	for _, d := range drafts {
+		if d.ID == baseID {
+			if base, err = baseText(d); err != nil {
+				return nil, err
+			}
+			break
+		}
+	}
+	return &mergeState{from: oc.name, baseID: baseID, ours: ours, lossy: oc.lossy, base: base, theirs: oc.text,
+		key: baseID + "\x00" + outsideID, take: map[int]bool{}, edits: map[int]string{},
+		m: scriptdiff.NewMerge(base, ours, oc.text, o)}, nil
 }

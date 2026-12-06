@@ -270,12 +270,15 @@ func draftLabel(d savedDraft) string {
 
 // draftSource is the source to keep with a draft: its Markdown, nil when
 // there is none or it is kept in the script (the text holds it then).
-func (w *MainWindow) draftSource() []byte {
-	r := w.sourceRef()
+func (w *MainWindow) draftSource() []byte { return draftSourceOf(w.sourceRef(), w.sourceText) }
+
+// draftSourceOf is the source r names, as a version keeps it (nil: none,
+// or the one in the script).
+func draftSourceOf(r sourceRef, read func(sourceRef) (string, error)) []byte {
 	if r.Origin == sourceNone || r.Origin == sourceInside {
 		return nil
 	}
-	md, err := w.sourceText(r)
+	md, err := read(r)
 	if err != nil {
 		return nil
 	}

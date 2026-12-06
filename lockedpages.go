@@ -6,6 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 	"github.com/LaPingvino/lexington/cli"
 	"github.com/LaPingvino/lexington/lex"
@@ -202,7 +203,7 @@ func (w *docFile) withOfficialPages(j exportJob, text string) exportJob {
 
 // lockJob is the export the pages are locked by: the export's settings,
 // a lock's own layout when there is one.
-func (w *MainWindow) lockJob(text string) exportJob {
+func (w *docFile) lockJob(text string) exportJob {
 	j := w.layoutJob()
 	j.mergeOmitted = omittedRunsPrinted(text)
 	if l := pageLockOf(text); l != nil {
@@ -226,11 +227,30 @@ func lockedPagesOf(body string, job exportJob, done func(*pageLock, error)) {
 	}()
 }
 
+// lockedPagesIn is lockedPagesOf in s's front end: the window's in the
+// background, a terminal's at once (it says so first).
+func lockedPagesIn(s session, body string, job exportJob, done func(*pageLock, error)) {
+	if _, ok := s.(*MainWindow); ok {
+		lockedPagesOf(body, job, done)
+		return
+	}
+	l, err := cli.LockPages(job.script(body), job.options("pdf", ""))
+	if err != nil {
+		done(nil, err)
+		return
+	}
+	done(&pageLock{lock: &l, format: job.format, pagination: job.pagination}, nil)
+}
+
 // writePageLock puts a lock into the production block (nil takes it
 // out), as one undo step with extra (other lines of the block's inside:
 // may be nil), the cursor kept.
 func (w *MainWindow) writePageLock(l *pageLock, extra func(inside string) string) {
-	e := w.textEditor
+	writePageLockIn(w.textEditor, l, extra)
+}
+
+// writePageLockIn is writePageLock in editor e.
+func writePageLockIn(e *editor.ScriptEditor, l *pageLock, extra func(inside string) string) {
 	text := e.Text()
 	inside, _ := productionBlock(text)
 	inside = withPageLock(inside, l)
@@ -255,26 +275,33 @@ func (w *MainWindow) writePageLock(l *pageLock, extra func(inside string) string
 
 // lockPages locks the pages as the script prints now (again, with its
 // A-pages, when locked).
-func (w *MainWindow) lockPages() {
-	if w.markdown || w.textEditor == nil {
+func (w *MainWindow) lockPages() { lockPagesIn(w) }
+
+// lockPagesIn is Lock Pages in any session.
+func lockPagesIn(s session) {
+	e := s.scriptEditor()
+	if s.isMarkdown() || e == nil {
 		return
 	}
-	text := w.textEditor.Text()
+	text := e.Text()
 	again := pageLockOf(text) != nil
-	job := w.lockJob(text)
-	w.setStatus(T("Locking the pages..."))
-	lockedPagesOf(text, job, func(l *pageLock, err error) {
+	job := s.doc().lockJob(text)
+	s.setStatus(T("Locking the pages..."))
+	if t, ok := s.(*tuiSession); ok {
+		t.tell(T("Locking the pages..."))
+	}
+	lockedPagesIn(s, text, job, func(l *pageLock, err error) {
 		if err != nil {
-			w.setStatus("")
-			showErrorDialog(err, w.fyneWindow)
+			s.setStatus("")
+			showErrorIn(s, err)
 			return
 		}
-		if w.textEditor.Text() != text {
-			w.setStatus(T("The script changed while its pages were laid out: lock them again"))
+		if e.Text() != text {
+			s.setStatus(T("The script changed while its pages were laid out: lock them again"))
 			return
 		}
-		w.writePageLock(l, nil)
-		w.setStatus(lockedStatus(l, again))
+		writePageLockIn(e, l, nil)
+		s.setStatus(lockedStatus(l, again))
 	})
 }
 
@@ -292,20 +319,20 @@ func lockedStatus(l *pageLock, again bool) string {
 }
 
 // unlockPages asks, then takes the page lock out.
-func (w *MainWindow) unlockPages() {
-	if w.markdown || w.textEditor == nil {
+func (w *MainWindow) unlockPages() { unlockPagesIn(w) }
+
+// unlockPagesIn is Unlock Pages… in any session.
+func unlockPagesIn(s session) {
+	e := s.scriptEditor()
+	if s.isMarkdown() || e == nil {
 		return
 	}
-	if pageLockOf(w.textEditor.Text()) == nil {
-		w.setStatus(T("The pages are not locked"))
+	if pageLockOf(e.Text()) == nil {
+		s.setStatus(T("The pages are not locked"))
 		return
 	}
-	showConfirmDialog(T("Unlock Pages"),
-		T("The pages are numbered as they fall again: A-pages go, and a page's text moves to where it fits.\nUnlock?"),
-		func(ok bool) {
-			if ok {
-				w.writePageLock(nil, nil)
-				w.setStatus(T("Pages unlocked; they are numbered as they fall"))
-			}
-		}, w.fyneWindow)
+	confirmIn(s, T("Unlock Pages"), T("The pages are numbered as they fall again: A-pages go, and a page's text moves to where it fits.\nUnlock?"), func() {
+		writePageLockIn(e, nil, nil)
+		s.setStatus(T("Pages unlocked; they are numbered as they fall"))
+	})
 }
