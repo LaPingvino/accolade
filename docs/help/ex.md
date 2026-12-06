@@ -459,10 +459,13 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 
 ### Revision
 
-- **:next-item** — The next to-do, cut, note, beat, revision note or finding of the kinds shown, from the cursor (round at the end) (Revision > Step > Next Open Item)
+- **:next-item** — The next to-do, cut, note, beat, revision note, finding or import note of the kinds shown, from the cursor (round at the end) (Revision > Step > Next Open Item)
 - **:previous-item** — The open item before the cursor's, of the kinds shown (Revision > Step > Previous Open Item)
 - **:open-items** — Where the cursor is among the open items: the Notes pane lists them (Revision > Step > Open Items)
-- **:keep-finding** — The finding at the cursor written into the text as a revision note ([[revision: …]] at its line's end; in Markdown <!-- revision: … --> under its paragraph): saved with it, picked up later (Revision > Item > Keep as Revision Note)
+- **:keep-finding** — The finding at the cursor written into the text as a revision note ([[revision: …]] at its line's end; in Markdown <!-- revision: … --> under its paragraph): saved with it, picked up later; an import note's reading kept as read, its note taken out (Revision > Item > Keep as Revision Note)
+- **:take-alternative** `item` — The import note at the cursor: one of its alternatives in place of the reading, its note taken out (or on every line like it, previewed); Keep keeps the reading (Revision > Item > Take Alternative) (screenplay)
+- **:keep-reading** — The import note at the cursor: its reading kept as the PDF import read it, the note taken out (Undo brings it back) (Revision > Item > More… > Keep Reading) (screenplay)
+- **:show-import-notes** — Step through import notes too: the readings a PDF import was in doubt about (the Import Notes pane lists them by group) (Revision > Show > Show Import Notes) (screenplay)
 - **:dismiss-item** — A finding out of sight, a line beside the document or in its notes, as Dismissed in Doc says (opening the file again keeps it so; deleting the line brings it back); a note, to-do or revision note taken out of the script (Undo brings it back) (Revision > Item > Dismiss Item)
 - **:todo-done** — The to-do at the cursor written as done, [[done: …]] (again: to do again) (Revision > Item > Mark To-do Done)
 - **:restore-cut** — The boneyard at the cursor back in the script: its /* */ taken away (an omitted scene with its number) (Revision > Item > Restore Cut)
@@ -470,7 +473,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:edit-item** — The note, to-do or cut at the cursor in the Notes pane, its text to type in (Revision > Item > Edit Item)
 - **:remove-done** — Every done to-do taken out of the script, one undo step (Revision > All at Once > Remove Done To-dos)
 - **:restore-scene-cuts** — Every cut in the cursor's scene back in the script, one undo step (Revision > All at Once > Restore Cuts in This Scene) (screenplay)
-- **:dismissed-in-document** — On: dismissed findings are a paragraph in the document's notes block. Off (the default): beside it (in a bundle, or a .dismissed file next to the file), the document kept clean. Switching moves them (Revision > All at Once > Keep Dismissed Findings in the Document)
+- **:dismissed-in-document** — On: dismissed findings are a paragraph in the document's notes block. Off (the default): beside it (in a bundle, or a .dismissed file next to the file), the document kept clean. Switching moves them (Revision > All at Once > More… > Keep Dismissed Findings in the Document)
 - **:show-to-dos** — Step through to-dos too: the Notes pane's filter, the same (Revision > Show > Show To-dos)
 - **:show-cuts** — Step through cuts too: the Notes pane's filter, the same (Revision > Show > Show Cuts)
 - **:show-notes** — Step through notes too: the Notes pane's filter, the same (Revision > Show > Show Notes)

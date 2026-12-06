@@ -104,6 +104,11 @@ var commandKeywords = map[string][]string{
 	"page.dualContd":      {TL("dual dialogue"), "cont'd", "contd", TL("dual dialogue over a page")},
 	"set.newFormat":       {TL("new script format")},
 	"file.addSettings":    {TL("copy format"), TL("my formats"), TL("keep the format")},
+
+	// the import note at the cursor's, on the Revision tab (revision_doubts.go)
+	"revision.take":        {TL("take alternative"), TL("import note"), TL("other reading")},
+	"revision.keepReading": {TL("keep as read"), TL("import note")},
+	"revision.show.import": {TL("step through import notes"), TL("next import note")},
 }
 
 // offReasons say why a command is greyed, by its enabled rule: on its

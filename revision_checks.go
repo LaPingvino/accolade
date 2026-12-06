@@ -317,10 +317,15 @@ func (w *MainWindow) openItems() []openItem {
 }
 
 // revItems are the open items of the document the Revision tab works in
-// (revEditor): the script's, or the source's.
+// (revEditor): the script's, its import notes among them, or the
+// source's.
 func (w *MainWindow) revItems() []openItem {
 	ed, src := w.revEditor()
-	return w.itemsIn(ed, w.markdown || src)
+	items := w.itemsIn(ed, w.markdown || src)
+	if ed == nil || src || w.markdown {
+		return items
+	}
+	return withImports(items, importItems(ed.Text()))
 }
 
 // itemsIn are an editor's open items and findings: a screenplay's
