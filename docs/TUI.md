@@ -62,8 +62,9 @@ window itself:
 
 - The cards' looks (`cards.*`: grid, timeline, lanes, zoom), the stripboard (`strips.*`,
   `production.stripboard`, `production.schedule`), the preview and page
-  view (`preview.*`, `view.preview`, `view.hideTitlePage`), the Table
-  Read (`tableread.*`, `view.tableRead`), storyboards
+  view (`preview.*`, `view.preview`), the Table Read's full screen
+  and following (`tableread.fullscreen`, `tableread.follow*`; the rest
+  of it runs in the terminal since tuirest2), storyboards
   (`write.storyboardFrame`, `write.newFrame`, `write.editFrame`,
   `file.importStoryboarder`), Compare's side by side (`compare.*`), the
   timeline strip, the source beside the script (`source.show`,
@@ -103,12 +104,14 @@ keys without a screen. The bottom line and the lists already were a
 prompt and a list; the four primitives are a few functions on them,
 and the editor's key handling is untouched.
 
-## Where it stands (tuirest, 2026-12-06)
+## Where it stands (tuirest2, 2026-12-06)
 
-Of the registry's 423 commands, 257 run in the terminal and 166 are the
-window's (213 and 210 at 0.26.2; 162 and 261 at 0.26.1). TestTUIMarks
-logs the count. What came in on tuirest, each through code shared with
-the window (the window keeps its own drawing):
+Of the registry's 423 commands, 290 run in the terminal and 133 are the
+window's (257 and 166 after tuirest; 213 and 210 at 0.26.2; 162 and 261
+at 0.26.1). TestTUIMarks logs the count. Each came in through code
+shared with the window, the window keeping its own drawing.
+
+What came in on tuirest:
 
 - **Merge Changes** (tui_merge.go over merge.go's mergeIn and the
   mergeState's choices): the copy's file typed, its base found among the
@@ -143,29 +146,71 @@ the window (the window keeps its own drawing):
   changed one, a adds a day, e edits the day (the window's Edit Day… is
   that form too), g groups by location or cast, z is the board's Undo.
 
+What came in on tuirest2 (TestTUIWritingPickersBothFrontEnds,
+TestTUITableBothFrontEnds, TestTUIFixLinesBothFrontEnds,
+TestTUIFoldingBothFrontEnds, TestTUITableReadBothFrontEnds run each in
+both front ends):
+
+- **The writing pickers** (writing_ask.go, tui_writing.go): Character
+  Name… and Inside or Outside… are one list of rows for both
+  (characterPicks, placePicks: the window's menus, the terminal's
+  lists); New Character and Table… are the asker's forms in both;
+  New Scene… keeps its form in the window, the terminal asks the same
+  draft (newSceneDraftIn) field by field, the heading it makes said
+  under them and a heading that does not read asked again; New Scene
+  from Beat goes to the beat, then the same; New Unsorted Note asks the
+  note on the bottom line (addUnsortedIn, the Notes pane's too).
+- **Fix Lines and the Fix-Up tab** (fixup_model.go, tui_writing.go):
+  Fix Lines Like This… is a Fyne-free model now (the example, the rule
+  proposed or learnt from Change It To, its words, count and changes,
+  Apply, the corrections there are) which the window's dialog shows;
+  the terminal shows it as a list: Change it to on the bottom line, the
+  correction's fields as a form, the changes previewed, Keep it with
+  the script, a to apply, c to copy to My Corrections, d to remove, the
+  script's own, mine and the ready-made ones to load. The Fix-Up tab's
+  state is the document's (docFile.fixupFrom), so an import in the
+  terminal has it too: its corrections applied again (asked), Check for
+  Garbled Text, Read with OCR Again… (the language chosen from a list),
+  Done Fixing; a re-import offers the corrections it carried.
+- **Folding and Open Alone** (tui_folds.go): the folds
+  (editor_folds.go, block_folds.go) take a front end (foldHost), and
+  Open Alone (zoom.go) a zoomHost, its state the document's: the
+  headless editor lays folded lines out as the window's does, a folded
+  heading drawn with " …" after it, Accolade's blocks as their one-line
+  summaries, the cursor kept out of what is hidden; Fold Here, Fold
+  Sections, Headings Only, Unfold All, Open Alone, Zoom In and Out, Show
+  All, Next and Previous Part, Dialogue Only, Hide Title Page; vim's z
+  keys, Tab at a heading's start. The part open alone is named on the
+  info row (Script › Act One › Scene 1), from the names the window's
+  breadcrumb shows.
+- **The Table Read** (tableread_state.go, tui_tableread.go): its state
+  (the script as read, the pick, the scene, narrator, tints) is shared;
+  the terminal steps through it scene by scene as text, no audio: the
+  heading, the narrator's mark where narration starts, each cue with a
+  letter for its actor's tint, the speech under it, the transitions to
+  the right; → or Space and ← step, p picks (from, to, a character's
+  scenes, a tag's: the window's panel as a form), n and t switch the
+  narrator and the tints, Enter on a line goes there in the script.
+  Full screen and following another screen stay the window's.
+
 Still the window's, the brief's order, with rough sizes:
 
-- **Writing pickers and Fix-Up** (5): Character Name…, Inside or
-  Outside…, New Scene… (and New Scene from Beat), New Character,
-  Unsorted Note, Markdown table; Fix Lines and the Fix-Up tab. Half a
-  day each group: the pickers are choices and forms over writing code
-  the window has in its dialogs.
-- **Folding** (6): Fold Here, Fold Sections, Headings Only, Unfold All,
-  Open Alone, Show All, Next/Previous Part, Dialogue Only. The terminal
-  draws every line; it needs a map of hidden lines to fold markers in
-  its drawing (tui_term.go) and the cursor kept out of them. Half a day
-  to a day.
-- **Table Read** (7): the pick as a form, then a stepping view, scene by
-  scene, the cue names said. Half a day.
 - **The source beside the script** (8): its passages as a list (or a
-  toggle to the source as the document), the links' keys. One day.
-- Smaller: the stripboard's own commands (`strips.*`) as menu items on
-  the board's cursor, Show Tagged Words, Import as Version… and Add a
-  Document… (the received-file reading asks a lot), Edit Relations
+  toggle to the source as the document), the links' keys: Show in the
+  Source, Go to the Script, Next and Previous Difference, Link
+  Selection Here, New Scene from Selection, Link Up, Link Guess, Update
+  Links, Source Headings as Sections, What Accolade Learned, the
+  source's lock. source_view.go and source_pane.go hold the passages'
+  state with the pane's widgets; it wants the same split as the Table
+  Read's (a state shared, the pane drawing it). One day.
+- Smaller (9): the stripboard's own commands (`strips.*`) as menu items
+  on the board's cursor, Show Tagged Words, Import as Version… and Add
+  a Document… (the received-file reading asks a lot), Edit Relations
   File…, Break Down… and Schedule… as the Production pane's stages,
   the beats' places (`revision.beats`, Next/Previous Off: the pages laid
   out at once in the terminal), Merge Changes' PDF.
 
 Window-only by nature: the preview and page view (`:export pdf` and the
 file), Print, the cards' grid and timeline looks, storyboard frames, the
-window's looks and panes, Compare's side by side.
+window's looks and panes, Compare's side by side, the Table Read's full
+screen and following another screen.
