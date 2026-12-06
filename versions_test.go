@@ -30,6 +30,7 @@ func TestVersionsLikelyButtons(t *testing.T) {
 		{"file.drafts", "Versions…", []string{"versions", "drafts", "history"}, true, false},
 		{"collab.compare", "Compare…", []string{"compare", "diff"}, true, false},
 		{"versions.continue", "Continue from Here…", []string{"continue", "restore", "go back", "revert"}, true, false},
+		{"versions.addDocument", "Add a Document…", []string{"add a document", "synopsis", "treatment"}, true, false},
 		{"versions.since", "Changes Since", []string{"changes since", "track changes"}, false, true},
 	}
 	for _, md := range []bool{false, true} {

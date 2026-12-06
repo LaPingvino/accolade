@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"github.com/LaPingvino/accolade/internal/overlay"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -236,19 +237,32 @@ func mustHistory(t *testing.T, w *MainWindow) *history {
 // shownImport is the Import as Version dialog shown (nil none).
 func shownImport(w *MainWindow) *versionImport { return w.importing }
 
-// Revised pages alone are not a whole script: refused, never kept.
-func TestImportPagesOnlyRefused(t *testing.T) {
+// Revised pages alone are told from a whole script (a coloured PDF of
+// few scenes, or whose page numbers skip); kept as they are when so
+// chosen (Keep as They Are), never refused.
+func TestImportPagesOnly(t *testing.T) {
 	holdUI(t)
 	w, _ := scriptWindow(t, longRevScript())
 	saveDraftNow(t, w, "Whole")
 	h := mustHistory(t, w)
-	pages := &receivedFile{name: "blue-pages.pdf", text: "EXT. FIELD II - DAY\n\nThe wind moves the grass.\n", colour: "Blue"}
+	whole := w.textEditor.Text()
 	starts := w.sceneStarts()
-	p := receivedPlan{from: "Office", base: h.Versions[0].ID, files: []*receivedFile{pages}, ext: ".fountain",
-		heading: func(l string) bool { return isSceneHeadingIn(l, starts) }}
-	_, _, err := importReceived(w.extrasHome(), p, time.Now())
-	if err == nil || !strings.Contains(err.Error(), "revised pages only") {
-		t.Errorf("err %v", err)
+	heading := func(l string) bool { return isSceneHeadingIn(l, starts) }
+	pages := &receivedFile{name: "blue-pages.pdf", text: "EXT. FIELD II - DAY\n\nThe wind moves the grass.\n", colour: "Blue",
+		pages: []overlay.Page{{Label: "12", Set: "Blue"}}}
+	if !looksRevised(pages, whole, heading) {
+		t.Error("a page of a long script: not revised pages")
+	}
+	again := &receivedFile{name: "blue.pdf", text: whole, colour: "Blue", pages: []overlay.Page{{Label: ""}, {Label: "2"}, {Label: "3"}}}
+	if looksRevised(again, whole, heading) {
+		t.Error("the whole script: revised pages")
+	}
+	if looksRevised(&receivedFile{text: pages.text, colour: "Blue"}, whole, heading) {
+		t.Error("a file of no pages (not a PDF): revised pages")
+	}
+	p := receivedPlan{from: "Office", base: h.Versions[0].ID, files: []*receivedFile{pages}, ext: ".fountain"}
+	if ds, _, err := importReceived(w.extrasHome(), p, time.Now()); err != nil || len(ds) != 1 {
+		t.Errorf("kept as they are: %v %v", ds, err)
 	}
 }
 
@@ -317,6 +331,20 @@ func TestImportVersionRoutes(t *testing.T) {
 		waitFor(t, "the view", func() bool { return w.versions != nil })
 		if findButton(w.versions.box, "Import as Version…") == nil {
 			t.Error("the Versions view has no Import as Version…")
+		}
+		// a document beside it (versions_documents.go): the File and
+		// Versions menus, the tab, the palette, the view
+		if !inMenuDef("Versions", "versions.addDocument") || !inMenuDef("File", "versions.addDocument") || buttonOf(r, "versions.addDocument") == nil {
+			t.Errorf("markdown %v: Add a Document… is not in the menus or on the Versions tab", md)
+		}
+		for _, q := range []string{"synopsis", "treatment", "add document", "attach"} {
+			m := paletteMatches(entries, q)
+			if !slices.ContainsFunc(m[:min(4, len(m))], func(e paletteEntry) bool { return e.c.id == "versions.addDocument" }) {
+				t.Errorf("markdown %v: the palette's %q does not find Add a Document…", md, q)
+			}
+		}
+		if findButton(w.versions.box, "Add a Document…") == nil {
+			t.Error("the Versions view has no Add a Document…")
 		}
 	}
 }

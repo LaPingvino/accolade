@@ -241,10 +241,18 @@ func findTable() []findSetting {
 			inPalette("break down", "production.breakdown"), inPalette("stripboard", "production.stripboard")}},
 		{"Import someone's version", []findRoute{onRibbon("Versions", "Versions", "versions.import"), inMenu("Versions", "versions.import"), inMenu("File", "versions.import"),
 			inPalette("import as version", "versions.import"), inPalette("revised pdf", "versions.import")}},
+		{"Put revised pages over a version", []findRoute{inMenu("Versions", "versions.import"), inMenu("File", "versions.import"),
+			onRibbon("Versions", "Versions", "versions.import"), inMenu("File", "file.mergeChanges"),
+			inPalette("revised pages", "versions.import"), inPalette("put pages over", "versions.import"), inPalette("blue pages", "versions.import")}},
 		{"Merge a PDF someone sent back", []findRoute{inMenu("File", "file.mergeChanges"), onRibbon("Versions", "Compare", "file.mergeChanges"),
 			inPalette("merge changes", "file.mergeChanges")}},
 		{"Versions style", []findRoute{onRibbon("Versions", "Options", "versions.style"), inMenu("Versions", "versions.style"), inPrefs("versions style", revisionStylePref)}},
 		{"Suggest from the source", []findRoute{onRibbon("Adaptation", "Options", "set.suggest"), inPrefs("suggest", suggestPref), inPalette("suggest", "set.suggest")}},
+		{"Heading pattern (a format's, Edit Format… > Elements > scene)", []findRoute{inPrefs("heading pattern", "script-format"), inPrefs("scene heading", "script-format")}},
+		{"OCR languages (every one Tesseract reads)", []findRoute{inPrefs("ocr", ocrEngineRow), inPrefs("tesseract", ocrEngineRow)}},
+		{"Notes meant printed (a sound cue in [[…]])", []findRoute{onRibbon("Revision", "All at Once", "revision.notesMeantPrinted"),
+			onRibbon("Fix-Up", "Fix", "revision.notesMeantPrinted"), inPalette("sfx", "revision.notesMeantPrinted"),
+			inPalette("notes meant printed", "revision.notesMeantPrinted"), inPalette("sound cue", "revision.notesMeantPrinted")}},
 		{"Hide the title page (the view)", []findRoute{onRibbon("View", "Open Alone", "view.hideTitlePage"), inMenu("View", "view.hideTitlePage"), inPalette("hide title page", "view.hideTitlePage")}},
 	}
 }

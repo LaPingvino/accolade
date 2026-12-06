@@ -32,6 +32,7 @@ func TestReachPalette(t *testing.T) {
 		{"switch to markdown", "view.documentType"}, {"example", "file.openSample"}, {"sample", "file.openSample"},
 		{"undo", "edit.undo"}, {"revert", "file.drafts"}, {"history", "file.drafts"},
 		{"import notes", "edit.importNotes"}, {"doubts", "edit.importNotes"}, {"readings in doubt", "edit.importNotes"},
+		{"sfx", "revision.notesMeantPrinted"}, {"sound cue", "revision.notesMeantPrinted"}, {"notes meant printed", "revision.notesMeantPrinted"},
 	} {
 		m := paletteMatches(w.paletteEntries(w.cmdEnv()), c.query)
 		found := false

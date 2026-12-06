@@ -94,6 +94,7 @@ var funLines = map[string][]funLine{
 		{run: "file.saveDraft", also: []string{"file.drafts", "collab.compare", "compare.", "set.draftsSide", "set.compareLines", "file.mergeChanges", "versions.continue", "versions.editHistory"}, line: "Save a version before the big rewrite, compare any two later, or go on from an old one"},
 		{run: "versions.sentOut", also: []string{"versions.since"}, sample: true, line: "Record what you sent out, and see in the margin what changed since"},
 		{run: "versions.import", line: "Import a producer's revised PDFs as versions: White, Blue and Pink come back in order, in their colours"},
+		{run: "versions.addDocument", line: "Keep the synopsis, the treatment or the book you adapt beside the script, each with versions of its own"},
 		{run: "view.changes", line: "See what changed since you opened the script"},
 		{run: "revision.next", also: []string{"revision.", "view.stages"}, line: "Walk through the open items, to-dos, cuts and notes, one by one"},
 		{run: "view.tableRead", also: []string{"tableread."}, line: "Hear it: the table read gives each character a voice"},

@@ -53,7 +53,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Find Next | `edit.findNext` | Ctrl+G | Cmd+G | Ctrl+G | E N | :find-next |
 | Find Previous | `edit.findPrevious` | Ctrl+Shift+G | Cmd+Shift+G | Ctrl+Shift+G | E E | :find-previous |
 | Fix Lines Like This… | `edit.fixLines` |  |  |  | E I | :fix-lines-like-this |
-| Review Import Notes | `edit.importNotes` |  |  |  |  | :review-import-notes |
+| Review Import Notes | `edit.importNotes` |  |  |  | R M | :review-import-notes |
 | Cut | `edit.cut` | Ctrl+X |  |  | E C | :cut-selection |
 | Copy | `edit.copy` | Ctrl+C |  |  | E O | :copy-selection |
 | Paste | `edit.paste` | Ctrl+V |  |  | E P | :paste |
@@ -156,6 +156,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Compare… | `collab.compare` |  |  |  | S M | :compare |
 | Record as Sent Out… | `versions.sentOut` |  |  |  | S O | :record-as-sent-out |
 | Import as Version… | `versions.import` |  |  |  | S I | :import-as-version |
+| Add a Document… | `versions.addDocument` |  |  |  | S A | :add-document |
 | Continue from Here… | `versions.continue` |  |  |  | S C | :continue-from-here |
 | Changes Since | `versions.since` |  |  |  |  | :changes-since |
 | Edit Relations File… | `versions.editHistory` |  |  |  | S F | :edit-relations-file |
@@ -201,7 +202,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Swap… | `structure.swap` |  |  |  | E W | :swap |
 | Move… | `structure.move` |  |  |  | E V | :move-range |
 | New from Structure | `file.newStructure` |  |  |  |  | :new-from-structure |
-| Insert Beats / Structure | `write.insertStructure` |  |  |  | R I | :structure |
+| Insert Beats / Structure | `write.insertStructure` |  |  |  | R A | :structure |
 | Format Blocks | `write.formatBlocks` |  |  |  |  | :format-blocks |
 | Outline | `view.outline` | Ctrl+Shift+O | Cmd+Shift+O | Ctrl+Shift+O | V O | :outline |
 | Notes | `view.notes` |  |  |  | V N | :notes |
@@ -356,6 +357,9 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Previous Open Item | `revision.previous` | Shift+F8 | Shift+F8 | Shift+F8 | R P | :previous-item |
 | Open Items | `revision.where` |  |  |  | R 4 | :open-items |
 | Keep as Revision Note | `revision.keep` |  |  |  |  | :keep-finding |
+| Take Alternative | `revision.take` |  |  |  |  | :take-alternative |
+| Keep Reading | `revision.keepReading` |  |  |  |  | :keep-reading |
+| Show Import Notes | `revision.show.import` |  |  |  | R I | :show-import-notes |
 | Dismiss Item | `revision.dismiss` |  |  |  |  | :dismiss-item |
 | Mark To-do Done | `revision.done` |  |  |  |  | :todo-done |
 | Restore Cut | `revision.restore` |  |  |  |  | :restore-cut |
@@ -363,7 +367,8 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Edit Item | `revision.edit` |  |  |  |  | :edit-item |
 | Remove Done To-dos… | `revision.removeDone` |  |  |  |  | :remove-done |
 | Restore Cuts in This Scene… | `revision.restoreScene` |  |  |  |  | :restore-scene-cuts |
-| Keep Dismissed Findings in the Document | `revision.dismissInDoc` |  |  |  | R D | :dismissed-in-document |
+| Find Notes Meant Printed | `revision.notesMeantPrinted` |  |  |  |  | :notes-meant-printed |
+| Keep Dismissed Findings in the Document | `revision.dismissInDoc` |  |  |  |  | :dismissed-in-document |
 | Show To-dos | `revision.show.todo` |  |  |  | R T | :show-to-dos |
 | Show Cuts | `revision.show.cut` |  |  |  | R C | :show-cuts |
 | Show Notes | `revision.show.note` |  |  |  | R O | :show-notes |

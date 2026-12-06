@@ -333,3 +333,21 @@ func TestCompareChangeNote(t *testing.T) {
 		}
 	}
 }
+
+// A document beside the script compares as aligned too, Markdown's
+// headings its sections, and line by line when asked.
+func TestCompareDocumentAligned(t *testing.T) {
+	w := draftsShotWindow(t, fyne.NewSize(1100, 700))
+	w.showVersions()
+	test.Tap(w.versions.compare)
+	cv := w.compare
+	cv.doc = "notes.md"
+	h := cv.headingTest(false)
+	old := "# Ideas\n\nThe *storm* comes at night.\n\nANNA leaves.\n\n## Later\n\nShe returns.\n"
+	new := "## Ideas\n\nThe storm comes at night.\n\nAnna leaves.\n\n## Later\n\nShe returns home.\n"
+	cv.byLine.SetChecked(true)
+	cv.render(scriptdiff.Diff(scriptdiff.Split(old, h), scriptdiff.Split(new, h)))
+	if !strings.HasPrefix(cv.summary.Text, "1 section changed: 0 elements cut, 0 elements added, 1 element changed.") || len(cv.titles) != 1 || cv.titles[0] != "## Later" {
+		t.Errorf("document: %q, sections shown %q", cv.summary.Text, cv.titles)
+	}
+}

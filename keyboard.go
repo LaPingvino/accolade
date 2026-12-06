@@ -335,6 +335,11 @@ func heldObjects(o fyne.CanvasObject) []fyne.CanvasObject {
 type ringList struct {
 	widget.List
 	ring *canvas.Rectangle
+	// keyed and typed, if set, see a key or a letter first: true, it
+	// was theirs (the Versions view's Enter, and its letters going to
+	// its filter: version_filter.go)
+	keyed func(*fyne.KeyEvent) bool
+	typed func(rune) bool
 }
 
 func newRingList(length func() int, create func() fyne.CanvasObject, update func(widget.ListItemID, fyne.CanvasObject)) *ringList {
@@ -351,6 +356,18 @@ func (l *ringList) view() fyne.CanvasObject { return container.NewStack(l, l.rin
 
 func (l *ringList) FocusGained() { l.List.FocusGained(); l.showRing(true) }
 func (l *ringList) FocusLost()   { l.List.FocusLost(); l.showRing(false) }
+
+func (l *ringList) TypedKey(k *fyne.KeyEvent) {
+	if l.keyed == nil || !l.keyed(k) {
+		l.List.TypedKey(k)
+	}
+}
+
+func (l *ringList) TypedRune(r rune) {
+	if l.typed == nil || !l.typed(r) {
+		l.List.TypedRune(r)
+	}
+}
 
 func (l *ringList) showRing(on bool) {
 	l.ring.StrokeColor = theme.Color(theme.ColorNamePrimary) // the focus colour is too faint for a line round a large area

@@ -17,6 +17,8 @@ import (
 	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+
+	"github.com/LaPingvino/accolade/internal/overlay"
 )
 
 // Import as Version's dialog (versions_import.go): the files read, in
@@ -42,6 +44,10 @@ type versionImport struct {
 	note    *bidiLabel
 	d       *dialog.ConfirmDialog
 	busy    int // files being read
+	gen     int // the reading's: files read before a change of what they are are dropped
+	// doc: what they are, the script's versions or a document's beside
+	// it (versions_documents.go)
+	doc *docImport
 }
 
 // importAsVersion is Versions > Import as Version…: a file chosen, then
@@ -50,11 +56,15 @@ func (w *MainWindow) importAsVersion() {
 	if w.textEditor == nil {
 		return
 	}
-	w.chooseFile(importVersionExtensions(w.markdown), func(p string) { w.importVersionsFrom([]string{p}) })
+	w.chooseFile(importAnyExtensions(w.markdown), func(p string) { w.importVersionsFrom([]string{p}) })
 }
 
 // importVersionsFrom reads the files at paths and shows the dialog.
-func (w *MainWindow) importVersionsFrom(paths []string) {
+func (w *MainWindow) importVersionsFrom(paths []string) { w.importVersionsWith(paths, nil) }
+
+// importVersionsWith is importVersionsFrom, the dialog made ready by
+// preset first (nil none: as a document if the files can only be one).
+func (w *MainWindow) importVersionsWith(paths []string, preset func(iv *versionImport)) {
 	w.afterBundleWrites(func() {
 		h, err := readHistory(w.extrasHome())
 		if err != nil {
@@ -64,6 +74,9 @@ func (w *MainWindow) importVersionsFrom(paths []string) {
 		iv := &versionImport{w: w, rr: w.receivedReaderOf(), h: h, guessed: true}
 		iv.rr.outside = w.readOutside
 		iv.show()
+		if preset != nil {
+			preset(iv)
+		}
 		iv.add(paths)
 	})
 }
@@ -84,16 +97,14 @@ func slowToRead(path string, markdown bool) bool {
 // its place) and puts them in order.
 func (iv *versionImport) add(paths []string) {
 	w := iv.w
-	put := func(f *receivedFile) {
-		iv.files = slices.DeleteFunc(iv.files, func(o *receivedFile) bool { return o.path == f.path })
-		for _, o := range iv.files {
-			o.guessed, o.colour = false, o.setName()
-		}
-		iv.files = append(iv.files, f)
-		orderReceived(iv.files, iv.rr.order)
-	}
+	put := iv.put
 	var problems []string
+	iv.followFiles(paths)
 	for _, p := range paths {
+		if strings.EqualFold(filepath.Ext(p), ".pdf") {
+			iv.addPDF(p) // a document's asks for its language; a screenplay's may read as prose
+			continue
+		}
 		if !slowToRead(p, iv.rr.markdown) {
 			f, err := iv.rr.read(context.Background(), p)
 			if err != nil {
@@ -103,30 +114,53 @@ func (iv *versionImport) add(paths []string) {
 			put(f)
 			continue
 		}
-		iv.busy++
-		rr := iv.rr
-		rr.outside = nil // not on this goroutine: the slow ones need none
-		type got struct {
-			f   *receivedFile
-			err error
-		}
-		inBackground(func() got {
-			f, err := rr.read(context.Background(), p)
-			return got{f, err}
-		}, func(g got) {
-			iv.busy--
-			if g.err != nil {
-				showErrorDialog(g.err, w.fyneWindow)
-			} else {
-				put(g.f)
-			}
-			iv.refresh()
-		})
+		iv.readSlow(p, iv.rr)
 	}
 	if len(problems) > 0 {
 		showErrorDialog(fmt.Errorf("%s", strings.Join(problems, "\n")), w.fyneWindow)
 	}
 	iv.refresh()
+}
+
+// put takes a file read into the list (one already there is read again
+// in its place), in order.
+func (iv *versionImport) put(f *receivedFile) {
+	iv.files = slices.DeleteFunc(iv.files, func(o *receivedFile) bool { return o.path == f.path })
+	for _, o := range iv.files {
+		o.guessed, o.colour = false, o.setName()
+	}
+	iv.files = append(iv.files, f)
+	orderReceived(iv.files, iv.rr.order)
+}
+
+// readSlow reads the file at p with rr in the background, then puts it
+// in the list.
+func (iv *versionImport) readSlow(p string, rr receivedReader) {
+	iv.busy++
+	rr.outside = nil // not on this goroutine: the slow ones need none
+	type got struct {
+		f   *receivedFile
+		err error
+	}
+	gen := iv.gen
+	iv.doc.start(p)
+	inBackground(func() got {
+		f, err := rr.read(context.Background(), p)
+		return got{f, err}
+	}, func(g got) {
+		if gen != iv.gen {
+			return // read again as something else since (docImport.set)
+		}
+		iv.busy--
+		iv.doc.end(p)
+		switch {
+		case g.err != nil:
+			showErrorDialog(g.err, iv.w.fyneWindow)
+		default:
+			iv.put(g.f)
+		}
+		iv.refresh()
+	})
 }
 
 // setName is a file's set again, as read (a guess undone).
@@ -144,7 +178,7 @@ func (iv *versionImport) addFolder() {
 		if err != nil || u == nil {
 			return
 		}
-		iv.add(importableIn(u.Path(), importVersionExtensions(w.markdown)))
+		iv.add(importableIn(u.Path(), iv.extensions()))
 	}, w.fyneWindow)
 	if w.currentFile != "" {
 		if l, err := storage.ListerForURI(storage.NewFileURI(filepath.Dir(w.currentFile))); err == nil {
@@ -203,7 +237,7 @@ func (iv *versionImport) show() {
 	iv.note = wrappedLabel("")
 	iv.note.Importance = widget.LowImportance
 	addFile := widget.NewButtonWithIcon(T("Add a File…"), theme.ContentAddIcon(), func() {
-		w.chooseFile(importVersionExtensions(w.markdown), func(p string) { iv.add([]string{p}) })
+		w.chooseFile(iv.extensions(), func(p string) { iv.add([]string{p}) })
 	})
 	addFolder := widget.NewButtonWithIcon(T("Add a Folder…"), theme.FolderOpenIcon(), iv.addFolder)
 	clearList := widget.NewButtonWithIcon(T("Clear List"), theme.ContentClearIcon(), func() {
@@ -213,14 +247,15 @@ func (iv *versionImport) show() {
 	if inBrowser {
 		addFolder.Hide() // the browser picks files, not folders
 	}
-	intro := wrappedLabel(T("A version from someone else, kept as it is: compared with yours, never written into your script. Several revised PDFs (White, Blue, Pink…) rebuild their history, each based on the one before."))
+	iv.doc = newDocImport(iv)
+	intro := iv.doc.intro
 	where := wrappedLabel(draftsWhere(w))
 	where.Importance = widget.LowImportance
 	form := widget.NewForm(
 		widget.NewFormItem(T("From"), iv.from),
 		widget.NewFormItem(T("Based on"), iv.basedOn),
 	)
-	content := container.NewVBox(intro, widget.NewSeparator(), iv.list, hbox(addFile, addFolder, clearList), form, iv.off, iv.note, where)
+	content := container.NewVBox(iv.doc.row, intro, widget.NewSeparator(), iv.list, hbox(addFile, addFolder, clearList), form, iv.off, iv.note, where)
 	iv.d = dialog.NewCustomConfirm(T("Import as Version"), T("Import"), T("Cancel"), container.NewVScroll(content), func(ok bool) {
 		w.importing = nil
 		if ok {
@@ -240,6 +275,7 @@ func (iv *versionImport) refresh() {
 		return
 	}
 	var b strings.Builder
+	b.WriteString(iv.doc.readAs())
 	for i, f := range iv.files {
 		fmt.Fprintf(&b, "%d. %s", i+1, f.title())
 		if !f.date.IsZero() {
@@ -248,6 +284,12 @@ func (iv *versionImport) refresh() {
 		b.WriteString(" · " + f.name)
 		if f.guessed {
 			b.WriteString(" · " + T("White: the series' first, its set not named"))
+		}
+		if pagesLike(f) && f.overlaid == "" {
+			b.WriteString(" · " + T("revised pages: %s", strings.Join(overlay.Labels(f.pages, 8), ", ")))
+		}
+		if f.overlaid != "" {
+			b.WriteString(" · " + T("put over “%s”", f.overlaid))
 		}
 		if len(f.marks) > 0 {
 			b.WriteString(" · " + TN(len(f.marks), "%d line marked", "%d lines marked"))
@@ -261,8 +303,10 @@ func (iv *versionImport) refresh() {
 		b.WriteString(T("No file yet: Add a File… or Add a Folder…"))
 	}
 	iv.list.SetText(strings.TrimSpace(b.String()))
-	if iv.guessed && len(iv.files) > 0 {
-		base := iv.w.guessBase(iv.h, iv.files[0].text)
+	if iv.doc.on {
+		iv.doc.followBases()
+	} else if iv.guessed && len(iv.files) > 0 {
+		base := iv.w.guessBaseFor(iv.h, iv.files[0])
 		iv.setting = true
 		iv.basedOn.SetSelectedIndex(0)
 		if i := slices.IndexFunc(iv.bases, func(d savedDraft) bool { return d.ID == base }); i >= 0 {
@@ -276,6 +320,8 @@ func (iv *versionImport) refresh() {
 	iv.off.Hide()
 	iv.note.SetText("")
 	switch {
+	case iv.doc.on:
+		iv.note.SetText(iv.doc.note)
 	case iv.w.markdown || !coloured:
 	case official == "":
 		iv.note.SetText(T("Nothing has gone out on your side yet: their sets become the revision colours (Details… can change that later)."))
@@ -287,7 +333,8 @@ func (iv *versionImport) refresh() {
 	}
 }
 
-// run imports the files as versions.
+// run imports the files as versions: revised pages among them asked
+// about and put over the version before them first.
 func (iv *versionImport) run() {
 	w := iv.w
 	if iv.busy > 0 {
@@ -298,7 +345,9 @@ func (iv *versionImport) run() {
 		return
 	}
 	from := strings.TrimSpace(iv.from.Text)
-	if from == "" {
+	if from == "" && iv.doc.on {
+		from = meOrigin // a document of my own
+	} else if from == "" {
 		from = T("someone else")
 	} else if w.settings != nil {
 		w.settings.SetString(receivedFromPref, from)
@@ -308,10 +357,22 @@ func (iv *versionImport) run() {
 	if i := iv.basedOn.SelectedIndex(); i > 0 {
 		p.base = iv.bases[i-1].ID
 	}
-	if !w.markdown {
-		starts := w.sceneStarts()
-		p.heading = func(l string) bool { return isSceneHeadingIn(l, starts) }
+	if iv.doc.on {
+		p.docName, p.docLang, p.ext, p.official = iv.doc.name(), iv.doc.lang, docSnapshotExt, false
 	}
+	w.pagesOverPlan(p, func(ok bool) {
+		if !ok {
+			iv.w.importing = iv
+			iv.d.Show() // as it was: nothing lost
+			return
+		}
+		iv.write(p, from)
+	})
+}
+
+// write imports the plan's files as versions.
+func (iv *versionImport) write(p receivedPlan, from string) {
+	w := iv.w
 	var got []savedDraft
 	w.writeHistoryFiles(func(r extrasReader) ([]bundleFile, error) {
 		ds, files, err := importReceived(r, p, time.Now())
@@ -323,6 +384,10 @@ func (iv *versionImport) run() {
 			return
 		}
 		w.versionsChanged()
+		if iv.doc.on && len(got) > 0 {
+			iv.doc.done(got)
+			return
+		}
 		w.showVersions()
 		w.setStatus(T("%s from %s, on their own line: compare them with yours, or take their changes with Merge into Now…, in the Versions view", TN(len(got), "%d version imported", "%d versions imported"), from))
 	})

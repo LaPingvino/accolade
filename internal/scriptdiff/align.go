@@ -536,3 +536,38 @@ func cut(whole string, parts []string) []string {
 	}
 	return out
 }
+
+// PairAlike pairs a run of removed texts (old) with the added (new) as
+// Diff pairs them: in order, each pair alike (half their words or more),
+// the pairing with the most words in common, wherever in the run they
+// are. Each pair is old's index and new's.
+func PairAlike(old, new []string) [][2]int {
+	oe, ne := make([]Element, len(old)), make([]Element, len(new))
+	for i, s := range old {
+		oe[i] = Element{Text: s}
+	}
+	for i, s := range new {
+		ne[i] = Element{Text: s}
+	}
+	ao, an := aligned(oe, ne)
+	for i := range ao { // outline or not, as Alike reads them
+		ao[i].outline = 0
+	}
+	for i := range an {
+		an[i].outline = 0
+	}
+	del, ins := make([]int, len(old)), make([]int, len(new))
+	for i := range del {
+		del[i] = i
+	}
+	for i := range ins {
+		ins[i] = i
+	}
+	var out [][2]int
+	for _, r := range pairUp(ao, an, del, ins, false) {
+		if r.kind == Changed {
+			out = append(out, [2]int{r.i, r.j})
+		}
+	}
+	return out
+}

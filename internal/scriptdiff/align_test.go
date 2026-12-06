@@ -310,3 +310,17 @@ func TestSummarize(t *testing.T) {
 		t.Errorf("joined: %+v %+v: %s", s0, s1, rowsOf(rows))
 	}
 }
+
+// PairAlike pairs the most alike, not the first alike enough, anywhere
+// in the run.
+func TestPairAlike(t *testing.T) {
+	got := PairAlike(
+		[]string{"A man walks the dog in the park at noon.", "Cut for good.", "A man walks the cat in the park at night."},
+		[]string{"Something else entirely here.", "Another new line.", "More new words.", "Yet more.", "A man walks the cat in the park at noon."})
+	if fmt.Sprint(got) != "[[0 4]]" && fmt.Sprint(got) != "[[2 4]]" {
+		t.Errorf("%v", got)
+	}
+	if got := PairAlike([]string{"Rain falls."}, []string{"Tom waits."}); len(got) != 0 {
+		t.Errorf("unlike paired: %v", got)
+	}
+}

@@ -72,20 +72,21 @@ func (w *MainWindow) scriptFormatMenu() *fyne.Menu {
 // commandKeywords are the words a writer types for a command that its
 // label does not have (the palette, reach_test.go).
 var commandKeywords = map[string][]string{
-	"write.newScene":      {TL("add scene"), TL("add a scene"), TL("scene heading")},
-	"write.note":          {TL("add a note"), "comment"},
-	"edit.importNotes":    {TL("readings in doubt"), TL("doubts"), TL("import notes"), TL("pdf import"), TL("check the import")},
-	"production.tag":      {"prop", TL("tag a prop"), "wardrobe", "vehicle", TL("breakdown item")},
-	"file.export":         {"fdx", TL("final draft"), TL("export fdx"), "word", "docx"},
-	"file.open":           {"fdr", TL("open final draft"), TL("open fdx"), TL("final draft 7"), TL("old final draft"), "celtx", "trelby", TL("fade in")},
-	"file.exportPDF":      {"pdf", TL("export pdf")},
-	"file.share":          {"share", TL("share the script"), "collaborate", "invite", TL("write together")},
-	"file.openSample":     {"example", "demo", TL("sample script")},
-	"file.drafts":         {"revert", "history", TL("earlier version"), "versions", TL("go back to a version")},
-	"view.documentType":   {TL("switch to markdown"), "markdown", "screenplay"},
-	"source.choose":       {"adapt", TL("adapt a story"), TL("adapt a book"), TL("start adapting")},
-	"file.titlePage":      {TL("cover page"), "author", TL("written by")},
-	"format.numberScenes": {TL("number scenes"), TL("scene numbers")},
+	"write.newScene":             {TL("add scene"), TL("add a scene"), TL("scene heading")},
+	"write.note":                 {TL("add a note"), "comment"},
+	"edit.importNotes":           {TL("readings in doubt"), TL("doubts"), TL("import notes"), TL("pdf import"), TL("check the import")},
+	"revision.notesMeantPrinted": {TL("sound cue"), "sfx", TL("printed note"), TL("double brackets")},
+	"production.tag":             {"prop", TL("tag a prop"), "wardrobe", "vehicle", TL("breakdown item")},
+	"file.export":                {"fdx", TL("final draft"), TL("export fdx"), "word", "docx"},
+	"file.open":                  {"fdr", TL("open final draft"), TL("open fdx"), TL("final draft 7"), TL("old final draft"), "celtx", "trelby", TL("fade in")},
+	"file.exportPDF":             {"pdf", TL("export pdf")},
+	"file.share":                 {"share", TL("share the script"), "collaborate", "invite", TL("write together")},
+	"file.openSample":            {"example", "demo", TL("sample script")},
+	"file.drafts":                {"revert", "history", TL("earlier version"), "versions", TL("go back to a version")},
+	"view.documentType":          {TL("switch to markdown"), "markdown", "screenplay"},
+	"source.choose":              {"adapt", TL("adapt a story"), TL("adapt a book"), TL("start adapting")},
+	"file.titlePage":             {TL("cover page"), "author", TL("written by")},
+	"format.numberScenes":        {TL("number scenes"), TL("scene numbers")},
 	// how the script prints (page_tab.go): the words for its settings
 	"file.pageSetup":      {"print settings", "header", "footer", "margins", TL("page layout")},
 	"format.scriptFormat": {"margins", "layout", TL("page format")},
@@ -104,6 +105,11 @@ var commandKeywords = map[string][]string{
 	"page.dualContd":      {TL("dual dialogue"), "cont'd", "contd", TL("dual dialogue over a page")},
 	"set.newFormat":       {TL("new script format")},
 	"file.addSettings":    {TL("copy format"), TL("my formats"), TL("keep the format")},
+
+	// the import note at the cursor's, on the Revision tab (revision_doubts.go)
+	"revision.take":        {TL("take alternative"), TL("import note"), TL("other reading")},
+	"revision.keepReading": {TL("keep as read"), TL("import note")},
+	"revision.show.import": {TL("step through import notes"), TL("next import note")},
 }
 
 // offReasons say why a command is greyed, by its enabled rule: on its

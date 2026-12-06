@@ -99,7 +99,7 @@ func dockPanes() []*dockPane {
 			edited: func(w *MainWindow, _ string) { w.notesPane().edited() }},
 		// the readings a PDF import was in doubt about, by group (doubts_pane.go)
 		{id: "importNotes", slot: dockBottom, width: 280, focusOnShow: true,
-			cmd: &command{label: "Import Notes", tip: "Import Notes: the readings a PDF import was in doubt about, by group, each to take or keep",
+			cmd: &command{label: "Import Notes", tip: "Import Notes: the readings in doubt that a PDF import or a check of the script noted, by group, each to take or keep",
 				icon: theme.QuestionIcon, when: screenplayOnly},
 			box:    func(w *MainWindow) fyne.CanvasObject { return w.doubtsPane().box },
 			focus:  func(w *MainWindow) fyne.Focusable { return w.doubtsPane().list },

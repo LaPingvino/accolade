@@ -242,6 +242,22 @@ func Diff(old, new []Element) []Row {
 	return rows
 }
 
+// Alike tells whether two elements share half their words or more, in
+// order: one is the other changed, not another element.
+func Alike(a, b string) bool {
+	wa, wb := words(a), words(b)
+	if len(wa) == 0 || len(wb) == 0 {
+		return false
+	}
+	same := 0
+	for _, op := range diff(wa, wb) {
+		if op == Same {
+			same++
+		}
+	}
+	return 2*same*2 >= len(wa)+len(wb) // 2·same / (|a|+|b|) ≥ ½
+}
+
 // Words compares two texts word by word: runs of them in order, each
 // Same, Removed or Added.
 func Words(old, new string) []Word {

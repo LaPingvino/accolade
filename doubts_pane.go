@@ -17,6 +17,8 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/accolade/internal/editor"
+	"github.com/LaPingvino/lexington/fountain"
+	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/rules"
 )
 
@@ -95,7 +97,7 @@ func newDoubtsPanel(w *MainWindow) *doubtsPanel {
 		p.w.goToOffset(n.Start)
 	}
 	fyne.SetAccessibleLabel(p.list, T("Import notes"))
-	p.empty = wrappedLabel(T("No import notes. A PDF imported as a screenplay notes here the readings Lexington was in doubt about, to take or keep one by one."))
+	p.empty = wrappedLabel(T("No import notes. A PDF imported as a screenplay notes here the readings Lexington was in doubt about, and a check of the script (Find Notes Meant Printed, the old reading's Check Each Place) the places it found, to take or keep one by one."))
 	p.empty.Importance = widget.LowImportance
 	p.empty.SizeName = theme.SizeNameCaptionText
 	width := canvas.NewRectangle(color.Transparent)
@@ -179,7 +181,7 @@ func (p *doubtsPanel) showRow(id int, row *fyne.Container) {
 		}
 		text.TextStyle = fyne.TextStyle{Bold: true}
 		text.SetText(fold + T("%s (%d)", doubtGroupTitle(g.Key), len(g.Notes)))
-		why.SetText(g.Notes[0].Reason)
+		why.SetText(doubtReason(g.Notes[0].Doubt))
 		why.Show()
 		if len(g.Notes) > 1 {
 			some := widget.NewButtonWithIcon(T("Take Group…"), theme.ConfirmIcon(), func() { p.w.previewDoubtGroup(g) })
@@ -499,7 +501,7 @@ func (w *MainWindow) previewDoubtGroup(g doubtGroup) {
 		fyne.SetAccessibleLabel(like, T("Take it for every line like it: a rule kept in the script, previewed"))
 		more = append(more, like)
 	}
-	intro := T("%s: %s. Tick the notes whose alternative to take; the others keep their lines and their notes.", doubtGroupTitle(g.Key), g.Notes[0].Reason)
+	intro := T("%s: %s. Tick the notes whose alternative to take; the others keep their lines and their notes.", doubtGroupTitle(g.Key), doubtReason(g.Notes[0].Doubt))
 	pv.tickPreview = w.newTickPreview(T("Take Group: %s", doubtGroupTitle(g.Key)), intro, len(pv.notes), pv.apply, more...)
 	pv.off = off
 	pv.fill = pv.fillItem
@@ -706,15 +708,22 @@ func (w *MainWindow) doubtChips(text string) []editor.Chip {
 	var out []editor.Chip
 	for _, n := range importNotesOf(text) {
 		label := "⚑ " + T("or %s?", shortReading(readingText(n.Doubt, n.Alternatives[0]), 24))
-		if n.Rows {
+		switch {
+		case n.Rows:
 			label = "⚑ " + T("%s?", doubtKindName(n.Kind))
+		case n.Kind == lex.DoubtBrackets:
+			label = "⚑ " + T("a note?")
+		case n.Kind == lex.DoubtNoteText:
+			label = "⚑ " + T("printed?")
+		case n.Kind == lex.DoubtLoose:
+			label = "⚑ " + T("as before?")
 		}
 		alts := make([]string, len(n.Alternatives))
 		for a, alt := range n.Alternatives {
 			alts[a] = "“" + readingText(n.Doubt, alt) + "”"
 		}
 		tip := T("Import note · %s: %s\nRead as “%s”; or %s.\nTap it to take an alternative or keep it as read.",
-			doubtGroupTitle(n.Group()), n.Reason, readingText(n.Doubt, n.Reading), strings.Join(alts, T(" or ")))
+			doubtGroupTitle(n.Group()), doubtReason(n.Doubt), readingText(n.Doubt, n.Reading), strings.Join(alts, T(" or ")))
 		out = append(out, editor.Chip{Start: n.Start, End: n.End, Label: label, Tip: tip, Warn: true, Tap: true})
 	}
 	c.text, c.chips, c.ok = text, out, true
@@ -748,6 +757,44 @@ func (w *MainWindow) doubtChipMenu(n importNote, at fyne.Position, cell fyne.Siz
 	pos := fyne.CurrentApp().Driver().AbsolutePositionForObject(w.textEditor).Add(at).AddXY(0, cell.Height)
 	showMenuAt(fyne.NewMenu("", items...), w.fyneWindow.Canvas(), pos)
 	w.showEditorTip(tip, at, cell)
+}
+
+// noteFoundDoubts writes doubts found in the script and not noted in it
+// (fountain.LoosePlaces, NotesMeantPrinted) into it as import notes, one
+// undo step, a place noted already passed over; the Import Notes pane
+// shows them and the Revision tab's Next steps through them. It says how
+// many it noted.
+func (w *MainWindow) noteFoundDoubts(ds []lex.Doubt) int {
+	old := w.textEditor.Text()
+	var put []lex.Doubt
+	for _, d := range ds {
+		if d.At <= len(old) && !strings.HasPrefix(old[d.At:], " [[import "+d.Kind) {
+			put = append(put, d)
+		}
+	}
+	if len(put) == 0 {
+		return 0
+	}
+	w.replaceText(old, fountain.NoteDoubts(old, put))
+	if !w.importsShown() {
+		w.toggleImports()
+	}
+	w.showImportNotes()
+	return len(put)
+}
+
+// findNotesMeantPrinted notes each note that reads as a sound or music
+// cue (fountain.NotesMeantPrinted), to print it or leave it a note.
+func (w *MainWindow) findNotesMeantPrinted() {
+	if w.scriptAway(T("Find Notes Meant Printed")) {
+		return
+	}
+	n := w.noteFoundDoubts(fountain.NotesMeantPrinted(w.textEditor.Text()))
+	if n == 0 {
+		w.setStatus(T("No note reads as a sound or music cue: nothing that may be meant printed"))
+		return
+	}
+	w.setStatus(T("%s noted: Take prints one, Keep leaves it a note (Undo takes the notes out)", TN(n, "%d note that may be meant printed", "%d notes that may be meant printed")))
 }
 
 // The notice.

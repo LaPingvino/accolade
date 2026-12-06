@@ -85,7 +85,7 @@ func editorArrange(set rules.Set) func(lines []string, kinds []syntax.Kind, form
 	}
 	joining := false
 	for k, f := range set {
-		if f.Join != "" && !f.Hide && k != rules.KeyTime.String() {
+		if f.Join != "" && !f.Hide && !rules.HeadingSlot(k) { // a heading's part is no line of its own
 			joining = true
 		}
 	}

@@ -4,7 +4,7 @@ Accolade keeps earlier versions of the script with it ([Versions and Revisions](
 
 ## Compare
 
-**Versions > Compare…** opens the Compare middle tab: From and To, any two versions, the script now, or a file (**File…**). The changed scenes are shown with their changed elements, word by word: side by side on a wide screen, one under the other on a phone. Next and Previous Change go round the changed scenes. Comparing only reads: nothing is written.
+**Versions > Compare…** opens the Compare middle tab: From and To, any two versions, the script now, or a file (**File…**). Past eight versions, From and To open a filter instead of a plain list: type a word of a version's name, who it is from, its colour or its date, ↑ and ↓ to choose, Enter to take it, Esc to close. The changed scenes are shown with their changed elements, word by word: side by side on a wide screen, one under the other on a phone. Next and Previous Change go round the changed scenes. Comparing only reads: nothing is written.
 
 Elements are lined up as you would read them, also between a script read from a PDF and the same script retyped. What differs only in form — case, curly or straight quotes and dashes, spacing and line breaks, emphasis, notes, scene numbers, (CONT'D) — counts as the same; an element one version has cut in two (a heading run into its action, two paragraphs joined) is matched with its pieces; a changed element is paired with the one most like it, however much was cut or added around it. Sections, synopses and notes are the outline: a scene whose text is the same and only its outline changed is counted with the same scenes, and the summary says how many outline elements and how many changes of form there were.
 
@@ -14,7 +14,7 @@ A changed element is shown inline, word by word, the cut words struck out and th
 
 When a copy of the script was edited outside Accolade — a co-writer in Highland or Final Draft, production's FDX, a Clean Fountain someone worked on — **File > Merge Changes…** takes its changes in.
 
-1. Choose the copy: a .fountain, .highland, .textbundle, .accolade, .fdx or a PDF. A PDF is first kept as a version from their side (as **Versions > Import as Version…** keeps it, on the line of whoever you last imported from), and the merge starts from that version at once; the status line says so. A PDF of revised pages only is refused.
+1. Choose the copy: a .fountain, .highland, .textbundle, .accolade, .fdx or a PDF. A PDF is first kept as a version from their side (as **Versions > Import as Version…** keeps it, on the line of whoever you last imported from), and the merge starts from that version at once; the status line says so. A PDF of revised pages only is put over the version it revises first, as Import as Version does ([Revised pages](versions.md#revised-pages)), and the whole script is merged.
 2. Accolade finds the version it was made from among the versions: the one with most of the copy's unchanged parts (the **Base**; change it if it guessed wrong). With no versions the base is the script now, and every difference counts as theirs.
 3. Compare shows only **their** changes since the base. Your own changes since then stay as they are and are not offered. Each change says what it is — they changed, cut or added an element, cut, added or moved a scene — and has **Take** and **Leave**; every change starts as Leave.
 4. A **conflict** is a place you both changed: yours and theirs are shown both ways. Take theirs, Leave yours, or **Edit** to write it as it should be.

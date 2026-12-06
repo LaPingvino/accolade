@@ -1,6 +1,6 @@
 # Revised pages over a version
 
-Status: design, 2026-12-06. Step 1 (ReadPages) built. Joop: best effort, real samples over copying others. Builds on the production model
+Status: design, 2026-12-06. Steps 1 (ReadPages), 2 (internal/overlay) and 3 (the flow) built; step 4 waits on real sets. Joop: best effort, real samples over copying others. Builds on the production model
 (PRODUCTION.md) and Import as Version (0.24).
 
 ## The case
@@ -35,8 +35,15 @@ mergeable.
    the revised pages around it. So does a **range label** ("3A-4", "12-13"): Lexington's own writer prints
    one instead of an OMITTED page when a locked page's text is gone entirely. A heading marked OMITTED stays
    as the omitted heading.
-5. **Marks become the version's marks** (history.toml `marks`, as 0.24 writes for whole revised PDFs).
-   Unmarked changes still show in Compare; they are not hidden.
+5. **Marks become the version's marks** (history.toml `marks`, as 0.24 writes for whole revised PDFs), and a
+   sender's unmarked change is never lost. Where a set marks its changes and an element differs from the
+   base without a mark:
+   - **the same text read another way** (equal once both are read alike: a heading's words in any order, as
+     a format's heading slots print them; case, wrapping, punctuation, CONT'D, scene numbers) keeps the
+     base's text;
+   - **a real difference** takes the page's text, and the review flags the element "changed but not marked",
+     with its words' difference, and **Keep the Version's** keeps the base's text with one click.
+   A set that marks nothing takes the pages' text as it is.
 6. **The base is chosen by likeness, over the pages' spans only**, because a handful of pages is always
    unlike a whole script. The dialog lets you pick another base.
 7. **Several sets at once** (Blue pages, then Pink pages) apply in revision order, each on the previous
@@ -95,6 +102,28 @@ mergeable.
 2. **Overlay and Report** in Accolade, with the synthetic tests.
 3. **The dialog** (strings in all languages, help, findability routes).
 4. **Real revision sets,** and tuning the confidence thresholds on them.
+
+## What steps 2 and 3 found
+
+- **The base's own pages are needed** for what the pages' text cannot say: what an OMITTED page or a range
+  label takes out when the next page is not in the PDF, and where a page whose top is new text starts.
+  Overlay takes them as `Breaks` (the base's lock, else its layout now) and uses them only where they agree
+  with the pages' text (a page that starts or ends with an element as it is must start or end on one); a
+  lock is trusted unless the text disagrees. Without them those seams and cuts are flagged.
+- **Unmarked differences:** see decision 5 (internal/overlay's FormatSame tells the reading's from a real
+  change).
+- **Neighbouring pages meet:** 12 then 12A or 13 (by their labels, and the base's pages where known) replace
+  everything between their texts; an element pdfin joined over them is taken once, with both pages' marks.
+- **Thresholds** (internal/overlay/place.go): a page is placed by its text when its anchors weigh 0.9 (a
+  unique element of six words or more weighs 1); it is flagged under half its elements found, unless the
+  base's pages confirm both edges (a page of mostly new text). Measured on the synthetic sets: pages with a
+  few changes 0.6–1.0 found, A-pages and pages of mostly new text 0.25–0.6, other scripts' pages placed
+  nowhere. Step 4 tunes them on real sets.
+- **A paragraph over two neighbouring pages that pdfin read as two** (another layout, no CONT'D) is joined
+  again when the first begins a base element and the second ends it.
+- **Apply** takes every page not skipped, flagged ones as placed; a page with no place is left out.
+- Lexington: revised pages whose first page is an A-page of new text alone were read as a title page
+  (fixed on the parens branch: a page whose header carries a page number is never one).
 
 ## Out of scope
 

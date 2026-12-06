@@ -58,69 +58,26 @@ func (lc lexConf) headingLine(line, lang string) (marks string, forced bool, bar
 
 // changedLine is a line of a script in language from as it is after the
 // change to language to, and whether that changed a heading; kept is a
-// heading that stays as it is. Translating, words are what each heading
-// word (as headingTag has it: INT, I/E) becomes: "" or none keeps it.
+// heading that stays as it is. Translating is Lexington's
+// (rules.TranslatedHeading): words are what each heading word (INT, I/E)
+// becomes, "" or none keeping it.
 func (lc lexConf) changedLine(line, from, to string, how languageChange, words map[string]string) (out string, changed, kept bool) {
-	marks, forced, bare, ok := lc.headingLine(line, from)
-	if !ok || how == markLanguage {
-		return line, false, false
-	}
-	heading := func(s string) bool { return isSceneHeadingIn(s, lc.starts(to)) }
 	switch how {
+	case translateHeadings:
+		return lc.TranslatedHeading(line, from, to, words)
 	case fountainForm:
-		switch known := heading(bare); {
+		marks, forced, bare, ok := lc.headingLine(line, from)
+		if !ok {
+			return line, false, false
+		}
+		switch known := isSceneHeadingIn(bare, lc.starts(to)); {
 		case forced && known:
 			return marks + bare, true, false
 		case !forced && !known:
 			return marks + "." + bare, true, false
 		}
-		return line, false, false
-	case translateHeadings:
-		t, tag := bare, headingTag(bare, lc.headers(from))
-		if word := strings.TrimSpace(words[tag]); tag != "" && word != "" {
-			t = withPlace(bare, word, lc.headers(from))
-		} else {
-			kept = true
-		}
-		if forced || !heading(t) { // not a heading there by itself: dotted, it stays one
-			t = "." + t
-		}
-		return marks + t, marks+t != line, kept
 	}
 	return line, false, false
-}
-
-// A wordProposal is a heading word a script uses, how often, and what
-// translating proposes it becomes ("" for none: it stays).
-type wordProposal struct {
-	tag   string
-	count int
-	word  string
-}
-
-// proposedWords are the heading words a text in language from uses, in
-// the order they first come, each with Lexington's matchup in language to.
-func (lc lexConf) proposedWords(text, from, to string) []wordProposal {
-	var out []wordProposal
-	at := map[string]int{}
-	for _, line := range strings.Split(text, "\n") {
-		_, _, bare, ok := lc.headingLine(line, from)
-		if !ok {
-			continue
-		}
-		tag := headingTag(bare, lc.headers(from))
-		if tag == "" {
-			continue
-		}
-		if i, seen := at[tag]; seen {
-			out[i].count++
-			continue
-		}
-		word, _ := lc.Translate(tag, from, to)
-		at[tag] = len(out)
-		out = append(out, wordProposal{tag: tag, count: 1, word: word})
-	}
-	return out
 }
 
 // changedLines are a script's lines in language from as changing to
@@ -128,20 +85,23 @@ func (lc lexConf) proposedWords(text, from, to string) []wordProposal {
 // changed. Headings change as how says. Keeping words or translating, an
 // action line the new language would read as a heading ("Ene de..." in
 // Esperanto) gets a ! to stay action, and a ! only the old language
-// needed is dropped; marking leaves the text as written, to be read in
-// the new language.
+// needed is dropped (Lexington's ActionLine); marking leaves the text as
+// written, to be read in the new language.
 func (lc lexConf) changedLines(lines []string, from, to string, how languageChange, words map[string]string) (out []string, headings, kept, actions int) {
+	switch how {
+	case markLanguage:
+		return append([]string(nil), lines...), 0, 0, 0
+	case translateHeadings:
+		return lc.TranslatedLines(lines, from, to, words)
+	}
 	out = make([]string, len(lines))
 	for i, line := range lines {
-		c, changed, k := lc.changedLine(line, from, to, how, words)
-		if k {
-			kept++
-		}
+		c, changed, _ := lc.changedLine(line, from, to, how, words)
 		if changed {
 			headings++
 		}
-		if _, _, _, heading := lc.headingLine(line, from); how != markLanguage && !heading && (i == 0 || strings.TrimSpace(lines[i-1]) == "") {
-			c = lc.actionLine(line, from, to)
+		if _, _, _, heading := lc.headingLine(line, from); !heading && (i == 0 || strings.TrimSpace(lines[i-1]) == "") {
+			c = lc.ActionLine(line, from, to)
 			if c != line {
 				actions++
 			}
@@ -149,24 +109,6 @@ func (lc lexConf) changedLines(lines []string, from, to string, how languageChan
 		out[i] = c
 	}
 	return out, headings, kept, actions
-}
-
-// actionLine is an action line after a blank one, as it is in language
-// to: with a ! if to would read it as a scene heading, without the one it
-// had only because from would have.
-func (lc lexConf) actionLine(line, from, to string) string {
-	bare := strings.TrimLeft(line, directionMarks)
-	marks := line[:len(line)-len(bare)]
-	if rest, bang := strings.CutPrefix(bare, "!"); bang {
-		if isSceneHeadingIn(rest, lc.starts(from)) && !isSceneHeadingIn(rest, lc.starts(to)) {
-			return marks + rest
-		}
-		return line
-	}
-	if strings.TrimSpace(bare) != "" && isSceneHeadingIn(bare, lc.starts(to)) {
-		return marks + "!" + bare
-	}
-	return line
 }
 
 // headingChanges counts a text's headings in language from that changing
@@ -382,7 +324,7 @@ func (w *MainWindow) pickLanguage() {
 // translating to lang proposes for each, to change or clear (cleared, a
 // word stays as it is), and then translates.
 func (w *MainWindow) pickTranslation(lang string) {
-	props := w.lex().proposedWords(w.textEditor.Text(), w.language, lang)
+	props := w.lex().ProposedWords(w.textEditor.Text(), w.language, lang)
 	if len(props) == 0 {
 		showInfoDialog(T("Translate Headings"), T("The script has no scene headings with words to translate; marking it as %s is enough.", languageLabel(lang)), w.fyneWindow)
 		return
@@ -391,10 +333,10 @@ func (w *MainWindow) pickTranslation(lang string) {
 	entries := make([]*widget.Entry, len(props))
 	for i, p := range props {
 		e := widget.NewEntry()
-		e.SetText(p.word)
-		e.SetPlaceHolder(T("stays %s.", p.tag))
+		e.SetText(p.Proposed)
+		e.SetPlaceHolder(T("stays %s.", p.Word))
 		entries[i] = e
-		form.Add(widget.NewLabel(fmt.Sprintf("%s. (%d×)", p.tag, p.count)))
+		form.Add(widget.NewLabel(fmt.Sprintf("%s. (%d×)", p.Word, p.Count)))
 		form.Add(e)
 	}
 	note := wrappedLabel(T("Proposed from Lexington's matchups; change any, or clear one to keep it. A heading that is no heading in %s gets a dot.", languageLabel(lang)))
@@ -405,7 +347,7 @@ func (w *MainWindow) pickTranslation(lang string) {
 			}
 			words := map[string]string{}
 			for i, p := range props {
-				words[p.tag] = entries[i].Text
+				words[p.Word] = entries[i].Text
 			}
 			w.changeLanguage(lang, translateHeadings, words)
 		}, w.fyneWindow)

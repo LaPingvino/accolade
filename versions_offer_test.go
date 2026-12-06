@@ -95,8 +95,8 @@ func TestOpenOffersVersion(t *testing.T) {
 }
 
 // File > Merge Changes… given a PDF: kept as a version from their side,
-// then merged from it at once, the status line says so; a PDF of
-// revised pages only is refused, nothing kept.
+// then merged from it at once, the status line says so (revised pages:
+// TestRevisedPagesMergeAndOpen).
 func TestMergeChangesPDF(t *testing.T) {
 	holdUI(t)
 	w, _ := scriptWindow(t, longRevScript())
@@ -126,19 +126,5 @@ func TestMergeChangesPDF(t *testing.T) {
 	}
 	if !strings.Contains(w.statusLabel.Text, "kept as a version") {
 		t.Errorf("status %q", w.statusLabel.Text)
-	}
-	// revised pages only: refused
-	saveDraftNow(t, w, "Whole")
-	pages := filepath.Join(t.TempDir(), "blue-pages.pdf")
-	if err := exportAs("Title: X\n\nINT. HOUSE - DAY\n\nRain on the roof, and hail.\n", pages, "pdf", w.layoutJob()); err != nil {
-		t.Fatal(err)
-	}
-	before := len(mustHistory(t, w).Versions)
-	f := readReceivedFor(t, w, pages)
-	f.colour = "Blue" // as its header would name it
-	w.mergeReceived(f)
-	waitFor(t, "the refusal", func() bool { return len(w.fyneWindow.Canvas().Overlays().List()) > 0 })
-	if len(mustHistory(t, w).Versions) != before {
-		t.Error("revised pages kept as a version")
 	}
 }

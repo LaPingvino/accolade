@@ -392,3 +392,46 @@ func TestTOMLEditorScreenshots(t *testing.T) {
 		}
 	}
 }
+
+// Scene Heading's Pattern in the format editor: an old Number shows as
+// the Pattern it is read as and gives way to Pattern once changed; a
+// part's chip puts it in at the cursor; a preset's Pattern comes along
+// when its scene is changed here.
+func TestFormatEditorHeadingPattern(t *testing.T) {
+	w := tomlTestApp(t)
+	if err := os.MkdirAll(userFormatDir(), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(userFormatDir(), "numbered.toml")
+	text := "Name = \"Numbered\"\n\n[Elements.scene]\nLeft = 1.5\nRight = 1\nNumber = \"%s/\"\n"
+	e := openTOMLFile(w.app, w.fyneWindow, path, text)
+	selectTab(t, e, "Elements")
+	e.sel["format-element"] = "scene"
+	e.redraw()
+	pattern := find(e.tabs.Selected().Content, func(en *widget.Entry) bool { return en.Text == "{n}/{any}" })
+	if pattern == nil {
+		t.Fatal("no Pattern box showing the old Number")
+	}
+	pattern.SetText("{n}. {io} {place} - ")
+	pattern.CursorColumn = len([]rune(pattern.Text))
+	test.Tap(button(t, e, "{time}"))
+	if got := e.doc.spec().Elements["scene"]; got.Pattern != "{n}. {io} {place} - {time}" || got.Number != "" || got.Left != 1.5 {
+		t.Errorf("scene: %+v\n%s\nstatus %q", got, e.doc.text, e.status.Text)
+	}
+	pattern.SetText("")
+	if got := e.doc.spec().Elements["scene"]; got.Pattern != "" || got.ScenePattern() != "" {
+		t.Errorf("cleared: %+v", got)
+	}
+
+	// a preset's pattern, copied whole with its scene
+	path = filepath.Join(userFormatDir(), "mine-de.toml")
+	e = openTOMLFile(w.app, w.fyneWindow, path, "Name = \"Mine\"\nBase = \"drehbuch\"\n")
+	selectTab(t, e, "Elements")
+	e.sel["format-element"] = "scene"
+	e.redraw()
+	test.Tap(button(t, e, "Change It Here"))
+	de, _ := rules.GetPreset("drehbuch")
+	if got := e.doc.spec().Elements["scene"].Pattern; got == "" || got != de.Elements["scene"].ScenePattern() {
+		t.Errorf("drehbuch's pattern: %q, want %q", got, de.Elements["scene"].ScenePattern())
+	}
+}
