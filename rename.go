@@ -166,7 +166,7 @@ func (p *planPanel) show(r relocation) {
 // is the Accolade folder); not saved yet, the one its name says, in the
 // form Rename chose for it (an unsaved script renamed to an Accolade
 // folder is saved first as one).
-func (w *MainWindow) nowType(name string) fileType {
+func (w *docFile) nowType(name string) fileType {
 	t := typeOfName(cmp.Or(w.currentFile, name), w.markdown)
 	if w.currentFile == "" && t.id == typeAccolade.id && w.suggestedForm == bundleFolder {
 		t = typeAccoladeFolder
@@ -181,12 +181,8 @@ func (w *MainWindow) nowType(name string) fileType {
 // file's name says it as a dialect of Fountain (film.eo.fountain) if that
 // type is picked; a bundle keeps it in info.json, its name plain.
 func (w *MainWindow) renameScript() {
-	old := cmp.Or(w.scriptName(), w.untitledName())
+	old, current := w.renameStart()
 	parts := splitScriptName(old)
-	current := w.nowType(old)
-	if w.bundle == nil && w.isPlainBundle(w.currentFile) {
-		current = typeFountain
-	}
 
 	base := widget.NewEntry()
 	base.SetText(parts.base)
@@ -204,19 +200,10 @@ func (w *MainWindow) renameScript() {
 	// the types for a language: its dialect among them; the type picked
 	// stays (a dialect another language's)
 	setTypes := func(l string, keep fileType) {
-		types = scriptTypes(w.lex(), w.markdown, inBrowser, old, l)
-		labels := make([]string, len(types))
-		for i, t := range types {
-			labels[i] = t.label + " (" + t.shownExt() + ")"
-		}
-		kind.Options = trAll(labels)
-		if keep.id == "dialect" {
-			keep = dialectType(l)
-			if !w.lex().dialect(l) && languageOf(old) != l {
-				keep = typeFountain
-			}
-		}
-		if i := indexOfType(types, keep); i >= 0 {
+		var at int
+		types, at = w.typeIn(old, l, keep)
+		kind.Options = trAll(typeLabels(types))
+		if i := at; i >= 0 {
 			kind.SetSelectedIndex(i)
 		} else {
 			kind.ClearSelected()
@@ -252,17 +239,8 @@ func (w *MainWindow) renameScript() {
 		return composedName(base.Text, t)
 	}
 	target := func() relocation {
-		n := renamedName(name(), old)
-		r := relocation{rename: true, from: w.currentFile, to: n}
-		if l, t := picked(); l != w.language || t.id == "dialect" { // said only by a choice
-			r.lang = l
-		}
-		if _, t := picked(); (t.id != current.id || w.currentFile == "") && t.kind != notBundle && bundleKindOf(n) != notBundle {
-			r.form = t.kind // another type chosen, or none saved yet: its form (the same type keeps the file's)
-		}
-		if w.currentFile != "" && n != "" {
-			r.to = filepath.Join(filepath.Dir(w.currentFile), n)
-		}
+		l, t := picked()
+		r := w.renameTarget(old, current, base.Text, l, t)
 		plan.fill(&r)
 		return r
 	}
@@ -284,19 +262,13 @@ func (w *MainWindow) renameScript() {
 		}
 		l, t := picked()
 		keeps.SetText(t.keeps(w.lex(), w.markdown, inBrowser, l))
-		n := renamedName(name(), old)
-		if n == "" {
+		if renamedName(name(), old) == "" {
 			result.SetText(T("Becomes: (no name yet)"))
 			plan.rows.RemoveAll()
 			return
 		}
 		r := target()
-		becomes := T("Becomes: %s", n)
-		if lang, _ := w.langAfter(r); !w.markdown && !isMarkdownFile(n) && languageOf(n) == "" &&
-			languageHome(w.lex(), n, lang, w.languageSaid || r.lang != "", bundleKindOf(n)) != "" {
-			becomes += "  (" + languageName(lang) + " inside)" // the Language row says where
-		}
-		result.SetText(becomes)
+		result.SetText(w.renameBecomes(r))
 		plan.show(r)
 	}
 	plan = w.newPlanPanel(true, update)
@@ -355,6 +327,95 @@ func (w *MainWindow) renameScript() {
 	w.fyneWindow.Canvas().Focus(base)
 }
 
+// renameStart is what a rename starts from: the script's name (the one
+// it will be saved by, if none yet) and its type now.
+func (w *docFile) renameStart() (old string, current fileType) {
+	old = cmp.Or(w.scriptName(), w.untitledName())
+	current = w.nowType(old)
+	if w.bundle == nil && w.isPlainBundle(w.currentFile) {
+		current = typeFountain
+	}
+	return old, current
+}
+
+// typeIn are the types a script named old can become in language l, and
+// the one of them picked (-1 none): keep, the one picked before (a
+// dialect's following the language: another language's dialect, or
+// plain Fountain if l has none).
+func (w *docFile) typeIn(old, l string, keep fileType) (types []fileType, at int) {
+	types = scriptTypes(w.lex(), w.markdown, inBrowser, old, l)
+	if keep.id == "dialect" {
+		keep = dialectType(l)
+		if !w.lex().dialect(l) && languageOf(old) != l {
+			keep = typeFountain
+		}
+	}
+	return types, indexOfType(types, keep)
+}
+
+// typeLabels are types as a rename lists them: Fountain (.fountain).
+func typeLabels(types []fileType) []string {
+	labels := make([]string, len(types))
+	for i, t := range types {
+		labels[i] = t.label + " (" + t.shownExt() + ")"
+	}
+	return labels
+}
+
+// renamePicked are the language and type a rename takes, l and t as
+// picked (ok: a type is): a full name typed rules them, as the rename
+// editor's pickers follow it; with no type, the script's (current).
+func (w *docFile) renamePicked(old string, current fileType, typed, l string, t fileType, ok bool) (string, fileType) {
+	keep := t
+	if typed = strings.TrimSpace(typed); hasTypeExt(typed) {
+		if p := splitScriptName(typed); p.lang != "" {
+			l = p.lang
+		}
+		keep, ok = typeOfName(typed, w.markdown), true
+	}
+	if !ok {
+		return l, current
+	}
+	if types, at := w.typeIn(old, l, keep); at >= 0 {
+		return l, types[at]
+	}
+	return l, current
+}
+
+// renameTarget is the rename of the script named old, now of type
+// current, to the name typed (a base name, or a full one) in language l
+// as type t: the rename editor's and the terminal's.
+func (w *docFile) renameTarget(old string, current fileType, typed, l string, t fileType) relocation {
+	n := renamedName(composedName(typed, t), old)
+	noCopy := w.noFountainCopy
+	r := relocation{rename: true, from: w.currentFile, to: n, noCopy: &noCopy}
+	if l != w.language || t.id == "dialect" { // said only by a choice
+		r.lang = l
+	}
+	if (t.id != current.id || w.currentFile == "") && t.kind != notBundle && bundleKindOf(n) != notBundle {
+		r.form = t.kind // another type chosen, or none saved yet: its form (the same type keeps the file's)
+	}
+	if w.currentFile != "" && n != "" {
+		r.to = filepath.Join(filepath.Dir(w.currentFile), n)
+	}
+	return r
+}
+
+// renameBecomes is the line saying what r names the script, and where a
+// dialect's language goes if the name does not say it.
+func (w *docFile) renameBecomes(r relocation) string {
+	n := filepath.Base(r.to)
+	if r.to == "" {
+		return T("Becomes: (no name yet)")
+	}
+	becomes := T("Becomes: %s", n)
+	if lang, _ := w.langAfter(r); !w.markdown && !isMarkdownFile(n) && languageOf(n) == "" &&
+		languageHome(w.lex(), n, lang, w.languageSaid || r.lang != "", bundleKindOf(n)) != "" {
+		becomes += "  (" + languageName(lang) + " inside)" // the Language row says where
+	}
+	return becomes
+}
+
 // renameAsk is the rename editor last opened (for the tests).
 type renameAsk struct {
 	base       *widget.Entry
@@ -410,11 +471,17 @@ func (w *MainWindow) renameTo(name string) error {
 	if name == "" {
 		return errors.New(T("that is no name for a file"))
 	}
+	var later error
+	err := w.relocate(w.renameToName(name), func(err error) { later = err })
+	return cmp.Or(err, later)
+}
+
+// renameToName is the rename to the name name in the script's folder
+// (renameTo).
+func (w *docFile) renameToName(name string) relocation {
 	r := relocation{rename: true, from: w.currentFile, to: name, how: w.flattenTo}
 	if w.currentFile != "" {
 		r.to = filepath.Join(filepath.Dir(w.currentFile), name)
 	}
-	var later error
-	err := w.relocate(r, func(err error) { later = err })
-	return cmp.Or(err, later)
+	return r
 }
