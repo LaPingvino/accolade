@@ -8,4 +8,6 @@ package main
 
 func tuiArgs([]string) (string, bool) { return "", false }
 
-func runTUI(string) int { return 1 }
+func runTUI(string, string) int { return 1 }
+
+func startsInTerminal(tui, _ bool) (bool, string) { return tui, "" }

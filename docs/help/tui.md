@@ -4,6 +4,8 @@
 
 `accolade --tui` alone starts a new screenplay; `:w name.fountain` (or `name.accolade`) gives it a file. `accolade --help` lists the ways in.
 
+Plain `accolade film.fountain` starts here too when there is no display to open the window on — over SSH, on a console — and it was started in a terminal; the line under the text says so once. A display that is set but refuses (X forwarding off) does the same. `accolade --gui` always opens the window; started from a desktop launcher, a file manager or a pipe, Accolade never starts in the terminal.
+
 ## The screen
 
 - **The top row:** the file's name, `[+]` while it has changes not saved.
