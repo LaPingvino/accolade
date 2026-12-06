@@ -52,6 +52,7 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 		"file.save":          func(t *tuiSession, _ string) error { return t.saveAsked() },
 		"file.saveAs":        func(t *tuiSession, arg string) error { return t.saveAsArg(arg) },
 		"file.saveDraft":     func(t *tuiSession, arg string) error { return t.saveVersionArg(arg) },
+		"file.mergeChanges":  func(t *tuiSession, arg string) error { return t.mergeArg(arg) },
 		"file.drafts":        func(t *tuiSession, _ string) error { return t.showVersions(false) },
 		"collab.compare":     func(t *tuiSession, _ string) error { return t.showVersions(true) },
 		"file.export":        func(t *tuiSession, arg string) error { return t.exportArg(arg) },
@@ -163,10 +164,10 @@ var tuiWindowOnly = map[string]string{
 	"file.newWindow": "", "file.newEmptyWindow": "",
 
 	"file.startScreenplay": "",
-	"file.addSettings":     "", "file.mergeChanges": "",
-	"file.exportBoards": "",
-	"file.newStructure": "",
-	"file.pageSetup":    tuiPDF + " -page a4", "file.print": tuiExportPDF,
+	"file.addSettings":     "",
+	"file.exportBoards":    "",
+	"file.newStructure":    "",
+	"file.pageSetup":       tuiPDF + " -page a4", "file.print": tuiExportPDF,
 
 	// Edit
 	"edit.fixLines": "lexington -corrections",
