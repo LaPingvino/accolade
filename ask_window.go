@@ -73,6 +73,16 @@ func (a windowAsker) askForm(f askForm, done func([]askField)) {
 	asked := &windowAsked{entries: map[int]*widget.Entry{}, selects: map[int]*filterSelect{}, checks: map[int]*widget.Check{}}
 	var items []*widget.FormItem
 	var first fyne.Focusable
+	if f.live != nil {
+		f.live(fields)
+	}
+	notes := map[int]*bidiLabel{}
+	var live func() // the notes follow the values (askForm's live)
+	changed := func() {
+		if live != nil {
+			live()
+		}
+	}
 	for i, fl := range fields {
 		var obj fyne.CanvasObject
 		switch fl.kind {
@@ -88,6 +98,7 @@ func (a windowAsker) askForm(f askForm, done func([]askField)) {
 					return nil
 				}
 			}
+			e.OnChanged = func(string) { changed() }
 			asked.entries[i] = e
 			obj = e
 			if first == nil {
@@ -98,15 +109,17 @@ func (a windowAsker) askForm(f askForm, done func([]askField)) {
 			if fl.chosen >= 0 && fl.chosen < len(fl.choices) {
 				s.SetSelectedIndex(fl.chosen)
 			}
+			s.OnChanged = func(string) { changed() }
 			asked.selects[i] = s
 			obj = s
 		case askCheck:
-			c := widget.NewCheck(fl.note, nil)
+			c := widget.NewCheck(fl.note, func(bool) { changed() })
 			c.Checked = fl.on
 			asked.checks[i] = c
 			obj = c
 		default:
-			obj = wrappedLabel(fl.note)
+			notes[i] = wrappedLabel(fl.note)
+			obj = notes[i]
 		}
 		it := widget.NewFormItem(fl.label, obj)
 		it.HintText = fl.hint
@@ -125,6 +138,15 @@ func (a windowAsker) askForm(f askForm, done func([]askField)) {
 			}
 		}
 		return fields
+	}
+	if f.live != nil {
+		live = func() {
+			fs := take()
+			f.live(fs)
+			for i, l := range notes {
+				l.SetText(fs[i].note)
+			}
+		}
 	}
 	d := dialog.NewForm(f.title, f.ok, T("Cancel"), items, func(ok bool) {
 		if !ok {
