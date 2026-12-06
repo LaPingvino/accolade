@@ -1,6 +1,6 @@
 # Revised pages over a version
 
-Status: design, 2026-12-05. Proposed by Claude; for Joop to look over. Builds on the production model
+Status: design, 2026-12-06. Step 1 (ReadPages) built. Joop: best effort, real samples over copying others. Builds on the production model
 (PRODUCTION.md) and Import as Version (0.24).
 
 ## The case
@@ -31,8 +31,10 @@ mergeable.
    between them goes with them.
 3. **The seams are checked.** A span's edges must sit where the base's text continues an unchanged page
    before and after it. A seam that doesn't fit is flagged, never silently guessed.
-4. **OMITTED pages delete.** A page saying only OMITTED (or "12-13 OMITTED") removes the base span between
-   the revised pages around it. A heading marked OMITTED stays as the omitted heading.
+4. **Deletions show in two ways, and both delete.** A page saying only OMITTED removes the base span between
+   the revised pages around it. So does a **range label** ("3A-4", "12-13"): Lexington's own writer prints
+   one instead of an OMITTED page when a locked page's text is gone entirely. A heading marked OMITTED stays
+   as the omitted heading.
 5. **Marks become the version's marks** (history.toml `marks`, as 0.24 writes for whole revised PDFs).
    Unmarked changes still show in Compare; they are not hidden.
 6. **The base is chosen by likeness, over the pages' spans only**, because a handful of pages is always
@@ -47,7 +49,8 @@ mergeable.
 
 - **Lexington** (`pdfin`) keeps each printed page's facts, which it reads today and then drops. Each page
   has:
-  - its printed label ("12", "12A", "12-13"), taken from the page number pdfin already removes from the text;
+  - its printed label ("12", "12A", "12-13"), taken from the page number pdfin removes from the text, or from
+    the revision header's line, where Lexington prints it ("Blue Revision – 15/12/26 12A.");
   - its set and date, from the header (`ReadRevisions` already returns the sets);
   - whether it is an OMITTED page;
   - its rows (a range in the result);
@@ -55,8 +58,10 @@ mergeable.
 
   New: a `ReadPages` beside `ReadRevisions` returns them. The script's text stays as it is now.
 - **Accolade** (`internal/overlay`, beside `internal/scriptdiff`):
-  - `Overlay(base, pages) (text, Report)` aligns, builds the spans, checks the seams and splices. Where a seam
-    cuts a speech, it is joined back as pdfin joins across pages.
+  - `Overlay(base, pages) (text, Report)` aligns, builds the spans, checks the seams and splices. pdfin joins a
+    paragraph across a page break even where the two pages were not neighbours in the script (12, then 30);
+    ReadPages reports such shared rows, and Overlay splits them first, then joins a speech a seam cuts as it
+    stood in the base.
   - The Report lists each page's span, its confidence (the share of its rows aligned) and its seam checks.
   - It lives in Accolade because scriptdiff does. If Lexington later gets scriptdiff, Overlay can move with
     it, along with an `-overlay` command-line option.
@@ -86,7 +91,7 @@ mergeable.
 
 ## Steps
 
-1. **Groundwork (Lexington):** `ReadPages`, with nothing using it yet; the corpus output stays identical.
+1. **Groundwork (Lexington):** `ReadPages`, with nothing using it yet; the corpus output stays identical. Done.
 2. **Overlay and Report** in Accolade, with the synthetic tests.
 3. **The dialog** (strings in all languages, help, findability routes).
 4. **Real revision sets,** and tuning the confidence thresholds on them.
