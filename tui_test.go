@@ -60,6 +60,8 @@ func tuiType(m *tuiTerm, keys string) {
 					k = tuiKey{r: rune(name[2]), ctrl: true}
 				case strings.HasPrefix(name, "S-"):
 					k = tuiKey{name: name[2:], shift: true}
+				case strings.HasPrefix(name, "A-") && len(name) > 3: // a named key: <A-Down>
+					k = tuiKey{name: name[2:], alt: true}
 				case strings.HasPrefix(name, "A-"):
 					k = tuiKey{r: rune(name[2]), alt: true}
 				}

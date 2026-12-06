@@ -200,10 +200,7 @@ var tuiWindowOnly = map[string]string{
 	"view.paneMiddle": "", "view.paneSide": "", "view.midNext": "", "view.midPrev": "", "view.stages": "",
 	"view.tableRead": "", "view.ribbonLock": "", "view.topRowAdd": "", "view.topRowReset": "", "view.tip": "",
 	// Structure: the moves carry the breakdown, schedule and numbers
-	"structure.up": "", "structure.down": "", "structure.promote": "", "structure.demote": "",
-	"structure.intoPrev": "", "structure.intoNext": "", "structure.barf": "", "structure.slurp": "",
-	"structure.transpose": "", "structure.raise": "", "structure.lower": "", "structure.expand": "",
-	"structure.shrink": "", "structure.swap": "", "structure.move": "",
+	"structure.expand": "", "structure.shrink": "",
 	// Help
 
 	// Settings

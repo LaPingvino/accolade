@@ -389,10 +389,9 @@ func (t *tuiSession) showPromptNames(label string, names []string, done func(str
 	t.ask(label, "", names, done)
 }
 
-// exMoveUnits: the structural moves carry the script's breakdown,
-// schedule and numbers with them: the window's.
-func (t *tuiSession) exMoveUnits(string, int, int, bool) error {
-	return errors.New(T("%s is in Accolade's window: %s", ":move X..Y after Z", T("View")+" > "+T("Structure")))
+// exMoveUnits is :move, as the window's (ex_production.go).
+func (t *tuiSession) exMoveUnits(arg string, from, to int, given bool) error {
+	return exMoveUnitsIn(t, arg, from, to, given)
 }
 
 // shellQuote is s as a shell reads it as one word.

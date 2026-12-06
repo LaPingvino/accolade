@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/LaPingvino/accolade/internal/structure"
 )
 
 // foundIn are d's tags as found in text, as found(w) gives a window's.
@@ -370,5 +372,41 @@ func TestTUIPreferencesAndAutoSave(t *testing.T) {
 	ts.quit = true
 	if got, _ := os.ReadFile(path); string(got) != "INT. HALL - DAY\n\nNew.\n" || !strings.Contains(ts.status, "Auto-saved") {
 		t.Errorf("not auto-saved: %q, %q", got, ts.status)
+	}
+}
+
+// The structural moves in the terminal as in the window: Alt+Down moves
+// the scene, the breakdown's tags going with it, Undo bringing both back;
+// :move by scene numbers.
+func TestTUIStructureMovesBothFrontEnds(t *testing.T) {
+	w, path := scriptWindow(t, charsScript)
+	tagNow(t, w, "the window", 0, "Props")
+	before, text := found(w), w.textEditor.Text()
+	w.textEditor.SetCursorOffset(strings.Index(text, "INT. ANNA'S FLAT"))
+	w.structDo(structure.MoveDown)
+	wantText, wantTags := w.textEditor.Text(), found(w)
+	if wantText == text || strings.Join(wantTags, " ") == strings.Join(before, " ") {
+		t.Fatalf("the window did not move:\n%s", wantText)
+	}
+	w.undo()
+	if w.textEditor.Text() != text {
+		t.Fatal("the window's Undo")
+	}
+	m, ts := tuiOn(t, w.settings, path)
+	ts.ed.SetCursorOffset(strings.Index(text, "INT. ANNA'S FLAT"))
+	tuiType(m, "<A-Down>")
+	if got := ts.ed.Text(); got != wantText {
+		t.Fatalf("the terminal\n%s\nthe window\n%s (%s)", got, wantText, ts.status)
+	}
+	if got := foundIn(&ts.docFile, ts.ed.Text()); strings.Join(got, " ") != strings.Join(wantTags, " ") {
+		t.Errorf("tags: the terminal %q, the window %q", got, wantTags)
+	}
+	ts.undo()
+	if got := foundIn(&ts.docFile, ts.ed.Text()); ts.ed.Text() != text || strings.Join(got, " ") != strings.Join(before, " ") {
+		t.Errorf("after Undo %q", got)
+	}
+	tuiType(m, "<Esc>move 1 after 2<Enter>")
+	if ts.ed.Text() != wantText {
+		t.Errorf(":move 1 after 2 (%s):\n%s", ts.status, ts.ed.Text())
 	}
 }

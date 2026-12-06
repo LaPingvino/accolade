@@ -95,6 +95,9 @@ type docFile struct {
 	// followedLast is the last rename or move the extras followed, for
 	// Undo and Redo to take them with it (characters_rename.go)
 	followedLast *followed
+	// keepingInStep: the numbers in the headings being kept in step
+	// (scene_numbers.go)
+	keepingInStep bool
 	// the keys' state: the Final Draft flow's (keyflow.go), the ex line's
 	// (ex.go)
 	flow    keyFlow

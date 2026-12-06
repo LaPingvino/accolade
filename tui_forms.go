@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/LaPingvino/accolade/internal/structure"
 )
 
 // The window's commands that ask something, given in the terminal through
@@ -52,6 +54,24 @@ func tuiFormRuns() map[string]func(t *tuiSession, arg string) error {
 		"file.titlePage":     func(t *tuiSession, _ string) error { t.askTitlePage(); return nil },
 		"titlepage.toScript": func(t *tuiSession, _ string) error { toScriptIn(t.ed); return nil },
 		"app.preferences":    func(t *tuiSession, _ string) error { t.askPreferences(); return nil },
+		// the structural moves, the breakdown, schedule and numbers with them
+		"structure.up":        func(t *tuiSession, _ string) error { t.structStep(-1, structure.MoveUp); return nil },
+		"structure.down":      func(t *tuiSession, _ string) error { t.structStep(1, structure.MoveDown); return nil },
+		"structure.promote":   structRun(structure.Promote),
+		"structure.demote":    structRun(structure.Demote),
+		"structure.intoPrev":  structRun(structure.IntoPrev),
+		"structure.intoNext":  structRun(structure.IntoNext),
+		"structure.barf":      structRun(structure.Barf),
+		"structure.slurp":     structRun(structure.Slurp),
+		"structure.transpose": structRun(structure.Transpose),
+		"structure.raise":     func(t *tuiSession, _ string) error { raiseLowerIn(t, true); return nil },
+		"structure.lower":     func(t *tuiSession, _ string) error { raiseLowerIn(t, false); return nil },
+		"structure.move": func(t *tuiSession, arg string) error {
+			return t.askStruct(arg, T(":move wants where: :move 3..5 after 9"), func(a string) error { return exMoveUnitsIn(t, a, 0, 0, false) })
+		},
+		"structure.swap": func(t *tuiSession, arg string) error {
+			return t.askStruct(arg, T(":swap wants two: :swap 3..4 with 8"), func(a string) error { return exSwapIn(t, a) })
+		},
 	}
 }
 
@@ -233,6 +253,42 @@ func (t *tuiSession) newLanguageArg(arg string) error {
 		return fmt.Errorf(T(":%s has no %q (Tab lists them)"), "new-language", arg)
 	}
 	askerOf(t).askChoice(cmd("set.newLanguage").labelIn(t.cmdEnv()), labels, now, func(i int) { t.setDefaultLanguage(langs[i]) })
+	return nil
+}
+
+// tuiAltMoves are the structural moves' keys, as the window's: Alt with
+// an arrow (and Shift, "S").
+var tuiAltMoves = map[[2]string]string{
+	{"Up", ""}: "structure.up", {"Down", ""}: "structure.down", {"Left", ""}: "structure.promote", {"Right", ""}: "structure.demote",
+	{"Up", "S"}: "structure.intoPrev", {"Down", "S"}: "structure.intoNext", {"Left", "S"}: "structure.barf", {"Right", "S"}: "structure.slurp",
+}
+
+// structRun is a structural move as a terminal's command.
+func structRun(op structure.Op) func(t *tuiSession, _ string) error {
+	return func(t *tuiSession, _ string) error { structDoIn(t, op); return nil }
+}
+
+// structStep moves the unit at the cursor up or down (a Markdown
+// document's lines), as the window's Move Up and Move Down.
+func (t *tuiSession) structStep(dir int, op structure.Op) {
+	if t.markdown {
+		moveLines(t.ed, dir)
+		return
+	}
+	structDoIn(t, op)
+}
+
+// askStruct does a move or swap typed as :move's or :swap's words (arg,
+// else asked, how it is written said: usage).
+func (t *tuiSession) askStruct(arg, usage string, do func(string) error) error {
+	if strings.TrimSpace(arg) != "" {
+		return do(arg)
+	}
+	askerOf(t).askText("", usage, "", nil, func(a string) {
+		if err := do(a); err != nil {
+			t.setStatus(err.Error())
+		}
+	})
 	return nil
 }
 

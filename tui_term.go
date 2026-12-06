@@ -284,6 +284,11 @@ func (m *tuiTerm) key(k tuiKey) {
 		}
 		t.confirm(T("You have unsaved changes in %d window(s). Are you sure you want to quit?", 1), func() { t.quit = true })
 		return
+	case k.alt && tuiAltMoves[[2]string{k.name, map[bool]string{true: "S"}[k.shift]}] != "": // the structural moves' keys
+		if err := t.runCommand(cmd(tuiAltMoves[[2]string{k.name, map[bool]string{true: "S"}[k.shift]}]), ""); err != nil {
+			t.setStatus(err.Error())
+		}
+		return
 	case k.name == "Esc" && t.editorKeys() == "standard":
 		t.askEx("") // the standard keys' way to the command line (vim's and helix's is :)
 		return

@@ -294,7 +294,6 @@ type MainWindow struct {
 	}
 	draftTimer       *uiTimer                // the browser keeping the script, after typing
 	sceneNumberTimer *uiTimer                // a locked script's new scenes numbered, after typing (production.go)
-	keepingInStep    bool                    // the numbers in the headings being kept in step (scene_numbers.go)
 	revisionTimer    *uiTimer                // the revision marks updated, after typing (revisions.go)
 	menuGone         bool                    // the ribbon replaces the in-window menu bar (ribbon.go)
 	issueRecords     map[string]*issueRecord // this session's issues, by store and id (issue_undo.go)

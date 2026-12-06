@@ -242,7 +242,16 @@ func renumberedNote(n int) string {
 // (-1 none). It does nothing where the numbers are not in the headings.
 // The extras follow; it returns how many headings changed.
 func (w *MainWindow) keepInStep(skip int) int {
-	if w.markdown || w.textEditor == nil {
+	if w.textEditor == nil {
+		return 0
+	}
+	return keepInStepIn(w, skip)
+}
+
+// keepInStepIn is keepInStep in any session.
+func keepInStepIn(s session, skip int) int {
+	w, e := s.doc(), s.scriptEditor()
+	if w.markdown || e == nil {
 		return 0
 	}
 	if w.keepingInStep { // its own edit, coming back
@@ -250,7 +259,6 @@ func (w *MainWindow) keepInStep(skip int) int {
 	}
 	w.keepingInStep = true
 	defer func() { w.keepingInStep = false }()
-	e := w.textEditor
 	text := e.Text()
 	if sceneLockOf(text).locked || !w.numbersInHeadings(text) {
 		return 0
@@ -265,7 +273,7 @@ func (w *MainWindow) keepInStep(skip int) int {
 	})
 
 	if len(edits) > 0 {
-		w.followSceneNumbers()
+		followSceneNumbersIn(s)
 	}
 	return len(edits)
 }
@@ -282,13 +290,16 @@ func (w *MainWindow) holdingStep(edit func()) {
 
 // keepInStepSaying is keepInStep after a command, its status said with
 // the renumbering after it: the status as said.
-func (w *MainWindow) keepInStepSaying(said string) string {
-	if n := w.keepInStep(-1); n > 0 {
+func (w *MainWindow) keepInStepSaying(said string) string { return keepInStepSayingIn(w, said) }
+
+// keepInStepSayingIn is keepInStepSaying in any session.
+func keepInStepSayingIn(s session, said string) string {
+	if n := keepInStepIn(s, -1); n > 0 {
 		if said != "" {
 			said += " · "
 		}
 		said += renumberedNote(n)
-		w.setStatus(said)
+		s.setStatus(said)
 	}
 	return said
 }
