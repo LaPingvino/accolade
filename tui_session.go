@@ -397,8 +397,11 @@ func (t *tuiSession) structTree(text string) (*structure.Tree, structure.Reader)
 func (t *tuiSession) cmdEnv() cmdEnv {
 	e := cmdEnv{markdown: t.markdown, pandoc: hasPandoc(), editorKeys: t.editorKeys(), renamed: t.canUndoRename()}
 	tuiCharactersEnv(&e)
-	t.sessionEnv(&e)            // shared: the Session menu (session_tab.go)
-	t.fixupEnv(&e, t.ed.Text()) // the Fix-Up tab's (contextual.go)
+	t.sessionEnv(&e)                                    // shared: the Session menu (session_tab.go)
+	t.fixupEnv(&e, t.ed.Text())                         // the Fix-Up tab's (contextual.go)
+	e.zoomed = t.zoom.on && !t.markdown                 // a part open alone (tui_folds.go)
+	e.tableReadOpen = t.tableRead != nil && !t.markdown // the Table Read open (tui_tableread.go)
+	e.tableRead = e.tableReadOpen
 	if !t.markdown {
 		text := t.ed.Text()
 		e.locked = sceneLockOf(text).locked

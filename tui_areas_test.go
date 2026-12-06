@@ -710,6 +710,9 @@ func TestTUIFoldingBothFrontEnds(t *testing.T) {
 	if line, _ := ts.ed.Buffer().Position(ts.ed.CursorOffset()); ts.ed.HiddenLine(line) {
 		t.Errorf("the cursor on line %d, out of sight", line)
 	}
+	if e := ts.cmdEnv(); !e.zoomed || !cmd("view.nextPart").canRun(e) {
+		t.Error("Next Part not enabled while a part is open alone")
+	}
 	both("view.nextPart", -1)
 	both("view.showAll", -1)
 	both("view.dialogueOnly", at("Hello"))
@@ -758,6 +761,9 @@ func TestTUITableReadBothFrontEnds(t *testing.T) {
 		}
 	}
 	same("open")
+	if !cmd("tableread.next").canRun(ts.cmdEnv()) {
+		t.Error("Next Scene Read not enabled while the Table Read is open")
+	}
 	if ts.list == nil || !strings.Contains(strings.Join(listRows(ts), "\n"), "      Tea?") || !strings.Contains(ts.list.title, "INT. KITCHEN - DAY") {
 		t.Fatalf("the scene as text:\n%s", strings.Join(listRows(ts), "\n"))
 	}
