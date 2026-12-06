@@ -45,7 +45,7 @@ Opening a Final Draft file (File > Open…) does the same for what it carries: i
 
 ## The Versions view
 
-**Versions > Versions…** opens the view as a tab beside the script. It lists the versions, newest first. Each line shows its name, its colour, what kind it is (saved, sent out, received, withdrawn), when, from and to whom, and what it is based on. A ★ marks the official line (see below). With a version chosen:
+**Versions > Versions…** opens the view as a tab beside the script. It lists the versions, newest first. Each line shows its name, its colour, what kind it is (saved, sent out, received, withdrawn), when, from and to whom, and what it is based on. A ★ marks the official line (see below). Past eight versions (a folder of templates imported as versions, a long production) a **filter** sits over the list: type a word of the version's name, who it is from or went to, its colour or its date (`Blue`, `Anna`, `2026-11`, `Nov 2026`), and only the versions holding every word typed stay. ↑ and ↓ choose, Enter opens the one chosen, Esc clears the filter; a letter typed in the list goes to the filter too. With a version chosen:
 
 - **Open** shows its text, read only.
 - **Compare with Now** compares it with the document as it is now.
@@ -54,7 +54,7 @@ Opening a Final Draft file (File > Open…) does the same for what it carries: i
 - **Merge into Now…** (a received version) takes its changes into the script: see [Importing someone's version](#importing-someones-version).
 - **Withdraw…** (the newest sent-out version) is explained under [Taking a version back](#taking-a-version-back).
 
-**Versions > Continue from Here…** asks which version to continue from.
+**Versions > Continue from Here…** asks which version to continue from: past eight versions its list has the same filter.
 
 ## Comparing
 
