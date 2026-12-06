@@ -110,6 +110,12 @@ var commandKeywords = map[string][]string{
 	"revision.take":        {TL("take alternative"), TL("import note"), TL("other reading")},
 	"revision.keepReading": {TL("keep as read"), TL("import note")},
 	"revision.show.import": {TL("step through import notes"), TL("next import note")},
+
+	// the differences from a version, on the Revision tab (revision_diffs.go)
+	"revision.show.diffs": {TL("differences from a version"), TL("step through changes"), TL("changes since a version")},
+	"revision.takeTheirs": {TL("take their version"), TL("use the version's text")},
+	"revision.keepMine":   {TL("keep my version"), TL("ignore difference")},
+	"compare.stepThrough": {TL("step through changes"), TL("go through the differences")},
 }
 
 // offReasons say why a command is greyed, by its enabled rule: on its

@@ -182,6 +182,14 @@ func ribbonMoves(name, golden string) string {
 			golden = strings.Replace(golden, inDoc, line("S", "Import Notes", "foreground_question.svg", "Review Import Notes")+more("All at Once"), 1)
 			golden = strings.Replace(golden, "  S Insert Beats / Structure icon=", "  S Insert Beats icon=", 1)
 		}
+		// the differences from a version stepped through (revision_diffs.go):
+		// Show > Since, after the kinds
+		since := line("S", "Since", "-", "Differences From…")
+		if md {
+			golden = strings.Replace(golden, "name=Show Findings\n", "name=Show Findings\n"+since, 1)
+		} else {
+			golden = strings.Replace(golden, "name=Show Import Notes\n", "name=Show Import Notes\n"+since, 1)
+		}
 	}
 	return golden
 }

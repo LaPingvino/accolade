@@ -235,8 +235,13 @@ func showCompareIn(w *MainWindow, drafts []savedDraft, fromID, toID string, oc *
 	fyne.SetAccessibleLabel(prev, T("Previous change"))
 	next := widget.NewButtonWithIcon(T("Next Change"), dirIcon(theme.NavigateNextIcon()), func() { cv.step(1) })
 	closeButton := widget.NewButtonWithIcon(T("Close"), theme.CancelIcon(), func() { w.closeCompare() })
+	stepThrough := widget.NewButtonWithIcon(T("Step Through in the Script"), theme.MediaFastForwardIcon(), cv.stepThrough) // (revision_diffs.go)
+	if cv.narrow { // a phone: its icon, its name for a screen reader
+		stepThrough.SetText("")
+		fyne.SetAccessibleLabel(stepThrough, T("Step Through in the Script"))
+	}
 	cv.mergeBar = cv.newMergeBar()
-	cv.bar = hbox(prev, next, cv.mergeBar, layout.NewSpacer(), closeButton)
+	cv.bar = hbox(prev, next, stepThrough, cv.mergeBar, layout.NewSpacer(), closeButton)
 	cv.mergeRow = cv.newMergeRow()
 	cv.box = border(container.NewVBox(cv.bar, top, cv.summary, cv.note, cv.mergeRow), nil, nil, nil, cv.scroll)
 	cv.follow()

@@ -430,8 +430,9 @@ func (e *ScriptEditor) Undo() {
 	if t := e.buf.UndoTag(); t != nil && e.OnTaggedStep != nil && !e.OnTaggedStep(t, false) {
 		return
 	}
+	rev := e.buf.Rev()
 	if e.buf.Undo() {
-		e.changed(true)
+		e.changed(e.buf.Rev() != rev) // a marked step (MarkStep): no edit
 	}
 }
 
@@ -440,8 +441,9 @@ func (e *ScriptEditor) Redo() {
 	if t := e.buf.RedoTag(); t != nil && e.OnTaggedStep != nil && !e.OnTaggedStep(t, true) {
 		return
 	}
+	rev := e.buf.Rev()
 	if e.buf.Redo() {
-		e.changed(true)
+		e.changed(e.buf.Rev() != rev)
 	}
 }
 
@@ -456,6 +458,10 @@ func (e *ScriptEditor) JoinStepsSince(n int) bool { return e.buf.JoinSince(n) }
 // TagLastStep tags the last undo step: OnTaggedStep is asked before it is
 // undone or redone.
 func (e *ScriptEditor) TagLastStep(tag any) bool { return e.buf.Tag(tag) }
+
+// MarkStep makes an undo step of no edit, tagged (buffer's Mark): its
+// undo and redo change no text, OnTaggedStep is asked as for any.
+func (e *ScriptEditor) MarkStep(tag any) { e.buf.Mark(tag) }
 
 // UndoTag and RedoTag are the tags of the steps Undo and Redo would take.
 func (e *ScriptEditor) UndoTag() any { return e.buf.UndoTag() }

@@ -1773,7 +1773,7 @@ func (b *ribbonButton) press() {
 		return
 	}
 	c := b.c
-	if c.submenu != nil { // Open Recent, Document Type: their menu by it
+	if c.submenu != nil && (c.direct == nil || !c.direct(b.r.w)) { // Open Recent, Document Type: their menu by it
 		b.r.w.noteUse(c)
 		showMenuBy(b.r.w, b, c.submenu(b.r.w))
 		return

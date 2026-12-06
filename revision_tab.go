@@ -36,6 +36,8 @@ type revEnv struct {
 	finding, todo, restorable, beat, notes bool
 	keepable, dismissable                  bool
 	doubt                                  bool // an import note: Take, Keep (revision_doubts.go)
+	diff                                   bool // a difference from a version: Take Theirs, Keep Mine (revision_diffs.go)
+	diffs                                  bool // the differences from a version are stepped through
 	doneTodos, sceneCuts                   int
 	any                                    bool // items to step through
 	src                                    bool // in the source (revEditor)
@@ -48,9 +50,9 @@ func (w *MainWindow) revisionEnv(e *cmdEnv) {
 		return
 	}
 	items := w.shownOpenItems()
-	r := revEnv{any: len(items) > 0, src: src}
+	r := revEnv{any: len(items) > 0, src: src, diffs: w.diffs != nil && !src}
 	cur := ed.CursorOffset()
-	if i := currentOpen(items, cur); i >= 0 {
+	if i := w.currentAt(items, cur); i >= 0 {
 		it := items[i]
 		r.on, r.kind = true, it.Kind
 		r.finding = it.Kind == openCheck
@@ -59,7 +61,8 @@ func (w *MainWindow) revisionEnv(e *cmdEnv) {
 		r.restorable = it.restorable() && mine
 		r.beat = it.Kind == openBeat && !w.markdown && mine
 		r.doubt = it.Kind == openImport && mine
-		r.notes = !r.finding && !r.doubt && mine
+		r.diff = it.Kind == openDiff && mine
+		r.notes = !r.finding && !r.doubt && !r.diff && mine
 		r.keepable = (it.keepable() || r.doubt) && mine
 		r.dismissable = r.finding || (it.noteLike() && mine)
 	}
@@ -104,6 +107,37 @@ func currentOpen(items []openItem, cur int) int {
 	return best
 }
 
+// steppedAt is the item Next or Previous went to last, and where the
+// cursor was put: while the cursor is still there, that item is the
+// current one, so that items at the same place (a difference only the
+// version has, at the start of one the script changed) are stepped
+// through in their order and Next never stops at one twice.
+type steppedAt struct {
+	ed  *editor.ScriptEditor
+	cur int
+	it  openItem
+}
+
+// sameItem tells whether a and b are the same item, read again.
+func sameItem(a, b openItem) bool {
+	return a.Kind == b.Kind && a.Start == b.Start && a.End == b.End && a.Diff == b.Diff && a.Raw == b.Raw && a.Text == b.Text
+}
+
+// currentAt is the item at cur among items: the one stepped to last
+// while the cursor is where Next put it, else currentOpen's.
+func (w *MainWindow) currentAt(items []openItem, cur int) int {
+	if s := w.stepped; s != nil && s.cur == cur {
+		if ed, _ := w.revEditor(); ed == s.ed {
+			for i, it := range items {
+				if sameItem(it, s.it) {
+					return i
+				}
+			}
+		}
+	}
+	return currentOpen(items, cur)
+}
+
 // stepOpen goes to the next (dir 1) or previous (-1) item shown from the
 // cursor's, round at the ends, and says what it is.
 func (w *MainWindow) stepOpen(dir int) {
@@ -113,13 +147,13 @@ func (w *MainWindow) stepOpen(dir int) {
 	}
 	items := w.shownOpenItems()
 	if len(items) == 0 {
-		w.setStatus(T("Nothing open of the kinds shown: no to-dos, cuts, notes, beats without a scene, revision notes, findings or import notes"))
+		w.setStatus(T("Nothing open of the kinds shown: no to-dos, cuts, notes, beats without a scene, revision notes, findings, import notes or changes"))
 		return
 	}
 	cur := ed.CursorOffset()
 	from := cur
 	k, round := -1, false
-	if i := currentOpen(items, cur); i >= 0 { // from it by its place in the list: one at the same place is not skipped
+	if i := w.currentAt(items, cur); i >= 0 { // from it by its place in the list: one at the same place is not skipped
 		k = i + dir
 		round = k < 0 || k >= len(items)
 		k = (k + len(items)) % len(items)
@@ -144,6 +178,12 @@ func (w *MainWindow) stepOpen(dir int) {
 			k, round = len(items)-1, true
 		}
 	}
+	w.goToItem(ed, src, items, k, round)
+}
+
+// goToItem puts the cursor on items[k] (in the source if src) and says
+// what it is, which of how many: round, after going round an end.
+func (w *MainWindow) goToItem(ed *editor.ScriptEditor, src bool, items []openItem, k int, round bool) {
 	it := items[k]
 	if src {
 		ed.Navigate(func(b *buffer.Buffer) { b.SetCursor(max(0, min(it.Start, b.Len())), false) })
@@ -151,6 +191,7 @@ func (w *MainWindow) stepOpen(dir int) {
 	} else {
 		w.goToOffset(it.Start)
 	}
+	w.stepped = &steppedAt{ed: ed, cur: ed.CursorOffset(), it: it}
 	if w.notes != nil && w.paneOn("notes") && !src { // the pane shows it too: one list, two places
 		p := w.notes
 		p.read()
@@ -201,7 +242,7 @@ func (w *MainWindow) currentItem(what string) (openItem, bool) {
 		return openItem{}, false
 	}
 	items := w.shownOpenItems()
-	i := currentOpen(items, ed.CursorOffset())
+	i := w.currentAt(items, ed.CursorOffset())
 	if i < 0 {
 		w.setStatus(T("%s: the cursor is on no open item (Next Open Item, F8, goes to one)", what))
 		return openItem{}, false
@@ -599,7 +640,7 @@ func (w *MainWindow) revisionReadout() string {
 	if len(items) == 0 {
 		return T("None Open")
 	}
-	if i := currentOpen(items, ed.CursorOffset()); i >= 0 {
+	if i := w.currentAt(items, ed.CursorOffset()); i >= 0 {
 		return T("%s %d/%d", items[i].Kind, i+1, len(items)) // short: the ribbon fits with three-digit counts
 	}
 	return TN(len(items), "%d Item", "%d Items")
@@ -612,9 +653,12 @@ func (w *MainWindow) revisionNamed() string {
 		return T("Open items")
 	}
 	items := w.shownOpenItems()
-	if i := currentOpen(items, ed.CursorOffset()); i >= 0 {
+	if i := w.currentAt(items, ed.CursorOffset()); i >= 0 {
 		if items[i].Kind == openImport {
 			return T("Open Items: %s, %s (the Import Notes pane lists them by group)", items[i].Kind.String(), firstLine(itemWords(items[i])))
+		}
+		if items[i].Kind == openDiff && w.diffs != nil {
+			return T("Open Items: %s %d of %d, %s, from %s (Take Theirs or Keep Mine; the readout compares them)", items[i].Kind.String(), i+1, len(items), firstLine(itemWords(items[i])), w.diffs.label)
 		}
 		return T("Open Items: %s, %s (the Notes pane lists them all)", items[i].Kind.String(), firstLine(itemWords(items[i])))
 	}
@@ -626,8 +670,11 @@ func (w *MainWindow) revisionNamed() string {
 func (w *MainWindow) showOpenList() {
 	if ed, src := w.revEditor(); ed != nil && !src {
 		items := w.shownOpenItems()
-		if i := currentOpen(items, ed.CursorOffset()); i >= 0 && items[i].Kind == openImport {
+		if i := w.currentAt(items, ed.CursorOffset()); i >= 0 && items[i].Kind == openImport {
 			w.showImportNotes()
+			return
+		}
+		if i := w.currentAt(items, ed.CursorOffset()); i >= 0 && items[i].Kind == openDiff && w.compareDiffs() {
 			return
 		}
 	}
@@ -649,12 +696,25 @@ func revisionCommands() []*command {
 			nameFor: (*MainWindow).revisionNamed, run: (*MainWindow).showOpenList},
 		{id: "revision.keep", label: "Keep as Revision Note", ribbonLabel: "Keep", ex: "keep-finding", icon: theme.DocumentSaveIcon,
 			tip:     "The finding at the cursor written into the text as a revision note ([[revision: …]] at its line's end; in Markdown <!-- revision: … --> under its paragraph): saved with it, picked up later; an import note's reading kept as read, its note taken out",
-			nameFor: (*MainWindow).keepNamed,
-			when:    script, enabled: func(e cmdEnv) bool { return e.rev.keepable }, run: (*MainWindow).keepCurrent},
+			nameFor: (*MainWindow).keepNamed, ribbonLabelFor: (*MainWindow).keepLabel,
+			when: script, enabled: func(e cmdEnv) bool { return e.rev.keepable || e.rev.diff }, run: (*MainWindow).keepCurrent},
 		// the import note at the cursor's (revision_doubts.go): Keep above keeps its reading
 		{id: "revision.take", label: "Take Alternative", ribbonLabel: "Take", ex: "take-alternative", icon: theme.SearchReplaceIcon,
-			tip:  "The import note at the cursor: one of its alternatives in place of the reading, its note taken out (or on every line like it, previewed); Keep keeps the reading",
-			when: func(e cmdEnv) bool { return !e.away && !e.markdown }, enabled: func(e cmdEnv) bool { return e.rev.doubt }, submenu: (*MainWindow).takeMenu},
+			tip:     "The import note at the cursor: one of its alternatives in place of the reading, its note taken out (or on every line like it, previewed); Keep keeps the reading. A difference from a version: its text taken in place of the script's (Take Theirs)",
+			nameFor: (*MainWindow).takeNamed, direct: (*MainWindow).onDiff, run: (*MainWindow).takeTheirs,
+			when: func(e cmdEnv) bool { return !e.away && (!e.markdown || e.rev.diffs) }, enabled: func(e cmdEnv) bool { return e.rev.doubt || e.rev.diff }, submenu: (*MainWindow).takeMenu},
+		// the difference at the cursor's (revision_diffs.go): Take and Keep above do them on the ribbon
+		{id: "revision.takeTheirs", label: "Take Theirs", ex: "take-theirs", icon: theme.SearchReplaceIcon,
+			tip:  "The difference at the cursor: the version's text in its place (a join or a split, all its pieces), what the script carries that the version has not kept; one undo step",
+			when: func(e cmdEnv) bool { return !e.away && e.rev.diffs }, enabled: func(e cmdEnv) bool { return e.rev.diff }, run: (*MainWindow).takeTheirs},
+		{id: "revision.keepMine", label: "Keep Mine", ex: "keep-mine", icon: theme.DocumentSaveIcon,
+			tip:  "The difference at the cursor set aside: the script stays as it is, Next no longer stops there (Undo brings it back)",
+			when: func(e cmdEnv) bool { return !e.away && e.rev.diffs }, enabled: func(e cmdEnv) bool { return e.rev.diff }, run: (*MainWindow).keepMine},
+		{id: "revision.show.diffs", label: "Differences From…", ex: "differences-from",
+			tip:            "Step through the places the script differs from a version too: a version picked (a Markdown document's documents' too), form-only changes or not; or stop",
+			ribbonLabelFor: func(*MainWindow) string { return T("Since") }, // narrow: Show the changes since a version
+			when:           func(e cmdEnv) bool { return !e.rev.src },
+			checked:        (*MainWindow).diffsShown, run: (*MainWindow).showDiffsFrom},
 		{id: "revision.keepReading", label: "Keep Reading", ex: "keep-reading", icon: theme.DocumentSaveIcon,
 			tip:  "The import note at the cursor: its reading kept as it is, the note taken out (Undo brings it back)",
 			when: func(e cmdEnv) bool { return !e.away && !e.markdown }, enabled: func(e cmdEnv) bool { return e.rev.doubt }, run: (*MainWindow).keepReading},
@@ -713,12 +773,12 @@ func revisionTab() ribbonTab {
 		// "125/240"), stays narrow with four-digit counts
 		{title: "Step", homes: []home{big("revision.next"), big("revision.previous"), {id: "revision.where", large: true, split: true}}},
 		{title: "Show", homes: []home{at("revision.show.todo"), at("revision.show.cut"), at("revision.show.note"),
-			at("revision.show.beats"), at("revision.show.revision"), at("revision.show.checks"), at("revision.show.import")}},
+			at("revision.show.beats"), at("revision.show.revision"), at("revision.show.checks"), at("revision.show.import"), at("revision.show.diffs")}},
 		// Keep keeps a finding or an import note's reading, Take takes an
 		// alternative; the narrow ones in a column of their own
-		{title: "Item", homes: []home{big("revision.keep"), at("revision.take"), at("revision.done"), at("revision.edit"),
+		{title: "Item", homes: []home{{id: "revision.keep", large: true, split: true}, at("revision.take"), at("revision.done"), at("revision.edit"),
 			at("revision.dismiss"), at("revision.restore"), at("revision.newScene")},
-			more: []home{at("revision.keepReading")}},
+			more: []home{at("revision.keepReading"), at("revision.takeTheirs"), at("revision.keepMine")}},
 		// the Import Notes pane takes a group of them at once (doubts_pane.go);
 		// where dismissed findings are kept is a setting, behind the launcher
 		{title: "All at Once", homes: []home{at("revision.removeDone"), at("revision.restoreScene"), at("edit.importNotes")},

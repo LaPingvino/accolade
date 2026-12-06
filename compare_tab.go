@@ -23,12 +23,16 @@ func compareSideBySide(e cmdEnv) bool { return e.compare && !e.phone }
 func merging(e cmdEnv) bool           { return e.compare && e.merging }
 func mergeChanges(e cmdEnv) bool      { return merging(e) && e.compareChanged }
 func mergeTaken(e cmdEnv) bool        { return merging(e) && e.mergeTaken }
+func compareSteppable(e cmdEnv) bool  { return e.compare && e.compareVersion }
 
 func (w *MainWindow) compareEnv(e *cmdEnv) {
 	e.compare = w.compare != nil && w.mid.shown == "compare"
 	e.compareChanged = e.compare && len(w.compare.changes) > 0
 	e.merging = e.compare && w.compare.merge != nil
 	e.mergeTaken = e.merging && w.compare.merge.m != nil && scriptdiff.Taken(w.compare.merge.take, w.compare.merge.edits) > 0
+	if e.compare {
+		_, e.compareVersion = w.compare.stepVersion()
+	}
 }
 
 // compareCommands are the Compare tab's.
@@ -53,6 +57,9 @@ func compareCommands() []*command {
 			icon: theme.ContentAddIcon, when: merging, enabled: mergeChanges, run: on((*compareView).takeCurrentScene)},
 		{id: "compare.merge", label: "Merge Taken Changes", ribbonLabel: "Merge", tip: "Write what is taken into the script, as a new draft", ex: "merge-taken",
 			icon: res(draftIcon), when: merging, enabled: mergeTaken, run: on((*compareView).doMerge)},
+		{id: "compare.stepThrough", label: "Step Through in the Script", ribbonLabel: "Step Through", ex: "step-through-changes",
+			tip:  "The differences from this version, stepped through in the script on the Revision tab: Next (F8) stops at each, Take Theirs or Keep Mine",
+			icon: theme.MediaFastForwardIcon, when: comparing, enabled: compareSteppable, run: on((*compareView).stepThrough)},
 		{id: "compare.close", label: "Close Compare", ribbonLabel: "Close", icon: theme.CancelIcon, when: comparing,
 			run: (*MainWindow).closeCompare},
 	}
@@ -61,7 +68,7 @@ func compareCommands() []*command {
 // compareTab is the Compare tab's layout.
 func compareTab() ribbonTab {
 	return ribbonTab{title: "Compare", when: comparing, contextual: true, forward: true, groups: []ribbonGroup{
-		{title: "Changes", homes: []home{big("compare.next"), at("compare.previous"), at("set.compareLines")}},
+		{title: "Changes", homes: []home{big("compare.next"), at("compare.previous"), at("set.compareLines"), at("compare.stepThrough")}},
 		{title: "Merge", when: merging, homes: []home{big("compare.take"), at("compare.leave"), at("compare.takeScene"), big("compare.merge")}},
 		{title: "Show", when: compareSideBySide, homes: []home{big("set.draftsSide")}},
 		{title: "Close", homes: []home{big("compare.close")}},
@@ -70,7 +77,7 @@ func compareTab() ribbonTab {
 
 // compareMenu is the Compare menu, while Compare is in front (the Menus look).
 func compareMenu() []home {
-	return []home{at("compare.previous"), at("compare.next"),
+	return []home{at("compare.previous"), at("compare.next"), at("compare.stepThrough"),
 		sep(), at("compare.take"), at("compare.leave"), at("compare.takeScene"), at("compare.merge"),
 		sep(), at("set.compareLines"), sep(), at("compare.close")} // Side by side: the view's own check there
 }

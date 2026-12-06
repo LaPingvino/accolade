@@ -111,6 +111,10 @@ func (w *MainWindow) onTaggedStep(tag any, redo bool) bool {
 	if hs, ok := tag.(*headStep); ok { // Continue from Here's (versions_view.go)
 		return w.headStepTaken(hs, redo)
 	}
+	if k, ok := tag.(*diffKept); ok { // Keep Mine's (revision_diffs.go)
+		w.diffKeptStep(k, redo)
+		return true
+	}
 	st, ok := tag.(*issueStep)
 	if !ok {
 		return true

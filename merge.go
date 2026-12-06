@@ -334,19 +334,26 @@ func (w *MainWindow) applyMerge(ms *mergeState, done func(error)) {
 			finish(errors.New(T("the script changed since it was compared: compare again")))
 			return
 		}
-		first := 0
-		for first < len(lineMap) && lineMap[first] == first {
-			first++
-		}
-		lines := strings.Split(after, "\n")
-		first = min(first, len(lines)-1)
-		res := structure.Result{Lines: lines, Map: lineMap, Pos: pos, First: first, Last: first,
-			Msg: T("Merged %s from %s, kept as a new draft", TN(n, "%d change", "%d changes"), name)}
-		w.applyStruct(text, res, false, -1, 0)
+		w.applyMerged(text, after, lineMap, pos, T("Merged %s from %s, kept as a new draft", TN(n, "%d change", "%d changes"), name))
 		like := savedDraft{Name: T("Merged from %s", name), Kind: kindDraft, MergedFrom: name, Base: ms.baseID}
 		if ms.theirsID != "" { // a version's changes: the merge is based on it too
 			like.Base, like.alsoBasedOn = "", ms.theirsID
 		}
 		w.addDraftLike(like, false, func(_ savedDraft, _ bool, err error) { finish(err) })
 	})
+}
+
+// applyMerged puts a merge's text (Merge.Apply's, with its lines' map)
+// into the script as one undo step, the extras following, the cursor on
+// the first line that changed: Merge into Now's, and the Revision tab's
+// Take Theirs (revision_diffs.go).
+func (w *MainWindow) applyMerged(text, after string, lineMap, pos []int, msg string) {
+	first := 0
+	for first < len(lineMap) && lineMap[first] == first {
+		first++
+	}
+	lines := strings.Split(after, "\n")
+	first = min(first, len(lines)-1)
+	res := structure.Result{Lines: lines, Map: lineMap, Pos: pos, First: first, Last: first, Msg: msg}
+	w.applyStruct(text, res, false, -1, 0)
 }
