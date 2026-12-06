@@ -581,19 +581,9 @@ func (w *MainWindow) runEx(cmd string) { runExIn(w, cmd, w.exVisual) }
 
 // runExCommand runs the window's or the registry's command name with arg.
 func (w *MainWindow) runExCommand(name, arg string) error {
-	t := exCommands()
-	c, amb := t.lookup(name)
-	if c == nil {
-		if len(amb) > 0 {
-			if len(amb) > 6 {
-				amb = append(amb[:6], "…")
-			}
-			return fmt.Errorf(T("E464: :%s is more than one command: %s (Tab lists them)"), name, strings.Join(amb, ", "))
-		}
-		return fmt.Errorf(T("E492: not an editor command: %s (:help lists them)"), name)
-	}
-	if c.argReq && arg == "" {
-		return fmt.Errorf(T(":%s wants %s (Tab lists them)"), c.name, c.usage)
+	c, err := exCommandFor(name, arg)
+	if err != nil {
+		return err
 	}
 	if c.run != nil {
 		return c.run(w, arg)
@@ -660,42 +650,43 @@ func (w *MainWindow) exScene(arg string) error {
 		return errors.New(T("The script's tab is not in front"))
 	}
 	e := w.textEditor
-	items := w.outlineItems(e.Text())
-	line := -1
-	num, _, _ := strings.Cut(arg, " ") // "2" or "2 EXT. FIELD": the second scene
+	line, err := sceneLine(w.outlineItems(e.Text()), arg)
+	if err != nil {
+		return err
+	}
+	e.Navigate(func(b *buffer.Buffer) { b.SetCursor(b.LineStart(line), false) })
+	return nil
+}
+
+// sceneLine is the line of the scene or section arg names (:scene): its
+// number ("2", "2 EXT. FIELD": the second scene), else its heading, else
+// the first that the words typed find.
+func sceneLine(items []outlineItem, arg string) (int, error) {
+	num, _, _ := strings.Cut(arg, " ")
 	if n, err := strconv.Atoi(num); err == nil {
 		k := 0
 		for _, it := range items {
 			if it.Scene {
 				if k++; k == n {
-					line = it.Line
-					break
+					return it.Line, nil
 				}
 			}
 		}
-		if line < 0 {
-			return fmt.Errorf(T("There is no scene %d"), n)
-		}
-	} else {
-		var choices []exChoice
-		for i, it := range items {
-			if strings.EqualFold(it.Text, arg) {
-				line = it.Line
-				break
-			}
-			choices = append(choices, exChoice{text: it.Text, label: strconv.Itoa(i)})
-		}
-		if line < 0 {
-			m := exFilter(choices, arg)
-			if len(m) == 0 {
-				return fmt.Errorf(T("No scene or section like %q"), arg)
-			}
-			i, _ := strconv.Atoi(m[0].label)
-			line = items[i].Line
-		}
+		return -1, fmt.Errorf(T("There is no scene %d"), n)
 	}
-	e.Navigate(func(b *buffer.Buffer) { b.SetCursor(b.LineStart(line), false) })
-	return nil
+	var choices []exChoice
+	for i, it := range items {
+		if strings.EqualFold(it.Text, arg) {
+			return it.Line, nil
+		}
+		choices = append(choices, exChoice{text: it.Text, label: strconv.Itoa(i)})
+	}
+	m := exFilter(choices, arg)
+	if len(m) == 0 {
+		return -1, fmt.Errorf(T("No scene or section like %q"), arg)
+	}
+	i, _ := strconv.Atoi(m[0].label)
+	return items[i].Line, nil
 }
 
 // exElement makes the cursor's line the element arg names.
@@ -741,14 +732,7 @@ func (w *MainWindow) exEdit(path string) error {
 		w.OpenFile()
 		return nil
 	}
-	if strings.HasPrefix(path, "~/") {
-		if home, err := os.UserHomeDir(); err == nil {
-			path = filepath.Join(home, path[2:])
-		}
-	}
-	if !filepath.IsAbs(path) && w.currentFile != "" {
-		path = filepath.Join(filepath.Dir(w.currentFile), path)
-	}
+	path = w.pathOf(path)
 	if _, err := os.Stat(path); err != nil {
 		return fmt.Errorf(T("No file %s"), path)
 	}

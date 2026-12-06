@@ -108,6 +108,20 @@ func (w *MainWindow) editorKeys() string {
 	return w.docFile.editorKeys()
 }
 
+// pathOf is a path typed (:e, :w, :export): ~ the home, relative to
+// the file's folder.
+func (w *docFile) pathOf(p string) string {
+	if strings.HasPrefix(p, "~/") {
+		if home, err := os.UserHomeDir(); err == nil {
+			p = filepath.Join(home, p[2:])
+		}
+	}
+	if !filepath.IsAbs(p) && w.currentFile != "" {
+		p = filepath.Join(filepath.Dir(w.currentFile), p)
+	}
+	return p
+}
+
 // languageFor is lang as the script's language is set (setLanguage): ""
 // the preferences' language for new scripts, one conf does not know
 // English, else as conf names it (hi-deva: hi-Deva).

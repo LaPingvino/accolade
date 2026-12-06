@@ -344,53 +344,6 @@ func (s *Settings) SetStringSlice(key string, value []string) {
 	s.dirty = true
 }
 
-// Recent files management
-func (s *Settings) AddRecentFile(filePath string) {
-	recentFiles := s.GetStringSlice("recent-files")
-	maxRecent := s.GetInt("max-recent-files")
-
-	// Remove if already exists
-	for i, file := range recentFiles {
-		if file == filePath {
-			recentFiles = append(recentFiles[:i], recentFiles[i+1:]...)
-			break
-		}
-	}
-
-	// Add to beginning
-	recentFiles = append([]string{filePath}, recentFiles...)
-
-	// Limit to max items
-	if len(recentFiles) > maxRecent {
-		recentFiles = recentFiles[:maxRecent]
-	}
-
-	s.SetStringSlice("recent-files", recentFiles)
-}
-
-func (s *Settings) GetRecentFiles() []string {
-	files := s.GetStringSlice("recent-files")
-
-	// Filter out files that no longer exist
-	validFiles := make([]string, 0, len(files))
-	for _, file := range files {
-		if _, err := os.Stat(file); err == nil {
-			validFiles = append(validFiles, file)
-		}
-	}
-
-	// Update the list if it changed
-	if len(validFiles) != len(files) {
-		s.SetStringSlice("recent-files", validFiles)
-	}
-
-	return validFiles
-}
-
-func (s *Settings) ClearRecentFiles() {
-	s.SetStringSlice("recent-files", []string{})
-}
-
 // Window state management
 func (s *Settings) SaveWindowState(size fyne.Size, position fyne.Position, maximized bool) {
 	s.SetInt("window-width", int(size.Width))

@@ -251,19 +251,6 @@ func (t *tuiSession) openArg(arg string) error {
 	return t.open(path)
 }
 
-// pathOf is a path typed: ~ the home, relative to the file's folder.
-func (t *tuiSession) pathOf(p string) string {
-	if strings.HasPrefix(p, "~/") {
-		if home, err := os.UserHomeDir(); err == nil {
-			p = filepath.Join(home, p[2:])
-		}
-	}
-	if !filepath.IsAbs(p) && t.currentFile != "" {
-		p = filepath.Join(filepath.Dir(t.currentFile), p)
-	}
-	return p
-}
-
 // saveAsked saves, asking for a name if the document has none.
 func (t *tuiSession) saveAsked() error {
 	if t.currentFile == "" {
@@ -543,18 +530,9 @@ func (t *tuiSession) toggleLineNumbers() {
 // command: the terminal's own, the registry's that run here, else it
 // says where it is in the window.
 func (t *tuiSession) runExCommand(name, arg string) error {
-	c, amb := exCommands().lookup(name)
-	if c == nil {
-		if len(amb) > 0 {
-			if len(amb) > 6 {
-				amb = append(amb[:6], "…")
-			}
-			return fmt.Errorf(T("E464: :%s is more than one command: %s (Tab lists them)"), name, strings.Join(amb, ", "))
-		}
-		return fmt.Errorf(T("E492: not an editor command: %s (:help lists them)"), name)
-	}
-	if c.argReq && arg == "" {
-		return fmt.Errorf(T(":%s wants %s (Tab lists them)"), c.name, c.usage)
+	c, err := exCommandFor(name, arg)
+	if err != nil {
+		return err
 	}
 	if run, ok := tuiExRuns[c.name]; ok {
 		return run(t, arg)
@@ -590,29 +568,11 @@ var tuiExRuns = map[string]func(t *tuiSession, arg string) error{
 		return fmt.Errorf(T("No help for %q"), arg)
 	},
 	"scene": func(t *tuiSession, arg string) error {
-		items := t.outline()
-		num, _, _ := strings.Cut(arg, " ") // "2" or "2 EXT. FIELD": the second scene
-		n := 0
-		for _, it := range items {
-			if it.Scene {
-				n++
-			}
-			if strings.EqualFold(it.Text, arg) || it.Scene && strconv.Itoa(n) == num {
-				t.goToLine(it.Line)
-				return nil
-			}
+		line, err := sceneLine(t.outline(), arg)
+		if err == nil {
+			t.goToLine(line)
 		}
-		var choices []exChoice
-		for i, it := range items {
-			choices = append(choices, exChoice{text: it.Text, label: strconv.Itoa(i)})
-		}
-		m := exFilter(choices, arg)
-		if len(m) == 0 {
-			return fmt.Errorf(T("No scene or section like %q"), arg)
-		}
-		i, _ := strconv.Atoi(m[0].label)
-		t.goToLine(items[i].Line)
-		return nil
+		return err
 	},
 	"element": func(t *tuiSession, arg string) error {
 		var choices []exChoice
@@ -1053,17 +1013,21 @@ func wordDiffText(r scriptdiff.Row) string {
 	return b.String()
 }
 
-// showRecent lists the files opened last; Enter opens one.
+// showRecent lists the files opened last that still exist (Open
+// Recent's); Enter opens one, the last row clears the list.
 func (t *tuiSession) showRecent() {
 	l := &tuiList{title: cmd("file.recent").labelIn(t.cmdEnv())}
-	if t.settings != nil {
-		for _, p := range t.settings.GetStringSlice("recent-files") {
-			l.rows = append(l.rows, tuiRow{text: p, act: func() {
-				if err := t.openArg(p); err != nil {
-					t.setStatus(err.Error())
-				}
-			}})
-		}
+	for _, p := range t.recentFiles() {
+		l.rows = append(l.rows, tuiRow{text: p, act: func() {
+			if err := t.openArg(p); err != nil {
+				t.setStatus(err.Error())
+			}
+		}})
+	}
+	if len(l.rows) == 0 {
+		l.rows = append(l.rows, tuiRow{text: T("No recent scripts")})
+	} else {
+		l.rows = append(l.rows, tuiRow{text: T("Clear List"), act: func() { t.clearRecent(); t.list = nil }})
 	}
 	t.showList(l)
 }
