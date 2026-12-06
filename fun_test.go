@@ -82,7 +82,7 @@ func TestFunRuns(t *testing.T) {
 // as the sample's scenes.
 func TestFunSamplePDF(t *testing.T) {
 	w := sampleWindow(t, sampleAccolade)
-	text, _ := w.writerVersion()
+	text, _ := w.writerVersion(w.textEditor.Text())
 	out := filepath.Join(t.TempDir(), "sample.pdf")
 	if err := exportAs(text, out, "pdf", w.writerJob(w.pageSetup(), "pdf", text, nil)); err != nil {
 		t.Fatal(err)

@@ -53,7 +53,7 @@ func TestExportKindle(t *testing.T) {
 	w := newTestWindow(t, accoladeScript)
 	ed := NewExportDialog(w)
 	out := filepath.Join(t.TempDir(), "barn.azw3")
-	if err := ed.performExportJob(accoladeScript, out, "azw3", ed.job()); err != nil {
+	if err := exportFile(accoladeScript, out, "azw3", ed.job()); err != nil {
 		t.Fatal(err)
 	}
 	if info, err := os.Stat(out); err != nil || info.Size() == 0 {

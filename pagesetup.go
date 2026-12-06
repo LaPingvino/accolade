@@ -13,6 +13,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/lexington/lex"
+	"github.com/LaPingvino/lexington/writer"
 )
 
 // Page Setup (LOOP.md, Joop 2026-11-21: "split out the export settings
@@ -220,6 +221,24 @@ func (w *docFile) outputJob(p pageSetup, format, text string, part func(*exportJ
 func (w *docFile) writerJob(p pageSetup, format, text string, part func(*exportJob)) exportJob {
 	p.revisions, p.revisedOnly, p.numberScenes = false, false, false
 	return w.layersJob(p, format, text, part, false)
+}
+
+// exportJobOf is an export of text as format with the page setup p, of
+// the part of it part sets (nil all): the writer's version (version)
+// laid out without production's layers (revision marks, locked pages,
+// the breakdown, scene numbers), which belong to the script now; in mode
+// (clean, or roundtrip: the zero mode, as every other job's).
+func (w *docFile) exportJobOf(p pageSetup, format, version, text string, part func(*exportJob), mode writer.Mode) exportJob {
+	var j exportJob
+	if version == versionWriter {
+		j = w.writerJob(p, format, text, part)
+	} else {
+		j = w.outputJob(p, format, text, part)
+	}
+	if mode.Clean() {
+		j.mode = mode
+	}
+	return j
 }
 
 // layersJob is outputJob, with production's layers or without.

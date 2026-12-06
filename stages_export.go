@@ -43,7 +43,7 @@ var writerStrip = fountain.StripOptions{SceneNumbers: true, Omitted: true}
 
 // writerDraft is the writer's draft as locked: the first issue's text
 // (White) and its name, or the script now and "" before any issue.
-func (w *MainWindow) writerDraft() (text, from string) {
+func (w *docFile) writerDraft(now string) (text, from string) {
 	h := w.extrasHome()
 	if ds, err := readIssues(h); err == nil {
 		for _, d := range ds {
@@ -57,19 +57,20 @@ func (w *MainWindow) writerDraft() (text, from string) {
 			break
 		}
 	}
-	return w.textEditor.Text(), ""
+	return now, ""
 }
 
-// writerVersion is the writer's version's text, and the issue it is of.
-func (w *MainWindow) writerVersion() (text, from string) {
-	text, from = w.writerDraft()
+// writerVersion is the writer's version's text, and the issue it is of
+// (now: the script now, the version before any issue).
+func (w *docFile) writerVersion(now string) (text, from string) {
+	text, from = w.writerDraft(now)
 	return fountain.Strip(text, w.sceneHeaders(), writerStrip), from
 }
 
 // versionAbout says what a version is, for the dialog.
 func (w *MainWindow) versionAbout(v string) string {
 	if v == versionWriter {
-		if _, from := w.writerDraft(); from != "" {
+		if _, from := w.writerDraft(w.textEditor.Text()); from != "" {
 			return T("The writer's draft as locked (%s): no scene numbers, OMITTED scenes, revisions or production data.", from)
 		}
 		return T("The script now, as the writer has it (nothing is locked yet): no scene numbers, OMITTED scenes or production data.")

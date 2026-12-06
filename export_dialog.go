@@ -333,7 +333,7 @@ func (ed *ExportDialog) versionChanged() {
 // now.
 func (ed *ExportDialog) content() string {
 	if ed.version() == versionWriter {
-		text, _ := ed.window.writerVersion()
+		text, _ := ed.window.writerVersion(ed.window.textEditor.Text())
 		return text
 	}
 	return ed.window.textEditor.Text()
@@ -431,7 +431,7 @@ func (ed *ExportDialog) previewExport() {
 			r.d, r.err = drawScript(content, out, job)
 			r.scripts = unshapedScripts(content, job.lang())
 		} else {
-			r.err = ed.performExportJob(content, out, format, job)
+			r.err = exportFile(content, out, format, job)
 		}
 		return r
 	}, func(r made) {
@@ -550,7 +550,7 @@ func (ed *ExportDialog) runExport() {
 
 	// Perform export in goroutine
 	job := ed.jobFor(content) // the options, read here on the UI thread
-	inBackground(func() error { return ed.performExportJob(content, outputPath, format, job) },
+	inBackground(func() error { return exportFile(content, outputPath, format, job) },
 		func(err error) { ed.finishExport(err, outputPath) })
 }
 
@@ -583,31 +583,16 @@ func (ed *ExportDialog) jobFor(content string) exportJob {
 		j.sides = ed.chosenSides()
 		j.cueWords = ed.chosenCueWords()
 	}
-	var j exportJob
-	if ed.version() == versionWriter {
-		j = ed.window.writerJob(ed.pageSetup(), ed.format(), content, part)
-	} else {
-		j = ed.window.outputJob(ed.pageSetup(), ed.format(), content, part)
-	}
-	if m := ed.mode(); m.Clean() { // (roundtrip: the zero mode, as every other job's)
-		j.mode = m
-	}
-	return j
+	return ed.window.exportJobOf(ed.pageSetup(), ed.format(), ed.version(), content, part, ed.mode())
 }
 
-func (ed *ExportDialog) performExport(content, outputPath, format string) error {
-	return ed.performExportJob(content, outputPath, format, ed.job())
-}
-
-// performExportJob exports with options read beforehand (off the UI
-// thread it must not read the widgets).
-func (ed *ExportDialog) performExportJob(content, outputPath, format string, job exportJob) error {
+// exportFile exports content as format (an export format's id) to
+// outputPath with job: Export…, and a terminal's :export, alike.
+func exportFile(content, outputPath, format string, job exportJob) error {
 	noteOutput() // an issue made before it may go out with it (issue_undo.go)
 	switch format {
-	case "txt":
-		return ed.exportToTXT(content, outputPath)
-	case "text-fountain":
-		return ed.exportToFountain(content, outputPath)
+	case "txt", "text-fountain": // the script as it is: Fountain already
+		return writeFileAtomic(outputPath, []byte(content))
 	case "opml":
 		return writeOutline(content, job.scenes, outputPath)
 	case "treatment-pdf":
@@ -619,17 +604,6 @@ func (ed *ExportDialog) performExportJob(content, outputPath, format string, job
 		return fmt.Errorf(T("unsupported export format: %s"), format)
 	}
 	return exportAs(content, outputPath, format, job)
-}
-
-func (ed *ExportDialog) exportToTXT(content, outputPath string) error {
-	return writeFileAtomic(outputPath, []byte(content))
-}
-
-// exportToFountain writes the script as it is: Fountain already. (It
-// used to trim every line, which turned a dialogue's "  " blank line
-// into the end of the speech.)
-func (ed *ExportDialog) exportToFountain(content, outputPath string) error {
-	return writeFileAtomic(outputPath, []byte(content))
 }
 
 func (ed *ExportDialog) finishExport(err error, outputPath string) {

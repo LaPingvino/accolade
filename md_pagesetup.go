@@ -56,13 +56,24 @@ var (
 	mdNumberings  = []string{TL("Through the document"), TL("Again in each chapter")}
 )
 
+// markdownPageSetup is the document's page setup, with the window's
+// library as last read (its citations).
 func (w *MainWindow) markdownPageSetup() mdPageSetup {
+	p := w.docFile.markdownPageSetup()
+	p.lib = w.library()
+	return p
+}
+
+// markdownPageSetup is the document's page setup as the settings have
+// it, its pictures read as the document's; no library (an export reads
+// it: exportMarkdownDoc).
+func (w *docFile) markdownPageSetup() mdPageSetup {
 	if w.settings == nil {
-		return mdPageSetup{pics: w.pictures(), lib: w.library()}
+		return mdPageSetup{pics: w.pictures()}
 	}
 	p := mdPageSetup{paper: w.settings.GetString(mdPaperPref), titlePage: w.settings.GetBoolean(mdTitlePagePref),
 		notesPerChapter: w.settings.GetBoolean(mdNotesPerChapterPref), altCaptions: w.settings.GetBoolean(mdAltCaptionsPref),
-		pics: w.pictures(), lib: w.library()}
+		pics: w.pictures()}
 	if i := slices.Index(mdNotesPlaces, w.settings.GetString(mdNotesPref)); i > 0 {
 		p.notesAt = prose.NotesPlace(i)
 	}

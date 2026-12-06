@@ -235,3 +235,73 @@ func TestTUIImportKeptOnSave(t *testing.T) {
 		})
 	}
 }
+
+// Every export runs in the terminal through the window's export code: a
+// script's formats and a Markdown document's, beside the file, written
+// as the window's Export writes them.
+func TestTUIExports(t *testing.T) {
+	dir := t.TempDir()
+	script := filepath.Join(dir, "film.fountain")
+	os.WriteFile(script, []byte("Title: Film\n\nINT. HALL - DAY\n\n= Anna arrives.\n\nAnna waits.\n\nANNA\nIs he coming?\n"), 0o644)
+	m, _ := newTestTUI(t, "", "vim", 80, 24)
+	ts := m.t
+	if err := ts.open(script); err != nil {
+		t.Fatal(err)
+	}
+	w, _ := newDialogTestWindow(t)
+	if err := w.LoadFile(script); err != nil {
+		t.Fatal(err)
+	}
+	ed := NewExportDialog(w)
+	for _, c := range []struct{ cmd, file, format string }{
+		{":export fdx<Enter>", "film.fdx", "fdx"},
+		{":export html<Enter>", "film.html", "html"},
+		{":export text-fountain " + filepath.Join(dir, "copy.fountain") + "<Enter>", "copy.fountain", "text-fountain"},
+		{":export-outline<Enter>", "film.opml", "opml"},
+		{":export pdf<Enter>", "film.pdf", ""},
+		{":export-treatment docx<Enter>", "film.docx", ""},
+	} {
+		tuiType(m, c.cmd)
+		out := filepath.Join(dir, c.file)
+		got, err := os.ReadFile(out)
+		if err != nil {
+			t.Errorf("%s: nothing written (%s): %v", c.cmd, ts.status, err)
+			continue
+		}
+		if !strings.Contains(ts.status, out) {
+			t.Errorf("%s: says %q", c.cmd, ts.status)
+		}
+		if c.format == "" {
+			continue
+		}
+		ed.formatSelect.SetSelected(exportFormatLabel(c.format))
+		want := filepath.Join(t.TempDir(), c.file)
+		if err := exportFile(w.textEditor.Text(), want, c.format, ed.job()); err != nil {
+			t.Fatal(err)
+		}
+		if w, _ := os.ReadFile(want); string(w) != string(got) {
+			t.Errorf("%s: the terminal's export differs from the window's:\n%s\n---\n%s", c.cmd, got, w)
+		}
+	}
+	tuiType(m, ":export-clean<Enter>")
+	if _, err := os.Stat(filepath.Join(dir, "film - clean.fountain")); err != nil {
+		t.Errorf("clean copy: %v (%s)", err, ts.status)
+	}
+
+	// a Markdown document
+	md := filepath.Join(dir, "CHECKLIST.md")
+	os.WriteFile(md, []byte("# Checklist\n\n- one\n- *two*\n"), 0o644)
+	if err := ts.open(md); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ cmd, file string }{
+		{":export html<Enter>", "CHECKLIST.html"},
+		{":export docx<Enter>", "CHECKLIST.docx"},
+		{":export-as-pdf<Enter>", "CHECKLIST.pdf"},
+	} {
+		tuiType(m, c.cmd)
+		if _, err := os.Stat(filepath.Join(dir, c.file)); err != nil {
+			t.Errorf("%s: %v (%s)", c.cmd, err, ts.status)
+		}
+	}
+}

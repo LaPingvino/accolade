@@ -3,16 +3,19 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"fyne.io/fyne/v2"
+	"github.com/LaPingvino/lexington/writer"
 
 	"github.com/LaPingvino/accolade/docs/help"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
@@ -337,38 +340,115 @@ func (t *tuiSession) saveVersionArg(arg string) error {
 	return nil
 }
 
-// exportArg exports the script as the format arg names (its id: pdf,
-// fdx, html …), beside it, through Lexington as the Export dialog's
-// formats; no format: the line asks, completing them.
-func (t *tuiSession) exportArg(arg string) error {
-	if arg == "" {
-		t.askEx("export ")
+// exportArg exports as the format arg names (its id, then a path if
+// given: :export pdf ~/out/film.pdf), through the window's export code
+// with the page setup's settings: a script's (exportFile), a Markdown
+// document's (exportMarkdownDoc); beside the file unless a path is
+// given, and said where. No format: a list of them.
+func (t *tuiSession) exportArg(arg string) error { return t.exportVersion(arg, versionShooting) }
+
+// exportVersion is exportArg for a script's version: the writer's
+// (Export Writer's Version) or the script now with production's layers.
+func (t *tuiSession) exportVersion(arg, version string) error {
+	id, path, _ := strings.Cut(strings.TrimSpace(arg), " ")
+	id = strings.ToLower(id)
+	if id == "" {
+		t.showExports(version)
 		return nil
 	}
+	text := t.ed.Text()
+	var out string
 	if t.markdown {
-		return errors.New(tuiWayOut(cmd("file.export"), t.cmdEnv(), t.currentFile))
-	}
-	id := strings.ToLower(strings.TrimSpace(arg))
-	var f exportFormat
-	for _, e := range exportFormatList() {
-		if e.id == id {
-			f = e
+		i := slices.IndexFunc(markdownExports(), func(f mdExportFormat) bool { return f.id == id })
+		if i < 0 {
+			return fmt.Errorf(T("No export format %q (Tab lists them)"), id)
+		}
+		f := markdownExports()[i]
+		out = t.exportPath(path, f.ext)
+		page := t.markdownPageSetup()
+		if err := exportMarkdownDoc(text, markdownTitle(text, t.scriptName()), out, f, page, page.titlePageOf(text, t.scriptName()), t.citeInputsFor(text)); err != nil {
+			return fmt.Errorf(T("export failed: %v"), err)
+		}
+	} else {
+		i := slices.IndexFunc(exportFormatList(), func(f exportFormat) bool { return f.id == id })
+		if i < 0 {
+			return fmt.Errorf(T("No export format %q (Tab lists them)"), id)
+		}
+		f := exportFormatList()[i]
+		if version == versionWriter {
+			text, _ = t.writerVersion(text)
+		}
+		out = t.exportPath(path, f.ext)
+		var mode writer.Mode
+		if hasModes(f) {
+			mode = rememberedMode(t.settings, f.id)
+		}
+		if err := exportFile(text, out, f.id, t.exportJobOf(t.pageSetup(), f.id, version, text, nil, mode)); err != nil {
+			return fmt.Errorf(T("export failed: %v"), err)
 		}
 	}
-	if f.id == "" || !f.lexington {
-		return fmt.Errorf(T("No export format %q (Tab lists them)"), id)
+	t.setStatus(T("Exported to %s", out))
+	return nil
+}
+
+// exportPath is where an export with extension ext goes: path if given
+// (a folder: the script's name in it), else beside the script (an
+// unsaved one's in the working folder, by the name Save suggests); never
+// the script itself.
+func (t *tuiSession) exportPath(path, ext string) string {
+	name := cmp.Or(t.scriptName(), t.untitledName())
+	stem := strings.TrimSuffix(filepath.Base(name), filepath.Ext(name))
+	dir := "."
+	if t.currentFile != "" {
+		dir = filepath.Dir(t.currentFile)
 	}
-	if t.currentFile == "" {
-		return errors.New(T("No file name yet: :w name.fountain (or name.accolade) saves it"))
+	out := filepath.Join(dir, stem+"."+ext)
+	if path = strings.TrimSpace(path); path != "" {
+		out = t.pathOf(path)
+		if st, err := os.Stat(out); err == nil && st.IsDir() {
+			out = filepath.Join(out, stem+"."+ext)
+		}
 	}
-	out := strings.TrimSuffix(t.currentFile, filepath.Ext(t.currentFile)) + "." + f.ext
-	if out == t.currentFile {
-		out = strings.TrimSuffix(t.currentFile, filepath.Ext(t.currentFile)) + "-export." + f.ext
+	if t.currentFile != "" && sameFile(out, t.currentFile) {
+		out = strings.TrimSuffix(out, filepath.Ext(out)) + "-export." + ext
 	}
-	conf := t.lex()
-	job := exportJob{format: t.scriptFormatKey(), conf: conf, scenes: conf.headers(t.language), language: t.language,
-		includeFrom: t.currentFile, titleTemplate: t.titleTemplate()}
-	if err := exportAs(t.ed.Text(), out, f.id, job); err != nil {
+	return out
+}
+
+// showExports lists the export formats; Enter exports to one beside the
+// script.
+func (t *tuiSession) showExports(version string) {
+	l := &tuiList{title: cmd("file.export").labelIn(t.cmdEnv())}
+	add := func(id, label string) {
+		l.rows = append(l.rows, tuiRow{text: id + "  " + label, act: func() {
+			if err := t.exportVersion(id, version); err != nil {
+				t.setStatus(err.Error())
+			}
+		}})
+	}
+	if t.markdown {
+		for _, f := range markdownExports() {
+			add(f.id, T(f.label))
+		}
+	} else {
+		for _, f := range exportFormatList() {
+			add(f.id, f.label)
+		}
+	}
+	t.showList(l)
+}
+
+// exportClean writes the clean copy (Export Clean Fountain…): what was
+// chosen last taken out, beside the script or at path.
+func (t *tuiSession) exportClean(path string) error {
+	out := t.exportPath(path, "fountain")
+	if strings.TrimSpace(path) == "" {
+		out = filepath.Join(filepath.Dir(out), t.cleanFileName())
+	}
+	if t.currentFile != "" && sameFile(out, t.currentFile) {
+		return errors.New(T("that is the script itself: the clean copy needs a name of its own"))
+	}
+	if err := writeFileAtomic(out, []byte(t.cleanText(t.ed.Text(), cleanOptions(t.settings)))); err != nil {
 		return err
 	}
 	t.setStatus(T("Exported to %s", out))

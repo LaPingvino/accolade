@@ -62,7 +62,7 @@ type citeInputs struct {
 }
 
 // citeInputsFor gathers where text (the window's document) is.
-func (w *MainWindow) citeInputsFor(text string) citeInputs {
+func (w *docFile) citeInputsFor(text string) citeInputs {
 	front := cite.FrontOf(text)
 	in := citeInputs{place: cite.Place{Front: front.Bibliography}, bundle: w.bundle, csl: front.CSL}
 	if w.settings != nil {
