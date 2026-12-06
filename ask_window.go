@@ -79,6 +79,7 @@ func (a windowAsker) askForm(f askForm, done func([]askField)) {
 		case askText:
 			e := widget.NewEntry()
 			e.SetText(fl.text)
+			e.SetPlaceHolder(fl.placeholder)
 			if fl.check != nil {
 				e.Validator = func(s string) error {
 					if err := fl.check(s); err != nil {

@@ -92,6 +92,9 @@ type docFile struct {
 	schedule      scheduleState
 	numbers       numbersSeen
 	storeFollowed func(tags, strips bool)
+	// followedLast is the last rename or move the extras followed, for
+	// Undo and Redo to take them with it (characters_rename.go)
+	followedLast *followed
 	// the keys' state: the Final Draft flow's (keyflow.go), the ex line's
 	// (ex.go)
 	flow    keyFlow

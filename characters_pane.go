@@ -11,7 +11,6 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
@@ -390,59 +389,15 @@ func (p *charactersPane) next(key string, step int) {
 		return
 	}
 	c := m.chars[i]
-	places := c.places()
 	p.lit = key
 	p.list.Refresh()
 	w.ribbonFollow() // the Characters tab's current character (characters_tab.go)
-	if len(places) == 0 {
-		w.setStatus(T("%s has no lines yet", c.Name))
+	if !stepToCharacter(w, m, c, step) {
 		return
 	}
-	e := w.textEditor
-	cur := e.CursorOffset()
-	if a, b := e.Buffer().Selection(); a != b {
-		cur = min(a, b)
-	}
-	at := -1
-	if step > 0 {
-		at = nextPlace(places, cur)
-	} else {
-		for _, pl := range places {
-			if pl < cur {
-				at = pl
-			}
-		}
-		if at < 0 {
-			at = places[len(places)-1]
-		}
-	}
-	n := len([]rune(c.Name))
-	if len(c.Cues) > 0 {
-		for _, s := range c.Cues {
-			if s.start == at {
-				n = s.end - s.start
-			}
-		}
-	}
-	idx := 0
-	for k, pl := range places {
-		if pl == at {
-			idx = k + 1
-		}
-	}
-	e.Navigate(func(b *buffer.Buffer) {
-		end := min(at+n, b.Len())
-		b.SetCursor(end, false)
-		b.SetCursor(at, true)
-	})
 	if !w.scriptInMain() && w.mid.shown != "characters" { // the script's tab to the front, to see the cue (middle.go)
 		w.showMiddle("")
 	}
-	what := "cue"
-	if m.markdown {
-		what = "mention"
-	}
-	w.setStatus(T("%s: %s %d of %d", c.Name, what, idx, len(places)))
 }
 
 // charRow is a row of the list: the name (and cast number), the line
@@ -873,87 +828,15 @@ func (p *charactersPane) addNew(name string) {
 	}
 }
 
-// askRename asks for the new name and renames the character everywhere:
-// in the body; in the notes and the source too if asked (each with how
-// many places the name stands in it, off at first).
+// askRename asks for the new name and renames the character everywhere
+// (askRenameCharacter), the pane following.
 func (p *charactersPane) askRename(key string) {
-	c, ok := p.charOf(key)
-	if !ok {
-		return
-	}
-	entry := widget.NewEntry()
-	entry.SetText(c.Name)
-	w := p.w
-	places := renamePlacesIn(w.textEditor.Text(), w.markdown, w.sceneStarts(), key, c.Name, renameEverywhere, p.spellings(c))
-	n := len(places.body)
-	what := T("%s stands in %s (cues, action, dialogue, headings): each is renamed in its own case, in one undo step. "+
-		"The title page and the source links are left as they are.", c.Name, TN(n, "%d place", "%d places"))
-	if p.model.markdown {
-		what = T("%s stands in %s: each is renamed in its own case, in one undo step.", c.Name, TN(n, "%d place", "%d places"))
-	}
-	note := wrappedLabel(what)
-	items := []*widget.FormItem{widget.NewFormItem(T("New name"), entry), widget.NewFormItem("", note)}
-	inNotes, inSource := renameChecks(places)
-	label := T("Also in")
-	if inNotes != nil {
-		items = append(items, widget.NewFormItem(label, inNotes))
-		label = ""
-	}
-	if inSource != nil {
-		it := widget.NewFormItem(label, inSource)
-		it.HintText = T("Its links and cut entries follow")
-		items = append(items, it)
-	}
-	dialog.ShowForm(T("Rename %s", c.Name), T("Rename"), T("Cancel"), items, func(ok bool) {
-		if ok {
-			also := renameAlso{notes: inNotes != nil && inNotes.Checked, source: inSource != nil && inSource.Checked}
-			p.renameIn(key, entry.Text, renameEverywhere, also)
-		}
-	}, w.fyneWindow)
-	w.fyneWindow.Canvas().Focus(entry)
-}
-
-// renameChecks are Rename Everywhere's choices besides the body: the
-// notes and the source, each where the name stands in it (nil: not),
-// off.
-func renameChecks(places renamePlaces) (notes, source *widget.Check) {
-	if n := len(places.notes); n > 0 {
-		notes = widget.NewCheck(T("the notes (%s)", TN(n, "%d place", "%d places")), nil)
-	}
-	if n := len(places.source); n > 0 {
-		source = widget.NewCheck(T("the source (%s)", TN(n, "%d place", "%d places")), nil)
-	}
-	return notes, source
+	askRenameCharacter(p.w, p.model, key, func(newKey string) { p.followRename(key, newKey) })
 }
 
 // askMerge asks which character this one is, and merges it into them.
 func (p *charactersPane) askMerge(key string) {
-	c, ok := p.charOf(key)
-	if !ok {
-		return
-	}
-	var names []string
-	byName := map[string]string{}
-	for _, o := range p.model.chars {
-		if o.Key != key && !o.Not {
-			names = append(names, o.Name)
-			byName[o.Name] = o.Name
-		}
-	}
-	if len(names) == 0 {
-		p.w.setStatus(T("No other character to merge %s into", c.Name))
-		return
-	}
-	pick := widget.NewSelect(trAll(names), nil)
-	pick.SetSelected(T(names[0]))
-	note := wrappedLabel(T("%s's cues take the other name, and their notes go together. Action and dialogue stay as written.", c.Name))
-	dialog.ShowForm(T("Merge %s Into…", c.Name), T("Merge"), T("Cancel"), []*widget.FormItem{
-		widget.NewFormItem(T("Into"), pick), widget.NewFormItem("", note),
-	}, func(ok bool) {
-		if ok && fromUI(pick.Selected) != "" {
-			p.rename(key, byName[fromUI(pick.Selected)], renameCues)
-		}
-	}, p.w.fyneWindow)
+	askMergeCharacter(p.w, p.model, key, func(newKey string) { p.followRename(key, newKey) })
 }
 
 // rename renames or merges the character (scope), the pane following.
@@ -963,110 +846,40 @@ func (p *charactersPane) rename(key, name string, scope renameScope) {
 
 // renameIn is rename, in the blocks also asked for besides the body.
 func (p *charactersPane) renameIn(key, name string, scope renameScope, also renameAlso) {
-	c, ok := p.charOf(key)
-	if !ok || strings.TrimSpace(name) == "" {
-		return
+	if renameCharacterAs(p.w, p.model, key, name, scope, also) {
+		p.followRename(key, charKey(name))
 	}
-	if p.w.markdown {
-		scope = renameEverywhere
-	}
-	if o, ok := p.charOf(charKey(name)); ok && scope == renameEverywhere && o.Key != key {
-		p.w.setStatus(T("%s is a character already: Merge Into… makes one of the two", o.Name))
-		return
-	}
-	n := p.w.renameCharacter(key, name, scope, p.spellings(c), also)
-	if n == 0 && charKey(name) == key {
-		return
-	}
-	p.w.setStatus(renameStatus(n, c.Name, strings.TrimSpace(name), scope == renameCues))
+}
+
+// followRename shows the character renamed (key, now newKey).
+func (p *charactersPane) followRename(key, newKey string) {
 	if p.open == key {
-		p.open = charKey(name)
+		p.open = newKey
 	}
-	p.lit = charKey(name)
+	p.lit = newKey
 	p.read()
 }
 
-// spellings are the ways the character is written in the script: its
-// name as listed and its cues (a rename takes them in any case).
-func (p *charactersPane) spellings(c charInfo) []string {
-	out := []string{c.Name}
-	for _, s := range c.Cues {
-		out = append(out, s.name)
-	}
-	if c.Entry >= 0 && c.Entry < len(p.model.list.entries) {
-		out = append(out, p.model.list.entries[c.Entry].Name)
-	}
-	return out
-}
+// spellings are the ways the character is written in the script.
+func (p *charactersPane) spellings(c charInfo) []string { return p.model.spellings(c) }
 
-// askAlias asks for another name of the character: the learned notes'
-// (characters: CUE = name), which the source's reading and the reports
-// take as theirs.
+// askAlias asks for another name of the character (askAliasCharacter).
 func (p *charactersPane) askAlias(key string) {
-	c, ok := p.charOf(key)
-	if !ok {
-		return
-	}
-	entry := widget.NewEntry()
-	entry.SetPlaceHolder(T("Annie, Miss Kovač"))
-	note := wrappedLabel(T("Another name the story or a cue has for %s: kept in the learned notes, read by the source pane and the reports.", c.Name))
-	dialog.ShowForm(T("Add an Alias of %s", c.Name), T("Add"), T("Cancel"), []*widget.FormItem{
-		widget.NewFormItem(T("Also called"), entry), widget.NewFormItem("", note),
-	}, func(ok bool) {
-		if ok {
-			p.addAlias(key, entry.Text)
-		}
-	}, p.w.fyneWindow)
-	p.w.fyneWindow.Canvas().Focus(entry)
+	askAliasCharacter(p.w, p.model, key, p.read)
 }
 
 // addAlias makes each name (parted by commas) another name of the
 // character, as one undo step.
 func (p *charactersPane) addAlias(key, names string) {
-	c, ok := p.charOf(key)
-	if !ok {
-		return
-	}
-	l := learnedOf(p.w.textEditor.Text())
-	cue := c.Name
-	for _, a := range l.Aliases {
-		if charKey(a.Cue) == key {
-			cue = a.Cue
-		}
-	}
-	added := 0
-	for _, n := range strings.Split(names, ",") {
-		if n = strings.TrimSpace(n); n != "" && charKey(n) != key {
-			l.addAlias(cue, n)
-			added++
-		}
-	}
-	if added > 0 && p.w.writeLearned(l, false) {
-		p.w.setStatus(T("%s: %s added", c.Name, nOf(added, "alias", "aliases")))
+	if addCharacterAlias(p.w, p.model, key, names) {
 		p.read()
 	}
 }
 
-// setNot puts the name on the learned notes' not characters list (on:
-// left out of the pane's characters and the source's reading) or takes
-// it off.
+// setNot puts the name on the learned notes' not characters list or
+// takes it off (setNotCharacter).
 func (p *charactersPane) setNot(key string, on bool) {
-	c, ok := p.charOf(key)
-	if !ok {
-		return
-	}
-	l := learnedOf(p.w.textEditor.Text())
-	if on {
-		l.addNot(c.Name)
-	} else {
-		l.dropNot(c.Name)
-	}
-	if p.w.writeLearned(l, false) {
-		if on {
-			p.w.setStatus(T("%s is not a character now (the learned notes' not characters)", c.Name))
-		} else {
-			p.w.setStatus(T("%s is a character again", c.Name))
-		}
+	if setNotCharacter(p.w, p.model, key, on) {
 		p.read()
 	}
 }

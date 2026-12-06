@@ -189,7 +189,7 @@ var tuiWindowOnly = map[string]string{
 	"view.unfoldAll": "", "view.openAlone": "", "view.zoomIn": "", "view.zoomOut": "", "view.showAll": "",
 	"view.nextPart": "", "view.previousPart": "", "view.dialogueOnly": "", "view.hideTitlePage": tuiPDF + " -notitlepage",
 	"view.timelineStrip": "", "view.fullscreen": "",
-	"view.nextPane": "", "view.previousPane": "", "view.keyTips": "", "view.characters": "", "view.cards": "",
+	"view.nextPane": "", "view.previousPane": "", "view.keyTips": "", "view.cards": "",
 	"view.references": "", "view.changes": "", "view.dock": "", "view.paneTop": "", "view.paneBottom": "",
 	"view.paneMiddle": "", "view.paneSide": "", "view.midNext": "", "view.midPrev": "", "view.stages": "",
 	"view.tableRead": "", "view.ribbonLock": "", "view.topRowAdd": "", "view.topRowReset": "", "view.tip": "",
@@ -224,8 +224,7 @@ var tuiWindowOnly = map[string]string{
 	"titlepage.toScript": "", "titlepage.add.title": "", "titlepage.add.credit": "", "titlepage.add.author": "",
 	"titlepage.add.source": "", "titlepage.add.draftdate": "", "titlepage.add.contact": "", "titlepage.add.notes": "",
 	"titlepage.add.copyright": "",
-	"chars.rename":            "", "chars.merge": "", "chars.alias": "", "chars.not": "", "chars.note": "",
-	"chars.nextCue": "", "chars.previousCue": "", "chars.scenes": "", "chars.close": "",
+	"chars.note":              "", "chars.close": "",
 	// the Revision tab's other items
 	"revision.takeTheirs": "", "revision.keepMine": "", "revision.dismiss": "", "revision.done": "",
 	"revision.restore": "", "revision.newScene": "", "revision.edit": "", "revision.removeDone": "",
@@ -256,6 +255,9 @@ func applyTUIMarks(r *registry) {
 		c.tui = m
 	}
 	for id, run := range tuiRuns() {
+		mark(id, tuiMark{run: run})
+	}
+	for id, run := range tuiFormRuns() { // through the asker (tui_forms.go)
 		mark(id, tuiMark{run: run})
 	}
 	for id, cli := range tuiWindowOnly {

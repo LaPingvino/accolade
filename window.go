@@ -129,8 +129,7 @@ type MainWindow struct {
 	// the Characters pane, and the last rename or structural move the
 	// extras followed, for Undo (characters_pane.go, characters_rename.go,
 	// structure_window.go)
-	charsPane    *charactersPane
-	followedLast *followed
+	charsPane *charactersPane
 	// asked is the dialog the window's asker opened last (ask_window.go)
 	asked *windowAsked
 	// structSel is what Expand Selection grew from, structPick the open

@@ -17,8 +17,9 @@ type askField struct {
 	// form's own (askNote); hint, if set, a line said under the field
 	label, note, hint string
 	kind              askKind
-	// text is a text field's value (its default, then what was typed)
-	text string
+	// text is a text field's value (its default, then what was typed);
+	// placeholder what an empty one shows in the window
+	text, placeholder string
 	// choices are a choice's options, chosen the one chosen (-1 none)
 	choices []string
 	chosen  int

@@ -91,7 +91,7 @@ func newTUISession(settings *Settings, path string) (*tuiSession, error) {
 	t.vim.fold = func(rune) {
 		t.setStatus(tuiWayOut(cmd("view.foldHere"), t.cmdEnv(), t.currentFile))
 	}
-	e.OnChanged = func(string) { t.hasChanges = true }
+	e.OnChanged = func(string) { t.hasChanges = true; t.followUndone() }
 	e.OnCursorChanged = func() { flowCursorMoved(t) }
 	t.vim.reset(t.editorKeys() != "standard")
 	if _, err := os.Stat(path); path != "" && errors.Is(err, os.ErrNotExist) { // a new file: written by :w
@@ -317,6 +317,7 @@ func (t *tuiSession) structTree(text string) (*structure.Tree, structure.Reader)
 // screenplay or Markdown, its locks; nothing of the window's views.
 func (t *tuiSession) cmdEnv() cmdEnv {
 	e := cmdEnv{markdown: t.markdown, pandoc: hasPandoc(), editorKeys: t.editorKeys()}
+	tuiCharactersEnv(&e)
 	if !t.markdown {
 		text := t.ed.Text()
 		e.locked = sceneLockOf(text).locked

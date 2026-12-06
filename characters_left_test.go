@@ -216,11 +216,13 @@ func TestRenameAlsoBlocks(t *testing.T) {
 	if len(places.body) != 2 || len(places.notes) != 1 || len(places.source) != 2 || len(places.links) != 1 {
 		t.Fatalf("places: body %d, notes %d, source %d, links %d", len(places.body), len(places.notes), len(places.source), len(places.links))
 	}
-	notes, source := renameChecks(places)
+	p.askRename("ANNA") // the choices, as the dialog asks them
+	notes, source := w.asked.checks[2], w.asked.checks[3]
 	if notes == nil || source == nil || notes.Checked || source.Checked ||
 		notes.Text != "the notes (1 place)" || source.Text != "the source (2 places)" {
 		t.Fatalf("the choices: %v %v", notes, source)
 	}
+	w.asked.cancel()
 	before := w.textEditor.Text()
 	p.renameIn("ANNA", "Hanna", renameEverywhere, renameAlso{})
 	got := w.textEditor.Text()
