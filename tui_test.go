@@ -609,3 +609,30 @@ func TestTUIProgressEndsItsLine(t *testing.T) {
 		t.Errorf("stderr %q: the progress line not ended once", out)
 	}
 }
+
+// A paste the terminal brackets comes in as one text, where the cursor
+// is, not as typed keys (no completion, no Enter's formatting); and Copy
+// reaches the system's clipboard (OSC 52) as Copy in the window does.
+func TestTUIPasteAndCopy(t *testing.T) {
+	m, _ := newTestTUI(t, "", "standard", 80, 24)
+	paste := "INT. BARN - DAY\n\nANNA\nRain.\n"
+	m.handle(tcell.NewEventPaste(true))
+	for _, r := range paste {
+		if r == '\n' {
+			m.handle(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+		} else {
+			m.handle(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		}
+	}
+	m.handle(tcell.NewEventPaste(false))
+	if got := m.t.ed.Text(); got != paste {
+		t.Errorf("pasted %q, want %q", got, paste)
+	}
+	var out string
+	m.t.copyOut = func(text string) { out = text }
+	m.t.selectAll()
+	tuiType(m, "<C-c>")
+	if out != paste {
+		t.Errorf("Copy put %q on the system's clipboard, want %q", out, paste)
+	}
+}

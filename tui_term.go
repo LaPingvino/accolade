@@ -118,6 +118,7 @@ func runTUI(file, note string) int {
 		return 1
 	}
 	defer s.Fini()
+	s.EnablePaste() // a paste as one text (bracketed paste), not as typed keys
 	m := newTUITerm(s, t)
 	t.keepAutoSaving(t.autoSaveInterval) // as Preferences say (tui_prefs.go)
 	m.run()
@@ -171,6 +172,21 @@ type tuiTerm struct {
 	top, listTop int
 	// keys are the Ctrl keys of the commands that run here
 	keys map[rune][]*command
+	// pasting: a bracketed paste is coming in, its text so far in paste
+	pasting bool
+	paste   []rune
+}
+
+// gather adds a pasted key's character to the paste.
+func (m *tuiTerm) gather(ev *tcell.EventKey) {
+	switch ev.Key() {
+	case tcell.KeyRune:
+		m.paste = append(m.paste, ev.Rune())
+	case tcell.KeyEnter, tcell.KeyCtrlJ:
+		m.paste = append(m.paste, '\n')
+	case tcell.KeyTab:
+		m.paste = append(m.paste, '\t')
+	}
 }
 
 func newTUITerm(s tcell.Screen, t *tuiSession) *tuiTerm {
@@ -212,8 +228,21 @@ func (m *tuiTerm) handle(ev tcell.Event) {
 	case *tcell.EventResize:
 		m.s.Sync()
 	case *tcell.EventKey:
+		if m.pasting { // a paste's keys, gathered until it ends
+			m.gather(ev)
+			return
+		}
 		m.key(tuiKeyFrom(ev))
 	case *tcell.EventPaste:
+		if ev.Start() {
+			m.pasting, m.paste = true, m.paste[:0]
+			return
+		}
+		m.pasting = false
+		if len(m.paste) > 0 {
+			m.t.pasted(string(m.paste))
+			m.draw()
+		}
 	}
 }
 

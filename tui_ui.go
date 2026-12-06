@@ -207,8 +207,26 @@ func (t *tuiSession) clipboard(cut, paste bool) {
 
 // Content and SetContent are the terminal's clipboard, as the editor's
 // shortcuts take one (fyne.Clipboard).
-func (t *tuiSession) Content() string           { return t.clip }
-func (t *tuiSession) SetContent(content string) { t.clip = content }
+func (t *tuiSession) Content() string { return t.clip }
+func (t *tuiSession) SetContent(content string) {
+	t.clip = content
+	if t.copyOut != nil { // and on the system's (OSC 52), as Copy in the window puts it there
+		t.copyOut(content)
+	}
+}
+
+// pasted is a paste the terminal brought (bracketed paste): inserted as
+// one text, as Paste inserts the clipboard, not typed key by key through
+// completion and Enter's formatting.
+func (t *tuiSession) pasted(text string) {
+	t.ed.TypedShortcut(&fyne.ShortcutPaste{Clipboard: pasteClip(text)})
+}
+
+// pasteClip is a paste's text as a clipboard, for the editor's Paste.
+type pasteClip string
+
+func (p pasteClip) Content() string   { return string(p) }
+func (p pasteClip) SetContent(string) {}
 
 // selectAll selects the whole text.
 func (t *tuiSession) selectAll() {
