@@ -224,6 +224,12 @@ func TestTUIHelixAndStandardKeys(t *testing.T) {
 	if got := m.t.ed.Text(); got != "one two!\n" {
 		t.Errorf("paste and undo: %q", got)
 	}
+	// Escape opens the command line with the standard keys; :editor-keys
+	// switches them, as the window's setting
+	tuiType(m, "<Esc>editor-keys Vim<Enter>")
+	if m.t.editorKeys() != "vim" || !m.t.vim.active() || m.t.vim.mode != vimNormal {
+		t.Errorf(":editor-keys Vim: keys %q, mode %v", m.t.editorKeys(), m.t.vim.mode)
+	}
 }
 
 // F10 opens the menu bar the registry makes; a command that runs here
@@ -449,12 +455,12 @@ func TestTUISavesAsTheWindow(t *testing.T) {
 			t.Fatal(err)
 		}
 		if strings.HasSuffix(c.name, ".accolade") {
-			gb, _, err1 := readBundle(gui)
-			tb, _, err2 := readBundle(tui)
+			gb, gt, err1 := readBundle(gui)
+			tb, tt, err2 := readBundle(tui)
 			if err1 != nil || err2 != nil {
 				t.Fatalf("%s: %v %v", c.name, err1, err2)
 			}
-			if string(gb.Info) != string(tb.Info) || gb.lang != tb.lang || gb.textName != tb.textName {
+			if string(gb.Info) != string(tb.Info) || gb.lang != tb.lang || gb.textName != tb.textName || string(gt) != string(tt) {
 				t.Errorf("%s: the bundles differ: %s / %s", c.name, gb.Info, tb.Info)
 			}
 			// and the terminal opens the window's

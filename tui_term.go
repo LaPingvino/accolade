@@ -103,23 +103,6 @@ func tuiHint(t *tuiSession) string {
 	return T("F10: the menu · F1: help · : the command line (:q quits)")
 }
 
-// tuiKeyOf is c's key as the terminal gives it ("Ctrl+S"): a Ctrl and a
-// letter alone; "" for none.
-func tuiKeyOf(c *command) string {
-	if len(c.keys) == 0 {
-		return ""
-	}
-	ks, ok := c.keys[0].(fyne.KeyboardShortcut)
-	if !ok || ks.Mod() != fyne.KeyModifierShortcutDefault {
-		return ""
-	}
-	k := string(ks.Key())
-	if len(k) != 1 || k[0] < 'A' || k[0] > 'Z' || strings.Contains("IMH", k) { // Tab, Enter and Backspace in a terminal
-		return ""
-	}
-	return "Ctrl+" + k
-}
-
 // bodyRows is how many rows the text (or a list) has.
 func (m *tuiTerm) bodyRows() int {
 	_, h := m.s.Size()
@@ -205,7 +188,7 @@ func (m *tuiTerm) key(k tuiKey) {
 		}
 		t.confirm(T("You have unsaved changes in %d window(s). Are you sure you want to quit?", 1), func() { t.quit = true })
 		return
-	case k.name == "Esc" && t.editorKeys() == "standard" && !t.ed.Buffer().HasSelection() && !t.ed.Buffer().HasOthers():
+	case k.name == "Esc" && t.editorKeys() == "standard":
 		t.askEx("") // the standard keys' way to the command line (vim's and helix's is :)
 		return
 	case k.ctrl && k.r != 0:

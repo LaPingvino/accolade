@@ -149,7 +149,7 @@ func (t *tuiSession) open(path string) error {
 // newDoc starts a new document in the session: a screenplay (the
 // sample one, or empty) or a Markdown document.
 func (t *tuiSession) newDoc(markdown bool, text string) {
-	t.docFile = docFile{settings: t.settings}
+	t.docFile = docFile{settings: t.settings, exState: t.exState} // the ex line's history stays
 	t.markdown = markdown
 	t.language = t.languageFor(t.lex(), "")
 	t.diffs, t.stepped = nil, nil

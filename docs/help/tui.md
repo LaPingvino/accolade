@@ -1,0 +1,35 @@
+# Accolade in a Terminal
+
+`accolade --tui film.fountain` opens the script in the terminal, over SSH too: an in-between from Lexington's command line to the full window. It reads and writes the same files as the window — a `.fountain`, a `.md`, an `.accolade` bundle with its versions — so you can go from one to the other at any time. Everything is plain text in one column: the cursor is where you write, the line under the text says what happened, and nothing is shown by a picture alone, so a screen reader reads it as it reads any terminal.
+
+`accolade --tui` alone starts a new screenplay; `:w name.fountain` (or `name.accolade`) gives it a file. `accolade --help` lists the ways in.
+
+## The screen
+
+- **The top row:** the file's name, `[+]` while it has changes not saved.
+- **The text:** laid out as the window lays it out — the script format's columns (cues and dialogue indented), scene headings in bold and colour, cues bold, parentheticals, transitions and notes quieter. A Markdown document is a column of prose, its emphasis shown.
+- **The info row:** the keys' mode (`-- NORMAL --` with vim or helix keys), the cursor's element (Scene Heading, Character, Dialogue …) and its line and column.
+- **The bottom line:** what happened (saved, found, a version kept), and where a command asks for something — the command line, a name, a search — what you type.
+
+## Keys
+
+The editor keys are the window's, as Preferences > Look & Keys > Editor keys sets them (`:editor-keys Vim` changes them here too): **Standard**, **Vim** or **Helix**, the same keys doing the same as in the window ([Vim and Helix Modes](vim.md)). Tab and Enter write a screenplay as in the window: Tab on an empty line starts a character cue, Enter goes to the dialogue ([Coming from Final Draft](final-draft.md)).
+
+- **:** (Escape with the standard keys) — the command line: every command, Accolade's own and vim's, completed with Tab, Up and Down for the ones given before ([Ex Commands](ex.md)). `:w` saves, `:q` closes, `:wq` both; `:e file` opens another; `:scene 12` goes to a scene; `:help` and a command or page explain it.
+- **F10** — the menu bar: the window's menus, made from the same list of commands. Left and Right go from menu to menu, Up and Down through its commands, a letter to the next one starting with it, Enter gives it, Escape closes. The bottom line says which is chosen.
+- **F1** — this page. **F8** and **Shift+F8** — the next and previous open item: to-dos, notes, cuts, beats without a scene, revision notes, import notes and, after choosing a version, the differences from it, each said on the bottom line, as the Revision tab's Next and Previous.
+- **Ctrl** keys — the window's shortcuts of the commands that work here: Ctrl+S saves, Ctrl+F finds, Ctrl+B bold … ; Ctrl+Z, Ctrl+Y, Ctrl+A and Ctrl+X, Ctrl+C, Ctrl+V (the terminal's own clipboard). **Ctrl+Q** closes (asking if there are changes).
+
+## Lists
+
+Some commands show a list over the text: Up and Down choose, Enter acts on the row, Escape closes.
+
+- **Outline** (View > Outline, `:outline`): the sections and scenes, numbered; Enter goes there.
+- **Notes** (View > Notes): to-dos, notes, cuts, beats and revision notes; Enter goes there.
+- **Import Notes** (View > Import Notes): the readings a PDF import was in doubt about; Enter goes there, **1** to **9** take that alternative, **k** keeps the reading. At the cursor, Take Alternative and Keep Reading do the same for one.
+- **Versions** (Versions > Versions…): newest first. **Enter** compares one with the script now as a word diff, by scene: each change said in a phrase, then its words, what was cut in `[- -]`, what was added in `{+ +}`. **d** makes F8 step through its differences in the script; **s** saves a new version (Save Version…, `:draft name`).
+- **Help pages** and **Cheat Sheets**: to read; Enter on a line with a link follows it.
+
+## What is the window's
+
+Full parity with the window is not the aim: the panes, the cards, the page view, the stripboard, dialogs such as Page Setup and Preferences stay in the window. They are still in the terminal's menu, marked "(in the window)", and giving one says where it is in Accolade's window — and, where Lexington's command line does the same, its line, such as `lexington -i film.fountain -o film.pdf` for a PDF or Print. Export works here through Lexington: `:export pdf` (or fdx, html, docx …; Tab lists them) writes the file beside the script with the format's defaults; the window's Page Setup is not asked.

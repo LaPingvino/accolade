@@ -1293,3 +1293,20 @@ func (t *tuiSession) exCtx() exCtx {
 	ctx.items = func(string) []string { return nil }
 	return ctx
 }
+
+// tuiKeyOf is c's key as the terminal gives it ("Ctrl+S"): a Ctrl and a
+// letter alone; "" for none.
+func tuiKeyOf(c *command) string {
+	if len(c.keys) == 0 {
+		return ""
+	}
+	ks, ok := c.keys[0].(fyne.KeyboardShortcut)
+	if !ok || ks.Mod() != fyne.KeyModifierShortcutDefault {
+		return ""
+	}
+	k := string(ks.Key())
+	if len(k) != 1 || k[0] < 'A' || k[0] > 'Z' || strings.Contains("IMH", k) { // Tab, Enter and Backspace in a terminal
+		return ""
+	}
+	return "Ctrl+" + k
+}
