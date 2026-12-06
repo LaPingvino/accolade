@@ -3,6 +3,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -845,4 +846,24 @@ func exFiles(ctx exCtx, arg string) []exChoice {
 		out = append(out, ch)
 	}
 	return out
+}
+
+// exCommandFor is the command an ex line names (name, given arg), as the
+// window and a terminal look it up: an error for none, more than one, or
+// one that wants an argument it was not given.
+func exCommandFor(name, arg string) (*exCmd, error) {
+	c, amb := exCommands().lookup(name)
+	if c == nil {
+		if len(amb) > 0 {
+			if len(amb) > 6 {
+				amb = append(amb[:6], "…")
+			}
+			return nil, fmt.Errorf(T("E464: :%s is more than one command: %s (Tab lists them)"), name, strings.Join(amb, ", "))
+		}
+		return nil, fmt.Errorf(T("E492: not an editor command: %s (:help lists them)"), name)
+	}
+	if c.argReq && arg == "" {
+		return nil, fmt.Errorf(T(":%s wants %s (Tab lists them)"), c.name, c.usage)
+	}
+	return c, nil
 }

@@ -160,7 +160,7 @@ func TestImportKeepsPictures(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "Story.assets", "image1.png")); err != nil {
 		t.Error(err)
 	}
-	w.showImportedMarkdown(word, md, "a Word document", dropped)
+	w.showOpened(w.importedDocument(word, md, "a Word document", dropped))
 	if p := w.pictures().Load("Story.assets/image1.png"); !p.OK() {
 		t.Errorf("the unsaved import's picture not read: %v", p.Err)
 	}

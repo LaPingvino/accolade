@@ -99,7 +99,7 @@ func (w *MainWindow) noteNumbers() {
 
 // noteNumbersOf is noteNumbers for the text about to be (a move's, so the
 // change itself renames nothing).
-func (w *MainWindow) noteNumbersOf(text string) {
+func (w *docFile) noteNumbersOf(text string) {
 	heads, nums, omitted := sceneSignature(text, w.sceneStarts())
 	w.numbers = numbersSeen{key: w.breakdownKey(), text: text, heads: heads, nums: nums, omitted: omitted}
 }
@@ -111,7 +111,18 @@ func (w *MainWindow) followNumbers(anyway bool) {
 	if w.markdown || w.textEditor == nil {
 		return
 	}
-	text, key := w.textEditor.Text(), w.breakdownKey()
+	w.followNumbersIn(w.textEditor.Text(), anyway)
+}
+
+// followNumbersIn brings the breakdown and the schedule in line with
+// text's scene numbers, if only those changed since they were last
+// looked at (noteNumbersOf); the window as it types, and every export
+// (exportJobOf) in a window or a terminal.
+func (w *docFile) followNumbersIn(text string, anyway bool) {
+	if w.markdown {
+		return
+	}
+	key := w.breakdownKey()
 	old := w.numbers
 	if old.key == key && sameString(old.text, text) {
 		return
@@ -174,7 +185,8 @@ func (w *MainWindow) followNumbers(anyway bool) {
 // one not found, or a scene marked done, by rename (old number → new,
 // else heading and which of those it is). The texts before and after, for
 // finding them and for the strips' words.
-func (w *MainWindow) renameScenes(before, after string, starts []string, rename func(*bdSceneKey) bool) {
+func (w *docFile) renameScenes(before, after string, starts []string, rename func(*bdSceneKey) bool) {
+	var tagsChanged, stripsChanged bool
 	bf := w.breakdownNow()
 	hasTags := w.breakdown.err == nil && (len(bf.Tags) > 0 || len(bf.Done) > 0)
 	s := w.scheduleNow()
@@ -223,10 +235,9 @@ func (w *MainWindow) renameScenes(before, after string, starts []string, rename 
 		for i := range bf.Done {
 			changed = rename(&bf.Done[i]) || changed
 		}
-		if changed {
-			w.saveBreakdown()
-		}
+		tagsChanged = changed
 	}
+	defer func() { w.storeFollowedExtras(tagsChanged, stripsChanged) }()
 	if !hasStrips {
 		return
 	}
@@ -253,7 +264,25 @@ func (w *MainWindow) renameScenes(before, after string, starts []string, rename 
 	if w.schedule.undo != nil {
 		follow(w.schedule.undo)
 	}
-	if follow(s) {
-		w.writeSchedule()
+	stripsChanged = follow(s)
+}
+
+// storeFollowedExtras writes the breakdown and the schedule after their
+// scene numbers followed the script's: as the front end does
+// (storeFollowed), else here.
+func (w *docFile) storeFollowedExtras(tags, strips bool) {
+	switch {
+	case !tags && !strips:
+	case w.storeFollowed != nil:
+		w.storeFollowed(tags, strips)
+	default:
+		if tags {
+			w.breakdown.file.Version = 1
+			_ = w.writeExtraJSON(breakdownName, &w.breakdown.file)
+		}
+		if strips {
+			w.schedule.file.Version = 1
+			_ = w.writeExtraJSON(scheduleName, &w.schedule.file)
+		}
 	}
 }

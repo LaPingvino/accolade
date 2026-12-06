@@ -299,6 +299,12 @@ func (w *MainWindow) forgetUnsavedExtras() {
 	w.dropRenameUndo() // another document: the last rename is not taken back now
 	w.revisionGen++    // its issues too (revisions.go)
 	w.unsavedDir = ""  // and its pictures' folder (pictures.go)
+	w.dropUnsavedExtras()
+}
+
+// dropUnsavedExtras lets go of the kept extras of a script not saved
+// yet: the folder Accolade kept them in goes.
+func (w *docFile) dropUnsavedExtras() {
 	if d := w.unsavedExtras; d != "" {
 		w.unsavedExtras = ""
 		if isKeptExtras(d) {

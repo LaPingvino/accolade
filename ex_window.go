@@ -41,20 +41,15 @@ import (
 // exLine is the command line's entry.
 type exLine struct {
 	widget.Entry
-	w    *MainWindow
-	back int // how far back in the history (0: what is typed)
-
-	ctx    exCtx
-	stem   string // what was typed (Tab writes choices over its word)
-	comp   exCompletion
-	chosen int  // the choice chosen (-1 none)
-	moved  bool // chosen by the arrows, not written in yet
-	quiet  bool // the text set by completion, not typed
-	shift  bool
+	exInput
+	w     *MainWindow
+	ctx   exCtx
+	quiet bool // the text set by completion, not typed
+	shift bool
 }
 
 func newExLine(w *MainWindow) *exLine {
-	l := &exLine{w: w, chosen: -1}
+	l := &exLine{w: w, exInput: exInput{chosen: -1}}
 	l.ExtendBaseWidget(l)
 	l.OnSubmitted = func(string) { l.submit() }
 	l.OnChanged = func(text string) {
@@ -120,19 +115,9 @@ func (l *exLine) TypedKey(k *fyne.KeyEvent) {
 
 // history goes up or down through the commands run before.
 func (l *exLine) history(up bool) {
-	h := l.w.exState.history
-	if up {
-		l.back = min(l.back+1, len(h))
-	} else {
-		l.back = max(l.back-1, 0)
-	}
-	text := ""
-	if l.back > 0 {
-		text = h[len(h)-l.back]
-	}
+	text := l.recall(l.w.exState.history, up)
 	l.set(text)
 	if l.back > 0 { // the history's line, not a list's: Tab and Enter leave it be
-		l.stem, l.comp, l.chosen, l.moved = text, exCompletion{}, -1, false
 		l.w.exPopup().hide()
 	} else {
 		l.typed(text)
@@ -150,7 +135,7 @@ func (l *exLine) set(text string) {
 
 // typed lists what completes text, nothing chosen.
 func (l *exLine) typed(text string) {
-	l.stem, l.chosen, l.moved = text, -1, false
+	l.retype(text, l.comp)
 	if !l.completing() {
 		return
 	}
@@ -167,34 +152,18 @@ func (l *exLine) typed(text string) {
 	l.w.exPopup().show(l)
 }
 
-// choiceText is the line with choice i written in.
-func (l *exLine) choiceText(i int) string {
-	return l.stem[:min(l.comp.start, len(l.stem))] + l.comp.choices[i].text
-}
-
 // cycle writes the next choice in (step -1: the one before); a choice
 // alone is taken, and what it takes listed.
 func (l *exLine) cycle(step int) {
-	n := len(l.comp.choices)
-	if n == 0 {
+	text, took, ok := l.step(step)
+	if !ok {
 		return
 	}
-	if n == 1 || l.moved {
-		if l.chosen < 0 {
-			l.chosen = 0
-		}
-		l.take(l.chosen)
+	l.set(text)
+	if took {
+		l.typed(text)
 		return
 	}
-	switch {
-	case l.chosen < 0 && step < 0:
-		l.chosen = n - 1
-	case l.chosen < 0:
-		l.chosen = 0
-	default:
-		l.chosen = (l.chosen + step + n) % n
-	}
-	l.set(l.choiceText(l.chosen))
 	l.w.exPopup().show(l)
 }
 
@@ -207,22 +176,10 @@ func (l *exLine) take(i int) {
 
 // choose moves the choice by step without writing it in.
 func (l *exLine) choose(step int) {
-	n := len(l.comp.choices)
-	if n == 0 {
+	if len(l.comp.choices) == 0 {
 		return
 	}
-	switch {
-	case l.chosen < 0 && step < 0:
-		l.chosen = n - 1
-	case l.chosen < 0:
-		l.chosen = 0
-	default:
-		l.chosen = min(max(l.chosen+step, 0), n-1)
-		if step == 1 || step == -1 {
-			l.chosen = (l.chosen + n) % n
-		}
-	}
-	l.moved = true
+	l.move(step)
 	l.w.exPopup().show(l)
 }
 
@@ -624,19 +581,9 @@ func (w *MainWindow) runEx(cmd string) { runExIn(w, cmd, w.exVisual) }
 
 // runExCommand runs the window's or the registry's command name with arg.
 func (w *MainWindow) runExCommand(name, arg string) error {
-	t := exCommands()
-	c, amb := t.lookup(name)
-	if c == nil {
-		if len(amb) > 0 {
-			if len(amb) > 6 {
-				amb = append(amb[:6], "…")
-			}
-			return fmt.Errorf(T("E464: :%s is more than one command: %s (Tab lists them)"), name, strings.Join(amb, ", "))
-		}
-		return fmt.Errorf(T("E492: not an editor command: %s (:help lists them)"), name)
-	}
-	if c.argReq && arg == "" {
-		return fmt.Errorf(T(":%s wants %s (Tab lists them)"), c.name, c.usage)
+	c, err := exCommandFor(name, arg)
+	if err != nil {
+		return err
 	}
 	if c.run != nil {
 		return c.run(w, arg)
@@ -703,42 +650,43 @@ func (w *MainWindow) exScene(arg string) error {
 		return errors.New(T("The script's tab is not in front"))
 	}
 	e := w.textEditor
-	items := w.outlineItems(e.Text())
-	line := -1
-	num, _, _ := strings.Cut(arg, " ") // "2" or "2 EXT. FIELD": the second scene
+	line, err := sceneLine(w.outlineItems(e.Text()), arg)
+	if err != nil {
+		return err
+	}
+	e.Navigate(func(b *buffer.Buffer) { b.SetCursor(b.LineStart(line), false) })
+	return nil
+}
+
+// sceneLine is the line of the scene or section arg names (:scene): its
+// number ("2", "2 EXT. FIELD": the second scene), else its heading, else
+// the first that the words typed find.
+func sceneLine(items []outlineItem, arg string) (int, error) {
+	num, _, _ := strings.Cut(arg, " ")
 	if n, err := strconv.Atoi(num); err == nil {
 		k := 0
 		for _, it := range items {
 			if it.Scene {
 				if k++; k == n {
-					line = it.Line
-					break
+					return it.Line, nil
 				}
 			}
 		}
-		if line < 0 {
-			return fmt.Errorf(T("There is no scene %d"), n)
-		}
-	} else {
-		var choices []exChoice
-		for i, it := range items {
-			if strings.EqualFold(it.Text, arg) {
-				line = it.Line
-				break
-			}
-			choices = append(choices, exChoice{text: it.Text, label: strconv.Itoa(i)})
-		}
-		if line < 0 {
-			m := exFilter(choices, arg)
-			if len(m) == 0 {
-				return fmt.Errorf(T("No scene or section like %q"), arg)
-			}
-			i, _ := strconv.Atoi(m[0].label)
-			line = items[i].Line
-		}
+		return -1, fmt.Errorf(T("There is no scene %d"), n)
 	}
-	e.Navigate(func(b *buffer.Buffer) { b.SetCursor(b.LineStart(line), false) })
-	return nil
+	var choices []exChoice
+	for i, it := range items {
+		if strings.EqualFold(it.Text, arg) {
+			return it.Line, nil
+		}
+		choices = append(choices, exChoice{text: it.Text, label: strconv.Itoa(i)})
+	}
+	m := exFilter(choices, arg)
+	if len(m) == 0 {
+		return -1, fmt.Errorf(T("No scene or section like %q"), arg)
+	}
+	i, _ := strconv.Atoi(m[0].label)
+	return items[i].Line, nil
 }
 
 // exElement makes the cursor's line the element arg names.
@@ -784,14 +732,7 @@ func (w *MainWindow) exEdit(path string) error {
 		w.OpenFile()
 		return nil
 	}
-	if strings.HasPrefix(path, "~/") {
-		if home, err := os.UserHomeDir(); err == nil {
-			path = filepath.Join(home, path[2:])
-		}
-	}
-	if !filepath.IsAbs(path) && w.currentFile != "" {
-		path = filepath.Join(filepath.Dir(w.currentFile), path)
-	}
+	path = w.pathOf(path)
 	if _, err := os.Stat(path); err != nil {
 		return fmt.Errorf(T("No file %s"), path)
 	}

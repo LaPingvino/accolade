@@ -184,6 +184,15 @@ func (c *cleanFountainDlg) changed() {
 	}
 }
 
+// cleanOptions are what the clean copy takes out, as last chosen.
+func cleanOptions(s *Settings) fountain.StripOptions {
+	var o fountain.StripOptions
+	for _, k := range fountain.StripKeys {
+		*k.Of(&o) = s != nil && s.GetBoolean(cleanPref(k.Key))
+	}
+	return o
+}
+
 func lineCount(s string) int {
 	if s == "" {
 		return 0
@@ -193,7 +202,7 @@ func lineCount(s string) int {
 
 // cleanLanguage is the language whose script is written as standard
 // Fountain in the copy, as Save writes a plain .fountain ("" for none).
-func (w *MainWindow) cleanLanguage() string {
+func (w *docFile) cleanLanguage() string {
 	if w.markdown || !w.languageSaid || !w.lex().dialect(w.language) {
 		return ""
 	}
@@ -201,7 +210,7 @@ func (w *MainWindow) cleanLanguage() string {
 }
 
 // cleanText is the script text as the clean copy has it.
-func (w *MainWindow) cleanText(text string, o fountain.StripOptions) string {
+func (w *docFile) cleanText(text string, o fountain.StripOptions) string {
 	out := fountain.Strip(text, w.sceneHeaders(), o)
 	if lang := w.cleanLanguage(); lang != "" {
 		out = w.lex().standardFountain(out, lang)
@@ -211,7 +220,7 @@ func (w *MainWindow) cleanText(text string, o fountain.StripOptions) string {
 
 // cleanFileName is the copy's name: the script's, less its extensions,
 // " - clean.fountain" (no language part: the copy is standard Fountain).
-func (w *MainWindow) cleanFileName() string {
+func (w *docFile) cleanFileName() string {
 	base := w.scriptName()
 	for filepath.Ext(base) != "" && len(base) > len(filepath.Ext(base)) {
 		base = strings.TrimSuffix(base, filepath.Ext(base))

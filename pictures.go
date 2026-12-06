@@ -39,7 +39,7 @@ import (
 // picturesOf is what the window's loader reads: the bundle's files, or
 // those beside the plain file (none for one not saved, nor in the
 // browser, where a plain file has no folder).
-func (w *MainWindow) picturesFiles() images.Files {
+func (w *docFile) picturesFiles() images.Files {
 	if b := w.bundle; b != nil {
 		return images.FilesFunc(func(rel string) ([]byte, error) { return b.readExtra(strings.TrimPrefix(rel, "./")) })
 	}
@@ -54,7 +54,7 @@ func (w *MainWindow) picturesFiles() images.Files {
 
 // pictures is the window's picture loader, for the document as it is
 // now: made again when the document (or its bundle, written) changes.
-func (w *MainWindow) pictures() *images.Loader {
+func (w *docFile) pictures() *images.Loader {
 	key := picturesKey{file: w.currentFile, dir: w.unsavedDir}
 	if w.bundle != nil {
 		key.b = w.bundle.Path

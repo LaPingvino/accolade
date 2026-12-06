@@ -264,7 +264,7 @@ func revisionOrderOf(c rules.TOMLConf) lex.RevisionSequence {
 // revisionOrder is the order the script's sets are named in: the
 // RevisionOrder of the script's Lexington settings (what it brought over
 // the machine's, lexington_carried.go).
-func (w *MainWindow) revisionOrder() lex.RevisionSequence {
+func (w *docFile) revisionOrder() lex.RevisionSequence {
 	return revisionOrderOf(w.lex().TOMLConf)
 }
 
@@ -543,13 +543,13 @@ type revisionState struct {
 // revisionKey is what the issues are read again for: another script (its
 // extras' home: a New or an import lets an unsaved one's go), or a new
 // issue (revisionGen).
-func (w *MainWindow) revisionKey() string {
+func (w *docFile) revisionKey() string {
 	return fmt.Sprintf("%s|%d", w.storeKey(), w.revisionGen)
 }
 
 // storeKey is which drafts store the window's script has: its extras'
 // home, and the script.
-func (w *MainWindow) storeKey() string {
+func (w *docFile) storeKey() string {
 	h := w.extrasHome()
 	p := string(h.dir)
 	if h.b != nil {
@@ -559,7 +559,7 @@ func (w *MainWindow) storeKey() string {
 }
 
 // revisionChainNow are the script's issues, read again if need be.
-func (w *MainWindow) revisionChainNow() (*revisionChain, error) {
+func (w *docFile) revisionChainNow() (*revisionChain, error) {
 	key := w.revisionKey()
 	if w.revisions.key != key {
 		c, err := readRevisionChain(w.extrasHome())
@@ -573,7 +573,7 @@ func (w *MainWindow) revisionChainNow() (*revisionChain, error) {
 
 // marksAll tells whether the marks are all issues' (the setting, in the
 // Rigid style; Flexible's are the changes since one version).
-func (w *MainWindow) marksAll() bool {
+func (w *docFile) marksAll() bool {
 	return w.rigid() && w.settings.GetString(revisionMarksPref) == "all"
 }
 
@@ -645,7 +645,7 @@ func (w *MainWindow) revisionMarksShown() map[int]color.Color { return w.revisio
 // exportRevisions are the revisions of the text for an export: the sets
 // and each line's mark, as the setting has them (nil when the script has
 // no issue).
-func (w *MainWindow) exportRevisions(text string, all bool) (*lex.Revisions, []string) {
+func (w *docFile) exportRevisions(text string, all bool) (*lex.Revisions, []string) {
 	if w.markdown {
 		return nil, nil
 	}
@@ -663,50 +663,6 @@ func (w *MainWindow) exportRevisions(text string, all bool) (*lex.Revisions, []s
 		r.DateLayout = w.settings.GetString(revisionDatePref)
 	}
 	return r, marks
-}
-
-// keepImportedRevisions keeps an imported script's revisions: its text
-// as an issue of its latest set, received from the file (from: its
-// name), the marks on it in revisions.json, the production block's line.
-func (w *MainWindow) keepImportedRevisions(from string, sets []lex.RevisionSet, marks []importedMark) {
-	last := sets[len(sets)-1]
-	e := w.textEditor
-	text := e.Text()
-	inside, _ := productionBlock(text)
-	start, end, block := withProductionBlock(text, withBlockLine(inside, revisionLineKey, revisionLine(last, "imported from "+from)))
-	e.Edit(func(b *buffer.Buffer) { b.Replace(start, end, block) })
-	like := savedDraft{Name: last.Name + " (imported)", Kind: kindIssue, Colour: last.Name, Received: true, From: from}
-	if !last.Date.IsZero() {
-		like.Issued = last.Date.Format("2006-01-02")
-	}
-	w.addDraftLike(like, false, func(d savedDraft, ok bool, err error) {
-		if err == nil && ok {
-			imp := importedRevisions{Version: 1, Imported: &importedMarkSet{From: from, Draft: d.ID, Marks: marks}}
-			for _, s := range sets {
-				imp.Imported.Sets = append(imp.Imported.Sets, importedSet{Name: s.Name, Date: s.Date})
-			}
-			err = w.writeExtra(revisionsName, imp)
-		}
-		if err != nil {
-			showErrorDialog(fmt.Errorf(T("could not keep the script's revisions: %v"), err), w.fyneWindow)
-		}
-		w.revisionGen++
-		w.updateRevisionMarks()
-		w.setStatus(T("Imported from Final Draft with its revisions (%s, up to %s): changes from now on are %s", TN(len(sets), "%d set", "%d sets"), last.Name, (&revisionChain{issues: []issue{{set: last}}, order: w.revisionOrder()}).nextSet(time.Now()).Name))
-	})
-}
-
-// keepImportedLock keeps an imported script's locked pages (an FDX's or
-// FDR's, with no revision sets) as a version received from the file:
-// the lock as it came, to compare with and go back to.
-func (w *MainWindow) keepImportedLock(from string) {
-	like := savedDraft{Name: T("%s (locked pages)", from), Kind: kindDraft, Received: true, From: from}
-	w.addDraftLike(like, false, func(_ savedDraft, _ bool, err error) {
-		if err != nil {
-			showErrorDialog(fmt.Errorf(T("could not keep the script's locked pages as a version: %v"), err), w.fyneWindow)
-		}
-		w.versionsChanged()
-	})
 }
 
 // writeExtra writes one of the extras as JSON where the script's are.
@@ -734,7 +690,7 @@ func (w *MainWindow) writeExtra(rel string, v any) error {
 
 // scriptIssued tells whether the script has an issue (its revisions can
 // be exported).
-func (w *MainWindow) scriptIssued() bool {
+func (w *docFile) scriptIssued() bool {
 	if w.markdown {
 		return false
 	}
@@ -744,7 +700,7 @@ func (w *MainWindow) scriptIssued() bool {
 
 // withRevisions is the export job with the text's revisions (none if the
 // script has no issue): the marks, revised pages only, coloured paper.
-func (w *MainWindow) withRevisions(j exportJob, text string, pagesOnly, colours bool) exportJob {
+func (w *docFile) withRevisions(j exportJob, text string, pagesOnly, colours bool) exportJob {
 	r, marks := w.exportRevisions(text, w.marksAll())
 	if r == nil {
 		return j
@@ -757,7 +713,7 @@ func (w *MainWindow) withRevisions(j exportJob, text string, pagesOnly, colours 
 // withAllRevisions is the job with every issue's marks, each in its set,
 // whatever the setting shows: an FDX is an exchange file, the next
 // program shows the sets it wants.
-func (w *MainWindow) withAllRevisions(j exportJob, text string) exportJob {
+func (w *docFile) withAllRevisions(j exportJob, text string) exportJob {
 	r, marks := w.exportRevisions(text, true)
 	if r != nil {
 		j.revisions, j.marks = r, marks

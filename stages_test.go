@@ -212,13 +212,13 @@ func TestStagesThroughProduction(t *testing.T) {
 // File's items open it with one chosen.
 func TestWriterAndShootingVersions(t *testing.T) {
 	w, _ := scriptWindow(t, revScript)
-	before, from := w.writerVersion()
+	before, from := w.writerVersion(w.textEditor.Text())
 	if from != "" || strings.Contains(before, "#1#") {
 		t.Errorf("before an issue: from %q:\n%s", from, before)
 	}
 	issueNow(t, w, "White", time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local))
 	replaceText(t, w, "Mud everywhere.", "Mud everywhere, and a dog.")
-	text, from := w.writerVersion()
+	text, from := w.writerVersion(w.textEditor.Text())
 	if from != "White" || strings.Contains(text, "and a dog") || strings.Contains(text, "#1#") ||
 		strings.Contains(text, "/* Production") || !strings.Contains(text, "Mud everywhere.") {
 		t.Errorf("writer's version (from %q):\n%s", from, text)

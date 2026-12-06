@@ -398,25 +398,36 @@ func (app *Application) quit() {
 }
 
 func main() {
-	// accolade --tui [file]: the script in this terminal (tui_term.go)
-	if file, ok := tuiArgs(os.Args[1:]); ok {
-		os.Exit(runTUI(file))
+	// --gui: the window, whatever the terminal (front_end.go)
+	args, gui := withoutFlag(os.Args[1:], "--gui", "-gui")
+	file, tui := tuiArgs(args)
+	if !tui && len(args) > 0 {
+		file = args[0]
 	}
 	// options (accolade -i script.fountain -o script.pdf) or one of its
 	// commands (accolade serve --celtx-render, accolade check): Lexington's
 	// command line, without a window
-	if cliArgs(os.Args[1:]) {
-		if wantsVersion(os.Args[1:]) {
+	if !tui && cliArgs(args) {
+		if wantsVersion(args) {
 			app.NewWithID(AppID) // the packaged metadata is read through the app
 		}
-		os.Exit(runCLI(os.Args[1:], os.Stdout))
+		os.Exit(runCLI(args, os.Stdout))
+	}
+	// accolade --tui [file], or no display to open the window on: the
+	// script in this terminal (tui_term.go)
+	inTerminal, say := startsInTerminal(tui, gui)
+	if inTerminal {
+		os.Exit(runTUI(file, say))
+	}
+	if say != "" { // the window will not open: the way that will
+		fmt.Fprintln(os.Stderr, say)
 	}
 
 	// Create application
 	app := NewApplication()
 
 	// Run application
-	app.Run(os.Args)
+	app.Run(append([]string{os.Args[0]}, args...))
 }
 
 // cliArgs reports whether accolade was started for the command line:
@@ -549,10 +560,12 @@ func wantsHelp(args []string) bool {
 // accoladeUsage is what accolade --help says before Lexington's options.
 const accoladeUsage = `Accolade: a screenwriting app (Fountain, Markdown, .accolade bundles).
 
-  accolade [file]          open Accolade's window
+  accolade [file]          open Accolade's window; in a terminal with no display
+                           (over SSH), the terminal's instead
   accolade --tui [file]    write in this terminal: the same files, vim, helix or
                            standard keys, F10 for the menu, : for commands
                            (:help tui tells more)
+  accolade --gui [file]    the window, whatever the terminal
   accolade -i in -o out    Lexington's command line, its options below
 
 `

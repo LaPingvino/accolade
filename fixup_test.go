@@ -241,14 +241,14 @@ func TestFixRulesCarriedOnReimport(t *testing.T) {
 	w.suggestedName = "kite.fountain"
 	f := w.newPatternFixer()
 	f.applyNow()
-	text, cs := w.carryFixRules("/x/kite.pdf", "Rain.\n\n7.\n\nWind.\n")
+	text, cs := w.carryFixRules(w.textEditor.Text(), "/x/kite.pdf", "Rain.\n\n7.\n\nWind.\n")
 	if len(cs) != 1 || !strings.Contains(text, "/* Fix-Up\n[Corrections.1]\n") {
 		t.Errorf("carried %d:\n%s", len(cs), text)
 	}
-	if _, cs := w.carryFixRules("/x/other.pdf", "Rain.\n"); cs != nil {
+	if _, cs := w.carryFixRules(w.textEditor.Text(), "/x/other.pdf", "Rain.\n"); cs != nil {
 		t.Error("carried to another file's import")
 	}
-	w.showImported("/x/kite.pdf", "Rain.\n\n7.\n\nWind.\n", "a PDF")
+	w.showOpened(w.importedAs("/x/kite.pdf", "Rain.\n\n7.\n\nWind.\n", "a PDF"))
 	if !strings.Contains(w.textEditor.Text(), "/* Fix-Up") || !strings.Contains(w.textEditor.Text(), "7.") {
 		t.Errorf("after re-import (not applied by itself):\n%s", w.textEditor.Text())
 	}

@@ -157,7 +157,7 @@ func withLockedPages(content, to string, j exportJob) exportJob {
 // pages, a page whose text went "12-13"): that issue's lock, or its pages
 // as they printed when it had none (the first lock, offered at the first
 // revision's Issue).
-func (w *MainWindow) withIssuedPages(j exportJob, text string) exportJob {
+func (w *docFile) withIssuedPages(j exportJob, text string) exportJob {
 	cur := pageLockOf(text)
 	if cur == nil || j.lock != nil || len(j.tags) > 0 || j.character != "" {
 		return j
@@ -184,7 +184,7 @@ func (w *MainWindow) withIssuedPages(j exportJob, text string) exportJob {
 // sent-out version went out with, and the version holds it still (a
 // block taken out by hand, a copy without it). The block's own lock,
 // when there is one, is newer or the same.
-func (w *MainWindow) withOfficialPages(j exportJob, text string) exportJob {
+func (w *docFile) withOfficialPages(j exportJob, text string) exportJob {
 	if !w.rigid() || pageLockOf(text) != nil || j.lock != nil || j.lockFrom != "" || len(j.tags) > 0 || j.character != "" {
 		return j
 	}

@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"github.com/LaPingvino/lexington/lex"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -43,20 +44,32 @@ func (c *command) inTUI() bool { return c.sess != nil || c.tui.run != nil }
 // they give commands of the registry, which is made with them).
 func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 	return map[string]func(t *tuiSession, arg string) error{
-		"file.new":         func(t *tuiSession, _ string) error { return t.newAsked(false, defaultScript(time.Now())) },
-		"file.newEmpty":    func(t *tuiSession, _ string) error { return t.newAsked(false, "") },
-		"file.newMarkdown": func(t *tuiSession, _ string) error { return t.newAsked(true, "") },
-		"file.open":        func(t *tuiSession, arg string) error { return t.openArg(arg) },
-		"file.recent":      func(t *tuiSession, _ string) error { t.showRecent(); return nil },
-		"file.save":        func(t *tuiSession, _ string) error { return t.saveAsked() },
-		"file.saveAs":      func(t *tuiSession, arg string) error { return t.saveAsArg(arg) },
-		"file.saveDraft":   func(t *tuiSession, arg string) error { return t.saveVersionArg(arg) },
-		"file.drafts":      func(t *tuiSession, _ string) error { return t.showVersions(false) },
-		"collab.compare":   func(t *tuiSession, _ string) error { return t.showVersions(true) },
-		"file.export":      func(t *tuiSession, arg string) error { return t.exportArg(arg) },
-		"file.exportPDF":   func(t *tuiSession, _ string) error { return t.exportArg("pdf") },
-		"edit.find":        func(t *tuiSession, arg string) error { return t.findArg(arg, false) },
-		"edit.findNext":    func(t *tuiSession, _ string) error { t.findAgain(false); return nil },
+		"file.new":           func(t *tuiSession, _ string) error { return t.newAsked(false, defaultScript(time.Now())) },
+		"file.newEmpty":      func(t *tuiSession, _ string) error { return t.newAsked(false, "") },
+		"file.newMarkdown":   func(t *tuiSession, _ string) error { return t.newAsked(true, "") },
+		"file.open":          func(t *tuiSession, arg string) error { return t.openArg(arg) },
+		"file.recent":        func(t *tuiSession, _ string) error { t.showRecent(); return nil },
+		"file.save":          func(t *tuiSession, _ string) error { return t.saveAsked() },
+		"file.saveAs":        func(t *tuiSession, arg string) error { return t.saveAsArg(arg) },
+		"file.saveDraft":     func(t *tuiSession, arg string) error { return t.saveVersionArg(arg) },
+		"file.drafts":        func(t *tuiSession, _ string) error { return t.showVersions(false) },
+		"collab.compare":     func(t *tuiSession, _ string) error { return t.showVersions(true) },
+		"file.export":        func(t *tuiSession, arg string) error { return t.exportArg(arg) },
+		"file.exportPDF":     func(t *tuiSession, arg string) error { return t.exportArg(strings.TrimSpace("pdf " + arg)) },
+		"preview.savePDF":    func(t *tuiSession, arg string) error { return t.exportArg(strings.TrimSpace("pdf " + arg)) },
+		"file.exportOutline": func(t *tuiSession, arg string) error { return t.exportArg(strings.TrimSpace("opml " + arg)) },
+		"file.exportTreatment": func(t *tuiSession, arg string) error {
+			kind, path, _ := strings.Cut(strings.TrimSpace(arg), " ")
+			if kind != "docx" && kind != "pdf" {
+				kind, path = "pdf", strings.TrimSpace(arg)
+			}
+			return t.exportArg(strings.TrimSpace("treatment-" + kind + " " + path))
+		},
+		"file.exportWriter":   func(t *tuiSession, arg string) error { return t.exportVersion(arg, versionWriter) },
+		"file.exportShooting": func(t *tuiSession, arg string) error { return t.exportVersion(arg, versionShooting) },
+		"file.exportClean":    func(t *tuiSession, arg string) error { return t.exportClean(arg) },
+		"edit.find":           func(t *tuiSession, arg string) error { return t.findArg(arg, false) },
+		"edit.findNext":       func(t *tuiSession, _ string) error { t.findAgain(false); return nil },
 		"edit.findPrevious": func(t *tuiSession, _ string) error {
 			t.findAgain(true)
 			return nil
@@ -91,6 +104,41 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 		"view.menu":            func(t *tuiSession, _ string) error { t.openMenu(); return nil },
 		"set.editorKeys":       func(t *tuiSession, arg string) error { return t.cycleKeys(arg) },
 		"set.lineNumbers":      func(t *tuiSession, _ string) error { t.toggleLineNumbers(); return nil },
+		// the settings the terminal's exports print with (the window's others
+		// are its looks)
+		"set.continueds": func(t *tuiSession, _ string) error { return t.flipSetting(cmd("set.continueds"), continuedsPref) },
+		"set.sceneNumbers": func(t *tuiSession, _ string) error {
+			return t.flipSetting(cmd("set.sceneNumbers"), "fountain-scene-numbers")
+		},
+		"set.revisionMarks": func(t *tuiSession, arg string) error {
+			return t.chooseSetting(cmd("set.revisionMarks"), revisionMarksPref, [][2]string{{"last", revisionMarkChoices[0]}, {"all", revisionMarkChoices[1]}}, arg)
+		},
+		"set.lettering": func(t *tuiSession, arg string) error {
+			return t.chooseSetting(cmd("set.lettering"), sceneNumberStylePref, [][2]string{{lex.NumberAfter.String(), sceneLetterings[0]}, {lex.NumberBefore.String(), sceneLetterings[1]}}, arg)
+		},
+		// the imports and samples: a path typed for the file picker
+		"file.openFolder": func(t *tuiSession, arg string) error {
+			return t.withPath(arg, cmd("file.openFolder").labelIn(t.cmdEnv()), func(p string) error {
+				return t.replacing(func() error { return t.open(p) })
+			})
+		},
+		"file.openSample":          func(t *tuiSession, _ string) error { t.showSamples(); return nil },
+		"file.import":              func(t *tuiSession, arg string) error { return t.importWith("file.import", arg, readDocument) },
+		"file.importPandoc":        func(t *tuiSession, arg string) error { return t.importWith("file.importPandoc", arg, readWithPandoc) },
+		"file.importPDFScreenplay": func(t *tuiSession, arg string) error { return t.importPDF("file.importPDFScreenplay", arg, false) },
+		"file.newFromPDF":          func(t *tuiSession, arg string) error { return t.importPDF("file.newFromPDF", arg, false) },
+		"file.importPDFMarkdown":   func(t *tuiSession, arg string) error { return t.importPDF("file.importPDFMarkdown", arg, true) },
+		// writing
+		"write.include":         func(t *tuiSession, arg string) error { return t.includeArg(arg) },
+		"write.marker":          func(t *tuiSession, arg string) error { return t.markerArg(arg) },
+		"write.insertStructure": func(t *tuiSession, _ string) error { t.showStructures(); return nil },
+		"edit.pasteStructure":   func(t *tuiSession, _ string) error { return t.pasteStructure() },
+		"set.everySectionBeat":  func(t *tuiSession, _ string) error { t.setStatus(t.flipEverySectionBeat()); return nil },
+		"view.documentType":     func(t *tuiSession, arg string) error { return t.documentType(arg) },
+		"format.scriptFormat":   func(t *tuiSession, arg string) error { return t.scriptFormatArg(arg) },
+		"view.statistics":       func(t *tuiSession, _ string) error { t.showStatistics(); return nil },
+		"help.online":           func(t *tuiSession, _ string) error { t.helpOnline(false); return nil },
+		"help.report":           func(t *tuiSession, _ string) error { t.helpOnline(true); return nil },
 	}
 }
 
@@ -101,26 +149,24 @@ const tuiPDF = "lexington -i {in} -o {stem}.pdf"
 // does it where one does.
 var tuiWindowOnly = map[string]string{
 	// File
-	"file.newWindow": "", "file.newEmptyWindow": "", "file.openFolder": "", "file.openSample": "",
-	"file.import": "", "file.importStoryboarder": "",
-	"file.importPDFScreenplay": "lexington -i script.pdf -o script.fountain -importnotes",
-	"file.newFromPDF":          "lexington -i script.pdf -o script.fountain -importnotes",
-	"file.importPDFMarkdown":   "", "file.importPandoc": "", "file.startScreenplay": "",
-	"file.rename": "", "file.undoRename": "", "file.addSettings": "", "file.mergeChanges": "",
+	"file.newWindow": "", "file.newEmptyWindow": "",
+
+	"file.startScreenplay": "",
+	"file.rename":          "", "file.undoRename": "", "file.addSettings": "", "file.mergeChanges": "",
 	"file.share": "", "file.join": "", "file.titlePage": "",
-	"file.exportBoards": "", "file.exportClean": "", "file.exportOutline": "", "file.exportTreatment": "",
-	"file.exportWriter": "", "file.exportShooting": "", "file.newStructure": "",
-	"file.pageSetup": tuiPDF + " -page a4", "file.print": tuiPDF,
+	"file.exportBoards": "",
+	"file.newStructure": "",
+	"file.pageSetup":    tuiPDF + " -page a4", "file.print": tuiPDF,
 	"app.preferences": "", "set.newLanguage": "", "set.defaultLanguage": "", "set.newFormat": "",
 	// Edit
-	"edit.fixLines": "lexington -corrections", "edit.pasteStructure": "",
+	"edit.fixLines": "lexington -corrections",
 	// Format, writing
-	"format.language": "", "format.color": "", "format.numberScenes": tuiPDF + " -number", "format.scriptFormat": tuiPDF + " -e screenplay",
-	"write.storyboardFrame": "", "write.newFrame": "", "write.editFrame": "", "write.include": "",
-	"write.marker": "", "write.nextMarker": "", "write.previousMarker": "", "write.newScene": "",
-	"write.place": "", "write.character": "", "write.elementKind": "", "write.insertStructure": "",
-	"write.formatBlocks": "", "write.note": "", "write.unsortedNote": "", "write.newCharacter": "",
-	"write.section": "", "write.synopsis": "", "md.table": "",
+	"format.language": "", "format.color": "", "format.numberScenes": tuiPDF + " -number",
+	"write.storyboardFrame": "", "write.newFrame": "", "write.editFrame": "", "file.importStoryboarder": "",
+	"write.newScene": "",
+	"write.place":    "", "write.character": "", "write.elementKind": "",
+	"write.formatBlocks": "", "write.unsortedNote": "", "write.newCharacter": "",
+	"md.table": "",
 	// Adaptation
 	"source.choose": "", "source.saveAs": "", "source.keepInside": "", "source.link": "", "source.newScene": "",
 	"source.show": "", "source.openAlone": "", "source.goScene": "", "source.next": "", "source.previous": "",
@@ -142,7 +188,7 @@ var tuiWindowOnly = map[string]string{
 	"view.preview": tuiPDF, "view.foldHere": "", "view.foldSections": "", "view.headingsOnly": "",
 	"view.unfoldAll": "", "view.openAlone": "", "view.zoomIn": "", "view.zoomOut": "", "view.showAll": "",
 	"view.nextPart": "", "view.previousPart": "", "view.dialogueOnly": "", "view.hideTitlePage": tuiPDF + " -notitlepage",
-	"view.timelineStrip": "", "view.statistics": "", "view.fullscreen": "", "view.documentType": "",
+	"view.timelineStrip": "", "view.fullscreen": "",
 	"view.nextPane": "", "view.previousPane": "", "view.keyTips": "", "view.characters": "", "view.cards": "",
 	"view.references": "", "view.changes": "", "view.dock": "", "view.paneTop": "", "view.paneBottom": "",
 	"view.paneMiddle": "", "view.paneSide": "", "view.midNext": "", "view.midPrev": "", "view.stages": "",
@@ -153,20 +199,15 @@ var tuiWindowOnly = map[string]string{
 	"structure.transpose": "", "structure.raise": "", "structure.lower": "", "structure.expand": "",
 	"structure.shrink": "", "structure.swap": "", "structure.move": "",
 	// Help
-	"help.online": "", "help.report": "",
+
 	// Settings
 	"set.theme": "", "set.textLarger": "", "set.textSmaller": "", "set.statusBar": "", "set.ribbon": "",
-	"set.suggest": "", "set.revisionMarks": "", "set.lettering": "", "set.continueds": tuiPDF + " -continueds",
-	"set.font": "", "set.toolbar": "", "set.sceneNumbers": tuiPDF + " -number", "set.tips": "", "set.quickRow": "",
-	"set.everySectionBeat": "",
-	// the page's settings (the Page tab)
-	"page.paper": tuiPDF + " -page a4", "page.titlePage": tuiPDF + " -notitlepage", "page.titleTemplate": "",
-	"page.more": tuiPDF + " -more \"(MORE)\"", "page.breaks": tuiPDF + " -pagination", "page.revisions": "",
-	"page.colors": tuiPDF + " -colors", "page.colorStyle": tuiPDF + " -colors -colorstyle", "page.nameOnce": tuiPDF + " -dualnames",
-	"page.paren": tuiPDF + " -parenmerge", "page.sideParen": "", "page.dualContd": tuiPDF + " -dualcontd",
+	"set.suggest": "",
+	"set.font":    "", "set.toolbar": "", "set.tips": "", "set.quickRow": "",
+
 	// the preview's
 	"preview.fit": "", "preview.actual": "", "preview.zoomIn": "", "preview.zoomOut": "", "preview.previousPage": "",
-	"preview.nextPage": "", "preview.savePDF": tuiPDF, "preview.openViewer": "", "preview.pageSetup": "",
+	"preview.nextPage": "", "preview.openViewer": "", "preview.pageSetup": "",
 	"preview.text": "", "preview.pages": "", "preview.refresh": "", "preview.follow": "", "preview.close": "",
 	// the stripboard's
 	"strips.moveTo": "", "strips.up": "", "strips.down": "", "strips.unschedule": "", "strips.undo": "",

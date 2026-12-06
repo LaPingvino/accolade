@@ -305,7 +305,7 @@ func (w *MainWindow) showFrame(b lex.Board, src string, at int) {
 // framePictures are the script's frames' pictures, by their notes'
 // names, for a PDF that prints them: those that can be read (a missing
 // one prints as a box with its name); never nil.
-func (w *MainWindow) framePictures(text string) map[string][]byte {
+func (w *docFile) framePictures(text string) map[string][]byte {
 	out := map[string][]byte{}
 	dataPath := boardDataPath(text)
 	for _, f := range findFrames(text[:bodyEndByte(text)]) {

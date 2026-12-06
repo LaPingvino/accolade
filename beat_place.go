@@ -427,19 +427,25 @@ func beatCommands() []*command {
 // script (a change to save, as its .accolade keeps it) and shows the
 // beats again where they are read.
 func (w *MainWindow) toggleEverySectionBeat() {
-	w.everySectionBeat = !w.everySectionBeat
-	w.hasChanges = true
+	say := w.flipEverySectionBeat()
 	w.updateTitle()
 	if w.notes != nil {
 		w.notes.read()
 	}
 	w.updateOpen()
 	w.beatsLanded()
+	w.setStatus(say)
+}
+
+// flipEverySectionBeat switches the script's Every Section Is a Beat,
+// and says what it is now.
+func (w *docFile) flipEverySectionBeat() string {
+	w.everySectionBeat = !w.everySectionBeat
+	w.hasChanges = true
 	if w.everySectionBeat {
-		w.setStatus(T("Every section is a beat now, marked [[beat]] or not (this script's setting)"))
-	} else {
-		w.setStatus(T("Only sections marked [[beat]] and synopses on their own are beats now (this script's setting)"))
+		return T("Every section is a beat now, marked [[beat]] or not (this script's setting)")
 	}
+	return T("Only sections marked [[beat]] and synopses on their own are beats now (this script's setting)")
 }
 
 // Where the beats land in the views that show the sections (Joop

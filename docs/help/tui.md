@@ -1,8 +1,10 @@
 # Accolade in a Terminal
 
-`accolade --tui film.fountain` opens the script in the terminal, over SSH too: an in-between from Lexington's command line to the full window. It reads and writes the same files as the window — a `.fountain`, a `.md`, an `.accolade` bundle with its versions — so you can go from one to the other at any time. Everything is plain text in one column: the cursor is where you write, the line under the text says what happened, and nothing is shown by a picture alone, so a screen reader reads it as it reads any terminal.
+`accolade --tui film.fountain` opens the script in the terminal, over SSH too: an in-between from Lexington's command line to the full window. It reads and writes the same files as the window — a `.fountain`, a `.md`, an `.accolade` bundle with its versions, and the other programs' files it imports — so you can go from one to the other at any time. Everything is plain text in one column: the cursor is where you write, the line under the text says what happened, and nothing is shown by a picture alone, so a screen reader reads it as it reads any terminal.
 
 `accolade --tui` alone starts a new screenplay; `:w name.fountain` (or `name.accolade`) gives it a file. `accolade --help` lists the ways in.
+
+Plain `accolade film.fountain` starts here too when there is no display to open the window on — over SSH, on a console — and it was started in a terminal; the line under the text says so once. A display that is set but refuses (X forwarding off) does the same. `accolade --gui` always opens the window; started from a desktop launcher, a file manager or a pipe, Accolade never starts in the terminal.
 
 ## The screen
 
@@ -30,6 +32,12 @@ Some commands show a list over the text: Up and Down choose, Enter acts on the r
 - **Versions** (Versions > Versions…): newest first. **Enter** compares one with the script now as a word diff, by scene: each change said in a phrase, then its words, what was cut in `[- -]`, what was added in `{+ +}`. **d** makes F8 step through its differences in the script; **s** saves a new version (Save Version…, `:draft name`).
 - **Help pages** and **Cheat Sheets**: to read; Enter on a line with a link follows it.
 
+## Opening, importing and exporting
+
+`accolade --tui film.celtx` (or `:e`) opens everything the window opens, through the same code: a Final Draft file (FDX, or 5–7's FDR) with its revisions, locked pages and breakdown tags; a Celtx project with its breakdown, in its kind's format; Fade In, Trelby, KIT Scenarist and the other programs Lexington reads; an outline (OPML); a PDF, as a screenplay or, a novel's, as Markdown — its scanned pages read with OCR in the language the file name or the preferences give, the pages read so far said on the line under the text. An import is a new script not saved yet: `:w` offers its name as a `.fountain`, and its revisions and tags go with it into the file. File > Import as Markdown…, Import with pandoc…, Import PDF as Screenplay… and as Markdown… take the file's path typed on the bottom line; Open Sample lists the samples.
+
+`:export pdf` (or fdx, html, docx, opml, treatment-pdf …; Tab lists them, and `:export` alone shows them as a list) writes the export beside the script with the page setup's settings, as the window's Export writes it, and says where; `:export pdf ~/out/film.pdf` writes it there. A Markdown document exports the same way (`:export html`, `:export-as-pdf`). Export as PDF, Outline, Treatment, Writer's and Shooting Version and Clean Fountain (what was chosen last taken out) run here too. A script with no file yet is asked where.
+
 ## What is the window's
 
-Full parity with the window is not the aim: the panes, the cards, the page view, the stripboard, dialogs such as Page Setup and Preferences stay in the window. They are still in the terminal's menu, marked "(in the window)", and giving one says where it is in Accolade's window — and, where Lexington's command line does the same, its line, such as `lexington -i film.fountain -o film.pdf` for a PDF or Print. Export works here through Lexington: `:export pdf` (or fdx, html, docx …; Tab lists them) writes the file beside the script with the format's defaults; the window's Page Setup is not asked.
+Full parity with the window is not the aim: the panes, the cards, the page view, the stripboard, dialogs such as Page Setup and Preferences stay in the window. They are still in the terminal's menu, marked "(in the window)", and giving one says where it is in Accolade's window — and, where Lexington's command line does the same, its line, such as `lexington -i film.fountain -o film.pdf` for Print.

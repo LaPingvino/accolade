@@ -278,7 +278,7 @@ func (w *MainWindow) openSamplePDF() {
 			showErrorDialog(fmt.Errorf("could not open the sample: %v", err), t.fyneWindow)
 			return
 		}
-		text, _ := t.writerVersion()
+		text, _ := t.writerVersion(t.textEditor.Text())
 		job, out := t.writerJob(t.pageSetup(), "pdf", text, nil), samplePDFPath()
 		t.setStatus(T("Lexington prints the sample as a PDF, then Accolade reads it back…"))
 		inBackground(func() error { return exportAs(text, out, "pdf", job) }, func(err error) {

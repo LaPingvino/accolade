@@ -271,7 +271,7 @@ func TestExportDialogFormatAndTarget(t *testing.T) {
 		t.Error("sameFile")
 	}
 	out := filepath.Join(dir, "copy.fountain")
-	if err := ed.exportToFountain(w.textEditor.Text(), out); err != nil {
+	if err := exportFile(w.textEditor.Text(), out, "text-fountain", exportJob{}); err != nil {
 		t.Fatal(err)
 	}
 	if b, _ := os.ReadFile(out); string(b) != text {

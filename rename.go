@@ -40,7 +40,7 @@ func (t *scriptTitle) Cursor() desktop.Cursor { return desktop.PointerCursor }
 
 // scriptName is the script's name as the title has it: its file's, the
 // one it will be saved as, or "" for neither.
-func (w *MainWindow) scriptName() string {
+func (w *docFile) scriptName() string {
 	if w.currentFile != "" {
 		return filepath.Base(w.currentFile)
 	}

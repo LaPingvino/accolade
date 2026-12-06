@@ -19,7 +19,6 @@ import (
 	"fyne.io/fyne/v2/layout"
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/editor/syntax"
-	"github.com/LaPingvino/accolade/internal/images"
 	"github.com/LaPingvino/accolade/internal/pace"
 	"github.com/LaPingvino/accolade/internal/tooltip"
 	"github.com/LaPingvino/lexington/fountain"
@@ -31,7 +30,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/LaPingvino/lexington/lex"
+	"github.com/LaPingvino/lexington/rules"
 )
 
 type MainWindow struct {
@@ -156,7 +155,6 @@ type MainWindow struct {
 	offering    dialog.Dialog  // Add as a Version offered for a file opened, nil none (versions_offer.go)
 	reviewing   *pagesReview   // revised pages being put over a version, nil none (versions_overlay_view.go)
 	versionText *versionTextView
-	since       sinceChoice
 	scriptFolds *folds    // the script editor's (editor_folds.go)
 	zoom        zoomState // a part of the script open alone, the title page hidden (zoom.go)
 	// hideTitleUnsaved: an unsaved script's title page hidden (zoom.go)
@@ -187,13 +185,6 @@ type MainWindow struct {
 	blocks     *bool
 	// adoptAsked is the Add to My Settings dialog shown last (for tests)
 	adoptAsked *adoptDialog
-	// pics reads the document's pictures (pictures.go), for picsKey
-	pics    *images.Loader
-	picsKey picturesKey
-	picsOf  *textBundle // the bundle it reads
-	// unsavedDir is where an unsaved document's pictures are read from
-	// (an import's folder: importedPictures)
-	unsavedDir string
 	// bundleQ are the writes into the bundle, in the background
 	// (bundle_queue.go); bundleGen counts the bundles the window had
 	bundleQ      bundleQueue
@@ -286,8 +277,6 @@ type MainWindow struct {
 	// Find/Replace
 	findVisible bool
 
-	// Name offered by Save As for an imported (converted) document
-	suggestedName string
 	// suggestedForm is the form Rename chose for a script not saved yet
 	// (the Accolade folder), notBundle for its name's own (nowType)
 	suggestedForm bundleKind
@@ -310,18 +299,12 @@ type MainWindow struct {
 	sceneNumberTimer *uiTimer                // a locked script's new scenes numbered, after typing (production.go)
 	keepingInStep    bool                    // the numbers in the headings being kept in step (scene_numbers.go)
 	revisionTimer    *uiTimer                // the revision marks updated, after typing (revisions.go)
-	revisions        revisionState           // the script's issues and the marks shown
 	menuGone         bool                    // the ribbon replaces the in-window menu bar (ribbon.go)
-	revisionGen      int                     // a new issue (the issues read again)
 	issueRecords     map[string]*issueRecord // this session's issues, by store and id (issue_undo.go)
 	revisionRun      int                     // the marks being computed
 	breakdownTimer   *uiTimer                // the tags found again, after typing (breakdown_view.go)
-	breakdown        breakdownState          // the script's breakdown and its tags as found
-	breakdownGen     int                     // the breakdown read again (an import)
-	numbers          numbersSeen             // the scene numbers the extras follow (renumber_follow.go)
 	renumbering      *renumberDlg            // Renumber Scenes… as last opened (renumber_dialog.go)
 	breakdownRun     int                     // the tags being found
-	schedule         scheduleState           // the shooting schedule (schedule_state.go)
 	stripboard       *stripboardView
 	lastTagCategory  string         // the category last tagged in (offered first)
 	lastReports      *reportsDialog // the reports last shown (tests)
@@ -363,7 +346,18 @@ func NewMainWindow(app *Application) *MainWindow {
 		lexParser:    NewLexingtonParser(),
 	}
 
-	window.settings = GetSettings() // shared with the preferences dialog
+	window.settings = GetSettings()                  // shared with the preferences dialog
+	window.storeFollowed = func(tags, strips bool) { // shared with the peers, shown again
+		if tags {
+			window.saveBreakdown()
+		}
+		if strips {
+			window.writeSchedule()
+		}
+	}
+	if inBrowser {
+		window.keepUnsaved = window.keepDraft // a reload keeps an unsaved script's extras and choices with it
+	}
 	// the theme before the window is built: setting it later themes the
 	// whole of every window again
 	app.setColorScheme(window.settings.GetString("theme"))
@@ -619,68 +613,103 @@ func (w *MainWindow) applyFontSettings() {
 	w.applyDocFonts(newEditorTheme(w.settings.GetString("font-family"), w.settings.GetInt("font-size")))
 }
 
-// File operations
+// LoadFile opens the file at path in the window (readFile, open_file.go):
+// a script, a bundle, a Markdown document, or an import, unsaved; a PDF
+// read in the background (openPDF).
 func (w *MainWindow) LoadFile(filePath string) error {
-	// the views follow at the end (state.go)
-	defer w.scriptChange()()
 	w.hideOpenedAs() // another file: a PDF's shows it again
-	// Fade In, Trelby, KIT Scenarist… (other_formats.go)
-	if f, ok := otherFormat(filePath); ok {
-		return w.importOther(filePath, f)
+	if isPDF(filePath) {
+		w.openPDF(filePath)
+		return nil
 	}
-	switch strings.ToLower(filepath.Ext(filePath)) {
-	case ".fdx", ".pdf":
-		return w.importFile(filePath)
-	}
-	if isOutlineFile(filePath) { // OPML, by its name or its content (outline_io.go)
-		return w.openOutline(filePath)
-	}
-
 	// all read before anything changes: a file that cannot be read
-	// leaves the window as it was (doc_file.go)
-	r, err := w.readScript(filePath)
+	// leaves the window as it was
+	r, err := w.readFile(filePath, pdfRead{})
 	if err != nil {
 		return err
 	}
-	filePath = r.path // a .textbundle's text: the bundle
-	w.newDocument()   // read: a shared script stays with the peers
-	w.plainBundle = r.plain
-	w.setBundle(r.bundle)
+	w.showOpened(r)
+	return nil
+}
+
+// showOpened puts a document read (readFile) in the window: a script as
+// its file has it, an import as a new script (or Markdown document) not
+// saved yet, Save asking where (its name suggested), with what came with
+// it kept (keepOpened).
+func (w *MainWindow) showOpened(r opened) {
+	// the views follow at the end (state.go)
+	defer w.scriptChange()()
+	text := r.text
+	if r.imported && !r.markdown {
+		// a re-import keeps the fix-up rules, offered again (fixup_dialog.go)
+		var fix []rules.Correction
+		text, fix = w.carryFixRules(w.textEditor.Text(), r.source, text)
+		if len(fix) > 0 {
+			defer w.offerFixRules(fix)
+		}
+	}
+	w.newDocument() // read: a shared script stays with the peers
+	w.forgetUnsavedSource()
 	w.forgetUnsavedExtras()
+	w.setBundle(r.bundle)
 	// what an .accolade brought, for this script only (lexington_carried.go),
-	// else its own formats, kept for it on this machine (format_local.go)
+	// else its own formats, kept for it on this machine (format_local.go);
+	// an import's layout
 	w.setCarried(r.carried, r.ownFormat)
-	w.openTitleChoice(filePath, r.bundle)
-	w.openDualNames(filePath, r.bundle)
-	// as stored: Windows-1252, a byte order mark, CR LF are kept for saving
-	w.format = r.format
 	// as chosen for it (View > Document Type), else as its extension says
 	w.setMarkdown(r.markdown)
-	w.noFountainCopy, w.everySectionBeat = r.noFountainCopy, r.everySectionBeat
+	w.takeOpened(r)
 	w.setLanguage(r.lang) // none: the preferences', assumed
-	w.languageSaid = r.lang != ""
-	text, before := r.text, r.before
-	if before != "" { // another app changed text.fountain: kept as a draft first
-		w.textEditor.SetText(before)
-		w.addDraft(T("Before the change to text.fountain made in another app"), true, nil)
+	w.suggestedForm = notBundle
+	w.unsavedDir = r.dir // an imported document's pictures are beside it (importedPictures)
+	if r.imported {
+		w.looseUnsaved, w.cardsUnsaved, w.hideTitleUnsaved = "", "", false
+	}
+	var src []byte
+	warn := false
+	if r.before != "" { // the draft kept of the text before: with the source it had, in a .highland said once
+		src = w.draftSource()
+		warn = w.warnsHighland(r.path, []bundleFile{{draftsIndexName, nil}})
+	}
+	text, said, err := w.keepOpened(text, r, src, warn)
+	if warn && err == nil {
+		w.highlandWarning(r.path)
+	}
+	if err != nil {
+		showErrorDialog(err, w.fyneWindow)
 	}
 	w.textEditor.SetText(text)
-	w.currentFile = filePath
-	w.suggestedName, w.suggestedForm = "", notBundle
-	w.rememberRecent(filePath)
-	w.hasChanges = before != "" // both texts the same again on the next save
-	w.readBeatTags()
-	w.menusAgain()
-	if before != "" {
-		w.setStatus(T("text.fountain was changed in another app: that change is the script now; the script before it is kept as a draft (Collaboration > Compare… shows the change)"))
-	} else if msg := w.carried.broughtStatus(); msg != "" {
-		w.setStatus(msg)
-	} else if f := w.ownFormat; f != "" && !w.lex().hasFormat(f) {
-		w.setStatus(T("This script's format, %s, is not here: it is shown as a screenplay", f))
+	if r.imported && r.markdown { // a document: from its start (a script's cursor stays where SetText puts it)
+		w.textEditor.SetCursorOffset(0)
 	}
-	w.checkLooseReading() // read otherwise than Lexington before 1.19 did? (loose_reading.go)
-
-	return nil
+	w.cancelAutoSave()                          // opened, not typed: nothing to save yet
+	w.hasChanges = r.imported || r.before != "" // a bundle's: both texts the same again on the next save
+	w.rememberRecent(r.recentPath())            // Open Recent opens (imports) it again
+	if r.imported {
+		w.hideNotice() // written by Lexington: read as written
+		w.filledWith = w.textEditor.Text()
+		if !r.markdown {
+			w.startFixUp(r.source) // its Fix-Up tab, until saved (contextual.go)
+		}
+	}
+	w.versionsChanged()
+	w.breakdownGen++ // its tags read again (breakdown_view.go)
+	w.updateBreakdown()
+	w.menusAgain()
+	if say := statusOf(said); say != "" { // (newDocument cleared it: what the opening started says its own)
+		w.setStatus(say)
+	}
+	if !r.imported {
+		w.checkLooseReading() // read otherwise than Lexington before 1.19 did? (loose_reading.go)
+	}
+	if r.notes {
+		w.offerImportNotes(text) // its readings in doubt, noted (doubts_pane.go)
+	}
+	if r.dualNames {
+		w.chooseDualNames(true)
+		w.pagesAgain()
+	}
+	w.updateTitle()
 }
 
 // bundleScriptText is a screenplay bundle's text for the editor, given
@@ -708,137 +737,38 @@ func bundleScriptText(b *textBundle, content []byte, text string) (now, before s
 	return theirs, native
 }
 
-// importFile opens a Final Draft document (an FDX, or Final Draft 5–7's
-// .fdr or .fdt) or a PDF of a screenplay
-// converted to Fountain. It has no file of its own until saved, so Save
-// asks where to put the .fountain file instead of overwriting the
-// original.
-func (w *MainWindow) importFile(filePath string) error {
-	var text, from string
-	var err error
-	var sets []lex.RevisionSet
-	var marks []importedMark
-	var tags breakdownFile
-	if strings.EqualFold(filepath.Ext(filePath), ".pdf") {
-		w.openPDF(filePath)
-		return nil
-	}
-	f, err := os.Open(filePath)
-	if err != nil {
-		return fmt.Errorf(T("failed to read file: %v"), err)
-	}
-	defer f.Close()
-	read := importFDXTagged
-	from = T("Final Draft")
-	if isFDRFile(filePath) { // Final Draft 5–7's own, read as its FDX
-		read, from = importFDRTagged, T("Final Draft 5–7")
-	}
-	text, sets, marks, tags, err = read(f, w.lex().Language(w.language))
-	if err != nil {
-		return fmt.Errorf(T("could not import %s: %v"), filepath.Base(filePath), err)
-	}
-
-	w.showImported(filePath, text, from)
-	w.importFormatOf(filePath, f) // its layout, a format of its own (format_local.go)
-	w.rememberRecent(filePath)    // Open Recent imports it again
-	if len(sets) > 0 {
-		w.keepImportedRevisions(filepath.Base(filePath), sets, marks)
-	} else if pageLockOf(text) != nil {
-		w.keepImportedLock(filepath.Base(filePath)) // its lock, a version received (revisions.go)
-	}
-	if len(tags.Tags) > 0 {
-		if n := w.keepImportedBreakdown(tags); n > 0 {
-			w.setStatus(T("Imported from %s with its breakdown: %s, kept by their words", from, TN(n, "%d tag", "%d tags")))
-		}
-	}
-	return nil
-}
-
-// showImported puts an imported script in the window, unsaved.
-func (w *MainWindow) showImported(filePath, text, from string) {
-	// the views follow at the end (state.go)
-	defer w.scriptChange()()
-	// a re-import keeps the fix-up rules, offered again (fixup_dialog.go)
-	text, rules := w.carryFixRules(filePath, text)
-	if len(rules) > 0 {
-		defer w.offerFixRules(rules)
-	}
-	w.newDocument()
-	w.cancelAutoSave()
-	w.forgetUnsavedSource()
-	w.format = fileFormat{}
-	w.setMarkdown(false)
-	w.textEditor.SetText(text)
-	w.looseUnsaved, w.cardsUnsaved, w.hideTitleUnsaved = "", "", false
-	w.hideNotice() // written by Lexington: read as written
-	w.filledWith = w.textEditor.Text()
-	w.currentFile, w.plainBundle = "", ""
-	w.setBundle(nil)
-	w.setCarried(nil, "")
-	w.suggestedName = strings.TrimSuffix(filepath.Base(filePath), filepath.Ext(filePath)) + ".fountain"
-	w.hasChanges = true
-	w.startFixUp(filePath) // its Fix-Up tab, until saved (contextual.go)
-	if pageLockOf(text) != nil {
-		w.setStatus(T("Imported from %s, its locked pages kept: where Accolade prints a page longer, it goes on to an A-page", from))
-	} else {
-		w.setStatus(T("Imported from %s", from))
-	}
-}
-
-// importPDFAsync reads a PDF in the background (a scanned one needs OCR,
-// seconds a page), showing how far it is. Before scanned pages are read,
-// it asks what language they are in, showing the one it guesses.
+// importPDFAsync reads a screenplay's PDF in the background (a scanned
+// one needs OCR, seconds a page), showing how far it is. Before scanned
+// pages are read, it asks what language they are in, showing the one it
+// guesses (the file name's: script.ru.pdf).
 func (w *MainWindow) importPDFAsync(filePath string) {
-	// the scene headings' language: the file name's (script.ru.pdf), else
-	// the one its headings are in (read with every language's, not the
-	// replaced script's)
-	lang := languageOf(filePath)
-	w.readPDFAsking(filePath, lang, func(chosen string, ocrText bool) {
-		w.readPDF(filePath, chosen, chosen, ocrText)
-	}, func() { w.readPDF(filePath, lang, "", false) })
+	w.readPDFAsking(filePath, languageOf(filePath), func(chosen string, ocrText bool) {
+		w.readPDFOpened(filePath, pdfRead{ocrLang: chosen, ocrText: ocrText})
+	}, func() { w.readPDFOpened(filePath, pdfRead{}) })
 }
 
-// readPDF reads a PDF in the background, its scene headings in lang ("":
-// whichever they are in), scanned pages read in ocrLang (and the pages
-// whose text looks garbled too if ocrText).
-func (w *MainWindow) readPDF(filePath, lang, ocrLang string, ocrText bool) {
-	scenes := sceneHeaders(lang)
-	if lang == "" {
-		scenes = allSceneHeaders()
+// readPDFOpened reads a PDF in the background as how says (readFile),
+// then shows it.
+func (w *MainWindow) readPDFOpened(filePath string, how pdfRead) {
+	what := T("the screenplay")
+	if how.markdown {
+		what = T("the text")
 	}
-	read := func(ctx context.Context, progress func(done, pages int)) (string, []string, error) {
-		return importPDF(ctx, filePath, scenes, ocrLang, ocrText, true, progress) // the script's: its doubts noted
-	}
-	w.readPDFInBackground(filePath, T("the screenplay"), read, func(text string) {
-		named := lang != "" // the file name says it (script.ru.pdf): that first
-		if !named {
-			lang = headingsLanguage(text, w.settings.GetString("script-language"))
-		}
-		w.setLanguage(lang)
-		w.showImported(filePath, text, T("a PDF: check the result, a PDF only shows how the script looked"))
-		w.offerImportNotes(text) // its readings in doubt, noted (doubts_pane.go)
-		// a speech and its translation under one name, as the PDF has
-		// them: the script's own look (dualnames_choice.go)
-		if hasNamePairs(text, w.sceneHeaders()) {
-			w.chooseDualNames(true)
-			if w.statusLabel != nil {
-				w.setStatus(w.statusLabel.Text + " " + T("A speech and its translation print under one name, as in the PDF (Page Setup)."))
-			}
-			w.pagesAgain()
-		}
-		if !named && lang != "en" { // saved, it keeps the language its headings are in
-			w.suggestedName = strings.TrimSuffix(w.suggestedName, ".fountain") + "." + lang + ".fountain"
-			w.updateTitle()
-		}
-	})
+	// what the reading looks at, taken now: the window goes on meanwhile
+	d := &docFile{settings: w.settings, language: w.language, carried: w.carried}
+	readInBackground(w, filePath, what, func(ctx context.Context, progress func(done, pages int)) (opened, []string, error) {
+		how.ctx, how.progress = ctx, progress
+		r, err := d.readFile(filePath, how)
+		return r, r.skipped, err
+	}, w.showOpened)
 }
 
-// readPDFInBackground reads a PDF with read in the background, showing
+// readInBackground reads a PDF with read in the background, showing
 // how far it is with a Cancel button (a long scanned one takes minutes),
 // then gives done what it read and tells which pages were left out.
 // what is what is put together at the end ("the screenplay").
-func (w *MainWindow) readPDFInBackground(filePath, what string,
-	read func(ctx context.Context, progress func(done, pages int)) (string, []string, error), done func(text string)) {
+func readInBackground[R any](w *MainWindow, filePath, what string,
+	read func(ctx context.Context, progress func(done, pages int)) (R, []string, error), done func(R)) {
 	bar := widget.NewProgressBar()
 	label := widget.NewLabel(T("Reading %s...", filepath.Base(filePath)))
 	ctx, cancel := context.WithCancel(context.Background())
@@ -851,7 +781,7 @@ func (w *MainWindow) readPDFInBackground(filePath, what string,
 	go func() {
 		defer close(finished)
 		defer cancel()
-		text, skipped, err := read(ctx, func(n, pages int) {
+		res, skipped, err := read(ctx, func(n, pages int) {
 			pace.YieldNow() // the browser's page draws and takes input meanwhile (internal/pace)
 			uiDo(func() {
 				bar.SetValue(float64(n) / float64(max(pages, 1)))
@@ -870,7 +800,7 @@ func (w *MainWindow) readPDFInBackground(filePath, what string,
 				showErrorDialog(fmt.Errorf(T("could not import %s: %v"), filepath.Base(filePath), err), w.fyneWindow)
 				return
 			}
-			done(text)
+			done(res)
 			if len(skipped) > 0 {
 				showInfoDialog(T("Some pages were left out"),
 					T("These pages could not be read:\n%s", strings.Join(skipped, "\n")), w.fyneWindow)
@@ -934,15 +864,12 @@ func (w *MainWindow) writeScript(filePath string, data, native []byte) error {
 			return errors.New(T("a bundle folder cannot be saved in the browser: use .accolade or .textpack"))
 		}
 		gen := w.bundleGen
-		save := w.bundleSaveOf(filePath, data, native)
-		save.form = form
-		var extra []bundleFile
-		if w.bundle == nil { // a plain script made a bundle: its extras carried in
-			var err error
-			if extra, err = w.extrasHome().all(); err != nil {
-				return fmt.Errorf(T("could not read the drafts to carry in: %v"), err)
-			}
+		save, err := w.bundleSaveOf(filePath, data, native)
+		if err != nil {
+			return err
 		}
+		save.form = form
+		extra := save.extra
 		var source []byte
 		if w.bundle == nil { // and its source (relocate.go)
 			source = w.carrySource

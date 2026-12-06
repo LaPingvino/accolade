@@ -46,7 +46,7 @@ type scheduleState struct {
 }
 
 // scheduleNow is the script's schedule, read again if need be.
-func (w *MainWindow) scheduleNow() *scheduleFile {
+func (w *docFile) scheduleNow() *scheduleFile {
 	if key := w.breakdownKey(); w.schedule.key != key {
 		f, err := readSchedule(w.extrasHome())
 		// measured again too (another script, or a new issue's marks); a

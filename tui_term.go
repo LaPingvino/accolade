@@ -8,14 +8,19 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strconv"
 	"strings"
+	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/driver/desktop"
 	"github.com/gdamore/tcell/v2"
 	"github.com/mattn/go-runewidth"
+	"golang.org/x/term"
 
 	"github.com/LaPingvino/accolade/internal/editor/syntax"
 )
@@ -41,8 +46,57 @@ func tuiArgs(args []string) (file string, ok bool) {
 	return "", false
 }
 
-// runTUI is accolade --tui [file]: the script in this terminal until :q.
-func runTUI(file string) int {
+// startsInTerminal reports whether accolade starts in this terminal
+// (chooseTUI: --tui, or no display to open the window on), and what to
+// say (gui: --gui given).
+func startsInTerminal(tui, gui bool) (bool, string) {
+	return chooseTUI(frontEnv{goos: runtime.GOOS, getenv: os.Getenv, tui: tui, gui: gui,
+		terminal:     term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stdout.Fd())),
+		displayWorks: displayReachable})
+}
+
+// displayReachable tells whether the display named by WAYLAND_DISPLAY or
+// DISPLAY takes a connection: its socket, or X's TCP port (an SSH
+// session's forwarded one), tried for a moment.
+func displayReachable() bool {
+	dial := func(network, addr string) bool {
+		c, err := net.DialTimeout(network, addr, 2*time.Second)
+		if err == nil {
+			c.Close()
+		}
+		return err == nil
+	}
+	if w := os.Getenv("WAYLAND_DISPLAY"); w != "" {
+		if !filepath.IsAbs(w) {
+			w = filepath.Join(os.Getenv("XDG_RUNTIME_DIR"), w)
+		}
+		if dial("unix", w) {
+			return true
+		}
+	}
+	d := os.Getenv("DISPLAY")
+	host, num, ok := strings.Cut(d, ":")
+	if i := strings.LastIndex(d, ":"); i >= 0 {
+		host, num, ok = d[:i], d[i+1:], true
+	}
+	if !ok {
+		return false
+	}
+	num, _, _ = strings.Cut(num, ".")
+	n, err := strconv.Atoi(num)
+	if err != nil {
+		return false
+	}
+	if host == "" || host == "unix" || strings.HasSuffix(host, "/unix") {
+		sock := fmt.Sprintf("/tmp/.X11-unix/X%d", n)
+		return dial("unix", sock) || runtime.GOOS == "linux" && dial("unix", "@"+sock)
+	}
+	return dial("tcp", net.JoinHostPort(host, strconv.Itoa(6000+n)))
+}
+
+// runTUI is accolade --tui [file]: the script in this terminal until :q;
+// note, if said, said first on the status line (why it started here).
+func runTUI(file, note string) int {
 	// nothing may write over the screen: the settings' log lines, a
 	// library's; the version said without the window's app
 	log.SetOutput(io.Discard)
@@ -51,6 +105,9 @@ func runTUI(file string) int {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "accolade:", err)
 		return 1
+	}
+	if note != "" {
+		t.setStatus(statusOf([]string{note, t.status}))
 	}
 	s, err := tcell.NewScreen()
 	if err == nil {
@@ -81,6 +138,7 @@ type tuiTerm struct {
 
 func newTUITerm(s tcell.Screen, t *tuiSession) *tuiTerm {
 	m := &tuiTerm{s: s, t: t, keys: map[rune][]*command{}}
+	t.told = m.draw
 	for _, c := range commands().commands {
 		if k := tuiKeyOf(c); c.inTUI() && k != "" {
 			r := rune(strings.ToLower(strings.TrimPrefix(k, "Ctrl+"))[0])

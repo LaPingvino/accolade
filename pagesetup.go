@@ -13,6 +13,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/lexington/lex"
+	"github.com/LaPingvino/lexington/writer"
 )
 
 // Page Setup (LOOP.md, Joop 2026-11-21: "split out the export settings
@@ -134,7 +135,7 @@ const pageSetupPref = "page-setup"
 // pageSetup is the window's page setup: the settings', with the script's
 // own title page template (titlepage_choice.go) and its name once for a
 // speech and its translation (dualnames_choice.go).
-func (w *MainWindow) pageSetup() pageSetup {
+func (w *docFile) pageSetup() pageSetup {
 	p := pageSetupOf(w.settings)
 	p.titleTemplate = w.scriptTitleTemplate()
 	p.dualNames = w.scriptDualNames()
@@ -153,34 +154,46 @@ func (w *MainWindow) pageSetup() pageSetup {
 // likewise (dualnames_choice.go): changed, the script's and Lexington's
 // settings' default.
 func (w *MainWindow) setPageSetup(p pageSetup) {
-	w.changeSetting(pageSetupPref, func(s *Settings) {
-		if key := strings.TrimSpace(p.titleTemplate); key != w.titleTemplate() { // (one not here shows as the standard one)
-			w.chooseTitleTemplate(key)
-			if _, mine := machineLex().TitlePage(key); !mine {
-				p.titleTemplate = w.defaultTitleTemplate()
-			}
-		} else {
-			p.titleTemplate = w.defaultTitleTemplate()
-		}
-		dualNames := lexSettings.DualNames // (the default as it is, unless changed)
-		if p.dualNames != w.scriptDualNames() {
-			w.chooseDualNames(p.dualNames)
-			dualNames = p.dualNames
-		}
-		if err := setDualDialogue(dualNames, p.parenMerge, p.sideParen, p.dualContd); err != nil {
+	w.changeSetting(pageSetupPref, func(*Settings) {
+		if err := w.storePageSetup(p); err != nil {
 			showErrorDialog(err, w.fyneWindow)
 		}
-		p.writeTo(s)
 	})
+	w.updateTitle() // a bundle's choices: changed
+}
+
+// storePageSetup keeps p: the script's own title page template and name
+// once, Lexington's dual dialogue settings, the rest in the settings
+// (writeTo). The window's Page Setup and Page tab, and a terminal's.
+func (w *docFile) storePageSetup(p pageSetup) error {
+	if key := strings.TrimSpace(p.titleTemplate); key != w.titleTemplate() { // (one not here shows as the standard one)
+		w.chooseTitleTemplate(key)
+		if _, mine := machineLex().TitlePage(key); !mine {
+			p.titleTemplate = w.defaultTitleTemplate()
+		}
+	} else {
+		p.titleTemplate = w.defaultTitleTemplate()
+	}
+	dualNames := lexSettings.DualNames // (the default as it is, unless changed)
+	if p.dualNames != w.scriptDualNames() {
+		w.chooseDualNames(p.dualNames)
+		dualNames = p.dualNames
+	}
+	err := setDualDialogue(dualNames, p.parenMerge, p.sideParen, p.dualContd)
+	if w.settings != nil {
+		p.writeTo(w.settings)
+		_ = w.settings.Save()
+	}
+	return err
 }
 
 // layoutJob is an export laid out as the page setup says, without what
 // only an output has (revisions, a template, the part of the script):
 // what the page counts and locks go by (reports, the schedule, locked
 // pages), and what Print and Preview start from.
-func (w *MainWindow) layoutJob() exportJob { return w.layoutJobOf(w.pageSetup()) }
+func (w *docFile) layoutJob() exportJob { return w.layoutJobOf(w.pageSetup()) }
 
-func (w *MainWindow) layoutJobOf(p pageSetup) exportJob {
+func (w *docFile) layoutJobOf(p pageSetup) exportJob {
 	conf := w.lex()
 	conf.DualNames = p.dualNames // the script's (not a layer: Lexington's can only switch it on)
 	return exportJob{
@@ -209,7 +222,7 @@ func (w *MainWindow) layoutJobOf(p pageSetup) exportJob {
 // "html" for Print) with the page setup p: Export, Print and Preview
 // PDF all make theirs here. part sets the part of the script (Export's
 // filters) before the pages are matched to an issue's; nil for all of it.
-func (w *MainWindow) outputJob(p pageSetup, format, text string, part func(*exportJob)) exportJob {
+func (w *docFile) outputJob(p pageSetup, format, text string, part func(*exportJob)) exportJob {
 	return w.layersJob(p, format, text, part, true)
 }
 
@@ -217,13 +230,32 @@ func (w *MainWindow) outputJob(p pageSetup, format, text string, part func(*expo
 // none of production's layers, which are the script's now, not the
 // writer's draft's: no revision marks, locked pages, breakdown, nor
 // scene numbers made for scenes without.
-func (w *MainWindow) writerJob(p pageSetup, format, text string, part func(*exportJob)) exportJob {
+func (w *docFile) writerJob(p pageSetup, format, text string, part func(*exportJob)) exportJob {
 	p.revisions, p.revisedOnly, p.numberScenes = false, false, false
 	return w.layersJob(p, format, text, part, false)
 }
 
+// exportJobOf is an export of text as format with the page setup p, of
+// the part of it part sets (nil all): the writer's version (version)
+// laid out without production's layers (revision marks, locked pages,
+// the breakdown, scene numbers), which belong to the script now; in mode
+// (clean, or roundtrip: the zero mode, as every other job's).
+func (w *docFile) exportJobOf(p pageSetup, format, version, text string, part func(*exportJob), mode writer.Mode) exportJob {
+	var j exportJob
+	if version == versionWriter {
+		j = w.writerJob(p, format, text, part)
+	} else {
+		w.followNumbersIn(text, false) // the tags and strips with the scenes' numbers now
+		j = w.outputJob(p, format, text, part)
+	}
+	if mode.Clean() {
+		j.mode = mode
+	}
+	return j
+}
+
 // layersJob is outputJob, with production's layers or without.
-func (w *MainWindow) layersJob(p pageSetup, format, text string, part func(*exportJob), layers bool) exportJob {
+func (w *docFile) layersJob(p pageSetup, format, text string, part func(*exportJob), layers bool) exportJob {
 	j := w.layoutJobOf(p)
 	j.page = w.paperOf(p.paper)
 	a := pageSetupApplies(format, w.scriptIssued())
@@ -260,7 +292,7 @@ func (w *MainWindow) layersJob(p pageSetup, format, text string, part func(*expo
 
 // paperOf is the paper's name for Lexington: the setting's, or the
 // script format's for "".
-func (w *MainWindow) paperOf(paper string) string {
+func (w *docFile) paperOf(paper string) string {
 	if paper == "" {
 		return w.lex().format(w.scriptFormatKey()).Page
 	}

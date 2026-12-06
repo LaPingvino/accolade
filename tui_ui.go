@@ -3,15 +3,19 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"fyne.io/fyne/v2"
+	"github.com/LaPingvino/lexington/writer"
 
 	"github.com/LaPingvino/accolade/docs/help"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
@@ -42,12 +46,8 @@ type tuiLine struct {
 	ex     bool     // the ex line: completes from its table, has its history
 	names  []string // a prompt's names to complete (helix s: @cue …)
 	done   func(text string)
-	// Tab's completion: the choices of stem, the one written in (-1 none);
-	// back: how far up the history
-	stem   string
-	comp   exCompletion
-	chosen int
-	back   int
+	// Tab's completion and the history, as the window's ex line has them
+	exInput
 }
 
 // tuiMenu is the menu bar open (F10): the menu and its row chosen.
@@ -94,7 +94,7 @@ type tuiRow struct {
 // ask opens the bottom line with label, then gives done what was typed
 // (Escape gives nothing). names complete with Tab.
 func (t *tuiSession) ask(label, text string, names []string, done func(string)) {
-	t.line = &tuiLine{prompt: label, text: []rune(text), cur: len([]rune(text)), names: names, done: done, chosen: -1}
+	t.line = &tuiLine{prompt: label, text: []rune(text), cur: len([]rune(text)), names: names, done: done, exInput: exInput{chosen: -1}}
 }
 
 // askEx opens the ex line with text typed.
@@ -251,19 +251,6 @@ func (t *tuiSession) openArg(arg string) error {
 	return t.open(path)
 }
 
-// pathOf is a path typed: ~ the home, relative to the file's folder.
-func (t *tuiSession) pathOf(p string) string {
-	if strings.HasPrefix(p, "~/") {
-		if home, err := os.UserHomeDir(); err == nil {
-			p = filepath.Join(home, p[2:])
-		}
-	}
-	if !filepath.IsAbs(p) && t.currentFile != "" {
-		p = filepath.Join(filepath.Dir(t.currentFile), p)
-	}
-	return p
-}
-
 // saveAsked saves, asking for a name if the document has none.
 func (t *tuiSession) saveAsked() error {
 	if t.currentFile == "" {
@@ -276,25 +263,42 @@ func (t *tuiSession) saveAsked() error {
 	return nil
 }
 
-// saveAsArg saves to the file arg names, or asks for it.
+// saveAsArg saves to the file arg names, or asks for it (an import's
+// name suggested).
 func (t *tuiSession) saveAsArg(arg string) error {
 	if arg == "" {
-		t.askEx("write ")
+		t.askEx("write " + t.suggestedName)
 		return nil
 	}
 	return t.saveTo(t.pathOf(arg))
 }
 
 // saveTo saves to path; the file stays the one it was if that fails
-// (a bundle cannot become a plain file here).
+// (a bundle cannot become a plain file here). A script not saved yet
+// takes its kept extras (an import's versions and tags) with it.
 func (t *tuiSession) saveTo(path string) error {
-	old, lang, said := t.currentFile, t.language, t.languageSaid
+	old, lang, said, extras := t.currentFile, t.language, t.languageSaid, t.unsavedExtras
 	t.setFilePath(path)
+	if old == "" && extras != "" {
+		t.rememberExtras(path, extras) // found for its name now; a bundle carries them in
+		t.unsavedExtras = ""
+	}
 	if err := t.saveAsked(); err != nil {
 		t.currentFile, t.language, t.languageSaid = old, lang, said
+		if old == "" && extras != "" {
+			t.rememberExtras(path, "")
+			t.unsavedExtras = extras
+		}
 		t.applyFormat()
 		return err
 	}
+	if old == "" && extras != "" && t.bundle != nil { // carried into the bundle: the kept copy goes
+		t.rememberExtras(path, "")
+		if isKeptExtras(extras) {
+			os.RemoveAll(extras)
+		}
+	}
+	t.suggestedName = ""
 	return nil
 }
 
@@ -311,7 +315,7 @@ func (t *tuiSession) saveVersionArg(arg string) error {
 		})
 		return nil
 	}
-	d, err := t.addVersion(arg, t.ed.Text())
+	d, _, err := t.keepVersion(savedDraft{Name: arg, Kind: kindDraft}, []byte(t.ed.Text()), draftExt(t.markdown), nil, time.Now(), false, false)
 	if err != nil {
 		return err
 	}
@@ -319,38 +323,149 @@ func (t *tuiSession) saveVersionArg(arg string) error {
 	return nil
 }
 
-// exportArg exports the script as the format arg names (its id: pdf,
-// fdx, html …), beside it, through Lexington as the Export dialog's
-// formats; no format: the line asks, completing them.
-func (t *tuiSession) exportArg(arg string) error {
-	if arg == "" {
-		t.askEx("export ")
+// exportArg exports as the format arg names (its id, then a path if
+// given: :export pdf ~/out/film.pdf), through the window's export code
+// with the page setup's settings: a script's (exportFile), a Markdown
+// document's (exportMarkdownDoc); beside the file unless a path is
+// given, and said where. No format: a list of them.
+func (t *tuiSession) exportArg(arg string) error { return t.exportVersion(arg, versionShooting) }
+
+// exportVersion is exportArg for a script's version: the writer's
+// (Export Writer's Version) or the script now with production's layers.
+func (t *tuiSession) exportVersion(arg, version string) error {
+	id, path, _ := strings.Cut(strings.TrimSpace(arg), " ")
+	id = strings.ToLower(id)
+	if id == "" {
+		t.showExports(version)
 		return nil
 	}
-	if t.markdown {
-		return errors.New(tuiWayOut(cmd("file.export"), t.cmdEnv(), t.currentFile))
-	}
-	id := strings.ToLower(strings.TrimSpace(arg))
-	var f exportFormat
-	for _, e := range exportFormatList() {
-		if e.id == id {
-			f = e
+	ext := ""
+	for _, f := range markdownExports() {
+		if t.markdown && f.id == id {
+			ext = f.ext
 		}
 	}
-	if f.id == "" || !f.lexington {
-		return fmt.Errorf(T("No export format %q (Tab lists them)"), id)
+	for _, f := range exportFormatList() {
+		if !t.markdown && f.id == id {
+			ext = f.ext
+		}
 	}
-	if t.currentFile == "" {
-		return errors.New(T("No file name yet: :w name.fountain (or name.accolade) saves it"))
+	if ext != "" && strings.TrimSpace(path) == "" && t.currentFile == "" { // no file to write beside: where, asked
+		t.askPath(cmd("file.export"), ext, func(p string) error { return t.exportVersion(id+" "+p, version) })
+		return nil
 	}
-	out := strings.TrimSuffix(t.currentFile, filepath.Ext(t.currentFile)) + "." + f.ext
-	if out == t.currentFile {
-		out = strings.TrimSuffix(t.currentFile, filepath.Ext(t.currentFile)) + "-export." + f.ext
+	text := t.ed.Text()
+	var out string
+	if t.markdown {
+		i := slices.IndexFunc(markdownExports(), func(f mdExportFormat) bool { return f.id == id })
+		if i < 0 {
+			return fmt.Errorf(T("No export format %q (Tab lists them)"), id)
+		}
+		f := markdownExports()[i]
+		out = t.exportPath(path, f.ext)
+		page := t.markdownPageSetup()
+		if err := exportMarkdownDoc(text, markdownTitle(text, t.scriptName()), out, f, page, page.titlePageOf(text, t.scriptName()), t.citeInputsFor(text)); err != nil {
+			return fmt.Errorf(T("export failed: %v"), err)
+		}
+	} else {
+		i := slices.IndexFunc(exportFormatList(), func(f exportFormat) bool { return f.id == id })
+		if i < 0 {
+			return fmt.Errorf(T("No export format %q (Tab lists them)"), id)
+		}
+		f := exportFormatList()[i]
+		if version == versionWriter {
+			text, _ = t.writerVersion(text)
+		}
+		out = t.exportPath(path, f.ext)
+		var mode writer.Mode
+		if hasModes(f) {
+			mode = rememberedMode(t.settings, f.id)
+		}
+		if err := exportFile(text, out, f.id, t.exportJobOf(t.pageSetup(), f.id, version, text, nil, mode)); err != nil {
+			return fmt.Errorf(T("export failed: %v"), err)
+		}
 	}
-	conf := t.lex()
-	job := exportJob{format: t.scriptFormatKey(), conf: conf, scenes: conf.headers(t.language), language: t.language,
-		includeFrom: t.currentFile, titleTemplate: t.titleTemplate()}
-	if err := exportAs(t.ed.Text(), out, f.id, job); err != nil {
+	t.setStatus(T("Exported to %s", out))
+	return nil
+}
+
+// exportPath is where an export with extension ext goes: path if given
+// (a folder: the script's name in it), else beside the script (an
+// unsaved one's in the working folder, by the name Save suggests); never
+// the script itself.
+func (t *tuiSession) exportPath(path, ext string) string {
+	name := cmp.Or(t.scriptName(), t.untitledName())
+	stem := strings.TrimSuffix(filepath.Base(name), filepath.Ext(name))
+	dir := "."
+	if t.currentFile != "" {
+		dir = filepath.Dir(t.currentFile)
+	}
+	out := filepath.Join(dir, stem+"."+ext)
+	if path = strings.TrimSpace(path); path != "" {
+		out = t.pathOf(path)
+		if st, err := os.Stat(out); err == nil && st.IsDir() {
+			out = filepath.Join(out, stem+"."+ext)
+		}
+	}
+	if t.currentFile != "" && sameFile(out, t.currentFile) {
+		out = strings.TrimSuffix(out, filepath.Ext(out)) + "-export." + ext
+	}
+	return out
+}
+
+// askPath asks on the bottom line where c writes (an unsaved script's
+// name offered, with ext), then does do with it.
+func (t *tuiSession) askPath(c *command, ext string, do func(path string) error) {
+	name := cmp.Or(t.suggestedName, t.untitledName())
+	name = strings.TrimSuffix(name, filepath.Ext(name)) + "." + ext
+	t.ask(strings.TrimSuffix(c.labelIn(t.cmdEnv()), "…")+":", name, nil, func(p string) {
+		if strings.TrimSpace(p) == "" {
+			return
+		}
+		if err := do(p); err != nil {
+			t.setStatus(err.Error())
+		}
+	})
+}
+
+// showExports lists the export formats; Enter exports to one beside the
+// script.
+func (t *tuiSession) showExports(version string) {
+	l := &tuiList{title: cmd("file.export").labelIn(t.cmdEnv())}
+	add := func(id, label string) {
+		l.rows = append(l.rows, tuiRow{text: id + "  " + label, act: func() {
+			if err := t.exportVersion(id, version); err != nil {
+				t.setStatus(err.Error())
+			}
+		}})
+	}
+	if t.markdown {
+		for _, f := range markdownExports() {
+			add(f.id, T(f.label))
+		}
+	} else {
+		for _, f := range exportFormatList() {
+			add(f.id, f.label)
+		}
+	}
+	t.showList(l)
+}
+
+// exportClean writes the clean copy (Export Clean Fountain…): what was
+// chosen last taken out, beside the script or at path.
+func (t *tuiSession) exportClean(path string) error {
+	if strings.TrimSpace(path) == "" && t.currentFile == "" { // no file to write beside: where, asked
+		t.askPath(cmd("file.exportClean"), "fountain", t.exportClean)
+		return nil
+	}
+	out := t.exportPath(path, "fountain")
+	if strings.TrimSpace(path) == "" {
+		out = filepath.Join(filepath.Dir(out), t.cleanFileName())
+	}
+	if t.currentFile != "" && sameFile(out, t.currentFile) {
+		return errors.New(T("that is the script itself: the clean copy needs a name of its own"))
+	}
+	if err := writeFileAtomic(out, []byte(t.cleanText(t.ed.Text(), cleanOptions(t.settings)))); err != nil {
 		return err
 	}
 	t.setStatus(T("Exported to %s", out))
@@ -415,18 +530,9 @@ func (t *tuiSession) toggleLineNumbers() {
 // command: the terminal's own, the registry's that run here, else it
 // says where it is in the window.
 func (t *tuiSession) runExCommand(name, arg string) error {
-	c, amb := exCommands().lookup(name)
-	if c == nil {
-		if len(amb) > 0 {
-			if len(amb) > 6 {
-				amb = append(amb[:6], "…")
-			}
-			return fmt.Errorf(T("E464: :%s is more than one command: %s (Tab lists them)"), name, strings.Join(amb, ", "))
-		}
-		return fmt.Errorf(T("E492: not an editor command: %s (:help lists them)"), name)
-	}
-	if c.argReq && arg == "" {
-		return fmt.Errorf(T(":%s wants %s (Tab lists them)"), c.name, c.usage)
+	c, err := exCommandFor(name, arg)
+	if err != nil {
+		return err
 	}
 	if run, ok := tuiExRuns[c.name]; ok {
 		return run(t, arg)
@@ -462,29 +568,11 @@ var tuiExRuns = map[string]func(t *tuiSession, arg string) error{
 		return fmt.Errorf(T("No help for %q"), arg)
 	},
 	"scene": func(t *tuiSession, arg string) error {
-		items := t.outline()
-		num, _, _ := strings.Cut(arg, " ") // "2" or "2 EXT. FIELD": the second scene
-		n := 0
-		for _, it := range items {
-			if it.Scene {
-				n++
-			}
-			if strings.EqualFold(it.Text, arg) || it.Scene && strconv.Itoa(n) == num {
-				t.goToLine(it.Line)
-				return nil
-			}
+		line, err := sceneLine(t.outline(), arg)
+		if err == nil {
+			t.goToLine(line)
 		}
-		var choices []exChoice
-		for i, it := range items {
-			choices = append(choices, exChoice{text: it.Text, label: strconv.Itoa(i)})
-		}
-		m := exFilter(choices, arg)
-		if len(m) == 0 {
-			return fmt.Errorf(T("No scene or section like %q"), arg)
-		}
-		i, _ := strconv.Atoi(m[0].label)
-		t.goToLine(items[i].Line)
-		return nil
+		return err
 	},
 	"element": func(t *tuiSession, arg string) error {
 		var choices []exChoice
@@ -925,17 +1013,21 @@ func wordDiffText(r scriptdiff.Row) string {
 	return b.String()
 }
 
-// showRecent lists the files opened last; Enter opens one.
+// showRecent lists the files opened last that still exist (Open
+// Recent's); Enter opens one, the last row clears the list.
 func (t *tuiSession) showRecent() {
 	l := &tuiList{title: cmd("file.recent").labelIn(t.cmdEnv())}
-	if t.settings != nil {
-		for _, p := range t.settings.GetStringSlice("recent-files") {
-			l.rows = append(l.rows, tuiRow{text: p, act: func() {
-				if err := t.openArg(p); err != nil {
-					t.setStatus(err.Error())
-				}
-			}})
-		}
+	for _, p := range t.recentFiles() {
+		l.rows = append(l.rows, tuiRow{text: p, act: func() {
+			if err := t.openArg(p); err != nil {
+				t.setStatus(err.Error())
+			}
+		}})
+	}
+	if len(l.rows) == 0 {
+		l.rows = append(l.rows, tuiRow{text: T("No recent scripts")})
+	} else {
+		l.rows = append(l.rows, tuiRow{text: T("Clear List"), act: func() { t.clearRecent(); t.list = nil }})
 	}
 	t.showList(l)
 }
@@ -1224,49 +1316,39 @@ func (t *tuiSession) lineKey(k tuiKey) {
 }
 
 // edited: what was typed changed; Tab completes it afresh.
-func (l *tuiLine) edited() {
-	l.stem, l.comp, l.chosen = string(l.text), exCompletion{}, -1
-}
+func (l *tuiLine) edited() { l.retype(string(l.text), exCompletion{}) }
+
+// set writes text in the line, the cursor at its end.
+func (l *tuiLine) set(text string) { l.text, l.cur = []rune(text), len([]rune(text)) }
 
 // completeLine writes the next choice that completes the line (back:
-// the one before), as the window's ex line does with Tab.
+// the one before), as the window's ex line does with Tab (exInput); a
+// choice taken completes afresh at the next Tab.
 func (t *tuiSession) completeLine(back bool) {
 	l := t.line
-	if l.chosen < 0 {
-		l.stem = string(l.text)
+	if l.chosen < 0 && !l.moved {
 		switch {
 		case l.ex:
-			l.comp = exCommands().complete(t.exCtx(), l.stem)
+			l.retype(string(l.text), exCommands().complete(t.exCtx(), string(l.text)))
 		case len(l.names) > 0:
-			l.comp = promptCompletion(l.names, l.stem)
+			l.retype(string(l.text), promptCompletion(l.names, string(l.text)))
 		default:
 			return
 		}
 	}
-	n := len(l.comp.choices)
-	if n == 0 {
+	text, took, ok := l.step(map[bool]int{true: -1, false: 1}[back])
+	if !ok {
 		t.setStatus(T("Nothing completes it"))
 		return
 	}
-	switch {
-	case l.chosen < 0 && back:
-		l.chosen = n - 1
-	case l.chosen < 0:
-		l.chosen = 0
-	case back:
-		l.chosen = (l.chosen - 1 + n) % n
-	default:
-		l.chosen = (l.chosen + 1) % n
-	}
-	c := l.comp.choices[l.chosen]
-	text := l.stem[:min(l.comp.start, len(l.stem))] + c.text
-	l.text, l.cur = []rune(text), len([]rune(text))
+	c, n := l.comp.choices[l.chosen], len(l.comp.choices)
+	l.set(text)
 	say := fmt.Sprintf("%d/%d %s", l.chosen+1, n, c.label)
 	if c.desc != "" {
 		say += " — " + c.desc
 	}
 	t.setStatus(say)
-	if n == 1 { // the only one: taken, what it takes next completes afresh
+	if took { // what it takes next completes afresh
 		l.edited()
 	}
 }
@@ -1274,18 +1356,7 @@ func (t *tuiSession) completeLine(back bool) {
 // lineHistory goes up or down through the ex commands given before.
 func (t *tuiSession) lineHistory(up bool) {
 	l := t.line
-	h := t.exState.history
-	if up {
-		l.back = min(l.back+1, len(h))
-	} else {
-		l.back = max(l.back-1, 0)
-	}
-	text := ""
-	if l.back > 0 {
-		text = h[len(h)-l.back]
-	}
-	l.text, l.cur = []rune(text), len([]rune(text))
-	l.stem, l.comp, l.chosen = text, exCompletion{}, -1
+	l.set(l.recall(t.exState.history, up))
 }
 
 // exCtx is what the ex line completes from in the terminal.

@@ -284,7 +284,7 @@ func TestImportedFDXLockRoundTrip(t *testing.T) {
 	}
 	o, _ := newDialogTestWindow(t)
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
-	if err := o.importFile(fdxFile); err != nil {
+	if err := o.LoadFile(fdxFile); err != nil {
 		t.Fatal(err)
 	}
 	var h *history

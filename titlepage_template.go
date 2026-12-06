@@ -117,7 +117,7 @@ func (w *MainWindow) setTitleTemplate(key string) {
 }
 
 // titleTemplateOf is the template key names, with the script's language.
-func (w *MainWindow) titleTemplateOf(key string) titlepage.Template {
+func (w *docFile) titleTemplateOf(key string) titlepage.Template {
 	tpl, _ := titlepage.For(w.lex().TOMLConf, key, w.language)
 	return tpl
 }
@@ -182,7 +182,7 @@ func (w *MainWindow) addTemplateKey(k rules.TitleKey) {
 // titlePictures are the files the title page's pictures name, as the
 // window reads pictures (beside the script, in its bundle, the browser's
 // kept files): what Lexington prints them from (it reads none itself).
-func (w *MainWindow) titlePictures(text string, j exportJob) map[string][]byte {
+func (w *docFile) titlePictures(text string, j exportJob) map[string][]byte {
 	if !strings.Contains(text, ":") {
 		return nil
 	}

@@ -213,20 +213,7 @@ func (w *MainWindow) ImportWithPandoc() {
 	w.chooseFile(pandocExtensions(), func(p string) {
 		w.withTarget(func(t *MainWindow) {
 			t.setStatus(T("Importing %s with pandoc...", filepath.Base(p)))
-			type read struct {
-				md  string
-				err error
-			}
-			inBackground(func() read {
-				md, err := pandocToMarkdown(p)
-				return read{md, err}
-			}, func(r read) {
-				if r.err != nil {
-					showErrorDialog(fmt.Errorf(T("could not import %s: %v"), filepath.Base(p), r.err), t.fyneWindow)
-					return
-				}
-				t.showImportedMarkdown(p, r.md, "pandoc", 0)
-			})
+			t.importInBackground(p, readWithPandoc)
 		})
 	})
 }
@@ -234,69 +221,42 @@ func (w *MainWindow) ImportWithPandoc() {
 // importDocument reads a document into this window as a new Markdown
 // document, in the background (background.go).
 func (w *MainWindow) importDocument(path string) {
-	if strings.EqualFold(filepath.Ext(path), ".pdf") {
+	if isPDF(path) {
 		w.importProsePDFAsync(path)
 		return
 	}
-	type read struct {
-		md, from string
-		dropped  int
-		err      error
+	w.setStatus(T("Reading %s…", filepath.Base(path)))
+	w.importInBackground(path, readDocument) // converting a novel took seconds in the browser
+}
+
+// importInBackground reads path with read in the background, then shows
+// it (showOpened), unless another import began since.
+func (w *MainWindow) importInBackground(path string, read func(string) (opened, error)) {
+	type result struct {
+		r   opened
+		err error
 	}
 	w.importGen++
 	gen := w.importGen
-	w.setStatus(T("Reading %s…", filepath.Base(path)))
-	inBackground(func() read { // converting a novel took seconds in the browser
-		var r read
-		r.md, r.dropped, r.from, r.err = toMarkdownSaving(path, importedPictures(path))
-		return r
-	}, func(r read) {
+	inBackground(func() result {
+		r, err := read(path)
+		return result{r, err}
+	}, func(res result) {
 		if gen != w.importGen {
 			return // another import since
 		}
-		if r.err != nil {
-			showErrorDialog(fmt.Errorf(T("could not import %s: %v"), filepath.Base(path), r.err), w.fyneWindow)
+		if res.err != nil {
+			showErrorDialog(res.err, w.fyneWindow)
 			return
 		}
-		w.showImportedMarkdown(path, r.md, r.from, r.dropped)
+		w.showOpened(res.r)
 	})
 }
 
 // importProsePDFAsync reads a PDF as prose in the background, asking
 // first what language scanned pages are in.
 func (w *MainWindow) importProsePDFAsync(path string) {
-	read := func(lang string, ocrText bool) {
-		w.readPDFInBackground(path, T("the text"), func(ctx context.Context, progress func(done, pages int)) (string, []string, error) {
-			return importProsePDF(ctx, path, lang, ocrText, progress)
-		}, func(md string) {
-			w.showImportedMarkdown(path, md, T("a PDF: check the result, a PDF only shows how the text looked"), 0)
-		})
-	}
-	w.readPDFAsking(path, languageOf(path), read, func() { read("", false) })
-}
-
-// showImportedMarkdown puts an imported document in the window as a new
-// Markdown document, unsaved, named after the file it came from.
-func (w *MainWindow) showImportedMarkdown(path, md, from string, dropped int) {
-	// the views follow at the end (state.go)
-	defer w.scriptChange()()
-	w.newDocument()
-	w.cancelAutoSave()
-	w.forgetUnsavedSource()
-	w.format = fileFormat{}
-	w.setMarkdown(true)
-	w.textEditor.SetText(md)
-	w.textEditor.SetCursorOffset(0)
-	w.filledWith = w.textEditor.Text()
-	w.currentFile, w.plainBundle = "", ""
-	w.setBundle(nil)
-	w.setCarried(nil, "")
-	w.suggestedName = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)) + ".md"
-	w.unsavedDir = filepath.Dir(path) // its pictures are beside it (importedPictures)
-	w.hasChanges = true
-	status := T("Imported from %s. To adapt it: Start a Screenplay, on the toolbar", from)
-	if dropped > 0 {
-		status += T("; %s left out, marked <!-- image left out --> in the text", TN(dropped, "%d object", "%d objects"))
-	}
-	w.setStatus(status)
+	w.readPDFAsking(path, languageOf(path), func(lang string, ocrText bool) {
+		w.readPDFOpened(path, pdfRead{markdown: true, ocrLang: lang, ocrText: ocrText})
+	}, func() { w.readPDFOpened(path, pdfRead{markdown: true}) })
 }

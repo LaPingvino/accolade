@@ -344,21 +344,61 @@ func (w *MainWindow) addDraftLike(like savedDraft, skipSame bool, done func(d sa
 		})
 		return
 	}
+	d, ok, err := w.keepVersion(like, text, ext, src, now, skipSame, false)
+	finish(d, ok, err)
+}
+
+// keepVersion keeps text as a version as like is (newDraftAs): in the
+// bundle (written at once; warn: a .highland marked as told Highland may
+// drop it), else where a plain script's extras are, a kept copy made for
+// it if it has none (ensureExtrasHome). The window writes into its
+// bundle through its queue (addDraftLike) but at an opening; a terminal,
+// and an import, which has no bundle, write here.
+func (w *docFile) keepVersion(like savedDraft, text []byte, ext string, src []byte, now time.Time, skipSame, warn bool) (savedDraft, bool, error) {
+	if w.bundle != nil {
+		d, files, ok, err := newDraftAs(w.bundle, like, text, ext, src, now, skipSame)
+		if err != nil || !ok {
+			return d, false, err
+		}
+		nb, err := saveBundleFiles(w.bundle, files, warn)
+		if err != nil {
+			return d, false, err
+		}
+		w.bundle = nb
+		return d, true, nil
+	}
 	home, err := w.ensureExtrasHome()
 	if err != nil {
-		finish(savedDraft{}, false, err)
-		return
+		return savedDraft{}, false, err
 	}
 	d, files, ok, err := newDraftAs(home, like, text, ext, src, now, skipSame)
 	if err == nil && ok {
 		err = home.dir.write(files)
 	}
-	finish(d, ok && err == nil, err)
+	return d, ok && err == nil, err
+}
+
+// writeExtras writes extras files where the script's are: into the
+// bundle at once, else the plain script's home (a kept copy made if it
+// has none).
+func (w *docFile) writeExtras(files []bundleFile) error {
+	if w.bundle != nil {
+		nb, err := saveBundleFiles(w.bundle, files, false)
+		if err == nil {
+			w.bundle = nb
+		}
+		return err
+	}
+	home, err := w.ensureExtrasHome()
+	if err != nil {
+		return err
+	}
+	return home.dir.write(files)
 }
 
 // ensureExtrasHome is a plain script's extras' home, a kept copy made
 // for it if it has none yet.
-func (w *MainWindow) ensureExtrasHome() (extrasHome, error) {
+func (w *docFile) ensureExtrasHome() (extrasHome, error) {
 	home := w.extrasHome()
 	if home.kind != extrasNone {
 		return home, nil
@@ -368,8 +408,8 @@ func (w *MainWindow) ensureExtrasHome() (extrasHome, error) {
 		return home, err
 	}
 	w.rememberExtras(w.currentFile, string(dir))
-	if inBrowser && w.currentFile == "" {
-		w.keepDraft() // a reload keeps the extras with the script
+	if w.currentFile == "" && w.keepUnsaved != nil {
+		w.keepUnsaved() // the browser's reload keeps them with the script
 	}
 	return extrasHome{kind: extrasKept, dir: dir}, nil
 }

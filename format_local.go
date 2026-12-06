@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/json"
-	"io"
 	"maps"
 	"slices"
 	"strings"
@@ -238,29 +237,6 @@ func importedFormat(data []byte, source string, isFDR bool) (rules.Preset, error
 	return read(bytes.NewReader(data), source)
 }
 
-// useImportedFormat makes an imported Final Draft file's layout the
-// script's format: a file-local one ("From CSI.fdr") unless it is the
-// same as a standard format, which is then the script's. It says which
-// in the status line, after what came before it.
-func (w *MainWindow) useImportedFormat(p rules.Preset) {
-	near, dist := nearestStandard(p.Elements)
-	if dist < sameAsStandard {
-		w.setCarried(w.carried, near.Key)
-		w.setStatus(sentence(w.statusText()) + T("Its layout is the standard %s.", T(near.Name)))
-		return
-	}
-	c := &carriedConf{}
-	if w.carried != nil {
-		c.lex, c.formats = w.carried.lex, maps.Clone(w.carried.formats)
-	}
-	if c.formats == nil {
-		c.formats = map[string][]byte{}
-	}
-	c.formats[p.Key] = rules.FormatFile(p)
-	w.setCarried(c, p.Key)
-	w.setStatus(sentence(w.statusText()) + T("It prints in its own layout, %s (nearest standard: %s): Page > Format switches.", p.Name, T(near.Name)))
-}
-
 // sentence is the status line's text ended as a sentence, with room for
 // the next ("" none).
 func sentence(s string) string {
@@ -272,24 +248,6 @@ func sentence(s string) string {
 		s += "."
 	}
 	return s + " "
-}
-
-// importFormatOf reads the format of the Final Draft file at path and
-// makes it the script's (nothing for a file whose format cannot be read:
-// the script was read, it prints in the settings' format).
-func (w *MainWindow) importFormatOf(path string, r io.ReadSeeker) {
-	if _, err := r.Seek(0, io.SeekStart); err != nil {
-		return
-	}
-	data, err := io.ReadAll(r)
-	if err != nil {
-		return
-	}
-	p, err := importedFormat(data, path, isFDRFile(path))
-	if err != nil || p.Elements == nil {
-		return
-	}
-	w.useImportedFormat(p)
 }
 
 // hasLocalFormats tells whether the script has file-local formats (Save

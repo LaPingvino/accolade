@@ -23,6 +23,87 @@ import (
 // run works on the lines alone; the window applies what it returns.
 
 // exState is what ex commands keep between them.
+// exInput is the ex line's typing, the window's and a terminal's alike:
+// what was typed (stem) and what completes it, the choice written in or
+// chosen with the arrows, how far back in the history.
+type exInput struct {
+	stem   string // what was typed (Tab writes choices over its word)
+	comp   exCompletion
+	chosen int  // the choice chosen (-1 none)
+	moved  bool // chosen by the arrows, not written in yet
+	back   int  // how far back in the history (0: what is typed)
+}
+
+// retype makes comp what completes text, typed: nothing chosen.
+func (in *exInput) retype(text string, comp exCompletion) {
+	in.stem, in.comp, in.chosen, in.moved = text, comp, -1, false
+}
+
+// choiceText is the line with choice i written in.
+func (in *exInput) choiceText(i int) string {
+	return in.stem[:min(in.comp.start, len(in.stem))] + in.comp.choices[i].text
+}
+
+// step is the line with the next choice written in (dir -1: the one
+// before). A choice alone, or the one the arrows chose, is taken: took,
+// and what it takes is listed next (retype). ok: there is one.
+func (in *exInput) step(dir int) (text string, took, ok bool) {
+	n := len(in.comp.choices)
+	if n == 0 {
+		return "", false, false
+	}
+	if n == 1 || in.moved {
+		in.chosen = max(in.chosen, 0)
+		return in.choiceText(in.chosen), true, true
+	}
+	switch {
+	case in.chosen < 0 && dir < 0:
+		in.chosen = n - 1
+	case in.chosen < 0:
+		in.chosen = 0
+	default:
+		in.chosen = (in.chosen + dir + n) % n
+	}
+	return in.choiceText(in.chosen), false, true
+}
+
+// move moves the choice by dir without writing it in (the arrows; a
+// page at a time by more).
+func (in *exInput) move(dir int) {
+	n := len(in.comp.choices)
+	if n == 0 {
+		return
+	}
+	switch {
+	case in.chosen < 0 && dir < 0:
+		in.chosen = n - 1
+	case in.chosen < 0:
+		in.chosen = 0
+	default:
+		in.chosen = min(max(in.chosen+dir, 0), n-1)
+		if dir == 1 || dir == -1 {
+			in.chosen = (in.chosen + n) % n
+		}
+	}
+	in.moved = true
+}
+
+// recall is the command run back steps before (up: one further back),
+// "" for what is typed; the history's line completes nothing.
+func (in *exInput) recall(history []string, up bool) string {
+	if up {
+		in.back = min(in.back+1, len(history))
+	} else {
+		in.back = max(in.back-1, 0)
+	}
+	text := ""
+	if in.back > 0 {
+		text = history[len(history)-in.back]
+	}
+	in.retype(text, exCompletion{})
+	return text
+}
+
 type exState struct {
 	lastPattern string
 	history     []string

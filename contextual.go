@@ -144,8 +144,10 @@ func (w *MainWindow) ocrAgain() {
 	}
 	read := func() {
 		w.askOCRLanguage(n, w.guessOCRLanguage(languageOf(p), langs), langs, tesseract,
-			func(lang string, ocrText bool) { w.readPDF(p, lang, lang, ocrText || n.garbled > 0) },
-			func() { w.readPDF(p, languageOf(p), "", false) })
+			func(lang string, ocrText bool) {
+				w.readPDFOpened(p, pdfRead{ocrLang: lang, ocrText: ocrText || n.garbled > 0})
+			},
+			func() { w.readPDFOpened(p, pdfRead{}) })
 	}
 	if w.textEditor.Text() == w.filledWith {
 		read()

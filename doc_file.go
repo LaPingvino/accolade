@@ -6,6 +6,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"github.com/LaPingvino/accolade/internal/images"
 	"os"
 	"path/filepath"
 	"strings"
@@ -22,6 +23,9 @@ type docFile struct {
 	// it was saved
 	currentFile string
 	hasChanges  bool
+	// suggestedName is the name Save offers a document with no file yet
+	// (an import: its file's name as a .fountain)
+	suggestedName string
 	// markdown: the document is Markdown, not a screenplay (markdown.go)
 	markdown bool
 	// language is the script's language ("en", "eo", ...): its scene
@@ -59,8 +63,35 @@ type docFile struct {
 	// dualNames is the script's choice of a speech and its translation
 	// with the name once: "on", "off", "" none (dualnames_choice.go)
 	dualNames string
-	// unsavedExtras: the kept extras of a script not saved yet (extras.go)
+	// unsavedExtras: the kept extras of a script not saved yet (extras.go);
+	// keepUnsaved, if set, keeps a script not saved yet for a reload, as
+	// what it keeps changes (its extras' copy, its choices): the browser's
 	unsavedExtras string
+	keepUnsaved   func()
+	// pics reads the document's pictures (pictures.go), for picsKey
+	pics    *images.Loader
+	picsKey picturesKey
+	picsOf  *textBundle // the bundle it reads
+	// unsavedDir is where an unsaved document's pictures are read from
+	// (an import's folder: importedPictures)
+	unsavedDir string
+	// revisions are the script's issues (and, in the window, the marks
+	// shown), read again for a new issue (revisionGen); since is the
+	// version Changes Since counts from (versions_commands.go)
+	revisions   revisionState
+	revisionGen int
+	since       sinceChoice
+	// breakdown is the script's breakdown and its tags as found, read
+	// again for an import (breakdownGen)
+	breakdown    breakdownState
+	breakdownGen int
+	// schedule is the shooting schedule (schedule_state.go); numbers the
+	// scene numbers the breakdown and schedule follow (renumber_follow.go),
+	// storeFollowed writes them after they followed (nil: written here;
+	// the window shares and shows them)
+	schedule      scheduleState
+	numbers       numbersSeen
+	storeFollowed func(tags, strips bool)
 	// the keys' state: the Final Draft flow's (keyflow.go), the ex line's
 	// (ex.go)
 	flow    keyFlow
@@ -82,6 +113,20 @@ func (w *MainWindow) editorKeys() string {
 		return "standard"
 	}
 	return w.docFile.editorKeys()
+}
+
+// pathOf is a path typed (:e, :w, :export): ~ the home, relative to
+// the file's folder.
+func (w *docFile) pathOf(p string) string {
+	if strings.HasPrefix(p, "~/") {
+		if home, err := os.UserHomeDir(); err == nil {
+			p = filepath.Join(home, p[2:])
+		}
+	}
+	if !filepath.IsAbs(p) && w.currentFile != "" {
+		p = filepath.Join(filepath.Dir(w.currentFile), p)
+	}
+	return p
 }
 
 // languageFor is lang as the script's language is set (setLanguage): ""
@@ -204,10 +249,18 @@ func (w *docFile) encodeFor(path, text string) (data, native []byte, utf8Instead
 
 // bundleSaveOf is a save of data (and native: encodeFor) into the
 // bundle at path: as the script's language, format, title page and
-// choices are now; the extras, source and form the caller's.
-func (w *docFile) bundleSaveOf(path string, data, native []byte) bundleSave {
+// choices are now; a plain script becoming a bundle carries its extras
+// (its versions, its breakdown) in. The source and form are the caller's.
+func (w *docFile) bundleSaveOf(path string, data, native []byte) (bundleSave, error) {
 	conf, format := w.lex(), w.scriptFormatKey()
-	return bundleSave{text: data, markdown: w.markdown, native: native, lang: w.language, noCopy: !w.keepsFountainCopy(path),
+	s := bundleSave{text: data, markdown: w.markdown, native: native, lang: w.language, noCopy: !w.keepsFountainCopy(path),
 		conf: conf, carry: carryFor(conf, w.language, format, w.titleTemplate()), format: format,
 		titlePage: w.bundleTitlePage(), dualNames: w.dualNames, everySectionBeat: w.everySectionBeat}
+	if w.bundle == nil {
+		var err error
+		if s.extra, err = w.extrasHome().all(); err != nil {
+			return s, fmt.Errorf(T("could not read the drafts to carry in: %v"), err)
+		}
+	}
+	return s, nil
 }

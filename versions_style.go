@@ -147,7 +147,7 @@ func readSmall(path string) ([]byte, error) {
 }
 
 // rigid tells whether the user works in the Rigid style.
-func (w *MainWindow) rigid() bool {
+func (w *docFile) rigid() bool {
 	return w.settings != nil && w.settings.GetString(revisionStylePref) == styleRigid
 }
 

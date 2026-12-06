@@ -242,12 +242,12 @@ func TestOutlineExportOpenEndToEnd(t *testing.T) {
 	ed := NewExportDialog(w)
 	dir := t.TempDir()
 	out := filepath.Join(dir, "lighthouse.opml")
-	if err := ed.performExportJob(structureBeats, out, "opml", ed.job()); err != nil {
+	if err := exportFile(structureBeats, out, "opml", ed.job()); err != nil {
 		t.Fatal(err)
 	}
 	for _, f := range []string{"treatment-pdf", "treatment-docx"} {
 		p := filepath.Join(dir, f)
-		if err := ed.performExportJob(structureBeats, p, f, ed.job()); err != nil {
+		if err := exportFile(structureBeats, p, f, ed.job()); err != nil {
 			t.Fatalf("%s: %v", f, err)
 		}
 	}

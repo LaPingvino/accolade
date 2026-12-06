@@ -300,6 +300,24 @@ func (ed *markdownExportDialog) formatChanged() {
 	ed.status.SetText("")
 }
 
+// exportMarkdownDoc exports a Markdown document as f to out, with its
+// page setup and title page: pandoc's citations through pandoc, else
+// Accolade's from the library (read now if page has none yet). Export…
+// and a terminal's :export alike.
+func exportMarkdownDoc(text, title, out string, f mdExportFormat, page mdPageSetup, titlePage []string, cites citeInputs) error {
+	switch {
+	case f.pandoc != "":
+		c, err := citeExportFor(text, cites)
+		if err != nil {
+			return err
+		}
+		page.cite = c
+	case page.lib == nil && f.id != "md": // Accolade's own: cites from the library, read now if the window has not yet
+		page.lib = libraryNow(text, cites)
+	}
+	return exportMarkdownWith(text, title, out, f.id, page, titlePage)
+}
+
 // run exports, asking first before a file is replaced.
 func (ed *markdownExportDialog) run() {
 	f := markdownExportByLabel(fromUI(ed.format.Selected))
@@ -338,19 +356,7 @@ func (ed *markdownExportDialog) run() {
 		ed.export.Disable()
 		ed.status.SetText(T("Exporting..."))
 		cites := ed.w.citeInputsFor(text) // where the library may be: read in the background
-		inBackground(func() error {
-			switch {
-			case f.pandoc != "":
-				c, err := citeExportFor(text, cites)
-				if err != nil {
-					return err
-				}
-				page.cite = c
-			case page.lib == nil && f.id != "md": // Accolade's own: cites from the library, read now if the window has not yet
-				page.lib = libraryNow(text, cites)
-			}
-			return exportMarkdownWith(text, title, out, f.id, page, titlePage)
-		}, func(err error) {
+		inBackground(func() error { return exportMarkdownDoc(text, title, out, f, page, titlePage, cites) }, func(err error) {
 			ed.export.Enable()
 			if err != nil {
 				ed.status.SetText(T("Export failed"))

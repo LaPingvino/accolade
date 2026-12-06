@@ -81,7 +81,7 @@ func TestExportModes(t *testing.T) {
 	}
 	dir := t.TempDir()
 	clean := filepath.Join(dir, "clean.trelby")
-	if err := ed.performExportJob(modeScript, clean, "trelby", ed.job()); err != nil {
+	if err := exportFile(modeScript, clean, "trelby", ed.job()); err != nil {
 		t.Fatal(err)
 	}
 	// another format keeps its own; Trelby's is remembered

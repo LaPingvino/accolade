@@ -255,7 +255,7 @@ func TestComboSourceOnly(t *testing.T) {
 	t.Run("imported", func(t *testing.T) {
 		w, app := newDialogTestWindow(t)
 		t.Setenv("XDG_DATA_HOME", t.TempDir())
-		w.showImportedMarkdown("/somewhere/lighthouse.docx", comboStory, "Word", 0)
+		w.showOpened(w.importedDocument("/somewhere/lighthouse.docx", comboStory, "Word", 0))
 		if !strings.Contains(w.statusLabel.Text, "Start a Screenplay") {
 			t.Errorf("the import does not say what next: %q", w.statusLabel.Text)
 		}
@@ -605,7 +605,7 @@ func TestComboStoryLanguage(t *testing.T) {
 		t.Fatal(err)
 	}
 	story := string(data)
-	w.showImportedMarkdown("havelaar.md", story, "Markdown", 0)
+	w.showOpened(w.importedDocument("havelaar.md", story, "Markdown", 0))
 	w.startScreenplayFromSource()
 	if w.language != "nl" || !strings.Contains(w.statusLabel.Text, "nl (Edit > Script Language…)") {
 		t.Errorf("language %q, status %q", w.language, w.statusLabel.Text)
