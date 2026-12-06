@@ -185,12 +185,12 @@ var tuiWindowOnly = map[string]string{
 	"versions.import": "", "versions.addDocument": "",
 	"versions.editHistory": "", "set.draftsSide": "",
 	// View
-	"view.preview": tuiExportPDF,
+	"view.preview":       tuiExportPDF,
 	"view.timelineStrip": "", "view.fullscreen": "",
 	"view.nextPane": "", "view.previousPane": "", "view.keyTips": "",
 	"view.references": "", "view.changes": "", "view.dock": "", "view.paneTop": "", "view.paneBottom": "",
 	"view.paneMiddle": "", "view.paneSide": "", "view.midNext": "", "view.midPrev": "", "view.stages": "",
-	"view.tableRead": "", "view.ribbonLock": "", "view.topRowAdd": "", "view.topRowReset": "", "view.tip": "",
+	"view.ribbonLock": "", "view.topRowAdd": "", "view.topRowReset": "", "view.tip": "",
 	// Structure: the moves carry the breakdown, schedule and numbers
 	"structure.expand": "", "structure.shrink": "",
 	// Help
@@ -219,9 +219,7 @@ var tuiWindowOnly = map[string]string{
 	// Compare's view, the Table Read
 	"compare.previous": "", "compare.next": "", "compare.take": "", "compare.leave": "", "compare.takeScene": "",
 	"compare.merge": "", "compare.stepThrough": "", "compare.close": "",
-	"tableread.previous": "", "tableread.next": "", "tableread.pick": "", "tableread.narrator": "",
-	"tableread.storyboard": "", "tableread.beside": "", "tableread.tints": "", "tableread.fullscreen": "",
-	"tableread.follow": "", "tableread.followLink": "", "tableread.close": "",
+	"tableread.fullscreen": "", "tableread.follow": "", "tableread.followLink": "",
 }
 
 // applyTUIMarks marks the registry's commands for the terminal; a
@@ -259,6 +257,9 @@ func applyTUIMarks(r *registry) {
 		mark(id, tuiMark{run: run})
 	}
 	for id, run := range tuiStripsRuns() { // the stripboard as a table (tui_strips.go)
+		mark(id, tuiMark{run: run})
+	}
+	for id, run := range tuiTableReadRuns() { // the Table Read, scene by scene (tui_tableread.go)
 		mark(id, tuiMark{run: run})
 	}
 	for id, run := range tuiFoldRuns() { // folding and Open Alone (tui_folds.go)

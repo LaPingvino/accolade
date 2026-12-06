@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -732,5 +733,69 @@ func TestTUIFoldingBothFrontEnds(t *testing.T) {
 	tuiType(m, "zR")
 	if shownLines(ts.ed) != all {
 		t.Errorf("zR: %s", shownLines(ts.ed))
+	}
+}
+
+// The Table Read in the window and in the terminal: the same scene at
+// the cursor, the same steps, the same pick of a character's scenes,
+// the terminal's scene as text.
+func TestTUITableReadBothFrontEnds(t *testing.T) {
+	w, path := scriptWindow(t, trSample)
+	m, ts := tuiOn(t, w.settings, path)
+	at := len([]rune(trSample[:strings.Index(trSample, "Tea?")]))
+	w.textEditor.SetCursorOffset(at)
+	ts.ed.SetCursorOffset(at)
+	runCmd(w, "view.tableRead")
+	t.Cleanup(w.closeTableRead)
+	v := w.tableRead
+	if err := ts.runCommand(cmd("view.tableRead"), ""); err != nil {
+		t.Fatal(err)
+	}
+	same := func(what string) {
+		t.Helper()
+		if got, want := ts.tableRead.position(), v.position(); got != want {
+			t.Fatalf("%s: the terminal at %q, the window at %q", what, got, want)
+		}
+	}
+	same("open")
+	if ts.list == nil || !strings.Contains(strings.Join(listRows(ts), "\n"), "      Tea?") || !strings.Contains(ts.list.title, "INT. KITCHEN - DAY") {
+		t.Fatalf("the scene as text:\n%s", strings.Join(listRows(ts), "\n"))
+	}
+	runCmd(w, "tableread.next")
+	tuiType(m, "<Right>")
+	same("next")
+	tuiType(m, "<Right>")
+	if !strings.Contains(ts.status, "The last scene picked") {
+		t.Errorf("past the last: %q", ts.status)
+	}
+	if rows := strings.Join(listRows(ts), "\n"); !strings.Contains(rows, ts.tableRead.script.Narrator) || !strings.Contains(rows, "CUT TO:") {
+		t.Errorf("no narrator or transition:\n%s", rows)
+	}
+	runCmd(w, "tableread.previous")
+	tuiType(m, "<Left>")
+	same("previous")
+	// BEN's scenes picked: the pick as the window's panel makes it
+	v.pickCharacter("BEN")
+	tuiType(m, "p")
+	rowAt(t, ts, "Character:")
+	tuiType(m, "<Enter>BEN<Enter><C-s>")
+	same("BEN's scenes")
+	if !slices.Equal(ts.tableRead.order, v.order) {
+		t.Errorf("picked %v, the window %v", ts.tableRead.order, v.order)
+	}
+	// narrator off: no mark
+	tuiType(m, "n")
+	if ts.tableRead.narrator {
+		t.Error("narrator still on")
+	}
+	// Enter on a line: there in the script
+	rowAt(t, ts, "Tea?")
+	tuiType(m, "<Enter>")
+	if line, _ := ts.ed.Buffer().Position(ts.ed.CursorOffset()); !strings.HasPrefix(strings.Split(trSample, "\n")[line], "Tea?") {
+		t.Errorf("Enter took the cursor to line %d", line)
+	}
+	ts.runCommand(cmd("tableread.close"), "")
+	if err := ts.runCommand(cmd("tableread.next"), ""); err == nil {
+		t.Error("a closed Table Read stepped")
 	}
 }

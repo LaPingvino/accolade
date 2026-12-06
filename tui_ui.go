@@ -86,6 +86,8 @@ type tuiList struct {
 	more func(k tuiKey, row int) bool
 	// esc, if set, is what Escape does after closing it (tui_ask.go)
 	esc func()
+	// tableRead: the Table Read's scene (tui_tableread.go)
+	tableRead bool
 }
 
 // tuiRow is a row of a list; act is what Enter does with it.

@@ -67,8 +67,10 @@ type tuiSession struct {
 	// newFormat is the format New starts a script in, picked for this
 	// terminal (set.newFormat, tui_forms.go); "" the settings'
 	newFormat string
-	// folds are the editor's folds (tui_folds.go)
-	folds *folds
+	// folds are the editor's folds (tui_folds.go); tableRead the Table
+	// Read, while it is open (tui_tableread.go)
+	folds     *folds
+	tableRead *trState
 }
 
 // newTUISession is a session in a terminal, with the file at path open
@@ -195,6 +197,7 @@ func (t *tuiSession) show(r opened) {
 	t.dropUnsavedExtras()
 	t.docFile = docFile{settings: t.settings, exState: t.exState} // the ex line's history stays
 	t.foldsAnew()
+	t.tableRead = nil // another script: read anew
 	t.takeOpened(r)
 	t.diffs, t.stepped = nil, nil
 	t.applyFormat()
@@ -241,6 +244,7 @@ func (t *tuiSession) newDoc(markdown bool, text string) {
 	t.dropUnsavedExtras()
 	t.docFile = docFile{settings: t.settings, exState: t.exState} // the ex line's history stays
 	t.foldsAnew()
+	t.tableRead = nil // another script: read anew
 	t.markdown = markdown
 	t.ownFormat = t.newFormat // New as:'s, else the settings'
 	t.language = t.languageFor(t.lex(), "")
