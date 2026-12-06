@@ -153,7 +153,7 @@ func (w *MainWindow) takeMenu() *fyne.Menu {
 // takeItems are the take items of the import note shown at cur.
 func (w *MainWindow) takeItems(cur int) []*fyne.MenuItem {
 	items := w.shownOpenItems()
-	i := currentOpen(items, cur)
+	i := w.currentAt(items, cur)
 	if i < 0 {
 		return nil
 	}
@@ -178,7 +178,7 @@ func (w *MainWindow) takeItems(cur int) []*fyne.MenuItem {
 func (w *MainWindow) keepNamed() string {
 	if ed, src := w.revEditor(); ed != nil && !src {
 		items := w.shownOpenItems()
-		if i := currentOpen(items, ed.CursorOffset()); i >= 0 {
+		if i := w.currentAt(items, ed.CursorOffset()); i >= 0 {
 			if n, ok := w.importNoteOf(items[i]); ok {
 				return T("Keep “%s”", shortReading(readingText(n.Doubt, n.Reading), 40))
 			}
@@ -219,7 +219,7 @@ func (w *MainWindow) onDiff() bool {
 		return false
 	}
 	items := w.shownOpenItems()
-	i := currentOpen(items, ed.CursorOffset())
+	i := w.currentAt(items, ed.CursorOffset())
 	return i >= 0 && items[i].Kind == openDiff
 }
 

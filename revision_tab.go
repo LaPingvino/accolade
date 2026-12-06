@@ -52,7 +52,7 @@ func (w *MainWindow) revisionEnv(e *cmdEnv) {
 	items := w.shownOpenItems()
 	r := revEnv{any: len(items) > 0, src: src, diffs: w.diffs != nil && !src}
 	cur := ed.CursorOffset()
-	if i := currentOpen(items, cur); i >= 0 {
+	if i := w.currentAt(items, cur); i >= 0 {
 		it := items[i]
 		r.on, r.kind = true, it.Kind
 		r.finding = it.Kind == openCheck
@@ -107,6 +107,37 @@ func currentOpen(items []openItem, cur int) int {
 	return best
 }
 
+// steppedAt is the item Next or Previous went to last, and where the
+// cursor was put: while the cursor is still there, that item is the
+// current one, so that items at the same place (a difference only the
+// version has, at the start of one the script changed) are stepped
+// through in their order and Next never stops at one twice.
+type steppedAt struct {
+	ed  *editor.ScriptEditor
+	cur int
+	it  openItem
+}
+
+// sameItem tells whether a and b are the same item, read again.
+func sameItem(a, b openItem) bool {
+	return a.Kind == b.Kind && a.Start == b.Start && a.End == b.End && a.Diff == b.Diff && a.Raw == b.Raw && a.Text == b.Text
+}
+
+// currentAt is the item at cur among items: the one stepped to last
+// while the cursor is where Next put it, else currentOpen's.
+func (w *MainWindow) currentAt(items []openItem, cur int) int {
+	if s := w.stepped; s != nil && s.cur == cur {
+		if ed, _ := w.revEditor(); ed == s.ed {
+			for i, it := range items {
+				if sameItem(it, s.it) {
+					return i
+				}
+			}
+		}
+	}
+	return currentOpen(items, cur)
+}
+
 // stepOpen goes to the next (dir 1) or previous (-1) item shown from the
 // cursor's, round at the ends, and says what it is.
 func (w *MainWindow) stepOpen(dir int) {
@@ -122,7 +153,7 @@ func (w *MainWindow) stepOpen(dir int) {
 	cur := ed.CursorOffset()
 	from := cur
 	k, round := -1, false
-	if i := currentOpen(items, cur); i >= 0 { // from it by its place in the list: one at the same place is not skipped
+	if i := w.currentAt(items, cur); i >= 0 { // from it by its place in the list: one at the same place is not skipped
 		k = i + dir
 		round = k < 0 || k >= len(items)
 		k = (k + len(items)) % len(items)
@@ -160,6 +191,7 @@ func (w *MainWindow) goToItem(ed *editor.ScriptEditor, src bool, items []openIte
 	} else {
 		w.goToOffset(it.Start)
 	}
+	w.stepped = &steppedAt{ed: ed, cur: ed.CursorOffset(), it: it}
 	if w.notes != nil && w.paneOn("notes") && !src { // the pane shows it too: one list, two places
 		p := w.notes
 		p.read()
@@ -210,7 +242,7 @@ func (w *MainWindow) currentItem(what string) (openItem, bool) {
 		return openItem{}, false
 	}
 	items := w.shownOpenItems()
-	i := currentOpen(items, ed.CursorOffset())
+	i := w.currentAt(items, ed.CursorOffset())
 	if i < 0 {
 		w.setStatus(T("%s: the cursor is on no open item (Next Open Item, F8, goes to one)", what))
 		return openItem{}, false
@@ -608,7 +640,7 @@ func (w *MainWindow) revisionReadout() string {
 	if len(items) == 0 {
 		return T("None Open")
 	}
-	if i := currentOpen(items, ed.CursorOffset()); i >= 0 {
+	if i := w.currentAt(items, ed.CursorOffset()); i >= 0 {
 		return T("%s %d/%d", items[i].Kind, i+1, len(items)) // short: the ribbon fits with three-digit counts
 	}
 	return TN(len(items), "%d Item", "%d Items")
@@ -621,7 +653,7 @@ func (w *MainWindow) revisionNamed() string {
 		return T("Open items")
 	}
 	items := w.shownOpenItems()
-	if i := currentOpen(items, ed.CursorOffset()); i >= 0 {
+	if i := w.currentAt(items, ed.CursorOffset()); i >= 0 {
 		if items[i].Kind == openImport {
 			return T("Open Items: %s, %s (the Import Notes pane lists them by group)", items[i].Kind.String(), firstLine(itemWords(items[i])))
 		}
@@ -638,11 +670,11 @@ func (w *MainWindow) revisionNamed() string {
 func (w *MainWindow) showOpenList() {
 	if ed, src := w.revEditor(); ed != nil && !src {
 		items := w.shownOpenItems()
-		if i := currentOpen(items, ed.CursorOffset()); i >= 0 && items[i].Kind == openImport {
+		if i := w.currentAt(items, ed.CursorOffset()); i >= 0 && items[i].Kind == openImport {
 			w.showImportNotes()
 			return
 		}
-		if i := currentOpen(items, ed.CursorOffset()); i >= 0 && items[i].Kind == openDiff && w.compareDiffs() {
+		if i := w.currentAt(items, ed.CursorOffset()); i >= 0 && items[i].Kind == openDiff && w.compareDiffs() {
 			return
 		}
 	}

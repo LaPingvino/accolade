@@ -146,6 +146,7 @@ type MainWindow struct {
 	cards        *cardsView
 	compare      *compareView // Compare, a middle tab (drafts_view.go)
 	diffs        *diffStep    // the differences from a version, stepped through on the Revision tab (revision_diffs.go)
+	stepped      *steppedAt   // the open item Next went to last (revision_tab.go)
 	// versions: the Versions view, a middle tab; versionText a version
 	// opened (versions_view.go); since: Flexible's Changes Since
 	// (versions_commands.go)

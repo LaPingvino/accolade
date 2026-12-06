@@ -292,3 +292,98 @@ func TestCompareStepThrough(t *testing.T) {
 		t.Errorf("status %q", w.statusText())
 	}
 }
+
+// roundOf steps by dir from the top through one full round, giving each
+// stop's kind and phrase; it fails if Next stops twice at one before
+// going round.
+func roundOf(t *testing.T, w *MainWindow, dir int) []string {
+	t.Helper()
+	w.stepped = nil
+	w.textEditor.SetCursorOffset(len([]rune(w.textEditor.Text()))) // on none: the first step is the first (or last) stop
+	n := len(w.shownOpenItems())
+	var seen []string
+	for range n {
+		w.stepOpen(dir)
+		items := w.shownOpenItems()
+		i := w.currentAt(items, w.textEditor.CursorOffset())
+		if i < 0 {
+			t.Fatal("stopped on no item")
+		}
+		seen = append(seen, fmt.Sprintf("%v@%d %s", items[i].Kind, items[i].Start, items[i].Text))
+		if got := w.revisionReadout(); !strings.HasSuffix(got, fmt.Sprintf(" %d/%d", i+1, n)) {
+			t.Errorf("readout %q at stop %d of %d", got, i+1, n)
+		}
+	}
+	for a := range seen {
+		for b := range a {
+			if seen[a] == seen[b] {
+				t.Fatalf("stopped twice at %s: %q", seen[a], seen)
+			}
+		}
+	}
+	return seen
+}
+
+// Paragraphs only the version has, at the very top, where the script's
+// first paragraph changed too: both stops are at the text's start, and
+// Next and Previous go through each once, in order; Take Theirs takes the
+// one stepped to.
+func TestRevisionDiffsSameOffsetTop(t *testing.T) {
+	now := "INT. HARBOR - NIGHT\n\nLydia waits.\n"
+	version := "FADE IN:\n\nA quiet sea.\n\nINT. HARBOUR - NIGHT\n\nLidia waits.\n"
+	w, _ := scriptWindow(t, now)
+	w.startDiffs("v1", "", "First Draft", version, false, nil)
+	fwd := roundOf(t, w, 1)
+	if len(fwd) != 3 || !strings.HasPrefix(fwd[0], fmt.Sprintf("%v@0 ", openDiff)) || !strings.HasPrefix(fwd[1], fmt.Sprintf("%v@0 ", openDiff)) || !strings.Contains(fwd[2], "Lydia") {
+		t.Fatalf("forward: %q", fwd)
+	}
+	back := roundOf(t, w, -1)
+	for i := range back {
+		if back[i] != fwd[len(fwd)-1-i] {
+			t.Fatalf("back %q, forward %q", back, fwd)
+		}
+	}
+	// Take Theirs on the second stop at 0: the heading, not the paragraphs before it
+	w.stepped = nil
+	w.textEditor.SetCursorOffset(len([]rune(now)))
+	w.stepOpen(1)
+	w.stepOpen(1)
+	items := w.shownOpenItems()
+	want := items[w.currentAt(items, w.textEditor.CursorOffset())].Text
+	w.takeTheirs()
+	got := w.textEditor.Text()
+	if strings.Contains(want, "Cut") || strings.Contains(want, "paragraph") {
+		if !strings.Contains(got, "A quiet sea.") || !strings.Contains(got, "HARBOR") {
+			t.Errorf("took %q:\n%s", want, got)
+		}
+	} else if strings.Contains(got, "A quiet sea.") || !strings.Contains(got, "HARBOUR") {
+		t.Errorf("took %q:\n%s", want, got)
+	}
+}
+
+// Stops of several kinds at one place in the middle (a to-do at the
+// start of a paragraph that differs): Next and Previous each take them
+// once, in their order.
+func TestRevisionDiffsSameOffsetMiddle(t *testing.T) {
+	now := "INT. HARBOUR - NIGHT\n\n[[todo: call Bram]] Lydia waits.\n\nThe rope.\n"
+	version := "INT. HARBOUR - NIGHT\n\nLidia waits.\n\nThe rope.\n"
+	w, _ := scriptWindow(t, now)
+	w.startDiffs("v1", "", "First Draft", version, false, nil)
+	at := strings.Index(now, "[[todo")
+	fwd := roundOf(t, w, 1)
+	same := 0
+	for _, s := range fwd {
+		if strings.Contains(s, fmt.Sprintf("@%d ", at)) {
+			same++
+		}
+	}
+	if same < 2 {
+		t.Fatalf("not two stops at %d: %q", at, fwd)
+	}
+	back := roundOf(t, w, -1)
+	for i := range back {
+		if back[i] != fwd[len(fwd)-1-i] {
+			t.Fatalf("back %q, forward %q", back, fwd)
+		}
+	}
+}

@@ -206,6 +206,7 @@ func compareForSteps(text, theirs string, old []scriptdiff.Element, heading func
 		c.stops = append(c.stops, openItem{Kind: openDiff, Shape: shapeDiff, Start: rs, End: re, Line: line,
 			Raw: raw, Text: phrase, CtxLine: -1, Section: -1, Diff: x})
 	}
+	slices.SortStableFunc(c.stops, func(a, b openItem) int { return a.Start - b.Start }) // in the text's order; at one place, the rows'
 	return c
 }
 
@@ -557,7 +558,7 @@ func (w *MainWindow) currentDiff(what string) (openItem, bool) {
 	w.diffsNow()
 	ed := w.textEditor
 	stops := w.diffItems(ed.Text())
-	i := currentOpen(stops, ed.CursorOffset())
+	i := w.currentAt(stops, ed.CursorOffset())
 	if i < 0 {
 		w.setStatus(T("%s: the cursor is on no difference from %s (Next, F8, goes to one)", what, d.label))
 		return openItem{}, false
