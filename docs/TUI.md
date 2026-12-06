@@ -103,3 +103,53 @@ terminal's state and keys (tui_ui.go) are kept apart from tcell
 keys without a screen. The bottom line and the lists already were a
 prompt and a list; the four primitives are a few functions on them,
 and the editor's key handling is untouched.
+
+## Where it stands (tuiforms, 2026-12-06)
+
+Of the registry's 423 commands, 212 run in the terminal and 211 are the
+window's (162 and 261 at 0.26.1; main's collaboration in the terminal is
+counted in both). In through the asker, the logic moved from the window
+to the session or docFile so both run one code: Rename Everywhere,
+Merge Into, Add Alias, Not a Character, the characters' cues and scenes
+(characters_ask.go); File > Rename… and Undo Rename (relocate.go's
+relocateIn over a relocFront); Script Language… and new scripts'
+language; Lock, Unlock, Renumber, Omit, Restore and Number Scenes in
+Headings; Title Page… and its tab's Add keys (titlepage_values.go);
+Preferences (tui_prefs.go, with auto-save); the structural moves and
+:move/:swap (applyStructIn); the cards and the outline as one list with
+synopses, beats and tags, moved with Alt+arrows (tui_views.go).
+
+Critical, still the window's:
+
+- `file.mergeChanges`: Merge Changes is the Compare tab's take/leave view
+  over internal/scriptdiff's merge (merge_view.go). The terminal needs
+  that view as a list (each change: take, leave, edit; then merge) and
+  applyMerged through applyStructIn, which is in now. About half a day.
+
+Useful, next, with rough sizes:
+
+- Production as text: Issue Draft…/Withdraw (forms over issue_undo.go),
+  Lock/Unlock Pages, Revised Pages PDF (an export), tags (Tag Selection…
+  as a choice of categories, Untag, Show Tags), Next Scene to Break Down,
+  Mark Scene Done, and the reports (sheets, one-liner, DOOD, .ics) as
+  `:export`-like writes. One day.
+- The stripboard and schedule as a table of days and strips, strips
+  moved with Alt+arrows and to a day by a choice (production_schedule.go's
+  state is docFile's already). One day.
+- Versions' other commands (Sent Out, Import as Version, Continue from
+  Here, Since, Edit History, Style) and the Revision tab's items
+  (Take Theirs, Keep Mine, Done, Restore …) as keys on the open items'
+  list. One day.
+- Writing pickers: Character Name…, Inside or Outside…, New Scene…, New
+  Character, Unsorted Note, Markdown table; Fix Lines and the Fix-Up
+  tab. Half a day each group.
+- Folding (Fold Here, Headings Only, Open Alone …) needs the terminal's
+  drawing to hide lines. Half a day.
+- The Table Read is text and timing (tableread.go): a stepping view, line
+  by line with its time, without the voices. Half a day.
+- The source beside the script: its passages as a list, the links' keys.
+  One day.
+
+Window-only by nature: the preview and page view (`:export pdf` and the
+file), Print, the cards' grid and timeline looks, storyboard frames, the
+window's looks and panes.
