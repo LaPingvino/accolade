@@ -446,6 +446,7 @@ func (a *adoptDialog) apply() {
 	}
 	if n := renamed[rules.ItemTitlePage+":"+w.titleTemplate()]; n != "" {
 		w.chooseTitleTemplate(n) // keep both: theirs under its new name
+		w.updateTitle()
 		w.hasChanges = true
 	}
 	if n := cmp2(renamed["format:"+w.scriptFormatKey()], renamed["elements:"+w.scriptFormatKey()]); n != "" {

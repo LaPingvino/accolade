@@ -154,25 +154,37 @@ func (w *docFile) pageSetup() pageSetup {
 // likewise (dualnames_choice.go): changed, the script's and Lexington's
 // settings' default.
 func (w *MainWindow) setPageSetup(p pageSetup) {
-	w.changeSetting(pageSetupPref, func(s *Settings) {
-		if key := strings.TrimSpace(p.titleTemplate); key != w.titleTemplate() { // (one not here shows as the standard one)
-			w.chooseTitleTemplate(key)
-			if _, mine := machineLex().TitlePage(key); !mine {
-				p.titleTemplate = w.defaultTitleTemplate()
-			}
-		} else {
-			p.titleTemplate = w.defaultTitleTemplate()
-		}
-		dualNames := lexSettings.DualNames // (the default as it is, unless changed)
-		if p.dualNames != w.scriptDualNames() {
-			w.chooseDualNames(p.dualNames)
-			dualNames = p.dualNames
-		}
-		if err := setDualDialogue(dualNames, p.parenMerge, p.sideParen, p.dualContd); err != nil {
+	w.changeSetting(pageSetupPref, func(*Settings) {
+		if err := w.storePageSetup(p); err != nil {
 			showErrorDialog(err, w.fyneWindow)
 		}
-		p.writeTo(s)
 	})
+	w.updateTitle() // a bundle's choices: changed
+}
+
+// storePageSetup keeps p: the script's own title page template and name
+// once, Lexington's dual dialogue settings, the rest in the settings
+// (writeTo). The window's Page Setup and Page tab, and a terminal's.
+func (w *docFile) storePageSetup(p pageSetup) error {
+	if key := strings.TrimSpace(p.titleTemplate); key != w.titleTemplate() { // (one not here shows as the standard one)
+		w.chooseTitleTemplate(key)
+		if _, mine := machineLex().TitlePage(key); !mine {
+			p.titleTemplate = w.defaultTitleTemplate()
+		}
+	} else {
+		p.titleTemplate = w.defaultTitleTemplate()
+	}
+	dualNames := lexSettings.DualNames // (the default as it is, unless changed)
+	if p.dualNames != w.scriptDualNames() {
+		w.chooseDualNames(p.dualNames)
+		dualNames = p.dualNames
+	}
+	err := setDualDialogue(dualNames, p.parenMerge, p.sideParen, p.dualContd)
+	if w.settings != nil {
+		p.writeTo(w.settings)
+		_ = w.settings.Save()
+	}
+	return err
 }
 
 // layoutJob is an export laid out as the page setup says, without what

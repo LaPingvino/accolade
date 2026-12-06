@@ -3,7 +3,6 @@
 package main
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -351,7 +350,7 @@ func NewMainWindow(app *Application) *MainWindow {
 
 	window.settings = GetSettings() // shared with the preferences dialog
 	if inBrowser {
-		window.onExtrasKept = window.keepDraft // a reload keeps an unsaved script's extras with it
+		window.keepUnsaved = window.keepDraft // a reload keeps an unsaved script's extras and choices with it
 	}
 	// the theme before the window is built: setting it later themes the
 	// whole of every window again
@@ -660,7 +659,16 @@ func (w *MainWindow) showOpened(r opened) {
 	if r.imported {
 		w.looseUnsaved, w.cardsUnsaved, w.hideTitleUnsaved = "", "", false
 	}
-	text, said, err := w.keepOpened(text, r, w.draftSource())
+	var src []byte
+	warn := false
+	if r.before != "" { // the draft kept of the text before: with the source it had, in a .highland said once
+		src = w.draftSource()
+		warn = w.warnsHighland(r.path, []bundleFile{{draftsIndexName, nil}})
+	}
+	text, said, err := w.keepOpened(text, r, src, warn)
+	if warn && err == nil {
+		w.highlandWarning(r.path)
+	}
 	if err != nil {
 		showErrorDialog(err, w.fyneWindow)
 	}
@@ -668,7 +676,7 @@ func (w *MainWindow) showOpened(r opened) {
 	w.textEditor.SetCursorOffset(0)
 	w.cancelAutoSave()                          // opened, not typed: nothing to save yet
 	w.hasChanges = r.imported || r.before != "" // a bundle's: both texts the same again on the next save
-	w.rememberRecent(cmp.Or(r.source, r.path))  // Open Recent opens (imports) it again
+	w.rememberRecent(r.recentPath())            // Open Recent opens (imports) it again
 	if r.imported {
 		w.hideNotice() // written by Lexington: read as written
 		w.filledWith = w.textEditor.Text()

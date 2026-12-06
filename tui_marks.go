@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"github.com/LaPingvino/lexington/lex"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -103,6 +104,18 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 		"view.menu":            func(t *tuiSession, _ string) error { t.openMenu(); return nil },
 		"set.editorKeys":       func(t *tuiSession, arg string) error { return t.cycleKeys(arg) },
 		"set.lineNumbers":      func(t *tuiSession, _ string) error { t.toggleLineNumbers(); return nil },
+		// the settings the terminal's exports print with (the window's others
+		// are its looks)
+		"set.continueds": func(t *tuiSession, _ string) error { return t.flipSetting(cmd("set.continueds"), continuedsPref) },
+		"set.sceneNumbers": func(t *tuiSession, _ string) error {
+			return t.flipSetting(cmd("set.sceneNumbers"), "fountain-scene-numbers")
+		},
+		"set.revisionMarks": func(t *tuiSession, arg string) error {
+			return t.chooseSetting(cmd("set.revisionMarks"), revisionMarksPref, [][2]string{{"last", revisionMarkChoices[0]}, {"all", revisionMarkChoices[1]}}, arg)
+		},
+		"set.lettering": func(t *tuiSession, arg string) error {
+			return t.chooseSetting(cmd("set.lettering"), sceneNumberStylePref, [][2]string{{lex.NumberAfter.String(), sceneLetterings[0]}, {lex.NumberBefore.String(), sceneLetterings[1]}}, arg)
+		},
 		// the imports and samples: a path typed for the file picker
 		"file.openFolder": func(t *tuiSession, arg string) error {
 			return t.withPath(arg, cmd("file.openFolder").labelIn(t.cmdEnv()), func(p string) error {
@@ -189,14 +202,9 @@ var tuiWindowOnly = map[string]string{
 
 	// Settings
 	"set.theme": "", "set.textLarger": "", "set.textSmaller": "", "set.statusBar": "", "set.ribbon": "",
-	"set.suggest": "", "set.revisionMarks": "", "set.lettering": "", "set.continueds": tuiPDF + " -continueds",
-	"set.font": "", "set.toolbar": "", "set.sceneNumbers": tuiPDF + " -number", "set.tips": "", "set.quickRow": "",
+	"set.suggest": "",
+	"set.font":    "", "set.toolbar": "", "set.tips": "", "set.quickRow": "",
 
-	// the page's settings (the Page tab)
-	"page.paper": tuiPDF + " -page a4", "page.titlePage": tuiPDF + " -notitlepage", "page.titleTemplate": "",
-	"page.more": tuiPDF + " -more \"(MORE)\"", "page.breaks": tuiPDF + " -pagination", "page.revisions": "",
-	"page.colors": tuiPDF + " -colors", "page.colorStyle": tuiPDF + " -colors -colorstyle", "page.nameOnce": tuiPDF + " -dualnames",
-	"page.paren": tuiPDF + " -parenmerge", "page.sideParen": "", "page.dualContd": tuiPDF + " -dualcontd",
 	// the preview's
 	"preview.fit": "", "preview.actual": "", "preview.zoomIn": "", "preview.zoomOut": "", "preview.previousPage": "",
 	"preview.nextPage": "", "preview.openViewer": "", "preview.pageSetup": "",

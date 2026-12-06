@@ -63,16 +63,22 @@ type pdfRead struct {
 }
 
 // pdfReadFor is how a PDF is read without asking (a terminal): as the
-// kind it reads as, scanned or garbled pages with OCR in the language
-// guessed (the file name's, else the preferences').
-func (w *docFile) pdfReadFor(path string) pdfRead {
-	r := pdfRead{ctx: context.Background(), markdown: fileKindOf(path) == kindNovel}
+// kind it reads as, its scanned pages with OCR in the language guessed
+// (the file name's, else the preferences'), the garbled ones too then;
+// text of its own that only looks garbled is kept, never read with OCR
+// on its own (said: garbled).
+func (w *docFile) pdfReadFor(path string) (r pdfRead, garbled string) {
+	r = pdfRead{ctx: context.Background(), markdown: fileKindOf(path) == kindNovel}
 	n := pdfPagesOf(path)
-	if langs, _ := ocrLanguages(); n.scanned+n.garbled > 0 && len(langs) > 0 {
+	langs, _ := ocrLanguages()
+	switch {
+	case n.scanned > 0 && len(langs) > 0:
 		r.ocrLang = w.guessOCRLanguage(cmp.Or(languageOf(path), fileLanguageTag(path)), langs)
 		r.ocrText = n.garbled > 0
+	case n.garbled > 0:
+		garbled = garbledReport(filepath.Base(path), n)
 	}
-	return r
+	return r, garbled
 }
 
 // isPDF tells whether path is a PDF, by its name.
@@ -283,7 +289,9 @@ func (w *docFile) importedDocument(path, md, from string, dropped int) opened {
 // line: the text given back has it) or its locked pages (a version
 // received), its breakdown tags. It gives back the text and what the
 // status line says of it.
-func (w *docFile) keepOpened(text string, r opened, src []byte) (string, []string, error) {
+// warn: a .highland is told Highland may drop Accolade's files (its
+// bundle marked so, saveBundleFiles).
+func (w *docFile) keepOpened(text string, r opened, src []byte, warn bool) (string, []string, error) {
 	said := r.said
 	now := time.Now()
 	ext := draftExt(w.markdown)
@@ -307,7 +315,7 @@ func (w *docFile) keepOpened(text string, r opened, src []byte) (string, []strin
 			if !last.Date.IsZero() {
 				like.Issued = last.Date.Format("2006-01-02")
 			}
-			d, ok, err := w.keepVersion(like, []byte(text), ext, nil, now, false)
+			d, ok, err := w.keepVersion(like, []byte(text), ext, nil, now, false, false)
 			if err == nil && ok {
 				imp := importedRevisions{Version: 1, Imported: &importedMarkSet{From: name, Draft: d.ID, Marks: r.marks}}
 				for _, s := range r.sets {
@@ -322,13 +330,13 @@ func (w *docFile) keepOpened(text string, r opened, src []byte) (string, []strin
 			said = append(said, T("Imported from Final Draft with its revisions (%s, up to %s): changes from now on are %s", TN(len(r.sets), "%d set", "%d sets"), last.Name, next))
 		case lock: // its lock, a version received (revisions.go)
 			like := savedDraft{Name: T("%s (locked pages)", name), Kind: kindDraft, Received: true, From: name}
-			if _, _, err := w.keepVersion(like, []byte(text), ext, nil, now, false); err != nil {
+			if _, _, err := w.keepVersion(like, []byte(text), ext, nil, now, false, false); err != nil {
 				return text, said, fmt.Errorf(T("could not keep the script's locked pages as a version: %v"), err)
 			}
 		}
 	} else if r.before != "" { // another app changed text.fountain: the text before kept first
 		like := savedDraft{Name: T("Before the change to text.fountain made in another app"), Kind: kindDraft}
-		if _, _, err := w.keepVersion(like, []byte(r.before), ext, src, now, true); err != nil {
+		if _, _, err := w.keepVersion(like, []byte(r.before), ext, src, now, true, warn); err != nil {
 			return text, said, err
 		}
 	}
@@ -376,6 +384,16 @@ func (w *docFile) writeExtraJSON(rel string, v any) error {
 		return err
 	}
 	return w.writeExtras([]bundleFile{{rel, append(data, '\n')}})
+}
+
+// recentPath is what Open Recent opens it again by: its file, an
+// import's (Open imports it again); "" for a document converted on
+// File > Import, which Open would not read so.
+func (r opened) recentPath() string {
+	if r.imported && r.markdown && !isPDF(r.source) {
+		return ""
+	}
+	return cmp.Or(r.source, r.path)
 }
 
 // statusOf is a status line of sentences.

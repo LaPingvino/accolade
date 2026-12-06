@@ -344,22 +344,23 @@ func (w *MainWindow) addDraftLike(like savedDraft, skipSame bool, done func(d sa
 		})
 		return
 	}
-	d, ok, err := w.keepVersion(like, text, ext, src, now, skipSame)
+	d, ok, err := w.keepVersion(like, text, ext, src, now, skipSame, false)
 	finish(d, ok, err)
 }
 
 // keepVersion keeps text as a version as like is (newDraftAs): in the
-// bundle (written at once), else where a plain script's extras are, a
-// kept copy made for it if it has none (ensureExtrasHome). The window
-// writes into its bundle through its queue (addDraftLike); a terminal,
+// bundle (written at once; warn: a .highland marked as told Highland may
+// drop it), else where a plain script's extras are, a kept copy made for
+// it if it has none (ensureExtrasHome). The window writes into its
+// bundle through its queue (addDraftLike) but at an opening; a terminal,
 // and an import, which has no bundle, write here.
-func (w *docFile) keepVersion(like savedDraft, text []byte, ext string, src []byte, now time.Time, skipSame bool) (savedDraft, bool, error) {
+func (w *docFile) keepVersion(like savedDraft, text []byte, ext string, src []byte, now time.Time, skipSame, warn bool) (savedDraft, bool, error) {
 	if w.bundle != nil {
 		d, files, ok, err := newDraftAs(w.bundle, like, text, ext, src, now, skipSame)
 		if err != nil || !ok {
 			return d, false, err
 		}
-		nb, err := saveBundleFiles(w.bundle, files, false)
+		nb, err := saveBundleFiles(w.bundle, files, warn)
 		if err != nil {
 			return d, false, err
 		}
@@ -407,8 +408,8 @@ func (w *docFile) ensureExtrasHome() (extrasHome, error) {
 		return home, err
 	}
 	w.rememberExtras(w.currentFile, string(dir))
-	if w.currentFile == "" && w.onExtrasKept != nil {
-		w.onExtrasKept() // the browser's reload keeps them with the script
+	if w.currentFile == "" && w.keepUnsaved != nil {
+		w.keepUnsaved() // the browser's reload keeps them with the script
 	}
 	return extrasHome{kind: extrasKept, dir: dir}, nil
 }

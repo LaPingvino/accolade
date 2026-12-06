@@ -64,10 +64,10 @@ type docFile struct {
 	// with the name once: "on", "off", "" none (dualnames_choice.go)
 	dualNames string
 	// unsavedExtras: the kept extras of a script not saved yet (extras.go);
-	// onExtrasKept, if set, is told when a kept copy is made for one (the
-	// browser's window keeps the script for a reload then)
+	// keepUnsaved, if set, keeps a script not saved yet for a reload, as
+	// what it keeps changes (its extras' copy, its choices): the browser's
 	unsavedExtras string
-	onExtrasKept  func()
+	keepUnsaved   func()
 	// pics reads the document's pictures (pictures.go), for picsKey
 	pics    *images.Loader
 	picsKey picturesKey

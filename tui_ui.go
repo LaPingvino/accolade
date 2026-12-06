@@ -315,7 +315,7 @@ func (t *tuiSession) saveVersionArg(arg string) error {
 		})
 		return nil
 	}
-	d, _, err := t.keepVersion(savedDraft{Name: arg, Kind: kindDraft}, []byte(t.ed.Text()), draftExt(t.markdown), nil, time.Now(), false)
+	d, _, err := t.keepVersion(savedDraft{Name: arg, Kind: kindDraft}, []byte(t.ed.Text()), draftExt(t.markdown), nil, time.Now(), false, false)
 	if err != nil {
 		return err
 	}

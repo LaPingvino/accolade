@@ -73,7 +73,7 @@ func (t *tuiSession) importWith(id, arg string, read func(string) (opened, error
 // PDF as…), its scanned pages in the language guessed.
 func (t *tuiSession) importPDF(id, arg string, markdown bool) error {
 	return t.importWith(id, arg, func(p string) (opened, error) {
-		how := t.pdfReadFor(p)
+		how, _ := t.pdfReadFor(p)
 		how.markdown = markdown
 		how.progress = func(n, pages int) { t.tell(T("Read %d of %d pages", n, pages)) }
 		return t.readFile(p, how)
@@ -248,4 +248,71 @@ func (t *tuiSession) helpOnline(report bool) {
 		return
 	}
 	t.setStatus(help.URL("index", appVersion(), ""))
+}
+
+// choose picks one of opts for a setting titled title (now: its value
+// now): the one arg names (its value, label or short word), else a list
+// of them, the one now marked; do takes the value.
+func (t *tuiSession) choose(title string, opts []pageOpt, now, arg string, do func(value string) error) error {
+	if arg = strings.TrimSpace(arg); arg != "" {
+		for _, o := range opts {
+			if strings.EqualFold(arg, o.value) || strings.EqualFold(arg, T(o.label)) || strings.EqualFold(arg, T(o.short)) {
+				return do(o.value)
+			}
+		}
+		return fmt.Errorf(T(":%s has no %q (Tab lists them)"), title, arg)
+	}
+	l := &tuiList{title: title}
+	for _, o := range opts {
+		mark := "  "
+		if o.value == now {
+			mark = "* "
+		}
+		l.rows = append(l.rows, tuiRow{text: mark + T(o.label), act: func() {
+			if err := do(o.value); err != nil {
+				t.setStatus(err.Error())
+			}
+		}})
+	}
+	t.showList(l)
+	return nil
+}
+
+// settingOpts are a choice setting's choices (value, label) as choose
+// takes them.
+func settingOpts(choices [][2]string) []pageOpt {
+	var out []pageOpt
+	for _, c := range choices {
+		out = append(out, pageOpt{c[0], c[1], c[1]})
+	}
+	return out
+}
+
+// flipSetting switches c's setting key on or off, as the window's
+// toggle does, and says which.
+func (t *tuiSession) flipSetting(c *command, key string) error {
+	if t.settings == nil {
+		return nil
+	}
+	on := !t.settings.GetBoolean(key)
+	t.settings.SetBoolean(key, on)
+	t.setStatus(map[bool]string{true: T("%s: on", c.labelIn(t.cmdEnv())), false: T("%s: off", c.labelIn(t.cmdEnv()))}[on])
+	return t.settings.Save()
+}
+
+// chooseSetting sets c's string setting key to the choice arg names, or
+// lists them (choose).
+func (t *tuiSession) chooseSetting(c *command, key string, choices [][2]string, arg string) error {
+	if t.settings == nil {
+		return nil
+	}
+	return t.choose(c.labelIn(t.cmdEnv()), settingOpts(choices), t.settings.GetString(key), arg, func(v string) error {
+		t.settings.SetString(key, v)
+		for _, ch := range choices {
+			if ch[0] == v {
+				t.setStatus(T(ch[1]))
+			}
+		}
+		return t.settings.Save()
+	})
 }

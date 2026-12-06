@@ -60,15 +60,14 @@ func (w *docFile) scriptDualNames() bool {
 
 // chooseDualNames makes on the script's choice, kept for its file at once
 // (an .accolade's info.json on its next save, which this asks for).
-func (w *MainWindow) chooseDualNames(on bool) {
+func (w *docFile) chooseDualNames(on bool) {
 	w.dualNames = dualNamesChoice(on)
 	w.keepFor(dualNamesChoicesPref, w.currentFile, w.dualNames)
-	if inBrowser && w.currentFile == "" { // a script not saved yet: the browser keeps it with the script
-		w.keepDraft()
+	if w.currentFile == "" && w.keepUnsaved != nil { // a script not saved yet: the browser keeps it with the script
+		w.keepUnsaved()
 	}
 	if w.bundle != nil && carriesConf(w.currentFile) && w.bundle.ours.DualNames != w.dualNames {
 		w.hasChanges = true
-		w.updateTitle()
 	}
 }
 

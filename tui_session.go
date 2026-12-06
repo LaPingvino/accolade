@@ -130,11 +130,11 @@ func (t *tuiSession) applyFormat() {
 // an import, unsaved; a PDF read as the kind it is, scanned pages in the
 // language guessed, how far it is told as it goes (tell).
 func (t *tuiSession) open(path string) error {
-	how := pdfRead{}
+	how, garbled := pdfRead{}, ""
 	if isPDF(path) {
-		how = t.pdfReadFor(path)
+		how, garbled = t.pdfReadFor(path)
 		if how.ocrLang != "" {
-			t.tell(T("Reading %s with OCR…", filepath.Base(path)))
+			t.tell(T("%s has no text layer: reading it with OCR…", filepath.Base(path)))
 		}
 		how.progress = func(n, pages int) { t.tell(T("Read %d of %d pages", n, pages)) }
 	}
@@ -142,6 +142,7 @@ func (t *tuiSession) open(path string) error {
 	if err != nil {
 		return err
 	}
+	r.said = append(r.said, garbled)
 	t.show(r)
 	return nil
 }
@@ -169,7 +170,7 @@ func (t *tuiSession) show(r opened) {
 	t.takeOpened(r)
 	t.diffs, t.stepped = nil, nil
 	t.applyFormat()
-	text, said, err := t.keepOpened(text, r, nil)
+	text, said, err := t.keepOpened(text, r, nil, false)
 	if err != nil {
 		said = append(said, err.Error())
 	}
@@ -179,7 +180,7 @@ func (t *tuiSession) show(r opened) {
 	t.ed.SetText(text)
 	t.ed.SetCursorOffset(0)
 	t.hasChanges = r.imported || r.before != ""
-	t.keepRecent(cmp.Or(r.source, r.path))
+	t.keepRecent(r.recentPath())
 	t.vim.reset(t.editorKeys() != "standard")
 	t.setStatus(cmp.Or(statusOf(said), T("Opened %s", filepath.Base(r.path))))
 }

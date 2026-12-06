@@ -312,8 +312,6 @@ toml_doc.go "Directions"
 toml_doc.go "Matchups"
 toml_sample.go *
 treatment.go "A treatment"
-tui_marks.go " -colors -colorstyle"
-tui_marks.go " -more \"(MORE)\""
 tui_marks.go " -page a4"
 tui_marks.go "command marked twice for the terminal: "
 tui_marks.go "lexington -corrections"

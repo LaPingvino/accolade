@@ -40,7 +40,7 @@ func (s openedSnap) String() string {
 func snapOf(t *testing.T, d *docFile, text string) openedSnap {
 	t.Helper()
 	s := openedSnap{text: text, format: d.scriptFormatKey(), lang: d.language, markdown: d.markdown,
-		unsaved: d.hasChanges, file: d.currentFile, suggested: d.suggestedName}
+		unsaved: d.hasChanges, file: filepath.Base(d.currentFile), suggested: d.suggestedName}
 	ds, err := readDrafts(d.extrasHome())
 	if err != nil {
 		t.Fatal(err)
@@ -151,6 +151,13 @@ func parityFiles(t *testing.T, dir string) map[string]string {
 	files["film.trelby"] = tp
 	put("plan.opml", `<?xml version="1.0"?><opml version="2.0"><head><title>Plan</title></head><body>`+
 		`<outline text="Act One"><outline text="The hall" _note="Anna waits."/></outline></body></opml>`)
+	// a script with Beat's tags in its block
+	body := "INT. KITCHEN - DAY\n\nA cup on the table. A truck outside.\n"
+	cup, truck := strings.Index(body, "cup"), strings.Index(body, "truck")
+	put("beat.fountain", body+"\n"+beatMarker+` {"Text Length":`+itoaPlain(len(body))+`,"Tags":[{"range":[`+itoaPlain(cup)+`,3],"type":"prop","definition":"d1"},`+
+		`{"range":[`+itoaPlain(truck)+`,5],"type":"vehicle","definition":"d2"}],"TagDefinitions":[{"type":"prop","name":"cup","id":"d1"},`+
+		`{"type":"vehicle","name":"truck","id":"d2"}]} `+beatEnd+"\n")
+
 	pdf := filepath.Join(dir, "film.pdf")
 	if err := exportAs("INT. A - DAY\n\nAction here.\n\nANNA\nHello.\n", pdf, "pdf", exportJob{}); err != nil {
 		t.Fatal(err)
@@ -170,6 +177,7 @@ func TestOpenParity(t *testing.T) {
 			files["scanned.pdf"] = "testdata/scanned-tv-episode.pdf"
 		}
 	}
+	files["Script.highland"] = otherAppHighland(t, dir)
 	if p := filepath.Join(realHome, "Projects", ".celtx-samples", "Wonderful_Wizard_of_Oz_Film.celtx"); fileExists(p) {
 		files["oz.celtx"] = p
 	}
@@ -181,9 +189,15 @@ func TestOpenParity(t *testing.T) {
 		}
 	}) {
 		t.Run(name, func(t *testing.T) {
-			win := openInWindow(t, files[name])
+			// each its own copy: opening may write into it (a bundle's draft)
+			own := func() string {
+				p := filepath.Join(t.TempDir(), filepath.Base(files[name]))
+				copyIn(t, files[name], p)
+				return p
+			}
+			win := openInWindow(t, own())
 			t.Logf("window: %s\n%.300s", win, win.text)
-			term := openInTUI(t, files[name])
+			term := openInTUI(t, own())
 			if win.text != term.text {
 				t.Errorf("text differs:\nwindow:\n%s\nterminal:\n%s", win.text, term.text)
 			}
@@ -365,6 +379,30 @@ func TestTUIRunsWindowCommands(t *testing.T) {
 	if !strings.Contains(ts.ed.Text(), "The hall") {
 		t.Error("the outline was not pasted")
 	}
+	// the page setup and the settings the exports print with
+	title := ts.pageSetup().titlePage
+	run("page.titlePage", "")
+	if ts.pageSetup().titlePage == title {
+		t.Error("Print the Title Page did not switch")
+	}
+	run("page.paper", "a4")
+	if ts.pageSetup().paper != "a4" {
+		t.Errorf("paper %q", ts.pageSetup().paper)
+	}
+	run("page.breaks", "")
+	if ts.list == nil || len(ts.list.rows) < 2 {
+		t.Error("Page Breaks lists no choices")
+	}
+	ts.list = nil
+	cont := ts.settings.GetBoolean(continuedsPref)
+	run("set.continueds", "")
+	if ts.settings.GetBoolean(continuedsPref) == cont {
+		t.Error("CONTINUEDs did not switch")
+	}
+	run("set.revisionMarks", "all")
+	if ts.settings.GetString(revisionMarksPref) != "all" {
+		t.Errorf("marks since %q", ts.settings.GetString(revisionMarksPref))
+	}
 	run("help.online", "")
 	if !strings.Contains(ts.status, "http") {
 		t.Errorf("online help: %q", ts.status)
@@ -388,6 +426,9 @@ func TestTUIRunsWindowCommands(t *testing.T) {
 	if !ts.markdown || !strings.Contains(ts.ed.Text(), "It was day.") || ts.suggestedName != "novel.md" {
 		t.Errorf("import: markdown %v, suggested %q:\n%s", ts.markdown, ts.suggestedName, ts.ed.Text())
 	}
+	if slices.Contains(ts.recentFiles(), doc) { // Open would not read it as Markdown again
+		t.Errorf("an imported document in Open Recent: %v", ts.recentFiles())
+	}
 	ts.hasChanges = false
 	run("file.importPDFScreenplay", parityFiles(t, dir)["film.pdf"])
 	if ts.markdown || !strings.Contains(ts.ed.Text(), "INT. A - DAY") {
@@ -402,4 +443,25 @@ func TestTUIRunsWindowCommands(t *testing.T) {
 	if ts.currentFile == "" || !strings.Contains(filepath.Base(ts.currentFile), "sample") {
 		t.Errorf("sample: %q (%s)", ts.currentFile, ts.status)
 	}
+}
+
+// otherAppHighland is a .highland in Esperanto whose text.fountain
+// another app (Highland) changed since Accolade saved it: opened, that
+// change is the script and the script before it a draft.
+func otherAppHighland(t *testing.T, dir string) string {
+	t.Helper()
+	w := draftsWindow(t)
+	p := filepath.Join(dir, "Script.highland")
+	os.WriteFile(p, makeZip(t, bundleItems("Script.textbundle/")), 0o644)
+	if err := w.LoadFile(p); err != nil {
+		t.Fatal(err)
+	}
+	w.setLanguage("eo")
+	w.textEditor.SetText(eoScript)
+	w.SaveFile()
+	w.flushBundleWrites()
+	data, _ := os.ReadFile(p)
+	theirs := eoFountain + "\n.EKST. GARDENO - NOKTO\n\nHighland wrote this.\n"
+	os.WriteFile(p, withEntry(t, data, "Script.textbundle/text.fountain", theirs), 0o644)
+	return p
 }

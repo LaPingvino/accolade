@@ -111,18 +111,17 @@ func (w *docFile) pinTitleChoice(path string) {
 // chooseTitleTemplate makes key ("" the standard one) the script's
 // template, kept for its file at once (an .accolade's info.json on its
 // next save, which this asks for).
-func (w *MainWindow) chooseTitleTemplate(key string) {
+func (w *docFile) chooseTitleTemplate(key string) {
 	key = titleChoiceKey(key)
 	if key == w.titleChoice {
 		return
 	}
 	w.titleChoice, w.titleKept = key, key
 	w.keepTitleChoice(w.currentFile, key)
-	if inBrowser && w.currentFile == "" { // a script not saved yet: kept with it (window.go's kept)
-		w.keepDraft()
+	if w.currentFile == "" && w.keepUnsaved != nil { // a script not saved yet: kept with it (window.go's kept)
+		w.keepUnsaved()
 	}
 	if w.bundle != nil && carriesConf(w.currentFile) && w.bundle.ours.TitlePage != key {
 		w.hasChanges = true
-		w.updateTitle()
 	}
 }
