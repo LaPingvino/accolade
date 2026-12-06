@@ -54,6 +54,7 @@ func tuiFormRuns() map[string]func(t *tuiSession, arg string) error {
 		"file.titlePage":     func(t *tuiSession, _ string) error { t.askTitlePage(); return nil },
 		"titlepage.toScript": func(t *tuiSession, _ string) error { toScriptIn(t.ed); return nil },
 		"app.preferences":    func(t *tuiSession, _ string) error { t.askPreferences(); return nil },
+		"view.cards":         func(t *tuiSession, _ string) error { t.showCards(cmd("view.cards").labelIn(t.cmdEnv())); return nil },
 		// the structural moves, the breakdown, schedule and numbers with them
 		"structure.up":        func(t *tuiSession, _ string) error { t.structStep(-1, structure.MoveUp); return nil },
 		"structure.down":      func(t *tuiSession, _ string) error { t.structStep(1, structure.MoveDown); return nil },

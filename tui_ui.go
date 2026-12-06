@@ -667,26 +667,6 @@ func (t *tuiSession) showList(l *tuiList) {
 	}
 }
 
-// showScenes lists the sections and scenes; Enter goes to one.
-func (t *tuiSession) showScenes() {
-	l := &tuiList{title: cmd("view.outline").labelIn(t.cmdEnv())}
-	cur, _ := t.ed.Buffer().Position(t.ed.CursorOffset())
-	scene := 0
-	for _, it := range t.outline() {
-		text := strings.Repeat("  ", max(it.Level-1, 0)) + it.Text
-		if it.Scene {
-			scene++
-			text = strconv.Itoa(scene) + ". " + text
-		}
-		line := it.Line
-		if line <= cur {
-			l.at = len(l.rows)
-		}
-		l.rows = append(l.rows, tuiRow{text: text, act: func() { t.goToLine(line) }})
-	}
-	t.showList(l)
-}
-
 // showOpenItems lists what is open in the script: to-dos, notes, cuts,
 // beats, revision notes, import notes; Enter goes to one.
 func (t *tuiSession) showOpenItems() {
@@ -1234,6 +1214,9 @@ func (t *tuiSession) menuSaid() string {
 func (t *tuiSession) listKey(k tuiKey, page int) {
 	l := t.list
 	n := len(l.rows)
+	if k.alt && l.more != nil && l.more(k, l.at) { // a list's own Alt keys first (the cards' moves)
+		return
+	}
 	switch k.name {
 	case "Esc":
 		t.list = nil

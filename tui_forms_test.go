@@ -410,3 +410,27 @@ func TestTUIStructureMovesBothFrontEnds(t *testing.T) {
 		t.Errorf(":move 1 after 2 (%s):\n%s", ts.status, ts.ed.Text())
 	}
 }
+
+// The cards in the terminal: scenes and sections with their synopses
+// and beats; Alt+Down moves the chosen scene, the list following it.
+func TestTUICards(t *testing.T) {
+	const text = "# Act One\n\nINT. HALL - DAY\n\n= Anna waits.\n\nAnna waits.\n\n= the bell\n\nEXT. YARD - NIGHT\n\nRain.\n"
+	m, s := newTestTUI(t, text, "standard", 100, 40)
+	ts := m.t
+	if err := ts.runCommand(cmd("view.cards"), ""); err != nil {
+		t.Fatal(err)
+	}
+	m.draw()
+	for _, want := range []string{"Act One", "1. INT. HALL - DAY", "= Anna waits.", "· the bell", "2. EXT. YARD - NIGHT"} {
+		if !onScreen(s, want) {
+			t.Fatalf("no %q:\n%s", want, strings.Join(screenText(s), "\n"))
+		}
+	}
+	for !strings.Contains(ts.list.rows[ts.list.at].text, "INT. HALL") {
+		tuiType(m, "<Down>")
+	}
+	tuiType(m, "<A-Down>")
+	if !strings.Contains(ts.ed.Text(), "Rain.\n\nINT. HALL") || ts.list == nil || !strings.Contains(ts.list.rows[ts.list.at].text, "2. INT. HALL") {
+		t.Errorf("not moved, or the list not on it (%q):\n%s", ts.status, ts.ed.Text())
+	}
+}
