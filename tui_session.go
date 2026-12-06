@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/LaPingvino/lexington/fountain"
 
@@ -58,6 +59,15 @@ type tuiSession struct {
 	// told draws the status line at once, while something slow says how
 	// far it is (tell); nil before the screen is up
 	told func()
+	// editing together (tui_collab.go): the work the network and the
+	// timers hand the terminal's loop (uiRun), and wake, which wakes it;
+	// the session's timers; copyOut puts text on the system's clipboard
+	// through the terminal (nil: none)
+	jobsMu  sync.Mutex
+	jobs    []func()
+	wake    func()
+	timers  uiTimers
+	copyOut func(string)
 }
 
 // tuiDiffs are the differences from a version, as stops.
@@ -71,6 +81,7 @@ type tuiDiffs struct {
 // ("" a new screenplay).
 func newTUISession(settings *Settings, path string) (*tuiSession, error) {
 	t := &tuiSession{docFile: docFile{settings: settings}, exVisual: [2]int{-1, -1}}
+	t.timers.run = t.uiRun // a timer's function runs in the terminal's loop
 	e := editor.NewHeadless("", 80)
 	e.Syntax = true
 	t.ed = e
@@ -91,8 +102,15 @@ func newTUISession(settings *Settings, path string) (*tuiSession, error) {
 	t.vim.fold = func(rune) {
 		t.setStatus(tuiWayOut(cmd("view.foldHere"), t.cmdEnv(), t.currentFile))
 	}
-	e.OnChanged = func(string) { t.hasChanges = true; t.followUndone() }
-	e.OnCursorChanged = func() { flowCursorMoved(t) }
+	e.OnChanged = func(text string) {
+		t.hasChanges = true
+		shareEdit(t, text) // shared: to the others (collab_session.go)
+		t.followUndone()   // an Undo of a rename: the extras with it (tui_forms.go)
+	}
+	e.OnCursorChanged = func() {
+		flowCursorMoved(t)
+		sayPlace(t, false) // the line the others see this side on
+	}
 	t.vim.reset(t.editorKeys() != "standard")
 	if _, err := os.Stat(path); path != "" && errors.Is(err, os.ErrNotExist) { // a new file: written by :w
 		t.newDoc(isMarkdownFile(path), "")
@@ -156,11 +174,25 @@ func (t *tuiSession) tell(msg string) {
 		return
 	}
 	fmt.Fprintf(os.Stderr, "\r\033[Kaccolade: %s", msg)
+	progressOpen = true
+}
+
+// progressOpen: tell left a line open on stderr.
+var progressOpen bool
+
+// endProgress ends tell's line on stderr, so that what follows (an error,
+// the screen) starts on a line of its own.
+func endProgress() {
+	if progressOpen {
+		fmt.Fprintln(os.Stderr)
+		progressOpen = false
+	}
 }
 
 // show makes r the session's document (readFile), with what came with
 // it kept (keepOpened) as the window keeps it.
 func (t *tuiSession) show(r opened) {
+	left := t.leaveForAnother()
 	text := r.text
 	if r.imported && !r.markdown { // a re-import keeps the fix-up rules (fixup_dialog.go)
 		text, _ = t.carryFixRules(t.ed.Text(), r.source, text)
@@ -183,12 +215,26 @@ func (t *tuiSession) show(r opened) {
 	t.hasChanges = r.imported || r.before != ""
 	t.keepRecent(r.recentPath())
 	t.vim.reset(t.editorKeys() != "standard")
-	t.setStatus(cmp.Or(statusOf(said), T("Opened %s", filepath.Base(r.path))))
+	t.setStatus(cmp.Or(statusOf(append(said, left)), T("Opened %s", filepath.Base(r.path))))
+}
+
+// leaveForAnother leaves a shared script before the session takes
+// another document: it stays with the others, not replaced for them by
+// this one. It says so ("" it was not shared).
+func (t *tuiSession) leaveForAnother() string {
+	if t.shared == nil {
+		return ""
+	}
+	leaveSharing(t)
+	return T("Left the shared script: it goes on with the others")
 }
 
 // newDoc starts a new document in the session: a screenplay (the
 // sample one, or empty) or a Markdown document.
 func (t *tuiSession) newDoc(markdown bool, text string) {
+	if left := t.leaveForAnother(); left != "" {
+		t.setStatus(left)
+	}
 	t.dropUnsavedExtras()
 	t.docFile = docFile{settings: t.settings, exState: t.exState} // the ex line's history stays
 	t.markdown = markdown
@@ -297,6 +343,7 @@ func (t *tuiSession) setFilePath(p string) {
 		t.language = t.languageFor(t.lex(), l)
 		t.languageSaid = true
 		t.applyFormat()
+		t.shareMeta("language", t.language) // shared: the others' too
 	}
 }
 
@@ -318,6 +365,7 @@ func (t *tuiSession) structTree(text string) (*structure.Tree, structure.Reader)
 func (t *tuiSession) cmdEnv() cmdEnv {
 	e := cmdEnv{markdown: t.markdown, pandoc: hasPandoc(), editorKeys: t.editorKeys()}
 	tuiCharactersEnv(&e)
+	t.sessionEnv(&e) // shared: the Session menu (session_tab.go)
 	if !t.markdown {
 		text := t.ed.Text()
 		e.locked = sceneLockOf(text).locked

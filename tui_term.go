@@ -22,6 +22,8 @@ import (
 	"github.com/mattn/go-runewidth"
 	"golang.org/x/term"
 
+	"github.com/LaPingvino/accolade/internal/collab"
+	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/editor/syntax"
 )
 
@@ -97,11 +99,9 @@ func displayReachable() bool {
 // runTUI is accolade --tui [file]: the script in this terminal until :q;
 // note, if said, said first on the status line (why it started here).
 func runTUI(file, note string) int {
-	// nothing may write over the screen: the settings' log lines, a
-	// library's; the version said without the window's app
-	log.SetOutput(io.Discard)
-	appMetadata = func() fyne.AppMetadata { return fyne.AppMetadata{} }
+	tuiAlone()
 	t, err := newTUISession(GetSettings(), file)
+	endProgress() // "Read 17 of 17 pages" ends its line
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "accolade:", err)
 		return 1
@@ -119,11 +119,46 @@ func runTUI(file, note string) int {
 	}
 	defer s.Fini()
 	m := newTUITerm(s, t)
-	for !t.quit {
-		m.draw()
-		m.handle(s.PollEvent())
-	}
+	m.run()
 	return 0
+}
+
+// run draws the session and takes the terminal's events until it quits:
+// keys, and the work the network and the timers queued (uiRun), each in
+// the UI's turn (uiTurn, which the tests share). Quitting, a shared
+// script is let go of (its state kept, as a closed window's) and the
+// timers stop.
+func (m *tuiTerm) run() {
+	t := m.t
+	uiTurn.Lock()
+	defer uiTurn.Unlock()
+	for !t.quit {
+		t.runJobs()
+		if t.quit {
+			break
+		}
+		m.draw()
+		uiTurn.Unlock()
+		ev := m.s.PollEvent()
+		uiTurn.Lock()
+		if ev == nil { // the screen is gone
+			break
+		}
+		m.handle(ev)
+	}
+	keepSharedStateNow(t) // joining with the link again starts from here
+	stopSharing(t)
+	t.timers.stop()
+}
+
+// tuiAlone readies the process for a terminal with no window's app:
+// nothing may write over the screen (the settings' log lines, a
+// library's, the WebRTC connections' when editing together), and the
+// version is said without the window's app.
+func tuiAlone() {
+	log.SetOutput(io.Discard)
+	collab.Quiet()
+	appMetadata = func() fyne.AppMetadata { return fyne.AppMetadata{} }
 }
 
 // tuiTerm is a session on a screen.
@@ -139,6 +174,10 @@ type tuiTerm struct {
 func newTUITerm(s tcell.Screen, t *tuiSession) *tuiTerm {
 	m := &tuiTerm{s: s, t: t, keys: map[rune][]*command{}}
 	t.told = m.draw
+	t.jobsMu.Lock()
+	t.wake = func() { _ = s.PostEvent(tcell.NewEventInterrupt(nil)) } // full: a wake is on its way already
+	t.jobsMu.Unlock()
+	t.copyOut = func(text string) { s.SetClipboard([]byte(text)) }
 	for _, c := range commands().commands {
 		if k := tuiKeyOf(c); c.inTUI() && k != "" {
 			r := rune(strings.ToLower(strings.TrimPrefix(k, "Ctrl+"))[0])
@@ -454,6 +493,9 @@ func (m *tuiTerm) info() string {
 		}
 	}
 	parts = append(parts, fmt.Sprintf("%d:%d", line+1, col+1))
+	if here := t.sharingInfo(); here != "" { // editing together: who is here (tui_collab.go)
+		parts = append(parts, here)
+	}
 	return strings.Join(parts, "  ")
 }
 
@@ -516,6 +558,7 @@ func (m *tuiTerm) drawText() (cx, cy int) {
 	for _, sp := range spans[1:] {
 		others[sp.Cursor] = true
 	}
+	pm := m.peerMarks()
 	w, _ := m.s.Size()
 	for y := 0; y < body; y++ {
 		i := m.top + y
@@ -532,6 +575,7 @@ func (m *tuiTerm) drawText() (cx, cy int) {
 			m.put(v.Gutter+r.Indent, sy, t.ed.BlockLabel(r.Line), tuiQuiet.Italic(true))
 			continue
 		}
+		rowStart, rowEnd, endX := -1, -1, 0 // the row's runes and where it ends: the co-writers' names after it
 		for _, sg := range r.Segs() {
 			style := tuiPlain
 			if sg.Line < len(v.Kinds) {
@@ -560,6 +604,8 @@ func (m *tuiTerm) drawText() (cx, cy int) {
 				}
 				if selected(off) || others[off] {
 					st = tuiSelected
+				} else {
+					st = pm.style(off, st)
 				}
 				cols := v.Layout.RuneCols(off)
 				if cols == 0 && x > 0 { // a mark of the cluster before
@@ -574,11 +620,94 @@ func (m *tuiTerm) drawText() (cx, cy int) {
 			}
 			x = m.put(x, sy, sg.Post, style)
 			if r.Last && v.Folded[r.Line] {
-				m.put(x, sy, " …", tuiQuiet)
+				x = m.put(x, sy, " …", tuiQuiet)
 			}
+			if rowStart < 0 || sg.Start < rowStart {
+				rowStart = sg.Start
+			}
+			rowEnd, endX = max(rowEnd, sg.End), max(endX, x)
+		}
+		if rowStart >= 0 {
+			pm.label(m, endX, sy, rowStart, rowEnd, r.Last)
 		}
 	}
 	return v.Gutter + cc, 1 + cr - m.top
+}
+
+// tuiPeerMarks are the co-writers' places as the text is drawn: each
+// one's cursor and selection marked in the text (underlined, in their
+// colour where the terminal has colours) and their name, in brackets,
+// after the row their cursor is on, so the marks read without colour
+// too.
+type tuiPeerMarks struct {
+	peers  []editor.Peer
+	colors []tcell.Color // none: a terminal without colours
+}
+
+// peerMarks are the editor's co-writers as drawn.
+func (m *tuiTerm) peerMarks() tuiPeerMarks {
+	pm := tuiPeerMarks{peers: m.t.ed.Peers()}
+	if m.s.Colors() >= 8 && os.Getenv("NO_COLOR") == "" {
+		for _, p := range pm.peers {
+			r, g, b, _ := p.Color.RGBA()
+			pm.colors = append(pm.colors, tcell.NewRGBColor(int32(r>>8), int32(g>>8), int32(b>>8)))
+		}
+	}
+	return pm
+}
+
+// style is st for the rune at off: a co-writer's cursor or selection
+// marked.
+func (pm tuiPeerMarks) style(off int, st tcell.Style) tcell.Style {
+	for i, p := range pm.peers {
+		from, to := min(p.Cursor, p.From), max(p.Cursor, p.From)
+		switch {
+		case off == p.Cursor:
+			st = st.Underline(true).Bold(true)
+			if pm.colors != nil {
+				st = st.Background(pm.colors[i]).Foreground(tcell.ColorBlack)
+			}
+			return st
+		case off >= from && off < to:
+			st = st.Underline(true)
+			if pm.colors != nil {
+				st = st.Foreground(pm.colors[i])
+			}
+		}
+	}
+	return st
+}
+
+// label writes the names of the co-writers whose cursor is in the runes
+// start..end (end too on a line's last row: the cursor after its text)
+// after the row, from x: an underlined space where the cursor is after
+// the text, then [Name].
+func (pm tuiPeerMarks) label(m *tuiTerm, x, y, start, end int, last bool) {
+	atEnd := false
+	var names []int
+	for i, p := range pm.peers {
+		if p.Cursor >= start && (p.Cursor < end || last && p.Cursor == end) {
+			names = append(names, i)
+			atEnd = atEnd || p.Cursor == end
+		}
+	}
+	if len(names) == 0 {
+		return
+	}
+	if atEnd {
+		st := tuiPlain.Underline(true).Bold(true)
+		if pm.colors != nil {
+			st = st.Background(pm.colors[names[0]])
+		}
+		x = m.put(x, y, " ", st)
+	}
+	for _, i := range names {
+		st := tuiQuiet
+		if pm.colors != nil {
+			st = tuiPlain.Foreground(pm.colors[i])
+		}
+		x = m.put(x+1, y, "["+pm.peers[i].Name+"]", st)
+	}
 }
 
 // drawList draws the open list: its title, what its keys do, its rows.

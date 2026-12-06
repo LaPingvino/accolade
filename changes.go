@@ -4,7 +4,6 @@ package main
 
 import (
 	"image/color"
-	"os"
 	"strings"
 	"time"
 
@@ -33,18 +32,6 @@ const maxChanges = 200
 
 // nameKey is the shared setting with replica's name.
 func nameKey(replica string) string { return "name/" + replica }
-
-// yourName is the name the others see: the preferences', else the
-// login's, else Someone.
-func (w *MainWindow) yourName() string {
-	if n := strings.TrimSpace(w.settings.GetString("your-name")); n != "" {
-		return n
-	}
-	if n := os.Getenv("USER"); n != "" {
-		return n
-	}
-	return T("Someone")
-}
 
 // recordChange puts replica by's edit at line in the history: removed
 // replaced by added. Edits of one person close in time and place make

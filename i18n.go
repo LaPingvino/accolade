@@ -588,8 +588,12 @@ func fyneLanguage(tag string) {
 	fyneMu.Lock()
 	defer fyneMu.Unlock()
 	if tag == "" || tag == "en" {
-		if os.Getenv("LANGUAGE") != "" && fyneLoaded["en"] {
-			os.Setenv("LANGUAGE", "en") // back from another (Preferences' test)
+		// Fyne's own words in English too, whatever the system's language:
+		// an English interface on a Portuguese system otherwise had Fyne
+		// look its words up in Portuguese ("(Select one)" not found in pt)
+		if os.Getenv("LANGUAGE") != "en" || !fyneLoaded["en"] {
+			fyneLoaded["en"] = true
+			os.Setenv("LANGUAGE", "en")
 			_ = lang.AddTranslationsForLocale([]byte("{}"), fyne.Locale("en"))
 		}
 		return
@@ -606,6 +610,12 @@ func fyneLanguage(tag string) {
 		if len(words) > 0 {
 			if data, err := json.Marshal(words); err == nil {
 				_ = lang.AddTranslationsForLocale(data, fyne.Locale(tag))
+				// Fyne also looks a word up in the language without its
+				// region (pt for pt-BR), where its own file may lack it
+				// ("(Select one)" in Portuguese): ours there too
+				if base, _, ok := strings.Cut(tag, "-"); ok {
+					_ = lang.AddTranslationsForLocale(data, fyne.Locale(base))
+				}
 			}
 		}
 	}

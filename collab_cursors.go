@@ -5,14 +5,10 @@ package main
 import (
 	"image/color"
 	"strings"
-	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
-
-	"github.com/LaPingvino/accolade/internal/collab"
-	"github.com/LaPingvino/accolade/internal/editor"
 )
 
 // The others' places (docs/COLLAB.md, presence): each co-writer here is
@@ -27,71 +23,9 @@ import (
 // bar is in the gutter, a tap on it says whose it is and leaves the
 // cursor where it is.
 
-// selectionSayPause is how long a selection rests before it is said to
-// the others (a drag says it once it stops, not every step).
-const selectionSayPause = 150 * time.Millisecond
-
-// hereSaid is what this side said of its place last: the line, and the
-// selection's ends (equal: none).
-type hereSaid struct{ line, from, to int }
-
 // showPeers places the others in the script's editor (the outline's and
 // the cards' dots follow).
-func (w *MainWindow) showPeers() {
-	e := w.textEditor
-	if e == nil {
-		return
-	}
-	s := w.shared
-	if s == nil {
-		e.SetPeers(nil)
-		w.peerDotsChanged()
-		return
-	}
-	b := e.Buffer()
-	var peers []editor.Peer
-	same := false
-	here := s.session.Here()
-	s.session.Do(func(d *collab.Doc) {
-		if same = d.Len() == b.Len(); !same {
-			return // the editor not caught up: kept as they are, moved with the text
-		}
-		for _, p := range here {
-			if p.View {
-				continue // a viewer follows only: no cursor, no bar (tableread_follow.go)
-			}
-			q := editor.Peer{Name: p.Name, Color: peerRGB(p.Replica), Cursor: -1}
-			if p.At != nil {
-				if at, ok := d.Place(*p.At); ok {
-					q.Cursor, q.From = at, at
-					if p.From != nil {
-						if f, ok := d.Place(*p.From); ok {
-							q.From = f
-						}
-					}
-				}
-			}
-			if q.Cursor < 0 { // said as a line only, or its runes not here yet
-				q.Cursor = b.LineStart(max(0, min(p.Line, b.LineCount()-1)))
-				q.From = q.Cursor
-			}
-			peers = append(peers, q)
-		}
-	})
-	if !same {
-		return
-	}
-	e.SetPeers(peers)
-	w.peerDotsChanged()
-}
-
-// peerRGB is replica's colour as a colour.
-func peerRGB(replica string) color.Color {
-	if r, g, b, ok := parseHexRGB(peerColor(replica)); ok {
-		return color.NRGBA{R: r, G: g, B: b, A: 0xff}
-	}
-	return color.NRGBA{A: 0xff}
-}
+func (w *MainWindow) showPeers() { showPeers(w) }
 
 // peerTip shows whose bar the pointer is over, or that was tapped.
 func (w *MainWindow) peerTip(names string, at fyne.Position, cell fyne.Size) {
@@ -109,48 +43,6 @@ func (w *MainWindow) peerTip(names string, at fyne.Position, cell fyne.Size) {
 		return
 	}
 	w.showEditorTip(names, at, cell)
-}
-
-// sayHereNow says this side's place: the line at once when it changed, a
-// selection once it rests (always: again, as it is).
-func (w *MainWindow) sayPlace(always bool) {
-	s := w.shared
-	if s == nil || s.paused || w.textEditor == nil {
-		return
-	}
-	b := w.textEditor.Buffer()
-	caughtUp := false
-	s.session.Do(func(d *collab.Doc) { caughtUp = d.Len() == b.Len() })
-	if !caughtUp {
-		return // the key not in the Doc yet: said once it is (shareEdit)
-	}
-	cursor := b.Cursor()
-	from, to := b.Selection()
-	now := hereSaid{line: w.hereLine()} // the Table Read's, while it leads (tableread_follow.go)
-	if from != to {                     // a cursor alone is said by its line, not at each step along it
-		now.from, now.to = from, to
-	}
-	if !always && s.saidHere && now == s.said {
-		return
-	}
-	if !always && s.saidHere && now.line == s.said.line {
-		w.debounce(&s.sayTimer, selectionSayPause, func() {
-			if w.shared == s {
-				w.sayPlace(true)
-			}
-		})
-		return
-	}
-	s.sayTimer.Stop()
-	s.said, s.saidHere = now, true
-	anchor := cursor
-	if from != to {
-		anchor = from + to - cursor // the selection's other end
-	}
-	if s.followOnly || now.line != w.scriptCursorLine() {
-		cursor, anchor = -1, -1 // a viewer, or the Table Read leading: its line, no cursor to draw
-	}
-	s.session.SetHereAt(w.yourName(), now.line, cursor, anchor)
 }
 
 // peersInScenes are the dots of who is in which of items (the outline's

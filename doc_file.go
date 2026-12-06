@@ -99,6 +99,8 @@ type docFile struct {
 	// (ex.go)
 	flow    keyFlow
 	exState exState
+	// shared: the script edited together with peers (collab_session.go)
+	shared *shared
 }
 
 // The window's lex and editorKeys take a nil window (an editor made

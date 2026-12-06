@@ -137,6 +137,13 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 		"view.documentType":     func(t *tuiSession, arg string) error { return t.documentType(arg) },
 		"format.scriptFormat":   func(t *tuiSession, arg string) error { return t.scriptFormatArg(arg) },
 		"view.statistics":       func(t *tuiSession, _ string) error { t.showStatistics(); return nil },
+		// editing together (tui_collab.go)
+		"file.share":            func(t *tuiSession, _ string) error { return t.shareCmd() },
+		"file.join":             func(t *tuiSession, arg string) error { return t.joinArg(arg) },
+		"session.follow":        func(t *tuiSession, arg string) error { return t.followArg(arg) },
+		"session.stopFollowing": func(t *tuiSession, _ string) error { stopFollowing(t); return nil },
+		"session.copyLink":      func(t *tuiSession, _ string) error { t.copyLink(); return nil },
+		"session.leave":         func(t *tuiSession, _ string) error { t.leaveShared(); return nil },
 		"help.online":           func(t *tuiSession, _ string) error { t.helpOnline(false); return nil },
 		"help.report":           func(t *tuiSession, _ string) error { t.helpOnline(true); return nil },
 	}
@@ -154,7 +161,6 @@ var tuiWindowOnly = map[string]string{
 	"file.startScreenplay": "",
 	"file.rename":          "", "file.undoRename": "",
 	"file.addSettings": "", "file.mergeChanges": "",
-	"file.share": "", "file.join": "",
 	"file.exportBoards": "",
 	"file.newStructure": "",
 	"file.pageSetup":    tuiPDF + " -page a4", "file.print": tuiPDF,
@@ -230,8 +236,7 @@ var tuiWindowOnly = map[string]string{
 	"revision.show.import": "", "revision.show.todo": "", "revision.show.cut": "", "revision.show.note": "",
 	"revision.show.beats": "", "revision.show.revision": "", "revision.show.checks": "", "revision.beats": "",
 	"revision.nextOff": "", "revision.previousOff": "",
-	// sharing, Compare's view, the Table Read
-	"session.follow": "", "session.stopFollowing": "", "session.copyLink": "", "session.leave": "",
+	// Compare's view, the Table Read
 	"compare.previous": "", "compare.next": "", "compare.take": "", "compare.leave": "", "compare.takeScene": "",
 	"compare.merge": "", "compare.stepThrough": "", "compare.close": "",
 	"tableread.previous": "", "tableread.next": "", "tableread.pick": "", "tableread.narrator": "",

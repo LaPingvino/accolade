@@ -159,7 +159,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 ### Collaboration
 
 - **:edit-together** — Collaboration > Edit Together
-- **:join-shared-script** — Collaboration > Join a Shared Script
+- **:join-shared-script** `[link]` — Collaboration > Join a Shared Script
 - **:table-read-follow-link** — A link for a TV or another screen: its Table Read follows yours, and it edits nothing (the script is shared first) (Collaboration > Copy the Follow Link) (screenplay)
 
 ### Edit

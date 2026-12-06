@@ -605,6 +605,8 @@ func (w *MainWindow) runExCommand(name, arg string) error {
 		w.runByName(rc, it.Action)
 	case c.arg == argExport && arg != "":
 		return w.exExport(arg)
+	case c.id == "file.join" && arg != "":
+		w.join(arg)
 	default:
 		w.runByName(rc, nil)
 	}

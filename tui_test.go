@@ -5,6 +5,7 @@
 package main
 
 import (
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -578,5 +579,26 @@ func TestTUIWriteAndCtrlKeys(t *testing.T) {
 	tuiType(m, "<C-l>")
 	if m.t.line != nil {
 		t.Error("Ctrl+L asked for a link in a screenplay")
+	}
+}
+
+// Progress told on stderr before the screen is up ends its line before
+// what follows: "Read 17 of 17 pages" and an error ran together.
+func TestTUIProgressEndsItsLine(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := os.Stderr
+	os.Stderr = w
+	s := &tuiSession{}
+	s.tell("Read 17 of 17 pages")
+	endProgress()
+	endProgress() // once only
+	os.Stderr = old
+	w.Close()
+	out, _ := io.ReadAll(r)
+	if !strings.HasSuffix(string(out), "pages\n") || strings.Count(string(out), "\n") != 1 {
+		t.Errorf("stderr %q: the progress line not ended once", out)
 	}
 }

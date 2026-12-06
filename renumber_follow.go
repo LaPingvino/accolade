@@ -291,14 +291,16 @@ func (w *docFile) storeFollowedExtras(tags, strips bool) {
 	case !tags && !strips:
 	case w.storeFollowed != nil:
 		w.storeFollowed(tags, strips)
-	default:
+	default: // a terminal's: shared, the peers get them too (collab_extras.go)
 		if tags {
-			w.breakdown.file.Version = 1
-			_ = w.writeExtraJSON(breakdownName, &w.breakdown.file)
+			if w.breakdown.err == nil {
+				w.shareBreakdownChange(&w.breakdown.file)
+			}
+			_, _ = w.keepBreakdown(w.writeExtraJSON)
 		}
 		if strips {
-			w.schedule.file.Version = 1
-			_ = w.writeExtraJSON(scheduleName, &w.schedule.file)
+			w.shareScheduleChange(&w.schedule.file)
+			_ = w.keepSchedule(w.writeExtraJSON)
 		}
 	}
 }

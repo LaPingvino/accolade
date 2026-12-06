@@ -144,7 +144,7 @@ func (a tuiAsker) askYesNo(title, question, yes, no string, cancel bool, done fu
 	switch {
 	case long: // the question as lines to read, over the answers
 		l.title = title
-		for _, line := range wrapLines(question, tuiWrap) {
+		for _, line := range wrapRows(question, tuiWrap) {
 			l.rows = append(l.rows, tuiRow{text: line})
 		}
 		l.rows = append(l.rows, tuiRow{})
@@ -222,7 +222,7 @@ func (a tuiAsker) askForm(f askForm, done func([]askField)) {
 			var act func()
 			switch fl.kind {
 			case askNote: // wrapped, each line a row to read
-				lines := wrapLines(fl.note, tuiWrap)
+				lines := wrapRows(fl.note, tuiWrap)
 				for _, line := range lines[:len(lines)-1] {
 					l.rows = append(l.rows, tuiRow{text: line})
 					rowField = append(rowField, -1)
@@ -294,30 +294,4 @@ func (a tuiAsker) askForm(f askForm, done func([]askField)) {
 	fill(first)
 	t.showList(l)
 	t.setStatus(fmt.Sprintf("%s · %s", f.title, l.rows[l.at].text))
-}
-
-// tuiWrap is how wide a question's or a note's lines are: what an
-// 80-column terminal shows whole.
-const tuiWrap = 76
-
-// wrapLines is s in lines of at most width columns, broken between
-// words; its own line breaks kept (a blank line too).
-func wrapLines(s string, width int) []string {
-	var out []string
-	for _, para := range strings.Split(s, "\n") {
-		line := ""
-		for _, word := range strings.Fields(para) {
-			switch {
-			case line == "":
-				line = word
-			case len([]rune(line))+1+len([]rune(word)) > width:
-				out = append(out, line)
-				line = word
-			default:
-				line += " " + word
-			}
-		}
-		out = append(out, line)
-	}
-	return out
 }
