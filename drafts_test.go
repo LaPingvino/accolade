@@ -199,7 +199,7 @@ func TestDraftsOfPlainScript(t *testing.T) {
 	if err := w.saveToFile(q); err != nil {
 		t.Fatal(err)
 	}
-	w.typeAfterRename(p, p, q, q)
+	typeAfterRename(w, p, p, q, q)
 	w.currentFile = q
 	if ds := draftsOf(t, w); len(ds) != 1 {
 		t.Errorf("after Save As: %+v", ds)
@@ -209,7 +209,7 @@ func TestDraftsOfPlainScript(t *testing.T) {
 	if err := w.saveToFile(a); err != nil {
 		t.Fatal(err)
 	}
-	w.typeAfterRename(q, q, a, a)
+	typeAfterRename(w, q, q, a, a)
 	w.currentFile = a
 	if w.bundle == nil || len(w.bundle.extras) != 3 { // its text, history.toml, drafts.json
 		t.Fatalf("bundle %+v", w.bundle)
@@ -237,7 +237,7 @@ func TestDraftsOfUnsavedScript(t *testing.T) {
 	if err := w.saveToFile(a); err != nil {
 		t.Fatal(err)
 	}
-	w.typeAfterRename("", "untitled.fountain", a, a)
+	typeAfterRename(w, "", "untitled.fountain", a, a)
 	w.currentFile = a
 	if ds := draftsOf(t, w); len(ds) != 1 {
 		t.Errorf("carried: %+v", ds)

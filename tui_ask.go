@@ -215,6 +215,9 @@ func (a tuiAsker) askForm(f askForm, done func([]askField)) {
 	// rowField is the field each row is (-1: a hint, -2: OK, -3: Cancel)
 	var rowField []int
 	fill = func(field int) {
+		if f.live != nil {
+			f.live(fields)
+		}
 		l.rows, rowField = nil, nil
 		at := 0
 		for i, fl := range fields {

@@ -93,7 +93,7 @@ func (w *MainWindow) setCardsLook(l cardsLook) {
 }
 
 // keepCardsLook keeps the look of the script at path ("": the window's).
-func (w *MainWindow) keepCardsLook(path string, l cardsLook) {
+func (w *docFile) keepCardsLook(path string, l cardsLook) {
 	if path == "" || w.settings == nil {
 		w.cardsUnsaved = l.String()
 		return
@@ -117,7 +117,7 @@ func (w *MainWindow) keepCardsLook(path string, l cardsLook) {
 }
 
 // cardsLookAfterRename carries the look to the script's new name.
-func (w *MainWindow) cardsLookAfterRename(from, to string) {
+func (w *docFile) cardsLookAfterRename(from, to string) {
 	if to == "" {
 		return
 	}

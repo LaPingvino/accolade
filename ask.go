@@ -44,6 +44,10 @@ const (
 type askForm struct {
 	title, ok string
 	fields    []askField
+	// live, if set, is called with the fields as they are first shown and
+	// as they change: it may rewrite their notes (askNote) from the values
+	// (a name it makes, said as it is typed)
+	live func(fields []askField)
 }
 
 // answer is yes, no or cancel.

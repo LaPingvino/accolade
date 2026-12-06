@@ -121,6 +121,7 @@ func runTUI(file, note string) int {
 	m := newTUITerm(s, t)
 	t.keepAutoSaving(t.autoSaveInterval) // as Preferences say (tui_prefs.go)
 	m.run()
+	t.dropRenameUndo() // what the last rename parked goes with the terminal
 	return 0
 }
 

@@ -166,7 +166,7 @@ func companionOf(script string) string {
 }
 
 // chosenSource is the source file remembered for a script, if any.
-func (w *MainWindow) chosenSource(script string) string {
+func (w *docFile) chosenSource(script string) string {
 	if script == "" {
 		return w.unsavedSource
 	}
@@ -185,13 +185,21 @@ func (w *MainWindow) chosenSource(script string) string {
 // sourceRef is the window's script's source, looked for in the layers'
 // order; none for a Markdown document, which is a source itself.
 func (w *MainWindow) sourceRef() sourceRef {
+	entry, _ := w.bundleSource()
+	return w.sourceRefIn(w.textEditor.Text(), entry)
+}
+
+// sourceRefIn is the source of the script whose text is text, its
+// bundle's source entry (a write under way's) entry ("" none), looked
+// for in the layers' order: a window's or a terminal's alike.
+func (w *docFile) sourceRefIn(text, entry string) sourceRef {
 	if w.markdown {
 		return sourceRef{}
 	}
-	if _, _, _, ok := sourceBlock(w.textEditor.Text()); ok {
+	if _, _, _, ok := sourceBlock(text); ok {
 		return sourceRef{Origin: sourceInside}
 	}
-	if entry, _ := w.bundleSource(); entry != "" {
+	if entry != "" {
 		return sourceRef{Origin: sourceBundle, Entry: entry}
 	}
 	if s := w.chosenSource(w.currentFile); s != "" {
@@ -206,7 +214,7 @@ func (w *MainWindow) sourceRef() sourceRef {
 }
 
 // rememberSource keeps the source file for a script ("" forgets it).
-func (w *MainWindow) rememberSource(script, source string) {
+func (w *docFile) rememberSource(script, source string) {
 	if script == "" {
 		w.unsavedSource = source
 		return
@@ -249,7 +257,7 @@ func (w *MainWindow) forgetUnsavedSource() {
 // sourceAfterRename keeps a script's source through a rename or Save As:
 // the old name's remembered source, or the file beside the old name,
 // becomes the new name's, unless the new name has one beside it.
-func (w *MainWindow) sourceAfterRename(oldPath, newPath string) {
+func (w *docFile) sourceAfterRename(oldPath, newPath string) {
 	if newPath == "" || (oldPath != "" && absPath(oldPath) == absPath(newPath)) {
 		return
 	}
@@ -280,7 +288,7 @@ func (w *MainWindow) sourceAfterRename(oldPath, newPath string) {
 
 // oldGoes tells whether a script's old file goes as it gets a new name:
 // a rename (relocate.go), or it is gone already; not a Save As.
-func (w *MainWindow) oldGoes(oldPath string) bool {
+func (w *docFile) oldGoes(oldPath string) bool {
 	if oldPath == "" {
 		return true
 	}
@@ -330,7 +338,7 @@ func (w *MainWindow) useSourceText(path, md string) (err error) {
 
 // dropKeptCopy deletes a source copy Accolade kept, once no script has it
 // (a novel per copy soon filled the browser's storage).
-func (w *MainWindow) dropKeptCopy(p string) {
+func (w *docFile) dropKeptCopy(p string) {
 	dir := keptSourcesDir() + string(filepath.Separator)
 	if p == "" || !strings.HasPrefix(p, dir) || p == w.unsavedSource {
 		return
@@ -361,9 +369,6 @@ func (w *MainWindow) sourceText(r sourceRef) (string, error) {
 // homeSourceText is the source's Markdown as its home has it.
 func (w *MainWindow) homeSourceText(r sourceRef) (string, error) {
 	switch r.Origin {
-	case sourceInside:
-		_, _, md, _ := sourceBlock(w.textEditor.Text())
-		return md, nil
 	case sourceBundle: // decoded once per bundle as read (the pane asks on every cursor move)
 		_, raw := w.bundleSource()
 		if c := &w.bundleSrc; c.ok && len(c.raw) == len(raw) && (len(raw) == 0 || &c.raw[0] == &raw[0]) {
@@ -372,10 +377,24 @@ func (w *MainWindow) homeSourceText(r sourceRef) (string, error) {
 		text, _ := decodeScript(raw)
 		w.bundleSrc.raw, w.bundleSrc.text, w.bundleSrc.ok = raw, text, true
 		return text, nil
+	}
+	return w.docFile.homeSourceIn(r, w.textEditor.Text(), nil)
+}
+
+// homeSourceIn is the source's Markdown as its home has it, for the
+// script whose text is text, its bundle's source holding raw.
+func (w *docFile) homeSourceIn(r sourceRef, text string, raw []byte) (string, error) {
+	switch r.Origin {
+	case sourceInside:
+		_, _, md, _ := sourceBlock(text)
+		return md, nil
+	case sourceBundle:
+		md, _ := decodeScript(raw)
+		return md, nil
 	case sourceKept, sourceBeside:
 		data, err := os.ReadFile(r.Path)
-		text, _ := decodeScript(data)
-		return text, err
+		md, _ := decodeScript(data)
+		return md, err
 	}
 	return "", nil
 }
@@ -452,7 +471,7 @@ func (w *MainWindow) sourceNames(r sourceRef) map[string]bool {
 }
 
 // sourceName is the name Save Source As offers.
-func (w *MainWindow) sourceName(r sourceRef) string {
+func (w *docFile) sourceName(r sourceRef) string {
 	if r.Path != "" {
 		return filepath.Base(r.Path)
 	}
