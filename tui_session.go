@@ -173,6 +173,19 @@ func (t *tuiSession) tell(msg string) {
 		return
 	}
 	fmt.Fprintf(os.Stderr, "\r\033[Kaccolade: %s", msg)
+	progressOpen = true
+}
+
+// progressOpen: tell left a line open on stderr.
+var progressOpen bool
+
+// endProgress ends tell's line on stderr, so that what follows (an error,
+// the screen) starts on a line of its own.
+func endProgress() {
+	if progressOpen {
+		fmt.Fprintln(os.Stderr)
+		progressOpen = false
+	}
 }
 
 // show makes r the session's document (readFile), with what came with

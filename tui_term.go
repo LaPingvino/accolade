@@ -101,6 +101,7 @@ func displayReachable() bool {
 func runTUI(file, note string) int {
 	tuiAlone()
 	t, err := newTUISession(GetSettings(), file)
+	endProgress() // "Read 17 of 17 pages" ends its line
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "accolade:", err)
 		return 1
