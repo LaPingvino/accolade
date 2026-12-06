@@ -590,7 +590,7 @@ func newRegistry() *registry {
 			keywords: []string{"drafts", "history", "stages", "revisions"}, run: (*MainWindow).showVersions},
 		// a copy edited outside, its changes taken (merge.go)
 		&command{id: "file.mergeChanges", label: "Merge Changes…", tip: "Take changes from a copy edited elsewhere (Highland, Final Draft, a .fountain)",
-			icon: res(compareIcon), run: (*MainWindow).mergeChanges},
+			icon: res(compareIcon), keywords: []string{"revised pages"}, run: (*MainWindow).mergeChanges},
 		&command{id: "file.share", label: "Edit Together…", icon: res(togetherIcon), run: (*MainWindow).shareDialog},
 		&command{id: "file.join", label: "Join a Shared Script…", icon: theme.LoginIcon, run: (*MainWindow).joinDialog},
 		&command{id: "file.titlePage", label: "Title Page…", icon: theme.DocumentIcon, keys: []fyne.Shortcut{shortcut(fyne.KeyT, fyne.KeyModifierShift)}, when: screenplayOnly,
