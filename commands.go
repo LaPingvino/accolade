@@ -434,6 +434,10 @@ type home struct {
 	// elsewhere (the big Source's "Choose" beside it, "Choose Source" on
 	// the File tab); its name and tooltip stay the full label
 	short string
+	// split: as a large button, always on two lines, split at its last
+	// space (the Revision tab's readout: "Import" over "125/240", as
+	// narrow with four-digit counts)
+	split bool
 }
 
 func at(id string) home                              { return home{id: id} }

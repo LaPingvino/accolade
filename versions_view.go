@@ -56,6 +56,10 @@ type versionsView struct {
 	docIDs  []string
 	docPick *widget.Select
 	docRow  fyne.CanvasObject
+	// filter narrows the list past versionFilterMin versions
+	// (version_filter.go); rows stay all of them, selected an index
+	// into rows
+	filter *versionsFilter
 }
 
 // showVersions is Versions > Versions…: the view, as a middle tab.
@@ -66,6 +70,9 @@ func (w *MainWindow) showVersions() {
 		}
 		w.versions.refresh()
 		w.openMiddle("versions")
+		if f := w.versions.filter.field; !f.Hidden { // a long list: type to find one
+			w.fyneWindow.Canvas().Focus(f)
+		}
 	})
 }
 
@@ -82,7 +89,7 @@ func (w *MainWindow) versionsChanged() {
 
 func newVersionsView(w *MainWindow) *versionsView {
 	vv := &versionsView{w: w, selected: -1}
-	vv.list = newRingList(func() int { return len(vv.rows) },
+	vv.list = newRingList(func() int { return len(vv.filter.shown) },
 		func() fyne.CanvasObject {
 			swatch := canvas.NewRectangle(color.Transparent)
 			swatch.SetMinSize(fyne.NewSize(theme.Padding()*2, 1))
@@ -93,10 +100,10 @@ func newVersionsView(w *MainWindow) *versionsView {
 			return border(nil, nil, swatch, nil, container.NewVBox(name, info))
 		},
 		func(id widget.ListItemID, o fyne.CanvasObject) {
-			if id >= len(vv.rows) {
+			if id >= len(vv.filter.shown) {
 				return
 			}
-			d := vv.rows[id]
+			d := vv.rows[vv.filter.shown[id]]
 			c := o.(*fyne.Container)
 			var swatch *canvas.Rectangle
 			var texts *fyne.Container
@@ -116,7 +123,14 @@ func newVersionsView(w *MainWindow) *versionsView {
 			texts.Objects[0].(*bidiLabel).SetText(vv.title(d))
 			texts.Objects[1].(*bidiLabel).SetText(vv.describe(d))
 		})
-	vv.list.OnSelected = func(id widget.ListItemID) { vv.selected = id; vv.follow() }
+	vv.newFilter()
+	vv.list.OnSelected = func(id widget.ListItemID) {
+		vv.selected = -1
+		if id < len(vv.filter.shown) {
+			vv.selected = vv.filter.shown[id]
+		}
+		vv.follow()
+	}
 	vv.list.OnUnselected = func(widget.ListItemID) { vv.selected = -1; vv.follow() }
 
 	vv.open = widget.NewButtonWithIcon(T("Open"), theme.FileTextIcon(), func() {
@@ -150,7 +164,21 @@ func newVersionsView(w *MainWindow) *versionsView {
 		}
 	})
 	save := widget.NewButtonWithIcon(T("Save Version…"), res(draftIcon)(), w.showSaveDraft)
-	sent := widget.NewButtonWithIcon(T("Record as Sent Out…"), theme.MailSendIcon(), w.showRecordSentOut)
+	sent := widget.NewButtonWithIcon(T("Record as Sent Out…"), theme.MailSendIcon(), func() {
+		d, ok := vv.chosen()
+		if vv.doc == "" || !ok {
+			w.showRecordSentOut()
+			return
+		}
+		// a document's version chosen: it as it went out (versions_documents.go)
+		data, err := w.extrasHome().readExtra(d.Text)
+		if err != nil {
+			showErrorDialog(fmt.Errorf(T("could not read the version %s: %v"), d.Name, err), w.fyneWindow)
+			return
+		}
+		text, _ := decodeScript(data)
+		w.askDocumentSentOut(d, text, nil)
+	})
 	imp := widget.NewButtonWithIcon(T("Import as Version…"), theme.UploadIcon(), func() {
 		if vv.doc != "" && vv.h != nil {
 			w.importDocumentVersion(vv.h.docName(vv.doc))
@@ -187,7 +215,7 @@ func newVersionsView(w *MainWindow) *versionsView {
 		actions = hbox(vv.open, vv.compare, vv.continueBtn, vv.details, vv.merge, vv.withdraw)
 		more = hbox(save, sent, imp, addDoc, layout.NewSpacer(), edit, closeButton)
 	}
-	vv.box = border(container.NewVBox(vv.docRow, vv.where, vv.problem),
+	vv.box = border(container.NewVBox(vv.docRow, vv.where, vv.problem, vv.filterBox()),
 		container.NewVBox(widget.NewSeparator(), actions, more), nil, nil, vv.listBox)
 	return vv
 }
@@ -197,7 +225,8 @@ func (vv *versionsView) refresh() {
 	w := vv.w
 	vv.h, vv.err = readHistory(w.extrasHome())
 	vv.where.SetText(draftsWhere(w))
-	vv.rows, vv.official = nil, ""
+	vv.rows, vv.official, vv.selected = nil, "", -1 // the newest chosen again
+	vv.filter.shown = vv.filter.shown[:0]           // rows of another document may come: none shown until applyFilter
 	if vv.err != nil {
 		vv.problem.SetText(T("The versions cannot be read: %v. Edit Relations File… shows the file to set it right; nothing is written over it until then.", vv.err))
 		vv.problem.Show()
@@ -221,13 +250,7 @@ func (vv *versionsView) refresh() {
 		vv.listBox.Objects = []fyne.CanvasObject{vv.list.view()}
 	}
 	vv.listBox.Refresh()
-	vv.list.UnselectAll()
-	vv.list.Refresh()
-	vv.selected = -1
-	if len(vv.rows) > 0 {
-		vv.list.Select(0)
-	}
-	vv.follow()
+	vv.applyFilter(false) // the filter typed is kept: Details… and the like refresh
 }
 
 // follow enables the buttons the chosen version allows.
@@ -249,7 +272,7 @@ func (vv *versionsView) follow() {
 	beside := vv.doc != ""
 	setVisible(vv.continueBtn, !beside)
 	setVisible(vv.save, !beside)
-	setVisible(vv.sent, !beside)
+
 	if beside {
 		vv.compare.SetText(T("Compare…"))
 		vv.imp.SetText(T("Import a New Version…"))
@@ -292,7 +315,7 @@ func (vv *versionsView) chosen() (savedDraft, bool) {
 // title is a version's first line: its name, ★ on the official line.
 func (vv *versionsView) title(d savedDraft) string {
 	s := d.Name
-	if vv.official != "" && d.Line == vv.official && sentOut(d) && !vv.w.markdown { // a revision set
+	if vv.official != "" && d.Line == vv.official && sentOut(d) && !vv.w.markdown && d.Document == "" { // a revision set
 		s += " ★"
 	}
 	return s
@@ -360,6 +383,10 @@ type versionTextView struct {
 	d   savedDraft
 	box fyne.CanvasObject
 	ed  *editor.ScriptEditor // a document's, to edit (versions_documents.go); nil the script's
+	// base is a document's text as last kept (its edits are what differs);
+	// letGo: its edits may go without asking
+	base  string
+	letGo bool
 }
 
 // openVersionText opens version d's text, read only, in a middle tab
@@ -529,7 +556,7 @@ func (w *MainWindow) chooseVersion(title, verb string, then func(savedDraft)) {
 		for i, d := range ds {
 			labels[i] = draftLabel(d)
 		}
-		pick := widget.NewSelect(labels, nil)
+		pick := newFilterSelect(labels, func(i int) string { return versionHaystack(ds[i]) }, nil)
 		pick.SetSelectedIndex(0)
 		dialog.ShowForm(title, verb, T("Cancel"), []*widget.FormItem{widget.NewFormItem(T("Version"), pick)}, func(ok bool) {
 			if ok && pick.SelectedIndex() >= 0 {

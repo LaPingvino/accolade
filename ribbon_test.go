@@ -150,6 +150,39 @@ func ribbonMoves(name, golden string) string {
 		// Add a Document… (versions_documents.go) after it
 		golden = strings.Replace(golden, "name=Import as Version…\n", "name=Import as Version…\n  S Add Document icon=foreground_file-application.svg name=Add a Document…\n", 1)
 	}
+	// import notes on the Revision tab (revision_doubts.go): Show >
+	// Import and Take (a screenplay's), the narrow ones of Item in a
+	// column of their own, Keep Reading behind its launcher; the Import
+	// Notes pane in All at Once, Dismissed in Doc behind its launcher;
+	// Insert Beats / Structure shorter there; Step's buttons all large
+	if strings.HasSuffix(name, "-revision") {
+		md := strings.HasPrefix(name, "markdown")
+		line := func(kind, label, icon, name string) string {
+			return "  " + kind + " " + label + " icon=" + icon + " name=" + name + "\n"
+		}
+		dismiss := line("S", "Dismiss", "foreground_visibility-off.svg (disabled)", "Dismiss Item")
+		done := line("S", "Done", "foreground_check.svg (disabled)", "Mark To-do Done")
+		restore := line("S", "Restore", "foreground_content-undo.svg (disabled)", "Restore Cut")
+		newScene := line("S", "New Scene", "foreground_content-add.svg (disabled)", "New Scene from Beat")
+		edit := line("S", "Edit", "foreground_document-create.svg (disabled)", "Edit Item")
+		more := func(group string) string {
+			return line("T", "More "+group, "foreground_more-horizontal.svg", "More "+group+": the group's other commands and its settings, on a tab")
+		}
+		inDoc := line("S", "Dismissed in Doc", "foreground_visibility-off.svg", "Keep Dismissed Findings in the Document")
+		// Step's three large: the readout's count under its kind
+		golden = strings.Replace(golden, "  S Previous icon=foreground_arrow-back.svg name=Previous Open Item\n", "  L Previous icon=foreground_arrow-back.svg name=Previous Open Item\n", 1)
+		golden = strings.Replace(golden, "  S None Open icon=foreground_list.svg", "  L None Open icon=foreground_list.svg", 1)
+		if md {
+			golden = strings.Replace(golden, dismiss+done+restore+edit, done+edit+dismiss+restore, 1)
+			golden = strings.Replace(golden, inDoc, more("All at Once"), 1)
+		} else {
+			golden = strings.Replace(golden, "name=Show Findings\n", "name=Show Findings\n"+line("S", "Import", "- (checked)", "Show Import Notes"), 1)
+			take := line("S", "Take", "foreground_search-replace.svg (disabled)", "Take Alternative")
+			golden = strings.Replace(golden, dismiss+done+restore+newScene+edit, take+done+edit+dismiss+restore+newScene+more("Item"), 1)
+			golden = strings.Replace(golden, inDoc, line("S", "Import Notes", "foreground_question.svg", "Review Import Notes")+more("All at Once"), 1)
+			golden = strings.Replace(golden, "  S Insert Beats / Structure icon=", "  S Insert Beats icon=", 1)
+		}
+	}
 	return golden
 }
 

@@ -54,7 +54,8 @@ A screenplay often comes with documents that are not the script: its synopsis, a
 - **A scanned PDF** asks first what language its pages are in, so text recognition (OCR) reads a Spanish source in Spanish. Accolade remembers the language with the document.
 - **From** may stay empty for a document of your own. A name puts its versions on that person's line, as received.
 - **The Versions view** has a **Document** choice at the top once there is a document beside the script. Choose one to see its versions:
-  - **Open** shows its text in an editor. Change it and press **Save as New Version**: your edits become its next version, based on the one you opened. A version itself is never changed.
+  - **Open** shows its text in an editor. Change it and press **Save as New Version**: your edits become its next version, based on the one you opened. A version itself is never changed. Closing it with edits not yet kept asks first.
+  - **Record as Sent Out…** keeps it as it went to someone (the synopsis sent to a producer), with to whom and when. It is strict like any sent-out version, but never one of the script's revision sets.
   - **Compare…** compares it with its newest version (or the newest with the one before).
   - **Import a New Version…** reads a newer file, for example the synopsis after you changed it in Word, as its next version.
   - **Details…** names it and says what it is based on, as for the script's versions.
@@ -64,7 +65,7 @@ A document's versions are never the script's revision sets, never its head, and 
 
 ## The Versions view
 
-**Versions > Versions…** opens the view as a tab beside the script. It lists the versions, newest first. Each line shows its name, its colour, what kind it is (saved, sent out, received, withdrawn), when, from and to whom, and what it is based on. A ★ marks the official line (see below). With a version chosen:
+**Versions > Versions…** opens the view as a tab beside the script. It lists the versions, newest first. Each line shows its name, its colour, what kind it is (saved, sent out, received, withdrawn), when, from and to whom, and what it is based on. A ★ marks the official line (see below). Past eight versions (a folder of templates imported as versions, a long production) a **filter** sits over the list: type a word of the version's name, who it is from or went to, its colour or its date (`Blue`, `Anna`, `2026-11`, `Nov 2026`), and only the versions holding every word typed stay. ↑ and ↓ choose, Enter opens the one chosen, Esc clears the filter; a letter typed in the list goes to the filter too. With a version chosen:
 
 - **Open** shows its text, read only.
 - **Compare with Now** compares it with the document as it is now.
@@ -73,7 +74,7 @@ A document's versions are never the script's revision sets, never its head, and 
 - **Merge into Now…** (a received version) takes its changes into the script: see [Importing someone's version](#importing-someones-version).
 - **Withdraw…** (the newest sent-out version) is explained under [Taking a version back](#taking-a-version-back).
 
-**Versions > Continue from Here…** asks which version to continue from.
+**Versions > Continue from Here…** asks which version to continue from: past eight versions its list has the same filter.
 
 ## Comparing
 

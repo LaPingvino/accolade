@@ -1702,8 +1702,11 @@ view chooses the document shown; a document's version opens in an editor whose S
 as its next version; Compare… compares two of its versions; Import a New Version… reads a newer file as its next.
 Compare's "Compare:" choice lists the documents beside the Script and the Source.
 
+A document's version can be recorded as sent out (the editor's and the view's Record as Sent Out…: a synopsis to a
+producer): `kind = "sent"`, its To and date, never a revision set and never starred. A document's edits in the
+version tab are never let go of silently: its Close, the tab's × and opening another version all ask first
+(`midView.keep`). The version filter (version_filter.go) works over a document's versions as over the script's.
+
 **Rough**
 
-- Closing the version tab by its × leaves unsaved edits to a document without asking (its Close button asks).
 - A document cannot be made the adaptation source from here yet (Adaptation's Choose Source reads a file).
-- A document's version is not recorded as sent out from the interface (`kind = "sent"` by hand works and is kept).

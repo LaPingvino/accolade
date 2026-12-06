@@ -96,8 +96,8 @@ const nowID = ""
 // into the script now.
 type compareView struct {
 	w        *MainWindow
-	drafts   []savedDraft // newest first
-	from, to *widget.Select
+	drafts   []savedDraft   // newest first
+	from, to *filterSelect  // a filter past a few versions (version_filter.go)
 	what     *widget.Select // Script or Source (if any draft has one), or a document beside it
 	whatDocs []string       // the document each of what's options is ("" the script, or its source)
 	// doc is the document beside the script compared (versions_documents.go):
@@ -180,8 +180,8 @@ func showCompareIn(w *MainWindow, drafts []savedDraft, fromID, toID string, oc *
 		cv.ids = append(cv.ids, d.ID)
 		hasSource = hasSource || d.Source != ""
 	}
-	cv.from = widget.NewSelect(trAll(cv.labels), func(string) { cv.show() })
-	cv.to = widget.NewSelect(trAll(cv.labels), func(string) { cv.show() })
+	cv.from = newFilterSelect(trAll(cv.labels), cv.haystack, func(string) { cv.show() })
+	cv.to = newFilterSelect(trAll(cv.labels), cv.haystack, func(string) { cv.show() })
 	cv.what = cv.newWhat(hasSource && doc == "")
 	cv.sideBySide = widget.NewCheck(T("Side by side"), func(on bool) {
 		if on == cv.w.draftsSideBySide() {
@@ -275,6 +275,20 @@ func (cv *compareView) step(by int) {
 	cv.scroll.Offset.Y = max(0, min(o.Position().Y, cv.body.MinSize().Height-cv.scroll.Size().Height))
 	cv.scroll.Refresh()
 	cv.w.setStatus(T("Change %d of %d: %s", cv.at+1, n, cv.titles[cv.at]))
+}
+
+// haystack is what the selects' option i is found by: a version's
+// name, who from, colour and date; the script now and a file their label.
+func (cv *compareView) haystack(i int) string {
+	if i < 0 || i >= len(cv.ids) {
+		return ""
+	}
+	for _, d := range cv.drafts {
+		if d.ID == cv.ids[i] && d.ID != nowID {
+			return versionHaystack(d)
+		}
+	}
+	return T(cv.labels[i])
 }
 
 func (cv *compareView) labelOf(id string) string {

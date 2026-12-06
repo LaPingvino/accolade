@@ -3,6 +3,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -292,6 +293,13 @@ func screenplayDocuments(t *testing.T, kind string) {
 	ed := w.versionText.ed
 	ed.SetText(strings.Replace(ed.Text(), "talks to", "sings to", 1))
 	ed.OnChanged(ed.Text())
+	// closed with its edits not kept (Close, the tab's ×, the menu): asked first, kept open
+	w.closeMiddle("version")
+	if !w.mid.has("version") || !dialogShows(w, "not kept as a new version") {
+		t.Fatal("the edits were let go of without asking")
+	}
+	ov := w.fyneWindow.Canvas().Overlays()
+	ov.Remove(ov.Top())
 	save.OnTapped()
 	waitFor(t, "saved", func() bool { return len(mustHistory(t, w).orderedOf("synopsis")) == 2 })
 	h = mustHistory(t, w)
@@ -302,10 +310,34 @@ func screenplayDocuments(t *testing.T, kind string) {
 	if data, _ := w.extrasHome().readExtra(s2.Text); !strings.Contains(string(data), "sings to") {
 		t.Errorf("the edit's text %q", data)
 	}
+	// recorded as sent out (a synopsis to a producer): sent, never a revision set
+	off, _ := h.officialLine()
+	w.askDocumentSentOut(s2, "x", nil)
+	if !dialogShows(w, "never one of the script's revision sets") {
+		t.Error("no Record as Sent Out for a document")
+	}
+	ov.Remove(ov.Top())
+	var sent savedDraft
+	w.saveDocumentVersion(s2, "# Hope Talks\n\nA girl sings to the rain.\n", savedDraft{Name: "To Anna", Kind: kindIssue, To: "Anna", Issued: "2026-12-06"},
+		func(d savedDraft, err error) {
+			if err != nil {
+				t.Error(err)
+			}
+			sent = d
+		})
+	waitFor(t, "sent", func() bool { return sent.ID != "" })
+	h = mustHistory(t, w)
+	if o, err := h.officialLine(); historyKind(sent) != tomlSent || sent.Document != "synopsis" || o != off || err != nil || len(readIssuesOf(t, w)) != 0 {
+		t.Errorf("sent %+v, official %q (was %q) %v", sent, o, off, err)
+	}
+	if w.versions.refresh(); strings.Contains(w.versions.title(sent), "★") {
+		t.Error("a document's sent version is starred as a revision set")
+	}
+	s2 = sent // the newest now
 	// compared: its two versions, as prose
 	w.compareDocument("synopsis", s1.ID, "")
 	waitFor(t, "compare", func() bool { return w.compare != nil && w.compare.doc == "synopsis" && w.compare.rows != nil })
-	if len(w.compare.ids) != 2 || !strings.Contains(w.compare.summary.Text, "1 section") {
+	if len(w.compare.ids) != 3 || !strings.Contains(w.compare.summary.Text, "1 section") {
 		t.Errorf("the synopsis compared: %v, %q", w.compare.ids, w.compare.summary.Text)
 	}
 	// a newer file, imported as its next version from the view
@@ -321,7 +353,7 @@ func screenplayDocuments(t *testing.T, kind string) {
 		t.Errorf("Import a New Version…: document %v %q, based on %d", iv.doc.on, iv.doc.name(), iv.basedOn.SelectedIndex())
 	}
 	iv.run()
-	waitFor(t, "imported", func() bool { return len(mustHistory(t, w).orderedOf("synopsis")) == 3 })
+	waitFor(t, "imported", func() bool { return len(mustHistory(t, w).orderedOf("synopsis")) == 4 })
 	s3, _ := mustHistory(t, w).latestOf("synopsis")
 	if !slices.Equal(s3.Parents, []string{s2.ID}) {
 		t.Errorf("the third %+v", s3)
@@ -390,7 +422,7 @@ func screenplayDocuments(t *testing.T, kind string) {
 			t.Fatal(err)
 		}
 		h2 := mustHistory(t, w2)
-		if len(h2.orderedOf("synopsis")) != 3 || len(h2.orderedOf("source")) != 1 || h2.docName("source") != "Source" {
+		if len(h2.orderedOf("synopsis")) != 4 || len(h2.orderedOf("source")) != 1 || h2.docName("source") != "Source" {
 			t.Errorf("reopened: %+v", h2.Documents)
 		}
 	}
@@ -464,5 +496,49 @@ func TestSourceLockBesideDocuments(t *testing.T) {
 	cv := w.compare
 	if i := cv.what.SelectedIndex(); cv.what.Selected != "Source" || cv.whatDocs[i] != "" || !slices.Contains(cv.what.Options, "Source · Document") {
 		t.Errorf("Compare: %q of %v", cv.what.Selected, cv.what.Options)
+	}
+}
+
+// readIssuesOf are the window's revision sets.
+func readIssuesOf(t *testing.T, w *MainWindow) []savedDraft {
+	t.Helper()
+	is, err := readIssues(w.extrasHome())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return is
+}
+
+// The version filter works over a document's versions too: the Versions
+// view on the document, Compare's From and To on its versions.
+func TestFilterOverDocumentVersions(t *testing.T) {
+	holdUI(t)
+	w, _ := scriptWindow(t, revScript)
+	for i := range 10 {
+		w.writeHistoryFiles(func(r extrasReader) ([]bundleFile, error) {
+			f := &receivedFile{name: fmt.Sprintf("draft%d.md", i), text: fmt.Sprintf("# S\n\nTake %d.\n", i)}
+			if i == 7 {
+				f.name = "for-the-festival.md"
+			}
+			_, fs, err := importReceived(r, receivedPlan{from: meOrigin, files: []*receivedFile{f}, ext: docSnapshotExt, docName: "Synopsis"}, time.Now())
+			return fs, err
+		}, nil)
+	}
+	w.showVersionsOf("synopsis")
+	waitFor(t, "the view", func() bool { return w.versions != nil && len(w.versions.rows) == 10 })
+	vv := w.versions
+	if !vv.filterOn() {
+		t.Fatal("no filter over ten versions of the synopsis")
+	}
+	vv.filter.field.SetText("festival")
+	if len(vv.filter.shown) != 1 || vv.rows[vv.filter.shown[0]].Name != "for-the-festival" {
+		t.Errorf("filtered %v", vv.filter.shown)
+	}
+	w.compareDocument("synopsis", "", "")
+	waitFor(t, "compare", func() bool { return w.compare != nil && w.compare.doc == "synopsis" })
+	cv := w.compare
+	at := slices.IndexFunc(cv.ids, func(id string) bool { return strings.Contains(id, "festival") })
+	if !cv.from.filtered() || at < 0 || !strings.Contains(cv.haystack(at), "for-the-festival") {
+		t.Errorf("Compare's From over the synopsis: filtered %v, %v", cv.from.filtered(), cv.ids)
 	}
 }

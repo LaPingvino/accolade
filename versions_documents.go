@@ -13,6 +13,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
@@ -394,41 +395,50 @@ func (w *MainWindow) openDocumentText(h *history, d savedDraft) {
 	save := widget.NewButtonWithIcon(T("Save as New Version"), theme.DocumentSaveIcon(), nil)
 	save.Importance = widget.HighImportance
 	save.Disable()
+	vt := &versionTextView{d: d, ed: ed, base: text}
 	ed.OnChanged = func(now string) {
-		if now != text {
+		if now != vt.base {
 			save.Enable()
 		} else {
 			save.Disable()
 		}
 	}
+	// kept: the next opened in its place, the edits being its text
+	kept := func(nd savedDraft) {
+		vt.base = ed.Text()
+		if hh, err := w.historyNow(); err == nil {
+			w.openDocumentText(hh, nd) // the new one, to go on from
+		}
+	}
 	save.OnTapped = func() {
 		save.Disable()
-		w.saveDocumentVersion(d, ed.Text(), func(nd savedDraft, err error) {
+		w.saveDocumentVersion(d, ed.Text(), savedDraft{}, func(nd savedDraft, err error) {
 			if err != nil {
 				save.Enable()
 				showErrorDialog(fmt.Errorf(T("could not save the version: %v"), err), w.fyneWindow)
 				return
 			}
 			w.setStatus(T("“%s” saved as a new version of %s", nd.Name, docName))
-			if hh, err := w.historyNow(); err == nil {
-				w.openDocumentText(hh, nd) // the new one, to go on from
-			}
+			kept(nd)
 		})
 	}
-	compare := widget.NewButtonWithIcon(T("Compare…"), res(compareIcon)(), func() { w.compareDocument(d.Document, d.ID, "") })
-	closeButton := widget.NewButtonWithIcon(T("Close"), theme.CancelIcon(), func() {
-		if ed.Text() == text {
-			w.closeMiddle("version")
-			return
-		}
-		showConfirmDialog(T("Close Without Saving?"), T("Your edits are not kept as a new version yet."), func(ok bool) {
-			if ok {
-				w.closeMiddle("version")
-			}
-		}, w.fyneWindow)
+	sent := widget.NewButtonWithIcon(T("Record as Sent Out…"), theme.MailSendIcon(), func() {
+		w.askDocumentSentOut(d, ed.Text(), kept)
 	})
-	bar := hbox(head, layout.NewSpacer(), save, compare, closeButton)
-	w.versionText = &versionTextView{d: d, box: border(container.NewVBox(bar, about), nil, nil, nil, view), ed: ed}
+	compare := widget.NewButtonWithIcon(T("Compare…"), res(compareIcon)(), func() { w.compareDocument(d.Document, d.ID, "") })
+	closeButton := widget.NewButtonWithIcon(T("Close"), theme.CancelIcon(), func() { w.closeMiddle("version") }) // asks first (keepVersionText)
+	bar := hbox(head, layout.NewSpacer(), save, sent, compare, closeButton)
+	vt.box = border(container.NewVBox(bar, about), nil, nil, nil, view)
+	if old := w.versionText; old != nil && old.unsaved() && !old.letGo { // edits in the tab now: asked about first
+		w.askLetGo(old, func() { w.showVersionText(vt) })
+		return
+	}
+	w.showVersionText(vt)
+}
+
+// showVersionText puts vt in the version tab.
+func (w *MainWindow) showVersionText(vt *versionTextView) {
+	w.versionText = vt
 	if w.mid.has("version") {
 		w.showMiddle("version")
 		w.relayout()
@@ -437,9 +447,91 @@ func (w *MainWindow) openDocumentText(h *history, d savedDraft) {
 	}
 }
 
+// unsaved tells whether a document's text in the version tab has edits
+// not kept as a version.
+func (vt *versionTextView) unsaved() bool { return vt.ed != nil && vt.ed.Text() != vt.base }
+
+// askLetGo asks before a document's edits in the version tab are let go
+// of; then follows a yes.
+func (w *MainWindow) askLetGo(vt *versionTextView, then func()) {
+	showConfirmDialog(T("Close Without Saving?"), T("Your edits are not kept as a new version yet."), func(ok bool) {
+		if ok {
+			vt.letGo = true
+			then()
+		}
+	}, w.fyneWindow)
+}
+
+// keepVersionText is the version tab's close, however it comes (its
+// Close, its ×, the menu): with a document's edits not kept, asked first
+// (true: kept open for now, closed after a yes).
+func (w *MainWindow) keepVersionText() bool {
+	vt := w.versionText
+	if vt == nil || !vt.unsaved() || vt.letGo {
+		return false
+	}
+	w.askLetGo(vt, func() { w.closeMiddle("version") })
+	return true
+}
+
+// askDocumentSentOut is a document's Record as Sent Out…: text kept as a
+// version of base's document that went to someone, based on base: strict
+// and comparable, never a revision set of the script. kept (may be nil)
+// gets it.
+func (w *MainWindow) askDocumentSentOut(base savedDraft, text string, kept func(savedDraft)) {
+	h, err := w.historyNow()
+	if err != nil {
+		showErrorDialog(err, w.fyneWindow)
+		return
+	}
+	docName := h.docName(base.Document)
+	name := widget.NewEntry()
+	name.SetText(docName + " " + time.Now().Format("2006-01-02"))
+	to := widget.NewEntry()
+	to.SetPlaceHolder(T("a producer, an editor, a contest…"))
+	if w.settings != nil {
+		to.SetText(w.settings.GetString(sentToPref))
+	}
+	date := widget.NewEntry()
+	date.SetText(time.Now().Format("2006-01-02"))
+	fd := dialog.NewForm(T("Record as Sent Out"), T("Record"), T("Cancel"), []*widget.FormItem{
+		widget.NewFormItem("", wrappedLabel(T("Kept as it went out: strict and comparable, never changed, and never one of the script's revision sets."))),
+		widget.NewFormItem(T("Name"), name),
+		widget.NewFormItem(T("To"), to),
+		widget.NewFormItem(T("Date"), date),
+	}, func(ok bool) {
+		if !ok {
+			return
+		}
+		day, err := time.ParseInLocation("2006-01-02", strings.TrimSpace(date.Text), time.Local)
+		if err != nil {
+			showErrorDialog(errors.New(T("the date is written as 2026-11-20")), w.fyneWindow)
+			return
+		}
+		if t := strings.TrimSpace(to.Text); w.settings != nil && t != "" {
+			w.settings.SetString(sentToPref, t)
+			_ = w.settings.Save()
+		}
+		like := savedDraft{Name: strings.TrimSpace(name.Text), Kind: kindIssue, To: strings.TrimSpace(to.Text), Issued: day.Format("2006-01-02")}
+		w.saveDocumentVersion(base, text, like, func(nd savedDraft, err error) {
+			if err != nil {
+				showErrorDialog(fmt.Errorf(T("could not record it as sent out: %v"), err), w.fyneWindow)
+				return
+			}
+			w.setStatus(T("“%s” recorded as sent out", nd.Name))
+			if kept != nil {
+				kept(nd)
+			}
+		})
+	}, w.fyneWindow)
+	fd.Resize(fitDialog(w.fyneWindow, 520, 360))
+	fd.Show()
+}
+
 // saveDocumentVersion keeps text as the next version of base's document,
-// based on base; done gets it.
-func (w *MainWindow) saveDocumentVersion(base savedDraft, text string, done func(savedDraft, error)) {
+// based on base, as like says (its name, kind, to whom, date; zero: a
+// version saved now); done gets it.
+func (w *MainWindow) saveDocumentVersion(base savedDraft, text string, like savedDraft, done func(savedDraft, error)) {
 	var got savedDraft
 	w.writeHistoryFiles(func(r extrasReader) ([]bundleFile, error) {
 		h, err := readHistory(r)
@@ -449,8 +541,9 @@ func (w *MainWindow) saveDocumentVersion(base savedDraft, text string, done func
 		if _, ok := h.byID(base.ID); !ok {
 			return nil, fmt.Errorf(T("the drafts store has no %s"), base.ID)
 		}
-		like := savedDraft{Name: h.docName(base.Document) + " " + time.Now().Format("2006-01-02"), Kind: kindDraft,
-			Document: base.Document, Parents: []string{base.ID}}
+		like.Name = cmp.Or(like.Name, h.docName(base.Document)+" "+time.Now().Format("2006-01-02"))
+		like.Kind = cmp.Or(like.Kind, kindDraft)
+		like.Document, like.Parents = base.Document, []string{base.ID}
 		d, files := h.stored(r, like, []byte(text), docSnapshotExt, nil, time.Now())
 		got = h.addToDocument(d)
 		idx, err := h.files()
