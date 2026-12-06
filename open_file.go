@@ -428,4 +428,8 @@ func (w *docFile) takeOpened(r opened) {
 	w.language = w.languageFor(w.lex(), r.lang)
 	w.languageSaid = r.lang != "" && !r.imported
 	w.hasChanges = r.imported || r.before != ""
+	w.fixupFrom = "" // an import's Fix-Up, until saved (contextual.go)
+	if r.imported && !r.markdown {
+		w.fixupFrom = r.source
+	}
 }

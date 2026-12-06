@@ -83,7 +83,7 @@ func sameCorrection(a, b rules.Correction) bool {
 
 // fixLanguage is what the fixer reads the script with: its language's
 // rules, its scene words.
-func (w *MainWindow) fixLanguage() rules.Language { return langFor(w.sceneHeaders()) }
+func (w *docFile) fixLanguage() rules.Language { return langFor(w.sceneHeaders()) }
 
 // changedSpan is where two texts differ, in runes: [start, end) of old
 // becomes mid.
@@ -308,24 +308,10 @@ func sameLineFormat(p rules.Preset, element string) rules.Preset {
 }
 
 // useSameLineFormat makes the script's format, with element printed on
-// the line before it, the script's own (a file-local format, kept with
-// it as an imported one is: useImportedFormat), and is its name; one the
-// script already has is used again.
+// the line before it, the script's own (useSameLineFormatIn), and is its
+// name.
 func (w *MainWindow) useSameLineFormat(element string) string {
-	conf := w.lex()
-	p := sameLineFormat(conf.format(w.scriptFormatKey()), element)
-	c := &carriedConf{}
-	if w.carried != nil {
-		c.lex, c.formats = w.carried.lex, maps.Clone(w.carried.formats)
-	}
-	if c.formats == nil {
-		c.formats = map[string][]byte{}
-	}
-	c.formats[p.Key] = rules.FormatFile(p)
-	w.setCarried(c, p.Key)
-	if w.bundle != nil && carriesConf(w.currentFile) {
-		w.hasChanges = true // its info.json names it
-		w.updateTitle()
-	}
-	return p.Name
+	name := useSameLineFormatIn(w, element)
+	w.updateTitle()
+	return name
 }

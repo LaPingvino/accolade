@@ -156,7 +156,7 @@ func TestFixByExample(t *testing.T) {
 	f.drop.SetChecked(true) // something else in the editor first
 	f.change.SetText("EXT. YARD #4#")
 	if f.element.value() != "scene" || f.result.Text != "<text> #<number>#" || f.casing.value() != "upper" || f.drop.Checked {
-		t.Fatalf("learned %+v", f.rule)
+		t.Fatalf("learned %+v", f.m.rule)
 	}
 	if !strings.HasPrefix(f.count.Text, "3 lines match") || f.learnNote.Text != "The correction below does just that." {
 		t.Errorf("%q / %q", f.count.Text, f.learnNote.Text)
@@ -180,7 +180,7 @@ func TestMyCorrections(t *testing.T) {
 	w := fixWindow(t, "12.")
 	t.Cleanup(reloadLexingtonSettings)
 	f := w.newPatternFixer()
-	key, err := saveMyCorrection("Page numbers", f.rule)
+	key, err := saveMyCorrection("Page numbers", f.m.rule)
 	if err != nil || key != "page-numbers" {
 		t.Fatalf("%q %v", key, err)
 	}
@@ -188,7 +188,7 @@ func TestMyCorrections(t *testing.T) {
 	if !strings.Contains(string(data), "[Corrections.page-numbers]") || lexSettings.Corrections["page-numbers"].Name != "Page numbers" {
 		t.Errorf("lexington.toml:\n%s", data)
 	}
-	if key2, _ := saveMyCorrection("Page numbers", f.rule); key2 != "page-numbers-2" {
+	if key2, _ := saveMyCorrection("Page numbers", f.m.rule); key2 != "page-numbers-2" {
 		t.Errorf("the same name again: %q", key2)
 	}
 	g := w.newPatternFixer()
@@ -269,7 +269,7 @@ func TestFixFormatUnderlines(t *testing.T) {
 	w.textEditor.SetCursorOffset(strings.Index(script, "> _CUT"))
 	f := w.newPatternFixer()
 	if f.remove.value() != "all" || f.emphasis.value() != "underline" {
-		t.Fatalf("proposed for the transition: %+v", f.rule)
+		t.Fatalf("proposed for the transition: %+v", f.m.rule)
 	}
 	f.applyNow()
 	if got := w.textEditor.Text(); !strings.Contains(got, "still.\n\nCUT TO:\n") || !strings.Contains(got, "*very*") {
@@ -285,7 +285,7 @@ func TestFixFormatUnderlines(t *testing.T) {
 	tr := under["trans"]
 	tr.Style = "u"
 	under["trans"] = tr
-	if got := fixFormatNoteFor(w, under, f.rule); !strings.Contains(got, "transitions") {
+	if got := fixFormatNoteFor(w.doc(), under, f.m.rule); !strings.Contains(got, "transitions") {
 		t.Errorf("format note: %q", got)
 	}
 }

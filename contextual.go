@@ -35,12 +35,20 @@ import (
 
 // contextEnv fills in what the contextual tabs' rules look at.
 func (w *MainWindow) contextEnv(e *cmdEnv) {
-	e.fixup = w.fixupFrom != "" && !w.markdown
-	e.fixupPDF = e.fixup && strings.EqualFold(filepath.Ext(w.fixupFrom), ".pdf")
-	if e.fixup && w.textEditor != nil {
-		e.fixupRules = len(scriptCorrections(w.textEditor.Text())) > 0
+	if w.textEditor != nil {
+		w.fixupEnv(e, w.textEditor.Text())
 	}
 	e.titlePage = w.inTitlePage && !w.markdown && !e.away
+}
+
+// fixupEnv fills in the Fix-Up tab's: an import being fixed up, from a
+// PDF, with corrections kept (text: the script's).
+func (w *docFile) fixupEnv(e *cmdEnv, text string) {
+	e.fixup = w.fixupFrom != "" && !w.markdown
+	e.fixupPDF = e.fixup && strings.EqualFold(filepath.Ext(w.fixupFrom), ".pdf")
+	if e.fixup {
+		e.fixupRules = len(scriptCorrections(text)) > 0
+	}
 }
 
 // The rules of the contextual tabs' commands.
@@ -68,7 +76,12 @@ func (w *MainWindow) endFixUp() {
 // Edit > Fix Lines Like This…).
 func (w *MainWindow) doneFixing() {
 	w.endFixUp()
-	w.setStatus(T("Done fixing up: Fix Lines Like This… stays in the Edit menu and on the Edit tab"))
+	w.setStatus(doneFixingSaid())
+}
+
+// doneFixingSaid is what Done Fixing says.
+func doneFixingSaid() string {
+	return T("Done fixing up: Fix Lines Like This… stays in the Edit menu and on the Edit tab")
 }
 
 // applyKeptRules applies the corrections the script keeps again, asking
@@ -85,16 +98,24 @@ func (w *MainWindow) applyKeptRules() {
 // pdfOfImport is the PDF the script was imported from, if it is still
 // there ("" and a status if not).
 func (w *MainWindow) pdfOfImport() string {
-	p := w.fixupFrom
-	if p == "" || !strings.EqualFold(filepath.Ext(p), ".pdf") {
-		w.setStatus(T("This script was not imported from a PDF"))
-		return ""
-	}
-	if _, err := os.Stat(p); err != nil {
-		w.setStatus(T("%s is not there any more: it cannot be read again", filepath.Base(p)))
-		return ""
+	p, say := w.importedPDF()
+	if say != "" {
+		w.setStatus(say)
 	}
 	return p
+}
+
+// importedPDF is the PDF the script was imported from, if it is still
+// there; else "" and why not.
+func (w *docFile) importedPDF() (string, string) {
+	p := w.fixupFrom
+	if p == "" || !strings.EqualFold(filepath.Ext(p), ".pdf") {
+		return "", T("This script was not imported from a PDF")
+	}
+	if _, err := os.Stat(p); err != nil {
+		return "", T("%s is not there any more: it cannot be read again", filepath.Base(p))
+	}
+	return p, ""
 }
 
 // checkGarbled says how the imported PDF's pages read: scanned (no text

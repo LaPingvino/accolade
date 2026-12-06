@@ -7,8 +7,6 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/theme"
-
-	"github.com/LaPingvino/accolade/internal/editor/buffer"
 )
 
 // placeWords are a language's scene heading words for inside, outside and
@@ -48,25 +46,35 @@ func withPlace(line, word string, scenes []string) string {
 
 // pickPlace offers inside, outside and both in the script's language, to
 // start the cursor's line, a scene heading, with; and the script's
-// language itself, to change (script_language.go).
+// language itself, to change (placePicks).
 func (w *MainWindow) pickPlace(at fyne.CanvasObject) {
 	if w.scriptAway(T("Inside or Outside")) { // another middle tab in front (middle.go)
 		return
 	}
-	scenes := w.sceneHeaders()
-	// a whole heading, field by field (new_scene.go)
-	items := []*fyne.MenuItem{fyne.NewMenuItem(T("New Scene…"), w.showNewScene), fyne.NewMenuItemSeparator()}
-	if in, out, both, ok := placeWords(scenes); ok {
-		for _, word := range []string{in, out, both} {
-			items = append(items, fyne.NewMenuItem(word, func() { w.setPlace(word) }))
+	picks := placePicks(w, w.showNewScene, w.pickLanguage, func() { w.toggleDefaultLanguage(w.language) })
+	showMenuAt(w.menuOfPicks(picks), w.fyneWindow.Canvas(), w.menuBelow(at))
+}
+
+// menuOfPicks is a picker's rows as a menu.
+func (w *MainWindow) menuOfPicks(picks []pickItem) *fyne.Menu {
+	var items []*fyne.MenuItem
+	for _, p := range picks {
+		if p.sep {
+			items = append(items, fyne.NewMenuItemSeparator())
+			continue
 		}
-		items = append(items, fyne.NewMenuItemSeparator())
+		do := p.do
+		if p.writes { // written into the script: the script focused again
+			do = func() {
+				p.do()
+				w.fyneWindow.Canvas().Focus(w.textEditor)
+			}
+		}
+		it := fyne.NewMenuItem(p.label, do)
+		it.Checked = p.checked
+		items = append(items, it)
 	}
-	items = append(items, fyne.NewMenuItem(T("Script language: %s…", languageLabel(w.language)), w.pickLanguage))
-	def := fyne.NewMenuItem(T(useByDefault), func() { w.toggleDefaultLanguage(w.language) })
-	def.Checked = w.language == w.preferredLanguage()
-	items = append(items, def)
-	showMenuAt(fyne.NewMenu("", items...), w.fyneWindow.Canvas(), w.menuBelow(at))
+	return fyne.NewMenu("", items...)
 }
 
 // menuBelow is where a picker's menu opens: under its button, or given
@@ -83,17 +91,9 @@ func (w *MainWindow) menuBelow(at fyne.CanvasObject) fyne.Position {
 	return fyne.NewPos(w.fyneWindow.Canvas().Size().Width/3, w.fyneWindow.Canvas().Size().Height/3)
 }
 
-// setPlace starts the cursor's line with word, the cursor at its end.
+// setPlace starts the cursor's line with word (setPlaceIn), the
+// script focused.
 func (w *MainWindow) setPlace(word string) {
-	scenes := w.sceneHeaders()
-	w.textEditor.Edit(func(b *buffer.Buffer) {
-		b.Group(func() {
-			line, _ := b.Position(b.Cursor())
-			start, end := b.LineStart(line), b.LineEnd(line)
-			to := withPlace(b.Slice(start, end), word, scenes)
-			b.Replace(start, end, to)
-			b.SetCursor(start+len([]rune(to)), false)
-		})
-	})
+	setPlaceIn(w, word)
 	w.fyneWindow.Canvas().Focus(w.textEditor)
 }

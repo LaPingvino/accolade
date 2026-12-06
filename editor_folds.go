@@ -23,7 +23,7 @@ import (
 // main editor (the source, the notes: their Markdown headings), each its
 // own (docs/MIDDLE.md).
 type folds struct {
-	w  *MainWindow
+	w  foldHost
 	ed *editor.ScriptEditor
 	// items are the headings of a text that fold (the outline's)
 	items func(text string) []outlineItem
@@ -52,8 +52,21 @@ type folds struct {
 	}
 }
 
+// foldHost is the front end the folds are in: the window, or the
+// terminal (tui_folds.go).
+type foldHost interface {
+	sceneStarts() []string
+	isMarkdown() bool
+	setStatus(text string)
+	// blockSummary is what a block's folded line says after its name
+	blockSummary(b *blockFold, text, inside string) string
+	// foldInclude shows the file an include on line names (zo, za on
+	// it), and reports whether there was one
+	foldInclude(line int) bool
+}
+
 // newFolds are the folds of an editor whose headings items reads.
-func newFolds(w *MainWindow, e *editor.ScriptEditor, items func(string) []outlineItem) *folds {
+func newFolds(w foldHost, e *editor.ScriptEditor, items func(string) []outlineItem) *folds {
 	f := &folds{w: w, ed: e, items: items}
 	e.Folds = f.ranges
 	e.FoldLabel = f.label
@@ -67,9 +80,9 @@ func newFolds(w *MainWindow, e *editor.ScriptEditor, items func(string) []outlin
 // outline is the editor's text's headings, read once for each text.
 func (f *folds) outline() []outlineItem {
 	l, rev, starts := &f.laid, f.ed.Buffer().Rev(), f.w.sceneStarts()
-	if !l.ok || l.rev != rev || l.markdown != f.w.markdown || !slices.Equal(l.starts, starts) {
+	if !l.ok || l.rev != rev || l.markdown != f.w.isMarkdown() || !slices.Equal(l.starts, starts) {
 		l.items, l.headings = f.items(f.ed.Text()), nil
-		l.rev, l.markdown, l.starts, l.ok = rev, f.w.markdown, starts, true
+		l.rev, l.markdown, l.starts, l.ok = rev, f.w.isMarkdown(), starts, true
 	}
 	return f.laid.items
 }
@@ -177,8 +190,7 @@ func (f *folds) cursorItem(items []outlineItem) int {
 // scene the cursor is in.
 func (f *folds) fold(open, toggle bool) {
 	line, _ := f.ed.Buffer().Position(f.ed.CursorOffset())
-	if inc, ok := f.w.includeOnLine(line); ok && (open || toggle) { // an include: its file shown (zo, za; highland_directives.go)
-		f.w.showInclude(inc)
+	if (open || toggle) && f.w.foldInclude(line) { // an include: its file shown (zo, za; highland_directives.go)
 		return
 	}
 	if b := f.blockAt(line); b != nil { // in a block: it is shown, the cursor in it

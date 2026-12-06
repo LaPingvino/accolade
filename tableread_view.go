@@ -76,23 +76,13 @@ func tintName(i int) fyne.ThemeColorName { return trTintColor + fyne.ThemeColorN
 
 // tableReadView is the view: what it read, the pick, the scene shown.
 type tableReadView struct {
-	w      *MainWindow
-	text   string // the script as read last
-	script *trScript
+	trState // what is read, either front end's (tableread_state.go)
+	w       *MainWindow
 	// printed: the scenes' rows were put as the PDF prints them, where
 	// its headings are the scenes (printed_pages.go); else estimated
-	printed bool
-	tags    *trTags
-	photos  map[string]string // each speaker's cast photo
-	pick    trPick
-	order   []int // the scenes picked
-	scene   int   // the scene shown (-1: none)
-	// the line shown as the one being read (-1: none): a follower's
-	// leader's line, or one tapped
-	line                   int
-	narrator, boards, tint bool
-	beside                 bool // the frames beside the lines (else between)
-	panelShown             bool
+	printed    bool
+	photos     map[string]string // each speaker's cast photo
+	panelShown bool
 	// follow: the replica followed (tableread_follow.go), its name
 	follow, followName string
 	followLine         int      // their line as last followed
@@ -187,7 +177,7 @@ func (w *MainWindow) scriptCursorLineNow() int {
 }
 
 func newTableReadView(w *MainWindow) *tableReadView {
-	v := &tableReadView{w: w, scene: -1, line: -1, narrator: true, tint: true, pick: trPick{To: -1}}
+	v := &tableReadView{w: w, trState: newTRState()}
 	scale := float32(1.9)
 	if w.narrow {
 		scale = 1.35
@@ -325,16 +315,15 @@ func (v *tableReadView) update() {
 	if v.script != nil && sameString(text, v.text) {
 		return
 	}
-	v.text = text
-	v.script = readTableWith(text, w.sceneStarts(), w.dialect(), w.storyboarder(), w.frameFileSecs)
+	script := readTableWith(text, w.sceneStarts(), w.dialect(), w.storyboarder(), w.frameFileSecs)
 	v.printed = false
 	if c, ok := w.printedFor(text); ok { // the scenes' rows as the PDF prints them
-		v.script.withSceneRows(c)
+		script.withSceneRows(c)
 		v.printed = true
 	} else {
 		w.followPrinted()
 	}
-	v.tags = w.tableReadTags(v.script)
+	v.readAs(text, script, tableReadTagsIn(script, w, !w.markdown && w.textEditor != nil))
 	v.photos = map[string]string{}
 	list := charListOf(text)
 	for _, k := range v.script.Cast {
@@ -344,23 +333,19 @@ func (v *tableReadView) update() {
 			}
 		}
 	}
-	if v.pick.To >= len(v.script.Scenes) {
-		v.pick.To = -1
-	}
-	v.order = v.script.picked(v.pick, v.tags)
-	if v.scene >= len(v.script.Scenes) {
-		v.scene = len(v.script.Scenes) - 1
-	}
-	if v.scene < 0 && len(v.order) > 0 {
-		v.scene = v.order[0]
-	}
 	v.fillPanel()
 	v.show()
 }
 
-// tableReadTags are the tags to pick by: the breakdown's elements, the
+// trTagger is a front end the Table Read finds its tags in.
+type trTagger interface {
+	breakdownNowFound() (*breakdownFile, *bdText, []placed)
+	scheduleNow() *scheduleFile
+}
+
+// tableReadTagsIn are the tags to pick by: the breakdown's elements, the
 // schedule's days, the scenes' colours.
-func (w *MainWindow) tableReadTags(s *trScript) *trTags {
+func tableReadTagsIn(s *trScript, w trTagger, extras bool) *trTags {
 	tags := &trTags{}
 	byLine := map[int]int{}
 	for i, sc := range s.Scenes {
@@ -368,7 +353,7 @@ func (w *MainWindow) tableReadTags(s *trScript) *trTags {
 			byLine[sc.Line] = i
 		}
 	}
-	if !w.markdown && w.textEditor != nil {
+	if extras {
 		f, bt, ps := w.breakdownNowFound()
 		sceneOf := func(bdScene int) (int, bool) {
 			if bdScene < 0 || bdScene >= len(bt.scenes) {
@@ -528,17 +513,9 @@ func (v *tableReadView) setPick(p trPick) {
 	v.repick()
 }
 
-// repick follows a new pick: the scene shown stays if it is picked, else
-// the first picked.
+// repick follows a new pick (pickAgain).
 func (v *tableReadView) repick() {
-	v.order = v.script.picked(v.pick, v.tags)
-	if !slices.Contains(v.order, v.scene) {
-		v.scene = -1
-		if len(v.order) > 0 {
-			v.scene = v.order[0]
-		}
-		v.line = -1
-	}
+	v.pickAgain()
 	v.show()
 }
 
@@ -547,9 +524,7 @@ func (v *tableReadView) startAt(line int) {
 	if v.script == nil {
 		return
 	}
-	if sc := v.script.sceneAtLine(line); sc >= 0 {
-		v.scene = sc
-	}
+	v.startAtLine(line)
 	v.show()
 }
 
@@ -559,28 +534,12 @@ func (v *tableReadView) next() { v.step(1) }
 func (v *tableReadView) previous() { v.step(-1) }
 
 func (v *tableReadView) step(by int) {
-	if v.script == nil || len(v.order) == 0 {
-		return
-	}
-	at := -1
-	for i, sc := range v.order {
-		if by > 0 && sc > v.scene || by < 0 && sc < v.scene {
-			if by > 0 {
-				at = i
-				break
-			}
-			at = i
-		}
-	}
-	if at < 0 {
-		if by > 0 {
-			v.w.setStatus(T("The last scene picked"))
-		} else {
-			v.w.setStatus(T("The first scene picked"))
+	if moved, said := v.stepBy(by); !moved {
+		if said != "" {
+			v.w.setStatus(said)
 		}
 		return
 	}
-	v.scene, v.line = v.order[at], -1
 	v.show()
 	v.scroll.ScrollToTop()
 	v.moved()
@@ -589,18 +548,6 @@ func (v *tableReadView) step(by int) {
 // moved: the scene or the line read changed (the others following this
 // one see it: tableread_follow.go).
 func (v *tableReadView) moved() { v.w.sayHereNow() }
-
-// lineNow is the script line the view is at: the line read, else the
-// scene's heading (-1: none).
-func (v *tableReadView) lineNow() int {
-	if v.line >= 0 {
-		return v.line
-	}
-	if v.script != nil && v.scene >= 0 && v.scene < len(v.script.Scenes) {
-		return v.script.Scenes[v.scene].Line
-	}
-	return -1
-}
 
 // setNarrator, setBoards, setTint are the panel's checks (and the tab's).
 func (v *tableReadView) setNarrator(on bool) {
@@ -648,37 +595,11 @@ func (v *tableReadView) togglePanel() {
 	v.w.ribbonRefresh()
 }
 
-// position is where the view is, as its title says: "Scene 3 · 2 of 5 picked".
-func (v *tableReadView) position() string {
-	if v.script == nil || v.scene < 0 {
-		return T("Nothing picked")
-	}
-	sc := v.script.Scenes[v.scene]
-	where := T("Opening")
-	if sc.Heading != "" {
-		where = T("Scene %s · %s", sc.Number, sc.Heading)
-	}
-	if i := slices.Index(v.order, v.scene); i >= 0 {
-		return T("%s  (%d of %d)", where, i+1, len(v.order))
-	}
-	return T("%s  (not in the pick)", where)
-}
-
-// estimateText is the scene's and the pick's length.
+// estimateText is the scene's and the pick's length, and whom it
+// follows.
 func (v *tableReadView) estimateText() string {
-	if v.script == nil || v.scene < 0 {
-		return ""
-	}
-	sc := v.script.Scenes[v.scene]
-	secs, byBoards := sc.secs()
-	s := T("This scene %s", trEstimate(sc.Rows, secs))
-	if byBoards {
-		s += T(" by its boards")
-	}
-	if len(v.order) > 1 {
-		s += T(" · picked %s, %s", TN(len(v.order), "%d scene", "%d scenes"), trEstimate(v.script.rowsOf(v.order)))
-	}
-	if v.follow != "" {
+	s := v.estimateSaid()
+	if s != "" && v.follow != "" {
 		s += T(" · following %s", v.followName)
 	}
 	return s

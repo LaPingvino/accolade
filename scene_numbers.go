@@ -281,7 +281,7 @@ func keepInStepIn(s session, skip int) int {
 // holdingStep runs a command's edit with the numbers not kept in step
 // meanwhile (the pause's pass), so its keepInStepSaying does it, saying
 // so.
-func (w *MainWindow) holdingStep(edit func()) {
+func (w *docFile) holdingStep(edit func()) {
 	was := w.keepingInStep
 	w.keepingInStep = true
 	defer func() { w.keepingInStep = was }()

@@ -500,6 +500,9 @@ func (m *tuiTerm) info() string {
 		}
 	}
 	parts = append(parts, fmt.Sprintf("%d:%d", line+1, col+1))
+	if z := t.zoomSaid(); z != "" { // a part open alone: the way back up (tui_folds.go)
+		parts = append(parts, z)
+	}
 	if here := t.sharingInfo(); here != "" { // editing together: who is here (tui_collab.go)
 		parts = append(parts, here)
 	}

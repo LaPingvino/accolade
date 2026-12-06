@@ -115,6 +115,16 @@ type docFile struct {
 	// keepingInStep: the numbers in the headings being kept in step
 	// (scene_numbers.go)
 	keepingInStep bool
+	// fixupFrom: the file the script was imported from, until saved or
+	// done fixing (the Fix-Up tab: contextual.go); filledWith the text
+	// the document was filled with and has no file for (the sample
+	// script, or an import): while the text is that, opening a file
+	// replaces it (openPath), and reading the PDF again asks nothing
+	fixupFrom  string
+	filledWith string
+	// zoom is a part of the script open alone, the title page hidden
+	// (zoom.go)
+	zoom zoomState
 	// the keys' state: the Final Draft flow's (keyflow.go), the ex line's
 	// (ex.go)
 	flow    keyFlow

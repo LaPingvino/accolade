@@ -319,7 +319,7 @@ func (w *MainWindow) scheduleSceneNumbers() {
 // recorded as sent out writes the letters. A lock alone, before any
 // issue, keeps nothing stable yet: the new scenes stay bare until the
 // issue writes them.
-func (w *MainWindow) lettersNewScenes(text string) bool {
+func (w *docFile) lettersNewScenes(text string) bool {
 	if !sceneLockOf(text).locked || currentRevisionOf(text) == "" {
 		return false
 	}

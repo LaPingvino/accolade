@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"github.com/LaPingvino/lexington/fountain"
+	"github.com/LaPingvino/lexington/rules"
 
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/structure"
@@ -66,6 +67,10 @@ type tuiSession struct {
 	// newFormat is the format New starts a script in, picked for this
 	// terminal (set.newFormat, tui_forms.go); "" the settings'
 	newFormat string
+	// folds are the editor's folds (tui_folds.go); tableRead the Table
+	// Read, while it is open (tui_tableread.go)
+	folds     *folds
+	tableRead *trState
 }
 
 // newTUISession is a session in a terminal, with the file at path open
@@ -77,9 +82,10 @@ func newTUISession(settings *Settings, path string) (*tuiSession, error) {
 	e.Syntax = true
 	t.ed = e
 	e.OnEnter = func() bool { return enterLine(t, e) }
-	e.OnTab = func() bool { return flowTab(t) }
+	e.OnTab = func() bool { return t.folds.cycleHere() || flowTab(t) } // Tab at a heading's start cycles its fold (editor_folds.go)
 	t.vim = attachKeys(t, e, true)
-	// the outline's jumps (gj gk); folding and Open Alone are the window's
+	t.attachFolds() // folding and Open Alone, as the window's (tui_folds.go)
+	// the outline's jumps (gj gk)
 	t.vim.org = func(c string) bool {
 		switch c {
 		case "gj", "gk":
@@ -89,9 +95,6 @@ func newTUISession(settings *Settings, path string) (*tuiSession, error) {
 			return true
 		}
 		return false
-	}
-	t.vim.fold = func(rune) {
-		t.setStatus(tuiWayOut(cmd("view.foldHere"), t.cmdEnv(), t.currentFile))
 	}
 	e.OnTaggedStep = t.onTaggedStep // Keep Mine's step (tui_revision.go)
 	e.OnChanged = func(text string) {
@@ -187,11 +190,14 @@ func (t *tuiSession) show(r opened) {
 	left := t.leaveForAnother()
 	t.dropRenameUndo() // another document: the last rename is not taken back now
 	text := r.text
+	var carried []rules.Correction
 	if r.imported && !r.markdown { // a re-import keeps the fix-up rules (fixup_dialog.go)
-		text, _ = t.carryFixRules(t.ed.Text(), r.source, text)
+		text, carried = t.carryFixRules(t.ed.Text(), r.source, text)
 	}
 	t.dropUnsavedExtras()
 	t.docFile = docFile{settings: t.settings, exState: t.exState} // the ex line's history stays
+	t.foldsAnew()
+	t.tableRead = nil // another script: read anew
 	t.takeOpened(r)
 	t.diffs, t.stepped = nil, nil
 	t.applyFormat()
@@ -204,11 +210,17 @@ func (t *tuiSession) show(r opened) {
 	}
 	t.ed.SetText(text)
 	t.ed.SetCursorOffset(0)
+	if r.imported {
+		t.filledWith = text // read again as it came: nothing to ask (contextual.go)
+	}
 	t.noteNumbersOf(text) // what an export's renumbered scenes are followed from (followNumbersIn)
 	t.hasChanges = r.imported || r.before != ""
 	t.keepRecent(r.recentPath())
 	t.vim.reset(t.editorKeys() != "standard")
 	t.setStatus(cmp.Or(statusOf(append(said, left)), T("Opened %s", filepath.Base(r.path))))
+	if len(carried) > 0 { // offered again, as the window offers them (offerFixRules)
+		askApplySavedIn(t, carried, nil)
+	}
 }
 
 // leaveForAnother leaves a shared script before the session takes
@@ -231,6 +243,8 @@ func (t *tuiSession) newDoc(markdown bool, text string) {
 	t.dropRenameUndo() // another document: the last rename is not taken back now
 	t.dropUnsavedExtras()
 	t.docFile = docFile{settings: t.settings, exState: t.exState} // the ex line's history stays
+	t.foldsAnew()
+	t.tableRead = nil // another script: read anew
 	t.markdown = markdown
 	t.ownFormat = t.newFormat // New as:'s, else the settings'
 	t.language = t.languageFor(t.lex(), "")
@@ -299,6 +313,7 @@ func (t *tuiSession) saveToFile(path string) error {
 		t.setStatus(T("Saved as UTF-8: Windows-1252 cannot hold every character now in the script"))
 	}
 	t.hasChanges = false
+	t.fixupFrom = "" // saved: fixed up (contextual.go)
 	return nil
 }
 
@@ -382,7 +397,11 @@ func (t *tuiSession) structTree(text string) (*structure.Tree, structure.Reader)
 func (t *tuiSession) cmdEnv() cmdEnv {
 	e := cmdEnv{markdown: t.markdown, pandoc: hasPandoc(), editorKeys: t.editorKeys(), renamed: t.canUndoRename()}
 	tuiCharactersEnv(&e)
-	t.sessionEnv(&e) // shared: the Session menu (session_tab.go)
+	t.sessionEnv(&e)                                    // shared: the Session menu (session_tab.go)
+	t.fixupEnv(&e, t.ed.Text())                         // the Fix-Up tab's (contextual.go)
+	e.zoomed = t.zoom.on && !t.markdown                 // a part open alone (tui_folds.go)
+	e.tableReadOpen = t.tableRead != nil && !t.markdown // the Table Read open (tui_tableread.go)
+	e.tableRead = e.tableReadOpen
 	if !t.markdown {
 		text := t.ed.Text()
 		e.locked = sceneLockOf(text).locked

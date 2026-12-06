@@ -12,7 +12,6 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/LaPingvino/accolade/internal/editor/buffer"
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/rules"
@@ -267,29 +266,9 @@ func suggestedNumber(text string, starts []string, at int, lock sceneLock) strin
 	return ""
 }
 
-// newSceneDraft is the draft for the window's script at its cursor.
-func (w *MainWindow) newSceneDraft() (sceneDraft, int) {
-	text := w.textEditor.Text()
-	starts := w.sceneStarts()
-	l := w.lex().Language(w.language)
-	at := newSceneAt(text, w.textEditor.CursorOffset(), starts)
-	lock := sceneLockOf(text)
-	d := sceneDraft{l: l, form: l.HeadingForm(), values: map[string]string{}, locked: w.lettersNewScenes(text),
-		suggested: suggestedNumber(text, starts, at, lock), inWords: w.numbersInHeadings(text), words: wordsDialect(starts)}
-	for _, h := range sceneHeads(text[:bodyEndByte(text)], starts) {
-		if _, n := lex.SceneNumber(h.text); n != "" {
-			d.hash = true
-			break
-		}
-	}
-	if io := l.IOWords(d.form); len(io) > 0 {
-		d.values[rules.SlotIO] = io[0]
-	}
-	if len(l.Times) > 0 {
-		d.values[rules.SlotTime] = l.Times[0]
-	}
-	return d, at
-}
+// newSceneDraft is the draft for the window's script at its cursor
+// (newSceneDraftIn).
+func (w *MainWindow) newSceneDraft() (sceneDraft, int) { return newSceneDraftIn(w) }
 
 // showNewScene shows the form.
 func (w *MainWindow) showNewScene() {
@@ -506,24 +485,9 @@ func samplePlaceFor(lang string) string {
 	return "KITCHEN"
 }
 
-// insertScene puts a scene with heading in at at: one undo step, the
-// cursor on its first action line.
+// insertScene puts a scene with heading in at at (insertSceneIn), the
+// script focused.
 func (w *MainWindow) insertScene(at int, heading string) {
-	text := w.textEditor.Text()
-	at = min(at, len([]rune(text)))
-	ins, cur := newSceneText(text, at, heading)
-	if onLooseSynopsis(text, at, w.textEditor.CursorOffset()) {
-		ins, cur = onSynopsisText(text, at, heading)
-	}
-	w.holdingStep(func() {
-		w.textEditor.Edit(func(b *buffer.Buffer) {
-			b.Group(func() {
-				b.Replace(at, at, ins)
-				b.SetCursor(at+cur, false)
-			})
-		})
-	})
+	insertSceneIn(w, at, heading)
 	w.fyneWindow.Canvas().Focus(w.textEditor)
-	w.setStatus(T("New scene: %s", heading))
-	w.keepInStepSaying(T("New scene: %s", heading)) // the scenes after it, in the same undo step
 }

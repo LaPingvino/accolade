@@ -169,14 +169,10 @@ var tuiWindowOnly = map[string]string{
 	"file.pageSetup":       tuiPDF + " -page a4", "file.print": tuiExportPDF,
 
 	// Edit
-	"edit.fixLines": "lexington -corrections",
 	// Format, writing
 	"format.color":          "",
 	"write.storyboardFrame": "", "write.newFrame": "", "write.editFrame": "", "file.importStoryboarder": "",
-	"write.newScene": "",
-	"write.place":    "", "write.character": "", "write.elementKind": "",
-	"write.formatBlocks": "", "write.unsortedNote": "", "write.newCharacter": "",
-	"md.table": "",
+	"write.elementKind": "", "write.formatBlocks": "",
 	// Adaptation
 	"source.choose": "", "source.saveAs": "", "source.keepInside": "", "source.link": "", "source.newScene": "",
 	"source.show": "", "source.openAlone": "", "source.goScene": "", "source.next": "", "source.previous": "",
@@ -189,14 +185,12 @@ var tuiWindowOnly = map[string]string{
 	"versions.import": "", "versions.addDocument": "",
 	"versions.editHistory": "", "set.draftsSide": "",
 	// View
-	"view.preview": tuiExportPDF, "view.foldHere": "", "view.foldSections": "", "view.headingsOnly": "",
-	"view.unfoldAll": "", "view.openAlone": "", "view.zoomIn": "", "view.zoomOut": "", "view.showAll": "",
-	"view.nextPart": "", "view.previousPart": "", "view.dialogueOnly": "", "view.hideTitlePage": tuiPDF + " -notitlepage",
+	"view.preview":       tuiExportPDF,
 	"view.timelineStrip": "", "view.fullscreen": "",
 	"view.nextPane": "", "view.previousPane": "", "view.keyTips": "",
 	"view.references": "", "view.changes": "", "view.dock": "", "view.paneTop": "", "view.paneBottom": "",
 	"view.paneMiddle": "", "view.paneSide": "", "view.midNext": "", "view.midPrev": "", "view.stages": "",
-	"view.tableRead": "", "view.ribbonLock": "", "view.topRowAdd": "", "view.topRowReset": "", "view.tip": "",
+	"view.ribbonLock": "", "view.topRowAdd": "", "view.topRowReset": "", "view.tip": "",
 	// Structure: the moves carry the breakdown, schedule and numbers
 	"structure.expand": "", "structure.shrink": "",
 	// Help
@@ -219,18 +213,13 @@ var tuiWindowOnly = map[string]string{
 	"cards.tapSelect": "", "cards.tapJump": "", "cards.tapOpen": "", "cards.close": "", "cards.groupSection": "",
 	"cards.groupColor": "", "cards.groupCharacter": "", "cards.groupTag": "",
 	// an import's Fix-Up tab, the Title Page tab, the Characters pane
-	"fixup.applyRules": "lexington -corrections", "fixup.ocrAgain": "lexington -i script.pdf -o script.fountain -ocr",
-	"fixup.checkText": "", "fixup.done": "",
-
 	"chars.note": "", "chars.close": "",
 	// the Revision tab's other items
-	"revision.newScene": "", "revision.beats": "", "revision.nextOff": "", "revision.previousOff": "",
+	"revision.beats": "", "revision.nextOff": "", "revision.previousOff": "",
 	// Compare's view, the Table Read
 	"compare.previous": "", "compare.next": "", "compare.take": "", "compare.leave": "", "compare.takeScene": "",
 	"compare.merge": "", "compare.stepThrough": "", "compare.close": "",
-	"tableread.previous": "", "tableread.next": "", "tableread.pick": "", "tableread.narrator": "",
-	"tableread.storyboard": "", "tableread.beside": "", "tableread.tints": "", "tableread.fullscreen": "",
-	"tableread.follow": "", "tableread.followLink": "", "tableread.close": "",
+	"tableread.fullscreen": "", "tableread.follow": "", "tableread.followLink": "",
 }
 
 // applyTUIMarks marks the registry's commands for the terminal; a
@@ -268,6 +257,15 @@ func applyTUIMarks(r *registry) {
 		mark(id, tuiMark{run: run})
 	}
 	for id, run := range tuiStripsRuns() { // the stripboard as a table (tui_strips.go)
+		mark(id, tuiMark{run: run})
+	}
+	for id, run := range tuiTableReadRuns() { // the Table Read, scene by scene (tui_tableread.go)
+		mark(id, tuiMark{run: run})
+	}
+	for id, run := range tuiFoldRuns() { // folding and Open Alone (tui_folds.go)
+		mark(id, tuiMark{run: run})
+	}
+	for id, run := range tuiWritingRuns() { // the writing pickers, Fix Lines, Fix-Up (tui_writing.go)
 		mark(id, tuiMark{run: run})
 	}
 	for id, cli := range tuiWindowOnly {
