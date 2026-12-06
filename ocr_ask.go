@@ -18,15 +18,51 @@ import (
 )
 
 // guessOCRLanguage is the language a scan is probably in: the file name's
-// (script.he.pdf), else the preferences' script language, else English;
-// one of langs, those OCR can read.
+// (script.he.pdf, novela.es.pdf), else the preferences' script language,
+// else the interface's, else English; one of langs, those OCR can read
+// (pt-BR read as pt, zh as zh-Hans where only those are there).
 func (w *MainWindow) guessOCRLanguage(fromName string, langs []string) string {
-	for _, l := range []string{fromName, w.settings.GetString("script-language"), "en"} {
-		if l != "" && slices.Contains(langs, l) {
-			return l
+	for _, l := range []string{fromName, w.settings.GetString("script-language"), uiLanguage(), "en"} {
+		if m := ocrMatch(l, langs); m != "" {
+			return m
 		}
 	}
 	return langs[0]
+}
+
+// ocrMatch is the one of langs that tag names: itself, else the first of
+// the same language ("" none).
+func ocrMatch(tag string, langs []string) string {
+	if tag == "" {
+		return ""
+	}
+	if slices.Contains(langs, tag) {
+		return tag
+	}
+	t, err := language.Parse(tag)
+	if err != nil {
+		return ""
+	}
+	base, _ := t.Base()
+	for _, l := range langs {
+		if b, _ := language.Make(l).Base(); b == base {
+			return l
+		}
+	}
+	return ""
+}
+
+// fileLanguageTag is the language a file's name says it is in, any
+// language ("novela.es.pdf": "es"), "" none.
+func fileLanguageTag(path string) string {
+	parts := strings.Split(filepath.Base(path), ".")
+	if len(parts) < 3 {
+		return ""
+	}
+	if _, err := language.Parse(parts[len(parts)-2]); err != nil {
+		return ""
+	}
+	return parts[len(parts)-2]
 }
 
 // selfNames are languages' own names that the display tables lack.
@@ -101,6 +137,9 @@ func (w *MainWindow) readPDFAsking(path, nameLang string, read func(lang string,
 		}
 		read(lang, ocrText)
 	}
+	if nameLang == "" { // a language without scene words: the name's all the same
+		nameLang = fileLanguageTag(path)
+	}
 	w.askOCRLanguage(n, w.guessOCRLanguage(nameLang, langs), langs, tesseract, withOCR, plain)
 }
 
@@ -111,12 +150,7 @@ func (w *MainWindow) readPDFAsking(path, nameLang string, read func(lang string,
 // garbled pages and no scans, it asks whether to read them with OCR at
 // all: plain keeps the text.
 func (w *MainWindow) askOCRLanguage(n pdfPages, guess string, langs []string, tesseract bool, read func(lang string, ocrText bool), plain func()) {
-	labels := make([]string, len(langs))
-	for i, l := range langs {
-		labels[i] = languageLabel(l)
-	}
-	pick := widget.NewSelect(trAll(labels), nil)
-	pick.SetSelectedIndex(slices.Index(langs, guess))
+	pick := newLanguagePicker(langs, guess) // a hundred or more: typed to filter (language_picker.go)
 	fyne.SetAccessibleLabel(pick, T("The script's language"))
 	title, yes, no := T("Read the Scanned Pages"), T("Read"), T("Cancel")
 	what := T("%d of the %d pages are scans: text recognition (OCR) reads them, a page at a time, which takes a while.", n.scanned, n.pages)
@@ -142,15 +176,16 @@ func (w *MainWindow) askOCRLanguage(n pdfPages, guess string, langs []string, te
 	}
 	note := wrappedLabel(more)
 	note.Importance = widget.LowImportance
-	items = append(items, widget.NewForm(widget.NewFormItem(T("The script's language"), pick)), note)
+	items = append(items, widget.NewLabel(T("The script's language")), pick, note)
 	d := dialog.NewCustomConfirm(title, yes, no, container.NewVBox(items...), func(ok bool) {
 		switch {
-		case ok && pick.SelectedIndex() >= 0:
-			read(langs[pick.SelectedIndex()], n.garbled > 0 && (n.scanned == 0 || also.Checked))
+		case ok && pick.Selected() != "":
+			read(pick.Selected(), n.garbled > 0 && (n.scanned == 0 || also.Checked))
 		case !ok && n.scanned == 0:
 			plain()
 		}
 	}, w.fyneWindow)
-	d.Resize(fyne.NewSize(480, 320))
+	d.Resize(fyne.NewSize(520, 560))
 	d.Show()
+	w.fyneWindow.Canvas().Focus(pick.filter) // typing filters at once
 }

@@ -121,6 +121,7 @@ type PreferencesDialog struct {
 	// Scanned PDFs (preferences_more.go)
 	ocrEngineLabel   *bidiLabel // tesseract's version, or the built-in OCR
 	ocrLanguagesLine *bidiLabel // the languages it reads
+	ocrAllButton     *widget.Button // every one of them, to look one up
 	ocrCacheButton   *widget.Button
 }
 
@@ -416,7 +417,7 @@ func (pd *PreferencesDialog) makeSections() []*prefSection {
 			{key: ocrEngineRow, label: TL("Text recognition (OCR)"),
 				hint: TL("Reads a scanned PDF's pages; for each scan it asks the language, offering the file name's (script.he.pdf) or that of new scripts first"),
 				when: desktopOnly, off: inBrowser, words: []string{"ocr", "tesseract", "scan", "language"},
-				control: pd.ocrEngineLabel, natural: true, below: pd.ocrLanguagesLine},
+				control: pd.ocrEngineLabel, natural: true, below: container.NewVBox(pd.ocrLanguagesLine, hbox(pd.ocrAllButton))},
 			{key: ocrCacheRow, label: TL("Pages read with OCR"), hint: TL("Kept so a scan reads quickly the next time: up to 200 MB, the oldest go first"),
 				when: desktopOnly, off: inBrowser, words: []string{"ocr", "cache", "clear", "scan"},
 				control: pd.ocrCacheButton, focus: pd.ocrCacheButton, natural: true, below: ocrCacheFolder()},
