@@ -158,11 +158,11 @@ var tuiWindowOnly = map[string]string{
 	"file.exportBoards": "",
 	"file.newStructure": "",
 	"file.pageSetup":    tuiPDF + " -page a4", "file.print": tuiPDF,
-	"app.preferences": "", "set.newLanguage": "", "set.defaultLanguage": "", "set.newFormat": "",
+	"app.preferences": "", "set.newFormat": "",
 	// Edit
 	"edit.fixLines": "lexington -corrections",
 	// Format, writing
-	"format.language": "", "format.color": "",
+	"format.color":          "",
 	"write.storyboardFrame": "", "write.newFrame": "", "write.editFrame": "", "file.importStoryboarder": "",
 	"write.newScene": "",
 	"write.place":    "", "write.character": "", "write.elementKind": "",

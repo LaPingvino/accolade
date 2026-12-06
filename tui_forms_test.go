@@ -203,7 +203,9 @@ func TestTUISceneNumbersBothFrontEnds(t *testing.T) {
 	if !strings.Contains(ts.ed.Text(), "EXT. YARD - NIGHT #7#") || !strings.Contains(ts.status, "locked") {
 		t.Fatalf("not locked: %q\n%s", ts.status, ts.ed.Text())
 	}
-	at := func(e interface{ SetCursorOffset(int) }, text, word string) { e.SetCursorOffset(strings.Index(text, word)) }
+	at := func(e interface{ SetCursorOffset(int) }, text, word string) {
+		e.SetCursorOffset(strings.Index(text, word))
+	}
 	at(w.textEditor, w.textEditor.Text(), "Tea.")
 	at(ts.ed, ts.ed.Text(), "Tea.")
 	w.omitScene()
@@ -246,4 +248,47 @@ func TestTUISceneNumbersBothFrontEnds(t *testing.T) {
 	w.toggleNumbersInHeadings()
 	run("format.numberScenes")
 	same("number scenes")
+}
+
+// Script Language… in the terminal as in the window: the language
+// chosen from the list (typed to narrow it), Keep Words, the same text
+// and language in both; the default for new scripts as asked.
+func TestTUIScriptLanguageBothFrontEnds(t *testing.T) {
+	const text = "INT. HALL - DAY\n\nAnna waits.\n\nEN. KUIRO - TAGO\n\nAction.\n"
+	w := newTestWindow(t, text)
+	m, s := newTestTUI(t, text, "standard", 100, 40)
+	ts := m.t
+	w.changeLanguage("eo", fountainForm, nil)
+	if err := ts.runCommand(cmd("format.language"), ""); err != nil {
+		t.Fatal(err)
+	}
+	m.draw()
+	if !onScreen(s, "The script is in English") {
+		t.Fatalf("no list:\n%s", strings.Join(screenText(s), "\n"))
+	}
+	tuiType(m, "esperanto<Enter>")
+	if !onScreen(s, "Keep words:") {
+		t.Fatalf("no form:\n%s", strings.Join(screenText(s), "\n"))
+	}
+	tuiType(m, "<Enter>keep<Enter>")
+	for !strings.HasPrefix(ts.list.rows[ts.list.at].text, "[ ]") {
+		tuiType(m, "<Down>")
+	}
+	tuiType(m, " <C-s>")
+	if ts.language != "eo" || w.language != "eo" {
+		t.Fatalf("languages: terminal %q, window %q (%s)", ts.language, w.language, ts.status)
+	}
+	if got, want := ts.ed.Text(), w.textEditor.Text(); got != want {
+		t.Errorf("the terminal\n%s\nthe window\n%s", got, want)
+	}
+	if ts.suggestedName != w.suggestedName || !strings.Contains(ts.suggestedName, ".eo.") {
+		t.Errorf("names: terminal %q, window %q", ts.suggestedName, w.suggestedName)
+	}
+	if ts.preferredLanguage() != "eo" {
+		t.Errorf("default %q", ts.preferredLanguage())
+	}
+	// by its name, only marked
+	if err := ts.runCommand(cmd("format.language"), "English"); err != nil || ts.language != "en" {
+		t.Errorf("back to English: %v, %q", err, ts.language)
+	}
 }

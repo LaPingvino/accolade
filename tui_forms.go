@@ -44,7 +44,142 @@ func tuiFormRuns() map[string]func(t *tuiSession, arg string) error {
 		"format.numberScenes":      func(t *tuiSession, _ string) error { toggleNumbersInHeadingsIn(t); return nil },
 		"production.unlockNumbers": (*tuiSession).unlockArg,
 		"production.renumber":      func(t *tuiSession, _ string) error { return t.askRenumber() },
+		// the script's language, and new scripts'
+		"format.language":     (*tuiSession).languageArg,
+		"set.defaultLanguage": func(t *tuiSession, _ string) error { t.toggleDefaultLanguage(); return nil },
+		"set.newLanguage":     (*tuiSession).newLanguageArg,
 	}
+}
+
+// languageArg changes the script's language to the one arg names (its
+// code or name, the headings only marked), else asks it and how, as the
+// window's Script Language… does: only mark, keep the words in Fountain
+// form, or translate the heading words (each asked, its proposal typed in).
+func (t *tuiSession) languageArg(arg string) error {
+	langs := t.lex().languages()
+	if arg = strings.TrimSpace(arg); arg != "" {
+		for _, l := range langs {
+			if strings.EqualFold(l, arg) || strings.EqualFold(languageName(l), arg) || strings.EqualFold(languageLabel(l), arg) {
+				return changeLanguageIn(t, l, markLanguage, nil)
+			}
+		}
+		return fmt.Errorf(T(":%s has no %q (Tab lists them)"), "script-language", arg)
+	}
+	labels := make([]string, len(langs))
+	now := -1
+	for i, l := range langs {
+		labels[i] = languageLabel(l)
+		if l == t.language {
+			now = i
+		}
+	}
+	askerOf(t).askChoice(T("The script is in %s. Change it to:", languageLabel(t.language)), labels, now, func(i int) {
+		lang := langs[i]
+		if lang == t.language {
+			t.setStatus(T("The script is in %s.", languageLabel(lang)))
+			return
+		}
+		f, _, a := t.lex().headingChanges(t.ed.Text(), t.language, lang, fountainForm, nil)
+		hows := []string{T("Only mark"), T("Keep words"), T("Translate")}
+		note := T("Only mark: the text stays as written, read in %s.\n%s%s\nTranslate: choose what each heading word becomes, from a proposal; action lines get or lose a ! as needed.",
+			languageLabel(lang), T("Keep words: %d headings get or lose a dot so they stay headings (EN. KUIRO in English is .EN. KUIRO).", f), bangsNote(a))
+		askerOf(t).askForm(askForm{title: T("Script Language") + ": " + languageLabel(lang), ok: T("OK"), fields: []askField{
+			{label: T("How"), kind: askChoice, choices: hows, chosen: 0},
+			{kind: askNote, note: note},
+			{kind: askCheck, note: T(useByDefault), on: lang == t.preferredLanguage()},
+		}}, func(fs []askField) {
+			if fs[2].on {
+				t.setDefaultLanguage(lang)
+			}
+			var err error
+			switch fs[0].chosen {
+			case 1:
+				err = changeLanguageIn(t, lang, fountainForm, nil)
+			case 2:
+				t.askTranslation(lang)
+			default:
+				err = changeLanguageIn(t, lang, markLanguage, nil)
+			}
+			if err != nil {
+				t.setStatus(err.Error())
+			}
+		})
+	})
+	return nil
+}
+
+// bangsNote says how many action lines get or lose a ! (none: "").
+func bangsNote(n int) string {
+	if n == 0 {
+		return ""
+	}
+	return T(" %d action lines get or lose a ! so they stay action.", n)
+}
+
+// askTranslation asks what each heading word becomes in lang, from
+// Lexington's proposals (cleared: the word stays), and translates.
+func (t *tuiSession) askTranslation(lang string) {
+	props := t.lex().ProposedWords(t.ed.Text(), t.language, lang)
+	if len(props) == 0 {
+		t.setStatus(T("The script has no scene headings with words to translate; marking it as %s is enough.", languageLabel(lang)))
+		return
+	}
+	fields := []askField{{kind: askNote, note: T("Proposed from Lexington's matchups; change any, or clear one to keep it. A heading that is no heading in %s gets a dot.", languageLabel(lang))}}
+	for _, p := range props {
+		fields = append(fields, askField{label: fmt.Sprintf("%s. (%d×)", p.Word, p.Count), kind: askText, text: p.Proposed})
+	}
+	askerOf(t).askForm(askForm{title: T("Translate Headings to %s", languageLabel(lang)), ok: T("Translate"), fields: fields}, func(fs []askField) {
+		words := map[string]string{}
+		for i, p := range props {
+			words[p.Word] = fs[i+1].text
+		}
+		if err := changeLanguageIn(t, lang, translateHeadings, words); err != nil {
+			t.setStatus(err.Error())
+		}
+	})
+}
+
+// setDefaultLanguage makes lang the language new scripts start in.
+func (t *tuiSession) setDefaultLanguage(lang string) {
+	if t.settings == nil || lang == "" || lang == t.preferredLanguage() {
+		return
+	}
+	t.settings.SetString("script-language", lang)
+	_ = t.settings.Save()
+	t.setStatus(T("New scripts are in %s by default", languageLabel(lang)))
+}
+
+// toggleDefaultLanguage makes the script's language the default for new
+// scripts; if it is already, English again (the window's).
+func (t *tuiSession) toggleDefaultLanguage() {
+	lang := t.language
+	if lang == t.preferredLanguage() {
+		lang = "en"
+	}
+	t.setDefaultLanguage(lang)
+}
+
+// newLanguageArg sets the language new scripts start in: a terminal
+// has one document, so the default (the window's New in: for its next).
+func (t *tuiSession) newLanguageArg(arg string) error {
+	langs := scriptLanguages()
+	labels := make([]string, len(langs))
+	now := -1
+	for i, l := range langs {
+		labels[i] = languageLabel(l)
+		if l == t.preferredLanguage() {
+			now = i
+		}
+		if arg != "" && (strings.EqualFold(arg, l) || strings.EqualFold(arg, languageName(l))) {
+			t.setDefaultLanguage(l)
+			return nil
+		}
+	}
+	if arg != "" {
+		return fmt.Errorf(T(":%s has no %q (Tab lists them)"), "new-language", arg)
+	}
+	askerOf(t).askChoice(cmd("set.newLanguage").labelIn(t.cmdEnv()), labels, now, func(i int) { t.setDefaultLanguage(langs[i]) })
+	return nil
 }
 
 // unlockArg unlocks the scene numbers keeping them or removing the ones

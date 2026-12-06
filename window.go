@@ -1111,7 +1111,7 @@ func (w *MainWindow) setLanguage(lang string) {
 
 // preferredLanguage is the preferences' language for new scripts, as
 // setLanguage takes it.
-func (w *MainWindow) preferredLanguage() string {
+func (w *docFile) preferredLanguage() string {
 	if w.settings == nil || !w.lex().knows(w.settings.GetString("script-language")) {
 		return "en"
 	}

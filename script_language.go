@@ -122,8 +122,14 @@ func (lc lexConf) headingChanges(text, from, to string, how languageChange, word
 // changeHeadings rewrites the script's lines for language lang, as one
 // undo step, and counts the headings and action lines it changed.
 func (w *MainWindow) changeHeadings(lang string, how languageChange, words map[string]string) (headings, actions int) {
+	return changeHeadingsIn(w, lang, how, words)
+}
+
+// changeHeadingsIn is changeHeadings in any session.
+func changeHeadingsIn(s session, lang string, how languageChange, words map[string]string) (headings, actions int) {
+	w := s.doc()
 	from := w.language
-	w.textEditor.Edit(func(b *buffer.Buffer) {
+	s.scriptEditor().Edit(func(b *buffer.Buffer) {
 		b.Group(func() {
 			lines := make([]string, b.LineCount())
 			for i := range lines {
@@ -177,7 +183,11 @@ func withLanguageName(path, lang string) string {
 
 // nameLanguage makes the script's file (or the name it will be saved as)
 // say lang, renaming the file on disk.
-func (w *MainWindow) nameLanguage(lang string) error {
+func (w *MainWindow) nameLanguage(lang string) error { return nameLanguageIn(w, lang) }
+
+// nameLanguageIn is nameLanguage in any session.
+func nameLanguageIn(s session, lang string) error {
+	w := s.doc()
 	if w.currentFile == "" {
 		name := w.suggestedName
 		if name == "" {
@@ -190,27 +200,58 @@ func (w *MainWindow) nameLanguage(lang string) error {
 	}
 	if w.writesBundle(w.currentFile) { // a bundle keeps it inside, its name as it is
 		w.hasChanges = true
-		return w.SaveFile()
+		return s.SaveFile()
 	}
 	to := withLanguageName(w.currentFile, lang)
 	if to == w.currentFile { // the name stays: the text says it (script_text.go)
 		w.hasChanges = true
-		return w.SaveFile()
+		return s.SaveFile()
 	}
-	return w.renameTo(filepath.Base(to)) // its files along (relocate.go)
+	return renameFileTo(s, filepath.Base(to)) // its files along (relocate.go)
+}
+
+// renameFileTo gives s's script the name name, its files along.
+func renameFileTo(s session, name string) error {
+	switch s := s.(type) {
+	case *MainWindow:
+		return s.renameTo(name)
+	case *tuiSession:
+		return s.renameTo(name)
+	}
+	return nil
+}
+
+// setScriptLanguage makes lang s's script's language, as its front end
+// shows it.
+func setScriptLanguage(s session, lang string) {
+	switch s := s.(type) {
+	case *MainWindow:
+		s.setLanguage(lang)
+	case *tuiSession:
+		s.language = s.languageFor(s.lex(), lang)
+		s.applyFormat()
+	}
 }
 
 // changeLanguage makes the script's language lang, its headings changed
 // for it as how says (translating: into words).
 func (w *MainWindow) changeLanguage(lang string, how languageChange, words map[string]string) {
-	n, actions := w.changeHeadings(lang, how, words)
-	w.setLanguage(lang)
-	w.languageSaid = true
-	if err := w.nameLanguage(lang); err != nil {
-		showErrorDialog(fmt.Errorf(T("the script is now in %s, but its file could not be renamed: %v"), languageLabel(lang), err), w.fyneWindow)
-		return
-	}
+	err := changeLanguageIn(w, lang, how, words)
 	w.updateTitle() // the name says the language, saved or not
+	if err != nil {
+		showErrorDialog(err, w.fyneWindow)
+	}
+}
+
+// changeLanguageIn is changeLanguage in any session: an error if the
+// file could not take the language's name.
+func changeLanguageIn(s session, lang string, how languageChange, words map[string]string) error {
+	n, actions := changeHeadingsIn(s, lang, how, words)
+	setScriptLanguage(s, lang)
+	s.doc().languageSaid = true
+	if err := nameLanguageIn(s, lang); err != nil {
+		return fmt.Errorf(T("the script is now in %s, but its file could not be renamed: %v"), languageLabel(lang), err)
+	}
 	status := T("Script language: %s", languageLabel(lang))
 	switch how {
 	case fountainForm:
@@ -221,7 +262,8 @@ func (w *MainWindow) changeLanguage(lang string, how languageChange, words map[s
 	if actions > 0 {
 		status += T("; %d action lines got or lost a ! (to stay action)", actions)
 	}
-	w.setStatus(status)
+	s.setStatus(status)
+	return nil
 }
 
 // pickLanguage asks for the script's language and what changing to it
