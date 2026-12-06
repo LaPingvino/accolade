@@ -8,7 +8,6 @@ import (
 	"fyne.io/fyne/v2"
 
 	"github.com/LaPingvino/accolade/internal/collab"
-	"github.com/LaPingvino/accolade/internal/editor/buffer"
 )
 
 // Following another device (LOOP.md, TABLE READ / CAST, level 2): the
@@ -84,30 +83,6 @@ func (w *MainWindow) startFollowOnly() {
 	w.openTableRead()
 	w.tableReadFollowHere()
 	w.setStatus(T("Following only: the Table Read follows whoever leads; nothing here is sent to the others"))
-}
-
-// putBackFollowerEdit takes an edit typed in a follow-only window back:
-// the editor made the shared script's again, outside the undo history.
-func (w *MainWindow) putBackFollowerEdit() {
-	s := w.shared
-	w.after(0, func() {
-		if w.shared != s || w.textEditor == nil {
-			return
-		}
-		var text string
-		s.session.Do(func(d *collab.Doc) { text = d.Text() })
-		edits := collab.Edits(w.textEditor.Text(), text)
-		if len(edits) == 0 {
-			return
-		}
-		w.textEditor.Edit(func(b *buffer.Buffer) {
-			for i := len(edits) - 1; i >= 0; i-- {
-				e := edits[i]
-				b.Remote(e.Pos, e.Pos+e.Del, e.Text)
-			}
-		})
-		w.setStatus(T("Following only: this window does not edit the script"))
-	})
 }
 
 // tableReadFollowHere follows who is here in the Table Read: the one

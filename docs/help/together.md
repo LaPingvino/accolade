@@ -1,11 +1,12 @@
 # Writing Together
 
-Two or more people can edit one script at the same time, each in Accolade or in the web version, on any computer or phone. Nobody needs an account, and there is no server that keeps the script: the windows talk to each other directly.
+Two or more people can edit one script at the same time, each in Accolade's window, in a terminal (`accolade --tui`, over SSH too) or in the web version, on any computer or phone. Nobody needs an account, and there is no server that keeps the script: the windows talk to each other directly.
 
 ## Sharing and joining
 
 - **Share:** Collaboration > Edit Together… makes a link. Send it to whoever you want to write with (a chat, a mail). Whoever has the link can read and edit the script, so send it only to them.
-- **Join:** open the link in a browser (the web version joins by itself), or in Accolade choose Collaboration > Join a Shared Script… and paste the link or its key. Your window takes the shared script; your own script stays where it was.
+- **Join:** open the link in a browser (the web version joins by itself), or in Accolade choose Collaboration > Join a Shared Script… and paste the link or its key. Your window takes the shared script; your own script stays where it was. On the command line, `:join-shared-script` and the link does the same.
+- **In a terminal:** `:edit-together` shares and shows the link, `:join-shared-script` and the link joins; the info row says who is here and on which line, and each one's cursor is marked in the text with their name ([Accolade in a Terminal](tui.md)).
 - **Finding each other:** the windows find each other through public trackers, which only see a number made from the link, never the script; everything sent between the windows is locked with the link's key.
 - **The status bar** says the script is shared and how many others are connected. If someone runs another version of Accolade, it says whose is older: that one needs updating before you can write together.
 
@@ -27,6 +28,7 @@ Each of you saves your own copy, where you choose. A script you joined is kept b
 - **Who is here:** while the script is shared, the ribbon has a **Session** tab (a Session menu in the Menus look): everyone else who is here, each in a colour of their own.
 - **Their place in the script:** a short bar in their colour in the margin left of the text marks the line their cursor is on; what they have selected is tinted in their colour. Point at the bar (or tap it on a phone) to see whose it is. None of it is in your way: the bar is in the margin, and tapping it leaves your cursor where it is.
 - **In the outline and on the cards:** a dot in their colour on the scene they are in.
+- **In a terminal:** their cursor is underlined in the text (in their colour where the terminal has colours), their name in brackets after the row, and the info row lists who is here and on which line.
 - **Follow:** tap someone on the Session tab (or Session > Follow) and your cursor goes to their line each time theirs moves, until you type, they leave, or you choose Stop Following.
 
 ## Undo
@@ -49,4 +51,4 @@ Tagging and untagging words (the breakdown) and the stripboard's days and strips
 
 Session > Leave (or Collaboration > Edit Together… > Stop sharing) leaves the shared script: it stays in your window as it is, and goes on with the others. Opening, creating or importing another script in a shared window leaves first, so the others keep theirs. In the web version, a hidden tab lets go of the others after two minutes and finds them again when you come back.
 
-See also: [Adapting a Story](adapting.md), [Production](production.md).
+See also: [Accolade in a Terminal](tui.md), [Adapting a Story](adapting.md), [Production](production.md).

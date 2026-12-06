@@ -71,23 +71,29 @@ func (t *uiTimer) Stop() {
 	t.owner.drop(t)
 }
 
-// uiTimers are a window's timers.
-type uiTimers struct {
-	mu     sync.Mutex
-	set    map[*uiTimer]bool
-	closed bool
-}
-
 func (ts *uiTimers) drop(t *uiTimer) {
 	ts.mu.Lock()
 	delete(ts.set, t)
 	ts.mu.Unlock()
 }
 
+// uiTimers are a window's timers, or a terminal session's.
+type uiTimers struct {
+	mu     sync.Mutex
+	set    map[*uiTimer]bool
+	closed bool
+	// run runs a due timer's function in the front end's turn: nil is
+	// the window's (uiDo); a terminal's queues it for its loop
+	run func(func())
+}
+
 // after runs f on the UI goroutine after d, unless the timer is stopped
 // first (or the window closed).
-func (w *MainWindow) after(d time.Duration, f func()) *uiTimer {
-	ts := &w.timers
+func (w *MainWindow) after(d time.Duration, f func()) *uiTimer { return w.timers.after(d, f) }
+
+// after runs f in the front end's turn after d, unless the timer is
+// stopped first (or the timers stopped for good).
+func (ts *uiTimers) after(d time.Duration, f func()) *uiTimer {
 	t := &uiTimer{owner: ts}
 	ts.mu.Lock()
 	defer ts.mu.Unlock()
@@ -101,11 +107,15 @@ func (w *MainWindow) after(d time.Duration, f func()) *uiTimer {
 		ts.set = map[*uiTimer]bool{}
 	}
 	ts.set[t] = true
+	run := ts.run
+	if run == nil {
+		run = uiDo
+	}
 	t.t = time.AfterFunc(d, func() {
 		if t.stopped.Load() {
 			return
 		}
-		uiDo(func() {
+		run(func() {
 			if t.stopped.Load() {
 				return
 			}
@@ -117,8 +127,10 @@ func (w *MainWindow) after(d time.Duration, f func()) *uiTimer {
 }
 
 // stopTimers stops the window's timers, for good: it is closed.
-func (w *MainWindow) stopTimers() {
-	ts := &w.timers
+func (w *MainWindow) stopTimers() { w.timers.stop() }
+
+// stop stops the timers, for good.
+func (ts *uiTimers) stop() {
 	ts.mu.Lock()
 	ts.closed = true
 	set := ts.set
@@ -150,6 +162,11 @@ type heldDebounces struct {
 // debounce runs f after d without another call for the same slot: the
 // last of a burst (typing, a drag) runs, once.
 func (w *MainWindow) debounce(slot **uiTimer, d time.Duration, f func()) {
+	w.timers.debounce(slot, d, f)
+}
+
+// debounce runs f after d without another call for the same slot.
+func (ts *uiTimers) debounce(slot **uiTimer, d time.Duration, f func()) {
 	(*slot).Stop()
 	*slot = nil
 	if debounceAtOnce {
@@ -164,7 +181,7 @@ func (w *MainWindow) debounce(slot **uiTimer, d time.Duration, f func()) {
 		return
 	}
 	var t *uiTimer
-	t = w.after(d, func() {
+	t = ts.after(d, func() {
 		if *slot == t {
 			*slot = nil
 		}

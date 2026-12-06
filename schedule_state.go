@@ -104,16 +104,26 @@ func (w *MainWindow) writeSchedule() {
 
 // storeSchedule writes the schedule as it is, and shows it again.
 func (w *MainWindow) storeSchedule() {
+	if err := w.keepSchedule(w.writeExtra); err != nil {
+		showErrorDialog(err, w.fyneWindow)
+	}
+	w.scheduleFollow()
+}
+
+// keepSchedule writes the schedule as it is with write (where the
+// script's extras are).
+func (w *docFile) keepSchedule(write func(rel string, v any) error) error {
 	f := w.scheduleNow()
 	f.Version = 1
 	if f.Days == nil {
 		f.Days = []schedDay{}
 	}
-	if err := w.writeExtra(scheduleName, f); err != nil {
-		showErrorDialog(fmt.Errorf(T("could not keep the schedule: %v"), err), w.fyneWindow)
+	err := write(scheduleName, f)
+	if err != nil {
+		err = fmt.Errorf(T("could not keep the schedule: %v"), err)
 	}
 	w.schedule.key = w.breakdownKey() // a kept copy made for it: the same schedule
-	w.scheduleFollow()
+	return err
 }
 
 func cloneSchedule(f scheduleFile) scheduleFile {

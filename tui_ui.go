@@ -1367,7 +1367,16 @@ func (t *tuiSession) exCtx() exCtx {
 	} else if wd, err := os.Getwd(); err == nil {
 		ctx.dir = wd
 	}
-	ctx.items = func(string) []string { return nil }
+	ctx.items = func(id string) []string {
+		if id == "session.follow" && t.shared != nil { // who is here (tui_collab.go)
+			var out []string
+			for _, p := range t.shared.session.Here() {
+				out = append(out, p.Name)
+			}
+			return out
+		}
+		return nil
+	}
 	return ctx
 }
 

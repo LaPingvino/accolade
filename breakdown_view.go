@@ -183,26 +183,39 @@ func (w *MainWindow) saveBreakdown() {
 
 // storeBreakdown writes the breakdown as it is, and shows it again.
 func (w *MainWindow) storeBreakdown() {
-	f := w.breakdownNow()
-	if err := w.breakdown.err; err != nil { // never written over what could not be read
-		showErrorDialog(fmt.Errorf(T("the breakdown could not be read, so it is not written over (%v): "+
-			"mend or move %s first"), err, breakdownName), w.fyneWindow)
-		w.breakdown.key = "" // read again next time
+	written, err := w.keepBreakdown(w.writeExtra)
+	if err != nil {
+		showErrorDialog(err, w.fyneWindow)
+	}
+	if !written {
 		return
 	}
-	f.Version = 1
-	if err := w.writeExtra(breakdownName, f); err != nil {
-		showErrorDialog(fmt.Errorf(T("could not keep the breakdown: %v"), err), w.fyneWindow)
-	}
-	w.breakdown.key = w.breakdownKey() // a kept copy made for it: the same breakdown
-	w.breakdown.bt = nil
-	w.schedule.measuredFor = ""     // the strips' cast measured again (a silent one tagged)
 	if p := w.charsPane; p != nil { // and the Characters pane's cast numbers
 		p.castOf = ""
 		p.readCast(w.textEditor.Text())
 	}
 	w.updateBreakdown()
 	w.productionFollow()
+}
+
+// keepBreakdown writes the breakdown as it is with write (where the
+// script's extras are: the window's, or a terminal's writeExtraJSON),
+// never over one that could not be read (written: false).
+func (w *docFile) keepBreakdown(write func(rel string, v any) error) (written bool, err error) {
+	f := w.breakdownNow()
+	if err := w.breakdown.err; err != nil { // never written over what could not be read
+		w.breakdown.key = "" // read again next time
+		return false, fmt.Errorf(T("the breakdown could not be read, so it is not written over (%v): "+
+			"mend or move %s first"), err, breakdownName)
+	}
+	f.Version = 1
+	if err = write(breakdownName, f); err != nil {
+		err = fmt.Errorf(T("could not keep the breakdown: %v"), err)
+	}
+	w.breakdown.key = w.breakdownKey() // a kept copy made for it: the same breakdown
+	w.breakdown.bt = nil
+	w.schedule.measuredFor = "" // the strips' cast measured again (a silent one tagged)
+	return true, err
 }
 
 // tagSelectionAs tags the words selected (or at the cursor) as an

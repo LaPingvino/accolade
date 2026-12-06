@@ -124,7 +124,7 @@ func bdFromEntries(m map[string]string) breakdownFile {
 
 // shareBreakdownAnew puts the window's breakdown in the shared map: the
 // one sharing the script, as it starts.
-func (w *MainWindow) shareBreakdownAnew() {
+func (w *docFile) shareBreakdownAnew() {
 	s := w.shared
 	if s == nil || w.markdown || s.followOnly { // a viewer shares nothing (tableread_follow.go)
 		return
@@ -138,10 +138,11 @@ func (w *MainWindow) shareBreakdownAnew() {
 	}
 }
 
-// joinExtras starts a joining window's breakdown and schedule from the
-// shared maps, empty while they have nothing: what the window had of its
-// own before is not the shared script's, and is never put in the maps.
-func (w *MainWindow) joinExtras() {
+// joinExtras starts a joining side's breakdown and schedule from the
+// shared maps, empty while they have nothing: what it had of its own
+// before is not the shared script's, and is never put in the maps.
+func joinExtras(h sharer) {
+	w := h.doc()
 	s := w.shared
 	if s == nil || w.markdown {
 		return
@@ -156,13 +157,13 @@ func (w *MainWindow) joinExtras() {
 			w.schedule.file, w.schedule.undo = scheduleFile{Version: 1, Days: []schedDay{}}, nil
 		}
 	}
-	w.takeSharedBreakdown()
-	w.takeSharedSchedule()
+	takeSharedBreakdown(h)
+	takeSharedSchedule(h)
 }
 
 // shareBreakdownChange gives the shared map what a change of this
 // window's breakdown changed (saveBreakdown).
-func (w *MainWindow) shareBreakdownChange(f *breakdownFile) {
+func (w *docFile) shareBreakdownChange(f *breakdownFile) {
 	s := w.shared
 	if s == nil || w.markdown || s.followOnly { // a viewer shares nothing (tableread_follow.go)
 		return
@@ -187,10 +188,10 @@ func (w *MainWindow) shareBreakdownChange(f *breakdownFile) {
 	}
 }
 
-// takeSharedBreakdown makes the shared map the window's breakdown (a
-// peer's change, or the map taken up on joining), written where its
-// extras are.
-func (w *MainWindow) takeSharedBreakdown() {
+// takeSharedBreakdown makes the shared map the breakdown (a peer's
+// change, or the map taken up on joining), written where its extras are.
+func takeSharedBreakdown(h sharer) {
+	w := h.doc()
 	s := w.shared
 	if s == nil || w.markdown || !s.session.HasMap(breakdownMap) {
 		return
@@ -201,7 +202,7 @@ func (w *MainWindow) takeSharedBreakdown() {
 		return
 	}
 	w.breakdown.file = f // a file here that could not be read is not written over (storeBreakdown says so)
-	w.storeBreakdown()
+	h.storeShared(breakdownMap)
 }
 
 // sameBreakdown reports whether two breakdowns hold the same.
@@ -365,7 +366,7 @@ func schedFromEntries(m map[string]string) scheduleFile {
 
 // shareScheduleAnew puts the window's schedule in the shared map: the one
 // sharing the script, as it starts.
-func (w *MainWindow) shareScheduleAnew() {
+func (w *docFile) shareScheduleAnew() {
 	s := w.shared
 	if s == nil || w.markdown || s.followOnly { // a viewer shares nothing (tableread_follow.go)
 		return
@@ -381,7 +382,7 @@ func (w *MainWindow) shareScheduleAnew() {
 
 // shareScheduleChange gives the shared map what a change of this window's
 // schedule changed (writeSchedule).
-func (w *MainWindow) shareScheduleChange(f *scheduleFile) {
+func (w *docFile) shareScheduleChange(f *scheduleFile) {
 	s := w.shared
 	if s == nil || w.markdown || s.followOnly { // a viewer shares nothing (tableread_follow.go)
 		return
@@ -406,8 +407,9 @@ func (w *MainWindow) shareScheduleChange(f *scheduleFile) {
 	}
 }
 
-// takeSharedSchedule makes the shared map the window's schedule.
-func (w *MainWindow) takeSharedSchedule() {
+// takeSharedSchedule makes the shared map the schedule.
+func takeSharedSchedule(h sharer) {
+	w := h.doc()
 	s := w.shared
 	if s == nil || w.markdown || !s.session.HasMap(scheduleMap) {
 		return
@@ -421,5 +423,5 @@ func (w *MainWindow) takeSharedSchedule() {
 		return
 	}
 	w.schedule.file, w.schedule.undo = f, nil // the board's Undo is of one's own change only
-	w.storeSchedule()
+	h.storeShared(scheduleMap)
 }

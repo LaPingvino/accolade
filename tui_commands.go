@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/LaPingvino/accolade/docs/help"
@@ -148,6 +149,7 @@ func (t *tuiSession) documentType(arg string) error {
 	t.markdown = md
 	t.rememberType(t.currentFile, md)
 	t.applyFormat()
+	t.shareMeta("markdown", strconv.FormatBool(md)) // shared: the others' too (collab_session.go)
 	t.setStatus(map[bool]string{true: T("Markdown"), false: T("Screenplay")}[md])
 	return nil
 }
@@ -160,6 +162,7 @@ func (t *tuiSession) scriptFormatArg(arg string) error {
 	all := append(top, local...)
 	choose := func(key string) {
 		t.setScriptFormat(key)
+		t.shareMeta("format", key) // shared: the others' too
 		if t.settings != nil {
 			_ = t.settings.Save()
 		}
