@@ -70,6 +70,50 @@ type zoomState struct {
 	held      int             // inside a move (zoomAcross): nothing hidden meanwhile
 }
 
+// zoomHost is a front end that opens parts alone: the window (its bar
+// over the editor, the commands' states, the script in front) or the
+// terminal (nothing to show but the text).
+type zoomHost interface {
+	session
+	// zoomChanged follows a change of the zoom: the bar, the commands'
+	// states; zoomBarShow shows the bar as the zoom is
+	zoomChanged()
+	zoomBarShow()
+	// zoomEditor reports whether the zoom can work (a screenplay, its
+	// script in front; the status says why not)
+	zoomEditor() bool
+}
+
+// zm is Open Alone on a front end: the zoom's code, one for both.
+type zm struct{ zoomHost }
+
+// z is the zoom's state, the document's.
+func (w zm) z() *zoomState { return &w.doc().zoom }
+
+// zm is the window's Open Alone.
+func (w *MainWindow) zm() zm { return zm{w} }
+
+// The window's Open Alone, as its other code and tests call it.
+func (w *MainWindow) titleHidden() bool           { return w.zm().titleHidden() }
+func (w *MainWindow) zoomHidden() [][2]int        { return w.zm().zoomHidden() }
+func (w *MainWindow) zoomReach(line int) bool     { return w.zm().zoomReach(line) }
+func (w *MainWindow) zoomShows(line int) bool     { return w.zm().zoomShows(line) }
+func (w *MainWindow) zoomOff()                    { w.zm().zoomOff() }
+func (w *MainWindow) zoomTo(k int, dialogue bool) { w.zm().zoomTo(k, dialogue) }
+func (w *MainWindow) openAloneHere()              { w.zm().openAloneHere() }
+func (w *MainWindow) openAloneAt(line int)        { w.zm().openAloneAt(line) }
+func (w *MainWindow) zoomShowAll()                { w.zm().zoomShowAll() }
+func (w *MainWindow) zoomOut()                    { w.zm().zoomOut() }
+func (w *MainWindow) zoomIn()                     { w.zm().zoomIn() }
+func (w *MainWindow) zoomDialogue()               { w.zm().zoomDialogue() }
+func (w *MainWindow) zoomPage(dir int)            { w.zm().zoomPage(dir) }
+func (w *MainWindow) partName(k int) string       { return w.zm().partName(k) }
+func (w *MainWindow) toggleTitleHidden()          { w.zm().toggleTitleHidden() }
+func (w *MainWindow) titleHiddenFollow()          { w.zm().titleHiddenFollow() }
+func (w *MainWindow) zoomAcross() func()          { return w.zm().zoomAcross() }
+func (w *MainWindow) zoomShowCursor()             { w.zm().zoomShowCursor() }
+func (w *MainWindow) zoomPart() int               { return w.zm().zoomPart() }
+
 // zoomKey is what the hidden lines depend on.
 type zoomKey struct {
 	rev                       uint64
@@ -80,9 +124,9 @@ type zoomKey struct {
 }
 
 // zoomRead reads the script for the zoom (once a change).
-func (w *MainWindow) zoomRead() *zoomState {
-	z := &w.zoom
-	e := w.textEditor
+func (w zm) zoomRead() *zoomState {
+	z := w.z()
+	e := w.scriptEditor()
 	rev, starts := e.Buffer().Rev(), w.sceneStarts()
 	if z.read.ok && z.read.rev == rev && slices.Equal(z.read.starts, starts) {
 		return z
@@ -106,10 +150,10 @@ func (w *MainWindow) zoomRead() *zoomState {
 }
 
 // speeches are the script's speeches (read when the dialogue level asks).
-func (w *MainWindow) zoomSpeeches() []structure.Speech {
+func (w zm) zoomSpeeches() []structure.Speech {
 	z := w.zoomRead()
 	if !z.read.spoke {
-		tr, _ := w.structTree(w.textEditor.Text())
+		tr, _ := w.structTree(w.scriptEditor().Text())
 		z.read.speeches, z.read.spoke = tr.Speeches(), true
 	}
 	return z.read.speeches
@@ -178,13 +222,13 @@ func deepestAt(t *adaptTree, line, body int) int {
 
 // part is the part open alone: the one whose first line holds the pin
 // (-1: none there, its heading being retyped: ghostExtent).
-func (w *MainWindow) zoomPart() int {
+func (w zm) zoomPart() int {
 	z := w.zoomRead()
 	if !z.on {
 		return -1
 	}
 	t := z.read.tree
-	b := w.textEditor.Buffer()
+	b := w.scriptEditor().Buffer()
 	k, pinLine := -1, -1
 	if pins := b.Pins(); len(pins) > 0 {
 		pinLine, _ = b.Position(pins[0])
@@ -223,9 +267,9 @@ func (w *MainWindow) zoomPart() int {
 // ghostExtent is where the part open alone runs while its first line is
 // no heading (being retyped, "EXT. FIELD" selected and typed over): from
 // the pin's line to the next heading that would end a part of its kind.
-func (w *MainWindow) ghostExtent() (from, to int, ok bool) {
-	z := &w.zoom
-	b := w.textEditor.Buffer()
+func (w zm) ghostExtent() (from, to int, ok bool) {
+	z := w.z()
+	b := w.scriptEditor().Buffer()
 	pins := b.Pins()
 	if len(pins) == 0 {
 		return 0, 0, false
@@ -251,22 +295,22 @@ func (w *MainWindow) ghostExtent() (from, to int, ok bool) {
 }
 
 // pinPart puts the pin at part k's first line.
-func (w *MainWindow) pinPart(k int) {
-	b := w.textEditor.Buffer()
-	b.SetPins([]int{b.LineStart(w.zoom.read.tree.nodes[k].Line)})
-	w.zoom.pinRev = w.zoom.read.rev // chosen for this text
+func (w zm) pinPart(k int) {
+	b := w.scriptEditor().Buffer()
+	b.SetPins([]int{b.LineStart(w.z().read.tree.nodes[k].Line)})
+	w.z().pinRev = w.z().read.rev // chosen for this text
 }
 
 // titleHidden reports whether the script's title page is hidden (View >
 // Hide Title Page, kept per script).
-func (w *MainWindow) titleHidden() bool {
-	z := &w.zoom
-	if w.markdown {
+func (w zm) titleHidden() bool {
+	z := w.z()
+	if w.isMarkdown() {
 		return false
 	}
-	if z.titleFor != w.currentFile || w.currentFile == "" {
-		z.titleFor = w.currentFile
-		z.titleHide = w.perScript(hideTitlePref, w.hideTitleUnsaved)
+	if z.titleFor != w.doc().currentFile || w.doc().currentFile == "" {
+		z.titleFor = w.doc().currentFile
+		z.titleHide = w.perScript(hideTitlePref, w.doc().hideTitleUnsaved)
 	}
 	return z.titleHide
 }
@@ -277,14 +321,14 @@ const hideTitlePref = "hide-title-page"
 // zoomHidden are the lines out of sight (the editor's Hidden): all but
 // the part open alone, the action at the dialogue level, the title page
 // hidden.
-func (w *MainWindow) zoomHidden() [][2]int {
-	z := &w.zoom
+func (w zm) zoomHidden() [][2]int {
+	z := w.z()
 	title := w.titleHidden()
 	if !z.on && !title || z.held > 0 {
 		return nil
 	}
 	w.zoomRead()
-	b := w.textEditor.Buffer()
+	b := w.scriptEditor().Buffer()
 	if z.peek && !z.on { // the title page shown until the cursor leaves it
 		if line, _ := b.Position(b.Cursor()); line >= z.read.title {
 			z.peek = false
@@ -315,7 +359,7 @@ func (w *MainWindow) zoomHidden() [][2]int {
 			hide = append(hide, [2]int{0, from})
 		}
 		if z.dialogue && z.kind == nodeScene {
-			hide = append(hide, dialogueHidden(w.sceneSpeeches(from, to), w.textEditor.Text(), from, to)...)
+			hide = append(hide, dialogueHidden(w.sceneSpeeches(from, to), w.scriptEditor().Text(), from, to)...)
 		}
 		if to < n {
 			hide = append(hide, [2]int{to, n})
@@ -368,12 +412,12 @@ func dialogueHidden(ss []structure.Speech, text string, from, to int) [][2]int {
 // of sight (a search, Undo, Go to Line, a co-writer followed). The zoom
 // goes along: to the part of its kind there, else the deepest part
 // there; the title page hidden shows while the cursor is in it.
-func (w *MainWindow) zoomReach(line int) bool {
+func (w zm) zoomReach(line int) bool {
 	z := w.zoomRead()
 	if !z.on {
 		// words found there (a selection) show it; the cursor put at the
 		// very start (a file opened, Undo) goes on to the first line shown
-		if w.titleHidden() && line < z.read.title && w.textEditor.Buffer().HasSelection() {
+		if w.titleHidden() && line < z.read.title && w.scriptEditor().Buffer().HasSelection() {
 			z.peek = true
 			return true
 		}
@@ -403,7 +447,7 @@ func (w *MainWindow) zoomReach(line int) bool {
 }
 
 // inSpeechLine reports whether line is a speech's (its cue to its last line).
-func (w *MainWindow) inSpeechLine(line int) bool {
+func (w zm) inSpeechLine(line int) bool {
 	for _, s := range w.zoomSpeeches() {
 		if line >= s.Cue && line <= s.Last {
 			return true
@@ -424,7 +468,7 @@ func inLineRanges(rs [][2]int, line int) bool {
 
 // zoomShows reports whether line is in sight (not hidden by the zoom or
 // the title page): a follower that should not move the zoom asks.
-func (w *MainWindow) zoomShows(line int) bool {
+func (w zm) zoomShows(line int) bool {
 	return !inLineRanges(w.zoomHidden(), line)
 }
 
@@ -448,7 +492,7 @@ func (w *MainWindow) zoomEditor() bool {
 
 // zoomTo opens part k alone (at the dialogue level: its speeches), the
 // cursor in it.
-func (w *MainWindow) zoomTo(k int, dialogue bool) {
+func (w zm) zoomTo(k int, dialogue bool) {
 	z := w.zoomRead()
 	t := z.read.tree
 	if k <= 0 || k >= len(t.nodes) {
@@ -463,7 +507,7 @@ func (w *MainWindow) zoomTo(k int, dialogue bool) {
 	}
 	w.pinPart(k)
 	z.laid.ok = false
-	e := w.textEditor
+	e := w.scriptEditor()
 	line, _ := e.Buffer().Position(e.CursorOffset())
 	if from, to := partExtent(t, k, z.read.body); line < from || line >= to || !w.zoomShows(line) {
 		e.Navigate(func(b *buffer.Buffer) { b.SetCursor(b.LineStart(n.Line), false) })
@@ -477,17 +521,17 @@ func (w *MainWindow) zoomTo(k int, dialogue bool) {
 
 // zoomOff shows the whole script again (the state only: zoomShowAll is
 // the command).
-func (w *MainWindow) zoomOff() {
-	z := &w.zoom
+func (w zm) zoomOff() {
+	z := w.z()
 	z.on, z.dialogue, z.laid.ok, z.peek = false, false, false, false
-	if w.textEditor != nil {
-		w.textEditor.Buffer().SetPins(nil)
+	if w.scriptEditor() != nil {
+		w.scriptEditor().Buffer().SetPins(nil)
 	}
 }
 
 // zoomShowCursor lays the editor out again with the cursor in view.
-func (w *MainWindow) zoomShowCursor() {
-	w.textEditor.Navigate(func(*buffer.Buffer) {})
+func (w zm) zoomShowCursor() {
+	w.scriptEditor().Navigate(func(*buffer.Buffer) {})
 }
 
 // zoomChanged follows a change of the zoom: the bar, the commands' states.
@@ -501,12 +545,12 @@ func (w *MainWindow) zoomChanged() {
 }
 
 // openAloneHere is Open Alone: the deepest part at the cursor.
-func (w *MainWindow) openAloneHere() {
+func (w zm) openAloneHere() {
 	if !w.zoomEditor() {
 		return
 	}
 	z := w.zoomRead()
-	b := w.textEditor.Buffer()
+	b := w.scriptEditor().Buffer()
 	line, _ := b.Position(b.Cursor())
 	k := deepestAt(z.read.tree, line, z.read.body)
 	if k == 0 {
@@ -518,7 +562,7 @@ func (w *MainWindow) openAloneHere() {
 
 // openAloneAt opens alone the part whose first line is line (a heading,
 // a beat), from the outline, the cards, the source.
-func (w *MainWindow) openAloneAt(line int) {
+func (w zm) openAloneAt(line int) {
 	if !w.zoomEditor() {
 		return
 	}
@@ -546,13 +590,13 @@ func (w *MainWindow) goToFull(line int) {
 }
 
 // zoomShowAll is Show All: the whole script again, the cursor where it is.
-func (w *MainWindow) zoomShowAll() {
-	if !w.zoom.on {
+func (w zm) zoomShowAll() {
+	if !w.z().on {
 		w.setStatus(T("The whole script is shown"))
 		return
 	}
 	w.zoomOff()
-	w.textEditor.Refresh()
+	w.scriptEditor().Refresh()
 	w.zoomShowCursor()
 	w.zoomChanged()
 	w.setStatus(T("The whole script is shown"))
@@ -560,15 +604,15 @@ func (w *MainWindow) zoomShowAll() {
 
 // zoomOut is Zoom Out: the dialogue level back to its scene, a part to
 // the part it is in, the outermost to the whole script.
-func (w *MainWindow) zoomOut() {
-	z := &w.zoom
+func (w zm) zoomOut() {
+	z := w.z()
 	if !z.on {
 		w.setStatus(T("The whole script is shown"))
 		return
 	}
 	if z.dialogue {
 		z.dialogue, z.laid.ok = false, false
-		w.textEditor.Refresh()
+		w.scriptEditor().Refresh()
 		w.zoomShowCursor()
 		w.zoomChanged()
 		w.setStatus(T("Open alone: %s", w.partName(w.zoomPart())))
@@ -579,7 +623,7 @@ func (w *MainWindow) zoomOut() {
 		w.zoomShowAll()
 		return
 	}
-	parent := w.zoom.read.tree.nodes[k].Parent
+	parent := w.z().read.tree.nodes[k].Parent
 	if parent <= 0 {
 		w.zoomShowAll()
 		return
@@ -590,13 +634,13 @@ func (w *MainWindow) zoomOut() {
 // zoomIn is Zoom In: from the whole script the outermost part at the
 // cursor, from a part the part in it at the cursor, from a scene its
 // dialogue level.
-func (w *MainWindow) zoomIn() {
+func (w zm) zoomIn() {
 	if !w.zoomEditor() {
 		return
 	}
 	z := w.zoomRead()
 	t := z.read.tree
-	b := w.textEditor.Buffer()
+	b := w.scriptEditor().Buffer()
 	line, _ := b.Position(b.Cursor())
 	p := 0
 	if z.on {
@@ -630,7 +674,7 @@ func (w *MainWindow) zoomIn() {
 
 // zoomDialogue is Dialogue Only: the cursor's scene's speeches alone, or
 // back to the whole scene.
-func (w *MainWindow) zoomDialogue() {
+func (w zm) zoomDialogue() {
 	if !w.zoomEditor() {
 		return
 	}
@@ -640,7 +684,7 @@ func (w *MainWindow) zoomDialogue() {
 		return
 	}
 	t := z.read.tree
-	b := w.textEditor.Buffer()
+	b := w.scriptEditor().Buffer()
 	line, _ := b.Position(b.Cursor())
 	for k := deepestAt(t, line, z.read.body); k > 0; k = t.nodes[k].Parent {
 		if t.nodes[k].Kind == nodeScene {
@@ -653,8 +697,8 @@ func (w *MainWindow) zoomDialogue() {
 
 // zoomPage is Next Part (dir 1) and Previous Part (-1): the next part of
 // the level open, the next speech at the dialogue level.
-func (w *MainWindow) zoomPage(dir int) {
-	z := &w.zoom
+func (w zm) zoomPage(dir int) {
+	z := w.z()
 	if !z.on {
 		w.setStatus(T("Nothing is open alone: Open Alone a scene or a section first"))
 		return
@@ -705,9 +749,9 @@ func pageEnd(kind nodeKind, dir int) string {
 
 // pageSpeech goes to the next (previous) speech in a scene, the zoom
 // along to its scene.
-func (w *MainWindow) pageSpeech(dir int) {
-	z := &w.zoom
-	e := w.textEditor
+func (w zm) pageSpeech(dir int) {
+	z := w.z()
+	e := w.scriptEditor()
 	line, _ := e.Buffer().Position(e.CursorOffset())
 	ss := w.zoomSpeeches()
 	t := z.read.tree
@@ -758,8 +802,8 @@ func (w *MainWindow) pageSpeech(dir int) {
 // partName is how the breadcrumb and the status call part k: a
 // section's heading, a scene by its number (Scene 14), a beat's first
 // words.
-func (w *MainWindow) partName(k int) string {
-	t := w.zoom.read.tree
+func (w zm) partName(k int) string {
+	t := w.z().read.tree
 	if k <= 0 || t == nil || k >= len(t.nodes) {
 		return T("Script")
 	}
@@ -774,6 +818,28 @@ func (w *MainWindow) partName(k int) string {
 		return T("Scene %d", num)
 	}
 	return t.name(k)
+}
+
+// crumbs are the way back up from the part open alone, as the
+// breadcrumb names them (Script, Act 2, Sequence 3, Scene 14, Dialogue),
+// and the parts after Script, outermost first; none while nothing is.
+func (w zm) crumbs() (names []string, chain []int) {
+	z := w.z()
+	if !z.on || z.laid.part <= 0 || z.read.tree == nil || z.laid.part >= len(z.read.tree.nodes) {
+		return nil, nil
+	}
+	t := z.read.tree
+	for k := z.laid.part; k > 0; k = t.nodes[k].Parent {
+		chain = append([]int{k}, chain...)
+	}
+	names = []string{T("Script")}
+	for _, k := range chain {
+		names = append(names, w.partName(k))
+	}
+	if z.dialogue {
+		names = append(names, T("Dialogue"))
+	}
+	return names, chain
 }
 
 // --- the breadcrumb ---
@@ -829,18 +895,7 @@ func (w *MainWindow) zoomBarShow() {
 	if z.laid.part <= 0 || z.read.tree == nil || z.laid.part >= len(z.read.tree.nodes) {
 		return // its heading being retyped: the crumbs as they were
 	}
-	t := z.read.tree
-	var chain []int
-	for k := z.laid.part; k > 0; k = t.nodes[k].Parent {
-		chain = append([]int{k}, chain...)
-	}
-	names := []string{T("Script")}
-	for _, k := range chain {
-		names = append(names, w.partName(k))
-	}
-	if z.dialogue {
-		names = append(names, T("Dialogue"))
-	}
+	names, chain := w.zm().crumbs()
 	shown := strings.Join(names, "\x00")
 	if shown != b.shown {
 		b.shown = shown
@@ -882,16 +937,15 @@ func (w *MainWindow) zoomBarShow() {
 // --- per script: Hide Title Page ---
 
 // toggleTitleHidden is View > Hide Title Page.
-func (w *MainWindow) toggleTitleHidden() {
+func (w zm) toggleTitleHidden() {
 	hide := !w.titleHidden()
-	w.hideTitleUnsaved = w.keepPerScript(hideTitlePref, w.currentFile, hide, w.hideTitleUnsaved)
-	w.zoom.titleFor, w.zoom.titleHide, w.zoom.peek, w.zoom.laid.ok = w.currentFile, hide, false, false
-	if w.textEditor != nil {
-		w.textEditor.Refresh()
+	w.doc().hideTitleUnsaved = w.doc().keepPerScript(hideTitlePref, w.doc().currentFile, hide, w.doc().hideTitleUnsaved)
+	w.z().titleFor, w.z().titleHide, w.z().peek, w.z().laid.ok = w.doc().currentFile, hide, false, false
+	if w.scriptEditor() != nil {
+		w.scriptEditor().Refresh()
 		w.zoomShowCursor()
 	}
-	w.ribbonRefresh()
-	w.refreshMenu()
+	w.zoomChanged()
 	if hide {
 		w.setStatus(T("Title page hidden in this script: View > Hide Title Page shows it again"))
 	} else {
@@ -901,11 +955,11 @@ func (w *MainWindow) toggleTitleHidden() {
 
 // perScript reports whether the script is in the preference's list of
 // paths (unsaved: the window's own).
-func (w *MainWindow) perScript(pref string, unsaved bool) bool {
-	if w.currentFile == "" || w.settings == nil {
+func (w zm) perScript(pref string, unsaved bool) bool {
+	if w.doc().currentFile == "" || w.doc().settings == nil {
 		return unsaved
 	}
-	return slices.Contains(w.settings.GetStringSlice(pref), absPath(w.currentFile))
+	return slices.Contains(w.doc().settings.GetStringSlice(pref), absPath(w.doc().currentFile))
 }
 
 // keepPerScript puts the script at path in the preference's list or
@@ -951,13 +1005,13 @@ func (w *docFile) titleHiddenAfterRename(from, to string) {
 
 // titleHiddenFollow shows the script's title page as the script has it
 // hidden or not, after another script came (Open, New, Save As).
-func (w *MainWindow) titleHiddenFollow() {
-	z := &w.zoom
+func (w zm) titleHiddenFollow() {
+	z := w.z()
 	was := z.titleHide
 	z.titleFor = "-" // read again
-	if w.textEditor != nil && w.titleHidden() != was {
+	if w.scriptEditor() != nil && w.titleHidden() != was {
 		z.laid.ok = false
-		w.textEditor.Refresh()
+		w.scriptEditor().Refresh()
 	}
 }
 
@@ -965,25 +1019,25 @@ func (w *MainWindow) titleHiddenFollow() {
 // replaced, then the cursor put where the moved part went): nothing is
 // hidden meanwhile, and after it the part open alone is the cursor's.
 // defer w.zoomAcross()()
-func (w *MainWindow) zoomAcross() func() {
-	z := &w.zoom
+func (w zm) zoomAcross() func() {
+	z := w.z()
 	if !z.on {
 		return func() {}
 	}
 	z.held++
 	return func() {
 		z.held--
-		if z.held > 0 || !z.on || w.textEditor == nil {
+		if z.held > 0 || !z.on || w.scriptEditor() == nil {
 			return
 		}
 		w.zoomRead()
-		b := w.textEditor.Buffer()
+		b := w.scriptEditor().Buffer()
 		cur, _ := b.Position(b.Cursor())
 		if k := z.holding(z.read.tree, cur); k >= 0 {
 			w.pinPart(k)
 		}
 		z.laid.ok = false
-		w.textEditor.Refresh()
+		w.scriptEditor().Refresh()
 		w.zoomShowCursor()
 	}
 }
@@ -991,8 +1045,8 @@ func (w *MainWindow) zoomAcross() func() {
 // sceneSpeeches are the speeches of the scene in lines [from, to), read
 // from its lines alone (at each key while its dialogue shows: the whole
 // script's parse would be a long script's cost every key).
-func (w *MainWindow) sceneSpeeches(from, to int) []structure.Speech {
-	lines := strings.Split(w.textEditor.Text(), "\n")
+func (w zm) sceneSpeeches(from, to int) []structure.Speech {
+	lines := strings.Split(w.scriptEditor().Text(), "\n")
 	to = min(to, len(lines))
 	if from >= to {
 		return nil

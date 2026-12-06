@@ -122,6 +122,9 @@ type docFile struct {
 	// replaces it (openPath), and reading the PDF again asks nothing
 	fixupFrom  string
 	filledWith string
+	// zoom is a part of the script open alone, the title page hidden
+	// (zoom.go)
+	zoom zoomState
 	// the keys' state: the Final Draft flow's (keyflow.go), the ex line's
 	// (ex.go)
 	flow    keyFlow

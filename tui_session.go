@@ -67,6 +67,8 @@ type tuiSession struct {
 	// newFormat is the format New starts a script in, picked for this
 	// terminal (set.newFormat, tui_forms.go); "" the settings'
 	newFormat string
+	// folds are the editor's folds (tui_folds.go)
+	folds *folds
 }
 
 // newTUISession is a session in a terminal, with the file at path open
@@ -78,9 +80,10 @@ func newTUISession(settings *Settings, path string) (*tuiSession, error) {
 	e.Syntax = true
 	t.ed = e
 	e.OnEnter = func() bool { return enterLine(t, e) }
-	e.OnTab = func() bool { return flowTab(t) }
+	e.OnTab = func() bool { return t.folds.cycleHere() || flowTab(t) } // Tab at a heading's start cycles its fold (editor_folds.go)
 	t.vim = attachKeys(t, e, true)
-	// the outline's jumps (gj gk); folding and Open Alone are the window's
+	t.attachFolds() // folding and Open Alone, as the window's (tui_folds.go)
+	// the outline's jumps (gj gk)
 	t.vim.org = func(c string) bool {
 		switch c {
 		case "gj", "gk":
@@ -90,9 +93,6 @@ func newTUISession(settings *Settings, path string) (*tuiSession, error) {
 			return true
 		}
 		return false
-	}
-	t.vim.fold = func(rune) {
-		t.setStatus(tuiWayOut(cmd("view.foldHere"), t.cmdEnv(), t.currentFile))
 	}
 	e.OnTaggedStep = t.onTaggedStep // Keep Mine's step (tui_revision.go)
 	e.OnChanged = func(text string) {
@@ -194,6 +194,7 @@ func (t *tuiSession) show(r opened) {
 	}
 	t.dropUnsavedExtras()
 	t.docFile = docFile{settings: t.settings, exState: t.exState} // the ex line's history stays
+	t.foldsAnew()
 	t.takeOpened(r)
 	t.diffs, t.stepped = nil, nil
 	t.applyFormat()
@@ -239,6 +240,7 @@ func (t *tuiSession) newDoc(markdown bool, text string) {
 	t.dropRenameUndo() // another document: the last rename is not taken back now
 	t.dropUnsavedExtras()
 	t.docFile = docFile{settings: t.settings, exState: t.exState} // the ex line's history stays
+	t.foldsAnew()
 	t.markdown = markdown
 	t.ownFormat = t.newFormat // New as:'s, else the settings'
 	t.language = t.languageFor(t.lex(), "")

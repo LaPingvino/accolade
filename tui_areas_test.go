@@ -8,10 +8,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/lexington/rules"
+	"github.com/gdamore/tcell/v2"
 )
 
 // Merge Changes in the window and in the terminal: the same base found,
@@ -633,4 +636,101 @@ func fixupBlockOf(text string) string {
 	}
 	j := strings.Index(text[i:], "*/")
 	return text[i : i+j+2]
+}
+
+// shownLines are the lines an editor lays out (folded and hidden ones
+// left out), a folded heading marked with …
+func shownLines(e *editor.ScriptEditor) string {
+	v := e.View()
+	var out []string
+	last := -1
+	for _, r := range v.Layout.Rows {
+		if r.Line == last {
+			continue
+		}
+		last = r.Line
+		s := strconv.Itoa(r.Line)
+		if v.Folded[r.Line] || v.Blocks[r.Line] {
+			s += "…"
+		}
+		out = append(out, s)
+	}
+	return strings.Join(out, " ")
+}
+
+// Folding and Open Alone in the window and in the terminal: the same
+// lines shown after each command, the part open alone named, the cursor
+// kept out of what is hidden.
+func TestTUIFoldingBothFrontEnds(t *testing.T) {
+	const script = "Title: Kite\n\n# Act One\n\nINT. KITCHEN - NIGHT\n\nANNA\nHello.\n\nThe kettle boils.\n\nBEN\nHi.\n\nEXT. YARD - DAY\n\nDogs bark.\n\n# Act Two\n\nINT. HALL - DAY\n\nRain.\n"
+	w, path := scriptWindow(t, script)
+	m, ts := tuiOn(t, w.settings, path)
+	at := func(s string) int { return len([]rune(script[:strings.Index(script, s)])) }
+	both := func(id string, cursor int) {
+		t.Helper()
+		if cursor >= 0 {
+			w.textEditor.SetCursorOffset(cursor)
+			ts.ed.SetCursorOffset(cursor)
+		}
+		runCmd(w, id)
+		if err := ts.runCommand(cmd(id), ""); err != nil {
+			t.Fatalf("%s: %v", id, err)
+		}
+		m.draw()
+		if got, want := shownLines(ts.ed), shownLines(w.textEditor); got != want {
+			t.Fatalf("%s: the terminal shows %s, the window %s", id, got, want)
+		}
+		if got, want := ts.ed.CursorOffset(), w.textEditor.CursorOffset(); got != want {
+			t.Errorf("%s: the cursor at %d in the terminal, %d in the window", id, got, want)
+		}
+	}
+	all := shownLines(ts.ed)
+	both("view.foldHere", at("ANNA"))
+	if shownLines(ts.ed) == all || !strings.Contains(shownLines(ts.ed), "4…") {
+		t.Fatalf("not folded: %s", shownLines(ts.ed))
+	}
+	if !strings.Contains(strings.Join(screenText(m.s.(tcell.SimulationScreen)), "\n"), "INT. KITCHEN - NIGHT …") {
+		t.Errorf("no fold marker:\n%s", strings.Join(screenText(m.s.(tcell.SimulationScreen)), "\n"))
+	}
+	both("view.unfoldAll", -1)
+	both("view.foldSections", -1)
+	both("view.headingsOnly", -1)
+	both("view.unfoldAll", -1)
+	// Open Alone: the scene, its name on the info row; the next one; its
+	// speeches alone
+	both("view.openAlone", at("Hello"))
+	if shownLines(ts.ed) == all {
+		t.Fatal("Open Alone shows all")
+	}
+	if !strings.Contains(strings.Join(screenText(m.s.(tcell.SimulationScreen)), "\n"), "Script › Act One › Scene 1") {
+		t.Errorf("the part not named:\n%s", strings.Join(screenText(m.s.(tcell.SimulationScreen)), "\n"))
+	}
+	tuiType(m, "<Up><Up><Up><Up><Up><Up><Up><Up>")
+	if line, _ := ts.ed.Buffer().Position(ts.ed.CursorOffset()); ts.ed.HiddenLine(line) {
+		t.Errorf("the cursor on line %d, out of sight", line)
+	}
+	both("view.nextPart", -1)
+	both("view.showAll", -1)
+	both("view.dialogueOnly", at("Hello"))
+	if strings.Contains(" "+shownLines(ts.ed)+" ", " 9 ") || !strings.Contains(" "+shownLines(ts.ed)+" ", " 7 ") {
+		t.Errorf("Dialogue Only shows %s", shownLines(ts.ed))
+	}
+	both("view.showAll", -1)
+	if shownLines(ts.ed) != all {
+		t.Errorf("Show All: %s, was %s", shownLines(ts.ed), all)
+	}
+	both("view.hideTitlePage", 0)
+	both("view.hideTitlePage", -1)
+	// vim's z keys fold as the window's
+	ts.settings.SetString("editor-keys", "vim")
+	ts.vim.reset(true)
+	ts.ed.SetCursorOffset(at("Dogs"))
+	tuiType(m, "zc")
+	if !strings.Contains(shownLines(ts.ed), "14…") {
+		t.Errorf("zc: %s", shownLines(ts.ed))
+	}
+	tuiType(m, "zR")
+	if shownLines(ts.ed) != all {
+		t.Errorf("zR: %s", shownLines(ts.ed))
+	}
 }

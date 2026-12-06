@@ -150,7 +150,6 @@ type MainWindow struct {
 	reviewing   *pagesReview   // revised pages being put over a version, nil none (versions_overlay_view.go)
 	versionText *versionTextView
 	scriptFolds *folds    // the script editor's (editor_folds.go)
-	zoom        zoomState // a part of the script open alone, the title page hidden (zoom.go)
 	// the Table Read (tableread_view.go), its reading again as typing pauses
 	tableRead      *tableReadView
 	tableReadTimer *uiTimer

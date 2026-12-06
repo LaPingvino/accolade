@@ -185,9 +185,7 @@ var tuiWindowOnly = map[string]string{
 	"versions.import": "", "versions.addDocument": "",
 	"versions.editHistory": "", "set.draftsSide": "",
 	// View
-	"view.preview": tuiExportPDF, "view.foldHere": "", "view.foldSections": "", "view.headingsOnly": "",
-	"view.unfoldAll": "", "view.openAlone": "", "view.zoomIn": "", "view.zoomOut": "", "view.showAll": "",
-	"view.nextPart": "", "view.previousPart": "", "view.dialogueOnly": "", "view.hideTitlePage": tuiPDF + " -notitlepage",
+	"view.preview": tuiExportPDF,
 	"view.timelineStrip": "", "view.fullscreen": "",
 	"view.nextPane": "", "view.previousPane": "", "view.keyTips": "",
 	"view.references": "", "view.changes": "", "view.dock": "", "view.paneTop": "", "view.paneBottom": "",
@@ -261,6 +259,9 @@ func applyTUIMarks(r *registry) {
 		mark(id, tuiMark{run: run})
 	}
 	for id, run := range tuiStripsRuns() { // the stripboard as a table (tui_strips.go)
+		mark(id, tuiMark{run: run})
+	}
+	for id, run := range tuiFoldRuns() { // folding and Open Alone (tui_folds.go)
 		mark(id, tuiMark{run: run})
 	}
 	for id, run := range tuiWritingRuns() { // the writing pickers, Fix Lines, Fix-Up (tui_writing.go)

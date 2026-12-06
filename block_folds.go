@@ -61,7 +61,7 @@ type blockLabel struct {
 
 // blocksOf are the script's blocks that fold, read once a text.
 func (f *folds) blocksOf() []blockFold {
-	if !f.blocks || f.w.markdown {
+	if !f.blocks || f.w.isMarkdown() {
 		return nil
 	}
 	b := &f.bl
@@ -231,20 +231,27 @@ func blockName(k blockKind) string {
 
 // blockSummary is what a block's folded line says after its name.
 func (w *MainWindow) blockSummary(b *blockFold, text, inside string) string {
+	n := 0
+	if s := w.source; s != nil && len(s.passages) > 0 {
+		for _, p := range s.passages {
+			if p.linkable() {
+				n++
+			}
+		}
+	}
+	return blockSummaryOf(b, text, inside, w.sourceName(w.sourceRef()), n)
+}
+
+// blockSummaryOf is what a block's folded line says after its name: the
+// source's by its name and its passages that link (none read: its
+// words).
+func blockSummaryOf(b *blockFold, text, inside, sourceName string, passages int) string {
 	var parts []string
 	switch b.kind {
 	case blockNotes:
 		parts = notesSummary(inside)
 	case blockSource:
-		name := w.sourceName(w.sourceRef())
-		n := 0
-		if s := w.source; s != nil && len(s.passages) > 0 {
-			for _, p := range s.passages {
-				if p.linkable() {
-					n++
-				}
-			}
-		}
+		name, n := sourceName, passages
 		if n > 0 {
 			parts = append(parts, name+", "+nCount(n, "%s passage", "%s passages"))
 		} else {

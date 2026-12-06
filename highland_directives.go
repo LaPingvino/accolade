@@ -101,7 +101,7 @@ func findMarkers(body string) []markerAt {
 
 // includeFull is the file an include names, from the script's folder; ""
 // when the script has none (not saved, or in the browser).
-func (w *MainWindow) includeFull(p string) string {
+func (w *docFile) includeFull(p string) string {
 	if filepath.IsAbs(p) {
 		return p
 	}
@@ -296,7 +296,11 @@ func (w *MainWindow) includeOnLine(line int) (includeLine, bool) {
 	if w.markdown {
 		return includeLine{}, false
 	}
-	text := w.textEditor.Text()
+	return includeAt(w.textEditor.Text(), line)
+}
+
+// includeAt is the include on line of text, if it has one there.
+func includeAt(text string, line int) (includeLine, bool) {
 	for _, inc := range findIncludes(text[:bodyEndByte(text)]) {
 		if inc.line == line {
 			return inc, true
@@ -614,4 +618,14 @@ func replacePageText(b *buffer.Buffer, start, end int, name, value string) {
 		}
 	}
 	b.Replace(start, end, "")
+}
+
+// foldInclude shows the file an include on line names (zo, za on it),
+// reporting whether there was one (the folds' foldHost).
+func (w *MainWindow) foldInclude(line int) bool {
+	inc, ok := w.includeOnLine(line)
+	if ok {
+		w.showInclude(inc)
+	}
+	return ok
 }
