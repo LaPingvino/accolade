@@ -35,8 +35,8 @@ func TestChangedLine(t *testing.T) {
 		var words map[string]string
 		if c.how == translateHeadings {
 			words = map[string]string{}
-			for _, p := range machineLex().proposedWords(c.line, c.from, c.to) {
-				words[p.tag] = p.word
+			for _, p := range machineLex().ProposedWords(c.line, c.from, c.to) {
+				words[p.Word] = p.Proposed
 			}
 		}
 		if got, _, _ := machineLex().changedLine(c.line, c.from, c.to, c.how, words); got != c.want {
@@ -47,8 +47,8 @@ func TestChangedLine(t *testing.T) {
 
 func TestProposedWords(t *testing.T) {
 	text := "Title: X\n\nINT. ROOM - DAY\n\nHe waits.\n\nEXT. ROAD - NIGHT\n\nINT. HALL\n\nEST. CITY - DAY\n"
-	props := machineLex().proposedWords(text, "en", "nl")
-	want := []wordProposal{{"INT", 2, "BIN."}, {"EXT", 1, "BUI."}, {"EST", 1, "BUI."}}
+	props := machineLex().ProposedWords(text, "en", "nl")
+	want := []rules.WordProposal{{"INT", 2, "BIN."}, {"EXT", 1, "BUI."}, {"EST", 1, "BUI."}}
 	if len(props) != len(want) {
 		t.Fatalf("got %v, want %v", props, want)
 	}
@@ -162,7 +162,7 @@ func TestActionLinesKeepAction(t *testing.T) {
 		}
 	}
 	// a ! that is there for another reason stays
-	if got := machineLex().actionLine("!SHOUTING IN CAPS", "eo", "en"); got != "!SHOUTING IN CAPS" {
+	if got := machineLex().ActionLine("!SHOUTING IN CAPS", "eo", "en"); got != "!SHOUTING IN CAPS" {
 		t.Errorf("other !: %q", got)
 	}
 }
