@@ -191,6 +191,7 @@ pdf_check.go "Export HTML and print it from a browser (Save as PDF) instead."
 pdf_check.go "Print it instead (File > Print…), and choose Save as PDF in the print dialog."
 pictures.go *
 preferences_dialog.go "English"
+preferences_dialog.go "heading pattern"
 preferences_dialog.go "dark mode"
 preferences_dialog.go "lock pages"
 preferences_dialog.go "quick access"
