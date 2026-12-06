@@ -86,6 +86,22 @@ func (w *MainWindow) followSceneNumbers() {
 	w.followNumbers(false)
 }
 
+// followSceneNumbersIn is followSceneNumbers in any session: a terminal
+// follows the script as it is now.
+func followSceneNumbersIn(s session) {
+	if w, ok := s.(*MainWindow); ok {
+		w.followSceneNumbers()
+		return
+	}
+	d, e := s.doc(), s.scriptEditor()
+	if d.markdown || e == nil {
+		return
+	}
+	text := e.Text()
+	d.followRenamedIn(text)
+	d.followNumbersIn(text, false)
+}
+
 // noteNumbers takes the text's numbers as seen, renaming nothing: a
 // change that brought the extras along itself (a structural move, its
 // Undo and Redo), where numbers in another order are scenes that moved,

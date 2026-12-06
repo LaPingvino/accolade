@@ -169,3 +169,81 @@ func TestTUICharacters(t *testing.T) {
 		t.Errorf("renamed into ANNA: %q", ts.status)
 	}
 }
+
+// numbersScript is a script to number: three scenes, the second typed
+// with its own number.
+const numbersScript = "INT. HALL - DAY\n\nAnna waits.\n\nEXT. YARD - NIGHT #7#\n\nRain.\n\nINT. KITCHEN - DAY\n\nTea.\n"
+
+// The scene numbers in the terminal as in the window: Lock, Omit,
+// Restore, Number Scenes in Headings, Unlock (asked, Keep or Remove) and
+// Renumber (its form), the same text in both.
+func TestTUISceneNumbersBothFrontEnds(t *testing.T) {
+	w := newTestWindow(t, numbersScript)
+	m, s := newTestTUI(t, numbersScript, "standard", 100, 40)
+	ts := m.t
+	same := func(step string) {
+		t.Helper()
+		if got, want := ts.ed.Text(), w.textEditor.Text(); got != want {
+			t.Fatalf("%s: the terminal\n%s\nthe window\n%s", step, got, want)
+		}
+	}
+	run := func(id string) {
+		t.Helper()
+		if !cmd(id).inTUI() {
+			t.Fatalf("%s is the window's", id)
+		}
+		if err := ts.runCommand(cmd(id), ""); err != nil {
+			t.Fatalf("%s: %v", id, err)
+		}
+		m.draw()
+	}
+	w.lockSceneNumbers()
+	run("production.lockNumbers")
+	same("lock")
+	if !strings.Contains(ts.ed.Text(), "EXT. YARD - NIGHT #7#") || !strings.Contains(ts.status, "locked") {
+		t.Fatalf("not locked: %q\n%s", ts.status, ts.ed.Text())
+	}
+	at := func(e interface{ SetCursorOffset(int) }, text, word string) { e.SetCursorOffset(strings.Index(text, word)) }
+	at(w.textEditor, w.textEditor.Text(), "Tea.")
+	at(ts.ed, ts.ed.Text(), "Tea.")
+	w.omitScene()
+	run("production.omit")
+	same("omit")
+	if !strings.Contains(ts.ed.Text(), "OMITTED") {
+		t.Fatalf("not omitted:\n%s", ts.ed.Text())
+	}
+	at(w.textEditor, w.textEditor.Text(), "OMITTED")
+	at(ts.ed, ts.ed.Text(), "OMITTED")
+	w.restoreScene()
+	run("production.restore")
+	same("restore")
+	// Unlock: asked, Remove the numbers the lock gave (the 7 typed stays)
+	w.unlockNow(true)
+	run("production.unlockNumbers")
+	if ts.list == nil || !onScreen(s, "Keep the numbers: every number stays as it is.") {
+		t.Fatalf("Unlock asks nothing (%q):\n%s", ts.status, ts.ed.Text())
+	}
+	tuiType(m, "r")
+	same("unlock")
+	if !strings.Contains(ts.ed.Text(), "#7#") || strings.Contains(ts.ed.Text(), "#1#") {
+		t.Fatalf("the typed number went, or the lock's stayed:\n%s", ts.ed.Text())
+	}
+	// Renumber: Clean 1…n, from the form as it opens
+	w.lockSceneNumbers()
+	run("production.lockNumbers")
+	w.renumberNow()
+	run("production.renumber")
+	if !onScreen(s, "OMITTED: Drop them, close the gaps") {
+		t.Fatalf("the renumber form:\n%s", strings.Join(screenText(s), "\n"))
+	}
+	tuiType(m, "<C-s>")
+	same("renumber")
+	if !strings.Contains(ts.ed.Text(), "#3#") {
+		t.Fatalf("not renumbered 1…n: %q\n%s", ts.status, ts.ed.Text())
+	}
+	// Number Scenes in Headings, for a script in a language whose
+	// headings take them; here on and off as #n#
+	w.toggleNumbersInHeadings()
+	run("format.numberScenes")
+	same("number scenes")
+}

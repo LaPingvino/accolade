@@ -3,7 +3,9 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"strings"
 )
 
 // The window's commands that ask something, given in the terminal through
@@ -35,7 +37,96 @@ func tuiFormRuns() map[string]func(t *tuiSession, arg string) error {
 			stepToCharacter(t, m, c, -1)
 		}),
 		"chars.scenes": onChar(func(t *tuiSession, m *charModel, key string) { t.showTheirScenes(m, key) }),
+		// the scene numbers
+		"production.lockNumbers":   func(t *tuiSession, _ string) error { lockSceneNumbersIn(t); return nil },
+		"production.omit":          func(t *tuiSession, _ string) error { omitSceneIn(t); return nil },
+		"production.restore":       func(t *tuiSession, _ string) error { restoreSceneIn(t); return nil },
+		"format.numberScenes":      func(t *tuiSession, _ string) error { toggleNumbersInHeadingsIn(t); return nil },
+		"production.unlockNumbers": (*tuiSession).unlockArg,
+		"production.renumber":      func(t *tuiSession, _ string) error { return t.askRenumber() },
 	}
+}
+
+// unlockArg unlocks the scene numbers keeping them or removing the ones
+// the lock gave (arg keep or remove), else asks which, as the window's
+// Unlock dialog does.
+func (t *tuiSession) unlockArg(arg string) error {
+	text := t.ed.Text()
+	if !sceneLockOf(text).locked {
+		return errors.New(T("The scene numbers are not locked"))
+	}
+	switch strings.ToLower(strings.TrimSpace(arg)) {
+	case "keep":
+		unlockNumbersIn(t, false)
+		return nil
+	case "remove":
+		unlockNumbersIn(t, true)
+		return nil
+	case "":
+	default:
+		return fmt.Errorf(T(":unlock takes keep or remove, not %s"), arg)
+	}
+	question, _, gone := unlockQuestion(&t.docFile, text)
+	if gone == 0 { // nothing the lock gave: only Keep
+		askerOf(t).askYesNo(T("Unlock Scene Numbers"), question, T("Keep the Numbers"), T("Cancel"), false, func(a answer) {
+			if a == answerYes {
+				unlockNumbersIn(t, false)
+			}
+		})
+		return nil
+	}
+	askerOf(t).askYesNo(T("Unlock Scene Numbers"), question, T("Keep the Numbers"), T("Remove the Numbers"), true, func(a answer) {
+		if a != answerCancel {
+			unlockNumbersIn(t, a == answerNo)
+		}
+	})
+	return nil
+}
+
+// askRenumber asks Renumber Scenes…'s choices as a form (the window's
+// dialog's, renumber_dialog.go), first as its preset would set them, and
+// renumbers as they say.
+func (t *tuiSession) askRenumber() error {
+	text := t.ed.Text()
+	heads := sceneHeads(text[:bodyEndByte(text)], t.sceneStarts())
+	numbered := false
+	for _, h := range heads {
+		numbered = numbered || h.num != ""
+	}
+	if !numbered {
+		return errors.New(T("No scene numbers to renumber: Lock Scene Numbers numbers the scenes"))
+	}
+	ctx := renumberContextIn(t, text, heads)
+	c := cleanChoice()
+	if issued, _ := t.firstIssue(); issued {
+		if chain, err := t.revisionChainNow(); err == nil {
+			c = sentChoice(sentNumbers(chain, t.sceneStarts(), heads), ctx.printRuns)
+		}
+	}
+	labels := make([]string, len(heads))
+	for i, h := range heads {
+		labels[i] = sceneLabel(i, h)
+	}
+	from, to := ctx.selFrom, ctx.selTo
+	fields := []askField{
+		{label: T("Scenes"), kind: askChoice, choices: trAll(scopeOptions), chosen: int(c.Scope)},
+		{label: T("From"), kind: askChoice, choices: labels, chosen: from, hint: T(scopeOptions[scopeRange])},
+		{label: T("To"), kind: askChoice, choices: labels, chosen: to},
+		{label: T("List"), kind: askChoice, choices: trAll(listOptions), chosen: int(c.List)},
+		{label: T("Numbers"), kind: askText, text: c.Numbers, hint: T("5, 12A, 20-24 (a range: as the script has them)")},
+		{label: T("Letters"), kind: askChoice, choices: trAll(letterOptions), chosen: map[bool]int{false: 0, true: 1}[c.KeepLetters]},
+		{label: T("OMITTED"), kind: askChoice, choices: trAll(omittedOptions), chosen: int(c.Omitted)},
+	}
+	askerOf(t).askForm(askForm{title: cmd("production.renumber").labelIn(t.cmdEnv()), ok: T("Renumber"), fields: fields}, func(fs []askField) {
+		c := renumberChoice{
+			Scope: renumberScope(max(fs[0].chosen, 0)), From: max(fs[1].chosen, 0), To: max(fs[2].chosen, 0),
+			List: renumberList(max(fs[3].chosen, 0)), Numbers: fs[4].text, KeepLetters: fs[5].chosen == 1,
+			Omitted: omittedChoice(max(fs[6].chosen, 0)),
+		}
+		t.rememberChoice(c)
+		renumberWithIn(t, c, renumberContextIn(t, t.ed.Text(), heads))
+	})
+	return nil
 }
 
 // tuiCharactersEnv: in a terminal the characters are always at hand (a

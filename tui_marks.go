@@ -162,7 +162,7 @@ var tuiWindowOnly = map[string]string{
 	// Edit
 	"edit.fixLines": "lexington -corrections",
 	// Format, writing
-	"format.language": "", "format.color": "", "format.numberScenes": tuiPDF + " -number",
+	"format.language": "", "format.color": "",
 	"write.storyboardFrame": "", "write.newFrame": "", "write.editFrame": "", "file.importStoryboarder": "",
 	"write.newScene": "",
 	"write.place":    "", "write.character": "", "write.elementKind": "",
@@ -174,8 +174,7 @@ var tuiWindowOnly = map[string]string{
 	"source.linkUp": "", "source.linkGuess": "", "source.update": "", "source.sections": "", "source.middle": "",
 	"source.learned": "", "source.lock": "", "source.unlock": "", "source.relinkFromHere": "", "view.source": "",
 	// Production
-	"production.lockNumbers": "", "production.unlockNumbers": "", "production.renumber": "",
-	"production.omit": "", "production.restore": "", "production.issue": "", "production.withdraw": "",
+	"production.issue": "", "production.withdraw": "",
 	"production.lockPages": tuiPDF + " -lockpages", "production.unlockPages": "", "production.revisedPages": "",
 	"production.compare": "", "production.tag": "", "production.untag": "", "production.showTags": "",
 	"production.breakdown": "", "production.nextScene": "", "production.sceneDone": "", "production.sheets": "",

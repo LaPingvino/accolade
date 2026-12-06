@@ -89,7 +89,7 @@ func sentChoice(sent string, printRuns bool) renumberChoice {
 }
 
 // lastChoice is the last used choice, if one is kept.
-func (w *MainWindow) lastChoice() (renumberChoice, bool) {
+func (w *docFile) lastChoice() (renumberChoice, bool) {
 	var c renumberChoice
 	if w.settings == nil {
 		return c, false
@@ -105,7 +105,7 @@ func (w *MainWindow) lastChoice() (renumberChoice, bool) {
 }
 
 // rememberChoice keeps c as the last used.
-func (w *MainWindow) rememberChoice(c renumberChoice) {
+func (w *docFile) rememberChoice(c renumberChoice) {
 	if w.settings == nil {
 		return
 	}
@@ -140,7 +140,12 @@ func sceneIndexOf(heads []sceneHead, line int) int {
 
 // renumberContextNow is the window's: its cursor and selection now.
 func (w *MainWindow) renumberContextNow(text string, heads []sceneHead) renumberContext {
-	e := w.textEditor
+	return renumberContextIn(w, text, heads)
+}
+
+// renumberContextIn is a session's: its cursor and selection now.
+func renumberContextIn(s session, text string, heads []sceneHead) renumberContext {
+	w, e := s.doc(), s.scriptEditor()
 	b := e.Buffer()
 	cursorLine, _ := b.Position(e.CursorOffset())
 	ctx := renumberContext{cursor: sceneIndexOf(heads, cursorLine)}

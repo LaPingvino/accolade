@@ -109,7 +109,7 @@ func wordsDialect(starts []string) *fountain.Dialect {
 // numbersInHeadings tells whether the script has its scene numbers in
 // its headings, kept in step: its line, else the language's default
 // (not for a script whose headings have none in their words).
-func (w *MainWindow) numbersInHeadings(text string) bool {
+func (w *docFile) numbersInHeadings(text string) bool {
 	if w.markdown {
 		return false
 	}
@@ -123,7 +123,7 @@ func (w *MainWindow) numbersInHeadings(text string) bool {
 }
 
 // numbersByDefault is the choice without the line.
-func (w *MainWindow) numbersByDefault(text string) bool {
+func (w *docFile) numbersByDefault(text string) bool {
 	if !languageNumbersHeadings(w.lex().Language(w.language)) {
 		return false
 	}
@@ -141,7 +141,7 @@ func (w *MainWindow) numbersByDefault(text string) bool {
 
 // mayNumberInHeadings is the cheap part of numbersInHeadings, asked on
 // every key: whether it can be on (the full answer once typing pauses).
-func (w *MainWindow) mayNumberInHeadings(inside string, block bool) bool {
+func (w *docFile) mayNumberInHeadings(inside string, block bool) bool {
 	if block {
 		switch numbersLineIn(inside) {
 		case "on":
@@ -165,7 +165,7 @@ type numberWriter struct {
 }
 
 // numberWriterFor is the writer for the window's script as it is.
-func (w *MainWindow) numberWriterFor(text string) numberWriter {
+func (w *docFile) numberWriterFor(text string) numberWriter {
 	return numberWriter{d: wordsDialect(w.sceneStarts()), inWords: w.numbersInHeadings(text)}
 }
 
@@ -297,10 +297,19 @@ func (w *MainWindow) keepInStepSaying(said string) string {
 // script's choice turned the other way, the headings following, one
 // undo step.
 func (w *MainWindow) toggleNumbersInHeadings() {
-	if w.markdown || w.textEditor == nil || w.scriptAway(T("Number Scenes in Headings")) {
+	if w.scriptAway(T("Number Scenes in Headings")) {
 		return
 	}
-	e := w.textEditor
+	toggleNumbersInHeadingsIn(w)
+	w.refreshMenu()
+}
+
+// toggleNumbersInHeadingsIn is it in any session.
+func toggleNumbersInHeadingsIn(s session) {
+	w, e := s.doc(), s.scriptEditor()
+	if w.markdown || e == nil {
+		return
+	}
 	text := e.Text()
 	on := !w.numbersInHeadings(text)
 	heads := sceneHeads(text[:bodyEndByte(text)], w.sceneStarts())
@@ -327,7 +336,7 @@ func (w *MainWindow) toggleNumbersInHeadings() {
 	inside, _ := productionBlock(text)
 	value := map[bool]string{true: "on", false: "off"}[on]
 	inside = withBlockLine(inside, numbersInHeadingsKey, value)
-	n := w.applyNumberPlanWith(heads, p, inside, nw)
+	n := applyNumberPlanWith(s, heads, p, inside, nw)
 	msg := T("Scene numbers in the headings: %s", value)
 	switch {
 	case on && n > 0:
@@ -339,18 +348,17 @@ func (w *MainWindow) toggleNumbersInHeadings() {
 	default:
 		msg += T("; %s taken out, Renumber Scenes… numbers them on demand", TN(n, "%d number", "%d numbers"))
 	}
-	w.setStatus(T("%s (Undo takes it back)", msg))
-	w.refreshMenu()
+	s.setStatus(T("%s (Undo takes it back)", msg))
 }
 
 // applyNumberPlanWith is applyNumberPlan with the numbers written by nw:
 // how many headings changed.
-func (w *MainWindow) applyNumberPlanWith(heads []sceneHead, p numberPlan, inside string, nw numberWriter) int {
-	e := w.textEditor
+func applyNumberPlanWith(s session, heads []sceneHead, p numberPlan, inside string, nw numberWriter) int {
+	w, e := s.doc(), s.scriptEditor()
 	text := e.Text()
 	lines := strings.Split(text, "\n")
 	_, _, pb, _ := allTails(text)
-	w.followNumbers(true) // the extras in line with the text before
+	w.followNumbersIn(text, true) // the extras in line with the text before
 	start, end, block := withProductionBlock(text, inside)
 	if strings.TrimSpace(inside) == "" { // the block goes
 		block = ""
@@ -371,6 +379,6 @@ func (w *MainWindow) applyNumberPlanWith(heads []sceneHead, p numberPlan, inside
 			b.SetCursor(b.Offset(line, col), false)
 		})
 	})
-	w.followSceneNumbers()
+	followSceneNumbersIn(s)
 	return changed
 }
