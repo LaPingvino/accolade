@@ -4063,7 +4063,6 @@ draft = true
 "%s (locked pages)" = "%s (vergrendelde pagina's)"
 "%s from %s, on their own line: compare them with yours, or take their changes with Merge into Now…, in the Versions view" = "%s van %s, op hun eigen lijn: vergelijk ze met de jouwe, of neem hun wijzigingen over met Samenvoegen in nu…, in de weergave Versies"
 "%s has no text Accolade can read" = "%s heeft geen tekst die Accolade kan lezen"
-"%s looks like revised pages only (%d of %d scenes): import the whole script as it went out" = "%s lijkt alleen herziene pagina's te zijn (%d van %d scènes): importeer het hele scenario zoals het de deur uit ging"
 "A file from someone else (a PDF, Final Draft, Fountain…) as a version from their side; several revised PDFs rebuild their history" = "Een bestand van iemand anders (een pdf, Final Draft, Fountain…) als versie van hun kant; meerdere herziene pdf's bouwen hun geschiedenis opnieuw op"
 "A version from someone else, kept as it is: compared with yours, never written into your script. Several revised PDFs (White, Blue, Pink…) rebuild their history, each based on the one before." = "Een versie van iemand anders, bewaard zoals hij is: vergeleken met de jouwe, nooit in je scenario geschreven. Meerdere herziene pdf's (Wit, Blauw, Roze…) bouwen hun geschiedenis opnieuw op, elk gebaseerd op de vorige."
 "Add a File…" = "Bestand toevoegen…"

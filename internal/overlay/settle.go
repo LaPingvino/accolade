@@ -523,6 +523,12 @@ func (ov *overlay) pieces(ps *pageState) []piece {
 			raw := ov.raw(it.j)
 			out = append(out, piece{raw, clampLines(e.marked, raw)})
 		case changed:
+			if len(e.marked) == 0 && ov.marking {
+				// unmarked where the set marks its changes: the reading's
+				// difference (a format's heading order, a hyphen), not theirs
+				out = append(out, piece{text: ov.raw(it.j)})
+				continue
+			}
 			t := e.text
 			if ov.o.Carry != nil {
 				t = ov.o.Carry(ov.raw(it.j), e.text)

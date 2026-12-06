@@ -4063,7 +4063,6 @@ draft = true
 "%s (locked pages)" = "%s (עמודים נעולים)"
 "%s from %s, on their own line: compare them with yours, or take their changes with Merge into Now…, in the Versions view" = "%s מאת %s, בקו משלהם: השוו אותן לשלכם, או קחו את השינויים שלהם עם „מיזוג אל הנוכחי…”, בתצוגת הגרסאות"
 "%s has no text Accolade can read" = "ב-%s אין טקסט ש-Accolade יכול לקרוא"
-"%s looks like revised pages only (%d of %d scenes): import the whole script as it went out" = "%s נראה כמו עמודים מתוקנים בלבד (%d מתוך %d סצנות): ייבאו את התסריט כולו כפי שנשלח"
 "A file from someone else (a PDF, Final Draft, Fountain…) as a version from their side; several revised PDFs rebuild their history" = "קובץ ממישהו אחר (PDF, ‏Final Draft, ‏Fountain…) כגרסה מהצד שלו; כמה קובצי PDF מתוקנים בונים מחדש את ההיסטוריה שלהם"
 "A version from someone else, kept as it is: compared with yours, never written into your script. Several revised PDFs (White, Blue, Pink…) rebuild their history, each based on the one before." = "גרסה ממישהו אחר, נשמרת כפי שהיא: מושווית לשלכם, ולעולם אינה נכתבת לתוך התסריט שלכם. כמה קובצי PDF מתוקנים (לבן, כחול, ורוד…) בונים מחדש את ההיסטוריה שלהם, כל אחד מבוסס על הקודם."
 "Add a File…" = "הוספת קובץ…"

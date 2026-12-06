@@ -87,7 +87,7 @@ func (w *MainWindow) openOrOffer(path string) {
 	rr := w.receivedReaderOf()
 	rr.noOCR = true // a scan is read when opened, not to be compared
 	offer := func(f *receivedFile, err error) {
-		if err != nil || f == nil || w.likenessToScript(f.text) < versionLikeness {
+		if err != nil || f == nil || w.likenessOf(f) < versionLikeness {
 			w.openPath(path)
 			return
 		}
@@ -153,9 +153,9 @@ func (w *MainWindow) importVersionsRead(fs []*receivedFile) {
 
 // mergePDF is Merge Changes… given a PDF: read with its revisions, kept
 // as a version from their side (on the sender's line, based on the
-// version it resembles), then its changes merged (Merge into Now…). A
-// PDF of revised pages only is refused, as Import as Version refuses
-// it.
+// version it resembles), then its changes merged (Merge into Now…).
+// Revised pages only are asked about as Import as Version asks: put
+// over the version they revise, they are merged as the whole script.
 func (w *MainWindow) mergePDF(path string) {
 	rr := w.receivedReaderOf()
 	w.setStatus(T("Reading %s…", filepath.Base(path)))
@@ -190,11 +190,16 @@ func (w *MainWindow) mergeReceived(f *receivedFile) {
 	if from == "" {
 		from = T("someone else")
 	}
-	p := receivedPlan{from: from, base: w.guessBase(h, f.text), files: []*receivedFile{f}, ext: draftExt(w.markdown)}
-	if !w.markdown {
-		starts := w.sceneStarts()
-		p.heading = func(l string) bool { return isSceneHeadingIn(l, starts) }
-	}
+	p := receivedPlan{from: from, base: w.guessBaseFor(h, f), files: []*receivedFile{f}, ext: draftExt(w.markdown)}
+	w.pagesOverPlan(p, func(ok bool) {
+		if ok {
+			w.mergePlan(p, f, from)
+		}
+	})
+}
+
+// mergePlan keeps the plan's file as a received version and merges it.
+func (w *MainWindow) mergePlan(p receivedPlan, f *receivedFile, from string) {
 	var got []savedDraft
 	w.writeHistoryFiles(func(r extrasReader) ([]bundleFile, error) {
 		ds, files, err := importReceived(r, p, time.Now())

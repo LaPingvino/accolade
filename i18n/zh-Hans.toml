@@ -4063,7 +4063,6 @@ draft = true
 "%s (locked pages)" = "%s（已锁定页面）"
 "%s from %s, on their own line: compare them with yours, or take their changes with Merge into Now…, in the Versions view" = "%s（来自 %s）已放在对方自己的线上：在版本视图中与你的版本比较，或用“合并到当前…”采纳其更改"
 "%s has no text Accolade can read" = "%s 中没有 Accolade 能读取的文本"
-"%s looks like revised pages only (%d of %d scenes): import the whole script as it went out" = "%s 看起来只有修订页（%d / %d 场）：请导入发出时的完整剧本"
 "A file from someone else (a PDF, Final Draft, Fountain…) as a version from their side; several revised PDFs rebuild their history" = "把别人的文件（PDF、Final Draft、Fountain…）作为对方的版本导入；多个修订 PDF 可重建其历史"
 "A version from someone else, kept as it is: compared with yours, never written into your script. Several revised PDFs (White, Blue, Pink…) rebuild their history, each based on the one before." = "别人的版本，按原样保存：可与你的版本比较，绝不写进你的剧本。多个修订 PDF（白、蓝、粉…）可重建其历史，每一个基于前一个。"
 "Add a File…" = "添加文件…"

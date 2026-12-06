@@ -4063,7 +4063,6 @@ draft = true
 "%s (locked pages)" = "%s (pájina xavi ona)"
 "%s from %s, on their own line: compare them with yours, or take their changes with Merge into Now…, in the Versions view" = "%s husi %s, iha sira-nia liña rasik: kompara ho ita-nian, ka foti sira-nia mudansa ho Kombina ba Agora…, iha vista Versaun"
 "%s has no text Accolade can read" = "%s la iha testu ne'ebé Accolade bele lee"
-"%s looks like revised pages only (%d of %d scenes): import the whole script as it went out" = "%s hanesan pájina revizaun deit (sena %d husi %d): importa roteiru tomak hanesan ne'ebé haruka"
 "A file from someone else (a PDF, Final Draft, Fountain…) as a version from their side; several revised PDFs rebuild their history" = "Arkivu husi ema seluk (PDF, Final Draft, Fountain…) nu'udar versaun husi sira-nia parte; PDF revizaun balu harii fali sira-nia istória"
 "A version from someone else, kept as it is: compared with yours, never written into your script. Several revised PDFs (White, Blue, Pink…) rebuild their history, each based on the one before." = "Versaun husi ema seluk, rai hanesan nia mai: kompara ho ita-nian, nunka hakerek ba ita-nia roteiru. PDF revizaun balu (Mutin, Azul, Mean-kór…) harii fali sira-nia istória, ida-idak bazeia ba ida molok."
 "Add a File…" = "Aumenta Arkivu…"

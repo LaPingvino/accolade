@@ -4063,7 +4063,6 @@ draft = true
 "%s (locked pages)" = "%s (páginas bloqueadas)"
 "%s from %s, on their own line: compare them with yours, or take their changes with Merge into Now…, in the Versions view" = "%s de %s, na própria linha: compare com as suas, ou traga as mudanças com Mesclar no Atual…, na visão Versões"
 "%s has no text Accolade can read" = "%s não tem texto que o Accolade consiga ler"
-"%s looks like revised pages only (%d of %d scenes): import the whole script as it went out" = "%s parece ter só as páginas revisadas (%d de %d cenas): importe o roteiro inteiro como saiu"
 "A file from someone else (a PDF, Final Draft, Fountain…) as a version from their side; several revised PDFs rebuild their history" = "Um arquivo de outra pessoa (um PDF, Final Draft, Fountain…) como versão do lado dela; vários PDFs revisados reconstroem seu histórico"
 "A version from someone else, kept as it is: compared with yours, never written into your script. Several revised PDFs (White, Blue, Pink…) rebuild their history, each based on the one before." = "Uma versão de outra pessoa, guardada como está: comparada com as suas, nunca escrita no seu roteiro. Vários PDFs revisados (Branco, Azul, Rosa…) reconstroem seu histórico, cada um baseado no anterior."
 "Add a File…" = "Adicionar Arquivo…"

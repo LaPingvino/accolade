@@ -1730,7 +1730,6 @@ fallback = "pt-BR"
 "Applies to screenplays" = "Aplica-se aos guiões"
 "%d files" = { one = "%d ficheiro", other = "%d ficheiros" }
 "%s from %s, on their own line: compare them with yours, or take their changes with Merge into Now…, in the Versions view" = "%s de %s, na própria linha: compare com as suas, ou traga as alterações com Fundir no Atual…, na vista Versões"
-"%s looks like revised pages only (%d of %d scenes): import the whole script as it went out" = "%s parece ter só as páginas revistas (%d de %d cenas): importe o guião inteiro como saiu"
 "A file from someone else (a PDF, Final Draft, Fountain…) as a version from their side; several revised PDFs rebuild their history" = "Um ficheiro de outra pessoa (um PDF, Final Draft, Fountain…) como versão do lado dela; vários PDF revistos reconstroem o seu histórico"
 "A version from someone else, kept as it is: compared with yours, never written into your script. Several revised PDFs (White, Blue, Pink…) rebuild their history, each based on the one before." = "Uma versão de outra pessoa, guardada como está: comparada com as suas, nunca escrita no seu guião. Vários PDF revistos (Branco, Azul, Rosa…) reconstroem o seu histórico, cada um baseado no anterior."
 "Add a File…" = "Adicionar Ficheiro…"

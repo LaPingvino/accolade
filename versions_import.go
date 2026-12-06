@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LaPingvino/accolade/internal/overlay"
 	"github.com/LaPingvino/accolade/internal/scriptdiff"
 	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/pdfin"
@@ -51,6 +52,13 @@ type receivedFile struct {
 	// order's first, given to a series' first that names none (White)
 	colour  string
 	guessed bool
+	// pages: a PDF's pages as printed (versions_overlay.go); overlaid:
+	// its text is its revised pages put over the version named so
+	pages    []overlay.Page
+	overlaid string
+	// pagesOnly: a PDF with no title page, each of its pages headed
+	// with a revision set (revised pages, as production sends them)
+	pagesOnly bool
 }
 
 // title is how the import names the version: its set, else the file's
@@ -178,14 +186,23 @@ func (rr receivedReader) readPDF(ctx context.Context, f *receivedFile) error {
 		defer done()
 		opts.OCR = ocr
 	}
-	sp, sets, err := pdfin.ReadRevisions(file, st.Size(), opts)
+	sp, sets, printed, err := pdfin.ReadPages(file, st.Size(), opts)
 	if err != nil {
 		return err
 	}
-	if f.text, err = writeFountain(sp, langFor(scenes)); err != nil {
+	write := func(s lex.Screenplay) (string, error) {
+		t, err := writeFountain(s, langFor(scenes))
+		return withoutIndents(t, rr.starts), err
+	}
+	if f.text, err = write(sp); err != nil {
 		return err
 	}
-	f.text = withoutIndents(f.text, rr.starts)
+	if len(sets) > 0 {
+		if f.pages, err = overlay.PagesOf(sp, printed, write); err != nil {
+			return err
+		}
+		f.pagesOnly = len(printed) > 0 && !slices.ContainsFunc(printed, func(p pdfin.PrintedPage) bool { return p.Title || p.Set.Name == "" })
+	}
 	f.sets = sets
 	if len(sets) > 0 {
 		f.marks = marksOnText(sp, f.text)
@@ -264,9 +281,6 @@ type receivedPlan struct {
 	official bool
 	files    []*receivedFile // in order
 	ext      string          // the snapshots' extension (draftExt)
-	// heading tells a scene heading (nil: a Markdown document's, no
-	// check for pages only)
-	heading func(string) bool
 }
 
 // receivedLine is the line of versions from from: the one named so, else
@@ -301,9 +315,9 @@ func scenesIn(text string, heading func(string) bool) int {
 }
 
 // importReceived is what to write for the plan in the store r has: the
-// versions (oldest first) and their files, history.toml with them. A
-// revised-pages-only PDF (far fewer scenes than the version it is based
-// on) is not a whole script: it is refused, never kept as one.
+// versions (oldest first) and their files, history.toml with them. (A
+// PDF of revised pages only is put over the version it revises before,
+// or kept as it is: versions_overlay.go.)
 func importReceived(r extrasReader, p receivedPlan, now time.Time) ([]savedDraft, []bundleFile, error) {
 	h, err := readHistory(r)
 	if err != nil {
@@ -320,20 +334,8 @@ func importReceived(r extrasReader, p receivedPlan, now time.Time) ([]savedDraft
 	line := h.receivedLine(p.from)
 	var out []savedDraft
 	var files []bundleFile
-	prev, prevText := p.base, ""
-	if p.base != "" {
-		if d, ok := h.byID(p.base); ok {
-			if data, err := r.readExtra(d.Text); err == nil {
-				prevText, _ = decodeScript(data)
-			}
-		}
-	}
+	prev := p.base
 	for i, f := range p.files {
-		if p.heading != nil && prevText != "" && f.colour != "" && strings.EqualFold(filepath.Ext(f.name), ".pdf") {
-			if before, now := scenesIn(prevText, p.heading), scenesIn(f.text, p.heading); before >= 4 && now*2 < before {
-				return nil, nil, fmt.Errorf(T("%s looks like revised pages only (%d of %d scenes): import the whole script as it went out"), f.name, now, before)
-			}
-		}
 		like := savedDraft{Name: f.title(), Kind: kindDraft, From: p.from, Line: line}
 		date := f.date
 		if !f.dated && i+1 < len(p.files) && p.files[i+1].dated && p.files[i+1].date.Before(date) {
@@ -374,7 +376,7 @@ func importReceived(r extrasReader, p receivedPlan, now time.Time) ([]savedDraft
 		}
 		files = append(files, fs...)
 		out = append(out, d)
-		prev, prevText = d.ID, f.text
+		prev = d.ID
 	}
 	idx, err := h.files()
 	if err != nil {

@@ -1,6 +1,6 @@
 # Revised pages over a version
 
-Status: design, 2026-12-06. Step 1 (ReadPages) built. Joop: best effort, real samples over copying others. Builds on the production model
+Status: design, 2026-12-06. Steps 1 (ReadPages), 2 (internal/overlay) and 3 (the flow) built; step 4 waits on real sets. Joop: best effort, real samples over copying others. Builds on the production model
 (PRODUCTION.md) and Import as Version (0.24).
 
 ## The case
@@ -95,6 +95,26 @@ mergeable.
 2. **Overlay and Report** in Accolade, with the synthetic tests.
 3. **The dialog** (strings in all languages, help, findability routes).
 4. **Real revision sets,** and tuning the confidence thresholds on them.
+
+## What steps 2 and 3 found
+
+- **The base's own pages are needed** for what the pages' text cannot say: what an OMITTED page or a range
+  label takes out when the next page is not in the PDF, and where a page whose top is new text starts.
+  Overlay takes them as `Breaks` (the base's lock, else its layout now) and uses them only where they agree
+  with the pages' text (a page that starts or ends with an element as it is must start or end on one); a
+  lock is trusted unless the text disagrees. Without them those seams and cuts are flagged.
+- **Unmarked differences are the reading's** where the set marks its changes: an element the page has
+  changed but not marked (a format's heading order, a hyphen) keeps the base's text. Decision 5 stands for
+  pages that mark nothing.
+- **Neighbouring pages meet:** 12 then 12A or 13 (by their labels, and the base's pages where known) replace
+  everything between their texts; an element pdfin joined over them is taken once, with both pages' marks.
+- **Thresholds** (internal/overlay/place.go): a page is placed by its text when its anchors weigh 0.9 (a
+  unique element of six words or more weighs 1); it is flagged under half its elements found, unless the
+  base's pages confirm both edges (a page of mostly new text). Measured on the synthetic sets: placed pages
+  0.6–1.0 found, other scripts' pages placed nowhere.
+- **Apply** takes every page not skipped, flagged ones as placed; a page with no place is left out.
+- Lexington: revised pages whose first page is an A-page of new text alone were read as a title page
+  (fixed on the parens branch: a page whose header carries a page number is never one).
 
 ## Out of scope
 

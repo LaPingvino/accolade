@@ -4063,7 +4063,6 @@ draft = true
 "%s (locked pages)" = "%s (लॉक किए गए पेज)"
 "%s from %s, on their own line: compare them with yours, or take their changes with Merge into Now…, in the Versions view" = "%s, %s से, उनकी अपनी लाइन पर: उन्हें अपने से मिलाएँ, या संस्करण दृश्य में 'अभी में मर्ज करें…' से उनके बदलाव लें"
 "%s has no text Accolade can read" = "%s में ऐसा कोई पाठ नहीं जिसे Accolade पढ़ सके"
-"%s looks like revised pages only (%d of %d scenes): import the whole script as it went out" = "%s केवल संशोधित पेज लगता है (%d / %d सीन): पूरी पटकथा वैसे ही इंपोर्ट करें जैसे वह भेजी गई थी"
 "A file from someone else (a PDF, Final Draft, Fountain…) as a version from their side; several revised PDFs rebuild their history" = "किसी और की फ़ाइल (PDF, Final Draft, Fountain…) उनकी ओर के संस्करण के रूप में; कई संशोधित PDF उनका इतिहास फिर से बनाते हैं"
 "A version from someone else, kept as it is: compared with yours, never written into your script. Several revised PDFs (White, Blue, Pink…) rebuild their history, each based on the one before." = "किसी और का संस्करण, जैसा है वैसा रखा गया: आपके संस्करणों से मिलाया जाता है, आपकी पटकथा में कभी लिखा नहीं जाता। कई संशोधित PDF (सफ़ेद, नीला, गुलाबी…) उनका इतिहास फिर से बनाते हैं, हर एक पिछले पर आधारित।"
 "Add a File…" = "फ़ाइल जोड़ें…"

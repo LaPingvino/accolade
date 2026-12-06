@@ -4063,7 +4063,6 @@ draft = true
 "%s (locked pages)" = "%s (halaman terkunci)"
 "%s from %s, on their own line: compare them with yours, or take their changes with Merge into Now…, in the Versions view" = "%s dari %s, di jalurnya sendiri: bandingkan dengan milik Anda, atau ambil perubahannya dengan Gabungkan ke Sekarang…, di tampilan Versi"
 "%s has no text Accolade can read" = "%s tidak berisi teks yang bisa dibaca Accolade"
-"%s looks like revised pages only (%d of %d scenes): import the whole script as it went out" = "%s tampaknya hanya halaman revisi (%d dari %d adegan): impor seluruh skenario seperti saat dikirim"
 "A file from someone else (a PDF, Final Draft, Fountain…) as a version from their side; several revised PDFs rebuild their history" = "Berkas dari orang lain (PDF, Final Draft, Fountain…) sebagai versi dari pihak mereka; beberapa PDF revisi menyusun kembali riwayatnya"
 "A version from someone else, kept as it is: compared with yours, never written into your script. Several revised PDFs (White, Blue, Pink…) rebuild their history, each based on the one before." = "Versi dari orang lain, disimpan apa adanya: dibandingkan dengan milik Anda, tidak pernah ditulis ke skenario Anda. Beberapa PDF revisi (Putih, Biru, Merah Muda…) menyusun kembali riwayatnya, masing-masing berdasarkan yang sebelumnya."
 "Add a File…" = "Tambah Berkas…"

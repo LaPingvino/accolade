@@ -4063,7 +4063,6 @@ draft = true
 "%s (locked pages)" = "%s (закреплённые страницы)"
 "%s from %s, on their own line: compare them with yours, or take their changes with Merge into Now…, in the Versions view" = "%s от %s, на их собственной линии: сравните их со своими или возьмите их изменения командой «Слить в текущий…» в окне версий"
 "%s has no text Accolade can read" = "В %s нет текста, который Accolade может прочитать"
-"%s looks like revised pages only (%d of %d scenes): import the whole script as it went out" = "%s похож на одни исправленные страницы (%d из %d сцен): импортируйте весь сценарий, как он был отправлен"
 "A file from someone else (a PDF, Final Draft, Fountain…) as a version from their side; several revised PDFs rebuild their history" = "Файл от кого-то другого (PDF, Final Draft, Fountain…) как версия с его стороны; несколько исправленных PDF восстанавливают свою историю"
 "A version from someone else, kept as it is: compared with yours, never written into your script. Several revised PDFs (White, Blue, Pink…) rebuild their history, each based on the one before." = "Версия от кого-то другого, сохранённая как есть: сравнивается с вашими и никогда не записывается в ваш сценарий. Несколько исправленных PDF (Белый, Синий, Розовый…) восстанавливают свою историю, каждый на основе предыдущего."
 "Add a File…" = "Добавить файл…"

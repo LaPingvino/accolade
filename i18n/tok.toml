@@ -4063,7 +4063,6 @@ draft = true
 "%s (locked pages)" = "%s (lipu awen)"
 "%s from %s, on their own line: compare them with yours, or take their changes with Merge into Now…, in the Versions view" = "%s tan %s li lon linja ona: o lukin e ona lon poka lipu sina, anu o kama jo e ante ona kepeken « o wan e ona tawa ni… » lon lukin pi lipu tenpo"
 "%s has no text Accolade can read" = "lipu %s li jo ala e sitelen ni: Accolade li ken lukin e ona"
-"%s looks like revised pages only (%d of %d scenes): import the whole script as it went out" = "lipu %s li jo e lipu ante taso (kipisi %d lon kipisi %d): o lanpan e lipu ale sama tenpo pana"
 "A file from someone else (a PDF, Final Draft, Fountain…) as a version from their side; several revised PDFs rebuild their history" = "lipu tan jan ante (PDF, Final Draft, Fountain…) li kama lipu tenpo tan poka ona; lipu PDF ante mute li pali sin e tenpo pini ona"
 "A version from someone else, kept as it is: compared with yours, never written into your script. Several revised PDFs (White, Blue, Pink…) rebuild their history, each based on the one before." = "lipu tenpo tan jan ante li awen sama: sina ken lukin e ona lon poka lipu sina, taso ona li sitelen ala lon lipu sina. lipu PDF ante mute (walo, laso, loje walo…) li pali sin e tenpo pini ona, wan ale li kama tan wan pini."
 "Add a File…" = "o pana e lipu…"

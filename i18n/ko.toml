@@ -4063,7 +4063,6 @@ draft = true
 "%s (locked pages)" = "%s (고정된 페이지)"
 "%s from %s, on their own line: compare them with yours, or take their changes with Merge into Now…, in the Versions view" = "%s (%s에게서), 그들 고유의 계열에: 버전 보기에서 내 것과 비교하거나 '지금에 병합…'으로 변경을 가져오세요"
 "%s has no text Accolade can read" = "%s에는 Accolade가 읽을 수 있는 텍스트가 없습니다"
-"%s looks like revised pages only (%d of %d scenes): import the whole script as it went out" = "%s은(는) 수정된 페이지만 있는 것 같습니다(%d/%d 씬): 나갔던 그대로 전체 시나리오를 가져오세요"
 "A file from someone else (a PDF, Final Draft, Fountain…) as a version from their side; several revised PDFs rebuild their history" = "다른 사람의 파일(PDF, Final Draft, Fountain…)을 그쪽 버전으로; 수정된 PDF 여러 개로 그 이력을 다시 세웁니다"
 "A version from someone else, kept as it is: compared with yours, never written into your script. Several revised PDFs (White, Blue, Pink…) rebuild their history, each based on the one before." = "다른 사람의 버전을 그대로 보관합니다. 내 버전과 비교할 수 있지만 내 시나리오에 쓰이지는 않습니다. 수정된 PDF 여러 개(흰색, 파랑, 분홍…)는 각각 앞의 것을 바탕으로 그 이력을 다시 세웁니다."
 "Add a File…" = "파일 추가…"

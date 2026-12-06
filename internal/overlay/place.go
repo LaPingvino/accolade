@@ -104,6 +104,8 @@ type overlay struct {
 	breaks []brk
 	byLab  map[string]int // a break's index by its label
 	trust  bool
+	// marking: the pages mark their changes (some line of them is marked)
+	marking bool
 }
 
 // brk is a Break located: the base element the page starts in, and the
@@ -138,6 +140,7 @@ func newOverlay(base string, pages []Page, o Options) *overlay {
 		ps.elems = ov.split(p.Text, p.Marked)
 		ps.rekey()
 		ps.rep = PageReport{Page: i, Label: p.Label, Set: p.Set, Omitted: p.Omitted, Before: SeamNone, After: SeamNone}
+		ov.marking = ov.marking || len(p.Marked) > 0
 		ov.pages = append(ov.pages, ps)
 	}
 	return ov

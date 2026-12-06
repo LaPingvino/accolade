@@ -4063,7 +4063,6 @@ draft = true
 "%s (locked pages)" = "%s（ページ固定）"
 "%s from %s, on their own line: compare them with yours, or take their changes with Merge into Now…, in the Versions view" = "%s（%s から）を相手側の系列に置きました。版の一覧で自分の版と比べるか、「今の版に統合…」で変更を取り込めます"
 "%s has no text Accolade can read" = "%s には Accolade が読める文章がありません"
-"%s looks like revised pages only (%d of %d scenes): import the whole script as it went out" = "%s は改訂ページだけのようです（%d / %d シーン）。送られたときの脚本全体を取り込んでください"
 "A file from someone else (a PDF, Final Draft, Fountain…) as a version from their side; several revised PDFs rebuild their history" = "ほかの人のファイル（PDF、Final Draft、Fountain…）を相手側の版として取り込みます。改訂 PDF を複数まとめると履歴を組み立て直せます"
 "A version from someone else, kept as it is: compared with yours, never written into your script. Several revised PDFs (White, Blue, Pink…) rebuild their history, each based on the one before." = "ほかの人の版を、そのままの形で保存します。自分の版と比べられますが、脚本に書き込まれることはありません。改訂 PDF（白、青、ピンク…）を複数まとめると、それぞれ前の版をもとにした履歴が組み立て直されます。"
 "Add a File…" = "ファイルを追加…"
