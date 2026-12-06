@@ -3,6 +3,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -83,7 +84,8 @@ func TestOldRoleSettingsOpen(t *testing.T) {
 	os.MkdirAll(filepath.Join(dir, "accolade"), 0o755)
 	script := filepath.Join(dir, "film.fountain")
 	os.WriteFile(script, []byte("INT. BARN - DAY\n\nRain.\n"), 0o644)
-	settings := `{"role": "production", "script-roles": ["writer:` + script + `"],
+	path, _ := json.Marshal("writer:" + script) // a Windows path's backslashes escaped
+	settings := `{"role": "production", "script-roles": [` + string(path) + `],
 		"top-row-desktop": ["+file.startProduction", "+view.role", "-file.backToWriting"]}`
 	os.WriteFile(filepath.Join(dir, "accolade", "settings.json"), []byte(settings), 0o644)
 	s := NewSettings()
