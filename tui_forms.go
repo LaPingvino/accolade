@@ -50,6 +50,7 @@ func tuiFormRuns() map[string]func(t *tuiSession, arg string) error {
 		"format.language":     (*tuiSession).languageArg,
 		"set.defaultLanguage": func(t *tuiSession, _ string) error { t.toggleDefaultLanguage(); return nil },
 		"set.newLanguage":     (*tuiSession).newLanguageArg,
+		"set.newFormat":       (*tuiSession).newFormatArg,
 		// the title page
 		"file.titlePage":     func(t *tuiSession, _ string) error { t.askTitlePage(); return nil },
 		"titlepage.toScript": func(t *tuiSession, _ string) error { toScriptIn(t.ed); return nil },
@@ -526,4 +527,37 @@ func (t *tuiSession) followUndone() {
 	if say := t.followRenamedIn(t.ed.Text()); say != "" {
 		t.setStatus(say)
 	}
+}
+
+// newFormatArg picks the format New starts a script in here (the window's
+// New as:): the one arg names, else chosen from the machine's formats.
+func (t *tuiSession) newFormatArg(arg string) error {
+	conf := machineLex()
+	top, local := conf.formatSections()
+	all := append(top, local...)
+	set := func(key string) {
+		t.newFormat = key
+		t.setStatus(T("New scripts start as %s here", T(conf.format(key).Name)))
+	}
+	now := t.newFormat
+	if now == "" && t.settings != nil {
+		now = t.settings.GetString("script-format")
+	}
+	names := make([]string, len(all))
+	at := -1
+	for i, p := range all {
+		names[i] = T(p.Name)
+		if arg != "" && (strings.EqualFold(p.Key, arg) || strings.EqualFold(T(p.Name), arg)) {
+			set(p.Key)
+			return nil
+		}
+		if p.Key == now {
+			at = i
+		}
+	}
+	if arg != "" {
+		return fmt.Errorf(T(":%s has no %q (Tab lists them)"), "new-format", arg)
+	}
+	askerOf(t).askChoice(cmd("set.newFormat").labelIn(t.cmdEnv()), names, at, func(i int) { set(all[i].Key) })
+	return nil
 }

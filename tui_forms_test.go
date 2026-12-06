@@ -457,3 +457,22 @@ func TestTUICards(t *testing.T) {
 		t.Errorf("not moved, or the list not on it (%q):\n%s", ts.status, ts.ed.Text())
 	}
 }
+
+// New as: in the terminal: the format picked is the next new script's.
+func TestTUINewFormat(t *testing.T) {
+	m, _ := newTestTUI(t, "INT. HALL - DAY\n", "standard", 100, 40)
+	ts := m.t
+	if err := ts.runCommand(cmd("set.newFormat"), ""); err != nil {
+		t.Fatal(err)
+	}
+	_ = ts.runCommand(cmd("set.newFormat"), "stageplay")
+	ts.list = nil
+	if ts.newFormat != "stageplay" {
+		t.Fatalf("picked %q (%s)", ts.newFormat, ts.status)
+	}
+	before := ts.scriptFormatKey()
+	_ = ts.runCommand(cmd("file.newEmpty"), "")
+	if ts.scriptFormatKey() != "stageplay" || before == "stageplay" {
+		t.Errorf("new script's format %q (before %q)", ts.scriptFormatKey(), before)
+	}
+}

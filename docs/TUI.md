@@ -38,8 +38,7 @@ without them:
 - Characters' places: `chars.nextCue`, `chars.previousCue`,
   `chars.scenes`, `chars.note`.
 - Structure moves: `structure.*` (15) and `:move` — they carry the
-  breakdown, schedule and numbers with them, through the window's
-  code still.
+  breakdown, schedule and numbers with them.
 - Folding: `view.foldHere`, `view.foldSections`, `view.headingsOnly`,
   `view.unfoldAll`, `view.openAlone`, `view.showAll`, `view.nextPart`,
   `view.previousPart`, `view.dialogueOnly`.
@@ -61,7 +60,7 @@ without them:
 **Truly the window's** — a picture, a pane beside the text, or the
 window itself:
 
-- The cards (`cards.*`, `view.cards`), the stripboard (`strips.*`,
+- The cards' looks (`cards.*`: grid, timeline, lanes, zoom), the stripboard (`strips.*`,
   `production.stripboard`, `production.schedule`), the preview and page
   view (`preview.*`, `view.preview`, `view.hideTitlePage`), the Table
   Read (`tableread.*`, `view.tableRead`), storyboards
@@ -106,14 +105,14 @@ and the editor's key handling is untouched.
 
 ## Where it stands (tuiforms, 2026-12-06)
 
-Of the registry's 423 commands, 212 run in the terminal and 211 are the
+Of the registry's 423 commands, 213 run in the terminal and 210 are the
 window's (162 and 261 at 0.26.1; main's collaboration in the terminal is
 counted in both). In through the asker, the logic moved from the window
 to the session or docFile so both run one code: Rename Everywhere,
 Merge Into, Add Alias, Not a Character, the characters' cues and scenes
 (characters_ask.go); File > Rename… and Undo Rename (relocate.go's
 relocateIn over a relocFront); Script Language… and new scripts'
-language; Lock, Unlock, Renumber, Omit, Restore and Number Scenes in
+language and format; Lock, Unlock, Renumber, Omit, Restore and Number Scenes in
 Headings; Title Page… and its tab's Add keys (titlepage_values.go);
 Preferences (tui_prefs.go, with auto-save); the structural moves and
 :move/:swap (applyStructIn); the cards and the outline as one list with
@@ -145,8 +144,11 @@ Useful, next, with rough sizes:
   tab. Half a day each group.
 - Folding (Fold Here, Headings Only, Open Alone …) needs the terminal's
   drawing to hide lines. Half a day.
-- The Table Read is text and timing (tableread.go): a stepping view, line
-  by line with its time, without the voices. Half a day.
+- The Table Read has no audio: it is the script shown to read aloud,
+  one scene at a time, each actor's lines tinted, the pick of what is
+  read in a panel (tableread.go reads it, tableread_view.go shows it).
+  In a terminal: the pick as a form, then a stepping view, scene by
+  scene, with the cue names said. Half a day.
 - The source beside the script: its passages as a list, the links' keys.
   One day.
 

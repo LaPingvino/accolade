@@ -68,6 +68,9 @@ type tuiSession struct {
 	wake    func()
 	timers  uiTimers
 	copyOut func(string)
+	// newFormat is the format New starts a script in, picked for this
+	// terminal (set.newFormat, tui_forms.go); "" the settings'
+	newFormat string
 }
 
 // tuiDiffs are the differences from a version, as stops.
@@ -240,6 +243,7 @@ func (t *tuiSession) newDoc(markdown bool, text string) {
 	t.dropUnsavedExtras()
 	t.docFile = docFile{settings: t.settings, exState: t.exState} // the ex line's history stays
 	t.markdown = markdown
+	t.ownFormat = t.newFormat // New as:'s, else the settings'
 	t.language = t.languageFor(t.lex(), "")
 	t.diffs, t.stepped = nil, nil
 	t.applyFormat()

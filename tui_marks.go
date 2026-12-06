@@ -167,7 +167,7 @@ var tuiWindowOnly = map[string]string{
 	"file.exportBoards": "",
 	"file.newStructure": "",
 	"file.pageSetup":    tuiPDF + " -page a4", "file.print": tuiExportPDF,
-	"set.newFormat": "",
+
 	// Edit
 	"edit.fixLines": "lexington -corrections",
 	// Format, writing
