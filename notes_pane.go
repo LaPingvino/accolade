@@ -663,12 +663,19 @@ func (w *MainWindow) goToOffset(off int) {
 // addNoteAtCursor writes an empty note at the cursor, the cursor in it:
 // [[ ]] in a screenplay, <!-- --> in Markdown; one undo step.
 func (w *MainWindow) addNoteAtCursor() {
-	e := w.textEditor
-	if e == nil || w.scriptAway(T("Add Note")) {
+	if w.textEditor == nil || w.scriptAway(T("Add Note")) {
 		return
 	}
+	addNote(w)
+	w.fyneWindow.Canvas().Focus(w.textEditor)
+}
+
+// addNote writes an empty note at the cursor, the cursor in it: [[ ]]
+// (a Markdown document's <!-- -->).
+func addNote(s session) {
+	e := s.scriptEditor()
 	open, close := "[[", "]]"
-	if w.markdown {
+	if s.isMarkdown() {
 		open, close = "<!-- ", " -->"
 	}
 	at := e.CursorOffset()
@@ -678,9 +685,13 @@ func (w *MainWindow) addNoteAtCursor() {
 		ins = " " + ins // after a word: a space between
 	}
 	cur := at + len([]rune(ins)) - len([]rune(close))
-	w.applyTextEdit(textEdit{at, at, ins}, cur)
-	w.fyneWindow.Canvas().Focus(e)
-	w.setStatus(T("A note here: type it; the Notes pane lists it with the others"))
+	e.Edit(func(b *buffer.Buffer) {
+		b.Group(func() {
+			b.Replace(at, at, ins)
+			b.SetCursor(min(cur, b.Len()), false)
+		})
+	})
+	s.setStatus(T("A note here: type it; the Notes pane lists it with the others"))
 }
 
 // showNotes brings the Notes pane in (the status bar's count).
@@ -706,7 +717,7 @@ func notesCommands() []*command {
 		&command{id: "write.note", label: "Add Note", ex: "note", text: "Note", ribbonLabel: "Note", editing: true,
 			tip:  "A note at the cursor, never printed: [[…]] (Markdown: <!-- … -->); [[todo: …]] makes it a to-do",
 			keys: []fyne.Shortcut{shortcut(fyne.KeyK, fyne.KeyModifierShift)}, icon: theme.DocumentCreateIcon,
-			when: anyDoc, run: (*MainWindow).addNoteAtCursor},
+			when: anyDoc, sess: addNote, run: (*MainWindow).addNoteAtCursor},
 		&command{id: "write.unsortedNote", label: "New Unsorted Note", ex: "unsorted-note",
 			tip:  "A note about the whole script, not tied to a place: kept at its end, listed in the Notes pane",
 			icon: theme.ContentAddIcon, run: (*MainWindow).newUnsortedNote},

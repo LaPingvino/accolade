@@ -155,13 +155,17 @@ func (w *MainWindow) sampleMenu() *fyne.Menu {
 	return fyne.NewMenu(T("Open Sample"), items...)
 }
 
+// langSampleName is a language sample's copy's name: its title, " (sample)".
+func langSampleName(title string) string {
+	return strings.NewReplacer("/", "-", "\\", "-", ":", "-").Replace(title) + " (sample)"
+}
+
 // openLanguageSample opens lang's sample: a copy as for Open Sample,
 // named for its title and language ("La unua kongreso (sample).eo.fountain"),
 // so it opens in it whatever the language for new scripts is.
 func (w *MainWindow) openLanguageSample(lang string) {
 	s := langSamples()[lang]
-	name := strings.NewReplacer("/", "-", "\\", "-", ":", "-").Replace(s.title) + " (sample)"
-	p, err := copySample(samplesDir(), name, "."+s.lang+typeFountain.ext, s.text)
+	p, err := copySample(samplesDir(), langSampleName(s.title), "."+s.lang+typeFountain.ext, s.text)
 	if err != nil {
 		showErrorDialog(fmt.Errorf(T("could not open the sample: %v"), err), w.fyneWindow)
 		return

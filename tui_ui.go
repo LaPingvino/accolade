@@ -356,6 +356,21 @@ func (t *tuiSession) exportVersion(arg, version string) error {
 		t.showExports(version)
 		return nil
 	}
+	ext := ""
+	for _, f := range markdownExports() {
+		if t.markdown && f.id == id {
+			ext = f.ext
+		}
+	}
+	for _, f := range exportFormatList() {
+		if !t.markdown && f.id == id {
+			ext = f.ext
+		}
+	}
+	if ext != "" && strings.TrimSpace(path) == "" && t.currentFile == "" { // no file to write beside: where, asked
+		t.askPath(cmd("file.export"), ext, func(p string) error { return t.exportVersion(id+" "+p, version) })
+		return nil
+	}
 	text := t.ed.Text()
 	var out string
 	if t.markdown {
@@ -415,6 +430,21 @@ func (t *tuiSession) exportPath(path, ext string) string {
 	return out
 }
 
+// askPath asks on the bottom line where c writes (an unsaved script's
+// name offered, with ext), then does do with it.
+func (t *tuiSession) askPath(c *command, ext string, do func(path string) error) {
+	name := cmp.Or(t.suggestedName, t.untitledName())
+	name = strings.TrimSuffix(name, filepath.Ext(name)) + "." + ext
+	t.ask(strings.TrimSuffix(c.labelIn(t.cmdEnv()), "…")+":", name, nil, func(p string) {
+		if strings.TrimSpace(p) == "" {
+			return
+		}
+		if err := do(p); err != nil {
+			t.setStatus(err.Error())
+		}
+	})
+}
+
 // showExports lists the export formats; Enter exports to one beside the
 // script.
 func (t *tuiSession) showExports(version string) {
@@ -441,6 +471,10 @@ func (t *tuiSession) showExports(version string) {
 // exportClean writes the clean copy (Export Clean Fountain…): what was
 // chosen last taken out, beside the script or at path.
 func (t *tuiSession) exportClean(path string) error {
+	if strings.TrimSpace(path) == "" && t.currentFile == "" { // no file to write beside: where, asked
+		t.askPath(cmd("file.exportClean"), "fountain", t.exportClean)
+		return nil
+	}
 	out := t.exportPath(path, "fountain")
 	if strings.TrimSpace(path) == "" {
 		out = filepath.Join(filepath.Dir(out), t.cleanFileName())

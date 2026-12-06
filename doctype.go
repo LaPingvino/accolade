@@ -8,6 +8,7 @@ import (
 
 	"fyne.io/fyne/v2"
 
+	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 )
 
@@ -81,7 +82,7 @@ func (w *docFile) naturalType(path string) bool {
 
 // rememberType keeps a file's type: kept if its extension would say
 // otherwise, forgotten if not.
-func (w *MainWindow) rememberType(path string, markdown bool) {
+func (w *docFile) rememberType(path string, markdown bool) {
 	if w.settings == nil || path == "" {
 		return
 	}
@@ -143,15 +144,26 @@ func (w *MainWindow) setDocumentType(markdown bool) {
 		return
 	}
 	w.leaveDocs() // the notes' marks change: written first (document.go)
+	carryToType(w.textEditor, markdown)
+	w.setMarkdown(markdown)
+	w.rememberType(w.currentFile, markdown)
+	if inBrowser { // an unsaved document comes back as this type after a reload
+		w.keepDraft()
+	}
+}
+
+// carryToType rewrites e's notes and character list in the form of the
+// type it becomes (a Markdown document's, or a screenplay's).
+func carryToType(e *editor.ScriptEditor, markdown bool) {
 	from, to := fountainNotes, markdownNotes
 	if !markdown {
 		from, to = markdownNotes, fountainNotes
 	}
-	text := w.textEditor.Text()
+	text := e.Text()
 	notesStart, notesEnd, notes, carryNotes := carriedNotes(text, from, to)
 	listStart, listEnd, list, carryList := carriedList(text, markdown)
 	if carryNotes || carryList {
-		w.textEditor.Edit(func(b *buffer.Buffer) {
+		e.Edit(func(b *buffer.Buffer) {
 			cursor := b.Cursor()
 			if carryNotes { // the later first: the list's place stays
 				b.Replace(notesStart, notesEnd, notes)
@@ -163,11 +175,6 @@ func (w *MainWindow) setDocumentType(markdown bool) {
 			}
 			b.SetCursor(cursor, false)
 		})
-	}
-	w.setMarkdown(markdown)
-	w.rememberType(w.currentFile, markdown)
-	if inBrowser { // an unsaved document comes back as this type after a reload
-		w.keepDraft()
 	}
 }
 

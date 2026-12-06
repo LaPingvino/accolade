@@ -116,13 +116,21 @@ func (w *MainWindow) setScriptFormat(key string) {
 	if key != w.scriptFormatKey() {
 		defer w.pagesAgain() // a preview's pages in the new format
 	}
+	if w.docFile.setScriptFormat(key) {
+		w.followInPreferences("script-format")
+	}
+}
+
+// setScriptFormat makes key the script's format: one of the machine's
+// the settings' (true: they changed), else the script's own.
+func (w *docFile) setScriptFormat(key string) bool {
 	if machineLex().hasFormat(key) {
 		w.ownFormat = ""
 		w.settings.SetString("script-format", key)
-		w.followInPreferences("script-format")
-		return
+		return true
 	}
 	w.ownFormat = key
+	return false
 }
 
 // currentScriptFormat is the element rules of the script's format.

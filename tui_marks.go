@@ -103,6 +103,29 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 		"view.menu":            func(t *tuiSession, _ string) error { t.openMenu(); return nil },
 		"set.editorKeys":       func(t *tuiSession, arg string) error { return t.cycleKeys(arg) },
 		"set.lineNumbers":      func(t *tuiSession, _ string) error { t.toggleLineNumbers(); return nil },
+		// the imports and samples: a path typed for the file picker
+		"file.openFolder": func(t *tuiSession, arg string) error {
+			return t.withPath(arg, cmd("file.openFolder").labelIn(t.cmdEnv()), func(p string) error {
+				return t.replacing(func() error { return t.open(p) })
+			})
+		},
+		"file.openSample":          func(t *tuiSession, _ string) error { t.showSamples(); return nil },
+		"file.import":              func(t *tuiSession, arg string) error { return t.importWith("file.import", arg, readDocument) },
+		"file.importPandoc":        func(t *tuiSession, arg string) error { return t.importWith("file.importPandoc", arg, readWithPandoc) },
+		"file.importPDFScreenplay": func(t *tuiSession, arg string) error { return t.importPDF("file.importPDFScreenplay", arg, false) },
+		"file.newFromPDF":          func(t *tuiSession, arg string) error { return t.importPDF("file.newFromPDF", arg, false) },
+		"file.importPDFMarkdown":   func(t *tuiSession, arg string) error { return t.importPDF("file.importPDFMarkdown", arg, true) },
+		// writing
+		"write.include":         func(t *tuiSession, arg string) error { return t.includeArg(arg) },
+		"write.marker":          func(t *tuiSession, arg string) error { return t.markerArg(arg) },
+		"write.insertStructure": func(t *tuiSession, _ string) error { t.showStructures(); return nil },
+		"edit.pasteStructure":   func(t *tuiSession, _ string) error { return t.pasteStructure() },
+		"set.everySectionBeat":  func(t *tuiSession, _ string) error { t.setStatus(t.flipEverySectionBeat()); return nil },
+		"view.documentType":     func(t *tuiSession, arg string) error { return t.documentType(arg) },
+		"format.scriptFormat":   func(t *tuiSession, arg string) error { return t.scriptFormatArg(arg) },
+		"view.statistics":       func(t *tuiSession, _ string) error { t.showStatistics(); return nil },
+		"help.online":           func(t *tuiSession, _ string) error { t.helpOnline(false); return nil },
+		"help.report":           func(t *tuiSession, _ string) error { t.helpOnline(true); return nil },
 	}
 }
 
@@ -113,26 +136,24 @@ const tuiPDF = "lexington -i {in} -o {stem}.pdf"
 // does it where one does.
 var tuiWindowOnly = map[string]string{
 	// File
-	"file.newWindow": "", "file.newEmptyWindow": "", "file.openFolder": "", "file.openSample": "",
-	"file.import": "", "file.importStoryboarder": "",
-	"file.importPDFScreenplay": "lexington -i script.pdf -o script.fountain -importnotes",
-	"file.newFromPDF":          "lexington -i script.pdf -o script.fountain -importnotes",
-	"file.importPDFMarkdown":   "", "file.importPandoc": "", "file.startScreenplay": "",
-	"file.rename": "", "file.undoRename": "", "file.addSettings": "", "file.mergeChanges": "",
+	"file.newWindow": "", "file.newEmptyWindow": "",
+
+	"file.startScreenplay": "",
+	"file.rename":          "", "file.undoRename": "", "file.addSettings": "", "file.mergeChanges": "",
 	"file.share": "", "file.join": "", "file.titlePage": "",
 	"file.exportBoards": "",
 	"file.newStructure": "",
 	"file.pageSetup":    tuiPDF + " -page a4", "file.print": tuiPDF,
 	"app.preferences": "", "set.newLanguage": "", "set.defaultLanguage": "", "set.newFormat": "",
 	// Edit
-	"edit.fixLines": "lexington -corrections", "edit.pasteStructure": "",
+	"edit.fixLines": "lexington -corrections",
 	// Format, writing
-	"format.language": "", "format.color": "", "format.numberScenes": tuiPDF + " -number", "format.scriptFormat": tuiPDF + " -e screenplay",
-	"write.storyboardFrame": "", "write.newFrame": "", "write.editFrame": "", "write.include": "",
-	"write.marker": "", "write.nextMarker": "", "write.previousMarker": "", "write.newScene": "",
-	"write.place": "", "write.character": "", "write.elementKind": "", "write.insertStructure": "",
-	"write.formatBlocks": "", "write.note": "", "write.unsortedNote": "", "write.newCharacter": "",
-	"write.section": "", "write.synopsis": "", "md.table": "",
+	"format.language": "", "format.color": "", "format.numberScenes": tuiPDF + " -number",
+	"write.storyboardFrame": "", "write.newFrame": "", "write.editFrame": "", "file.importStoryboarder": "",
+	"write.newScene": "",
+	"write.place":    "", "write.character": "", "write.elementKind": "",
+	"write.formatBlocks": "", "write.unsortedNote": "", "write.newCharacter": "",
+	"md.table": "",
 	// Adaptation
 	"source.choose": "", "source.saveAs": "", "source.keepInside": "", "source.link": "", "source.newScene": "",
 	"source.show": "", "source.openAlone": "", "source.goScene": "", "source.next": "", "source.previous": "",
@@ -154,7 +175,7 @@ var tuiWindowOnly = map[string]string{
 	"view.preview": tuiPDF, "view.foldHere": "", "view.foldSections": "", "view.headingsOnly": "",
 	"view.unfoldAll": "", "view.openAlone": "", "view.zoomIn": "", "view.zoomOut": "", "view.showAll": "",
 	"view.nextPart": "", "view.previousPart": "", "view.dialogueOnly": "", "view.hideTitlePage": tuiPDF + " -notitlepage",
-	"view.timelineStrip": "", "view.statistics": "", "view.fullscreen": "", "view.documentType": "",
+	"view.timelineStrip": "", "view.fullscreen": "",
 	"view.nextPane": "", "view.previousPane": "", "view.keyTips": "", "view.characters": "", "view.cards": "",
 	"view.references": "", "view.changes": "", "view.dock": "", "view.paneTop": "", "view.paneBottom": "",
 	"view.paneMiddle": "", "view.paneSide": "", "view.midNext": "", "view.midPrev": "", "view.stages": "",
@@ -165,12 +186,12 @@ var tuiWindowOnly = map[string]string{
 	"structure.transpose": "", "structure.raise": "", "structure.lower": "", "structure.expand": "",
 	"structure.shrink": "", "structure.swap": "", "structure.move": "",
 	// Help
-	"help.online": "", "help.report": "",
+
 	// Settings
 	"set.theme": "", "set.textLarger": "", "set.textSmaller": "", "set.statusBar": "", "set.ribbon": "",
 	"set.suggest": "", "set.revisionMarks": "", "set.lettering": "", "set.continueds": tuiPDF + " -continueds",
 	"set.font": "", "set.toolbar": "", "set.sceneNumbers": tuiPDF + " -number", "set.tips": "", "set.quickRow": "",
-	"set.everySectionBeat": "",
+
 	// the page's settings (the Page tab)
 	"page.paper": tuiPDF + " -page a4", "page.titlePage": tuiPDF + " -notitlepage", "page.titleTemplate": "",
 	"page.more": tuiPDF + " -more \"(MORE)\"", "page.breaks": tuiPDF + " -pagination", "page.revisions": "",

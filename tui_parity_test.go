@@ -305,3 +305,101 @@ func TestTUIExports(t *testing.T) {
 		}
 	}
 }
+
+// The window's commands that need no widget run in the terminal: the
+// imports (a path typed), the samples, writing a section, synopsis,
+// note, marker or include, the script's format and type, its statistics,
+// a structure's beats, Every Section Is a Beat.
+func TestTUIRunsWindowCommands(t *testing.T) {
+	m, _ := newTestTUI(t, "INT. HALL - DAY\n\nAnna waits.\n", "standard", 80, 24)
+	ts := m.t
+	run := func(id, arg string) {
+		t.Helper()
+		if !cmd(id).inTUI() {
+			t.Fatalf("%s does not run in the terminal", id)
+		}
+		if err := ts.runCommand(cmd(id), arg); err != nil {
+			t.Fatalf("%s %q: %v", id, arg, err)
+		}
+	}
+	dir := t.TempDir()
+	run("write.section", "")
+	run("write.synopsis", "")
+	run("write.note", "")
+	run("write.marker", "come back")
+	inc := filepath.Join(dir, "part.fountain")
+	os.WriteFile(inc, []byte("EXT. YARD - DAY\n"), 0o644)
+	run("write.include", inc)
+	text := ts.ed.Text()
+	for _, want := range []string{"# Act One", "= What happens here", "[[]]", "{{%m: come back}}", "{{INCLUDE: " + inc + "}}"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("no %q in\n%s", want, text)
+		}
+	}
+	ts.ed.SetCursorOffset(0)
+	run("write.nextMarker", "")
+	if ts.ed.CursorOffset() != strings.Index(text, "{{%m") {
+		t.Errorf("Next Marker: cursor at %d", ts.ed.CursorOffset())
+	}
+	run("set.everySectionBeat", "")
+	if !ts.everySectionBeat {
+		t.Error("Every Section Is a Beat stays off")
+	}
+	run("format.scriptFormat", "stageplay")
+	if ts.scriptFormatKey() != "stageplay" {
+		t.Errorf("format %q", ts.scriptFormatKey())
+	}
+	run("format.scriptFormat", "default")
+	run("view.statistics", "")
+	if ts.list == nil || len(ts.list.rows) < 6 {
+		t.Errorf("statistics: %+v", ts.list)
+	}
+	ts.list = nil
+	run("write.insertStructure", "")
+	ts.listKey(tuiKey{name: "Enter"}, 10)
+	if !strings.Contains(ts.ed.Text(), "# ") || !strings.Contains(ts.status, "put in") {
+		t.Errorf("structure: %q", ts.status)
+	}
+	ts.clip = "Act One\n  The hall\n"
+	run("edit.pasteStructure", "")
+	if !strings.Contains(ts.ed.Text(), "The hall") {
+		t.Error("the outline was not pasted")
+	}
+	run("help.online", "")
+	if !strings.Contains(ts.status, "http") {
+		t.Errorf("online help: %q", ts.status)
+	}
+
+	// the document's type, and back
+	run("view.documentType", "markdown")
+	if !ts.markdown {
+		t.Error("not Markdown")
+	}
+	run("view.documentType", "")
+	if ts.markdown {
+		t.Error("not a screenplay again")
+	}
+
+	// an import, as File > Import as Markdown… gives it a path
+	ts.hasChanges = false
+	doc := filepath.Join(dir, "novel.html")
+	os.WriteFile(doc, []byte("<h1>Novel</h1><p>It was day.</p>"), 0o644)
+	run("file.import", doc)
+	if !ts.markdown || !strings.Contains(ts.ed.Text(), "It was day.") || ts.suggestedName != "novel.md" {
+		t.Errorf("import: markdown %v, suggested %q:\n%s", ts.markdown, ts.suggestedName, ts.ed.Text())
+	}
+	ts.hasChanges = false
+	run("file.importPDFScreenplay", parityFiles(t, dir)["film.pdf"])
+	if ts.markdown || !strings.Contains(ts.ed.Text(), "INT. A - DAY") {
+		t.Errorf("PDF import:\n%s", ts.ed.Text())
+	}
+
+	// a sample
+	ts.hasChanges = false
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	run("file.openSample", "")
+	ts.listKey(tuiKey{name: "Enter"}, 10)
+	if ts.currentFile == "" || !strings.Contains(filepath.Base(ts.currentFile), "sample") {
+		t.Errorf("sample: %q (%s)", ts.currentFile, ts.status)
+	}
+}

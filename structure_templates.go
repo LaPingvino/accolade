@@ -665,8 +665,16 @@ func (w *MainWindow) insertStructureText(ins, what string) {
 	if w.markdown || w.textEditor == nil || w.scriptAway("Insert Beats / Structure") {
 		return
 	}
-	text := w.textEditor.Text()
-	at, where := structureInsertAt(text, w.textEditor.CursorOffset(), w.sceneStarts())
+	insertStructureIn(w, ins, what)
+	w.fyneWindow.Canvas().Focus(w.textEditor)
+}
+
+// insertStructureIn is insertStructureText in a session, the window's or
+// a terminal's.
+func insertStructureIn(s session, ins, what string) {
+	e := s.scriptEditor()
+	text := e.Text()
+	at, where := structureInsertAt(text, e.CursorOffset(), s.sceneStarts())
 	before := string([]rune(text)[:at])
 	pre := ""
 	switch {
@@ -684,14 +692,13 @@ func (w *MainWindow) insertStructureText(ins, what string) {
 	case strings.TrimSpace(after) != "":
 		ins += "\n"
 	}
-	w.textEditor.Edit(func(b *buffer.Buffer) {
+	e.Edit(func(b *buffer.Buffer) {
 		b.Group(func() {
 			b.Replace(at, at, ins)
 			b.SetCursor(at+len([]rune(pre)), false)
 		})
 	})
-	w.fyneWindow.Canvas().Focus(w.textEditor)
-	w.setStatus(T("%s put in %s: write over its synopses", what, where))
+	s.setStatus(T("%s put in %s: write over its synopses", what, where))
 }
 
 // structureInsertAt is where a structure goes in, in runes, with the

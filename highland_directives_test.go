@@ -220,13 +220,13 @@ func TestIncludeInsertAndMarkers(t *testing.T) {
 	w.textEditor.SetCursorOffset(0)
 	var at []int
 	for range 3 {
-		w.gotoMarker(false)
+		gotoMarker(w, false)
 		at = append(at, w.textEditor.CursorOffset())
 	}
 	if at[0] != chips[1].Start || at[1] != chips[2].Start || at[2] != chips[1].Start {
 		t.Errorf("next marker: %v", at)
 	}
-	w.gotoMarker(true)
+	gotoMarker(w, true)
 	if w.textEditor.CursorOffset() != chips[2].Start {
 		t.Errorf("previous marker: %d", w.textEditor.CursorOffset())
 	}

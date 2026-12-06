@@ -39,10 +39,12 @@ func reachCommands() []*command {
 		{id: "write.section", label: "Add Section", ex: "section", icon: res(tocIcon), editing: true, when: scriptEditing,
 			tip:      "A section at the cursor (# Act One), not printed: the outline and the cards group the scenes under it",
 			keywords: []string{"new section", "add a section", "act", "sequence"},
+			sess:     func(s session) { insertSample(s, "# {:Act One}\n") },
 			run:      func(w *MainWindow) { w.writeSample("# {:Act One}\n") }},
 		{id: "write.synopsis", label: "Add Synopsis", ex: "synopsis", icon: theme.DocumentCreateIcon, editing: true, when: scriptEditing,
 			tip:      "A synopsis at the cursor (= …), not printed: under a heading or a section, the cards show it",
 			keywords: []string{"new synopsis", "add a synopsis", "summary"},
+			sess:     func(s session) { insertSample(s, "= {:What happens here (type over this).}\n") },
 			run:      func(w *MainWindow) { w.writeSample("= {:What happens here (type over this).}\n") }},
 		{id: "format.scriptFormat", label: "Script Format", icon: theme.DocumentIcon, when: screenplayOnly,
 			tip:      "How the script is laid out: a screenplay, a stage play, a comic …",
@@ -56,10 +58,16 @@ func reachCommands() []*command {
 // writeSample writes a paragraph at the cursor, its {:sample} selected to
 // type over, one undo step.
 func (w *MainWindow) writeSample(text string) {
-	w.textEditor.Edit(func(b *buffer.Buffer) {
+	insertSample(w, text)
+	w.fyneWindow.Canvas().Focus(w.textEditor)
+}
+
+// insertSample writes text (with {:…} its part to type over) at the
+// cursor, one undo step: a section, a synopsis.
+func insertSample(s session, text string) {
+	s.writeEditor().Edit(func(b *buffer.Buffer) {
 		b.Group(func() { insertButton(b, formatButton{Insert: text}) })
 	})
-	w.fyneWindow.Canvas().Focus(w.textEditor)
 }
 
 // scriptFormatMenu is Format > Script Format and the Page tab's picker:

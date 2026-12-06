@@ -724,10 +724,10 @@ func newRegistry() *registry {
 			when: scriptEditing, run: (*MainWindow).askMarker},
 		&command{id: "write.nextMarker", label: "Next Marker", ex: "next-marker", tip: "To the next {{%m: …}} marker",
 			keys: []fyne.Shortcut{shortcut(fyne.KeyM, fyne.KeyModifierAlt)}, macKeys: []fyne.Shortcut{plainKey(fyne.KeyM, fyne.KeyModifierControl|fyne.KeyModifierAlt)},
-			when: screenplayOnly, run: func(w *MainWindow) { w.gotoMarker(false) }},
+			when: screenplayOnly, sess: func(s session) { gotoMarker(s, false) }, run: func(w *MainWindow) { gotoMarker(w, false); w.focusMain() }},
 		&command{id: "write.previousMarker", label: "Previous Marker", ex: "previous-marker", tip: "To the {{%m: …}} marker before",
 			keys: []fyne.Shortcut{shortcut(fyne.KeyM, fyne.KeyModifierShift|fyne.KeyModifierAlt)}, macKeys: []fyne.Shortcut{plainKey(fyne.KeyM, fyne.KeyModifierControl|fyne.KeyModifierShift|fyne.KeyModifierAlt)},
-			when: screenplayOnly, run: func(w *MainWindow) { w.gotoMarker(true) }},
+			when: screenplayOnly, sess: func(s session) { gotoMarker(s, true) }, run: func(w *MainWindow) { gotoMarker(w, true); w.focusMain() }},
 		// a scene heading with fill-in fields, in the language's form (new_scene.go)
 		&command{id: "write.newScene", label: "New Scene…", text: "New Scene", ribbonLabel: "New Scene",
 			tip: "A new scene after this one: its heading filled in field by field, in the script language's form", icon: theme.ContentAddIcon,

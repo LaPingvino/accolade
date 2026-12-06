@@ -356,7 +356,7 @@ func (w *MainWindow) askInclude() {
 
 // includeRel is the path an include of the file p is written with:
 // relative to the script's folder, with /, else as it is.
-func (w *MainWindow) includeRel(p string) string {
+func (w *docFile) includeRel(p string) string {
 	if w.currentFile != "" {
 		if rel, err := filepath.Rel(filepath.Dir(w.currentFile), p); err == nil {
 			return filepath.ToSlash(rel)
@@ -413,39 +413,44 @@ func (w *MainWindow) askMarker() {
 		if !ok {
 			return
 		}
-		label := strings.NewReplacer("{", "(", "}", ")").Replace(strings.TrimSpace(entry.Text))
-		w.textEditor.Edit(func(b *buffer.Buffer) {
-			text := []rune(b.Text())
-			end := b.Cursor()
-			for end < len(text) && text[end] != '\n' {
-				end++
-			}
-			b.SetCursor(end, false)
-			m := "{{%m: " + label + "}}"
-			if label == "" {
-				m = "{{%m}}"
-			}
-			if end > 0 && text[end-1] != '\n' && text[end-1] != ' ' {
-				m = " " + m
-			}
-			b.Insert(m)
-		})
+		w.textEditor.Edit(func(b *buffer.Buffer) { insertMarker(b, entry.Text) })
 		w.focusMain()
 	}, w.fyneWindow)
 	d.Show()
 	w.fyneWindow.Canvas().Focus(entry)
 }
 
+// insertMarker writes a marker labelled label at the end of the cursor's
+// line: Highland's {{%m: label}}.
+func insertMarker(b *buffer.Buffer, label string) {
+	label = strings.NewReplacer("{", "(", "}", ")").Replace(strings.TrimSpace(label))
+	text := []rune(b.Text())
+	end := b.Cursor()
+	for end < len(text) && text[end] != '\n' {
+		end++
+	}
+	b.SetCursor(end, false)
+	m := "{{%m: " + label + "}}"
+	if label == "" {
+		m = "{{%m}}"
+	}
+	if end > 0 && text[end-1] != '\n' && text[end-1] != ' ' {
+		m = " " + m
+	}
+	b.Insert(m)
+}
+
 // gotoMarker moves the cursor to the next marker after it (or with back,
 // the one before), around the script's end.
-func (w *MainWindow) gotoMarker(back bool) {
-	text := w.textEditor.Text()
+func gotoMarker(s session, back bool) {
+	e := s.scriptEditor()
+	text := e.Text()
 	ms := findMarkers(text[:bodyEndByte(text)])
 	if len(ms) == 0 {
-		w.setStatus(T("No markers ({{%m: …}}) in the script"))
+		s.setStatus(T("No markers ({{%m: …}}) in the script"))
 		return
 	}
-	c := w.textEditor.CursorOffset()
+	c := e.CursorOffset()
 	to := -1
 	if back {
 		for i := len(ms) - 1; i >= 0; i-- {
@@ -468,8 +473,7 @@ func (w *MainWindow) gotoMarker(back bool) {
 			to = ms[0].start
 		}
 	}
-	w.textEditor.Navigate(func(b *buffer.Buffer) { b.SetCursor(to, false) })
-	w.focusMain()
+	e.Navigate(func(b *buffer.Buffer) { b.SetCursor(to, false) })
 }
 
 // noIncludeFolder is where an unsaved script's includes are looked for:

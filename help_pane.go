@@ -361,7 +361,7 @@ func (w *MainWindow) reportProblem() {
 }
 
 // problemBuild is what a problem report says of this copy of Accolade.
-func (w *MainWindow) problemBuild() help.Build {
+func (w *docFile) problemBuild() help.Build {
 	mode := "screenplay"
 	if w.markdown {
 		mode = T("Markdown")
