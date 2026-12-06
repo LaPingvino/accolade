@@ -248,6 +248,26 @@ func TestTUISceneNumbersBothFrontEnds(t *testing.T) {
 	if !strings.Contains(ts.ed.Text(), "#3#") {
 		t.Fatalf("not renumbered 1…n: %q\n%s", ts.status, ts.ed.Text())
 	}
+	// by the ex line, as the help says: :renumber with its choices,
+	// :unlock remove, :lock, :swap
+	tuiType(m, "<Esc>renumber keep 3<Enter>")
+	if !strings.Contains(ts.status, "renumbered") {
+		t.Errorf(":renumber keep 3: %q", ts.status)
+	}
+	tuiType(m, "<Esc>unlock remove<Enter>")
+	if sceneLockOf(ts.ed.Text()).locked {
+		t.Errorf(":unlock remove: %q", ts.status)
+	}
+	tuiType(m, "<Esc>lock<Enter>")
+	if !sceneLockOf(ts.ed.Text()).locked {
+		t.Errorf(":lock: %q", ts.status)
+	}
+	before := ts.ed.Text()
+	tuiType(m, "<Esc>swap 1 with 3<Enter>")
+	if ts.ed.Text() == before || !strings.HasPrefix(ts.ed.Text(), "INT. KITCHEN") {
+		t.Errorf(":swap 1 with 3 (%s):\n%s", ts.status, ts.ed.Text())
+	}
+	w.textEditor.SetText(ts.ed.Text())
 	// Number Scenes in Headings, for a script in a language whose
 	// headings take them; here on and off as #n#
 	w.toggleNumbersInHeadings()
@@ -302,7 +322,7 @@ func TestTUIScriptLanguageBothFrontEnds(t *testing.T) {
 // read into the form, one changed, the same title page written; the
 // Title Page tab's Add and To the Script.
 func TestTUITitlePageBothFrontEnds(t *testing.T) {
-	const text = "Title: OLD NAME\nAuthor: Ann Writer\nCopyright: 2026\n\nINT. HALL - DAY\n\nAnna waits.\n"
+	const text = "Title: OLD NAME\nAuthor: Ann Writer\nContact:\n    Ann Writer\n    c/o Agency\n    Main Street 1\nCopyright: 2026\n\nINT. HALL - DAY\n\nAnna waits.\n"
 	w := newTestWindow(t, text)
 	m, s := newTestTUI(t, text, "standard", 100, 40)
 	ts := m.t
@@ -320,12 +340,15 @@ func TestTUITitlePageBothFrontEnds(t *testing.T) {
 	if got, want := ts.ed.Text(), w.textEditor.Text(); got != want {
 		t.Fatalf("the terminal\n%s\nthe window\n%s", got, want)
 	}
+	if !strings.Contains(ts.ed.Text(), "    c/o Agency\n    Main Street 1") {
+		t.Errorf("the address's lines:\n%s", ts.ed.Text())
+	}
 	if !strings.Contains(ts.ed.Text(), "Copyright: 2026") {
 		t.Errorf("a field the form does not edit went:\n%s", ts.ed.Text())
 	}
 	ts.ed.SetCursorOffset(0)
-	if err := ts.runCommand(cmd("titlepage.add.contact"), ""); err != nil || !strings.Contains(ts.status, "added to the title page") {
-		t.Errorf("Add Contact: %v, %q", err, ts.status)
+	if err := ts.runCommand(cmd("titlepage.add.notes"), ""); err != nil || !strings.Contains(ts.status, "added to the title page") {
+		t.Errorf("Add Notes: %v, %q", err, ts.status)
 	}
 	_ = ts.runCommand(cmd("titlepage.toScript"), "")
 	if line, _ := ts.ed.Buffer().Position(ts.ed.CursorOffset()); ts.ed.Buffer().Line(line) != "INT. HALL - DAY" {

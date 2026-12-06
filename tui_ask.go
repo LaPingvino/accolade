@@ -157,18 +157,31 @@ func (a tuiAsker) askYesNo(title, question, yes, no string, cancel bool, done fu
 	if cancel {
 		answers, labels = append(answers, answerCancel), append(labels, T("Cancel"))
 	}
+	// each answer's letter: its first, where no other answer starts with
+	// it (in another language two may)
+	letters := make([]string, len(labels))
+	for i, lb := range labels {
+		letters[i] = firstLetter(lb)
+		for j, other := range labels {
+			if j != i && firstLetter(other) == letters[i] {
+				letters[i] = ""
+			}
+		}
+	}
 	var keys []string
 	for i, an := range answers {
 		l.rows = append(l.rows, tuiRow{text: labels[i], act: func() { done(an) }})
-		keys = append(keys, firstLetter(labels[i])+": "+labels[i])
+		if letters[i] != "" {
+			keys = append(keys, letters[i]+": "+labels[i])
+		}
 	}
-	l.keys = strings.Join(keys, " · ") + " · " + T("Escape: cancel")
+	l.keys = strings.Join(append(keys, T("Escape: cancel")), " · ")
 	l.more = func(k tuiKey, _ int) bool {
 		if k.name != "" || k.ctrl || k.alt {
 			return false
 		}
-		for i, lb := range labels {
-			if strings.EqualFold(string(k.r), firstLetter(lb)) {
+		for i := range labels {
+			if letters[i] != "" && strings.EqualFold(string(k.r), letters[i]) {
 				t.list = nil
 				done(answers[i])
 				return true

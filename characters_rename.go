@@ -411,10 +411,6 @@ func (w *MainWindow) renameCharacter(key, name string, scope renameScope, known 
 	return renameCharacterIn(w, key, name, scope, known, also)
 }
 
-// editsSharer is a session that gives a shared script's peers a change as
-// its edits before making it (the window's shareEditsFirst).
-type editsSharer interface{ shareEditsFirst(edits []lineEdit) }
-
 // renameCharacterIn renames the character with key to name (scope) in
 // s's script as one undo step, the list, the learned notes and the
 // extras following; it reports how many places changed. known are the
@@ -483,9 +479,7 @@ func renameCharacterIn(s session, key, name string, scope renameScope, known []s
 	merge := scope == renameCues
 	r := &followed{before: before}
 	r.bd[0], r.sched[0] = w.extrasKept()
-	if sh, ok := s.(editsSharer); ok {
-		sh.shareEditsFirst(fwd)
-	}
+	w.shareEditsFirst(fwd)
 	e.Edit(func(b *buffer.Buffer) {
 		b.Group(func() {
 			for i := len(fwd) - 1; i >= 0; i-- { // the last first: the places before stay
@@ -548,7 +542,7 @@ func renamedEntries(inside, key, name string, known []string) string {
 // would find them by its own diff, which gives up past 2000 lines changed
 // (scriptdiff's maxEdits) and then takes the whole stretch between, a
 // co-writer's typing in it lost; a lead's rename in a feature is that many.
-func (w *MainWindow) shareEditsFirst(edits []lineEdit) {
+func (w *docFile) shareEditsFirst(edits []lineEdit) {
 	if w.shared == nil {
 		return
 	}

@@ -100,6 +100,13 @@ func TestTUIAskYesNo(t *testing.T) {
 	tuiType(m, "<Esc>")
 	ask(true)
 	tuiType(m, "<Down><Down><Enter>")
+	// two answers with one first letter: neither by it
+	askerOf(m.t).askYesNo("", "Which?", "Keep", "Kill", true, func(a answer) { got = append(got, a) })
+	tuiType(m, "k")
+	if m.t.list == nil {
+		t.Error("k took one of two answers starting with it")
+	}
+	tuiType(m, "<Esc>")
 	want := []answer{answerNo, answerYes, answerNo, answerCancel}
 	if len(got) != len(want) {
 		t.Fatalf("answers %v, want %v", got, want)

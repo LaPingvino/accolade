@@ -45,7 +45,7 @@ func tuiFormRuns() map[string]func(t *tuiSession, arg string) error {
 		"production.restore":       func(t *tuiSession, _ string) error { restoreSceneIn(t); return nil },
 		"format.numberScenes":      func(t *tuiSession, _ string) error { toggleNumbersInHeadingsIn(t); return nil },
 		"production.unlockNumbers": (*tuiSession).unlockArg,
-		"production.renumber":      func(t *tuiSession, _ string) error { return t.askRenumber() },
+		"production.renumber":      (*tuiSession).renumberArg,
 		// the script's language, and new scripts'
 		"format.language":     (*tuiSession).languageArg,
 		"set.defaultLanguage": func(t *tuiSession, _ string) error { t.toggleDefaultLanguage(); return nil },
@@ -111,7 +111,7 @@ func (t *tuiSession) askTitlePage() {
 		check(T("Include title page"), v.include), check(T("Include contact information"), v.contact), check(T("Include draft date"), v.date),
 	}
 	askerOf(t).askForm(askForm{title: T("Title Page Configuration"), ok: T("Insert Title Page"), fields: fields}, func(fs []askField) {
-		address := strings.Split(fs[8].text, "/")
+		address := strings.Split(fs[8].text, " / ") // as it was joined: a / in a line stays (c/o)
 		for i := range address {
 			address[i] = strings.TrimSpace(address[i])
 		}
@@ -326,6 +326,32 @@ func (t *tuiSession) unlockArg(arg string) error {
 			unlockNumbersIn(t, a == answerNo)
 		}
 	})
+	return nil
+}
+
+// renumberArg renumbers as :renumber's choices say (arg), as the
+// window's :renumber does, else asks them (askRenumber).
+func (t *tuiSession) renumberArg(arg string) error {
+	if strings.TrimSpace(arg) == "" {
+		return t.askRenumber()
+	}
+	r, err := scriptRefsIn(t)
+	if err != nil {
+		return err
+	}
+	if !r.numbered {
+		return errors.New(T("No scene numbers to renumber: :lock numbers the scenes"))
+	}
+	c, err := parseRenumber(arg, r)
+	if err != nil {
+		return err
+	}
+	text := t.ed.Text()
+	heads := sceneHeads(text[:bodyEndByte(text)], t.sceneStarts())
+	t.rememberChoice(c)
+	if msg := renumberWithIn(t, c, renumberContextIn(t, text, heads)); strings.HasPrefix(msg, fmtPrefix(T("Not renumbered: %s"))) {
+		return errors.New(msg)
+	}
 	return nil
 }
 

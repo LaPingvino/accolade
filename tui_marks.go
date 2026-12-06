@@ -152,6 +152,10 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 // tuiPDF is the Lexington line for a PDF of the script.
 const tuiPDF = "lexington -i {in} -o {stem}.pdf"
 
+// tuiExportPDF is the terminal's own way to the pages: the PDF written
+// beside the script, to open in a PDF viewer (the preview, Print).
+const tuiExportPDF = ":export pdf"
+
 // tuiWindowOnly are the window's commands, with the Lexington line that
 // does it where one does.
 var tuiWindowOnly = map[string]string{
@@ -162,7 +166,7 @@ var tuiWindowOnly = map[string]string{
 	"file.addSettings":     "", "file.mergeChanges": "",
 	"file.exportBoards": "",
 	"file.newStructure": "",
-	"file.pageSetup":    tuiPDF + " -page a4", "file.print": tuiPDF,
+	"file.pageSetup":    tuiPDF + " -page a4", "file.print": tuiExportPDF,
 	"set.newFormat": "",
 	// Edit
 	"edit.fixLines": "lexington -corrections",
@@ -190,7 +194,7 @@ var tuiWindowOnly = map[string]string{
 	"versions.since": "", "versions.editHistory": "", "versions.issue": "", "versions.lockPages": "",
 	"versions.style": "", "set.draftsSide": "", "set.compareLines": "",
 	// View
-	"view.preview": tuiPDF, "view.foldHere": "", "view.foldSections": "", "view.headingsOnly": "",
+	"view.preview": tuiExportPDF, "view.foldHere": "", "view.foldSections": "", "view.headingsOnly": "",
 	"view.unfoldAll": "", "view.openAlone": "", "view.zoomIn": "", "view.zoomOut": "", "view.showAll": "",
 	"view.nextPart": "", "view.previousPart": "", "view.dialogueOnly": "", "view.hideTitlePage": tuiPDF + " -notitlepage",
 	"view.timelineStrip": "", "view.fullscreen": "",
@@ -208,9 +212,9 @@ var tuiWindowOnly = map[string]string{
 	"set.font":    "", "set.toolbar": "", "set.tips": "", "set.quickRow": "",
 
 	// the preview's
-	"preview.fit": "", "preview.actual": "", "preview.zoomIn": "", "preview.zoomOut": "", "preview.previousPage": "",
-	"preview.nextPage": "", "preview.openViewer": "", "preview.pageSetup": "",
-	"preview.text": "", "preview.pages": "", "preview.refresh": "", "preview.follow": "", "preview.close": "",
+	"preview.fit": tuiExportPDF, "preview.actual": tuiExportPDF, "preview.zoomIn": tuiExportPDF, "preview.zoomOut": tuiExportPDF, "preview.previousPage": tuiExportPDF,
+	"preview.nextPage": tuiExportPDF, "preview.openViewer": tuiExportPDF, "preview.pageSetup": tuiExportPDF,
+	"preview.text": tuiExportPDF, "preview.pages": tuiExportPDF, "preview.refresh": tuiExportPDF, "preview.follow": tuiExportPDF, "preview.close": tuiExportPDF,
 	// the stripboard's
 	"strips.moveTo": "", "strips.up": "", "strips.down": "", "strips.unschedule": "", "strips.undo": "",
 	"strips.editDay": "", "strips.fold": "", "strips.unfold": "", "strips.byLocation": "", "strips.byCast": "",

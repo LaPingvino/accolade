@@ -243,7 +243,7 @@ func TestTUIMenu(t *testing.T) {
 	if m.t.menu == nil || !onScreen(s, T("File")) || !onScreen(s, T("Edit")) {
 		t.Fatalf("F10: no menu bar:\n%s", strings.Join(screenText(s), "\n"))
 	}
-	// File > Print… is the window's: its way out, with the Lexington line
+	// File > Print… is the window's: its way out, with the PDF to print
 	m.t.menu.at = 0
 	for i, r := range m.t.menu.menus[0].rows {
 		if r.c != nil && r.c.id == "file.print" {
@@ -251,7 +251,7 @@ func TestTUIMenu(t *testing.T) {
 		}
 	}
 	tuiType(m, "<Enter>")
-	if st := m.t.status; !strings.Contains(st, "Print") || !strings.Contains(st, "lexington -i") {
+	if st := m.t.status; !strings.Contains(st, "Print") || !strings.Contains(st, ":export pdf") {
 		t.Errorf("File > Print: %q", st)
 	}
 	// Format > Transition runs here
