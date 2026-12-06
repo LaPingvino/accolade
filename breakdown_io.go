@@ -330,39 +330,6 @@ func (f *breakdownFile) merge(o breakdownFile) int {
 	return n
 }
 
-// keepImportedBreakdown adds an imported breakdown to the script's.
-func (w *MainWindow) keepImportedBreakdown(o breakdownFile) int {
-	w.breakdownGen++
-	f := w.breakdownNow()
-	n := f.merge(o)
-	if n > 0 {
-		w.saveBreakdown()
-	}
-	return n
-}
-
-// readBeatTags reads Beat's tags of a script just opened, once: those
-// already in the breakdown are not added again.
-func (w *MainWindow) readBeatTags() {
-	if w.markdown || w.textEditor == nil {
-		return
-	}
-	text := w.textEditor.Text()
-	if !strings.Contains(text, beatMarker) {
-		return
-	}
-	o, _, why := beatBreakdown(text, w.sceneStarts())
-	if why != "" {
-		if len(w.breakdownNow().Tags) == 0 { // said once: not when they were read before
-			w.setStatus(why)
-		}
-		return
-	}
-	if n := w.keepImportedBreakdown(o); n > 0 {
-		w.setStatus(T("Read %s from Beat's data: the breakdown keeps them by their words", TN(n, "%d tag", "%d tags")))
-	}
-}
-
 // withBreakdown is an FDX or Celtx (format) export job with the
 // breakdown: the scenes' lengths, and the tags when the script has a
 // breakdown; in an FDX the cast from the cues among them, as Final Draft

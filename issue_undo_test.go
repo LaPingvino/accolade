@@ -229,7 +229,9 @@ func TestWithdrawLastIssue(t *testing.T) {
 // An imported FDX's issue is its own record: not withdrawn.
 func TestWithdrawRefusesImported(t *testing.T) {
 	w, _ := scriptWindow(t, revScript)
-	w.keepImportedRevisions("X.fdx", []lex.RevisionSet{{Name: "Blue"}, {Name: "Pink"}}, nil)
+	r := w.importedAs("X.fdx", revScript, "Final Draft")
+	r.sets = []lex.RevisionSet{{Name: "Blue"}, {Name: "Pink"}}
+	w.showOpened(r)
 	if _, err := w.planWithdrawal(); err == nil || !strings.Contains(err.Error(), "X.fdx") {
 		t.Errorf("imported issue: %v", err)
 	}

@@ -21,7 +21,7 @@ import (
 // (script.he.pdf, novela.es.pdf), else the preferences' script language,
 // else the interface's, else English; one of langs, those OCR can read
 // (pt-BR read as pt, zh as zh-Hans where only those are there).
-func (w *MainWindow) guessOCRLanguage(fromName string, langs []string) string {
+func (w *docFile) guessOCRLanguage(fromName string, langs []string) string {
 	for _, l := range []string{fromName, w.settings.GetString("script-language"), uiLanguage(), "en"} {
 		if m := ocrMatch(l, langs); m != "" {
 			return m

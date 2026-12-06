@@ -323,7 +323,7 @@ func TestRevisionExports(t *testing.T) {
 	}
 	// and in: an imported issue of Blue with its mark, the next edit Pink
 	w2, _ := newDialogTestWindow(t)
-	if err := w2.importFile(fdxFile); err != nil {
+	if err := w2.LoadFile(fdxFile); err != nil {
 		t.Fatal(err)
 	}
 	ds := draftsOf(t, w2)

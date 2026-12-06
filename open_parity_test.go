@@ -1,0 +1,237 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
+//go:build !(js && wasm)
+
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/LaPingvino/lexington/celtx"
+	"github.com/LaPingvino/lexington/cli"
+	"github.com/LaPingvino/lexington/fountain"
+	"github.com/LaPingvino/lexington/lex"
+)
+
+// openedSnap is what a front end shows of a file it opened: the text,
+// its kind, format and language, whether it is unsaved (an import) and
+// the name Save suggests, the versions kept with it and its breakdown
+// tags.
+type openedSnap struct {
+	text, format, lang string
+	markdown, unsaved  bool
+	file, suggested    string
+	versions           []string
+	tags               int
+}
+
+func (s openedSnap) String() string {
+	return fmt.Sprintf("format %s, lang %s, markdown %v, unsaved %v, file %q, suggested %q, versions %v, tags %d",
+		s.format, s.lang, s.markdown, s.unsaved, filepath.Base(s.file), s.suggested, s.versions, s.tags)
+}
+
+// snapOf is d's document as opened, with text the editor's.
+func snapOf(t *testing.T, d *docFile, text string) openedSnap {
+	t.Helper()
+	s := openedSnap{text: text, format: d.scriptFormatKey(), lang: d.language, markdown: d.markdown,
+		unsaved: d.hasChanges, file: d.currentFile, suggested: d.suggestedName}
+	ds, err := readDrafts(d.extrasHome())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range ds {
+		s.versions = append(s.versions, v.Name+"|"+v.Kind+"|"+v.Colour)
+	}
+	slices.Sort(s.versions)
+	if f, err := readBreakdown(d.extrasHome()); err == nil {
+		s.tags = len(f.Tags)
+	}
+	return s
+}
+
+// openInWindow opens path in a new window, as File > Open does: a PDF
+// read in the background (its OCR language asked, the guess taken).
+func openInWindow(t *testing.T, path string) openedSnap {
+	t.Helper()
+	w, _ := newDialogTestWindow(t)
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	holdUI(t)
+	if err := w.LoadFile(path); err != nil {
+		t.Fatalf("window: %v", err)
+	}
+	text := w.textEditor.Text()
+	if strings.EqualFold(filepath.Ext(path), ".pdf") {
+		if n := pdfPagesOf(path); n.scanned > 0 {
+			tapDialogButton(t, w, "Read")
+		}
+		text = waitForText(t, w)
+	}
+	return snapOf(t, &w.docFile, text)
+}
+
+// openInTUI opens path in a terminal session, as accolade --tui path.
+func openInTUI(t *testing.T, path string) openedSnap {
+	t.Helper()
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	ts, err := newTUISession(NewSettings(), path)
+	if err != nil {
+		t.Fatalf("terminal: %v", err)
+	}
+	return snapOf(t, &ts.docFile, ts.ed.Text())
+}
+
+// parityFiles are a file of every kind Accolade opens, made in dir.
+func parityFiles(t *testing.T, dir string) map[string]string {
+	t.Helper()
+	files := map[string]string{}
+	put := func(name, content string) {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		files[name] = p
+	}
+	put("film.fountain", "Title: Film\n\nINT. HALL - DAY\n\nAnna waits.\n\nANNA\nIs he coming?\n")
+	put("notes.md", "# Notes\n\nA *list*:\n\n- one\n- two\n")
+	put("film.ru.fountain", "ИНТ. ЗАЛ - ДЕНЬ\n\nАнна ждёт.\n")
+	b := filepath.Join(dir, "Script.accolade")
+	os.WriteFile(b, makeZip(t, bundleItems("Script.textbundle/")), 0o644)
+	files["Script.accolade"] = b
+
+	// Final Draft: an issued revision with its mark; a lock with no sets
+	text := "INT. KITCHEN - DAY\n\nMud everywhere.\n\nDry at last, and warm.\n"
+	marks := make([]string, strings.Count(text, "\n")+1)
+	marks[4] = "Blue"
+	rev := filepath.Join(dir, "rev.fdx")
+	job := exportJob{revisions: &lex.Revisions{Sets: []lex.RevisionSet{{Name: "Blue"}}}, marks: marks}
+	if err := exportAs(text, rev, "fdx", job); err != nil {
+		t.Fatal(err)
+	}
+	files["rev.fdx"] = rev
+	l := &pageLock{lock: &lex.PageLock{Paper: "letter", Pages: []lex.LockedPage{{Label: "1", Words: "int kitchen day"}}},
+		format: "default", pagination: "keep+widows"}
+	locked := text + "\n/* Production\n" + withPageLock("", l) + "\n*/\n"
+	lock := filepath.Join(dir, "lock.fdx")
+	if err := exportAs(locked, lock, "fdx", exportJob{}); err != nil {
+		t.Fatal(err)
+	}
+	files["lock.fdx"] = lock
+
+	fdrSrc := lexingtonFDR(t)
+	fdrPath := filepath.Join(dir, "Lighthouse.fdr")
+	copyIn(t, fdrSrc, fdrPath)
+	files["Lighthouse.fdr"] = fdrPath
+
+	// Celtx: a screenplay with its breakdown, a stage play in its format
+	cp := filepath.Join(dir, "key.celtx")
+	os.WriteFile(cp, celtxProject(t, map[string]string{celtx.ManifestName: celtxTestRDF, "script-a.html": celtxTestScript}), 0o644)
+	files["key.celtx"] = cp
+	src := "Title: Biscuits\n\n# ACT ONE\n\n.SCENE 1\n\nA kitchen.\n\nANNA\nOne left.\n"
+	var sb strings.Builder
+	cw := &celtx.CeltxWriter{Kind: celtx.KindTheatre}
+	if err := cw.Write(&sb, fountain.Parse(englishScenes, strings.NewReader(src))); err != nil {
+		t.Fatal(err)
+	}
+	put("play.celtx", sb.String())
+
+	// another program's (Trelby), an outline, a PDF with text
+	tp := filepath.Join(dir, "film.trelby")
+	sp := fountain.Parse(englishScenes, strings.NewReader(otherScript))
+	if err := cli.Write(context.Background(), sp, cli.Options{To: "trelby", Output: tp}); err != nil {
+		t.Fatal(err)
+	}
+	files["film.trelby"] = tp
+	put("plan.opml", `<?xml version="1.0"?><opml version="2.0"><head><title>Plan</title></head><body>`+
+		`<outline text="Act One"><outline text="The hall" _note="Anna waits."/></outline></body></opml>`)
+	pdf := filepath.Join(dir, "film.pdf")
+	if err := exportAs("INT. A - DAY\n\nAction here.\n\nANNA\nHello.\n", pdf, "pdf", exportJob{}); err != nil {
+		t.Fatal(err)
+	}
+	files["film.pdf"] = pdf
+	return files
+}
+
+// Opening a file is one path for both front ends: every kind opens in
+// the terminal as in the window, with the same text, format, language,
+// versions and breakdown tags.
+func TestOpenParity(t *testing.T) {
+	dir := t.TempDir()
+	files := parityFiles(t, dir)
+	if !testing.Short() {
+		if langs, _ := ocrLanguages(); len(langs) > 0 {
+			files["scanned.pdf"] = "testdata/scanned-tv-episode.pdf"
+		}
+	}
+	if p := filepath.Join(realHome, "Projects", ".celtx-samples", "Wonderful_Wizard_of_Oz_Film.celtx"); fileExists(p) {
+		files["oz.celtx"] = p
+	}
+	for _, name := range slices.Sorted(func(yield func(string) bool) {
+		for n := range files {
+			if !yield(n) {
+				return
+			}
+		}
+	}) {
+		t.Run(name, func(t *testing.T) {
+			win := openInWindow(t, files[name])
+			t.Logf("window: %s\n%.300s", win, win.text)
+			term := openInTUI(t, files[name])
+			if win.text != term.text {
+				t.Errorf("text differs:\nwindow:\n%s\nterminal:\n%s", win.text, term.text)
+			}
+			win.text, term.text = "", ""
+			if win.String() != term.String() {
+				t.Errorf("\nwindow:   %s\nterminal: %s", win, term)
+			}
+		})
+	}
+}
+
+// An import in the terminal keeps what came with it through its first
+// save, as a plain file or an .accolade: its revisions' issue and its
+// breakdown tags are there when the saved file is opened again.
+func TestTUIImportKeptOnSave(t *testing.T) {
+	dir := t.TempDir()
+	files := parityFiles(t, dir)
+	for _, c := range []struct{ from, to, version string }{
+		{"rev.fdx", "rev.fountain", "Blue (imported)|issue|Blue"},
+		{"rev.fdx", "rev.accolade", "Blue (imported)|issue|Blue"},
+		{"key.celtx", "key.fountain", ""},
+		{"key.celtx", "key.accolade", ""},
+	} {
+		t.Run(c.to, func(t *testing.T) {
+			t.Setenv("HOME", t.TempDir())
+			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+			t.Setenv("XDG_DATA_HOME", t.TempDir())
+			settings := NewSettings()
+			ts, err := newTUISession(settings, files[c.from])
+			if err != nil {
+				t.Fatal(err)
+			}
+			before := snapOf(t, &ts.docFile, ts.ed.Text())
+			out := filepath.Join(t.TempDir(), c.to)
+			if err := ts.saveTo(out); err != nil {
+				t.Fatal(err)
+			}
+			again, err := newTUISession(settings, out)
+			if err != nil {
+				t.Fatal(err)
+			}
+			after := snapOf(t, &again.docFile, again.ed.Text())
+			if !slices.Equal(after.versions, before.versions) || after.tags != before.tags || after.tags+len(after.versions) == 0 {
+				t.Errorf("imported: %s\nsaved and opened again: %s", before, after)
+			}
+			if c.version != "" && !slices.Contains(after.versions, c.version) {
+				t.Errorf("no %s: %v", c.version, after.versions)
+			}
+		})
+	}
+}

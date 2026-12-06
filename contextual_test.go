@@ -20,7 +20,7 @@ func TestFixUpTab(t *testing.T) {
 	if tabButton(r, "Fix-Up").Visible() {
 		t.Fatal("a Fix-Up tab before any import")
 	}
-	w.showImported(filepath.Join(t.TempDir(), "old.pdf"), "INT. ROOM - DAY\n\nScene 6 - int. day -\n\nWords.\n", "a PDF")
+	w.showOpened(w.importedAs(filepath.Join(t.TempDir(), "old.pdf"), "INT. ROOM - DAY\n\nScene 6 - int. day -\n\nWords.\n", "a PDF"))
 	w.ribbonRefresh()
 	if !tabButton(r, "Fix-Up").Visible() || r.selected != "Fix-Up" {
 		t.Fatalf("after the import: shown %v, %s chosen", tabButton(r, "Fix-Up").Visible(), r.selected)
@@ -40,7 +40,7 @@ func TestFixUpTab(t *testing.T) {
 		t.Errorf("after Done: shown %v, %s chosen", tabButton(r, "Fix-Up").Visible(), r.selected)
 	}
 	// Final Draft's: no PDF group; a save ends it
-	w.showImported(filepath.Join(t.TempDir(), "old.fdx"), "INT. ROOM - DAY\n\nWords.\n", "Final Draft")
+	w.showOpened(w.importedAs(filepath.Join(t.TempDir(), "old.fdx"), "INT. ROOM - DAY\n\nWords.\n", "Final Draft"))
 	w.ribbonRefresh()
 	if got := dumpRibbon(r); strings.Contains(got, "## PDF") || !strings.Contains(got, "## Fix") {
 		t.Errorf("Final Draft's Fix-Up:\n%s", got)

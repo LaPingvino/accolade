@@ -67,47 +67,6 @@ func readOtherFormat(path string, lang rules.Language) (string, error) {
 	return writeFountain(sp, lang)
 }
 
-// importOther opens another program's screenplay as a new, unsaved
-// script, as a Final Draft file opens.
-func (w *MainWindow) importOther(path string, f cli.InputFormat) error {
-	switch f.Key {
-	case "celtx":
-		return w.importCeltx(path, f)
-	case "fdr": // Final Draft 5–7: as an FDX, its revisions and locked pages kept
-		return w.importFile(path)
-	}
-	text, err := readOtherFormat(path, w.lex().Language(w.language))
-	if err != nil {
-		return fmt.Errorf(T("could not import %s: %v"), filepath.Base(path), err)
-	}
-	w.showImported(path, text, f.Name)
-	w.rememberRecent(path) // Open Recent imports it again
-	return nil
-}
-
-// importCeltx opens a Celtx project's first script as importOther does,
-// with its breakdown tags kept in the script's breakdown, laid out in its
-// kind's format (a stage play's, an audio play's: Script.Format), as
-// Lexington's command line and its Celtx render server print it.
-func (w *MainWindow) importCeltx(path string, f cli.InputFormat) error {
-	text, tags, format, err := readCeltx(path, w.lex().Language(w.language))
-	if err != nil {
-		return fmt.Errorf(T("could not import %s: %v"), filepath.Base(path), err)
-	}
-	w.showImported(path, text, f.Name)
-	w.rememberRecent(path)
-	if len(tags.Tags) > 0 {
-		if n := w.keepImportedBreakdown(tags); n > 0 {
-			w.setStatus(T("Imported from Celtx with its breakdown: %s, kept by their words", TN(n, "%d tag", "%d tags")))
-		}
-	}
-	if format != "" && w.lex().hasFormat(format) { // the script's own choice: the settings' stays for the others
-		w.setCarried(w.carried, format)
-		w.setStatus(sentence(w.statusText()) + T("Its layout is the standard %s.", T(w.lex().format(format).Name)))
-	}
-	return nil
-}
-
 // readCeltx reads a Celtx project's first script as Fountain text written
 // to be read in lang, with its tags (breakdown_io.go) as Accolade's and
 // the format its kind is laid out in ("" the screenplay's): what

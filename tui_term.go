@@ -81,6 +81,7 @@ type tuiTerm struct {
 
 func newTUITerm(s tcell.Screen, t *tuiSession) *tuiTerm {
 	m := &tuiTerm{s: s, t: t, keys: map[rune][]*command{}}
+	t.told = m.draw
 	for _, c := range commands().commands {
 		if k := tuiKeyOf(c); c.inTUI() && k != "" {
 			r := rune(strings.ToLower(strings.TrimPrefix(k, "Ctrl+"))[0])

@@ -264,7 +264,7 @@ func TestTopRowScreenshots(t *testing.T) {
 	w.onCursorChanged()
 	r.selectTab("Title Page")
 	shotTo(t, w, "tab-title-page")
-	w.showImported(filepath.Join(t.TempDir(), "old.pdf"), "Scene 1 - int. kitchen - day -\n\nAnna cooks.\n\nANNA(quietly)\nSoup again.\n", "a PDF")
+	w.showOpened(w.importedAs(filepath.Join(t.TempDir(), "old.pdf"), "Scene 1 - int. kitchen - day -\n\nAnna cooks.\n\nANNA(quietly)\nSoup again.\n", "a PDF"))
 	w.ribbonRefresh()
 	shotTo(t, w, "tab-fix-up")
 	w.fyneWindow.Resize(fyne.NewSize(380, 800))

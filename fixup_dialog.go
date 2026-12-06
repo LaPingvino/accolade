@@ -888,14 +888,14 @@ func (w *MainWindow) askApplySaved(cs []rules.Correction, parent dialog.Dialog) 
 }
 
 // carryFixRules is the imported text with the Fix-Up block of the script
-// it replaces, if that was imported from a file of the same name (a
-// re-import), and the corrections carried; the window then offers to
-// apply them (offerFixRules), never applying them itself.
-func (w *MainWindow) carryFixRules(filePath, text string) (string, []rules.Correction) {
-	if w.textEditor == nil || w.markdown {
+// it replaces (prev, its text), if that was imported from a file of the
+// same name (a re-import), and the corrections carried; the window then
+// offers to apply them (offerFixRules), never applying them itself.
+func (w *docFile) carryFixRules(prev, filePath, text string) (string, []rules.Correction) {
+	if w.markdown {
 		return text, nil
 	}
-	cs := scriptCorrections(w.textEditor.Text())
+	cs := scriptCorrections(prev)
 	if len(cs) == 0 {
 		return text, nil
 	}

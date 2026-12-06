@@ -312,22 +312,6 @@ func isOutlineFile(path string) bool {
 	return opml.Sniff(head[:n])
 }
 
-// openOutline opens the outline at path as a new script, unsaved (its
-// name suggested as a .fountain: Save never writes over the outline).
-func (w *MainWindow) openOutline(path string) error {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return err
-	}
-	text, err := scriptOfOutline(data, w.sceneStarts(), true)
-	if err != nil {
-		return err
-	}
-	w.showImported(path, text, T("an outline (OPML)"))
-	w.setStatus(T("Opened an outline (OPML) as sections and synopses: its items nested as # and ##, their notes their synopses, the leaves beats. Save keeps it as a script"))
-	return nil
-}
-
 // pasteStructure is Edit › Paste as Structure: an outline on the
 // clipboard (OPML, or indented lines copied from Workflowy,
 // OmniOutliner, a list) put in as sections, synopses and beats at the

@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"fyne.io/fyne/v2"
 
@@ -276,25 +277,42 @@ func (t *tuiSession) saveAsked() error {
 	return nil
 }
 
-// saveAsArg saves to the file arg names, or asks for it.
+// saveAsArg saves to the file arg names, or asks for it (an import's
+// name suggested).
 func (t *tuiSession) saveAsArg(arg string) error {
 	if arg == "" {
-		t.askEx("write ")
+		t.askEx("write " + t.suggestedName)
 		return nil
 	}
 	return t.saveTo(t.pathOf(arg))
 }
 
 // saveTo saves to path; the file stays the one it was if that fails
-// (a bundle cannot become a plain file here).
+// (a bundle cannot become a plain file here). A script not saved yet
+// takes its kept extras (an import's versions and tags) with it.
 func (t *tuiSession) saveTo(path string) error {
-	old, lang, said := t.currentFile, t.language, t.languageSaid
+	old, lang, said, extras := t.currentFile, t.language, t.languageSaid, t.unsavedExtras
 	t.setFilePath(path)
+	if old == "" && extras != "" {
+		t.rememberExtras(path, extras) // found for its name now; a bundle carries them in
+		t.unsavedExtras = ""
+	}
 	if err := t.saveAsked(); err != nil {
 		t.currentFile, t.language, t.languageSaid = old, lang, said
+		if old == "" && extras != "" {
+			t.rememberExtras(path, "")
+			t.unsavedExtras = extras
+		}
 		t.applyFormat()
 		return err
 	}
+	if old == "" && extras != "" && t.bundle != nil { // carried into the bundle: the kept copy goes
+		t.rememberExtras(path, "")
+		if isKeptExtras(extras) {
+			os.RemoveAll(extras)
+		}
+	}
+	t.suggestedName = ""
 	return nil
 }
 
@@ -311,7 +329,7 @@ func (t *tuiSession) saveVersionArg(arg string) error {
 		})
 		return nil
 	}
-	d, err := t.addVersion(arg, t.ed.Text())
+	d, _, err := t.keepVersion(savedDraft{Name: arg, Kind: kindDraft}, []byte(t.ed.Text()), draftExt(t.markdown), nil, time.Now(), false)
 	if err != nil {
 		return err
 	}

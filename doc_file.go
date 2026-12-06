@@ -22,6 +22,9 @@ type docFile struct {
 	// it was saved
 	currentFile string
 	hasChanges  bool
+	// suggestedName is the name Save offers a document with no file yet
+	// (an import: its file's name as a .fountain)
+	suggestedName string
 	// markdown: the document is Markdown, not a screenplay (markdown.go)
 	markdown bool
 	// language is the script's language ("en", "eo", ...): its scene
@@ -59,8 +62,11 @@ type docFile struct {
 	// dualNames is the script's choice of a speech and its translation
 	// with the name once: "on", "off", "" none (dualnames_choice.go)
 	dualNames string
-	// unsavedExtras: the kept extras of a script not saved yet (extras.go)
+	// unsavedExtras: the kept extras of a script not saved yet (extras.go);
+	// onExtrasKept, if set, is told when a kept copy is made for one (the
+	// browser's window keeps the script for a reload then)
 	unsavedExtras string
+	onExtrasKept  func()
 	// the keys' state: the Final Draft flow's (keyflow.go), the ex line's
 	// (ex.go)
 	flow    keyFlow

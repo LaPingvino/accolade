@@ -686,7 +686,7 @@ func (w *MainWindow) chooseSourceFile(path string) {
 			if chosen != "" {
 				scenes = sceneHeaders(chosen)
 			}
-			w.readPDFInBackground(path, T("the source"), func(ctx context.Context, progress func(done, pages int)) (string, []string, error) {
+			readInBackground(w, path, T("the source"), func(ctx context.Context, progress func(done, pages int)) (string, []string, error) {
 				text, skipped, err := importPDF(ctx, path, scenes, chosen, ocrText, false, progress) // a source is read, not settled
 				if err == nil {
 					pages = pdfPagesText(path)

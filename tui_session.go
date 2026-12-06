@@ -3,12 +3,12 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/LaPingvino/lexington/fountain"
 
@@ -55,6 +55,9 @@ type tuiSession struct {
 	diffs *tuiDiffs
 	// stepped is the item F8 went to last, and where it left the cursor
 	stepped *steppedAt
+	// told draws the status line at once, while something slow says how
+	// far it is (tell); nil before the screen is up
+	told func()
 }
 
 // tuiDiffs are the differences from a version, as stops.
@@ -122,53 +125,69 @@ func (t *tuiSession) applyFormat() {
 	e.Refresh()
 }
 
-// open opens the file at path in the session, as the window does a
-// script or a Markdown document; what it imports (Final Draft, a PDF,
-// another app's file, an outline) is the window's.
+// open opens the file at path in the session as the window does
+// (readFile, open_file.go): a script, a bundle, a Markdown document, or
+// an import, unsaved; a PDF read as the kind it is, scanned pages in the
+// language guessed, how far it is told as it goes (tell).
 func (t *tuiSession) open(path string) error {
-	if _, ok := otherFormat(path); ok || isOutlineFile(path) || strings.EqualFold(filepath.Ext(path), ".fdx") || strings.EqualFold(filepath.Ext(path), ".pdf") || isFDRFile(path) {
-		return errors.New(T("%s is imported in Accolade's window (File > Open…); or as Fountain with: %s",
-			filepath.Base(path), "lexington -i "+shellQuote(path)+" -o "+shellQuote(strings.TrimSuffix(path, filepath.Ext(path))+".fountain")))
+	how := pdfRead{}
+	if isPDF(path) {
+		how = t.pdfReadFor(path)
+		if how.ocrLang != "" {
+			t.tell(T("Reading %s with OCR…", filepath.Base(path)))
+		}
+		how.progress = func(n, pages int) { t.tell(T("Read %d of %d pages", n, pages)) }
 	}
-	r, err := t.readScript(path)
+	r, err := t.readFile(path, how)
 	if err != nil {
 		return err
 	}
-	t.currentFile = r.path
-	t.plainBundle = r.plain
-	t.bundle = r.bundle
-	t.carried, t.ownFormat = r.carried, r.ownFormat
-	t.openTitleChoice(r.path, r.bundle)
-	t.openDualNames(r.path, r.bundle)
-	t.format = r.format
-	t.markdown = r.markdown
-	t.noFountainCopy, t.everySectionBeat = r.noFountainCopy, r.everySectionBeat
-	t.language = t.languageFor(t.lex(), r.lang)
-	t.languageSaid = r.lang != ""
+	t.show(r)
+	return nil
+}
+
+// tell says how far something slow is: on the status line, drawn at
+// once (the terminal's told), else on stderr (before the screen is up).
+func (t *tuiSession) tell(msg string) {
+	t.status = msg
+	if t.told != nil {
+		t.told()
+		return
+	}
+	fmt.Fprintf(os.Stderr, "\r\033[Kaccolade: %s", msg)
+}
+
+// show makes r the session's document (readFile), with what came with
+// it kept (keepOpened) as the window keeps it.
+func (t *tuiSession) show(r opened) {
+	text := r.text
+	if r.imported && !r.markdown { // a re-import keeps the fix-up rules (fixup_dialog.go)
+		text, _ = t.carryFixRules(t.ed.Text(), r.source, text)
+	}
+	t.dropUnsavedExtras()
+	t.docFile = docFile{settings: t.settings, exState: t.exState} // the ex line's history stays
+	t.takeOpened(r)
 	t.diffs, t.stepped = nil, nil
 	t.applyFormat()
-	if r.before != "" { // another app changed text.fountain: kept as a version first (as the window does)
-		if _, err := t.addVersion(T("Before the change to text.fountain made in another app"), r.before); err != nil {
-			t.setStatus(err.Error())
-		}
+	text, said, err := t.keepOpened(text, r, nil)
+	if err != nil {
+		said = append(said, err.Error())
 	}
-	t.ed.SetText(r.text)
+	if len(r.skipped) > 0 {
+		said = append(said, T("These pages could not be read:\n%s", strings.Join(r.skipped, ", ")))
+	}
+	t.ed.SetText(text)
 	t.ed.SetCursorOffset(0)
-	t.hasChanges = r.before != ""
-	t.keepRecent(r.path)
+	t.hasChanges = r.imported || r.before != ""
+	t.keepRecent(cmp.Or(r.source, r.path))
 	t.vim.reset(t.editorKeys() != "standard")
-	switch {
-	case r.before != "":
-		t.setStatus(T("text.fountain was changed in another app: that change is the script now; the script before it is kept as a draft (Collaboration > Compare… shows the change)"))
-	default:
-		t.setStatus(T("Opened %s", filepath.Base(r.path)))
-	}
-	return nil
+	t.setStatus(cmp.Or(statusOf(said), T("Opened %s", filepath.Base(r.path))))
 }
 
 // newDoc starts a new document in the session: a screenplay (the
 // sample one, or empty) or a Markdown document.
 func (t *tuiSession) newDoc(markdown bool, text string) {
+	t.dropUnsavedExtras()
 	t.docFile = docFile{settings: t.settings, exState: t.exState} // the ex line's history stays
 	t.markdown = markdown
 	t.language = t.languageFor(t.lex(), "")
@@ -221,43 +240,6 @@ func (t *tuiSession) SaveFile() error {
 	t.hasChanges = false
 	t.keepRecent(path)
 	return nil
-}
-
-// addVersion keeps text as a version named name (Save Version…): in the
-// bundle, else in the script's kept copy or its folder beside it, as
-// the window keeps them (drafts.go).
-func (t *tuiSession) addVersion(name, text string) (savedDraft, error) {
-	like := savedDraft{Name: name, Kind: kindDraft}
-	data, ext, now := []byte(text), draftExt(t.markdown), time.Now()
-	if t.bundle != nil {
-		d, files, ok, err := newDraftAs(t.bundle, like, data, ext, nil, now, false)
-		if err != nil || !ok {
-			return d, err
-		}
-		nb, err := saveBundleFiles(t.bundle, files, false)
-		if err != nil {
-			return d, err
-		}
-		t.bundle = nb
-		return d, nil
-	}
-	if t.currentFile == "" {
-		return savedDraft{}, errors.New(T("Save the script first (:w name.fountain): its versions are kept beside it"))
-	}
-	home := t.extrasHome()
-	if home.kind == extrasNone {
-		dir, err := newKeptExtras(t.currentFile)
-		if err != nil {
-			return savedDraft{}, err
-		}
-		t.rememberExtras(t.currentFile, string(dir))
-		home = extrasHome{kind: extrasKept, dir: dir}
-	}
-	d, files, ok, err := newDraftAs(home, like, data, ext, nil, now, false)
-	if err == nil && ok {
-		err = home.dir.write(files)
-	}
-	return d, err
 }
 
 // versions are the script's versions, newest first.

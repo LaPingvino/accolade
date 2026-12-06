@@ -85,7 +85,7 @@ func (w *MainWindow) modeFromName(name string) {
 }
 
 // untitledName is what a document without a name is saved as.
-func (w *MainWindow) untitledName() string {
+func (w *docFile) untitledName() string {
 	if w != nil && w.markdown {
 		return "untitled.md"
 	}
