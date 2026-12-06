@@ -28,7 +28,8 @@ func renameState(t *testing.T, d *docFile, dir string) string {
 		if x := os.Getenv("XDG_DATA_HOME"); x != "" {
 			s = strings.ReplaceAll(s, x, "DATA")
 		}
-		return stamp.ReplaceAllString(s, "-STAMP")
+		// one separator on every system: Windows' DIR\film.fountain is DIR/film.fountain
+		return stamp.ReplaceAllString(filepath.ToSlash(s), "-STAMP")
 	}
 	out := []string{"files: " + visible(t, dir), "file: " + norm(d.currentFile), "language: " + d.language}
 	if d.currentFile != "" && d.bundle == nil {
