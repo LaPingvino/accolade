@@ -1,6 +1,6 @@
 # Revised pages over a version
 
-Status: design, 2026-12-06. Steps 1 (ReadPages), 2 (internal/overlay) and 3 (the flow) built; step 4 waits on real sets. Joop: best effort, real samples over copying others. Builds on the production model
+Status: built in Accolade 0.25 / Lexington 1.77 (steps 1–3); step 4, tuning on real sets, is open. Joop: best effort, real samples over copying others. Builds on the production model
 (PRODUCTION.md) and Import as Version (0.24).
 
 ## The case
@@ -16,7 +16,7 @@ version it is based on gives "looks like revised pages only". This design slots 
 they revise, as a binder does. The result is an ordinary received version: full text, comparable and
 mergeable.
 
-## Decisions (proposed)
+## Decisions
 
 1. **Content first, page numbers second.** A revised page is mostly unchanged text with a few marked lines.
    It is placed by **aligning its text with the base version** (scriptdiff, the diff Compare and Merge use).
@@ -99,9 +99,20 @@ mergeable.
 ## Steps
 
 1. **Groundwork (Lexington):** `ReadPages`, with nothing using it yet; the corpus output stays identical. Done.
-2. **Overlay and Report** in Accolade, with the synthetic tests.
-3. **The dialog** (strings in all languages, help, findability routes).
-4. **Real revision sets,** and tuning the confidence thresholds on them.
+2. **Overlay and Report** in Accolade, with the synthetic tests. Done (0.25).
+3. **The dialog** (strings in all languages, help, findability routes). Done (0.25).
+4. **Real revision sets,** and tuning the confidence thresholds on them. Real sets found so far (copyrighted,
+   kept out of the repo): John August's pages-only issues of Charlie and the Chocolate Factory (Blue, Pink;
+   born-digital Final Draft, read right by `ReadPages`) and Sliders TV issues from 1997–98 (mostly scans, with
+   "(X)" marks, OMITTED scenes and A-pages, one five-issue chain). What they showed for this step:
+   - a title page can give a set's date on its own line with a weekday ("3rd White Revisions / Tuesday, June
+     15th, 2021"), and the title page and the headers can disagree on a date (the list keeps the title's,
+     each page its header's);
+   - combined labels ("21 and 21A", "33-35.") and scene ranges split over lines ("13 / THRU / 15 OMITTED");
+   - collated scripts whose headers name only the latest set, and a "Revision History" table after the title
+     page that is not read as sets yet;
+   - none of the pages-only sets has a page saying only OMITTED: omissions come as OMITTED scenes on
+     ordinary pages.
 
 ## What steps 2 and 3 found
 
@@ -123,7 +134,7 @@ mergeable.
   again when the first begins a base element and the second ends it.
 - **Apply** takes every page not skipped, flagged ones as placed; a page with no place is left out.
 - Lexington: revised pages whose first page is an A-page of new text alone were read as a title page
-  (fixed on the parens branch: a page whose header carries a page number is never one).
+  (fixed in Lexington 1.77: a page whose header carries a page number is never one).
 
 ## Out of scope
 
