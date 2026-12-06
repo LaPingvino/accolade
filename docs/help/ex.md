@@ -121,7 +121,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:start-screenplay-from-this-source** — File > Start a Screenplay from This Source (Markdown)
 - **:save** — File > Save
 - **:save-as** — File > Save As
-- **:rename** — File > Rename
+- **:rename-file** `[name]` — File > Rename
 - **:undo-rename** — File > Undo Rename
 - **:add-to-my-settings** — File > Add to My Settings (not in the browser)
 - **:merge-changes** — File > Merge Changes

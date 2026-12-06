@@ -152,8 +152,7 @@ var tuiWindowOnly = map[string]string{
 	"file.newWindow": "", "file.newEmptyWindow": "",
 
 	"file.startScreenplay": "",
-	"file.rename":          "", "file.undoRename": "",
-	"file.addSettings": "", "file.mergeChanges": "",
+	"file.addSettings":     "", "file.mergeChanges": "",
 	"file.share": "", "file.join": "", "file.titlePage": "",
 	"file.exportBoards": "",
 	"file.newStructure": "",

@@ -444,6 +444,18 @@ func indexOfType(ts []fileType, t fileType) int {
 	return -1
 }
 
+// renameSaid is what a rename done says: from is the name the script
+// had ("" none), r the rename; "" for an unsaved script's new name.
+func (w *docFile) renameSaid(from string, r relocation) string {
+	switch {
+	case from != "" && r.from != "" && filepath.Base(r.from) == filepath.Base(r.to):
+		return T("Saved in %s: %s", languageName(w.language), filepath.Base(r.to))
+	case from != "" && r.from != "":
+		return T("Renamed %s to %s — File > Undo Rename takes it back", from, filepath.Base(r.to))
+	}
+	return ""
+}
+
 // doRename carries out a rename the editor asked for, saying how it went.
 func (w *MainWindow) doRename(r relocation) {
 	from := w.scriptName()
@@ -452,11 +464,8 @@ func (w *MainWindow) doRename(r relocation) {
 			showErrorDialog(err, w.fyneWindow)
 			return
 		}
-		switch {
-		case from != "" && r.from != "" && filepath.Base(r.from) == filepath.Base(r.to):
-			w.setStatus(T("Saved in %s: %s", languageName(w.language), filepath.Base(r.to)))
-		case from != "" && r.from != "":
-			w.setStatus(T("Renamed %s to %s — File > Undo Rename takes it back", from, filepath.Base(r.to)))
+		if said := w.renameSaid(from, r); said != "" {
+			w.setStatus(said)
 		}
 	})
 	if err != nil {

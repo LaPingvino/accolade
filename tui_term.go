@@ -123,6 +123,7 @@ func runTUI(file, note string) int {
 		m.draw()
 		m.handle(s.PollEvent())
 	}
+	t.dropRenameUndo() // what the last rename parked goes with the terminal
 	return 0
 }
 

@@ -161,6 +161,7 @@ func (t *tuiSession) tell(msg string) {
 // show makes r the session's document (readFile), with what came with
 // it kept (keepOpened) as the window keeps it.
 func (t *tuiSession) show(r opened) {
+	t.dropRenameUndo() // another document: the last rename is not taken back now
 	text := r.text
 	if r.imported && !r.markdown { // a re-import keeps the fix-up rules (fixup_dialog.go)
 		text, _ = t.carryFixRules(t.ed.Text(), r.source, text)
@@ -189,6 +190,7 @@ func (t *tuiSession) show(r opened) {
 // newDoc starts a new document in the session: a screenplay (the
 // sample one, or empty) or a Markdown document.
 func (t *tuiSession) newDoc(markdown bool, text string) {
+	t.dropRenameUndo() // another document: the last rename is not taken back now
 	t.dropUnsavedExtras()
 	t.docFile = docFile{settings: t.settings, exState: t.exState} // the ex line's history stays
 	t.markdown = markdown
@@ -208,11 +210,27 @@ func (t *tuiSession) SaveFile() error {
 	if path == "" {
 		return errors.New(T("No file name yet: :w name.fountain (or name.accolade) saves it"))
 	}
+	if err := t.saveToFile(path); err != nil {
+		return err
+	}
+	t.keepRecent(path)
+	return nil
+}
+
+// saveToFile writes the document to path, as the window's saveToFile:
+// a plain file, or a bundle (in the form a rename chose, a plain
+// script's source carried in). A bundle becomes a plain file only in a
+// rename, which asked where its drafts go (tui_rename.go).
+func (t *tuiSession) saveToFile(path string) error {
 	data, native, utf8Instead := t.encodeFor(path, t.ed.Text())
 	if t.writesBundle(path) {
 		s, err := t.bundleSaveOf(path, data, native)
 		if err != nil {
 			return err
+		}
+		s.form = t.bundleForm
+		if t.bundle == nil { // and its source (relocate.go)
+			s.source = t.carrySource
 		}
 		nb, err := saveBundleText(t.bundle, path, s)
 		if err != nil {
@@ -220,11 +238,18 @@ func (t *tuiSession) SaveFile() error {
 		}
 		t.bundle, t.plainBundle = nb, ""
 	} else {
-		if t.bundle != nil { // its versions would have to go somewhere: the window asks where
+		b := t.bundle
+		if b != nil && t.relocating == nil { // its versions would have to go somewhere: Rename asks where
 			return errors.New(T("%s is in Accolade's window: %s", T("Saving a bundle as a plain file"), T("File")+" > "+T("Save As…")))
 		}
 		if err := writeFileAtomic(path, data); err != nil {
 			return fmt.Errorf(T("failed to write file: %v"), err)
+		}
+		if b != nil {
+			t.bundle = nil
+			if err := t.leftBundle(b, path, b.source, b.srcText); err != nil {
+				return err
+			}
 		}
 		if bundleKindOf(path) != notBundle {
 			t.plainBundle = path
@@ -235,7 +260,6 @@ func (t *tuiSession) SaveFile() error {
 		t.setStatus(T("Saved as UTF-8: Windows-1252 cannot hold every character now in the script"))
 	}
 	t.hasChanges = false
-	t.keepRecent(path)
 	return nil
 }
 
@@ -316,7 +340,7 @@ func (t *tuiSession) structTree(text string) (*structure.Tree, structure.Reader)
 // cmdEnv is what the commands' rules look at, as a terminal has it: a
 // screenplay or Markdown, its locks; nothing of the window's views.
 func (t *tuiSession) cmdEnv() cmdEnv {
-	e := cmdEnv{markdown: t.markdown, pandoc: hasPandoc(), editorKeys: t.editorKeys()}
+	e := cmdEnv{markdown: t.markdown, pandoc: hasPandoc(), editorKeys: t.editorKeys(), renamed: t.canUndoRename()}
 	tuiCharactersEnv(&e)
 	if !t.markdown {
 		text := t.ed.Text()
