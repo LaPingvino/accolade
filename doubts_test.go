@@ -960,3 +960,49 @@ func TestImportNotesKeepAll(t *testing.T) {
 		}
 	}
 }
+
+// Printed double brackets (a PDF's) and notes that may be meant printed
+// (Find Notes Meant Printed) are named in the pane, their chips and
+// their readings say whether they print, and finding them twice notes
+// them once.
+func TestBracketNotes(t *testing.T) {
+	printed := `\[[SFX: a door slams]]`
+	d := lex.Doubt{Kind: lex.DoubtBrackets, Reason: "printed in double brackets, as a note is written",
+		Reading: printed, Alternatives: []string{printed[1:]}}
+	text := "INT. HALL - NIGHT\n\nDark. " + printed + " [[" + d.Note() + "]]\n\nANNA\nWho's there? [[Music swells]] [[TODO fix]]\n"
+	w, _ := scriptWindow(t, text)
+	notes := importNotesOf(text)
+	if len(notes) != 1 || notes[0].Kind != lex.DoubtBrackets {
+		t.Fatalf("notes %+v", notes)
+	}
+	n := notes[0]
+	if got := doubtKindName(n.Kind); got != "Printed double brackets" {
+		t.Errorf("kind %q", got)
+	}
+	if got := readingText(n.Doubt, n.Reading); got != "[[SFX: a door slams]] (printed)" {
+		t.Errorf("reading %q", got)
+	}
+	if got := readingText(n.Doubt, n.Alternatives[0]); got != "[[SFX: a door slams]] (a note)" {
+		t.Errorf("alternative %q", got)
+	}
+	if chips := w.doubtChips(text); len(chips) != 1 || chips[0].Label != "⚑ a note?" || !strings.Contains(chips[0].Tip, "Take makes it a note") {
+		t.Errorf("chips %+v", chips)
+	}
+	w.findNotesMeantPrinted()
+	once := w.textEditor.Text()
+	notes = importNotesOf(once)
+	if len(notes) != 2 || notes[1].Kind != lex.DoubtNoteText || !w.paneOn("importNotes") {
+		t.Fatalf("%d notes, pane %v:\n%s", len(notes), w.paneOn("importNotes"), once)
+	}
+	if got := doubtWords(notes[1]); got != "“[[Music swells]] (a note)” or “[[Music swells]] (printed)”?" {
+		t.Errorf("Revision tab's words %q", got)
+	}
+	w.findNotesMeantPrinted()
+	if w.textEditor.Text() != once {
+		t.Errorf("found twice:\n%s", w.textEditor.Text())
+	}
+	w.takeImportNote(notes[1], 0)
+	if got := w.textEditor.Text(); !strings.Contains(got, `Who's there? \[[Music swells]] [[TODO fix]]`) || len(importNotesOf(got)) != 1 {
+		t.Errorf("taken:\n%s", got)
+	}
+}

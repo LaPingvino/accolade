@@ -102,7 +102,7 @@ func (w *MainWindow) currentImportNote(what string) (importNote, bool) {
 	}
 	n, ok := w.importNoteOf(it)
 	if !ok {
-		w.setStatus(T("%s is for an import note: a reading a PDF import was in doubt about (Review Import Notes lists them)", what))
+		w.setStatus(T("%s is for an import note: a reading in doubt that a PDF import or a check of the script noted (Review Import Notes lists them)", what))
 	}
 	return n, ok
 }

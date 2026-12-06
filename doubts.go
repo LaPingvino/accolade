@@ -117,6 +117,48 @@ var doubtKinds = map[string]string{
 	lex.DoubtWrapJoin:     TL("Heading wrapped over two lines"),
 	lex.DoubtPageJoin:     TL("Paragraph over a page break"),
 	lex.DoubtNameVariant:  TL("Name variant"),
+	lex.DoubtBrackets:     TL("Printed double brackets"),
+	lex.DoubtNoteText:     TL("A note meant printed?"),
+	lex.DoubtLoose:        TL("Old, looser reading"),
+}
+
+// doubtReasons say why a kind's reading is in doubt and what Take and
+// Keep do, where Lexington's reason (in English) is not enough for the
+// writer to choose; the others say Lexington's.
+var doubtReasons = map[string]string{
+	lex.DoubtBrackets: TL("The page prints this in double brackets: it is read as printed text. Take makes it a note, which is not printed"),
+	lex.DoubtNoteText: TL("A note that reads as a sound or music cue, which may be meant printed. Take prints it; Keep leaves it a note"),
+	lex.DoubtLoose:    TL("Lexington before 1.19 read this line as %s, the Fountain spec reads it as %s. Take reads it as before; Keep as the spec does"),
+}
+
+// doubtReason is why a note's reading is in doubt, as the pane says it.
+func doubtReason(d lex.Doubt) string {
+	r, ok := doubtReasons[d.Kind]
+	if !ok {
+		return d.Reason
+	}
+	if was, is := fountain.LooseTypes(d); was != "" || is != "" {
+		return T(r, elementName(was), elementName(is))
+	}
+	return T(r)
+}
+
+// lexElementNames name the elements a loose reading's lines are read as.
+var lexElementNames = map[string]string{
+	string(lex.TypeScene): elementScene, string(lex.TypeAction): elementAction, string(lex.TypeSpeaker): elementCharacter,
+	string(lex.TypeDialog): elementDialogue, string(lex.TypeParen): elementParenthetical, string(lex.TypeTrans): elementTransition,
+	string(lex.TypeCenter): elementCentered, string(lex.TypeLyrics): elementLyrics, string(lex.TypeSection): TL("Section"),
+	string(lex.TypeSynopsis): TL("Synopsis"), string(lex.TypeEmpty): TL("Blank line"), string(lex.TypeNote): TL("Note"),
+	string(lex.TypeBoneyard): TL("Boneyard"), string(lex.TypeNewPage): TL("Page Break"),
+}
+
+// elementName is an element's name ("Transition"), its key if it has
+// none.
+func elementName(typ string) string {
+	if n, ok := lexElementNames[typ]; ok {
+		return T(n)
+	}
+	return typ
 }
 
 // doubtScopes are the scopes' names (lex.Doubt.Scope).
@@ -143,14 +185,32 @@ func doubtGroupTitle(key string) string {
 	}
 	if s, ok := doubtScopes[rest]; ok {
 		rest = T(s)
+	} else if was, is, ok := strings.Cut(rest, ">"); ok && kind == lex.DoubtLoose {
+		rest = elementName(was) + " → " + elementName(is) // as before, by the spec
 	}
 	return doubtKindName(kind) + " — " + rest
 }
 
 // readingText is a reading or an alternative as the writer reads it: a
 // text doubt's as it is, a rows doubt's rows on one line, "⏎" between.
+// Double brackets say whether they print (the backslash that makes them
+// printed text left out); an old, looser reading's lines say what they
+// are read as.
 func readingText(d lex.Doubt, s string) string {
 	if !d.Rows {
+		switch d.Kind {
+		case lex.DoubtBrackets, lex.DoubtNoteText:
+			if t, printed := strings.CutPrefix(s, `\`); printed {
+				return T("%s (printed)", t)
+			}
+			return T("%s (a note)", s)
+		case lex.DoubtLoose:
+			was, is := fountain.LooseTypes(d)
+			if s != d.Reading {
+				is = was
+			}
+			return strings.ReplaceAll(s, "\n", "⏎ ") + " · " + elementName(is)
+		}
 		return s
 	}
 	var parts []string

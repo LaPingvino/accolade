@@ -348,12 +348,28 @@ func TestCommandsGolden(t *testing.T) {
 	}
 	for name, s := range got {
 		base := name
-		want := caseMoves(base, importVersionMoves(base, roleGoneMoves(base, importNotesMoves(base, pageTabMoves(base, zoomMoves(base, freeSpanMoves(base, versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base)))))))))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
+		want := headingPresetMoves(base, caseMoves(base, importVersionMoves(base, roleGoneMoves(base, importNotesMoves(base, pageTabMoves(base, zoomMoves(base, freeSpanMoves(base, versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base))))))))))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
 		want = onThisSystem(want)
 		if s != want {
 			t.Errorf("%s differs from the golden (with the Adaptation, Help and regrouping moves):\n%s", name, lineDiff(want, s))
 		}
 	}
+}
+
+// presetLines are the lines a format list gets for Lexington's heading
+// presets (uk-tv, drehbuch, scenario-fr), each after the one it follows.
+var presetLines = regexp.MustCompile(`(?m)^( +)(Daytime serial|Screenplay \(UK\)|UK serial \(double-spaced\))\n`)
+
+// headingPresetMoves: Lexington's presets from real scripts' headings
+// (its heading patterns: Drehbuch, Scénario, UK television drama) in
+// every list of formats.
+func headingPresetMoves(_, golden string) string {
+	return presetLines.ReplaceAllStringFunc(golden, func(m string) string {
+		sub := presetLines.FindStringSubmatch(m)
+		next := map[string]string{"Daytime serial": "Drehbuch (German, place first)", "Screenplay (UK)": "Scénario (French, INT/JOUR)",
+			"UK serial (double-spaced)": "UK television drama (full stops)"}[sub[2]]
+		return m + sub[1] + next + "\n"
+	})
 }
 
 // caseMoves: the case commands (case.go): Edit's Change Case after Find

@@ -48,7 +48,7 @@ func TestChangedLine(t *testing.T) {
 func TestProposedWords(t *testing.T) {
 	text := "Title: X\n\nINT. ROOM - DAY\n\nHe waits.\n\nEXT. ROAD - NIGHT\n\nINT. HALL\n\nEST. CITY - DAY\n"
 	props := machineLex().ProposedWords(text, "en", "nl")
-	want := []rules.WordProposal{{"INT", 2, "BIN."}, {"EXT", 1, "BUI."}, {"EST", 1, "BUI."}}
+	want := []rules.WordProposal{{Word: "INT", Count: 2, Proposed: "BIN."}, {Word: "EXT", Count: 1, Proposed: "BUI."}, {Word: "EST", Count: 1, Proposed: "BUI."}}
 	if len(props) != len(want) {
 		t.Fatalf("got %v, want %v", props, want)
 	}
