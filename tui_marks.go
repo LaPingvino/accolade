@@ -152,7 +152,8 @@ var tuiWindowOnly = map[string]string{
 	"file.newWindow": "", "file.newEmptyWindow": "",
 
 	"file.startScreenplay": "",
-	"file.rename":          "", "file.undoRename": "", "file.addSettings": "", "file.mergeChanges": "",
+	"file.rename":          "", "file.undoRename": "",
+	"file.addSettings": "", "file.mergeChanges": "",
 	"file.share": "", "file.join": "", "file.titlePage": "",
 	"file.exportBoards": "",
 	"file.newStructure": "",
@@ -258,6 +259,9 @@ func applyTUIMarks(r *registry) {
 		mark(id, tuiMark{run: run})
 	}
 	for id, run := range tuiFormRuns() { // through the asker (tui_forms.go)
+		mark(id, tuiMark{run: run})
+	}
+	for id, run := range tuiRenameRuns() { // the file's rename (tui_rename.go)
 		mark(id, tuiMark{run: run})
 	}
 	for id, cli := range tuiWindowOnly {

@@ -126,9 +126,7 @@ type MainWindow struct {
 	// main cursor (source_passage_lines.go)
 	passageSeen linesSeen
 	cardsDock   *cardsPane // the Cards pane (cards_pane.go)
-	// the Characters pane, and the last rename or structural move the
-	// extras followed, for Undo (characters_pane.go, characters_rename.go,
-	// structure_window.go)
+	// the Characters pane (characters_pane.go)
 	charsPane *charactersPane
 	// asked is the dialog the window's asker opened last (ask_window.go)
 	asked *windowAsked
