@@ -17,6 +17,8 @@ import (
 	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+
+	"github.com/LaPingvino/accolade/internal/overlay"
 )
 
 // Import as Version's dialog (versions_import.go): the files read, in
@@ -249,6 +251,12 @@ func (iv *versionImport) refresh() {
 		if f.guessed {
 			b.WriteString(" · " + T("White: the series' first, its set not named"))
 		}
+		if pagesLike(f) && f.overlaid == "" {
+			b.WriteString(" · " + T("revised pages: %s", strings.Join(overlay.Labels(f.pages, 8), ", ")))
+		}
+		if f.overlaid != "" {
+			b.WriteString(" · " + T("put over “%s”", f.overlaid))
+		}
 		if len(f.marks) > 0 {
 			b.WriteString(" · " + TN(len(f.marks), "%d line marked", "%d lines marked"))
 		}
@@ -262,7 +270,7 @@ func (iv *versionImport) refresh() {
 	}
 	iv.list.SetText(strings.TrimSpace(b.String()))
 	if iv.guessed && len(iv.files) > 0 {
-		base := iv.w.guessBase(iv.h, iv.files[0].text)
+		base := iv.w.guessBaseFor(iv.h, iv.files[0])
 		iv.setting = true
 		iv.basedOn.SetSelectedIndex(0)
 		if i := slices.IndexFunc(iv.bases, func(d savedDraft) bool { return d.ID == base }); i >= 0 {
@@ -287,7 +295,8 @@ func (iv *versionImport) refresh() {
 	}
 }
 
-// run imports the files as versions.
+// run imports the files as versions: revised pages among them asked
+// about and put over the version before them first.
 func (iv *versionImport) run() {
 	w := iv.w
 	if iv.busy > 0 {
@@ -308,10 +317,19 @@ func (iv *versionImport) run() {
 	if i := iv.basedOn.SelectedIndex(); i > 0 {
 		p.base = iv.bases[i-1].ID
 	}
-	if !w.markdown {
-		starts := w.sceneStarts()
-		p.heading = func(l string) bool { return isSceneHeadingIn(l, starts) }
-	}
+	w.pagesOverPlan(p, func(ok bool) {
+		if !ok {
+			iv.w.importing = iv
+			iv.d.Show() // as it was: nothing lost
+			return
+		}
+		iv.write(p, from)
+	})
+}
+
+// write imports the plan's files as versions.
+func (iv *versionImport) write(p receivedPlan, from string) {
+	w := iv.w
 	var got []savedDraft
 	w.writeHistoryFiles(func(r extrasReader) ([]bundleFile, error) {
 		ds, files, err := importReceived(r, p, time.Now())

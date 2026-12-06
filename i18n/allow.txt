@@ -299,6 +299,7 @@ treatment.go "A treatment"
 version.go *
 versions_import.go "pictures are not kept in a version"
 versions_import_view.go "2 Jan 2006"
+versions_overlay.go "2 Jan 2006"
 versions_style.go "{set} Revision – {date}"
 versions_view.go "2 Jan 2006"
 versions_view.go "2 Jan 2006, 15:04"

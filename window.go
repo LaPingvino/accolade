@@ -151,6 +151,7 @@ type MainWindow struct {
 	versions    *versionsView
 	importing   *versionImport // the Import as Version dialog open, nil none (versions_import_view.go)
 	offering    dialog.Dialog  // Add as a Version offered for a file opened, nil none (versions_offer.go)
+	reviewing   *pagesReview   // revised pages being put over a version, nil none (versions_overlay_view.go)
 	versionText *versionTextView
 	since       sinceChoice
 	scriptFolds *folds    // the script editor's (editor_folds.go)
