@@ -46,12 +46,12 @@ const breakdownHiddenPref = "breakdown-tags-hidden"
 
 // breakdownKey is what the file is read again for: another script, or an
 // import (breakdownGen).
-func (w *MainWindow) breakdownKey() string {
+func (w *docFile) breakdownKey() string {
 	return w.revisionKey() + fmt.Sprintf("|%d", w.breakdownGen)
 }
 
 // breakdownNow is the script's breakdown, read again if need be.
-func (w *MainWindow) breakdownNow() *breakdownFile {
+func (w *docFile) breakdownNow() *breakdownFile {
 	if key := w.breakdownKey(); w.breakdown.key != key {
 		f, err := readBreakdown(w.extrasHome())
 		w.breakdown = breakdownState{key: key, file: f, err: err}
@@ -120,6 +120,12 @@ func (w *MainWindow) breakdownNowFound() (*breakdownFile, *bdText, []placed) {
 	if w.breakdown.bt == nil || !sameString(w.breakdown.text, text) {
 		w.followSceneNumbers()
 	}
+	return w.breakdownFound(text)
+}
+
+// breakdownFound is the breakdown found in text (found at once if the
+// last finding is of another text).
+func (w *docFile) breakdownFound(text string) (*breakdownFile, *bdText, []placed) {
 	f := w.breakdownNow()
 	if w.breakdown.bt == nil || !sameString(w.breakdown.text, text) {
 		bt := readBdText(text, w.sceneStarts())

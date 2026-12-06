@@ -273,7 +273,6 @@ func (t *tuiSession) writeEditor() *editor.ScriptEditor  { return t.ed }
 func (t *tuiSession) setStatus(text string)              { t.status = text }
 func (t *tuiSession) prefs() *Settings                   { return t.settings }
 func (t *tuiSession) isMarkdown() bool                   { return t.markdown }
-func (t *tuiSession) sceneStarts() []string              { return t.lex().starts(t.language) }
 func (t *tuiSession) dialect() *fountain.Dialect {
 	return fountain.NewDialect(t.lex().Language(t.language))
 }

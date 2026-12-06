@@ -6,6 +6,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"github.com/LaPingvino/accolade/internal/images"
 	"os"
 	"path/filepath"
 	"strings"
@@ -67,6 +68,23 @@ type docFile struct {
 	// browser's window keeps the script for a reload then)
 	unsavedExtras string
 	onExtrasKept  func()
+	// pics reads the document's pictures (pictures.go), for picsKey
+	pics    *images.Loader
+	picsKey picturesKey
+	picsOf  *textBundle // the bundle it reads
+	// unsavedDir is where an unsaved document's pictures are read from
+	// (an import's folder: importedPictures)
+	unsavedDir string
+	// revisions are the script's issues (and, in the window, the marks
+	// shown), read again for a new issue (revisionGen); since is the
+	// version Changes Since counts from (versions_commands.go)
+	revisions   revisionState
+	revisionGen int
+	since       sinceChoice
+	// breakdown is the script's breakdown and its tags as found, read
+	// again for an import (breakdownGen)
+	breakdown    breakdownState
+	breakdownGen int
 	// the keys' state: the Final Draft flow's (keyflow.go), the ex line's
 	// (ex.go)
 	flow    keyFlow

@@ -20,7 +20,6 @@ import (
 	"fyne.io/fyne/v2/layout"
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/editor/syntax"
-	"github.com/LaPingvino/accolade/internal/images"
 	"github.com/LaPingvino/accolade/internal/pace"
 	"github.com/LaPingvino/accolade/internal/tooltip"
 	"github.com/LaPingvino/lexington/fountain"
@@ -157,7 +156,6 @@ type MainWindow struct {
 	offering    dialog.Dialog  // Add as a Version offered for a file opened, nil none (versions_offer.go)
 	reviewing   *pagesReview   // revised pages being put over a version, nil none (versions_overlay_view.go)
 	versionText *versionTextView
-	since       sinceChoice
 	scriptFolds *folds    // the script editor's (editor_folds.go)
 	zoom        zoomState // a part of the script open alone, the title page hidden (zoom.go)
 	// hideTitleUnsaved: an unsaved script's title page hidden (zoom.go)
@@ -188,13 +186,6 @@ type MainWindow struct {
 	blocks     *bool
 	// adoptAsked is the Add to My Settings dialog shown last (for tests)
 	adoptAsked *adoptDialog
-	// pics reads the document's pictures (pictures.go), for picsKey
-	pics    *images.Loader
-	picsKey picturesKey
-	picsOf  *textBundle // the bundle it reads
-	// unsavedDir is where an unsaved document's pictures are read from
-	// (an import's folder: importedPictures)
-	unsavedDir string
 	// bundleQ are the writes into the bundle, in the background
 	// (bundle_queue.go); bundleGen counts the bundles the window had
 	bundleQ      bundleQueue
@@ -309,14 +300,10 @@ type MainWindow struct {
 	sceneNumberTimer *uiTimer                // a locked script's new scenes numbered, after typing (production.go)
 	keepingInStep    bool                    // the numbers in the headings being kept in step (scene_numbers.go)
 	revisionTimer    *uiTimer                // the revision marks updated, after typing (revisions.go)
-	revisions        revisionState           // the script's issues and the marks shown
 	menuGone         bool                    // the ribbon replaces the in-window menu bar (ribbon.go)
-	revisionGen      int                     // a new issue (the issues read again)
 	issueRecords     map[string]*issueRecord // this session's issues, by store and id (issue_undo.go)
 	revisionRun      int                     // the marks being computed
 	breakdownTimer   *uiTimer                // the tags found again, after typing (breakdown_view.go)
-	breakdown        breakdownState          // the script's breakdown and its tags as found
-	breakdownGen     int                     // the breakdown read again (an import)
 	numbers          numbersSeen             // the scene numbers the extras follow (renumber_follow.go)
 	renumbering      *renumberDlg            // Renumber Scenes… as last opened (renumber_dialog.go)
 	breakdownRun     int                     // the tags being found

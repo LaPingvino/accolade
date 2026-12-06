@@ -134,7 +134,7 @@ const pageSetupPref = "page-setup"
 // pageSetup is the window's page setup: the settings', with the script's
 // own title page template (titlepage_choice.go) and its name once for a
 // speech and its translation (dualnames_choice.go).
-func (w *MainWindow) pageSetup() pageSetup {
+func (w *docFile) pageSetup() pageSetup {
 	p := pageSetupOf(w.settings)
 	p.titleTemplate = w.scriptTitleTemplate()
 	p.dualNames = w.scriptDualNames()
@@ -178,9 +178,9 @@ func (w *MainWindow) setPageSetup(p pageSetup) {
 // only an output has (revisions, a template, the part of the script):
 // what the page counts and locks go by (reports, the schedule, locked
 // pages), and what Print and Preview start from.
-func (w *MainWindow) layoutJob() exportJob { return w.layoutJobOf(w.pageSetup()) }
+func (w *docFile) layoutJob() exportJob { return w.layoutJobOf(w.pageSetup()) }
 
-func (w *MainWindow) layoutJobOf(p pageSetup) exportJob {
+func (w *docFile) layoutJobOf(p pageSetup) exportJob {
 	conf := w.lex()
 	conf.DualNames = p.dualNames // the script's (not a layer: Lexington's can only switch it on)
 	return exportJob{
@@ -209,7 +209,7 @@ func (w *MainWindow) layoutJobOf(p pageSetup) exportJob {
 // "html" for Print) with the page setup p: Export, Print and Preview
 // PDF all make theirs here. part sets the part of the script (Export's
 // filters) before the pages are matched to an issue's; nil for all of it.
-func (w *MainWindow) outputJob(p pageSetup, format, text string, part func(*exportJob)) exportJob {
+func (w *docFile) outputJob(p pageSetup, format, text string, part func(*exportJob)) exportJob {
 	return w.layersJob(p, format, text, part, true)
 }
 
@@ -217,13 +217,13 @@ func (w *MainWindow) outputJob(p pageSetup, format, text string, part func(*expo
 // none of production's layers, which are the script's now, not the
 // writer's draft's: no revision marks, locked pages, breakdown, nor
 // scene numbers made for scenes without.
-func (w *MainWindow) writerJob(p pageSetup, format, text string, part func(*exportJob)) exportJob {
+func (w *docFile) writerJob(p pageSetup, format, text string, part func(*exportJob)) exportJob {
 	p.revisions, p.revisedOnly, p.numberScenes = false, false, false
 	return w.layersJob(p, format, text, part, false)
 }
 
 // layersJob is outputJob, with production's layers or without.
-func (w *MainWindow) layersJob(p pageSetup, format, text string, part func(*exportJob), layers bool) exportJob {
+func (w *docFile) layersJob(p pageSetup, format, text string, part func(*exportJob), layers bool) exportJob {
 	j := w.layoutJobOf(p)
 	j.page = w.paperOf(p.paper)
 	a := pageSetupApplies(format, w.scriptIssued())
@@ -260,7 +260,7 @@ func (w *MainWindow) layersJob(p pageSetup, format, text string, part func(*expo
 
 // paperOf is the paper's name for Lexington: the setting's, or the
 // script format's for "".
-func (w *MainWindow) paperOf(paper string) string {
+func (w *docFile) paperOf(paper string) string {
 	if paper == "" {
 		return w.lex().format(w.scriptFormatKey()).Page
 	}

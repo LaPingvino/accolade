@@ -140,6 +140,10 @@ func (w *docFile) lex() lexConf {
 // sceneHeaders are the script's language's scene heading words.
 func (w *docFile) sceneHeaders() []string { return w.lex().headers(w.language) }
 
+// sceneStarts are what scene headings start with in the script's
+// language.
+func (w *docFile) sceneStarts() []string { return w.lex().starts(w.language) }
+
 // carryFor is what of c a script in lang, laid out with format, with the
 // title page template titlePage, carries: its language and the Standard
 // in full, an element set of lexington.toml if it differs from

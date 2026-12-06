@@ -334,16 +334,12 @@ func (f *breakdownFile) merge(o breakdownFile) int {
 // breakdown: the scenes' lengths, and the tags when the script has a
 // breakdown; in an FDX the cast from the cues among them, as Final Draft
 // tags them (Celtx tags a part where the action names it, not its cues).
-func (w *MainWindow) withBreakdown(j exportJob, text, format string) exportJob {
+func (w *docFile) withBreakdown(j exportJob, text, format string) exportJob {
 	j.sceneLengths = true
 	if w.markdown {
 		return j
 	}
-	f, bt, ps := w.breakdownNowFound()
-	if !sameString(bt.text, text) {
-		bt = readBdText(text, w.sceneStarts())
-		ps = bt.place(f)
-	}
+	f, bt, ps := w.breakdownFound(text)
 	if len(f.Elements) == 0 {
 		return j
 	}

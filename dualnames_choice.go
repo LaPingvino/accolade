@@ -48,7 +48,7 @@ func dualNamesChoice(on bool) string {
 // translation with the name once: its choice, else what its
 // configuration says (the machine's settings, or what an .accolade
 // brought).
-func (w *MainWindow) scriptDualNames() bool {
+func (w *docFile) scriptDualNames() bool {
 	switch w.dualNames {
 	case dualNamesOn:
 		return true

@@ -200,7 +200,7 @@ func (w *MainWindow) recordSentOut(name, to string, day time.Time, done func(sav
 type sinceChoice struct{ key, id string }
 
 // sinceID is the version chosen for Changes Since ("" the default).
-func (w *MainWindow) sinceID() string {
+func (w *docFile) sinceID() string {
 	if w.since.key != w.storeKey() {
 		return ""
 	}
@@ -228,7 +228,7 @@ func lastSentByMe(h *history) (savedDraft, bool) {
 
 // sinceVersion is the version Flexible's marks count from: the one
 // chosen, else my last sent-out one (ok false: none).
-func (w *MainWindow) sinceVersion() (savedDraft, bool) {
+func (w *docFile) sinceVersion() (savedDraft, bool) {
 	h, err := w.historyNow()
 	if err != nil {
 		return savedDraft{}, false
@@ -272,7 +272,7 @@ func (w *MainWindow) sinceMenu() *fyne.Menu {
 
 // historyNow is the store's history, read again when the store or its
 // generation changed (revisionKey).
-func (w *MainWindow) historyNow() (*history, error) {
+func (w *docFile) historyNow() (*history, error) {
 	key := w.revisionKey()
 	if w.revisions.histKey != key {
 		w.revisions.hist, w.revisions.histErr = readHistory(w.extrasHome())
@@ -285,7 +285,7 @@ func (w *MainWindow) historyNow() (*history, error) {
 // flexibleBase is, in the Flexible style, the body of the version the
 // marks count from when it is not the chain's last issue (whose marks
 // marksOf has): nil in Rigid, with none, or with the last issue.
-func (w *MainWindow) flexibleBase(chain *revisionChain) []string {
+func (w *docFile) flexibleBase(chain *revisionChain) []string {
 	if w.rigid() || w.markdown {
 		return nil
 	}

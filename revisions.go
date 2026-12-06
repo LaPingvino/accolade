@@ -264,7 +264,7 @@ func revisionOrderOf(c rules.TOMLConf) lex.RevisionSequence {
 // revisionOrder is the order the script's sets are named in: the
 // RevisionOrder of the script's Lexington settings (what it brought over
 // the machine's, lexington_carried.go).
-func (w *MainWindow) revisionOrder() lex.RevisionSequence {
+func (w *docFile) revisionOrder() lex.RevisionSequence {
 	return revisionOrderOf(w.lex().TOMLConf)
 }
 
@@ -543,13 +543,13 @@ type revisionState struct {
 // revisionKey is what the issues are read again for: another script (its
 // extras' home: a New or an import lets an unsaved one's go), or a new
 // issue (revisionGen).
-func (w *MainWindow) revisionKey() string {
+func (w *docFile) revisionKey() string {
 	return fmt.Sprintf("%s|%d", w.storeKey(), w.revisionGen)
 }
 
 // storeKey is which drafts store the window's script has: its extras'
 // home, and the script.
-func (w *MainWindow) storeKey() string {
+func (w *docFile) storeKey() string {
 	h := w.extrasHome()
 	p := string(h.dir)
 	if h.b != nil {
@@ -559,7 +559,7 @@ func (w *MainWindow) storeKey() string {
 }
 
 // revisionChainNow are the script's issues, read again if need be.
-func (w *MainWindow) revisionChainNow() (*revisionChain, error) {
+func (w *docFile) revisionChainNow() (*revisionChain, error) {
 	key := w.revisionKey()
 	if w.revisions.key != key {
 		c, err := readRevisionChain(w.extrasHome())
@@ -573,7 +573,7 @@ func (w *MainWindow) revisionChainNow() (*revisionChain, error) {
 
 // marksAll tells whether the marks are all issues' (the setting, in the
 // Rigid style; Flexible's are the changes since one version).
-func (w *MainWindow) marksAll() bool {
+func (w *docFile) marksAll() bool {
 	return w.rigid() && w.settings.GetString(revisionMarksPref) == "all"
 }
 
@@ -645,7 +645,7 @@ func (w *MainWindow) revisionMarksShown() map[int]color.Color { return w.revisio
 // exportRevisions are the revisions of the text for an export: the sets
 // and each line's mark, as the setting has them (nil when the script has
 // no issue).
-func (w *MainWindow) exportRevisions(text string, all bool) (*lex.Revisions, []string) {
+func (w *docFile) exportRevisions(text string, all bool) (*lex.Revisions, []string) {
 	if w.markdown {
 		return nil, nil
 	}
@@ -690,7 +690,7 @@ func (w *MainWindow) writeExtra(rel string, v any) error {
 
 // scriptIssued tells whether the script has an issue (its revisions can
 // be exported).
-func (w *MainWindow) scriptIssued() bool {
+func (w *docFile) scriptIssued() bool {
 	if w.markdown {
 		return false
 	}
@@ -700,7 +700,7 @@ func (w *MainWindow) scriptIssued() bool {
 
 // withRevisions is the export job with the text's revisions (none if the
 // script has no issue): the marks, revised pages only, coloured paper.
-func (w *MainWindow) withRevisions(j exportJob, text string, pagesOnly, colours bool) exportJob {
+func (w *docFile) withRevisions(j exportJob, text string, pagesOnly, colours bool) exportJob {
 	r, marks := w.exportRevisions(text, w.marksAll())
 	if r == nil {
 		return j
@@ -713,7 +713,7 @@ func (w *MainWindow) withRevisions(j exportJob, text string, pagesOnly, colours 
 // withAllRevisions is the job with every issue's marks, each in its set,
 // whatever the setting shows: an FDX is an exchange file, the next
 // program shows the sets it wants.
-func (w *MainWindow) withAllRevisions(j exportJob, text string) exportJob {
+func (w *docFile) withAllRevisions(j exportJob, text string) exportJob {
 	r, marks := w.exportRevisions(text, true)
 	if r != nil {
 		j.revisions, j.marks = r, marks
