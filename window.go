@@ -1673,7 +1673,7 @@ func (w *MainWindow) onCursorChanged() {
 		w.followSource()
 		return
 	}
-	w.flowCursorMoved()
+	flowCursorMoved(w)
 	if w.noteTipShown != "" && !w.markdown { // a chip's tip (a long press's) goes with a move
 		w.showEditorTip("", fyne.Position{}, fyne.Size{})
 	}
@@ -1726,7 +1726,7 @@ func (w *MainWindow) updateCurrentElement() {
 		kinds = syntax.ClassifyTypingIn(strings.Split(text, "\n"), w.sceneStarts(), w.dialect(), line)
 	}
 	w.currentElement = elementNames[kinds[min(line, len(kinds)-1)]]
-	if w.cueHere() { // Tab made it a cue (keyflow.go)
+	if cueHere(w) { // Tab made it a cue (keyflow.go)
 		w.currentElement = elementNames[syntax.Character]
 	}
 	w.followTitlePage(line) // the Title Page tab (contextual.go)

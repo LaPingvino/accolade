@@ -307,10 +307,10 @@ func TestTabCueByRules(t *testing.T) {
 	text := "场景1 咖啡馆 日 内\n\n张三\n\n/* Characters\n张三: 主角\n*/\n"
 	w.textEditor.SetText(text)
 	start := len([]rune("场景1 咖啡馆 日 内\n\n"))
-	if got := w.asCue(start, "张三"); got != "张三" {
+	if got := cueOf(w, start, "张三"); got != "张三" {
 		t.Errorf("a listed name: %q", got)
 	}
-	if got := w.asCue(start, "李四"); got != "@李四" {
+	if got := cueOf(w, start, "李四"); got != "@李四" {
 		t.Errorf("an unknown name: %q", got)
 	}
 	// stats count a heading by the language's pattern
