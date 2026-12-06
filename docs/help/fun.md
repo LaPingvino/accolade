@@ -46,6 +46,7 @@ Made from Accolade's own list of commands, so nothing is left out. In the app ea
 - Save a version before the big rewrite, compare any two later, or go on from an old one (Save Version)
 - Record what you sent out, and see in the margin what changed since (Record as Sent Out)
 - Import a producer's revised PDFs as versions: White, Blue and Pink come back in order, in their colours (Import as Version)
+- Keep the synopsis, the treatment or the book you adapt beside the script, each with versions of its own (Add a Document)
 - See what changed since you opened the script (Changes) — **Ctrl+Shift+H**
 - Walk through the open items, to-dos, cuts and notes, one by one (Next Open Item) — **F8**
 - Hear it: the table read gives each character a voice (Table Read)
