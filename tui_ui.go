@@ -450,14 +450,19 @@ var tuiExRuns = map[string]func(t *tuiSession, arg string) error{
 		return fmt.Errorf(T("No help for %q"), arg)
 	},
 	"scene": func(t *tuiSession, arg string) error {
-		for i, it := range t.outline() {
-			if strings.EqualFold(it.Text, arg) || strconv.Itoa(sceneNumberAt(t.outline(), i)) == strings.Fields(arg)[0] && it.Scene {
+		items := t.outline()
+		num, _, _ := strings.Cut(arg, " ") // "2" or "2 EXT. FIELD": the second scene
+		n := 0
+		for _, it := range items {
+			if it.Scene {
+				n++
+			}
+			if strings.EqualFold(it.Text, arg) || it.Scene && strconv.Itoa(n) == num {
 				t.goToLine(it.Line)
 				return nil
 			}
 		}
 		var choices []exChoice
-		items := t.outline()
 		for i, it := range items {
 			choices = append(choices, exChoice{text: it.Text, label: strconv.Itoa(i)})
 		}
@@ -498,17 +503,6 @@ var tuiExRuns = map[string]func(t *tuiSession, arg string) error{
 	"draft":            (*tuiSession).saveVersionArg,
 	"next-heading":     func(t *tuiSession, _ string) error { return t.headingStep(1) },
 	"previous-heading": func(t *tuiSession, _ string) error { return t.headingStep(-1) },
-}
-
-// sceneNumberAt is the scene's count among the outline's scenes, from 1.
-func sceneNumberAt(items []outlineItem, i int) int {
-	n := 0
-	for k := 0; k <= i && k < len(items); k++ {
-		if items[k].Scene {
-			n++
-		}
-	}
-	return n
 }
 
 // runCommand gives a registry command in the terminal, or says where it
