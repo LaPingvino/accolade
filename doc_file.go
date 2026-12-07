@@ -182,9 +182,9 @@ func (w *MainWindow) editorKeys() string {
 // pathOf is a path typed (:e, :w, :export): ~ the home, relative to
 // the file's folder.
 func (w *docFile) pathOf(p string) string {
-	if strings.HasPrefix(p, "~/") {
+	if strings.HasPrefix(p, "~/") || strings.HasPrefix(p, "~\\") {
 		if home, err := os.UserHomeDir(); err == nil {
-			p = filepath.Join(home, p[2:])
+			p = filepath.Join(home, filepath.FromSlash(p[2:]))
 		}
 	}
 	if !filepath.IsAbs(p) && w.currentFile != "" {

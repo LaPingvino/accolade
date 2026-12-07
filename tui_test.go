@@ -24,7 +24,9 @@ import (
 // ("standard", "vim", "helix"); its settings in the test's home.
 func newTestTUI(t *testing.T, text, keys string, cols, rows int) (*tuiTerm, tcell.SimulationScreen) {
 	t.Helper()
-	t.Setenv("HOME", t.TempDir())
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // Windows: os.UserHomeDir reads USERPROFILE
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	settings := NewSettings()
 	settings.SetString("editor-keys", keys)
@@ -691,7 +693,10 @@ func TestTUIQuitShown(t *testing.T) {
 // part of the path), for a script without a file yet too (a joined one).
 func TestTUIWriteTilde(t *testing.T) {
 	m, _ := newTestTUI(t, "INT. BARN - DAY\n\nRain.\n", "vim", 100, 24)
-	home := os.Getenv("HOME") // newTestTUI's temporary home
+	home, err := os.UserHomeDir() // newTestTUI's temporary home
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := os.MkdirAll(filepath.Join(home, "Documents"), 0o755); err != nil {
 		t.Fatal(err)
 	}
