@@ -230,8 +230,8 @@ func (st *exState) run(cmd string, lines []string, cur int, visual [2]int) (exRe
 	case "w":
 		res.write, res.file = true, strings.TrimSpace(rest)
 		return res, nil
-	case "wq", "x":
-		res.write, res.quit = true, true
+	case "wq", "x": // :wq film.fountain saves as that file first, as vim's does
+		res.write, res.quit, res.file = true, true, strings.TrimSpace(rest)
 		return res, nil
 	case "q":
 		res.quit, res.keep = true, bang // :q! closes without saving

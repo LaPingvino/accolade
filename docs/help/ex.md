@@ -79,9 +79,9 @@ Scenes are named by their labels, in the script's order: a scene's number as wri
 ## Files and the window
 
 - **:w[rite]** `[file]` — Save; with a file, save as that file
-- **:wq** — Save and close the window
-- **:x[it]** — Save and close the window, as :wq
-- **:exi[t]** — Save and close the window, as :wq
+- **:wq** `[file]` — Save and close the window
+- **:x[it]** `[file]` — Save and close the window, as :wq
+- **:exi[t]** `[file]` — Save and close the window, as :wq
 - **:q[uit]** — Close the window (asks to save first); :q! closes it without saving
 - **:e[dit]** `[file]` — Open a file (in a new window if this one has work of its own); without one, the Open dialog
 
