@@ -153,8 +153,9 @@ func TestDesktopFileHandlesLinks(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		text := strings.ReplaceAll(string(b), "\r\n", "\n") // a Windows checkout's line ends
 		for _, want := range wants {
-			if !strings.Contains(string(b), want) {
+			if !strings.Contains(text, want) {
 				t.Errorf("%s has no %q", file, want)
 			}
 		}
