@@ -37,6 +37,7 @@ package() {
   cd "$srcdir/$_pkgname-src"
   install -Dm755 accolade "$pkgdir/usr/bin/accolade"
   install -Dm644 packaging/linux/accolade.desktop "$pkgdir/usr/share/applications/eu.kiefte.Accolade.desktop"
+  install -Dm644 packaging/linux/accolade-link.desktop "$pkgdir/usr/share/applications/eu.kiefte.Accolade-link.desktop"
   install -Dm644 Icon.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/accolade.png"
   install -Dm644 packaging/linux/accolade-fountain.xml "$pkgdir/usr/share/mime/packages/accolade-fountain.xml"
   install -Dm644 README.md "$pkgdir/usr/share/doc/accolade/README.md"

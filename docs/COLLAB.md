@@ -355,12 +355,13 @@ messages of their own, batched like the text's runs.
   key alone when no file has that name). `parseJoin` is the one reader for the window's Join, `:join-shared-script`
   and the command line; an `accolade:` link that is not `accolade:[//]join[/]?k=` or `#k=` with a whole key is
   refused, never opened as a file. Edit Together shows both links (window and terminal).
-- Registered: Linux `packaging/linux/accolade.desktop` (`x-scheme-handler/accolade`, `Exec=accolade %U`, so
-  launchers may pass files as `file://` URLs: `fileArg` turns them into paths); the PKGBUILD and the AppImage
-  install that desktop file. The tarball `fyne package` makes writes its own desktop file, without the scheme: its
-  `[CanOpen] MimeTypes` adds ` %F` to Exec and `[LinuxAndBSD] ExecParams` is appended after it, so the two cannot
-  give one `%U`; replacing the tarball's desktop file in release.yml would be the way. Windows: `packaging/windows/accolade.iss` (`HKA\Software\Classes\accolade`,
-  `URL Protocol`, removed on uninstall).
+- Registered: Linux in a hidden desktop entry of its own, `packaging/linux/accolade-link.desktop`
+  (`x-scheme-handler/accolade`, `Exec=accolade %u`, `NoDisplay=true`), so the main `accolade.desktop` keeps `%F`:
+  a file on a network share opens by the path its file manager mounted, not as an `smb://` address (`fileArg`
+  still turns a `file://` URL into a path). The PKGBUILD and the AppImage install both entries. The tarball
+  `fyne package` makes writes only its own desktop file, without the scheme; copying `accolade-link.desktop`
+  into the tarball in release.yml would add it. Windows: `packaging/windows/accolade.iss`
+  (`HKA\Software\Classes\accolade`, `URL Protocol`, removed on uninstall).
 - No single instance: each start is its own process, so a link opened while Accolade runs joins in a new window.
 - **macOS is not done.** `fyne package` (tools v1.7.4) writes Info.plist from a fixed template with no
   `CFBundleURLTypes`, and macOS gives a URL to an app as an Apple event (`kInternetEventClass`/`kAEGetURL`, or

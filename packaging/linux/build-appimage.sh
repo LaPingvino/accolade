@@ -14,6 +14,7 @@ appdir=$(mktemp -d)/Accolade.AppDir
 mkdir -p "$appdir/usr/bin" "$appdir/usr/share/applications" "$appdir/usr/share/icons/hicolor/512x512/apps"
 install -m755 "$bin" "$appdir/usr/bin/accolade"
 install -m644 "$here/accolade.desktop" "$appdir/usr/share/applications/accolade.desktop"
+install -m644 "$here/accolade-link.desktop" "$appdir/usr/share/applications/accolade-link.desktop"
 install -m644 "$root/Icon.png" "$appdir/usr/share/icons/hicolor/512x512/apps/accolade.png"
 cp "$here/accolade.desktop" "$appdir/accolade.desktop"
 cp "$root/Icon.png" "$appdir/accolade.png"

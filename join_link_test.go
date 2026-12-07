@@ -143,17 +143,23 @@ func TestJoinArgs(t *testing.T) {
 
 // The desktop file opens Accolade's own links, files as URLs; Windows' installer registers the scheme.
 func TestDesktopFileHandlesLinks(t *testing.T) {
-	b, err := os.ReadFile("packaging/linux/accolade.desktop")
-	if err != nil {
-		t.Fatal(err)
-	}
-	desktop := string(b)
-	for _, want := range []string{"x-scheme-handler/accolade;", "\nExec=accolade %U\n", "text/x-fountain;"} {
-		if !strings.Contains(desktop, want) {
-			t.Errorf("accolade.desktop has no %q", want)
+	// files by path (%F: a file on a network share opens as the file
+	// manager mounted it); the link in its own, hidden entry (%u)
+	for file, wants := range map[string][]string{
+		"packaging/linux/accolade.desktop":      {"\nExec=accolade %F\n", "text/x-fountain;"},
+		"packaging/linux/accolade-link.desktop": {"\nExec=accolade %u\n", "MimeType=x-scheme-handler/accolade;", "NoDisplay=true"},
+	} {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range wants {
+			if !strings.Contains(string(b), want) {
+				t.Errorf("%s has no %q", file, want)
+			}
 		}
 	}
-	b, _ = os.ReadFile("packaging/windows/accolade.iss")
+	b, _ := os.ReadFile("packaging/windows/accolade.iss")
 	for _, want := range []string{`Software\Classes\accolade"; ValueType: string; ValueName: "URL Protocol"`, `Software\Classes\accolade\shell\open\command`, `Software\Classes\accolade"; ValueType: string; ValueName: ""; ValueData: "URL:Accolade shared script"; Flags: uninsdeletekey`} {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("accolade.iss has no %q", want)

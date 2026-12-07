@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Accolade (shared script link)
+Comment=Join a script shared with Accolade's Edit Together
+Exec=accolade %u
+Icon=accolade
+Terminal=false
+NoDisplay=true
+MimeType=x-scheme-handler/accolade;
