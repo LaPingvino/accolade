@@ -263,9 +263,18 @@ func (t *tuiSession) showNewStructure() {
 	for _, s := range structureTemplates {
 		s := s
 		l.rows = append(l.rows, tuiRow{text: s.name, act: func() {
-			text := titlePageIn(t.lex().Language(t.language)) + structureText(s)
-			_ = t.newAsked(false, text)
-			t.setStatus(T("A new script from %s: write over its synopses (Help > Structure)", s.name))
+			start := func() {
+				t.newDoc(false, "")
+				t.ed.SetText(titlePageIn(t.lex().Language(t.language)) + structureText(s))
+				t.ed.SetCursorOffset(0)
+				t.hasChanges = false
+				t.setStatus(T("A new script from %s: write over its synopses (Help > Structure)", s.name))
+			}
+			if !t.hasChanges {
+				start()
+				return
+			}
+			t.confirm(T("You have unsaved changes. Create a new file anyway?"), start)
 		}})
 	}
 	t.showList(l)
