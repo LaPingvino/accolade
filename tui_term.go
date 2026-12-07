@@ -219,6 +219,9 @@ func tuiLayoutOf(w, h, page, gutter int, pane, hints bool) tuiLayout {
 // else into the script, as one text.
 func (m *tuiTerm) pasteHere(text string) {
 	if m.t.line == nil && m.t.list == nil {
+		if sd := m.t.side; sd != nil && sd.focus { // the side pane's keys are its commands: a paste is the script's, and the keyboard with it
+			sd.focus, sd.sub = false, nil
+		}
 		m.t.pasted(text)
 		return
 	}

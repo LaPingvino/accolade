@@ -185,7 +185,13 @@ func TestTUISideFocus(t *testing.T) {
 	if ts.side.sub != nil || !ts.side.focus {
 		t.Error("Escape: not back to the characters")
 	}
-	tuiType(m, "q")
+	// a paste with the pane's keyboard is the script's, not its keys
+	text = ts.ed.Text()
+	m.pasteHere("dq")
+	if ts.side == nil || ts.side.focus || !strings.Contains(ts.ed.Text(), "dq") {
+		t.Errorf("a paste in the pane: %v, %q", ts.side, ts.ed.Text())
+	}
+	tuiType(m, "<F6>q")
 	if ts.side != nil {
 		t.Error("q: the pane not closed")
 	}
