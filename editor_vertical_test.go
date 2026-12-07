@@ -272,3 +272,54 @@ func TestVerticalPassesFoldedArranged(t *testing.T) {
 		}
 	}
 }
+
+// Page Down hands over to OnPageEdge (Open Alone's next part) on the
+// last line in the text's order, not on the last screen row: in an AV
+// script the shot's rows may go on below the sound beside it, the sound
+// being the part's last line. Page Up likewise on the first line.
+func TestVerticalPageEdgeInTextOrder(t *testing.T) {
+	const part = "INT. FIELD - DAY\n\nWIDE: a field in the sun, the wheat high and gold as far as the eye can see, and further still, past the river.\n\nVO\nYes.\n"
+	text := part + "\nINT. HOUSE - NIGHT\n\nDark.\n"
+	shown := strings.Count(part, "\n") // the lines of the part open alone
+	for _, hide := range []bool{false, true} {
+		src, last := strings.TrimSuffix(part, "\n"), len([]rune(part))-1 // last: the end of "Yes."
+		if hide {
+			src = text
+		}
+		e := arranged(src, scriptFormat("av").Elements)
+		if hide {
+			e.Hidden = func() [][2]int { return [][2]int{{shown, strings.Count(text, "\n") + 1}} }
+			e.Refresh()
+		}
+		var edges []int
+		e.OnPageEdge = func(dir int) bool { edges = append(edges, dir); return true }
+		l := e.View().Layout
+		lastRow := len(l.Rows) - 1
+		if r, _ := l.RowCol(last); r == lastRow {
+			t.Fatalf("hidden %v: the sound is on the last row: no case", hide)
+		}
+		// on the shot's last row, Page Down pages on through the text
+		e.SetCursorOffset(l.Rows[lastRow].Start)
+		e.Key(fyne.KeyPageDown, false)
+		if len(edges) != 0 || e.CursorOffset() <= l.Rows[lastRow].Start {
+			t.Errorf("hidden %v: Page Down on the shot's last row: edges %v, cursor %d", hide, edges, e.CursorOffset())
+		}
+		// on the last line, it goes to the next part
+		e.SetCursorOffset(last)
+		e.Key(fyne.KeyPageDown, false)
+		if len(edges) != 1 || edges[0] != 1 {
+			t.Errorf("hidden %v: Page Down on the last line: edges %v", hide, edges)
+		}
+		e.SetCursorOffset(0)
+		e.Key(fyne.KeyPageUp, false)
+		if len(edges) != 2 || edges[1] != -1 {
+			t.Errorf("hidden %v: Page Up on the first line: edges %v", hide, edges)
+		}
+		// selecting never hands over
+		e.SetCursorOffset(last)
+		e.Key(fyne.KeyPageDown, true)
+		if len(edges) != 2 {
+			t.Errorf("hidden %v: Shift+Page Down handed over: %v", hide, edges)
+		}
+	}
+}

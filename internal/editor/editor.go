@@ -1957,19 +1957,22 @@ func (e *ScriptEditor) Key(name fyne.KeyName, extend bool) {
 	// one, whatever row an arranged format shows it on (an AV script's
 	// sound beside its shot, a line joined onto another's row: wrap's
 	// arrange.go); with no row shared, a stretch is a row
+	// where the cursor is in that order: its place, how many there are,
+	// and the offset for the goal column in each
+	place := func() (at, n int, offset func(i int) int) {
+		if !slices.ContainsFunc(e.layout.Rows, func(r wrap.Row) bool { return len(r.Also) > 0 }) {
+			return row, len(e.layout.Rows), func(i int) int { return e.layout.Offset(i, e.goalCol) }
+		}
+		ss := e.layout.Stretches()
+		_, sg := e.layout.SegOf(cur)
+		at, _ = slices.BinarySearchFunc(ss, sg.Start, func(s wrap.Seg, start int) int { return s.Start - start })
+		return at, len(ss), func(i int) int { return e.layout.SegOffset(ss[i], e.goalCol) }
+	}
 	vertical := func(d int) {
 		if e.goalCol < 0 {
 			e.goalCol = col
 		}
-		n, at := len(e.layout.Rows), row
-		offset := func(i int) int { return e.layout.Offset(i, e.goalCol) }
-		if slices.ContainsFunc(e.layout.Rows, func(r wrap.Row) bool { return len(r.Also) > 0 }) {
-			ss := e.layout.Stretches()
-			_, sg := e.layout.SegOf(cur)
-			n = len(ss)
-			at, _ = slices.BinarySearchFunc(ss, sg.Start, func(s wrap.Seg, start int) int { return s.Start - start })
-			offset = func(i int) int { return e.layout.SegOffset(ss[i], e.goalCol) }
-		}
+		at, n, offset := place()
 		switch target := at + d; {
 		case target < 0:
 			move(0)
@@ -1978,6 +1981,18 @@ func (e *ScriptEditor) Key(name fyne.KeyName, extend bool) {
 		default:
 			move(e.clusterEdge(offset(target), false))
 		}
+	}
+	// Page Up on the first line shown and Page Down on the last, in the
+	// text's order (an AV script's last row may be a shot's, its last
+	// line the sound beside it), go to OnPageEdge first
+	edge := func(dir int) bool {
+		if e.shift || e.OnPageEdge == nil {
+			return false
+		}
+		if at, n, _ := place(); dir < 0 && at > 0 || dir > 0 && at < n-1 {
+			return false
+		}
+		return e.OnPageEdge(dir)
 	}
 
 	switch k.Name {
@@ -1988,13 +2003,13 @@ func (e *ScriptEditor) Key(name fyne.KeyName, extend bool) {
 		vertical(1)
 		return
 	case fyne.KeyPageUp:
-		if row == 0 && !e.shift && e.OnPageEdge != nil && e.OnPageEdge(-1) {
+		if edge(-1) {
 			return
 		}
 		vertical(-e.pageRows())
 		return
 	case fyne.KeyPageDown:
-		if row >= len(e.layout.Rows)-1 && !e.shift && e.OnPageEdge != nil && e.OnPageEdge(1) {
+		if edge(1) {
 			return
 		}
 		vertical(e.pageRows())
