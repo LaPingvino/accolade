@@ -78,6 +78,7 @@ func TestExState(t *testing.T) {
 	for cmd, want := range map[string]exResult{
 		"w": {write: true}, "w x.fountain": {write: true, file: "x.fountain"},
 		"wq": {write: true, quit: true}, "x": {write: true, quit: true}, "q": {quit: true}, "q!": {quit: true, keep: true},
+		"wq film.fountain": {write: true, quit: true, file: "film.fountain"}, "x film.fountain": {write: true, quit: true, file: "film.fountain"},
 	} {
 		res, err := st.run(cmd, lines, 0, [2]int{-1, -1})
 		if err != nil || res.write != want.write || res.file != want.file || res.quit != want.quit || res.keep != want.keep {
