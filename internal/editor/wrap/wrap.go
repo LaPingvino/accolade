@@ -10,6 +10,7 @@
 package wrap
 
 import (
+	"slices"
 	"sort"
 
 	"github.com/LaPingvino/accolade/internal/editor/cluster"
@@ -554,7 +555,13 @@ func (l Layout) Offset(row, col int) int {
 		}
 		return last.End
 	}
-	s := l.SegAt(row, col) // (the row's own, but for a row shared: arrange.go)
+	return l.SegOffset(l.SegAt(row, col), col) // (the row's own, but for a row shared: arrange.go)
+}
+
+// SegOffset is the text offset for a column in a stretch: columns before
+// its text or past its end snap to its start or end (a stretch that
+// wraps on: the start of its last cluster, the end being the next's).
+func (l Layout) SegOffset(s Seg, col int) int {
 	r := Row{Line: s.Line, Start: s.Start, End: s.End, Indent: s.TextCol(), Last: s.Last}
 	off := r.Start
 	if l.text == nil {
@@ -584,6 +591,27 @@ func (l Layout) Offset(row, col int) int {
 		}
 	}
 	return min(off, max(end, r.Start))
+}
+
+// Stretches are the layout's stretches in the text's order (each row's
+// own and the other lines' shown on it, arrange.go): the visual lines as
+// the text has them, which the cursor steps through up and down. Without
+// an arrangement, the rows' own, one a row.
+func (l Layout) Stretches() []Seg {
+	ss := make([]Seg, 0, len(l.Rows))
+	sorted := true
+	for _, r := range l.Rows {
+		for _, s := range r.Segs() {
+			if n := len(ss); n > 0 && ss[n-1].Start > s.Start {
+				sorted = false
+			}
+			ss = append(ss, s)
+		}
+	}
+	if !sorted {
+		slices.SortStableFunc(ss, func(a, b Seg) int { return a.Start - b.Start })
+	}
+	return ss
 }
 
 // RowText is the text shown in a row, without its indent.
