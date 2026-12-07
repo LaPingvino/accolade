@@ -686,3 +686,19 @@ func TestTUIQuitShown(t *testing.T) {
 		t.Errorf("Quit with changes: err %v, quit %v (should ask first)", err, m.t.quit)
 	}
 }
+
+// :w ~/… writes in the home folder, as in vim (it made a folder named ~
+// part of the path), for a script without a file yet too (a joined one).
+func TestTUIWriteTilde(t *testing.T) {
+	m, _ := newTestTUI(t, "INT. BARN - DAY\n\nRain.\n", "vim", 100, 24)
+	home := os.Getenv("HOME") // newTestTUI's temporary home
+	if err := os.MkdirAll(filepath.Join(home, "Documents"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"film.fountain", "film.accolade"} {
+		tuiType(m, "<Esc>:w ~/Documents/"+name+"<Enter>")
+		if _, err := os.Stat(filepath.Join(home, "Documents", name)); err != nil {
+			t.Errorf(":w ~/Documents/%s: %v (status %q)", name, err, m.t.status)
+		}
+	}
+}
