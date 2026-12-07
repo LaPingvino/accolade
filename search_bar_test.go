@@ -13,8 +13,6 @@ func newTestWindow(t *testing.T, text string) *MainWindow {
 	t.Helper()
 	setTestHome(t)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	resetSettings()
-	t.Cleanup(resetSettings)
 	a := test.NewApp()
 	t.Cleanup(a.Quit)
 

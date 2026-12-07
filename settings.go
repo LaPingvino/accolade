@@ -522,13 +522,6 @@ func GetSettings() *Settings {
 	return globalSettings
 }
 
-// resetSettings drops the cached singleton so tests get clean settings
-// in their own XDG_CONFIG_HOME without leaks from earlier tests.
-func resetSettings() {
-	globalSettings = nil
-	settingsOnce = sync.Once{}
-}
-
 // Save settings on application exit
 func SaveSettingsOnExit() {
 	if globalSettings != nil {

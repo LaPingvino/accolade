@@ -161,8 +161,6 @@ func TestPreferencesFontShot(t *testing.T) {
 func TestNewWindowTakesTheSavedTheme(t *testing.T) {
 	setTestHome(t)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	resetSettings()
-	t.Cleanup(resetSettings)
 	s := GetSettings()
 	s.SetString("theme", "dark")
 	t.Cleanup(func() { s.SetString("theme", "system") })

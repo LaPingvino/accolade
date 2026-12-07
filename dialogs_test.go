@@ -27,8 +27,6 @@ func newDialogTestWindow(t *testing.T) (*MainWindow, *Application) {
 	t.Helper()
 	setTestHome(t)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	resetSettings()
-	t.Cleanup(resetSettings)
 	a := test.NewApp()
 	t.Cleanup(a.Quit)
 	app := &Application{fyneApp: a}
