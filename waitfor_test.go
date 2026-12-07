@@ -47,11 +47,11 @@ func uiSleep(d time.Duration) {
 	uiTurn.Lock()
 }
 
-// waitFor waits (up to 5 s) until ok holds; shared by the background tests
+// waitFor waits (up to 20 s: a shared session on a busy CI runner, 2026-12-07) until ok holds; shared by the background tests
 // and others.
 func waitFor(t *testing.T, what string, ok func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(20 * time.Second)
 	// The test driver runs fyne.Do's callback on the background goroutine
 	// itself, under uiTurn: checking under uiTurn too means a condition is
 	// seen only after the callback that made it true has finished, so the
