@@ -131,6 +131,8 @@ type docFile struct {
 	exState exState
 	// shared: the script edited together with peers (collab_session.go)
 	shared *shared
+	// stages: the locked stages as last read, the title's (stages.go)
+	stages stagesState
 
 	// What a rename or Save As (relocate.go) works with, in a window or a
 	// terminal alike:

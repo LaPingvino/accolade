@@ -894,6 +894,9 @@ func (m *tuiTerm) drawList() (cx, cy int) {
 		if l.rows[i].act == nil && i != l.at {
 			style = tuiPlain
 		}
+		if l.marked != nil && l.marked(i) {
+			style = tuiPlain.Reverse(true)
+		}
 		if i == l.at {
 			style = tuiChosen
 			cx, cy = 0, y0+k
@@ -958,6 +961,9 @@ func (m *tuiTerm) drawSide(sd *tuiSide, lay tuiLayout) (cx, cy int) {
 			}
 		}
 		x := m.put(x0, y0+k, mark, style)
+		if l.marked != nil && l.marked(i) { // selected, to link
+			style = style.Reverse(true)
+		}
 		if i == l.at && sd.focus {
 			style = tuiChosen
 			cx, cy = x, y0+k

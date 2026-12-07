@@ -187,10 +187,7 @@ var tuiWindowOnly = map[string]string{
 	"write.storyboardFrame": "", "write.newFrame": "", "write.editFrame": "", "file.importStoryboarder": "",
 	"write.elementKind": "", "write.formatBlocks": "",
 	// Adaptation
-	"source.choose": "", "source.saveAs": "", "source.keepInside": "", "source.link": "", "source.newScene": "",
-	"source.show": "", "source.openAlone": "", "source.goScene": "", "source.next": "", "source.previous": "",
-	"source.linkUp": "", "source.linkGuess": "", "source.update": "", "source.sections": "", "source.middle": "",
-	"source.learned": "", "source.lock": "", "source.unlock": "", "source.relinkFromHere": "",
+	"source.middle": "",
 	// Production
 	"production.showTags":  "",
 	"production.breakdown": "", "view.production": "",
@@ -200,7 +197,7 @@ var tuiWindowOnly = map[string]string{
 	// View
 	"view.preview":       tuiExportPDF,
 	"view.timelineStrip": "", "view.fullscreen": "",
-	"view.keyTips": "",
+	"view.keyTips":    "",
 	"view.references": "", "view.changes": "", "view.paneTop": "", "view.paneBottom": "",
 	"view.paneMiddle": "", "view.paneSide": "", "view.midNext": "", "view.midPrev": "", "view.stages": "",
 	"view.ribbonLock": "", "view.topRowAdd": "", "view.topRowReset": "", "view.tip": "",
@@ -279,6 +276,9 @@ func applyTUIMarks(r *registry) {
 		mark(id, tuiMark{run: run})
 	}
 	for id, run := range tuiWritingRuns() { // the writing pickers, Fix Lines, Fix-Up (tui_writing.go)
+		mark(id, tuiMark{run: run})
+	}
+	for id, run := range tuiSourceRuns() { // linking from the source (tui_source.go)
 		mark(id, tuiMark{run: run})
 	}
 	for id, cli := range tuiWindowOnly {

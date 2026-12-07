@@ -52,12 +52,12 @@ type sourcePane struct {
 	readerV fyne.CanvasObject    // in its scroll
 	here    int                  // the part of the script the cursor is in (tree's), as lit
 	hereLit string               // what is lit, for the script text and cursor it was lit for
-	jumping bool     // the cursor (the script's or the source's) is moving because of the other
-	settle  *uiTimer // the source's cursor at rest: the script follows it (source_view.go)
-	offered int      // the selection's first passage, for the suggestions (-1 none)
+	jumping bool                 // the cursor (the script's or the source's) is moving because of the other
+	settle  *uiTimer             // the source's cursor at rest: the script follows it (source_view.go)
+	offered int                  // the selection's first passage, for the suggestions (-1 none)
 
-	base     sourceBase   // what "changed since the script was linked" is measured from (source_base.go)
-	linksOf  docKey       // the script hadLinks is of: whether it linked a passage when last looked (linksSeen)
+	base     sourceBase // what "changed since the script was linked" is measured from (source_base.go)
+	linksOf  docKey     // the script hadLinks is of: whether it linked a passage when last looked (linksSeen)
 	hadLinks bool
 	// linkedSrc is the source's text the script's links were last looked
 	// at against (relink.go), for linkedRef; snapWritten the one last kept
@@ -69,10 +69,10 @@ type sourcePane struct {
 	linkUpDialog           dialog.Dialog // Link Up the Script… as shown
 	seedAsked              bool          // an unwritten script offered to start from the source
 
-	sp         *screenplayView // its body
+	sp *screenplayView // its body
 
-	view       *readingView
-	learned    *learnedView // what Accolade learned (adaptation_learned_view.go)
+	view    *readingView
+	learned *learnedView // what Accolade learned (adaptation_learned_view.go)
 
 	peerRead *uiTimer    // a peer's edit of the shared source: read again once they pause (collab_source.go)
 	loading  *sourceRead // the source being read in the background
@@ -345,6 +345,26 @@ func (s *sourcePane) showBody() {
 // script changed.
 func (s *sourcePane) current() *sourceModel {
 	return s.now(s.w.textEditor.Text(), s.w.sceneStarts())
+}
+
+// linkedChanged are the linked passages changed since they were linked:
+// linked nearly (the quoted words changed), or in diff (their words
+// other than the base's); found: the script has a link that finds a
+// passage.
+func linkedChanged(m *sourceModel, diff map[int]bool) (changed map[int]bool, found bool) {
+	changed = map[int]bool{}
+	for _, mt := range m.matches {
+		if !mt.found() {
+			continue
+		}
+		found = true
+		for p := mt.Passages[0]; p <= mt.last(); p++ {
+			if diff[p] || mt.Kind == linkNear {
+				changed[p] = true
+			}
+		}
+	}
+	return changed, found
 }
 
 // changedIn reports whether a passage the link found is in changed.
@@ -853,20 +873,7 @@ func (w *MainWindow) showLearned() {
 // the base's (source_base.go); and tells the stages whether the script
 // links its source (the first link locks it).
 func (s *sourcePane) noteChanges(m *sourceModel) {
-	changed := map[int]bool{}
-	diff := s.baseDiff()
-	found := false
-	for _, mt := range m.matches {
-		if !mt.found() {
-			continue
-		}
-		found = true
-		for p := mt.Passages[0]; p <= mt.last(); p++ {
-			if diff[p] || mt.Kind == linkNear {
-				changed[p] = true
-			}
-		}
-	}
+	changed, found := linkedChanged(m, s.baseDiff())
 	s.linksSeen(found)
 	if !sameSet(changed, s.changed) {
 		s.changed = changed

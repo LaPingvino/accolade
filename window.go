@@ -149,7 +149,7 @@ type MainWindow struct {
 	offering    dialog.Dialog  // Add as a Version offered for a file opened, nil none (versions_offer.go)
 	reviewing   *pagesReview   // revised pages being put over a version, nil none (versions_overlay_view.go)
 	versionText *versionTextView
-	scriptFolds *folds    // the script editor's (editor_folds.go)
+	scriptFolds *folds // the script editor's (editor_folds.go)
 	// the Table Read (tableread_view.go), its reading again as typing pauses
 	tableRead      *tableReadView
 	tableReadTimer *uiTimer
@@ -221,7 +221,6 @@ type MainWindow struct {
 	previewDir     string // the folder of the PDF the page view shows
 	previewGen     int    // Preview PDF's latest making: an older one's pages are dropped
 
-	stages       stagesState // the locked stages as last read, the title's (stages.go)
 	isFullscreen bool
 	// menuShortcuts are the menu's shortcuts in full screen, without the
 	// menu bar: on the canvas, and for the editor (menuShortcut)
@@ -261,14 +260,14 @@ type MainWindow struct {
 		text string
 		ok   bool
 	}
-	draftTimer       *uiTimer                // the browser keeping the script, after typing
-	sceneNumberTimer *uiTimer                // a locked script's new scenes numbered, after typing (production.go)
-	revisionTimer    *uiTimer                // the revision marks updated, after typing (revisions.go)
-	menuGone         bool                    // the ribbon replaces the in-window menu bar (ribbon.go)
-	revisionRun      int                     // the marks being computed
-	breakdownTimer   *uiTimer                // the tags found again, after typing (breakdown_view.go)
-	renumbering      *renumberDlg            // Renumber Scenes… as last opened (renumber_dialog.go)
-	breakdownRun     int                     // the tags being found
+	draftTimer       *uiTimer     // the browser keeping the script, after typing
+	sceneNumberTimer *uiTimer     // a locked script's new scenes numbered, after typing (production.go)
+	revisionTimer    *uiTimer     // the revision marks updated, after typing (revisions.go)
+	menuGone         bool         // the ribbon replaces the in-window menu bar (ribbon.go)
+	revisionRun      int          // the marks being computed
+	breakdownTimer   *uiTimer     // the tags found again, after typing (breakdown_view.go)
+	renumbering      *renumberDlg // Renumber Scenes… as last opened (renumber_dialog.go)
+	breakdownRun     int          // the tags being found
 	stripboard       *stripboardView
 	lastReports      *reportsDialog // the reports last shown (tests)
 	lastPicker       *tagPicker     // the tag picker last shown (tests)
@@ -287,7 +286,7 @@ type MainWindow struct {
 	openLabel *linkLabel
 	openTimer *uiTimer
 	noteMarks map[int]color.Color
-	beats    beatLayout // where the beats land, as last laid out (beat_place.go)
+	beats     beatLayout // where the beats land, as last laid out (beat_place.go)
 
 	// Lexington integration
 	lexParser *LexingtonParser

@@ -107,12 +107,12 @@ type stagesState struct {
 }
 
 // stagesKey is what the stages are read again for.
-func (w *MainWindow) stagesKey() string {
+func (w *docFile) stagesKey() string {
 	return fmt.Sprintf("%s|%d", w.revisionKey(), w.stages.gen)
 }
 
 // storeOf names the script's drafts store: its extras' home, the script.
-func (w *MainWindow) storeOf() string {
+func (w *docFile) storeOf() string {
 	k := w.revisionKey()
 	return k[:strings.LastIndexByte(k, '|')]
 }
@@ -139,7 +139,7 @@ func readSourceLock(r extrasReader, d savedDraft) (string, error) {
 
 // sourceLocks are the script's source locks, oldest first, and the
 // newest one's source; read again when the store changed.
-func (w *MainWindow) sourceLocks() ([]savedDraft, string) {
+func (w *docFile) sourceLocks() ([]savedDraft, string) {
 	if w.markdown {
 		return nil, ""
 	}
@@ -167,7 +167,7 @@ func (w *MainWindow) sourceLocks() ([]savedDraft, string) {
 }
 
 // sourceLock is the newest source lock (nil none) and its source.
-func (w *MainWindow) sourceLock() (*savedDraft, string) {
+func (w *docFile) sourceLock() (*savedDraft, string) {
 	locks, src := w.sourceLocks()
 	if len(locks) == 0 {
 		return nil, ""
@@ -230,92 +230,122 @@ func (w *MainWindow) stageAfterStore() {
 	}
 }
 
+// sourceFront is a session adapting a source, with its versions: what
+// locking the source needs of a front end beyond versionsFront.
+type sourceFront interface {
+	versionsFront
+	sourceRef() sourceRef
+	sourceText(r sourceRef) (string, error)
+	// sourceWhere says where a source is chosen
+	sourceWhere() string
+	// autoLockLeft: the first link's lock is left for now (a .highland
+	// not warned about Accolade's files yet)
+	autoLockLeft() bool
+	// stageAfterStore follows a write to the drafts store
+	stageAfterStore()
+}
+
 // canLockSource tells why the script's source cannot be locked ("" it can).
-func (w *MainWindow) canLockSource() string {
+func (w *MainWindow) canLockSource() string { return canLockSourceIn(w) }
+
+// canLockSourceIn tells why f's script's source cannot be locked ("" it
+// can).
+func canLockSourceIn(f sourceFront) string {
+	d := f.doc()
 	switch {
-	case w.markdown:
+	case f.isMarkdown():
 		return T("A Markdown document is a source itself")
-	case w.sourceRef().Origin == sourceNone:
-		return T("No source to lock: %s first", w.sourceWhere())
-	case w.shared != nil && (w.shared.followOnly || !w.shared.own):
+	case f.sourceRef().Origin == sourceNone:
+		return T("No source to lock: %s first", f.sourceWhere())
+	case d.shared != nil && (d.shared.followOnly || !d.shared.own):
 		return T("The source is locked by the writer who shared the script")
 	}
 	return ""
 }
 
-// lockSource keeps the source as it is now as a locked source draft:
+// autoLockLeft: a .highland not warned about Accolade's files yet.
+func (w *MainWindow) autoLockLeft() bool {
+	return w.bundle != nil && w.warnsHighland(w.bundle.Path, []bundleFile{{draftsIndexName, nil}})
+}
+
+// lockSource keeps the source as it is now as a locked source draft
+// (lockSourceIn).
+func (w *MainWindow) lockSource(auto bool, done func(bool)) { lockSourceIn(w, auto, done) }
+
+// lockSourceIn keeps f's source as it is now as a locked source draft:
 // the next "Source n" (the one Unlock Source took out, put back, if the
 // source still reads as it did). auto: the first link of the session
 // asked for it (the status line says so; a .highland not warned about
 // Accolade's files yet is left, with a word on how). done (may be nil)
 // gets whether a lock was written.
-func (w *MainWindow) lockSource(auto bool, done func(bool)) {
+func lockSourceIn(f sourceFront, auto bool, done func(bool)) {
 	finish := func(ok bool) {
 		if done != nil {
 			done(ok)
 		}
 	}
-	if why := w.canLockSource(); why != "" {
+	if why := canLockSourceIn(f); why != "" {
 		if !auto {
-			w.setStatus(why)
+			f.setStatus(why)
 		}
 		finish(false)
 		return
 	}
-	src, err := w.sourceText(w.sourceRef())
+	src, err := f.sourceText(f.sourceRef())
 	if err != nil {
-		w.setStatus(T("The source could not be read: %s", err.Error()))
+		f.setStatus(T("The source could not be read: %s", err.Error()))
 		finish(false)
 		return
 	}
-	locks, lockSrc := w.sourceLocks()
+	d := f.doc()
+	locks, lockSrc := d.sourceLocks()
 	if auto && len(locks) > 0 { // locked when adapting started already
 		finish(false)
 		return
 	}
 	if len(locks) > 0 && sameString(lockSrc, src) {
 		if !auto {
-			w.setStatus(T("The source is locked as it is already: %s", locks[len(locks)-1].Name))
+			f.setStatus(T("The source is locked as it is already: %s", locks[len(locks)-1].Name))
 		}
 		finish(false)
 		return
 	}
-	if auto && w.bundle != nil && w.warnsHighland(w.bundle.Path, []bundleFile{{draftsIndexName, nil}}) {
-		w.setStatus(T("The source is not locked: Highland may drop Accolade's files from a .highland. Adaptation > Lock Source keeps it (or save as .accolade first)"))
+	if auto && f.autoLockLeft() {
+		f.setStatus(T("The source is not locked: Highland may drop Accolade's files from a .highland. Adaptation > Lock Source keeps it (or save as .accolade first)"))
 		finish(false)
 		return
 	}
-	st := &w.stages
-	if rec := st.unlocked; rec != nil && st.unlockedKey == w.storeOf() && rec.kept != nil {
+	st := &d.stages
+	if rec := st.unlocked; rec != nil && st.unlockedKey == d.storeOf() && rec.kept != nil {
 		if was, err := readSourceLock(keptFiles(rec.kept.files), rec.kept.d); err == nil && sameString(was, src) {
-			w.putBackInStore(rec, func(err error) {
+			putBackInStoreIn(f, rec, func(err error) {
 				if err != nil {
-					showErrorDialog(fmt.Errorf(T("could not lock the source: %v"), err), w.fyneWindow)
+					showErrorIn(f, fmt.Errorf(T("could not lock the source: %v"), err))
 					finish(false)
 					return
 				}
 				st.unlocked = nil
-				w.stageAfterStore()
-				w.setStatus(T("The source is locked again: %s (Adaptation > Unlock Source takes it back)", rec.name))
+				f.stageAfterStore()
+				f.setStatus(T("The source is locked again: %s (Adaptation > Unlock Source takes it back)", rec.name))
 				finish(true)
 			})
 			return
 		}
 	}
 	name := T("Source %d", len(locks)+1)
-	w.addDraftLike(savedDraft{Name: name, Kind: kindSource}, false, func(d savedDraft, ok bool, err error) {
+	f.addDraftLike(savedDraft{Name: name, Kind: kindSource}, false, func(dr savedDraft, ok bool, err error) {
 		if err != nil {
-			showErrorDialog(fmt.Errorf(T("could not lock the source: %v"), err), w.fyneWindow)
+			showErrorIn(f, fmt.Errorf(T("could not lock the source: %v"), err))
 			finish(false)
 			return
 		}
 		st.unlocked = nil
-		w.stageAfterStore()
-		say := T("The source is locked as %s", d.Name)
+		f.stageAfterStore()
+		say := T("The source is locked as %s", dr.Name)
 		if auto {
-			say = T("Adapting: the source is locked as adapted (%s)", d.Name)
+			say = T("Adapting: the source is locked as adapted (%s)", dr.Name)
 		}
-		w.setStatus(T("%s: editing it makes the next source draft; Adaptation > Unlock Source takes it back", say))
+		f.setStatus(T("%s: editing it makes the next source draft; Adaptation > Unlock Source takes it back", say))
 		finish(ok)
 	})
 }
@@ -332,25 +362,39 @@ func (k keptFiles) readExtra(rel string) ([]byte, error) {
 	return nil, errors.New(T("%s is not in the draft", rel))
 }
 
-// unlockSource takes the newest source lock out of the store, kept for
+// unlockSource takes the newest source lock out of the store
+// (unlockSourceIn).
+func (w *MainWindow) unlockSource() { unlockSourceIn(w) }
+
+// unlockSourceIn takes the newest source lock out of f's store, kept for
 // the session: Lock Source puts it back as it was.
-func (w *MainWindow) unlockSource() {
-	lock, _ := w.sourceLock()
+func unlockSourceIn(f sourceFront) {
+	d := f.doc()
+	lock, _ := d.sourceLock()
 	if lock == nil {
-		w.setStatus(T("The source is not locked"))
+		f.setStatus(T("The source is not locked"))
 		return
 	}
 	rec := &issueRecord{name: lock.Name, id: lock.ID, inStore: true}
-	key := w.storeOf()
-	w.withdrawFromStore(rec, func(err error) {
+	key := d.storeOf()
+	withdrawFromStoreIn(f, rec, func(err error) {
 		if err != nil {
-			showErrorDialog(fmt.Errorf(T("could not unlock the source: %v"), err), w.fyneWindow)
+			showErrorIn(f, fmt.Errorf(T("could not unlock the source: %v"), err))
 			return
 		}
-		w.stages.unlocked, w.stages.unlockedKey = rec, key
-		w.stageAfterStore()
-		w.setStatus(T("%s unlocked: no longer in the drafts store (Adaptation > Lock Source puts it back)", rec.name))
+		d.stages.unlocked, d.stages.unlockedKey = rec, key
+		f.stageAfterStore()
+		f.setStatus(T("%s unlocked: no longer in the drafts store (Adaptation > Lock Source puts it back)", rec.name))
 	})
+}
+
+// relinkAsk is Relink From Here's question: the source changed since
+// lock (n linked passages changed), locks so far.
+func relinkAsk(lock savedDraft, n, locks int) string {
+	return T("The source changed since the script was linked (%s): %s changed. "+
+		"Relink From Here looks at the links again from %s to the source as it is now (written only where that is certain) "+
+		"and locks the source as it is now as Source %d. %s stays in the drafts store, to compare.",
+		lock.Name, TN(n, "%d linked passage", "%d linked passages"), lock.Name, locks+1, lock.Name)
 }
 
 // relinkFromHere is Relink From Here: the links looked at from the
@@ -372,10 +416,7 @@ func (w *MainWindow) relinkFromHere() {
 		w.setStatus(T("The source is as %s has it: nothing to relink", lock.Name))
 		return
 	}
-	msg := T("The source changed since the script was linked (%s): %s changed. "+
-		"Relink From Here looks at the links again from %s to the source as it is now (written only where that is certain) "+
-		"and locks the source as it is now as Source %d. %s stays in the drafts store, to compare.",
-		lock.Name, TN(n, "%d linked passage", "%d linked passages"), lock.Name, len(w.stages.locks)+1, lock.Name)
+	msg := relinkAsk(*lock, n, len(w.stages.locks))
 	label := wrappedLabel(msg)
 	compare := widget.NewButtonWithIcon(T("Compare the Source"), res(compareIcon)(), func() { w.compareStage(*lock) })
 	content := container.NewVBox(label, hbox(compare))

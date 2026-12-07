@@ -99,6 +99,12 @@ type tuiList struct {
 	// title that follows it too
 	here func() []int
 	say  func() string
+	// marked, if set, tells the rows selected (the source's, to link);
+	// moved is told the row chosen after ↑↓ and the like (shift: with
+	// Shift), prev the row before it
+	marked func(row int) bool
+	moved  func(row int, shift bool)
+	prev   int
 }
 
 // tuiRow is a row of a list; act is what Enter does with it.
@@ -1256,6 +1262,7 @@ func (t *tuiSession) menuSaid() string {
 func (t *tuiSession) listKey(k tuiKey, page int) {
 	l := t.list
 	n := len(l.rows)
+	defer l.movedFrom(l.at, k)
 	if k.alt && l.more != nil && l.more(k, l.at) { // a list's own Alt keys first (the cards' moves)
 		return
 	}
@@ -1282,6 +1289,7 @@ func (t *tuiSession) listKey(k tuiKey, page int) {
 			t.list = nil
 			act()
 		}
+		return
 	default:
 		if l.more != nil && l.more(k, l.at) {
 			return
@@ -1290,6 +1298,16 @@ func (t *tuiSession) listKey(k tuiKey, page int) {
 			t.list = nil
 		}
 	}
+}
+
+// movedFrom tells the list's moved the row chosen now, if a key moved it
+// from row was.
+func (l *tuiList) movedFrom(was int, k tuiKey) {
+	if l.moved == nil || l.at == was {
+		return
+	}
+	l.prev = was
+	l.moved(l.at, k.shift)
 }
 
 // lineKey is a key while the bottom line asks.

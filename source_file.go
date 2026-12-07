@@ -323,6 +323,19 @@ func (w *MainWindow) useSourceText(path, md string) (err error) {
 	if w.bundle != nil {
 		return w.saveBundleSource(md)
 	}
+	if err := w.keepChosenCopy(path, md); err != nil {
+		return err
+	}
+	if inBrowser && w.currentFile == "" {
+		w.keepDraft() // a reload keeps the source with the script
+	}
+	return nil
+}
+
+// keepChosenCopy keeps md, the source chosen from path, as a copy
+// Accolade keeps for the script (not a bundle's), the one kept before
+// dropped once no script has it.
+func (w *docFile) keepChosenCopy(path, md string) error {
 	old := w.chosenSource(w.currentFile)
 	kept, err := keepSourceCopy(filepath.Base(path), md)
 	if err != nil {
@@ -330,9 +343,6 @@ func (w *MainWindow) useSourceText(path, md string) (err error) {
 	}
 	w.rememberSource(w.currentFile, kept)
 	w.dropKeptCopy(old)
-	if inBrowser && w.currentFile == "" {
-		w.keepDraft() // a reload keeps the source with the script
-	}
 	return nil
 }
 
@@ -485,31 +495,40 @@ func (w *docFile) sourceName(r sourceRef) string {
 // keepSourceInside moves the source into the script (on) or out of it
 // into a copy Accolade keeps (off); each one edit, undone as one.
 func (w *MainWindow) keepSourceInside(on bool) error {
-	r := w.sourceRef()
-	e := w.textEditor
+	err := keepSourceInsideIn(w, on, w.saveBundleSource)
+	w.refreshMenu() // Keep Source in the Script, checked
+	return err
+}
+
+// keepSourceInsideIn moves f's source into its script (on) or out of it
+// into a copy Accolade keeps, or its bundle (saveBundle writes it there);
+// each one edit, undone as one.
+func keepSourceInsideIn(f sourceFront, on bool, saveBundle func(md string) error) error {
+	r := f.sourceRef()
+	e := f.scriptEditor()
+	w := f.doc()
 	if on {
 		if r.Origin == sourceInside {
 			return nil
 		}
 		if r.Origin == sourceNone {
-			return fmt.Errorf(T("the script has no source yet: %s first"), w.sourceWhere())
+			return fmt.Errorf(T("the script has no source yet: %s first"), f.sourceWhere())
 		}
-		md, err := w.sourceText(r)
+		md, err := f.sourceText(r)
 		if err != nil {
 			return err
 		}
 		start, end, block := withSourceBlock(e.Text(), md)
 		e.Replace(start, end, block)
-		w.refreshMenu() // Keep Source in the Script, checked
 		return nil
 	}
 	if r.Origin != sourceInside {
 		return nil
 	}
-	md, _ := w.sourceText(r)
+	md, _ := f.sourceText(r)
 	kept := w.chosenSource(w.currentFile)
 	if w.bundle != nil { // out into the bundle
-		if err := w.saveBundleSource(md); err != nil {
+		if err := saveBundle(md); err != nil {
 			return err
 		}
 	} else if !strings.HasPrefix(kept, keptSourcesDir()+string(filepath.Separator)) { // a copy of its own
@@ -529,6 +548,5 @@ func (w *MainWindow) keepSourceInside(on bool) error {
 		tail = "\n"
 	}
 	e.Replace(start, end, tail)
-	w.refreshMenu()
 	return nil
 }

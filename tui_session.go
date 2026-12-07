@@ -76,13 +76,22 @@ type tuiSession struct {
 	// pane fits beside the script, how wide it is, the width it needs;
 	// screenCols the screen's width; sideBuilding, the pane's list being
 	// made (showList puts it there)
-	side                *tuiSide
-	src                 sourceState
-	sideFits            bool
-	sideCols            int
-	sideWidthNeeded     int
-	screenCols          int
-	sideBuilding        bool
+	side            *tuiSide
+	src             sourceState
+	sideFits        bool
+	sideCols        int
+	sideWidthNeeded int
+	screenCols      int
+	sideBuilding    bool
+	// linking from the source (tui_source.go): srcOffs are the source
+	// list's rows' runes of the source's text ([-1 -1] a blank row);
+	// srcMarkOn, a selection started at the row of runes [srcMark,
+	// srcMarkEnd); srcPicked, the source's selection is one made (not
+	// just a row: the source's cursor); learn, the lessons forgotten
+	srcOffs              [][2]int
+	srcMarkOn, srcPicked bool
+	srcMark, srcMarkEnd  int
+	learn                learner
 }
 
 // newTUISession is a session in a terminal, with the file at path open
@@ -415,6 +424,7 @@ func (t *tuiSession) cmdEnv() cmdEnv {
 	tuiCharactersEnv(&e)
 	t.sessionEnv(&e)                                    // shared: the Session menu (session_tab.go)
 	t.fixupEnv(&e, t.ed.Text())                         // the Fix-Up tab's (contextual.go)
+	t.sourceEnv(&e)                                     // the source, its lock (tui_source.go)
 	e.zoomed = t.zoom.on && !t.markdown                 // a part open alone (tui_folds.go)
 	e.tableReadOpen = t.tableRead != nil && !t.markdown // the Table Read open (tui_tableread.go)
 	e.tableRead = e.tableReadOpen

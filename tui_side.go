@@ -10,7 +10,6 @@ import (
 	"github.com/mattn/go-runewidth"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/accolade/internal/prose"
 )
 
 // The side pane: the window's dock done the terminal's way (Joop,
@@ -396,6 +395,7 @@ func (t *tuiSession) sideKey(k tuiKey, page int) {
 	sd := t.side
 	l := sd.list()
 	n := len(l.rows)
+	defer l.movedFrom(l.at, k)
 	if k.alt && l.more != nil && t.actInSide(func() { l.more(k, l.at) }) {
 		return
 	}
@@ -525,117 +525,6 @@ func (t *tuiSession) showRevisionItems() {
 		return false
 	}
 	t.showList(l)
-}
-
-// showSourceList lists the source's passages (View > Source Pane), each
-// wrapped to the width it is shown at: those the cursor's part of the
-// script adapts marked (▸; the part around it's, if it has none of its
-// own), and under the title where that is. Enter on a passage goes to
-// the part of the script that uses its words, the deepest first.
-func (t *tuiSession) showSourceList() {
-	s := &t.src
-	title := T(cmd("view.source").label)
-	ref := t.sourceRef()
-	if ref.Origin == sourceNone {
-		t.showList(&tuiList{title: title, rows: tuiWrapRows(noSourceText(), t.listCols())})
-		return
-	}
-	starts := t.sceneStarts()
-	s.readSource(ref, t.sourceText, starts)
-	title = ref.describe()
-	switch {
-	case s.err != nil:
-		t.showList(&tuiList{title: title, rows: tuiWrapRows(T("Could not read it: %s", s.err.Error()), t.listCols())})
-		return
-	case s.screenplay:
-		l := &tuiList{title: T("%s · a screenplay", ref.describe())}
-		for _, ln := range strings.Split(s.src, "\n") {
-			l.rows = append(l.rows, tuiRow{text: ln})
-		}
-		t.showList(l)
-		return
-	}
-	s.modelOf(t.ed.Text(), starts, nil)
-	l := &tuiList{title: title}
-	first := map[int]int{} // a passage's first row
-	cols := t.listCols()
-	for p, ps := range s.passages {
-		if !ps.linkable() {
-			continue
-		}
-		text := []rune(s.text.text)
-		shown := string(text[s.text.at[p]:min(s.text.at[p]+s.text.runes[p], len(text))])
-		if ps.Kind == prose.Heading {
-			shown = strings.ToUpper(shown)
-		}
-		if len(l.rows) > 0 {
-			l.rows = append(l.rows, tuiRow{})
-		}
-		first[p] = len(l.rows)
-		for _, r := range tuiWrapRows(shown, cols) {
-			r.act = func() { t.goToPassageUse(p) }
-			l.rows = append(l.rows, r)
-		}
-	}
-	rowsOf := func(p int) []int {
-		var out []int
-		for r := first[p]; r < len(l.rows) && l.rows[r].act != nil; r++ {
-			out = append(out, r)
-		}
-		return out
-	}
-	var lit sourceLit
-	litKey := -1
-	litFor := func() sourceLit {
-		if s.tree == nil || len(s.tree.nodes) == 0 {
-			return sourceLit{above: -1}
-		}
-		line, _ := t.ed.Buffer().Position(t.ed.CursorOffset())
-		if k := s.tree.at(line); k != litKey {
-			lit, litKey = s.litFor(k), k
-		}
-		return lit
-	}
-	l.here = func() []int {
-		lt := litFor()
-		sps := lt.strong
-		if len(sps) == 0 {
-			sps = lt.soft
-		}
-		var out []int
-		for _, p := range passagesIn(sps) {
-			if _, ok := first[p]; ok {
-				out = append(out, rowsOf(p)...)
-			}
-		}
-		return out
-	}
-	l.say = func() string { return litFor().where }
-	t.showList(l)
-}
-
-// goToPassageUse puts the script's cursor on the deepest part using
-// passage p's words, and says which; none, says so.
-func (t *tuiSession) goToPassageUse(p int) {
-	s := &t.src
-	if s.tree == nil {
-		return
-	}
-	var parts []int
-	for w := range max(len(s.text.words[p]), 1) {
-		for _, k := range s.partsCovering(p, w) {
-			if !slices.Contains(parts, k) {
-				parts = append(parts, k)
-			}
-		}
-	}
-	if len(parts) == 0 {
-		t.setStatus(T("No part of the script adapts these words yet"))
-		return
-	}
-	slices.SortStableFunc(parts, func(a, b int) int { return s.tree.nodes[b].Depth - s.tree.nodes[a].Depth })
-	t.goToLine(s.tree.nodes[parts[0]].Line)
-	t.setStatus(T("%s adapts this", s.tree.name(parts[0])))
 }
 
 // listCols is how wide a list is shown: the pane's width while the pane

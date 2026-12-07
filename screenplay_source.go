@@ -131,7 +131,7 @@ func sourceKey(c mergeCarried, heading func(string) bool) func(string) string {
 
 // sourceOptions are how the script and its screenplay source are
 // compared.
-func (w *MainWindow) sourceOptions(src string) scriptdiff.MergeOptions {
+func (w *docFile) sourceOptions(src string) scriptdiff.MergeOptions {
 	o := w.mergeOptions(src, false)
 	h := o.IsHeading
 	o.IsHeading = func(l string) bool { return h(l) || forcedHeading(l) } // a stage play's ".ACT I SCENE II" too
@@ -756,15 +756,29 @@ func (v *screenplayView) step(dir int) {
 		v.follow()
 		return
 	}
-	open := sc.open(v.decided())
-	if len(open) == 0 {
-		w.setStatus(T("The script matches its source: nothing left to fix"))
+	line, _ := w.textEditor.Buffer().Position(w.textEditor.CursorOffset())
+	target, say := sc.stepFrom(v.decided(), line, dir)
+	if say != "" {
+		w.setStatus(say)
+	}
+	if target < 0 {
 		return
 	}
+	w.textEditor.Navigate(func(b *buffer.Buffer) { b.SetCursor(b.LineStart(target), false) })
+	v.follow()
+}
+
+// stepFrom is the line of the next (dir 1) or previous scene from line's
+// with a difference still open (decided: the writer's decisions), round
+// from the end, and what to say (-1: none left, say says so).
+func (sc *screenplayCompare) stepFrom(decided map[string]bool, line, dir int) (target int, say string) {
+	open := sc.open(decided)
+	if len(open) == 0 {
+		return -1, T("The script matches its source: nothing left to fix")
+	}
 	lines := strings.Split(sc.text, "\n")
-	line, _ := w.textEditor.Buffer().Position(w.textEditor.CursorOffset())
 	from, to, _ := sceneSpanOf(lines, line, sc.heading)
-	target := -1
+	target = -1
 	if dir > 0 {
 		for _, id := range open {
 			if sc.at[id] >= to {
@@ -774,7 +788,7 @@ func (v *screenplayView) step(dir int) {
 		}
 		if target < 0 {
 			target = sc.at[open[0]]
-			w.setStatus(T("From the start: the first scene that differs from the source"))
+			say = T("From the start: the first scene that differs from the source")
 		}
 	} else {
 		for i := len(open) - 1; i >= 0; i-- {
@@ -785,12 +799,10 @@ func (v *screenplayView) step(dir int) {
 		}
 		if target < 0 {
 			target = sc.at[open[len(open)-1]]
-			w.setStatus(T("From the end: the last scene that differs from the source"))
+			say = T("From the end: the last scene that differs from the source")
 		}
 	}
-	target = min(target, len(lines)-1)
-	w.textEditor.Navigate(func(b *buffer.Buffer) { b.SetCursor(b.LineStart(target), false) })
-	v.follow()
+	return min(target, len(lines)-1), say
 }
 
 // useScreenplay shows a source read that is a screenplay: no passages

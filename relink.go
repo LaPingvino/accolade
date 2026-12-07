@@ -12,7 +12,6 @@ import (
 	"slices"
 	"sort"
 	"strings"
-
 )
 
 // The links looked at again whenever the source changes (Joop
