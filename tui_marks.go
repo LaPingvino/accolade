@@ -191,7 +191,6 @@ var tuiWindowOnly = map[string]string{
 	// Production
 	"view.production": "",
 	// Versions
-	"versions.import": "", "versions.addDocument": "",
 	"set.draftsSide": "",
 	// View
 	"view.preview":       tuiExportPDF,

@@ -503,3 +503,33 @@ func (w *docFile) prepareMerge(path, ours string, drafts []savedDraft, baseText 
 		key: baseID + "\x00" + outsideID, take: map[int]bool{}, edits: map[int]string{},
 		m: scriptdiff.NewMerge(base, ours, oc.text, o)}, nil
 }
+
+// prepareVersionMerge prepares a mergeState for taking changes from
+// version d into ours (Merge into Now…, and a PDF merged in the
+// terminal).
+func (w *docFile) prepareVersionMerge(ours string, h *history, d savedDraft) (*mergeState, error) {
+	home := w.extrasHome()
+	data, err := home.readExtra(d.Text)
+	if err != nil {
+		return nil, err
+	}
+	theirs, _ := decodeScript(data)
+	baseID := ""
+	if len(d.Parents) > 0 {
+		baseID = d.Parents[0]
+	} else {
+		baseID = w.guessBaseText(h, ours, theirs)
+	}
+	base := ours
+	if baseID != "" {
+		if bd, ok := h.byID(baseID); ok {
+			if bdata, err := home.readExtra(bd.Text); err == nil {
+				base, _ = decodeScript(bdata)
+			}
+		}
+	}
+	o := w.mergeOptions(theirs, true)
+	return &mergeState{from: d.Name, baseID: baseID, theirsID: d.ID, ours: ours, lossy: true, base: base, theirs: theirs,
+		key: baseID + "\x00" + d.ID, take: map[int]bool{}, edits: map[int]string{},
+		m: scriptdiff.NewMerge(base, ours, theirs, o)}, nil
+}

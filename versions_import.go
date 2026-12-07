@@ -99,8 +99,8 @@ type receivedReader struct {
 	ocrText bool
 }
 
-// receivedReaderOf is the window's.
-func (w *MainWindow) receivedReaderOf() receivedReader {
+// receivedReaderOf is the document's.
+func (w *docFile) receivedReaderOf() receivedReader {
 	rr := receivedReader{markdown: w.markdown, order: w.revisionOrder()}
 	if !w.markdown {
 		rr.scenes, rr.starts = w.sceneHeaders(), w.sceneStarts()
@@ -401,6 +401,16 @@ func importReceived(r extrasReader, p receivedPlan, now time.Time) ([]savedDraft
 // a copy's base), "" if there is none; the script now counts as the
 // version it continues from (the head).
 func (w *MainWindow) guessBase(h *history, text string) string {
+	now := ""
+	if w.textEditor != nil {
+		now = w.textEditor.Text()
+	}
+	return w.guessBaseText(h, now, text)
+}
+
+// guessBaseText is guessBase with the script's text now given (hasNow
+// true when nowText is non-empty).
+func (w *docFile) guessBaseText(h *history, nowText, text string) string {
 	o := w.mergeOptions(text, false)
 	best, bestSame, bestOther := "", -1, 0
 	try := func(id, t string) {
@@ -424,8 +434,8 @@ func (w *MainWindow) guessBase(h *history, text string) string {
 		t, _ := decodeScript(data)
 		try(d.ID, t)
 	}
-	if h.Head != "" && w.textEditor != nil {
-		if same, other := scriptdiff.Resemblance(w.textEditor.Text(), text, o); same > bestSame || (same == bestSame && other < bestOther) {
+	if h.Head != "" && nowText != "" {
+		if same, other := scriptdiff.Resemblance(nowText, text, o); same > bestSame || (same == bestSame && other < bestOther) {
 			best = h.Head // the script now: what it continues from
 		}
 	}

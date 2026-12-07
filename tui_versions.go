@@ -52,6 +52,8 @@ func tuiVersionsRuns() map[string]func(t *tuiSession, arg string) error {
 			return t.chooseSetting(cmd("versions.style"), revisionStylePref, [][2]string{{styleFlexible, styleLabels[0]}, {styleRigid, styleLabels[1]}}, arg)
 		},
 		"versions.editHistory": func(t *tuiSession, _ string) error { t.editHistoryFile(); return nil },
+		"versions.import":      func(t *tuiSession, arg string) error { return t.importVersionArg(arg, false) },
+		"versions.addDocument": func(t *tuiSession, arg string) error { return t.importVersionArg(arg, true) },
 		"set.compareLines":     func(t *tuiSession, _ string) error { return t.flipSetting(cmd("set.compareLines"), compareLinesPref) },
 	}
 }

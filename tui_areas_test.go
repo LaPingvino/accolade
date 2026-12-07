@@ -1073,3 +1073,85 @@ func TestTUIEditHistoryBothFrontEnds(t *testing.T) {
 		t.Errorf("versions: terminal %+v, window %+v", th.Versions, wh.Versions)
 	}
 }
+
+// Merge Changes… with a PDF, Import as Version… and Add a Document… in
+// both front ends: the PDF is kept as a received version and its change
+// offered to merge; Import as Version imports a copy on their line; Add
+// a Document keeps a prose file as a document beside the script.
+func TestTUIImportVersionAndMergePDFBothFrontEnds(t *testing.T) {
+	base := longRevScript()
+	theirs := strings.Replace(base, "Dry at last.", "Dry at last, and warm.", 1)
+	dir := t.TempDir()
+
+	// 1. Merge Changes with a PDF
+	w, _ := scriptWindow(t, base)
+	pdfPath := filepath.Join(dir, "office.pdf")
+	if err := exportAs(theirs, pdfPath, "pdf", w.layoutJob()); err != nil {
+		t.Fatal(err)
+	}
+	scriptPath := filepath.Join(dir, "script.fountain")
+	if err := os.WriteFile(scriptPath, []byte(base), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m, ts := tuiOn(t, w.settings, scriptPath)
+	m.s.SetSize(120, 40)
+
+	if err := ts.runCommand(cmd("file.mergeChanges"), pdfPath); err != nil {
+		t.Fatal(err)
+	}
+	if ts.list == nil || !strings.Contains(ts.status, "kept as a version") {
+		t.Fatalf("mergePDF: list=%v status=%q", ts.list != nil, ts.status)
+	}
+	th, err := ts.historyNow()
+	if err != nil || len(th.Versions) != 1 || !th.Versions[0].Received || th.Versions[0].Name != "office" {
+		t.Fatalf("terminal PDF version: %+v err=%v", th, err)
+	}
+	// take and merge their change in the terminal
+	rowAt(t, ts, "[Leave]")
+	tuiType(m, "tm")
+	if !strings.Contains(ts.ed.Text(), "and warm") {
+		t.Errorf("merged PDF text did not take their change: %q", ts.ed.Text())
+	}
+
+	// window does the same PDF merge
+	w.mergePDF(pdfPath)
+	waitFor(t, "window mergePDF", func() bool { return w.compare != nil && w.compare.merge != nil && w.compare.merge.m != nil })
+	wh := mustHistory(t, w)
+	if len(wh.Versions) != 1 || wh.Versions[0].Name != th.Versions[0].Name {
+		t.Errorf("PDF versions differ: terminal %+v, window %+v", th.Versions[0], wh.Versions)
+	}
+
+	// 2. Import as Version (.fountain) and 3. Add a Document (.md)
+	copyPath := filepath.Join(dir, "notes_draft.fountain")
+	if err := os.WriteFile(copyPath, []byte(theirs), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	synPath := filepath.Join(dir, "synopsis.md")
+	if err := os.WriteFile(synPath, []byte("# Synopsis\n\nA short story about a barn.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := ts.runCommand(cmd("versions.import"), copyPath); err != nil {
+		t.Fatal(err)
+	}
+	tuiType(m, "i")
+	if ts.list != nil || !strings.Contains(ts.status, "version imported") {
+		t.Fatalf("Import as Version: list=%v status=%q", ts.list != nil, ts.status)
+	}
+	if err := ts.runCommand(cmd("versions.addDocument"), synPath); err != nil {
+		t.Fatal(err)
+	}
+	tuiType(m, "i")
+	if ts.list != nil || !strings.Contains(ts.status, "a document of its own") {
+		t.Fatalf("Add a Document: list=%v status=%q", ts.list != nil, ts.status)
+	}
+	th, err = ts.historyNow()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(th.Versions, func(d savedDraft) bool { return d.Name == "notes_draft" && d.Received }) {
+		t.Errorf("imported version missing: %+v", th.Versions)
+	}
+	if len(th.documentIDs()) != 1 {
+		t.Errorf("added document missing: %+v", th.documentIDs())
+	}
+}

@@ -3,9 +3,11 @@
 package main
 
 import (
-	"errors"
+	"context"
+	"fmt"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/LaPingvino/accolade/internal/scriptdiff"
 )
@@ -19,11 +21,13 @@ import (
 // script kept as a draft first, one undo step, a new draft). What was
 // left is offered again, as in the window.
 
-// mergeArg is Merge Changes…: the copy at arg, or asked.
+// mergeArg is Merge Changes…: the copy at arg, or asked. A PDF is read
+// with its revisions, kept as a version from their side, then merged
+// (as the window's mergePDF does).
 func (t *tuiSession) mergeArg(arg string) error {
 	return t.withPath(arg, cmd("file.mergeChanges").labelIn(t.cmdEnv()), func(p string) error {
 		if strings.EqualFold(filepath.Ext(p), ".pdf") {
-			return errors.New(T("a PDF is merged in Accolade's window, kept as a version from their side first: File > Merge Changes…"))
+			return t.mergePDF(p)
 		}
 		ds, err := t.versions()
 		if err != nil {
@@ -36,6 +40,64 @@ func (t *tuiSession) mergeArg(arg string) error {
 		t.showMergeList(ms, -1)
 		return nil
 	})
+}
+
+// mergePDF is Merge Changes… given a PDF in the terminal: read with its
+// revisions, kept as a version from their side (revised pages put over
+// their base if asked), then its changes offered to merge.
+func (t *tuiSession) mergePDF(path string) error {
+	rr := t.receivedReaderOf()
+	t.tell(T("Reading %s…", filepath.Base(path)))
+	f, err := rr.read(context.Background(), path)
+	if err != nil {
+		return err
+	}
+	h, err := readHistory(t.extrasHome())
+	if err != nil {
+		return err
+	}
+	from := ""
+	if t.settings != nil {
+		from = t.settings.GetString(receivedFromPref)
+	}
+	from = strings.TrimSpace(from)
+	if from == "" {
+		from = T("someone else")
+	}
+	plan := receivedPlan{from: from, base: t.guessBaseForText(h, t.ed.Text(), f), files: []*receivedFile{f}, ext: draftExt(t.markdown)}
+	var outErr error
+	t.pagesOverPlan(plan, func(ok bool) {
+		if !ok {
+			return
+		}
+		var got []savedDraft
+		t.writeStoreFiles(func(r extrasReader) ([]bundleFile, []string, error) {
+			ds, files, err := importReceived(r, plan, time.Now())
+			got = ds
+			return files, nil, err
+		}, func(err error) {
+			if err != nil {
+				outErr = fmt.Errorf(T("could not import it as a version: %v"), err)
+				t.setStatus(outErr.Error())
+				return
+			}
+			t.versionsChanged()
+			h, err := t.historyNow()
+			if err != nil || len(got) == 0 {
+				return
+			}
+			d, _ := h.byID(got[0].ID)
+			ms, err := t.prepareVersionMerge(t.ed.Text(), h, d)
+			if err != nil {
+				outErr = err
+				t.setStatus(err.Error())
+				return
+			}
+			t.showMergeList(ms, -1)
+			t.setStatus(T("%s is kept as a version from %s (the Versions view has it); its changes are offered here: Take or Leave each, then Merge", f.name, from))
+		})
+	})
+	return outErr
 }
 
 // mergeChangeLines are a change as the terminal says it: the words cut

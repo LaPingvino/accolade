@@ -344,8 +344,16 @@ func (w *MainWindow) pagesLikeness(text string) float64 {
 // finds it, for pages by the most of their elements found (the newest
 // of the same).
 func (w *MainWindow) guessBaseFor(h *history, f *receivedFile) string {
+	now := ""
+	if w.textEditor != nil {
+		now = w.textEditor.Text()
+	}
+	return w.guessBaseForText(h, now, f)
+}
+
+func (w *docFile) guessBaseForText(h *history, nowText string, f *receivedFile) string {
 	if !pagesLike(f) {
-		return w.guessBase(h, f.text)
+		return w.guessBaseText(h, nowText, f.text)
 	}
 	o := w.mergeOptions(f.text, true)
 	best, bestSame := "", 0
