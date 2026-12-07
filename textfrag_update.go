@@ -110,18 +110,6 @@ func (w *MainWindow) updateSourceLinks() {
 		w.setStatus(T("The source is being read: Update Source Links again in a moment"))
 		return
 	}
-	e := w.textEditor
-	edits, updated, left := updateLinksEdits(e.Text(), matcherFor(s.passages))
-	if len(edits) > 0 {
-		w.applyLinkEdits(edits)
-	}
-	switch {
-	case updated == 0 && left == 0:
-		w.setStatus(T("The source links are all in the new form already"))
-	case left == 0:
-		w.setStatus(T("Updated %s to the new form", TN(updated, "%d source link", "%d source links")))
-	default:
-		w.setStatus(T("Updated %s to the new form; %d left as they were (ambiguous or not found)", TN(updated, "%d source link", "%d source links"), left))
-	}
+	w.setStatus(updateLinksIn(w.textEditor, s.passages))
 	s.follow()
 }

@@ -5,6 +5,8 @@ package main
 import (
 	"slices"
 	"time"
+
+	"github.com/LaPingvino/accolade/internal/storyread"
 )
 
 // The source's state in either front end (docs/TUI.md, area 8), as the
@@ -34,6 +36,19 @@ type sourceState struct {
 	changed map[int]bool // linked passages changed since they were linked
 
 	screenplay bool // the source reads as a screenplay: compared, not adapted (screenplay_source.go)
+
+	sel   srcSpan // the source's selection (or the cursor's word): what links take (source_links.go)
+	selOK bool
+	cycle int // which of the parts there Go to the Script went to last
+
+	reading    *storyread.Reading // what the source shows (source_reading.go), for readingFor
+	readingFor string
+
+	// ends, if set, are the scenes' guessed ends for the model (the
+	// window's guesses: where Next goes on from); onFresh is told when the
+	// passages' matcher was made anew
+	ends    func() map[int]int
+	onFresh func()
 }
 
 // readSource reads ref's source as host gives it (its text, and its

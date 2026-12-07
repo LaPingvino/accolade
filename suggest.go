@@ -878,7 +878,12 @@ func headingStart(t string, starts []string) bool {
 // place.
 //
 // A place the writer gave a heading (places:) has it first.
-func (sg *suggester) headingsFor(g placeGuess) []string {
+func (sg *suggester) headingsFor(g placeGuess) []string { return placeHeadings(g, sg.w.sceneHeaders()) }
+
+// placeHeadings are the headings guessed place g makes, the setting read
+// first; a place the writer gave a heading (places:) has it first.
+// headers are the script language's scene headers. None without a place.
+func placeHeadings(g placeGuess, headers []string) []string {
 	if g.Place == "" {
 		return nil
 	}
@@ -890,7 +895,7 @@ func (sg *suggester) headingsFor(g placeGuess) []string {
 		}
 		hs = append(hs, h)
 	}
-	for _, h := range sg.readHeadings(g) {
+	for _, h := range readHeadings(g, headers) {
 		if !slices.Contains(hs, h) {
 			hs = append(hs, h)
 		}
@@ -899,8 +904,8 @@ func (sg *suggester) headingsFor(g placeGuess) []string {
 }
 
 // readHeadings are the headings the place as read makes.
-func (sg *suggester) readHeadings(g placeGuess) []string {
-	in, out, either, ok := placeWords(sg.w.sceneHeaders())
+func readHeadings(g placeGuess, headers []string) []string {
+	in, out, either, ok := placeWords(headers)
 	if !ok {
 		in, out, either = "INT.", "EXT.", "INT./EXT."
 	}

@@ -13,7 +13,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/LaPingvino/accolade/internal/editor/buffer"
 )
 
 // The links looked at again whenever the source changes (Joop
@@ -600,23 +599,7 @@ func alike(a, b []string) float64 {
 
 // applyLinkEdits makes edits (the last first) to the script as one undo
 // step, the cursor kept where it was in the text.
-func (w *MainWindow) applyLinkEdits(edits []linkEdit) {
-	w.textEditor.Edit(func(b *buffer.Buffer) {
-		b.Group(func() {
-			cursor := b.Cursor()
-			for _, ed := range edits { // the last first: the offsets before stay
-				b.Replace(ed.Start, ed.End, ed.Text)
-				switch {
-				case cursor >= ed.End:
-					cursor += len([]rune(ed.Text)) - (ed.End - ed.Start)
-				case cursor > ed.Start:
-					cursor = ed.Start
-				}
-			}
-			b.SetCursor(cursor, false)
-		})
-	})
-}
+func (w *MainWindow) applyLinkEdits(edits []linkEdit) { applyLinkEditsIn(w.textEditor, edits) }
 
 // relink writes the script's links again for the source's change
 // (relinkFixes' edits, certain), if the script is still script, and keeps

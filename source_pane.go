@@ -20,7 +20,6 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/accolade/internal/editor"
-	"github.com/LaPingvino/accolade/internal/storyread"
 )
 
 // The source pane: the Notes pane's other tab (View > Source), the
@@ -53,11 +52,8 @@ type sourcePane struct {
 	readerV fyne.CanvasObject    // in its scroll
 	here    int                  // the part of the script the cursor is in (tree's), as lit
 	hereLit string               // what is lit, for the script text and cursor it was lit for
-	sel     srcSpan              // the source's selection (or the cursor's word)
-	selOK   bool
 	jumping bool     // the cursor (the script's or the source's) is moving because of the other
 	settle  *uiTimer // the source's cursor at rest: the script follows it (source_view.go)
-	cycle   int      // which of the parts there Go to the Script went to last
 	offered int      // the selection's first passage, for the suggestions (-1 none)
 
 	base     sourceBase   // what "changed since the script was linked" is measured from (source_base.go)
@@ -75,8 +71,6 @@ type sourcePane struct {
 
 	sp         *screenplayView // its body
 
-	reading    *storyread.Reading // what the source shows (source_reading.go)
-	readingFor string
 	view       *readingView
 	learned    *learnedView // what Accolade learned (adaptation_learned_view.go)
 
@@ -103,6 +97,8 @@ type sourcePane struct {
 
 func newSourcePane(w *MainWindow) *sourcePane {
 	s := &sourcePane{w: w, offered: -1, here: -1, sourceState: sourceState{ref: sourceRef{Origin: -1}}} // none read yet: the first load shows what there is, the empty state too
+	s.ends = s.guessEnd
+	s.onFresh = func() { s.w.textEditor.RedrawMarks() } // the chips count the passages again (link_chips.go)
 	s.title = widget.NewLabelWithStyle("", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	s.title.Truncation = fyne.TextTruncateEllipsis
 	s.info = wrappedLabel("")
@@ -348,11 +344,7 @@ func (s *sourcePane) showBody() {
 // current is the model of the script as it is now, made again if the
 // script changed.
 func (s *sourcePane) current() *sourceModel {
-	m, fresh := s.modelOf(s.w.textEditor.Text(), s.w.sceneStarts(), s.guessEnd)
-	if fresh {
-		s.w.textEditor.RedrawMarks() // the chips count the passages again (link_chips.go)
-	}
-	return m
+	return s.now(s.w.textEditor.Text(), s.w.sceneStarts())
 }
 
 // changedIn reports whether a passage the link found is in changed.

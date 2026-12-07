@@ -99,12 +99,11 @@ func readingLanguage(src, script string) (lang string, detected bool) {
 // currentReading is the source read, made again when it, the script's
 // language or what the script's adaptation block learned changed.
 func (s *sourcePane) currentReading() *storyread.Reading {
-	key, h := s.readingKey()
-	if s.reading == nil || s.readingFor != key {
-		lang, _ := readingLanguage(s.src, s.w.language)
-		s.reading, s.readingFor = storyread.Read(storyPassages(s.passages), lang, h), key
+	script := ""
+	if s.w.textEditor != nil {
+		script = s.w.textEditor.Text()
 	}
-	return s.reading
+	return s.readingOf(script, s.w.language)
 }
 
 // readingKey is what the source is read with: the script's language, the

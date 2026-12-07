@@ -439,7 +439,7 @@ func learnPlace(sg *suggester, o *sourceOffers, p int, heading string, next *lea
 		heading == start+" "+words || base == g.Given {
 		return false
 	}
-	for _, h := range sg.readHeadings(g) {
+	for _, h := range readHeadings(g, sg.w.sceneHeaders()) {
 		if headingBase(h) == base {
 			return false
 		}

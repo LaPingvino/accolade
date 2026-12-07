@@ -147,7 +147,7 @@ func (s *sourcePane) usedHere() []int {
 	if !s.selOK || s.ref.Origin == sourceNone {
 		return nil
 	}
-	return s.coveringAt(s.sel.First, s.sel.From)
+	return s.usedBy(s.w.textEditor.Text(), s.w.sceneStarts(), s.sel)
 }
 
 // showUsed shows the parts the source's cursor's words are used in, as
@@ -484,32 +484,10 @@ func (w *MainWindow) linkToSource() {
 	s.linkSpan(s.sel)
 }
 
-// linkSpan links span sp to the cursor's part: one undo step.
+// linkSpan links span sp to the cursor's part: one undo step
+// (source_links.go).
 func (s *sourcePane) linkSpan(sp srcSpan) {
-	w := s.w
-	d, unique := fragmentFor(matcherFor(s.passages), sp)
-	note := fragmentNote("", []textDirective{d})
-	e := w.textEditor
-	text := e.Text()
-	cur := e.CursorOffset()
-	at, end, insert, after := linkPlace(text, cur, note, w.sceneStarts(), s.current())
-	e.Edit(func(b *buffer.Buffer) {
-		b.Group(func() {
-			b.Replace(at, end, insert)
-			b.SetCursor(after, false)
-		})
-	})
-	line, _ := e.Buffer().Position(at)
-	s.current() // the parts read again
-	part := s.tree.name(s.tree.at(line))
-	switch {
-	case !unique:
-		w.setStatus(T("Linked, but these words are in the source more than once alike: the link cannot tell which"))
-	case end > at:
-		w.setStatus(T("%s now adapts “%s”", part, shortQuote(d.Start)))
-	default:
-		w.setStatus(T("Linked %s to “%s”", part, shortQuote(d.Start)))
-	}
+	s.w.setStatus(s.linkSpanIn(s.w.textEditor, s.w.sceneStarts(), sp))
 	s.follow()
 }
 
@@ -548,49 +526,18 @@ func (w *MainWindow) newSceneFromSource() {
 		return
 	}
 	sp := s.sel
-	e := w.textEditor
-	text := e.Text()
-	s.current()
-	line := runeLineOf(text, e.CursorOffset())
-	k := s.tree.at(line)
-	place := afterParagraph(text, line)
-	if n := s.tree.nodes[k]; n.Kind == nodeScene {
-		place = n.End
-	}
-	if k == 0 && len(s.tree.nodes) > 1 { // before the first heading: the title page's
-		place = scriptBodyLines(text)
-	}
 	heading := ""
-	sg := w.suggester()
+	sg := w.suggester() // the source as read in the background, for a long one
 	if o := sg.offersFor(s); o != nil && sp.First < len(o.places) {
 		if hs := sg.headingsFor(o.places[sp.First]); len(hs) > 0 {
 			heading = hs[0]
 		}
 	}
-	if heading == "" {
-		start, words := headingPlaceholder(w.sceneStarts())
-		heading = start + " " + words
-	}
-	d, _ := fragmentFor(matcherFor(s.passages), sp)
-	block := heading + "\n\n" + fragmentNote("", []textDirective{d})
-	ed := insertBlock(text, place, block)
-	e.Edit(func(b *buffer.Buffer) {
-		b.Group(func() {
-			b.Replace(ed.At, ed.Replace, ed.Text)
-			at := ed.At + len([]rune(ed.Text[:strings.Index(ed.Text, block)]))
-			if sp := strings.IndexByte(heading, ' '); sp > 0 {
-				sel := at + len([]rune(heading[:sp+1]))
-				b.Select(sel, at+len([]rune(heading)))
-			} else {
-				b.SetCursor(at+len([]rune(block)), false)
-			}
-		})
-	})
-	w.fyneWindow.Canvas().Focus(e)
-	w.setStatus(T("A scene for “%s”: write its heading (Undo takes it back)", shortQuote(d.Start)))
+	say, line := s.newSceneIn(w.textEditor, w.sceneStarts(), sp, heading)
+	w.fyneWindow.Canvas().Focus(w.textEditor)
+	w.setStatus(say)
 	s.follow()
-	nl, _ := e.Buffer().Position(e.CursorOffset())
-	w.flashScene(nl)
+	w.flashScene(line)
 }
 
 // showInSource is Adaptation > Show in the Source: the source pane, the
@@ -601,30 +548,11 @@ func (w *MainWindow) showInSource() {
 	if !ok {
 		return
 	}
-	m := s.current()
 	line, _ := w.textEditor.Buffer().Position(w.textEditor.CursorOffset())
-	k := s.tree.at(line)
-	links := s.tree.under(k)
-	if len(links) == 0 {
-		if a := s.tree.linkedAbove(k); a >= 0 {
-			links = s.tree.nodes[a].Links
-		}
-	}
-	var sps []srcSpan
-	for _, i := range links {
-		if mt := m.matches[i]; mt.found() {
-			sps = append(sps, mt.span())
-		}
-	}
-	if len(sps) == 0 {
-		w.setStatus(T("%s has no stretch of the source: select one there and Link it", s.tree.name(k)))
+	a, b, say, found := s.adaptedStretch(w.textEditor.Text(), w.sceneStarts(), line)
+	if !found {
+		w.setStatus(say)
 		return
-	}
-	a, _ := s.text.offsets(sps[0])
-	_, b := s.text.offsets(sps[0])
-	for _, sp := range sps {
-		x, y := s.text.offsets(sp)
-		a, b = min(a, x), max(b, y)
 	}
 	s.jumping = true
 	s.reader.Select(a, b)
@@ -634,7 +562,7 @@ func (w *MainWindow) showInSource() {
 	s.showReading(true)
 	s.syncButtons()
 	w.fyneWindow.Canvas().Focus(s.reader)
-	w.setStatus(T("%s adapts %s", s.tree.name(k), s.spansLabel(sps)))
+	w.setStatus(say)
 }
 
 // goToScriptFromSource is Adaptation > Go to the Script: the part that
@@ -651,15 +579,10 @@ func (w *MainWindow) goToScriptFromSource() {
 		return
 	}
 	line, _ := w.textEditor.Buffer().Position(w.textEditor.CursorOffset())
-	here := s.tree.at(line)
-	k := slices.Index(used, here)
-	s.cycle = (k + 1) % len(used)
-	if k < 0 {
-		s.cycle = 0
-	}
-	s.goToPart(used[s.cycle], true)
-	if len(used) > 1 {
-		w.setStatus(T("%s, %d of %d parts using these words (again: the next)", s.tree.name(used[s.cycle]), s.cycle+1, len(used)))
+	k, say := s.nextUse(used, s.tree.at(line))
+	s.goToPart(k, true)
+	if say != "" {
+		w.setStatus(say)
 	}
 }
 
@@ -800,29 +723,7 @@ func (w *MainWindow) sectionsFromSourceHere() {
 	if !ok {
 		return
 	}
-	e := w.textEditor
-	edits := sectionsFromSource(e.Text(), w.sceneStarts(), sourceHeadings(s.passages), s.current())
-	if len(edits) == 0 {
-		w.setStatus(T("The source's headings are all in the script already"))
-		return
-	}
-	n := 0
-	for _, ed := range edits {
-		n += strings.Count("\n"+ed.Text, "\n#")
-	}
-	e.Edit(func(b *buffer.Buffer) {
-		b.Group(func() {
-			cursor := b.Cursor()
-			for _, ed := range edits { // the last first: the offsets before stay
-				b.Replace(ed.At, ed.At, ed.Text)
-				if ed.At <= cursor {
-					cursor += len([]rune(ed.Text))
-				}
-			}
-			b.SetCursor(cursor, false)
-		})
-	})
-	w.setStatus(T("%s from the source's headings, each linked to its chapter", TN(n, "%d section", "%d sections")))
+	w.setStatus(s.sectionsIn(w.textEditor, w.sceneStarts()))
 	s.follow()
 }
 

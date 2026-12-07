@@ -61,18 +61,9 @@ func (s *sourcePane) updateGuesses() {
 	}
 	m := s.current()
 	starts := s.w.sceneStarts()
-	l := learnedOf(text)
-	skipped := l.skippedFor(ps)
 	s.up.working = true
 	inBackground(func() []sceneGuess {
-		gs := guessScenes(text, starts, m)
-		for k := range gs { // Not This: not that guess again
-			g := &gs[k]
-			if g.guessed() && slices.ContainsFunc(skipped[wordsKey(g.Heading)], func(p int) bool { return p >= g.First && p <= g.Last }) {
-				g.First, g.Last = -1, -1
-			}
-		}
-		return gs
+		return guessScenesFor(text, starts, m, ps) // Not This: not that guess again (source_links.go)
 	}, func(gs []sceneGuess) {
 		s.up.working = false
 		if !samePassages(ps, s.passages) {
@@ -106,29 +97,7 @@ func (s *sourcePane) guessesByLine() map[int]sceneGuess {
 	if s.up.byLine != nil && sameString(s.up.lineFor, text) {
 		return s.up.byLine
 	}
-	var heads []outlineItem
-	for _, it := range outlineOf(text[:bodyEndByte(text)], s.w.sceneStarts()) {
-		if it.Scene {
-			heads = append(heads, it)
-		}
-	}
-	out := map[int]sceneGuess{}
-	taken := map[int]bool{}
-	for _, g := range s.up.guesses {
-		if g.First < 0 {
-			continue
-		}
-		at := -1
-		if g.Scene < len(heads) && heads[g.Scene].Text == g.Heading {
-			at = g.Scene
-		} else {
-			at = slices.IndexFunc(heads, func(it outlineItem) bool { return it.Text == g.Heading && !taken[it.Line] })
-		}
-		if at >= 0 && !taken[heads[at].Line] {
-			taken[heads[at].Line] = true
-			out[heads[at].Line] = g
-		}
-	}
+	out := guessesByLineOf(s.up.guesses, text, s.w.sceneStarts())
 	s.up.byLine, s.up.lineFor = out, text
 	return out
 }
@@ -154,17 +123,7 @@ func (w *MainWindow) guessTags() map[int]editor.Tag {
 }
 
 // guessTip says what a guess is: where, and that it is one.
-func (s *sourcePane) guessTip(g sceneGuess) string {
-	q := "“" + shortQuote(s.passages[g.First].Plain) + "”"
-	if g.Last > g.First {
-		q += " … “" + shortQuote(s.passages[g.Last].Plain) + "”"
-	}
-	where := ""
-	if ch := chapterOf(s.passages, g.First); ch >= 0 {
-		where = " (" + shortQuote(s.passages[ch].Plain) + ")"
-	}
-	return T("Reads like %s%s: a guess, nothing is linked yet. Tap: Accept, Adjust or Not This", q, where)
-}
+func (s *sourcePane) guessTip(g sceneGuess) string { return guessTipOf(s.passages, g) }
 
 // guessTagTapped opens a tag's menu: Accept, Adjust, Not This.
 func (w *MainWindow) guessTagTapped(line int, t editor.Tag, at fyne.Position, cell fyne.Size) {
@@ -195,12 +154,7 @@ func (w *MainWindow) linkGuessHere() {
 	e := w.textEditor
 	text := e.Text()
 	cur, _ := e.Buffer().Position(e.CursorOffset())
-	line := -1
-	for _, it := range outlineOf(text[:bodyEndByte(text)], w.sceneStarts()) {
-		if it.Scene && it.Line <= cur {
-			line = it.Line
-		}
-	}
+	line := sceneLineAt(text, w.sceneStarts(), cur)
 	g, ok := w.source.guessesByLine()[line]
 	if line < 0 || !ok || !g.guessed() {
 		w.setStatus(T("No guess for this scene"))
@@ -219,16 +173,7 @@ func (s *sourcePane) acceptGuess(line int, g sceneGuess) {
 	if g.Last >= len(s.passages) || !samePassages(s.passages, s.up.forPS) {
 		return
 	}
-	e := s.w.textEditor
-	text := e.Text()
-	note, _ := linkNoteFor(matcherFor(s.passages), wholeSpan(g.First, g.Last))
-	b := e.Buffer()
-	_, end := lineBounds([]rune(text), b.LineStart(line))
-	at, insert, _ := insertLink(text, end, note, s.w.sceneStarts())
-	e.Edit(func(b *buffer.Buffer) {
-		b.Group(func() { b.Replace(at, at, insert) })
-	})
-	s.w.setStatus(T("Linked %s (Undo takes it back)", g.Heading))
+	s.w.setStatus(acceptGuessIn(s.w.textEditor, s.w.sceneStarts(), s.passages, line, g))
 	s.follow()
 }
 
@@ -261,11 +206,9 @@ func (s *sourcePane) notThisGuess(g sceneGuess) {
 	if g.Last >= len(s.passages) {
 		return
 	}
-	d, _ := fragmentFor(matcherFor(s.passages), wholeSpan(g.First, g.Last))
-	l := learnedOf(s.w.textEditor.Text())
-	l.addSkip(g.Heading, cutOf(linkRef{Dir: d}))
-	s.w.writeLearned(l, false)
-	s.w.setStatus(T("Not offered for %s again (Undo takes it back)", g.Heading))
+	if say := notThisIn(s.w, s.passages, g); say != "" {
+		s.w.setStatus(say)
+	}
 	s.follow()
 }
 
@@ -318,22 +261,11 @@ func (s *sourcePane) showLinkUp() {
 	}
 	var items []item
 	rows := container.NewVBox()
-	byLine := s.guessesByLine()
-	lines := make([]int, 0, len(byLine))
-	for l := range byLine {
-		lines = append(lines, l)
-	}
-	slices.Sort(lines)
-	labels := spanLabels(w.textEditor.Text(), w.sceneStarts())
-	for _, l := range lines {
-		g := byLine[l]
-		if !g.guessed() {
-			continue
-		}
-		q := "“" + shortQuote(s.passages[g.First].Plain) + "”"
-		c := widget.NewCheck(labels[l]+": "+g.Heading+" ↗ "+q, nil)
+	lines, labels, gs := linkUpRows(s.guessesByLine(), w.textEditor.Text(), w.sceneStarts(), s.passages)
+	for k, l := range lines {
+		c := widget.NewCheck(labels[k], nil)
 		c.SetChecked(true)
-		items = append(items, item{check: c, line: l, g: g})
+		items = append(items, item{check: c, line: l, g: gs[k]})
 		rows.Add(c)
 	}
 	if len(items) == 0 {
@@ -375,26 +307,6 @@ func (s *sourcePane) linkUpWrite(lines []int, gs []sceneGuess) {
 	if len(lines) == 0 {
 		return
 	}
-	e := s.w.textEditor
-	starts := s.w.sceneStarts()
-	lm := matcherFor(s.passages)
-	order := make([]int, len(lines)) // bottom up: the earlier offsets stay
-	for k := range order {
-		order[k] = k
-	}
-	slices.SortFunc(order, func(a, b int) int { return lines[b] - lines[a] })
-	e.Edit(func(b *buffer.Buffer) {
-		b.Group(func() {
-			for _, k := range order {
-				text := b.Text()
-				note, _ := linkNoteFor(lm, wholeSpan(gs[k].First, gs[k].Last))
-				_, end := lineBounds([]rune(text), b.LineStart(lines[k]))
-				at, insert, _ := insertLink(text, end, note, starts)
-				b.Replace(at, at, insert)
-			}
-		})
-	})
-	say := T("Linked up: %s", TN(len(lines), "%d scene", "%d scenes"))
-	s.w.setStatus(T("%s (Undo takes it back)", say))
+	s.w.setStatus(linkUpWriteIn(s.w.textEditor, s.w.sceneStarts(), s.passages, lines, gs))
 	s.follow()
 }

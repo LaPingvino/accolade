@@ -150,10 +150,8 @@ func (v *learnedView) layout() {
 // it from being learned again this session.
 func (s *sourcePane) forgetLesson(text string, forget func(l *learned, ln *learner)) {
 	w := s.w
-	l := learnedOf(w.textEditor.Text())
-	forget(&l, &w.suggester().learn)
-	if w.writeLearned(l, false) {
-		w.setStatus(T("Forgotten: %s", text))
+	if say := forgetLessonIn(w, lesson{text: text, forget: forget}, &w.suggester().learn); say != "" {
+		w.setStatus(say)
 	}
 	s.learned.update(s)
 }
