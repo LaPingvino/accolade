@@ -939,10 +939,12 @@ func (t *tuiSession) startScreenplayFromSource() {
 			t.setStatus(err.Error())
 			return
 		}
-		t.showSourceList()
+		t.src = sourceState{ref: sourceRef{Origin: -1}} // read again
+		t.srcMarkOn, t.srcPicked = false, false
+		t.sourceBeside(false)
 		t.setStatus(T("A screenplay from “%s”: its chapters as sections, each linked to its chapter; rename, merge and move them as you like%s", title, langNote))
 	}
-	if !t.hasChanges {
+	if !t.hasChanges || md == t.filledWith {
 		start()
 		return
 	}
