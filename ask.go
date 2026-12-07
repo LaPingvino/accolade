@@ -8,7 +8,8 @@ package main
 // and calls back; what the answer does is the command's own, one
 // function for the window and the terminal. The window's asker shows
 // Fyne dialogs (ask_window.go), the terminal's its bottom line and lists
-// (tui_ask.go). Nothing is called back when the asking is cancelled.
+// (tui_ask.go). Nothing is called back when the asking is cancelled
+// (but a form's back, in the terminal).
 
 // askField is a field of a form (askForm), or a text or choice asked
 // alone.
@@ -48,6 +49,10 @@ type askForm struct {
 	// as they change: it may rewrite their notes (askNote) from the values
 	// (a name it makes, said as it is typed)
 	live func(fields []askField)
+	// back, if set, is where a form cancelled goes back to: the
+	// terminal's list it was opened from (Page Setup's sections); the
+	// window's dialog closes, over what it was opened from
+	back func()
 }
 
 // answer is yes, no or cancel.

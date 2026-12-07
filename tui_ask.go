@@ -233,6 +233,12 @@ func (a tuiAsker) askForm(f askForm, done func([]askField)) {
 		t.list = nil
 		done(fields)
 	}
+	cancel := func() {
+		if f.back != nil {
+			f.back()
+		}
+	}
+	l.esc = cancel
 	// rowField is the field each row is (-1: a hint, -2: OK, -3: Cancel)
 	var rowField []int
 	fill = func(field int) {
@@ -292,7 +298,7 @@ func (a tuiAsker) askForm(f askForm, done func([]askField)) {
 				rowField = append(rowField, -1)
 			}
 		}
-		l.rows = append(l.rows, tuiRow{text: "[ " + f.ok + " ]", act: take}, tuiRow{text: "[ " + T("Cancel") + " ]", act: func() {}})
+		l.rows = append(l.rows, tuiRow{text: "[ " + f.ok + " ]", act: take}, tuiRow{text: "[ " + T("Cancel") + " ]", act: cancel})
 		rowField = append(rowField, -2, -3)
 		l.at = max(min(at, len(l.rows)-1), 0)
 	}

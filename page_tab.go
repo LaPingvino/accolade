@@ -129,15 +129,8 @@ func (w *docFile) pagination(p pageSetup) rules.Pagination {
 // paginationChoice is the page breaks' choice p has: "", "all", "none",
 // or "some" for parts of it.
 func paginationChoice(p pageSetup) string {
-	switch label := paginationLabel(p.pagination); label {
-	case paginationChoices[0].label, paginationChoices[1].label, paginationChoices[2].label:
-		for _, c := range paginationChoices {
-			if c.label == label {
-				return c.value
-			}
-		}
-	}
-	return "some"
+	i, _ := paginationOf(p.pagination)
+	return paginationChoices[i].value
 }
 
 // titleChoices are the title page templates.

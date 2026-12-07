@@ -770,12 +770,16 @@ func (p *pageSetupDlg) chosen() pageSetup {
 }
 
 // defaults shows the page setup as it starts (saved with OK).
-func (p *pageSetupDlg) defaults() {
+func (p *pageSetupDlg) defaults() { p.load(defaultPageSetup()) }
+
+// defaultPageSetup is the page setup as it starts: Page Setup's Defaults,
+// the window's and a terminal's.
+func defaultPageSetup() pageSetup {
 	s := &Settings{data: map[string]interface{}{}}
 	s.loadDefaults()
 	d := pageSetupOf(s)
 	d.dualNames, d.parenMerge, d.sideParen, d.dualContd = false, "", false, "" // (Lexington's settings: off by default)
-	p.load(d)
+	return d
 }
 
 // ok saves the page setup and the script format, if another.

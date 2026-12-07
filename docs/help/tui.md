@@ -38,6 +38,8 @@ Some commands show a list over the text: Up and Down choose, Enter acts on the r
 
 `:export pdf` (or fdx, html, docx, opml, treatment-pdf …; Tab lists them, and `:export` alone shows them as a list) writes the export beside the script with the page setup's settings, as the window's Export writes it, and says where; `:export pdf ~/out/film.pdf` writes it there. A Markdown document exports the same way (`:export html`, `:export-as-pdf`). Export as PDF, Outline, Treatment, Writer's and Shooting Version and Clean Fountain (what was chosen last taken out) run here too. A script with no file yet is asked where.
 
+**File > Page Setup…** (`:page-setup`) is the window's Page Setup as a list of its parts: the script format, the paper and template, the title page and scenes, colours, page breaks, the header and footer, dual dialogue and, once the script is issued, revision marks. Each row says what is set; Enter opens its form (Enter or Space changes a field, Ctrl+S saves, Escape goes back). Saved, it is what the next `:export pdf` prints with, as the window's PDF would. A Markdown document's Page Setup is one form: the paper, the title page, the notes and the pictures' captions.
+
 ## Writing together
 
 A script in the terminal can be shared with people in Accolade's window, in the web version or in other terminals, as the window shares it ([Writing Together](together.md)): the same link, the same script, every edit reaching the others as you type.

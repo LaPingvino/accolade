@@ -40,49 +40,58 @@ func (p *pageSetupDlg) paginationWidgets() fyne.CanvasObject {
 
 // setPagination shows a setting's value.
 func (p *pageSetupDlg) setPagination(value string) {
-	choice := paginationChoices[0].label
-	pg, err := rules.ParsePagination(value)
-	switch {
-	case value == "" || err != nil:
-	case pg == rules.AllPagination:
-		choice = paginationChoices[1].label
-	case pg == rules.Pagination{}:
-		choice = paginationChoices[2].label
-	default:
-		choice = paginationChoices[3].label
-	}
-	if value == "" || err != nil {
-		pg = rules.AllPagination // the parts, should some be chosen
-	}
+	choice, pg := paginationOf(value)
 	p.paginationKeep.SetChecked(pg.Keep)
 	p.paginationWidows.SetChecked(pg.Widows)
 	p.paginationMore.SetChecked(pg.More)
-	p.paginationSelect.SetSelected(T(choice))
+	p.paginationSelect.SetSelected(T(paginationChoices[choice].label))
 }
 
 // chosenPagination is the value chosen, for Lexington and the setting.
 func (p *pageSetupDlg) chosenPagination() string {
-	for _, c := range paginationChoices {
-		if c.label == fromUI(p.paginationSelect.Selected) && c.value != "some" {
-			return c.value
+	choice := 0
+	for i, c := range paginationChoices {
+		if c.label == fromUI(p.paginationSelect.Selected) {
+			choice = i
 		}
 	}
-	if fromUI(p.paginationSelect.Selected) != paginationChoices[3].label {
+	return paginationValue(choice, rules.Pagination{Keep: p.paginationKeep.Checked, Widows: p.paginationWidows.Checked, More: p.paginationMore.Checked})
+}
+
+// paginationOf is the choice (of paginationChoices) a setting's value
+// shows, and its parts: all of them where it is not Some, ready should
+// some be chosen (Page Setup's, the window's and a terminal's).
+func paginationOf(value string) (int, rules.Pagination) {
+	pg, err := rules.ParsePagination(value)
+	if value == "" || err != nil {
+		return 0, rules.AllPagination
+	}
+	switch pg {
+	case rules.AllPagination:
+		return 1, pg
+	case rules.Pagination{}:
+		return 2, pg
+	}
+	return 3, pg
+}
+
+// paginationValue is the setting's value for a choice of
+// paginationChoices, with Some its parts.
+func paginationValue(choice int, parts rules.Pagination) string {
+	if choice < 0 || choice >= len(paginationChoices) {
 		return ""
 	}
-	return rules.Pagination{Keep: p.paginationKeep.Checked, Widows: p.paginationWidows.Checked, More: p.paginationMore.Checked}.String()
+	if c := paginationChoices[choice]; c.value != "some" {
+		return c.value
+	}
+	return parts.String()
 }
 
 // paginationLabel is the choice a setting's value shows.
 func paginationLabel(value string) string {
-	pg, err := rules.ParsePagination(value)
-	switch {
-	case value == "" || err != nil:
-		return paginationChoices[0].label
-	case pg == rules.AllPagination:
-		return paginationChoices[1].label
-	case pg == rules.Pagination{}:
-		return paginationChoices[2].label
+	choice, _ := paginationOf(value)
+	if choice == 3 {
+		return paginationChoices[3].label + " " + value
 	}
-	return paginationChoices[3].label + " " + value
+	return paginationChoices[choice].label
 }
