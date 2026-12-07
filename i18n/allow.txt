@@ -163,7 +163,7 @@ lexington_converter.go "Failed to create temp directory: %v"
 lexington_converter.go "script -->"
 lexington_integration.go *
 lexington_settings.go *
-main.go "Accolade: a screenwriting app (Fountain, Markdown, .accolade bundles).\n\n  accolade [file]          open Accolade's window; in a terminal with no display\n                           (over SSH), the terminal's instead\n  accolade --tui [file]    write in this terminal: the same files, vim, helix or\n                           standard keys, F10 for the menu, : for commands\n                           (:help tui tells more)\n  accolade --gui [file]    the window, whatever the terminal\n  accolade -i in -o out    Lexington's command line, its options below\n\n"
+main.go "Accolade: a screenwriting app (Fountain, Markdown, .accolade bundles).\n\n  accolade [file]          open Accolade's window; in a terminal with no display\n                           (over SSH), the terminal's instead\n  accolade --tui [file]    write in this terminal: the same files, vim, helix or\n                           standard keys, F10 for the menu, : for commands\n                           (:help tui tells more)\n  accolade --gui [file]    the window, whatever the terminal\n  accolade --join [link]   join a shared script by its link or key (with --tui,\n                           in this terminal); alone, it asks for the link.\n                           A link where the file would go joins too: the web\n                           link (https://…#k=…) or Accolade's (accolade://join#k=…)\n  accolade -i in -o out    Lexington's command line, its options below\n\n"
 main.go "Creating new window"
 main.go "Quitting application"
 main.go "Setting color scheme to: %s"

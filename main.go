@@ -48,6 +48,8 @@ type Application struct {
 	schemeSet bool
 	// tomlEditors are the .toml files open in their editors (toml_editor.go)
 	tomlEditors []*tomlEditor
+	// startJoin is the shared script the command line joins (join_link.go)
+	startJoin startJoin
 }
 
 func NewApplication() *Application {
@@ -108,12 +110,7 @@ func (app *Application) Run(args []string) {
 			}
 		})
 	}
-	// Handle file arguments
-	if len(args) > 1 {
-		app.openFiles(args[1:])
-	} else {
-		app.newWindow().welcomeOnce() // the first run: where the fun is (fun.go)
-	}
+	app.openStart(args)
 
 	writeBuiltinFormats(filepath.Join(getConfigDir(), "formats-builtin")) // this version's
 	if inBrowser {
@@ -121,6 +118,24 @@ func (app *Application) Run(args []string) {
 		app.pauseWhenAway()
 	}
 	app.fyneApp.Run()
+}
+
+// openStart opens the start's windows: the files args names, the shared
+// script the command line joins, else an empty window.
+func (app *Application) openStart(args []string) {
+	if len(args) > 1 {
+		app.openFiles(args[1:])
+	}
+	if j := app.startJoin; j.on { // accolade --join (join_link.go)
+		w := app.newWindow()
+		if j.link == "" {
+			w.joinDialog()
+		} else {
+			w.join(j.link)
+		}
+	} else if len(args) <= 1 {
+		app.newWindow().welcomeOnce() // the first run: where the fun is (fun.go)
+	}
 }
 
 func (app *Application) openFiles(filePaths []string) {
@@ -151,7 +166,7 @@ func (app *Application) openFiles(filePaths []string) {
 			}
 			continue
 		}
-		if strings.Contains(filePath, "#k=") { // a shared script's link
+		if isJoinArg(filePath, fileExists) { // a shared script's link (join_link.go)
 			if i < len(emptyWindows) {
 				window = emptyWindows[i]
 			} else {
@@ -400,6 +415,9 @@ func (app *Application) quit() {
 func main() {
 	// --gui: the window, whatever the terminal (front_end.go)
 	args, gui := withoutFlag(os.Args[1:], "--gui", "-gui")
+	// --join <link>, or a shared script's link where a file would go
+	// (join_link.go)
+	args, join := joinArgs(args, fileExists)
 	file, tui := tuiArgs(args)
 	if !tui && len(args) > 0 {
 		file = args[0]
@@ -407,7 +425,7 @@ func main() {
 	// options (accolade -i script.fountain -o script.pdf) or one of its
 	// commands (accolade serve --celtx-render, accolade check): Lexington's
 	// command line, without a window
-	if !tui && cliArgs(args) {
+	if !tui && !join.on && cliArgs(args) {
 		if wantsVersion(args) {
 			app.NewWithID(AppID) // the packaged metadata is read through the app
 		}
@@ -417,7 +435,7 @@ func main() {
 	// script in this terminal (tui_term.go)
 	inTerminal, say := startsInTerminal(tui, gui)
 	if inTerminal {
-		os.Exit(runTUI(file, say))
+		os.Exit(runTUI(file, join, say))
 	}
 	if say != "" { // the window will not open: the way that will
 		fmt.Fprintln(os.Stderr, say)
@@ -425,6 +443,7 @@ func main() {
 
 	// Create application
 	app := NewApplication()
+	app.startJoin = join
 
 	// Run application
 	app.Run(append([]string{os.Args[0]}, args...))
@@ -566,6 +585,10 @@ const accoladeUsage = `Accolade: a screenwriting app (Fountain, Markdown, .accol
                            standard keys, F10 for the menu, : for commands
                            (:help tui tells more)
   accolade --gui [file]    the window, whatever the terminal
+  accolade --join [link]   join a shared script by its link or key (with --tui,
+                           in this terminal); alone, it asks for the link.
+                           A link where the file would go joins too: the web
+                           link (https://…#k=…) or Accolade's (accolade://join#k=…)
   accolade -i in -o out    Lexington's command line, its options below
 
 `
