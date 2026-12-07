@@ -245,3 +245,47 @@ func chooseSinceIn(f versionsFront, set func(id string)) {
 		}
 	})
 }
+
+// historyFileText reads history.toml as it is, or as it would be written
+// from the store's versions (nil, nil if there are none yet).
+func historyFileText(home extrasReader) ([]byte, error) {
+	data, err := home.readExtra(historyName)
+	if err == nil {
+		return data, nil
+	}
+	h, herr := readHistory(home)
+	if herr != nil {
+		return nil, herr
+	}
+	if len(h.Versions) == 0 {
+		return nil, nil
+	}
+	return h.encode(), nil
+}
+
+// saveHistoryText checks text as history.toml and writes it with its
+// drafts.json projection; done gets any error.
+func saveHistoryText(f versionsFront, text []byte, done func(error)) {
+	f.writeStoreFiles(func(r extrasReader) ([]bundleFile, []string, error) {
+		h, err := parseHistory(text)
+		if err == nil {
+			err = h.check(text, r)
+		}
+		if err != nil {
+			return nil, nil, err
+		}
+		proj, err := h.projection() // drafts.json follows, for an older Accolade
+		if err != nil {
+			return nil, nil, err
+		}
+		return []bundleFile{{historyName, text}, proj}, nil, nil
+	}, func(err error) {
+		if err == nil {
+			f.versionsChanged()
+			f.setStatus(T("history.toml saved"))
+		}
+		if done != nil {
+			done(err)
+		}
+	})
+}

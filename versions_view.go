@@ -638,18 +638,14 @@ func (w *MainWindow) versionDetails(h *history, d savedDraft) {
 func (w *MainWindow) editHistoryFile() {
 	w.afterBundleWrites(func() {
 		home := w.extrasHome()
-		data, err := home.readExtra(historyName)
-		if err != nil { // none yet: as it would be written
-			h, herr := readHistory(home)
-			if herr != nil {
-				showErrorDialog(herr, w.fyneWindow)
-				return
-			}
-			if len(h.Versions) == 0 {
-				w.setStatus(T("No versions yet: Save Version… keeps one"))
-				return
-			}
-			data = h.encode()
+		data, err := historyFileText(home)
+		if err != nil {
+			showErrorDialog(err, w.fyneWindow)
+			return
+		}
+		if len(data) == 0 {
+			w.setStatus(T("No versions yet: Save Version… keeps one"))
+			return
 		}
 		entry := widget.NewMultiLineEntry()
 		entry.TextStyle.Monospace = true
@@ -673,28 +669,13 @@ func (w *MainWindow) editHistoryFile() {
 				problem.Show()
 				return
 			}
-			w.writeHistoryFiles(func(r extrasReader) ([]bundleFile, error) {
-				h, err := parseHistory(text)
-				if err == nil {
-					err = h.check(text, r)
-				}
-				if err != nil {
-					return nil, err
-				}
-				proj, err := h.projection() // drafts.json follows, for an older Accolade
-				if err != nil {
-					return nil, err
-				}
-				return []bundleFile{{historyName, text}, proj}, nil
-			}, func(err error) {
+			saveHistoryText(w, text, func(err error) {
 				if err != nil {
 					problem.SetText(err.Error())
 					problem.Show()
 					return
 				}
 				d.Hide()
-				w.versionsChanged()
-				w.setStatus(T("history.toml saved"))
 			})
 		}
 		content := border(container.NewVBox(about, problem), hbox(layout.NewSpacer(), cancel, save), nil, nil, entry)

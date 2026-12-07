@@ -999,3 +999,77 @@ func TestTUIBeatsBothFrontEnds(t *testing.T) {
 		t.Errorf("Previous Off: terminal line %d (%q), window line %d (%q)", tLine, ts.status, w.scriptCursorLine(), w.statusLabel.Text)
 	}
 }
+
+// Edit Relations File in both front ends: a bad history.toml is refused
+// and stays open, a valid edit renames the version and updates both
+// history.toml and drafts.json.
+func TestTUIEditHistoryBothFrontEnds(t *testing.T) {
+	const script = "INT. ROOM - DAY\n\nHi.\n"
+	w, _ := scriptWindow(t, script)
+	p := filepath.Join(t.TempDir(), "rel.fountain")
+	if err := os.WriteFile(p, []byte(script), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m, ts := tuiOn(t, w.settings, p)
+	m.s.SetSize(100, 40)
+	if err := ts.runCommand(cmd("file.saveDraft"), "First"); err != nil {
+		t.Fatal(err)
+	}
+	// save the same version in the window
+	var wDone bool
+	w.addDraftLike(savedDraft{Name: "First", Kind: kindDraft}, false, func(_ savedDraft, _ bool, err error) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		wDone = true
+	})
+	waitFor(t, "window version", func() bool { return wDone })
+
+	// terminal: open Edit Relations File, make a bad line -> refused, then fix to "Renamed" -> saved
+	if err := ts.runCommand(cmd("versions.editHistory"), ""); err != nil {
+		t.Fatal(err)
+	}
+	rowAt(t, ts, "name")
+	tuiType(m, "<Enter>")
+	ts.line.text = []rune(`name = "unclosed`)
+	ts.line.cur = len(ts.line.text)
+	tuiType(m, "<Enter>")
+	tuiType(m, "s")
+	if ts.list == nil {
+		t.Fatal("invalid history.toml closed the editor")
+	}
+	tuiType(m, "<Enter>")
+	ts.line.text = []rune(`name = "Renamed"`)
+	ts.line.cur = len(ts.line.text)
+	tuiType(m, "<Enter>")
+	tuiType(m, "s")
+	if ts.list != nil || ts.status != T("history.toml saved") {
+		t.Fatalf("after save: list=%v status=%q", ts.list != nil, ts.status)
+	}
+
+	// window: saveHistoryText does the same rename
+	wData, err := historyFileText(w.extrasHome())
+	if err != nil {
+		t.Fatal(err)
+	}
+	wSaved := false
+	saveHistoryText(w, []byte(strings.Replace(string(wData), `"First"`, `"Renamed"`, 1)), func(err error) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		wSaved = true
+	})
+	waitFor(t, "window history saved", func() bool { return wSaved })
+
+	th, err := ts.historyNow()
+	if err != nil {
+		t.Fatal(err)
+	}
+	wh, err := w.historyNow()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(th.Versions) != 1 || th.Versions[0].Name != "Renamed" || wh.Versions[0].Name != "Renamed" {
+		t.Errorf("versions: terminal %+v, window %+v", th.Versions, wh.Versions)
+	}
+}

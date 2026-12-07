@@ -2,7 +2,12 @@
 
 package main
 
-import "time"
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+)
 
 // The Versions menu's commands in the terminal (docs/TUI.md), through the
 // window's code (versions_front.go): the terminal is a versionsFront,
@@ -46,6 +51,85 @@ func tuiVersionsRuns() map[string]func(t *tuiSession, arg string) error {
 		"versions.style": func(t *tuiSession, arg string) error {
 			return t.chooseSetting(cmd("versions.style"), revisionStylePref, [][2]string{{styleFlexible, styleLabels[0]}, {styleRigid, styleLabels[1]}}, arg)
 		},
-		"set.compareLines": func(t *tuiSession, _ string) error { return t.flipSetting(cmd("set.compareLines"), compareLinesPref) },
+		"versions.editHistory": func(t *tuiSession, _ string) error { t.editHistoryFile(); return nil },
+		"set.compareLines":     func(t *tuiSession, _ string) error { return t.flipSetting(cmd("set.compareLines"), compareLinesPref) },
 	}
+}
+
+// editHistoryFile is Versions > Edit Relations File… in the terminal:
+// history.toml line by line, checked before it is saved (a mistake is
+// said on the status line and the file stays open).
+func (t *tuiSession) editHistoryFile() {
+	data, err := historyFileText(t.extrasHome())
+	if err != nil {
+		t.setStatus(err.Error())
+		return
+	}
+	if len(data) == 0 {
+		t.setStatus(T("No versions yet: Save Version… keeps one"))
+		return
+	}
+	lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+	var show func(at int)
+	show = func(at int) {
+		l := &tuiList{
+			title: T("Edit Relations File") + " · " + historyName,
+			ask:   true,
+			keys:  T("Enter: edit line · o: insert line · d: delete line · s or Ctrl+S: Save · Escape: cancel"),
+			hints: []tuiKeyHint{{"Enter", T("Edit")}, {"o", T("Insert")}, {"d", T("Delete")}, {"s", T("Save")}},
+		}
+		editLine := func(i int) {
+			t.list = nil
+			askerOf(t).askText(historyName, fmt.Sprintf("%d", i+1), lines[i], nil, func(s string) {
+				lines[i] = s
+				show(i)
+			})
+			t.line.esc = func() { show(i) }
+		}
+		for i, line := range lines {
+			i := i
+			l.rows = append(l.rows, tuiRow{text: line, act: func() { editLine(i) }})
+		}
+		l.at = min(max(at, 0), len(l.rows)-1)
+		l.more = func(k tuiKey, row int) bool {
+			if k.ctrl && k.r == 's' || !k.ctrl && !k.alt && k.name == "" && k.r == 's' {
+				t.list = nil
+				text := []byte(strings.Join(lines, "\n") + "\n")
+				saveHistoryText(t, text, func(err error) {
+					if err != nil {
+						t.setStatus(err.Error())
+						show(row)
+					}
+				})
+				return true
+			}
+			if k.ctrl || k.alt || k.name != "" {
+				return false
+			}
+			switch k.r {
+			case 'e':
+				editLine(row)
+				return true
+			case 'o':
+				t.list = nil
+				askerOf(t).askText(historyName, fmt.Sprintf("%d", row+2), "", nil, func(s string) {
+					lines = slices.Insert(lines, row+1, s)
+					show(row + 1)
+				})
+				t.line.esc = func() { show(row) }
+				return true
+			case 'd':
+				if len(lines) <= 1 {
+					lines = []string{""}
+				} else {
+					lines = slices.Delete(lines, row, row+1)
+				}
+				show(min(row, len(lines)-1))
+				return true
+			}
+			return false
+		}
+		t.showList(l)
+	}
+	show(0)
 }
