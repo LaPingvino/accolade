@@ -64,12 +64,12 @@ func TestTUIAskChoice(t *testing.T) {
 		t.Fatalf("esa:\n%s", strings.Join(screenText(s), "\n"))
 	}
 	tuiType(m, "<Esc>")
-	if m.t.list == nil || !onScreen(s, "Deutsch") {
+	if m.t.shownList() == nil || !onScreen(s, "Deutsch") {
 		t.Fatal("Escape did not clear the filter first")
 	}
 	tuiType(m, "<Esc>")
-	if m.t.list != nil || got != -1 {
-		t.Fatalf("Escape again: list %v, got %d", m.t.list != nil, got)
+	if m.t.shownList() != nil || got != -1 {
+		t.Fatalf("Escape again: list %v, got %d", m.t.shownList() != nil, got)
 	}
 	askerOf(m.t).askChoice("Script Language", names, 0, func(i int) { got = i })
 	tuiType(m, "ned<Enter>")
@@ -103,7 +103,7 @@ func TestTUIAskYesNo(t *testing.T) {
 	// two answers with one first letter: neither by it
 	askerOf(m.t).askYesNo("", "Which?", "Keep", "Kill", true, func(a answer) { got = append(got, a) })
 	tuiType(m, "k")
-	if m.t.list == nil {
+	if m.t.shownList() == nil {
 		t.Error("k took one of two answers starting with it")
 	}
 	tuiType(m, "<Esc>")
@@ -143,12 +143,12 @@ func TestTUIAskForm(t *testing.T) {
 	}
 	// the name emptied: OK keeps it open, on the name
 	tuiType(m, "<Enter><C-u><Enter>")
-	if m.t.list == nil || !onScreen(s, "New name: ") {
+	if m.t.shownList() == nil || !onScreen(s, "New name: ") {
 		t.Fatal("the form did not come back after the text")
 	}
 	tuiType(m, "<C-s>")
-	if got != nil || m.t.list == nil || m.t.list.at != 0 || !strings.Contains(m.t.status, "no name") {
-		t.Fatalf("taken with no name: %v, at %d, %q", got, m.t.list.at, m.t.status)
+	if got != nil || m.t.shownList() == nil || m.t.shownList().at != 0 || !strings.Contains(m.t.status, "no name") {
+		t.Fatalf("taken with no name: %v, at %d, %q", got, m.t.shownList().at, m.t.status)
 	}
 	tuiType(m, "<Enter>HANNA<Enter>")
 	tuiType(m, "<Down><Down> ")
@@ -161,18 +161,18 @@ func TestTUIAskForm(t *testing.T) {
 	}
 	// Escape in a field's own asking goes back to the form
 	tuiType(m, "<Enter><Esc>")
-	if m.t.list == nil || !onScreen(s, "Type: Accolade") {
+	if m.t.shownList() == nil || !onScreen(s, "Type: Accolade") {
 		t.Fatal("Escape in the choice left the form")
 	}
 	tuiType(m, "<Down><Enter>")
-	if got == nil || got[0].text != "HANNA" || !got[2].on || got[3].chosen != 1 || m.t.list != nil {
+	if got == nil || got[0].text != "HANNA" || !got[2].on || got[3].chosen != 1 || m.t.shownList() != nil {
 		t.Fatalf("got %+v", got)
 	}
 	// Cancel gives nothing
 	got = nil
 	askerOf(m.t).askForm(f, func(fs []askField) { got = fs })
 	tuiType(m, "<Esc>")
-	if got != nil || m.t.list != nil {
+	if got != nil || m.t.shownList() != nil {
 		t.Error("Escape took the form")
 	}
 }

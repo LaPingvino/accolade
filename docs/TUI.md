@@ -73,8 +73,7 @@ window itself:
   `source.previous`, `source.sections`, `source.middle`,
   `source.relinkFromHere`, `source.newScene`, `view.source`).
 - The window's own looks and layout: `view.zoom*`, `view.fullscreen`,
-  the panes and dock (`view.pane*`, `view.dock`, `view.mid*`,
-  `view.nextPane`, `view.previousPane`, `view.stages`, `view.ribbonLock`,
+  the panes and dock (`view.pane*`, `view.mid*`, `view.stages`, `view.ribbonLock`,
   `view.topRow*`, `view.keyTips`, `view.tip`), `set.theme`,
   `set.textLarger`, `set.textSmaller`, `set.statusBar`, `set.ribbon`,
   `set.font`, `set.toolbar`, `set.tips`, `set.quickRow`, `set.suggest`,
@@ -105,12 +104,58 @@ keys without a screen. The bottom line and the lists already were a
 prompt and a list; the four primitives are a few functions on them,
 and the editor's key handling is untouched.
 
-## Where it stands (tuipagesetup, 2026-12-06)
+## Where it stands (tuiside, 2026-12-07)
 
-Of the registry's 423 commands, 291 run in the terminal and 132 are the
-window's (290 and 133 after tuirest2; 257 and 166 after tuirest; 213 and 210 at 0.26.2; 162 and 261
+Of the registry's 423 commands, 295 run in the terminal and 128 are the
+window's (291 and 132 after tuipagesetup; 290 and 133 after tuirest2; 257 and 166 after tuirest; 213 and 210 at 0.26.2; 162 and 261
 at 0.26.1). TestTUIMarks logs the count. Each came in through code
 shared with the window, the window keeping its own drawing.
+
+What came in on tuiside (TestTUISideLayout, TestTUISideFollows,
+TestTUISideFocus, TestTUISideKinds, TestTUISideTyping,
+TestTUISourceBesideBothFrontEnds, TestTUIKeyHints,
+TestOpenAlonePagesOnBothFrontEnds):
+
+- **The side pane** (tui_side.go), the window's dock the terminal's
+  way. The script is laid out at its format's page columns (the
+  editor's PageColumns, and the line numbers'); a terminal at least
+  that, a rule and tuiSideMin (32) wide — 94 columns for a 61-column
+  screenplay, 105 for Markdown's 72 — shows a list in the rest
+  (tuiLayoutOf). The lists are the full-screen ones, made by the same
+  functions: showList puts a list in the pane while the pane's kind is
+  being made, or while a key in the pane acts (its own list again: in
+  its place, the row kept; another, a version's comparison or a
+  character's commands: over it, Escape back); questions (tui_ask.go's
+  lists) stay full screen. A list says where the cursor is (tuiList.here:
+  the scene, the item, the character's cue, the passages lit), marked
+  ▸ and followed while the pane has not the keyboard; with it, the
+  bottom line says the row. The list is made again once typing pauses
+  (followPause, the window's source pane's), never on a keystroke; a
+  cursor move only asks here. The kinds are the dock's ids where it has
+  the pane (outline, cards, notes, importNotes, characters, source) and
+  revision, versions, compare; `:side kind` in both front ends (the
+  window shows its dock pane, or runs the list's command), F6 (Next
+  Pane) between script and pane, View > Side Panes in and out; the one
+  open is kept in tui-side-pane, the dock keeping no panes open.
+- **The source beside the script** (area 8 of the ranking, its reading
+  side): the source's state is the window pane's no more (source_state.go,
+  a sourceState the pane embeds: the source read, its passages laid out,
+  the links' model, the script's parts, what a part lights, litFor);
+  the terminal lists the passages wrapped to the pane, marks those the
+  cursor's part adapts and says where (the pane's where line, the same
+  words: TestTUISourceBesideBothFrontEnds), Enter going to the deepest
+  part that uses a passage. Linking (Link Selection Here, New Scene from
+  Selection, Link Up …) stays the window's.
+- **The keys row** (tui_hints.go): the keys that matter where the
+  keyboard is, from the registry's labels and keys (keyOf: an F or Ctrl
+  key, vim's z key, else the ex name) and the lists' own (tuiList.hints),
+  shrunk to fit, off by Preferences (tui-key-hints). F1 lists them in
+  full, with the Ctrl keys that run here, over this help page, from any
+  list or the pane too.
+- **Open Alone is no dead end:** the info row says "Open alone: …",
+  the keys row Show All and Page Down/Up; Page Down on the part's last
+  row goes to the next part, Page Up on its first to the one before
+  (the editor's OnPageEdge, zm.pageEdge: the window's too).
 
 What came in on tuipagesetup:
 
@@ -218,14 +263,12 @@ both front ends):
 
 Still the window's, the brief's order, with rough sizes:
 
-- **The source beside the script** (8): its passages as a list (or a
-  toggle to the source as the document), the links' keys: Show in the
-  Source, Go to the Script, Next and Previous Difference, Link
-  Selection Here, New Scene from Selection, Link Up, Link Guess, Update
-  Links, Source Headings as Sections, What Accolade Learned, the
-  source's lock. source_view.go and source_pane.go hold the passages'
-  state with the pane's widgets; it wants the same split as the Table
-  Read's (a state shared, the pane drawing it). One day.
+- **The source's links** (8): the passages show beside the script
+  since tuiside (sourceState shared); still the window's are the
+  links' keys: Show in the Source, Go to the Script, Next and Previous
+  Difference, Link Selection Here (a selection in the passages), New
+  Scene from Selection, Link Up, Link Guess, Update Links, Source
+  Headings as Sections, What Accolade Learned, the source's lock.
 - Smaller (9): the stripboard's own commands (`strips.*`) as menu items
   on the board's cursor, Show Tagged Words, Import as Version… and Add
   a Document… (the received-file reading asks a lot), Edit Relations

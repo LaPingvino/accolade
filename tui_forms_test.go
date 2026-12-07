@@ -83,8 +83,8 @@ func TestCharacterRenameBothFrontEnds(t *testing.T) {
 	}
 	ts.ed.SetCursorOffset(strings.Index(ts.ed.Text(), "BEN (O.S.)"))
 	tuiType(m, "<Esc>rename-character<Enter>")
-	if ts.list == nil || ts.list.title != "Rename BEN" {
-		t.Fatalf("no form: %+v (%s)", ts.list, ts.status)
+	if ts.shownList() == nil || ts.shownList().title != "Rename BEN" {
+		t.Fatalf("no form: %+v (%s)", ts.shownList(), ts.status)
 	}
 	tuiType(m, "<Enter><C-u>Hale<Enter><C-s>")
 	if got := ts.ed.Text(); got != wantText {
@@ -123,14 +123,14 @@ func TestTUICharacters(t *testing.T) {
 		t.Fatalf("no characters:\n%s", strings.Join(screenText(s), "\n"))
 	}
 	// BEN's commands: Next Cue
-	for ts.list != nil && !strings.HasPrefix(ts.list.rows[ts.list.at].text, "BEN") {
+	for ts.shownList() != nil && !strings.HasPrefix(ts.shownList().rows[ts.shownList().at].text, "BEN") {
 		tuiType(m, "<Down>")
 	}
 	tuiType(m, "<Enter>")
 	if !onScreen(s, "Rename Everywhere") || !onScreen(s, "Next Cue") {
 		t.Fatalf("BEN's commands:\n%s", strings.Join(screenText(s), "\n"))
 	}
-	for !strings.HasPrefix(ts.list.rows[ts.list.at].text, "Next Cue") {
+	for !strings.HasPrefix(ts.shownList().rows[ts.shownList().at].text, "Next Cue") {
 		tuiType(m, "<Down>")
 	}
 	tuiType(m, "<Enter>")
@@ -141,7 +141,7 @@ func TestTUICharacters(t *testing.T) {
 	// the cursor on no cue: the character asked for, narrowed by typing
 	ts.ed.SetCursorOffset(0)
 	tuiType(m, "<Esc>merge-character<Enter>")
-	if ts.list == nil || !onScreen(s, "Which character?") {
+	if ts.shownList() == nil || !onScreen(s, "Which character?") {
 		t.Fatalf("not asked which:\n%s", strings.Join(screenText(s), "\n"))
 	}
 	tuiType(m, "mcc<Enter>")
@@ -227,7 +227,7 @@ func TestTUISceneNumbersBothFrontEnds(t *testing.T) {
 	// Unlock: asked, Remove the numbers the lock gave (the 7 typed stays)
 	w.unlockNow(true)
 	run("production.unlockNumbers")
-	if ts.list == nil || !onScreen(s, "Keep the numbers: every number stays as it is.") {
+	if ts.shownList() == nil || !onScreen(s, "Keep the numbers: every number stays as it is.") {
 		t.Fatalf("Unlock asks nothing (%q):\n%s", ts.status, ts.ed.Text())
 	}
 	tuiType(m, "r")
@@ -296,7 +296,7 @@ func TestTUIScriptLanguageBothFrontEnds(t *testing.T) {
 		t.Fatalf("no form:\n%s", strings.Join(screenText(s), "\n"))
 	}
 	tuiType(m, "<Enter>keep<Enter>")
-	for !strings.HasPrefix(ts.list.rows[ts.list.at].text, "[ ]") {
+	for !strings.HasPrefix(ts.shownList().rows[ts.shownList().at].text, "[ ]") {
 		tuiType(m, "<Down>")
 	}
 	tuiType(m, " <C-s>")
@@ -369,11 +369,11 @@ func TestTUIPreferencesAndAutoSave(t *testing.T) {
 		t.Fatalf("the form:\n%s", strings.Join(screenText(s), "\n"))
 	}
 	tuiType(m, "<Enter>vim<Enter>")
-	for !strings.Contains(ts.list.rows[ts.list.at].text, "Auto-save interval") {
+	for !strings.Contains(ts.shownList().rows[ts.shownList().at].text, "Auto-save interval") {
 		tuiType(m, "<Down>")
 	}
 	tuiType(m, "<Enter><C-u>0<Enter><C-s>")
-	if ts.list == nil || !strings.Contains(ts.status, "How long between two saves") {
+	if ts.shownList() == nil || !strings.Contains(ts.status, "How long between two saves") {
 		t.Fatalf("a 0 s interval taken: %q", ts.status)
 	}
 	tuiType(m, "<Enter><C-u>45<Enter><C-s>")
@@ -449,11 +449,11 @@ func TestTUICards(t *testing.T) {
 			t.Fatalf("no %q:\n%s", want, strings.Join(screenText(s), "\n"))
 		}
 	}
-	for !strings.Contains(ts.list.rows[ts.list.at].text, "INT. HALL") {
+	for !strings.Contains(ts.shownList().rows[ts.shownList().at].text, "INT. HALL") {
 		tuiType(m, "<Down>")
 	}
 	tuiType(m, "<A-Down>")
-	if !strings.Contains(ts.ed.Text(), "Rain.\n\nINT. HALL") || ts.list == nil || !strings.Contains(ts.list.rows[ts.list.at].text, "2. INT. HALL") {
+	if !strings.Contains(ts.ed.Text(), "Rain.\n\nINT. HALL") || ts.shownList() == nil || !strings.Contains(ts.shownList().rows[ts.shownList().at].text, "2. INT. HALL") {
 		t.Errorf("not moved, or the list not on it (%q):\n%s", ts.status, ts.ed.Text())
 	}
 }

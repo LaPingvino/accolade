@@ -138,19 +138,8 @@ func (s *sourcePane) syncButtons() {
 // coveringAt are the script's parts whose links name the words of
 // passage p at w, the deepest first (the script's order among equals).
 func (s *sourcePane) coveringAt(p, w int) []int {
-	m := s.current()
-	t := s.tree
-	var out []int
-	for k, n := range t.nodes {
-		for _, i := range n.Links {
-			if mt := m.matches[i]; mt.found() && mt.span().contains(p, w) {
-				out = append(out, k)
-				break
-			}
-		}
-	}
-	slices.SortStableFunc(out, func(a, b int) int { return t.nodes[b].Depth - t.nodes[a].Depth })
-	return out
+	s.current()
+	return s.partsCovering(p, w)
 }
 
 // usedHere are the parts using the words at the source's cursor.
@@ -244,22 +233,9 @@ func (s *sourcePane) goToPart(k int, focus bool) {
 // the parts in it), fainter the part around it with a link of its own,
 // and says which; the source scrolls there if its cursor is not in it.
 func (s *sourcePane) lightHere(k int) {
-	t, m := s.tree, s.current()
-	key := fmt.Sprint(k, "\x00", s.modelFor == s.w.textEditor.Text(), len(m.links), t.nodes[k].Line)
-	spans := func(links []int) (out []srcSpan) {
-		for _, i := range links {
-			if mt := m.matches[i]; mt.found() {
-				out = append(out, mt.span())
-			}
-		}
-		return out
-	}
-	strong := spans(t.under(k))
-	above := t.linkedAbove(k)
-	var soft []srcSpan
-	if above >= 0 {
-		soft = spans(t.nodes[above].Links)
-	}
+	m := s.current()
+	key := fmt.Sprint(k, "\x00", s.modelFor == s.w.textEditor.Text(), len(m.links), s.tree.nodes[k].Line)
+	l := s.litFor(k)
 	ranges := func(sps []srcSpan) (out [][2]int) {
 		for _, sp := range sps {
 			a, b := s.text.offsets(sp)
@@ -267,18 +243,9 @@ func (s *sourcePane) lightHere(k int) {
 		}
 		return out
 	}
-	lit, faint := ranges(strong), ranges(soft)
+	lit, faint := ranges(l.strong), ranges(l.soft)
 	s.reader.SetLit(lit, faint)
-	where := t.name(k)
-	switch {
-	case len(strong) > 0:
-		where += " ↗ " + s.spansLabel(strong)
-	case above >= 0:
-		where += T(" · in %s ↗ %s", t.name(above), s.spansLabel(soft))
-	default:
-		where += T(" · no source")
-	}
-	s.where.SetText(where)
+	s.where.SetText(l.where)
 	if key == s.hereLit && k == s.here {
 		return
 	}
@@ -305,25 +272,6 @@ func (s *sourcePane) lightHere(k int) {
 	s.jumping = false
 	s.readSelection()
 	s.showUsed()
-}
-
-// spansLabel says where stretches of the source are: their chapters (or
-// first words) and how far into the story, "Chapter 2 – Chapter 4 ·
-// 10–35%".
-func (s *sourcePane) spansLabel(sps []srcSpan) string {
-	if len(sps) == 0 {
-		return ""
-	}
-	first, last := sps[0], sps[0]
-	for _, sp := range sps[1:] {
-		if sp.First < first.First || sp.First == first.First && sp.From < first.From {
-			first = sp
-		}
-		if sp.Last > last.Last || sp.Last == last.Last && (sp.To == 0 || last.To != 0 && sp.To > last.To) {
-			last = sp
-		}
-	}
-	return spanLabel(s.passages, s.text, srcSpan{First: first.First, From: first.From, Last: last.Last, To: last.To})
 }
 
 // spanLabel is spansLabel of one stretch.

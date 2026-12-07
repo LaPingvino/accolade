@@ -459,6 +459,19 @@ func characterAtCursor(s session, m *charModel) string {
 func (t *tuiSession) showCharacters() {
 	m := charactersOf(t)
 	l := &tuiList{title: cmd("view.characters").labelIn(t.cmdEnv())}
+	cues := map[int]int{} // a cue's line: its character's row
+	for i, c := range m.chars {
+		for _, sp := range c.Cues {
+			cues[sp.line] = i
+		}
+	}
+	l.here = func() []int { // the character whose cue the cursor is on
+		line, _ := t.ed.Buffer().Position(t.ed.CursorOffset())
+		if i, ok := cues[line]; ok {
+			return []int{i}
+		}
+		return nil
+	}
 	for _, c := range m.chars {
 		text := c.Name
 		if !m.markdown {

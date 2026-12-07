@@ -111,6 +111,11 @@ type ScriptEditor struct {
 	// and a line break at its edge is not deleted.
 	Hidden   func() [][2]int
 	OnHidden func(line int) bool
+	// OnPageEdge, when set, is told of Page Down on the last row shown
+	// (dir 1) and Page Up on the first (-1), with no selection being
+	// made: true if it took the key (Open Alone goes on to the next part
+	// or the one before).
+	OnPageEdge func(dir int) bool
 	// FoldLabel is what a folded block's line shows instead of its text
 	// (Fold.Block), asked only for the rows drawn.
 	FoldLabel func(heading int) string
@@ -1983,9 +1988,15 @@ func (e *ScriptEditor) Key(name fyne.KeyName, extend bool) {
 		vertical(1)
 		return
 	case fyne.KeyPageUp:
+		if row == 0 && !e.shift && e.OnPageEdge != nil && e.OnPageEdge(-1) {
+			return
+		}
 		vertical(-e.pageRows())
 		return
 	case fyne.KeyPageDown:
+		if row >= len(e.layout.Rows)-1 && !e.shift && e.OnPageEdge != nil && e.OnPageEdge(1) {
+			return
+		}
 		vertical(e.pageRows())
 		return
 	}
