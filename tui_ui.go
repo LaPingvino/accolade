@@ -88,6 +88,16 @@ type tuiList struct {
 	esc func()
 	// tableRead: the Table Read's scene (tui_tableread.go)
 	tableRead bool
+	// hints are the list's own keys for the hint row (tui_hints.go);
+	// filters: typing narrows it (a choice); ask: a question's list
+	// (tui_ask.go), shown full screen even from the side pane
+	hints        []tuiKeyHint
+	filters, ask bool
+	// here, if set, are the rows of where the cursor is in the script
+	// (the side pane follows it, tui_side.go); say, a line under the
+	// title that follows it too
+	here func() []int
+	say  func() string
 }
 
 // tuiRow is a row of a list; act is what Enter does with it.
@@ -624,6 +634,7 @@ var tuiExRuns = map[string]func(t *tuiSession, arg string) error{
 		return nil
 	},
 	"draft":            (*tuiSession).saveVersionArg,
+	"side":             (*tuiSession).sideArg,
 	"next-heading":     func(t *tuiSession, _ string) error { return t.headingStep(1) },
 	"previous-heading": func(t *tuiSession, _ string) error { return t.headingStep(-1) },
 }
@@ -631,6 +642,9 @@ var tuiExRuns = map[string]func(t *tuiSession, arg string) error{
 // runCommand gives a registry command in the terminal, or says where it
 // is in the window.
 func (t *tuiSession) runCommand(c *command, arg string) error {
+	if k, ok := sideKindFor(c.id); ok && arg == "" && c.applies(t.cmdEnv()) && t.showInSide(k) { // beside the script, on a wide terminal
+		return nil
+	}
 	switch {
 	case c.tui.run != nil:
 		return c.tui.run(t, arg)
@@ -681,17 +695,39 @@ func (t *tuiSession) headingStep(dir int) error {
 
 // showList opens a list, its first row chosen.
 func (t *tuiSession) showList(l *tuiList) {
-	t.list = l
 	if len(l.rows) == 0 {
 		l.rows = []tuiRow{{text: T("(empty)")}}
 	}
+	if !l.ask && t.sideTook(l) { // the side pane's (tui_side.go)
+		return
+	}
+	t.list = l
+}
+
+// shownList is the list the keys go to: the one over the text, else the
+// side pane's while it has the keyboard; nil if none.
+func (t *tuiSession) shownList() *tuiList {
+	if t.list != nil {
+		return t.list
+	}
+	if sd := t.sideShown(); sd != nil && sd.focus {
+		return sd.list()
+	}
+	return nil
 }
 
 // showOpenItems lists what is open in the script: to-dos, notes, cuts,
 // beats, revision notes, import notes; Enter goes to one.
 func (t *tuiSession) showOpenItems() {
 	l := &tuiList{title: cmd("view.notes").labelIn(t.cmdEnv())}
-	for _, it := range t.openItems() {
+	items := t.openItems()
+	l.here = func() []int {
+		if i := t.currentIn(t.ed, items, t.ed.CursorOffset()); i >= 0 {
+			return []int{i}
+		}
+		return nil
+	}
+	for _, it := range items {
 		start := it.Start
 		l.rows = append(l.rows, tuiRow{text: fmt.Sprintf("%s · %d: %s", it.Kind, it.Line+1, firstLine(itemWords(it))),
 			act: func() { t.ed.Navigate(func(b *buffer.Buffer) { b.SetCursor(min(start, b.Len()), false) }) }})
@@ -793,8 +829,18 @@ func (t *tuiSession) showTakes() error {
 // showImportNotes lists the import notes: Enter goes to one, 1–9 take
 // its alternative, k keeps its reading.
 func (t *tuiSession) showImportNotes() {
-	l := &tuiList{title: cmd("view.importNotes").labelIn(t.cmdEnv()), keys: T("Enter: go to it · 1–9: take that alternative · k: keep the reading")}
+	l := &tuiList{title: cmd("view.importNotes").labelIn(t.cmdEnv()), keys: T("Enter: go to it · 1–9: take that alternative · k: keep the reading"),
+		hints: []tuiKeyHint{{key: "1–9", label: cmd("revision.take").labelIn(t.cmdEnv())}, {key: "k", label: cmd("revision.keepReading").labelIn(t.cmdEnv())}}}
 	notes := importNotesOf(t.ed.Text())
+	l.here = func() []int {
+		line, _ := t.ed.Buffer().Position(t.ed.CursorOffset())
+		for i, n := range notes {
+			if n.Line == line {
+				return []int{i}
+			}
+		}
+		return nil
+	}
 	for _, n := range notes {
 		start := n.Start
 		l.rows = append(l.rows, tuiRow{text: fmt.Sprintf("%d: %s — %s", n.Line+1, doubtWords(n), doubtReason(n.Doubt)),
@@ -839,7 +885,8 @@ func (t *tuiSession) showVersions(compare bool) error {
 		title = cmd("collab.compare").labelIn(t.cmdEnv())
 	}
 	l := &tuiList{title: strings.TrimSuffix(title, "…"),
-		keys: T("Enter: compare with the script now · d: step through its differences with F8 · s: save a version")}
+		keys:  T("Enter: compare with the script now · d: step through its differences with F8 · s: save a version"),
+		hints: []tuiKeyHint{{key: "d", label: cmd("versions.since").labelIn(t.cmdEnv())}, {key: "s", label: cmd("file.saveDraft").labelIn(t.cmdEnv())}}}
 	for _, d := range ds {
 		l.rows = append(l.rows, tuiRow{text: draftLabel(d), act: func() {
 			if err := t.compareWith(d); err != nil {

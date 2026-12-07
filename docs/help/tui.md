@@ -10,7 +10,9 @@ Plain `accolade film.fountain` starts here too when there is no display to open 
 
 - **The top row:** the file's name, `[+]` while it has changes not saved.
 - **The text:** laid out as the window lays it out — the script format's columns (cues and dialogue indented), scene headings in bold and colour, cues bold, parentheticals, transitions and notes quieter. A Markdown document is a column of prose, its emphasis shown.
+- **The side pane:** on a terminal wide enough, a list beside the script (below).
 - **The info row:** the keys' mode (`-- NORMAL --` with vim or helix keys), the cursor's element (Scene Heading, Character, Dialogue …) and its line and column; while the script is shared, how many others are here and who, each with the line they are on.
+- **The keys row:** the few keys that matter where you are — writing, the side pane, a list, the menu, a question, a part open alone — each key then what it does, as many as fit. Preferences > Show the keys row turns it off; **F1** lists them all.
 - **The bottom line:** what happened (saved, found, a version kept), and where a command asks for something — the command line, a name, a search — what you type.
 
 ## Keys
@@ -19,18 +21,29 @@ The editor keys are the window's, as Preferences > Look & Keys > Editor keys set
 
 - **:** (Escape with the standard keys) — the command line: every command, Accolade's own and vim's, completed with Tab, Up and Down for the ones given before ([Ex Commands](ex.md)). `:w` saves, `:q` closes, `:wq` both; `:e file` opens another; `:scene 12` goes to a scene; `:help` and a command or page explain it.
 - **F10** — the menu bar: the window's menus, made from the same list of commands. Left and Right go from menu to menu, Up and Down through its commands, a letter to the next one starting with it, Enter gives it, Escape closes. The bottom line says which is chosen.
-- **F1** — this page. **F8** and **Shift+F8** — the next and previous open item: to-dos, notes, cuts, beats without a scene, revision notes, import notes and, after choosing a version, the differences from it, each said on the bottom line, as the Revision tab's Next and Previous.
+- **F1** — the keys of where you are (writing, the side pane, a list), then this page. **F8** and **Shift+F8** — the next and previous open item: to-dos, notes, cuts, beats without a scene, revision notes, import notes and, after choosing a version, the differences from it, each said on the bottom line, as the Revision tab's Next and Previous.
 - **Ctrl** keys — the window's shortcuts of the commands that work here: Ctrl+S saves, Ctrl+F finds, Ctrl+B bold … ; Ctrl+Z, Ctrl+Y, Ctrl+A and Ctrl+X, Ctrl+C, Ctrl+V (the terminal's own clipboard). **Ctrl+Q** closes (asking if there are changes).
 
 ## Lists
 
-Some commands show a list over the text: Up and Down choose, Enter acts on the row, Escape closes.
+Some commands show a list over the text (on a wide terminal, the side pane's beside it): Up and Down choose, Enter acts on the row, Escape closes.
 
 - **Outline** (View > Outline, `:outline`): the sections and scenes, numbered; Enter goes there.
 - **Notes** (View > Notes): to-dos, notes, cuts, beats and revision notes; Enter goes there.
 - **Import Notes** (View > Import Notes): the readings a PDF import was in doubt about; Enter goes there, **1** to **9** take that alternative, **k** keeps the reading. At the cursor, Take Alternative and Keep Reading do the same for one.
 - **Versions** (Versions > Versions…): newest first. **Enter** compares one with the script now as a word diff, by scene: each change said in a phrase, then its words, what was cut in `[- -]`, what was added in `{+ +}`. **d** makes F8 step through its differences in the script; **s** saves a new version (Save Version…, `:draft name`).
 - **Help pages** and **Cheat Sheets**: to read; Enter on a line with a link follows it.
+
+## The side pane
+
+A screenplay is about 60 columns wide; a terminal is often twice that. When the terminal is wide enough for the script at its format's columns, a rule and a pane of at least 32 columns (94 columns for a US screenplay), the lists show beside the script instead of over it: the **outline** and the **cards**, the **notes** and the **import notes**, the Revision tab's **open items**, the **characters**, the **versions** and **Compare**, and the **source** the script adapts. They are the same lists as full screen, and do the same.
+
+- **Opening one:** its command (View > Outline, View > Notes, Versions > Versions…, View > Source Pane …) or `:side outline` (`cards`, `notes`, `import-notes`, `revision`, `characters`, `versions`, `compare`, `source`). On a narrower terminal they open full screen, as before.
+- **It follows the cursor:** the scene the cursor is in is marked `▸` in the outline and the cards, the item at the cursor among the open items and notes, the character whose cue it is. The source marks the passages the cursor's part adapts (the part around it's, if it has none of its own) and says under its title where they are, as the window's Source pane lights them.
+- **F6** gives the pane the keyboard and back (`:side` too); **Escape** goes back to the script. With the keyboard, Up and Down choose, and the bottom line says the row. **Enter** does what it does full screen: goes to the scene, the item or the part that adapts a passage (and back to the script), compares a version, lists a character's commands (in the pane: Escape goes back to the characters). The open items take **d** Done, **r** Restore, **x** Dismiss, **k** Keep, **e** Edit, **t** Take Theirs, **m** Keep Mine.
+- **q** in the pane, `:side off` or View > Side Panes close it. The pane open is remembered for the next time.
+
+Typing is never slowed by it: the pane's list is made again once you pause.
 
 ## Opening, importing and exporting
 
@@ -75,9 +88,9 @@ What runs this way: **Rename Everywhere**, Merge Into, Add Alias and Not a Chara
 
 - **Writing:** Character Name… and Inside or Outside… are lists (the script's speakers, the most first; INT., EXT., INT./EXT. in the script's language); New Character, New Scene… (and New Scene from Beat), New Unsorted Note and a Markdown Table… are asked as forms, New Scene's heading said under its fields as it is filled in.
 - **Fix Lines Like This…** is a list: the line at the cursor, Change it to (typed on the bottom line: the correction that does that is made), the correction in words and its fields as a form, what it matches and what they become; **a** applies it (one undo step, kept in the script's Fix-Up block if Keep it with the script is on), **c** copies it to My Corrections, **d** removes one; the script's own corrections, yours and the ready-made ones below, Enter loads one. After an import the Fix-Up tab's commands run here too.
-- **Folding:** Fold or Unfold Here, Fold All, Headings Only, Unfold All, vim's z keys and Tab at a heading's start fold as in the window: a folded heading ends in `…`, Accolade's blocks at the script's end show as one line each. **Open Alone**, Zoom In and Out, Next and Previous Part, Dialogue Only and Hide Title Page show a part by itself; the info row names it (Script › Act One › Scene 1), and the cursor never rests on what is hidden.
+- **Folding:** Fold or Unfold Here, Fold All, Headings Only, Unfold All, vim's z keys and Tab at a heading's start fold as in the window: a folded heading ends in `…`, Accolade's blocks at the script's end show as one line each. **Open Alone**, Zoom In and Out, Next and Previous Part, Dialogue Only and Hide Title Page show a part by itself; the info row names it (Open alone: Script › Act One › Scene 1) and the keys row says the way out (Show All) and on, and the cursor never rests on what is hidden. **Page Down** at the end of the part goes to the next part, **Page Up** at its top to the one before; within a longer part they page as ever. The window's Page Down and Page Up do the same.
 - **The Table Read** (View > Table Read) shows a scene at a time as text: the heading, the narrator's mark, each cue with a letter for its actor's tint and the speech under it. **→** or **Space** is the next scene, **←** the one before, **p** picks what is read (from, to, a character's scenes, a tag's), **n** and **t** switch the narrator and the tints, Enter on a line goes there in the script. There is no sound.
 
 ## What is the window's
 
-Full parity with the window is not the aim: the page view and the preview, the cards' grid and timeline, the source beside the script, the Table Read's full screen, and the window's looks stay in the window. They are still in the terminal's menu, marked "(in the window)", and giving one says where it is in Accolade's window — and, where Lexington's command line does the same, its line, such as `lexington -i film.fountain -o film.pdf` for Print.
+Full parity with the window is not the aim: the page view and the preview, the cards' grid and timeline, linking the source (the source itself shows beside the script: the side pane), the Table Read's full screen, and the window's looks stay in the window. They are still in the terminal's menu, marked "(in the window)", and giving one says where it is in Accolade's window — and, where Lexington's command line does the same, its line, such as `lexington -i film.fountain -o film.pdf` for Print.

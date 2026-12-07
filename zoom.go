@@ -730,6 +730,19 @@ func (w zm) zoomPage(dir int) {
 	w.zoomTo(at, false)
 }
 
+// pageEdge is the editor's OnPageEdge: Page Down on the last line of the
+// part open alone goes on to the next part (Page Up on its first, to the
+// one before), as Next Part and Previous Part do; within a longer part
+// they page as ever, so it is never a dead end (Joop: Open Alone "can
+// kinda get you stuck"). Nothing open alone: false, the key pages.
+func (w zm) pageEdge(dir int) bool {
+	if !w.z().on || !w.zoomEditor() {
+		return false
+	}
+	w.zoomPage(dir)
+	return true
+}
+
 // pageEnd says there is no part that way.
 func pageEnd(kind nodeKind, dir int) string {
 	switch {

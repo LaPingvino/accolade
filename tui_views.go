@@ -30,7 +30,8 @@ func (t *tuiSession) showCards(title string) {
 			}
 		}
 	}
-	l := &tuiList{title: title, keys: T("Enter: go there · Alt+Up/Down: move it · Alt+Left/Right: promote, demote · Escape: close")}
+	l := &tuiList{title: title, keys: T("Enter: go there · Alt+Up/Down: move it · Alt+Left/Right: promote, demote · Escape: close"),
+		hints: []tuiKeyHint{{key: "Alt+↑↓", label: cmd("structure.up").labelIn(t.cmdEnv())}, {key: "Alt+←→", label: cmd("structure.promote").labelIn(t.cmdEnv())}}}
 	cur, _ := t.ed.Buffer().Position(t.ed.CursorOffset())
 	lineOf := map[int]int{} // a row's item's line (-1: a row under it)
 	scene := 0
@@ -63,6 +64,25 @@ func (t *tuiSession) showCards(title string) {
 				l.rows = append(l.rows, tuiRow{text: under + T("Tags") + ": " + strings.Join(slices.Compact(ts), "; ")})
 			}
 		}
+	}
+	var heads [][2]int // each item's row and line, in order
+	for row := range l.rows {
+		if line, ok := lineOf[row]; ok {
+			heads = append(heads, [2]int{row, line})
+		}
+	}
+	l.here = func() []int { // the item the cursor is in: the last starting before it
+		line, _ := t.ed.Buffer().Position(t.ed.CursorOffset())
+		at := -1
+		for _, h := range heads {
+			if h[1] <= line {
+				at = h[0]
+			}
+		}
+		if at < 0 {
+			return nil
+		}
+		return []int{at}
 	}
 	moves := map[string]structure.Op{"Up": structure.MoveUp, "Down": structure.MoveDown, "Left": structure.Promote, "Right": structure.Demote}
 	l.more = func(k tuiKey, row int) bool {

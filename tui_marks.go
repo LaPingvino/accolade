@@ -147,6 +147,18 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 		"session.leave":         func(t *tuiSession, _ string) error { t.leaveShared(); return nil },
 		"help.online":           func(t *tuiSession, _ string) error { t.helpOnline(false); return nil },
 		"help.report":           func(t *tuiSession, _ string) error { t.helpOnline(true); return nil },
+		// the side pane (tui_side.go): the source's list, F6 between it
+		// and the script, Side Panes in and out
+		"view.source":       func(t *tuiSession, _ string) error { t.showSourceList(); return nil },
+		"view.nextPane":     func(t *tuiSession, _ string) error { return t.switchSide() },
+		"view.previousPane": func(t *tuiSession, _ string) error { return t.switchSide() },
+		"view.dock": func(t *tuiSession, _ string) error {
+			if t.side != nil {
+				t.closeSide()
+				return nil
+			}
+			return t.switchSide()
+		},
 	}
 }
 
@@ -178,7 +190,7 @@ var tuiWindowOnly = map[string]string{
 	"source.choose": "", "source.saveAs": "", "source.keepInside": "", "source.link": "", "source.newScene": "",
 	"source.show": "", "source.openAlone": "", "source.goScene": "", "source.next": "", "source.previous": "",
 	"source.linkUp": "", "source.linkGuess": "", "source.update": "", "source.sections": "", "source.middle": "",
-	"source.learned": "", "source.lock": "", "source.unlock": "", "source.relinkFromHere": "", "view.source": "",
+	"source.learned": "", "source.lock": "", "source.unlock": "", "source.relinkFromHere": "",
 	// Production
 	"production.showTags":  "",
 	"production.breakdown": "", "view.production": "",
@@ -188,8 +200,8 @@ var tuiWindowOnly = map[string]string{
 	// View
 	"view.preview":       tuiExportPDF,
 	"view.timelineStrip": "", "view.fullscreen": "",
-	"view.nextPane": "", "view.previousPane": "", "view.keyTips": "",
-	"view.references": "", "view.changes": "", "view.dock": "", "view.paneTop": "", "view.paneBottom": "",
+	"view.keyTips": "",
+	"view.references": "", "view.changes": "", "view.paneTop": "", "view.paneBottom": "",
 	"view.paneMiddle": "", "view.paneSide": "", "view.midNext": "", "view.midPrev": "", "view.stages": "",
 	"view.ribbonLock": "", "view.topRowAdd": "", "view.topRowReset": "", "view.tip": "",
 	// Structure: the moves carry the breakdown, schedule and numbers

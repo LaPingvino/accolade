@@ -44,6 +44,7 @@ func (s *Settings) loadDefaults() {
 		"font-size":         12,
 		"auto-indent":       true,
 		"show-line-numbers": false,
+		tuiHintsPref:        true, // the terminal's hint row (tui_hints.go)
 
 		// Flexible or Rigid (versions_style.go): how versions and revisions work
 		revisionStylePref: defaultStyle,

@@ -92,6 +92,7 @@ func tuiPrefs() []tuiPref {
 			[]string{"10A", "A11"}, trAll(sceneLetterings)),
 		choicePref(revisionMarksPref, "Revision marks since:", "The changed lines once issued: in the margin, and as * in the PDF",
 			[]string{"last", "all"}, trAll(revisionMarkChoices)),
+		checkPref(tuiHintsPref, TL("Show the keys row"), TL("The few keys that matter where you are, over the bottom line (F1 lists them all)")),
 		choicePref(uiLanguagePref, "Interface Language", "Accolade's menus, buttons and messages", ui, uiNames),
 		{key: "your-name", label: "Your name:", hint: "What the others see by your changes when you share a script.",
 			field: func(s *Settings) askField {

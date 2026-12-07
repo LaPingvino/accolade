@@ -35,7 +35,7 @@ func pagedScript() string {
 // tuiTo puts the open list's cursor on the row saying what.
 func tuiTo(t *testing.T, m *tuiTerm, what string) {
 	t.Helper()
-	l := m.t.list
+	l := m.t.shownList()
 	if l == nil {
 		t.Fatalf("no list open to find %q in (%s)", what, m.t.status)
 	}
@@ -163,22 +163,22 @@ func TestPageSetupBothFrontEnds(t *testing.T) {
 	}
 	m, ts := tuiOn(t, w.settings, path)
 	tuiType(m, "<Esc>page-setup<Enter>")
-	if ts.list == nil || !strings.Contains(ts.list.title, "Page Setup") {
-		t.Fatalf("no Page Setup: %+v (%s)", ts.list, ts.status)
+	if ts.shownList() == nil || !strings.Contains(ts.shownList().title, "Page Setup") {
+		t.Fatalf("no Page Setup: %+v (%s)", ts.shownList(), ts.status)
 	}
 	section := func(name string) {
 		t.Helper()
 		tuiTo(t, m, name+":")
 		tuiType(m, "<Enter>")
-		if ts.list == nil || !strings.Contains(ts.list.title, name) {
-			t.Fatalf("no form %q: %+v", name, ts.list)
+		if ts.shownList() == nil || !strings.Contains(ts.shownList().title, name) {
+			t.Fatalf("no form %q: %+v", name, ts.shownList())
 		}
 	}
 	save := func() {
 		t.Helper()
 		tuiType(m, "<C-s>")
-		if ts.list == nil || !strings.Contains(ts.list.title, "Page Setup") || ts.status != "Page setup saved" {
-			t.Fatalf("not back at the sections after Save: %+v (%s)", ts.list, ts.status)
+		if ts.shownList() == nil || !strings.Contains(ts.shownList().title, "Page Setup") || ts.status != "Page setup saved" {
+			t.Fatalf("not back at the sections after Save: %+v (%s)", ts.shownList(), ts.status)
 		}
 	}
 	check := func(note string) {
@@ -201,8 +201,8 @@ func TestPageSetupBothFrontEnds(t *testing.T) {
 	// Escape goes back to the sections, nothing kept
 	check("Title page")
 	tuiType(m, "<Esc>")
-	if ts.list == nil || !strings.Contains(ts.list.title, "Page Setup") || !ts.pageSetup().titlePage || ts.pageSetup().numberScenes {
-		t.Fatalf("Escape: %+v, %+v", ts.list, ts.pageSetup())
+	if ts.shownList() == nil || !strings.Contains(ts.shownList().title, "Page Setup") || !ts.pageSetup().titlePage || ts.pageSetup().numberScenes {
+		t.Fatalf("Escape: %+v, %+v", ts.shownList(), ts.pageSetup())
 	}
 	section("Title page and scenes")
 	tuiPick(t, m, "Title page:", names[1])
@@ -295,13 +295,13 @@ func TestTUIPageSetupScriptHeader(t *testing.T) {
 	t.Cleanup(func() { w.settings.SetString("script-format", format) })
 	tuiTo(t, m, "Script format:")
 	tuiType(m, "<Enter><Down><Enter>")
-	if ts.scriptFormatKey() == format || ts.list == nil || !strings.Contains(ts.list.title, "Page Setup") {
-		t.Fatalf("the script format: %q (was %q), %+v", ts.scriptFormatKey(), format, ts.list)
+	if ts.scriptFormatKey() == format || ts.shownList() == nil || !strings.Contains(ts.shownList().title, "Page Setup") {
+		t.Fatalf("the script format: %q (was %q), %+v", ts.scriptFormatKey(), format, ts.shownList())
 	}
 	tuiTo(t, m, "Header and footer:")
 	tuiType(m, "<Enter>")
 	tuiTo(t, m, "Header:")
-	if r := ts.list.rows[ts.list.at].text; !strings.HasSuffix(r, "Old | %p.") {
+	if r := ts.shownList().rows[ts.shownList().at].text; !strings.HasSuffix(r, "Old | %p.") {
 		t.Fatalf("the header shown: %q", r)
 	}
 	tuiTo(t, m, "{{HEADER}}") // the note says whose it is

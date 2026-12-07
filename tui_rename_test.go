@@ -75,8 +75,8 @@ func TestFileRenameBothFrontEnds(t *testing.T) {
 	before := renameState(t, &w2.docFile, dir2)
 	m, ts := tuiOn(t, w2.settings, p2)
 	tuiType(m, "<Esc>rename-file<Enter>")
-	if ts.list == nil || ts.list.title != "Rename Script" {
-		t.Fatalf("no form: %+v (%s)", ts.list, ts.status)
+	if ts.shownList() == nil || ts.shownList().title != "Rename Script" {
+		t.Fatalf("no form: %+v (%s)", ts.shownList(), ts.status)
 	}
 	if !onScreen(m.s.(tcell.SimulationScreen), "Becomes: story.fountain") {
 		t.Error("the form does not say what it becomes")

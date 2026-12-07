@@ -58,6 +58,7 @@ func newScriptEditor(w *MainWindow) *editor.ScriptEditor {
 		w.scriptFolds.blocks = true // Accolade's own blocks fold away (block_folds.go)
 		e.Hidden = w.zoomHidden     // a part open alone, the title page hidden (zoom.go)
 		e.OnHidden = w.zoomReach
+		e.OnPageEdge = w.zm().pageEdge // Page Down past the part open alone: the next part
 		e.Chips = w.editorChips // and its links and storyboard frames are chips (link_chips.go, storyboard.go)
 		e.OnChipPressed = w.chipPressed
 		e.OnChipTapped = w.chipTapped

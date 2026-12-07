@@ -47,19 +47,8 @@ type sourcePane struct {
 	w  *MainWindow
 	of docKey // the script it follows (state.go)
 
-	ref      sourceRef // where the source is
-	modTime  time.Time
-	size     int64
-	src      string
-	passages []passage
-	err      error
+	sourceState // the source read, its passages and the links into them (source_state.go)
 
-	model    *sourceModel
-	modelFor string       // the script text the model was made from
-	matcher  *linkMatcher // the passages' links found, kept while they stay
-	tree     *adaptTree   // the script's parts and the links each holds (adapt_tree.go), for modelFor
-
-	text    *sourceText          // the source as the reader shows it (source_text.go)
 	reader  *editor.ScriptEditor // the source to read and select from (source_view.go)
 	readerV fyne.CanvasObject    // in its scroll
 	here    int                  // the part of the script the cursor is in (tree's), as lit
@@ -71,7 +60,6 @@ type sourcePane struct {
 	cycle   int      // which of the parts there Go to the Script went to last
 	offered int      // the selection's first passage, for the suggestions (-1 none)
 
-	changed  map[int]bool // linked passages changed since they were linked
 	base     sourceBase   // what "changed since the script was linked" is measured from (source_base.go)
 	linksOf  docKey       // the script hadLinks is of: whether it linked a passage when last looked (linksSeen)
 	hadLinks bool
@@ -85,7 +73,6 @@ type sourcePane struct {
 	linkUpDialog           dialog.Dialog // Link Up the Script… as shown
 	seedAsked              bool          // an unwritten script offered to start from the source
 
-	screenplay bool            // the source reads as a screenplay: compared, not adapted (screenplay_source.go)
 	sp         *screenplayView // its body
 
 	reading    *storyread.Reading // what the source shows (source_reading.go)
@@ -115,7 +102,7 @@ type sourcePane struct {
 }
 
 func newSourcePane(w *MainWindow) *sourcePane {
-	s := &sourcePane{w: w, offered: -1, here: -1, ref: sourceRef{Origin: -1}} // none read yet: the first load shows what there is, the empty state too
+	s := &sourcePane{w: w, offered: -1, here: -1, sourceState: sourceState{ref: sourceRef{Origin: -1}}} // none read yet: the first load shows what there is, the empty state too
 	s.title = widget.NewLabelWithStyle("", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	s.title.Truncation = fyne.TextTruncateEllipsis
 	s.info = wrappedLabel("")
@@ -361,17 +348,11 @@ func (s *sourcePane) showBody() {
 // current is the model of the script as it is now, made again if the
 // script changed.
 func (s *sourcePane) current() *sourceModel {
-	text := s.w.textEditor.Text()
-	if s.model == nil || !sameString(s.modelFor, text) {
-		if s.matcher == nil || !samePassages(s.matcher.ps, s.passages) {
-			s.matcher = matcherFor(s.passages)
-			defer s.w.textEditor.RedrawMarks() // the chips count the passages again (link_chips.go)
-		}
-		s.model, s.modelFor = newSourceModelWith(s.matcher, text, s.w.sceneStarts()), text
-		s.model.guessEnd = s.guessEnd()
-		s.tree = adaptTreeOf(text, s.w.sceneStarts(), s.model.links)
+	m, fresh := s.modelOf(s.w.textEditor.Text(), s.w.sceneStarts(), s.guessEnd)
+	if fresh {
+		s.w.textEditor.RedrawMarks() // the chips count the passages again (link_chips.go)
 	}
-	return s.model
+	return m
 }
 
 // changedIn reports whether a passage the link found is in changed.
