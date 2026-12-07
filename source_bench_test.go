@@ -367,7 +367,7 @@ func benchWindowWith(b *testing.B, md, script string, inside bool) (*MainWindow,
 
 // newBenchWindow is newDialogTestWindow for a benchmark.
 func newBenchWindow(b *testing.B) (*MainWindow, *Application) {
-	b.Setenv("HOME", b.TempDir())
+	setTestHome(b)
 	b.Setenv("XDG_CONFIG_HOME", b.TempDir())
 	b.Setenv("XDG_DATA_HOME", b.TempDir())
 	a := test.NewApp()

@@ -159,8 +159,10 @@ func TestPreferencesFontShot(t *testing.T) {
 // The saved theme is the window's from the start (set before the window
 // is built), and a second window does not theme the app again.
 func TestNewWindowTakesTheSavedTheme(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	setTestHome(t)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	resetSettings()
+	t.Cleanup(resetSettings)
 	s := GetSettings()
 	s.SetString("theme", "dark")
 	t.Cleanup(func() { s.SetString("theme", "system") })

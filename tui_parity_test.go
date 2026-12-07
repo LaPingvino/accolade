@@ -78,7 +78,7 @@ func openInWindow(t *testing.T, path string) openedSnap {
 // openInTUI opens path in a terminal session, as accolade --tui path.
 func openInTUI(t *testing.T, path string) openedSnap {
 	t.Helper()
-	t.Setenv("HOME", t.TempDir())
+	setTestHome(t)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	ts, err := newTUISession(NewSettings(), path)
@@ -222,7 +222,7 @@ func TestTUIImportKeptOnSave(t *testing.T) {
 		{"key.celtx", "key.accolade", ""},
 	} {
 		t.Run(c.to, func(t *testing.T) {
-			t.Setenv("HOME", t.TempDir())
+			setTestHome(t)
 			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 			t.Setenv("XDG_DATA_HOME", t.TempDir())
 			settings := NewSettings()

@@ -30,8 +30,10 @@ func TestScreenshots(t *testing.T) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("HOME", t.TempDir())
+	setTestHome(t)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	resetSettings()
+	t.Cleanup(resetSettings)
 	a := test.NewApp()
 	t.Cleanup(a.Quit)
 	w := NewMainWindow(&Application{fyneApp: a})
@@ -64,8 +66,10 @@ func TestMarkdownScreenshots(t *testing.T) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("HOME", t.TempDir())
+	setTestHome(t)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	resetSettings()
+	t.Cleanup(resetSettings)
 	a := test.NewApp()
 	t.Cleanup(a.Quit)
 	w := NewMainWindow(&Application{fyneApp: a})
@@ -713,8 +717,10 @@ func TestFunScreenshot(t *testing.T) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("HOME", t.TempDir())
+	setTestHome(t)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	resetSettings()
+	t.Cleanup(resetSettings)
 	a := test.NewApp()
 	t.Cleanup(a.Quit)
 	w := NewMainWindow(&Application{fyneApp: a})

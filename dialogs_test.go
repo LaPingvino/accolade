@@ -14,10 +14,21 @@ import (
 	"fyne.io/fyne/v2/widget"
 )
 
+// setTestHome isolates HOME and USERPROFILE (Windows) to a fresh temp folder.
+func setTestHome(t testing.TB) string {
+	t.Helper()
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	return home
+}
+
 func newDialogTestWindow(t *testing.T) (*MainWindow, *Application) {
 	t.Helper()
-	t.Setenv("HOME", t.TempDir())
+	setTestHome(t)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	resetSettings()
+	t.Cleanup(resetSettings)
 	a := test.NewApp()
 	t.Cleanup(a.Quit)
 	app := &Application{fyneApp: a}

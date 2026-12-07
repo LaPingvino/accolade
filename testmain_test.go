@@ -55,6 +55,7 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	os.Setenv("HOME", home)
+	os.Setenv("USERPROFILE", home) // Windows: os.UserHomeDir reads USERPROFILE
 	// the pages OCR read, kept: in the test home, not the user's cache
 	ocrCacheDir = func() string { return filepath.Join(home, ".cache", "accolade", "ocr") }
 	// the browser that prints PDFs keeps the real home: Chrome on macOS
@@ -64,6 +65,8 @@ func TestMain(m *testing.M) {
 		for i, kv := range env {
 			if strings.HasPrefix(kv, "HOME=") {
 				env[i] = "HOME=" + realHome
+			} else if strings.HasPrefix(kv, "USERPROFILE=") {
+				env[i] = "USERPROFILE=" + realHome
 			}
 		}
 		return env
