@@ -61,6 +61,7 @@ func (t *tuiSession) attachFolds() {
 	e.Headings = nil      // no fold marks' column: the folded heading's " …" says it
 	e.Hidden = func() [][2]int { return zm{t}.zoomHidden() }
 	e.OnHidden = func(line int) bool { return zm{t}.zoomReach(line) }
+	e.OnPageEdge = func(dir int) bool { return zm{t}.pageEdge(dir) }
 	t.vim.fold = func(c rune) {
 		f := t.folds
 		switch c {
@@ -136,5 +137,5 @@ func (t *tuiSession) zoomSaid() string {
 		return ""
 	}
 	names, _ := zm{t}.crumbs()
-	return strings.Join(names, " › ")
+	return T("Open alone: %s", strings.Join(names, " › "))
 }

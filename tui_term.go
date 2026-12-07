@@ -175,6 +175,42 @@ type tuiTerm struct {
 	// pasting: a bracketed paste is coming in, its text so far in paste
 	pasting bool
 	paste   []rune
+	// lay is the screen's parts as drawn last; clip, while set, is the
+	// column drawing stops at (the script's edge, the pane beside it);
+	// sideTop the pane's first row shown
+	lay     tuiLayout
+	clip    int
+	sideTop int
+}
+
+// tuiLayout is where the screen's parts are: the script's columns, the
+// side pane's (none: 0 wide), the rows of the text, the info row, the
+// hint row (-1: off) and the bottom line.
+type tuiLayout struct {
+	textCols, paneX, paneCols int
+	body                      int // the text's rows, from row 1
+	info, hints, line         int
+	// need is how wide the terminal must be for a pane: the format's
+	// columns (and the line numbers'), the rule, the pane's least
+	need int
+}
+
+// tuiLayoutOf lays a w×h screen out: the script at its format's page
+// columns (page, gutter: the line numbers') on the left and, if a pane
+// is open (pane) and the terminal is wide enough for it, the pane in the
+// rest after a rule; the hint row over the bottom line if hints.
+func tuiLayoutOf(w, h, page, gutter int, pane, hints bool) tuiLayout {
+	l := tuiLayout{textCols: w, info: h - 2, hints: -1, line: h - 1}
+	if hints {
+		l.info, l.hints = h-3, h-2
+	}
+	l.body = max(l.info-1, 1)
+	left := page + gutter
+	l.need = left + 1 + tuiSideMin
+	if pane && page > 0 && w >= l.need {
+		l.textCols, l.paneX, l.paneCols = left, left+1, w-left-1
+	}
+	return l
 }
 
 // pasteHere puts a paste where typing goes: in the line at the bottom
@@ -232,9 +268,27 @@ func tuiHint(t *tuiSession) string {
 }
 
 // bodyRows is how many rows the text (or a list) has.
-func (m *tuiTerm) bodyRows() int {
-	_, h := m.s.Size()
-	return max(h-3, 1)
+func (m *tuiTerm) bodyRows() int { return m.layout().body }
+
+// layout is the screen's parts now (tuiLayoutOf), and the session told
+// whether a side pane fits and how wide it is.
+func (m *tuiTerm) layout() tuiLayout {
+	t := m.t
+	w, h := m.s.Size()
+	page := t.ed.PageColumns
+	l := tuiLayoutOf(w, h, page, t.ed.GutterWidth(), true, t.keyHintsOn())
+	t.sideFits, t.sideWidthNeeded, t.screenCols = l.paneCols > 0, l.need, w
+	t.sideCols = 0
+	if l.paneCols > 0 {
+		t.sideCols = max(l.paneCols-2, 1) // the ▸ column
+	}
+	if t.side == nil {
+		l.textCols, l.paneX, l.paneCols = w, 0, 0
+	}
+	if !t.sideFits && t.side != nil && t.side.focus { // too narrow now: the keyboard back to the script
+		t.side.focus, t.side.sub = false, nil
+	}
+	return l
 }
 
 // handle takes an event.
@@ -294,6 +348,10 @@ func tuiKeyFrom(ev *tcell.EventKey) tuiKey {
 func (m *tuiTerm) key(k tuiKey) {
 	t := m.t
 	t.status = ""
+	if k.name == "F1" && t.line == nil { // the keys of where the keyboard is, and the help (tui_hints.go)
+		t.showKeys()
+		return
+	}
 	switch {
 	case t.line != nil:
 		t.lineKey(k)
@@ -311,13 +369,27 @@ func (m *tuiTerm) key(k tuiKey) {
 		}
 		return
 	}
+	if sd := t.sideShown(); sd != nil && sd.focus { // the side pane has the keyboard (tui_side.go)
+		switch {
+		case k.name == "F6" || k.name == "F8" || k.name == "F9" || k.name == "F10" || k.ctrl:
+			// the terminal's own keys, below
+		case k.r == ':' && !k.alt:
+			t.askEx("")
+			return
+		default:
+			t.sideKey(k, m.bodyRows()-2)
+			return
+		}
+	}
 	switch {
+	case k.name == "F6":
+		if err := t.switchSide(); err != nil {
+			t.setStatus(err.Error())
+		}
+		return
 	case k.name == "F10" || k.name == "F9":
 		t.openMenu()
 		t.setStatus(t.menuSaid())
-		return
-	case k.name == "F1":
-		t.showHelpPage("tui")
 		return
 	case k.name == "F8":
 		t.stepOpen(map[bool]int{true: -1, false: 1}[k.shift])
@@ -439,7 +511,7 @@ func kindStyleTUI(k syntax.Kind, markdown bool) tcell.Style {
 // put writes s at x, y in style, cut at the screen's width; it returns
 // the column after it.
 func (m *tuiTerm) put(x, y int, s string, style tcell.Style) int {
-	w, _ := m.s.Size()
+	w := m.right()
 	for _, r := range s {
 		if x >= w {
 			break
@@ -450,9 +522,19 @@ func (m *tuiTerm) put(x, y int, s string, style tcell.Style) int {
 	return x
 }
 
+// right is the column drawing stops at: the clip's, else the screen's
+// edge.
+func (m *tuiTerm) right() int {
+	w, _ := m.s.Size()
+	if m.clip > 0 {
+		return min(m.clip, w)
+	}
+	return w
+}
+
 // fill writes style over the rest of row y from x.
 func (m *tuiTerm) fill(x, y int, style tcell.Style) {
-	w, _ := m.s.Size()
+	w := m.right()
 	for ; x < w; x++ {
 		m.s.SetContent(x, y, ' ', nil, style)
 	}
@@ -463,8 +545,11 @@ func (m *tuiTerm) draw() {
 	t, s := m.t, m.s
 	s.Clear()
 	w, h := s.Size()
-	t.ed.SetColumns(max(w, 10))
-	t.ed.SetPageRows(m.bodyRows())
+	lay := m.layout()
+	m.lay = lay
+	t.ed.SetColumns(max(lay.textCols, 10))
+	t.ed.SetPageRows(lay.body)
+	t.followSide()
 	// the title row, or the menu bar
 	if t.menu != nil {
 		x := 0
@@ -488,14 +573,25 @@ func (m *tuiTerm) draw() {
 	if t.list != nil {
 		cx, cy = m.drawList()
 	} else {
+		m.clip = lay.textCols
 		cx, cy = m.drawText()
+		m.clip = 0
+		if sd := t.sideShown(); sd != nil && lay.paneCols > 0 {
+			if x, y := m.drawSide(sd, lay); sd.focus {
+				cx, cy = x, y
+			}
+		}
 	}
 	if t.menu != nil {
 		cx, cy = m.drawMenu()
 	}
-	// the info row: the keys' mode, the element, the place
-	x := m.put(0, h-2, m.info(), tuiBar)
-	m.fill(x, h-2, tuiBar)
+	// the info row: the keys' mode, the element, the place; the keys
+	// that matter now under it
+	x := m.put(0, lay.info, m.info(), tuiBar)
+	m.fill(x, lay.info, tuiBar)
+	if lay.hints >= 0 {
+		m.drawHints(lay.hints)
+	}
 	// the bottom line: what is asked, or the status
 	if l := t.line; l != nil {
 		x := m.put(0, h-1, l.prompt, tuiPlain)
@@ -613,7 +709,7 @@ func (m *tuiTerm) drawText() (cx, cy int) {
 		others[sp.Cursor] = true
 	}
 	pm := m.peerMarks()
-	w, _ := m.s.Size()
+	w := m.right()
 	for y := 0; y < body; y++ {
 		i := m.top + y
 		if i >= len(rows) {
@@ -801,6 +897,91 @@ func (m *tuiTerm) drawList() (cx, cy int) {
 		}
 	}
 	return cx, cy
+}
+
+// drawSide draws the side pane beside the script: a rule, its title, the
+// line that follows the cursor (the source's where), its rows, those of
+// the cursor's place marked ▸; the chosen row shown while the pane has
+// the keyboard, and its place given for the terminal's cursor.
+func (m *tuiTerm) drawSide(sd *tuiSide, lay tuiLayout) (cx, cy int) {
+	l := sd.list()
+	x0 := lay.paneX
+	for y := 1; y <= lay.body; y++ {
+		m.s.SetContent(lay.textCols, y, '│', nil, tuiQuiet)
+	}
+	title := tuiPlain.Bold(true)
+	if sd.focus {
+		title = title.Underline(true)
+	}
+	m.put(x0, 1, l.title, title)
+	y0 := 2
+	if l.say != nil {
+		if say := l.say(); say != "" {
+			m.put(x0, 2, say, tuiQuiet)
+			y0 = 3
+		}
+	}
+	room := max(lay.body-(y0-1), 1)
+	at := l.at
+	here := sd.sideHere()
+	if !sd.focus && len(here) > 0 { // in sight: the cursor's rows, the first of them
+		at = len(l.rows)
+		for r := range here {
+			at = min(at, r)
+		}
+	}
+	if at < m.sideTop {
+		m.sideTop = at
+	}
+	if at >= m.sideTop+room {
+		m.sideTop = at - room + 1
+	}
+	m.sideTop = max(min(m.sideTop, len(l.rows)-1), 0)
+	cx, cy = -1, -1
+	for k := 0; k < room; k++ {
+		i := m.sideTop + k
+		if i >= len(l.rows) {
+			break
+		}
+		style, mark := tuiPlain, "  "
+		if here[i] {
+			mark = "▸ "
+			if !sd.focus {
+				style = tuiPlain.Bold(true)
+			}
+		}
+		x := m.put(x0, y0+k, mark, style)
+		if i == l.at && sd.focus {
+			style = tuiChosen
+			cx, cy = x, y0+k
+		}
+		x = m.put(x, y0+k, l.rows[i].text, style)
+		if i == l.at && sd.focus {
+			m.fill(x, y0+k, style)
+		}
+	}
+	return cx, cy
+}
+
+// drawHints draws the hint row on row y: the keys that matter now
+// (tui_hints.go), each key marked, as many as fit.
+func (m *tuiTerm) drawHints(y int) {
+	w, _ := m.s.Size()
+	text, keys := hintsText(m.t.keyHints(), w, runewidth.StringWidth)
+	x := 0
+	col := 0
+	for _, r := range text {
+		st := tuiQuiet
+		for _, k := range keys {
+			if col >= k[0] && col < k[1] {
+				st = tuiBar
+			}
+		}
+		m.s.SetContent(x, y, r, nil, st)
+		rw := max(runewidth.RuneWidth(r), 1)
+		x += rw
+		col += rw
+	}
 }
 
 // drawMenu draws the open menu under its title, and gives the chosen

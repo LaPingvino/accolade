@@ -810,3 +810,33 @@ func replaceTextIn(e *editor.ScriptEditor, old, nw string) {
 		b.Group(func() { b.Replace(start, len(o)-end, string(n[start:len(n)-end])) })
 	})
 }
+
+// exSide is :side in the window: the dock's pane of that name shown and
+// focused (the others' lists: their commands), off the side panes out
+// of sight; none, Next Pane (F6). The terminal's is tui_side.go's.
+func (w *MainWindow) exSide(arg string) error {
+	switch strings.ToLower(strings.TrimSpace(arg)) {
+	case "":
+		w.cyclePane(1)
+		return nil
+	case "off", "close", "none":
+		if len(w.dock.visible(dockSheet)) > 0 {
+			w.dock.toggleAll()
+		}
+		return nil
+	}
+	k, ok := sideKindOf(arg)
+	if !ok {
+		return fmt.Errorf(T(":%s has no %q (Tab lists them)"), "side", arg)
+	}
+	c := cmd(k.cmd)
+	if !c.applies(w.cmdEnv()) {
+		return fmt.Errorf(T(":%s is not for this document (%s)"), "side "+sideName(k.id), strings.TrimSuffix(c.labelIn(w.cmdEnv()), "…"))
+	}
+	if p := w.dock.pane(k.id); p != nil {
+		w.showPane(k.id, true)
+		return nil
+	}
+	w.runByName(c, nil)
+	return nil
+}

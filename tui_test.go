@@ -367,11 +367,11 @@ func TestTUILists(t *testing.T) {
 	m, s := newTestTUI(t, text, "standard", 80, 24)
 	_ = m.t.runCommand(cmd("view.outline"), "")
 	m.draw()
-	if m.t.list == nil || !onScreen(s, "2. EXT. FIELD - NIGHT") {
+	if m.t.shownList() == nil || !onScreen(s, "2. EXT. FIELD - NIGHT") {
 		t.Fatalf("no scenes:\n%s", strings.Join(screenText(s), "\n"))
 	}
 	tuiType(m, "<Down><Enter>")
-	if line, _ := m.t.ed.Buffer().Position(m.t.ed.CursorOffset()); line != 4 || m.t.list != nil {
+	if line, _ := m.t.ed.Buffer().Position(m.t.ed.CursorOffset()); line != 4 || m.t.shownList() != nil {
 		t.Errorf("Enter on the second scene: line %d", line)
 	}
 	m.t.ed.SetCursorOffset(0)

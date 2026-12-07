@@ -84,6 +84,7 @@ Scenes are named by their labels, in the script's order: a scene's number as wri
 - **:exi[t]** — Save and close the window, as :wq
 - **:q[uit]** — Close the window (asks to save first); :q! closes it without saving
 - **:e[dit]** `[file]` — Open a file (in a new window if this one has work of its own); without one, the Open dialog
+- **:side** `[outline|cards|notes|import-notes|revision|characters|versions|compare|source|off]` — A list beside the script: the outline, the cards, the notes … ; off takes it away. Without one, from the script to the pane and back (F6)
 
 ## Writing
 
