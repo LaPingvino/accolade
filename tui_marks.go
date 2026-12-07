@@ -214,9 +214,6 @@ var tuiWindowOnly = map[string]string{
 	"preview.fit": tuiExportPDF, "preview.actual": tuiExportPDF, "preview.zoomIn": tuiExportPDF, "preview.zoomOut": tuiExportPDF, "preview.previousPage": tuiExportPDF,
 	"preview.nextPage": tuiExportPDF, "preview.openViewer": tuiExportPDF, "preview.pageSetup": tuiExportPDF,
 	"preview.text": tuiExportPDF, "preview.pages": tuiExportPDF, "preview.refresh": tuiExportPDF, "preview.follow": tuiExportPDF, "preview.close": tuiExportPDF,
-	// the stripboard's
-	"strips.moveTo": "", "strips.up": "", "strips.down": "", "strips.unschedule": "", "strips.editDay": "", "strips.fold": "", "strips.unfold": "", "strips.byLocation": "", "strips.byCast": "",
-	"strips.open": "", "strips.checked": "", "strips.close": "",
 	// the cards'
 	"cards.grid": "", "cards.timeline": "", "cards.lanesCharacters": "", "cards.lanesTags": "", "cards.zoomIn": "",
 	"cards.zoomOut": "", "cards.makeOrder": "", "cards.newScene": "", "cards.foldSynopses": "", "cards.open": "",

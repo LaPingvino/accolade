@@ -805,3 +805,69 @@ func TestTUITableReadBothFrontEnds(t *testing.T) {
 		t.Error("a closed Table Read stepped")
 	}
 }
+
+// The Stripboard tab's commands as the terminal's menu items, on the
+// board's cursor: Move Strip Up, Unschedule Strip, Group by Location,
+// Undo Board Change, the same schedule as the window's; Fold All Days
+// leaves the days' heads; Close Stripboard closes it.
+func TestTUIStripCommandsBothFrontEnds(t *testing.T) {
+	const script = "INT. BARN - DAY\n\nRain.\n\nEXT. FIELD - NIGHT\n\nMud.\n\nINT. KITCHEN - DAY\n\nTea.\n"
+	w, _ := scriptWindow(t, script)
+	p2 := filepath.Join(t.TempDir(), "other.fountain")
+	os.WriteFile(p2, []byte(script), 0o644)
+	_, ts := tuiOn(t, w.settings, p2)
+	runCmd(w, "production.stripboard")
+	if err := ts.runCommand(cmd("production.stripboard"), ""); err != nil {
+		t.Fatal(err)
+	}
+	if !cmd("strips.up").applies(ts.cmdEnv()) {
+		t.Fatal("the board's commands are not in the terminal's menus with the board in front")
+	}
+	runCmd(w, "production.addDay")
+	_ = ts.runCommand(cmd("production.addDay"), "")
+	for _, sc := range []int{0, 2} {
+		moveStripIn(w, sc, 0, len(func() []int { _, _, p := scheduleFoundIn(w); return p.scenesOf(0) }()))
+		moveStripIn(ts, sc, 0, len(func() []int { _, _, p := scheduleFoundIn(ts); return p.scenesOf(0) }()))
+	}
+	ts.showStrips(-1, -1)
+	same := func(what string) {
+		t.Helper()
+		_, _, wp := scheduleFoundIn(w)
+		_, _, tp := scheduleFoundIn(ts)
+		if fmt.Sprint(wp.scenesOf(0)) != fmt.Sprint(tp.scenesOf(0)) {
+			t.Errorf("%s: the window's Day 1 %v, the terminal's %v", what, wp.scenesOf(0), tp.scenesOf(0))
+		}
+	}
+	on := func(sc int, words, id string) {
+		t.Helper()
+		w.stripboard.selectScene(sc, false)
+		runCmd(w, id)
+		rowAt(t, ts, words)
+		if err := ts.runCommand(cmd(id), ""); err != nil {
+			t.Fatal(err)
+		}
+		same(id)
+	}
+	on(2, "3 INT. KITCHEN", "strips.up")
+	if _, _, p := scheduleFoundIn(ts); p.scenesOf(0)[0] != 2 {
+		t.Errorf("the kitchen not up: %v (%s)", p.scenesOf(0), ts.status)
+	}
+	on(0, "1 INT. BARN", "strips.unschedule")
+	on(2, "3 INT. KITCHEN", "strips.undo")
+	if !strings.Contains(ts.shownList().title, cmd("production.stripboard").labelIn(ts.cmdEnv())) {
+		t.Error("the board is not in front after its commands")
+	}
+	// Fold All Days: the days' heads, no strip of theirs
+	_ = ts.runCommand(cmd("strips.fold"), "")
+	for _, r := range ts.shownList().rows {
+		if strings.Contains(r.text, "KITCHEN") {
+			t.Errorf("folded, a day's strip shows: %q", r.text)
+		}
+	}
+	_ = ts.runCommand(cmd("strips.unfold"), "")
+	rowAt(t, ts, "3 INT. KITCHEN")
+	_ = ts.runCommand(cmd("strips.close"), "")
+	if ts.list != nil {
+		t.Error("Close Stripboard left it open")
+	}
+}

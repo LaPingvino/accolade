@@ -92,6 +92,10 @@ type tuiSession struct {
 	srcMarkOn, srcPicked bool
 	srcMark, srcMarkEnd  int
 	learn                learner
+	// board is the stripboard as last listed (tui_strips.go), its days
+	// folded to their heads with boardFolded
+	board       *tuiBoard
+	boardFolded bool
 }
 
 // newTUISession is a session in a terminal, with the file at path open
@@ -425,6 +429,7 @@ func (t *tuiSession) cmdEnv() cmdEnv {
 	t.sessionEnv(&e)                                    // shared: the Session menu (session_tab.go)
 	t.fixupEnv(&e, t.ed.Text())                         // the Fix-Up tab's (contextual.go)
 	t.sourceEnv(&e)                                     // the source, its lock (tui_source.go)
+	t.boardEnv(&e)                                      // the stripboard in front (tui_strips.go)
 	e.zoomed = t.zoom.on && !t.markdown                 // a part open alone (tui_folds.go)
 	e.tableReadOpen = t.tableRead != nil && !t.markdown // the Table Read open (tui_tableread.go)
 	e.tableRead = e.tableReadOpen

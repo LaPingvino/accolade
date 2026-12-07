@@ -43,18 +43,174 @@ func (t *tuiSession) measuredStrips() []*lexreport.Strip {
 	return s.strips
 }
 
-// tuiStripsRuns are the stripboard's commands in the terminal.
+// tuiStripsRuns are the stripboard's commands in the terminal: the
+// board's own act on the row its cursor is on (the board in front).
 func tuiStripsRuns() map[string]func(t *tuiSession, arg string) error {
 	board := func(t *tuiSession, _ string) error { t.showStrips(-1, -1); return nil }
-	return map[string]func(t *tuiSession, arg string) error{
+	runs := map[string]func(t *tuiSession, arg string) error{
 		"production.stripboard": board,
 		"production.schedule":   board,
 		"production.addDay": func(t *tuiSession, _ string) error {
 			addShootDayIn(t)
+			if t.boardInFront() {
+				t.showStrips(-1, len(t.scheduleNow().Days)-1)
+			}
 			return nil
 		},
-		"strips.undo": func(t *tuiSession, _ string) error { undoScheduleIn(t); return nil },
 	}
+	for _, id := range stripIDs {
+		runs[id] = func(t *tuiSession, _ string) error { return t.boardDo(id) }
+	}
+	return runs
+}
+
+// stripIDs are the Stripboard tab's commands the board's rows do.
+var stripIDs = []string{"strips.moveTo", "strips.up", "strips.down", "strips.unschedule", "strips.undo", "strips.editDay",
+	"strips.fold", "strips.unfold", "strips.byLocation", "strips.byCast", "strips.open", "strips.checked", "strips.close"}
+
+// tuiBoard is the stripboard as the terminal lists it: the list, and
+// what each of its rows is.
+type tuiBoard struct {
+	list   *tuiList
+	rows   []stripRow
+	strips []*lexreport.Strip
+	state  stripState // what its commands can do on the cursor's row
+}
+
+// boardInFront reports whether the stripboard is the list open.
+func (t *tuiSession) boardInFront() bool {
+	return t.board != nil && t.list == t.board.list && !t.markdown
+}
+
+// boardEnv puts the board in the commands' rules: in front, and what
+// they can do on its cursor's row (the window's stripState).
+func (t *tuiSession) boardEnv(e *cmdEnv) {
+	e.board = stripState{day: -1}
+	if !t.boardInFront() {
+		return
+	}
+	e.strips = true
+	b := t.board
+	f, _, p := scheduleFoundIn(t)
+	st := stripState{day: -1, days: len(f.Days), measured: true, undo: t.schedule.undo != nil}
+	if at := b.list.at; at >= 0 && at < len(b.rows) && b.rows[at].scene >= 0 {
+		sc := b.rows[at].scene
+		st.selected, st.day = true, b.rows[at].day
+		st.up = st.day > 0 || st.day == 0 && p.at[sc] > 0 || st.day < 0 && len(f.Days) > 0
+		st.down = st.day >= 0
+		_, bt, _ := scheduleFoundIn(t)
+		st.flag, _ = f.changed(bt, p, sc)
+	} else if at >= 0 && at < len(b.rows) {
+		st.day = b.rows[at].day
+	}
+	e.board = st
+}
+
+// boardDo does a Stripboard command on the board's cursor's row: the
+// board's keys and its menu items alike. The board not in front, it is
+// shown first.
+func (t *tuiSession) boardDo(id string) error {
+	if !t.boardInFront() {
+		t.showStrips(-1, -1)
+		if !t.boardInFront() || id == "strips.close" || id == "strips.open" {
+			return nil
+		}
+	}
+	b := t.board
+	l := b.list
+	r := stripRow{day: -1, scene: -1}
+	if l.at >= 0 && l.at < len(b.rows) {
+		r = b.rows[l.at]
+	}
+	f, bt, p := scheduleFoundIn(t)
+	again := func(said string, s, dd int) {
+		t.showStrips(s, dd)
+		if said != "" {
+			t.setStatus(said)
+		}
+	}
+	needStrip := func() bool {
+		if r.scene < 0 {
+			t.setStatus(T("Choose a strip first: ↑↓ on the board"))
+			return false
+		}
+		return true
+	}
+	switch id {
+	case "strips.up", "strips.down":
+		if needStrip() && shiftStripIn(t, r.scene, map[string]int{"strips.up": -1, "strips.down": 1}[id], b.strips) {
+			again(stripMovedSaid(t, r.scene), r.scene, -1)
+		}
+	case "strips.undo":
+		undoScheduleIn(t)
+		again(t.status, r.scene, r.day)
+	case "strips.unschedule":
+		if needStrip() && r.day >= 0 {
+			moveStripIn(t, r.scene, -1, 0)
+			again(stripMovedSaid(t, r.scene), r.scene, -1)
+		}
+	case "strips.checked":
+		if needStrip() {
+			checkStripIn(t, r.scene)
+			again(T("Checked: %s", sceneName(bt, r.scene)), r.scene, -1)
+		}
+	case "strips.moveTo":
+		if !needStrip() {
+			return nil
+		}
+		var names []string
+		var days []int
+		for dd := range f.Days {
+			if dd != r.day {
+				names, days = append(names, T("Day %d", dd+1)), append(days, dd)
+			}
+		}
+		if r.day >= 0 {
+			names, days = append(names, T("Unscheduled")), append(days, -1)
+		}
+		if len(names) == 0 {
+			t.setStatus(T("No day to move it to: a adds one"))
+			return nil
+		}
+		t.showChoice(T("Move %s to", sceneName(bt, r.scene)), names, 0, func(i int) {
+			dd := days[i]
+			at := 0
+			if dd >= 0 {
+				at = len(p.scenesOf(dd))
+			}
+			moveStripIn(t, r.scene, dd, at)
+			again(stripMovedSaid(t, r.scene), r.scene, -1)
+		}, func() { t.list = l })
+	case "strips.editDay":
+		if r.day < 0 {
+			t.setStatus(T("Choose a day's strip first: ↑↓ on the board"))
+			return nil
+		}
+		askDayIn(t, r.day)
+		t.line = nil
+		if t.list != nil {
+			t.list.esc = func() { t.showStrips(r.scene, r.day) }
+		}
+	case "strips.byLocation", "strips.byCast":
+		by := map[string]string{"strips.byLocation": "location", "strips.byCast": "cast"}[id]
+		groupDayIn(t, r.day, by, b.strips)
+		again(t.status, r.scene, r.day)
+	case "strips.fold", "strips.unfold":
+		t.boardFolded = id == "strips.fold"
+		if r.scene >= 0 && r.day >= 0 && t.boardFolded { // its strip folded away: on its day's head
+			again("", -1, r.day)
+		} else {
+			again("", r.scene, r.day)
+		}
+	case "strips.open":
+		if needStrip() {
+			t.list = nil
+			t.goToLine(bt.scenes[r.scene].line)
+		}
+	case "strips.close":
+		t.list = nil
+	}
+	return nil
 }
 
 // stripRow is what a row of the board is: a day's head (scene -1) or a
@@ -85,7 +241,7 @@ func (t *tuiSession) showStrips(sc, d int) {
 		}
 	}
 	l := &tuiList{title: cmd("production.stripboard").labelIn(t.cmdEnv()) + " · " + scheduleCountLine(p.count(bt, eighths), flagged, len(p.lost)),
-		keys: T("Alt+Up/Down: move · m: to a day · u: unschedule · c: checked · a: add a day · e: edit the day · g: group · z: undo · Enter: go there")}
+		keys: T("Alt+Up/Down: move · m: to a day · u: unschedule · c: checked · a: add a day · e: edit the day · g: group · f: fold the days · z: undo · Enter: go there")}
 	var rows []stripRow
 	strip := func(s, day int) {
 		text := "    " + sceneName(bt, s)
@@ -120,8 +276,14 @@ func (t *tuiSession) showStrips(sc, d int) {
 		if sc < 0 && dd == d {
 			l.at = len(l.rows)
 		}
+		if t.boardFolded {
+			head = "▸ " + head
+		}
 		rows = append(rows, stripRow{dd, -1})
 		l.rows = append(l.rows, tuiRow{text: head})
+		if t.boardFolded {
+			continue
+		}
 		for _, s := range scenes {
 			strip(s, dd)
 		}
@@ -140,82 +302,34 @@ func (t *tuiSession) showStrips(sc, d int) {
 			}
 		}
 	}
-	again := func(said string, s, dd int) {
-		t.showStrips(s, dd)
-		if said != "" {
-			t.setStatus(said)
-		}
-	}
+	t.board = &tuiBoard{list: l, rows: rows, strips: strips}
+	keys := map[rune]string{'m': "strips.moveTo", 'u': "strips.unschedule", 'c': "strips.checked", 'e': "strips.editDay", 'z': "strips.undo"}
 	l.more = func(k tuiKey, row int) bool {
 		if row < 0 || row >= len(rows) {
 			return false
 		}
-		r := rows[row]
 		if k.alt && (k.name == "Up" || k.name == "Down") {
-			if r.scene >= 0 && shiftStripIn(t, r.scene, map[string]int{"Up": -1, "Down": 1}[k.name], strips) {
-				again(stripMovedSaid(t, r.scene), r.scene, -1)
-			}
+			_ = t.boardDo(map[string]string{"Up": "strips.up", "Down": "strips.down"}[k.name])
 			return true
 		}
 		if k.ctrl || k.alt || k.name != "" {
 			return false
 		}
+		if id, ok := keys[k.r]; ok {
+			_ = t.boardDo(id)
+			return true
+		}
 		switch k.r {
 		case 'a':
 			addShootDayIn(t)
-			again(t.status, -1, len(t.scheduleNow().Days)-1)
-		case 'z':
-			undoScheduleIn(t)
-			again(t.status, r.scene, r.day)
-		case 'u':
-			if r.scene >= 0 && r.day >= 0 {
-				moveStripIn(t, r.scene, -1, 0)
-				again(stripMovedSaid(t, r.scene), r.scene, -1)
-			}
-		case 'c':
-			if r.scene >= 0 {
-				checkStripIn(t, r.scene)
-				again(T("Checked: %s", sceneName(bt, r.scene)), r.scene, -1)
-			}
-		case 'm':
-			if r.scene < 0 {
-				return true
-			}
-			var names []string
-			var days []int
-			for dd := range f.Days {
-				if dd != r.day {
-					names, days = append(names, T("Day %d", dd+1)), append(days, dd)
-				}
-			}
-			if r.day >= 0 {
-				names, days = append(names, T("Unscheduled")), append(days, -1)
-			}
-			if len(names) == 0 {
-				t.setStatus(T("No day to move it to: a adds one"))
-				return true
-			}
-			t.showChoice(T("Move %s to", sceneName(bt, r.scene)), names, 0, func(i int) {
-				dd := days[i]
-				at := 0
-				if dd >= 0 {
-					at = len(p.scenesOf(dd))
-				}
-				moveStripIn(t, r.scene, dd, at)
-				again(stripMovedSaid(t, r.scene), r.scene, -1)
-			}, func() { t.list = l })
-		case 'e':
-			if r.day >= 0 {
-				askDayIn(t, r.day)
-				t.line = nil
-				if t.list != nil {
-					t.list.esc = func() { t.showStrips(r.scene, r.day) }
-				}
-			}
+			t.showStrips(-1, len(t.scheduleNow().Days)-1)
+		case 'f':
+			_ = t.boardDo(map[bool]string{false: "strips.fold", true: "strips.unfold"}[t.boardFolded])
 		case 'g':
+			r := rows[row]
 			t.showChoice(T("Group by"), []string{T("Location"), T("Cast")}, 0, func(i int) {
 				groupDayIn(t, r.day, []string{"location", "cast"}[i], strips)
-				again(t.status, r.scene, r.day)
+				t.showStrips(r.scene, r.day)
 			}, func() { t.list = l })
 		default:
 			return false
