@@ -80,6 +80,34 @@ func (w *docFile) markdownPageSetup() mdPageSetup {
 	return p
 }
 
+// writeTo puts the page setup in the settings s: the window's Page Setup
+// and a terminal's.
+func (p mdPageSetup) writeTo(s *Settings) {
+	s.SetString(mdPaperPref, p.paper)
+	s.SetBoolean(mdTitlePagePref, p.titlePage)
+	s.SetString(mdNotesPref, mdNotesPlaces[p.notesAt])
+	s.SetBoolean(mdNotesPerChapterPref, p.notesPerChapter)
+	s.SetBoolean(mdAltCaptionsPref, p.altCaptions)
+}
+
+// mdPaperIndex is the choice of mdPapers for a paper ("" the first, the
+// default); mdPaperAt the paper a choice is.
+func mdPaperIndex(paper string) int {
+	for i, l := range mdPapers[1:] {
+		if strings.EqualFold(l, paper) {
+			return i + 1
+		}
+	}
+	return 0
+}
+
+func mdPaperAt(i int) string {
+	if i <= 0 || i >= len(mdPapers) {
+		return ""
+	}
+	return chosenPaper(mdPapers[i])
+}
+
 // mdPapers are the paper choices, the first the default.
 var mdPapers = []string{TL("Default (A4 in Word, ODT and PDF; the printer's when printed)"), TL("Letter"), "A4", "A5"}
 
@@ -197,12 +225,7 @@ func (w *MainWindow) newMarkdownPageSetup(done func()) *mdPageSetupDlg {
 	p.paper = widget.NewSelect(trAll(mdPapers), nil)
 	p.titlePage = widget.NewCheck(T("Title page"), nil)
 	s := w.markdownPageSetup()
-	p.paper.SetSelected(T(mdPapers[0]))
-	for _, l := range mdPapers[1:] {
-		if strings.EqualFold(l, s.paper) {
-			p.paper.SetSelected(T(l))
-		}
-	}
+	p.paper.SetSelected(T(mdPapers[mdPaperIndex(s.paper)]))
 	p.titlePage.SetChecked(s.titlePage)
 	p.notes = widget.NewSelect(trAll(mdNotesLabels), nil)
 	p.notes.SetSelected(T(mdNotesLabels[s.notesAt]))
@@ -219,19 +242,10 @@ func (w *MainWindow) newMarkdownPageSetup(done func()) *mdPageSetupDlg {
 	captionsAbout := hint(T("Pictures: one alone in its paragraph prints as wide as the text at most, its title — ![alt](file \"title\") — under it; with Alt text as caption, a picture without a title has its alt text there."))
 	cancel := widget.NewButton(T("Cancel"), func() { p.d.Hide() })
 	p.ok = widget.NewButton(T("OK"), func() {
-		chosen := mdPageSetup{paper: chosenPaper(fromUI(p.paper.Selected)), titlePage: p.titlePage.Checked,
+		chosen := mdPageSetup{paper: mdPaperAt(slices.Index(mdPapers, fromUI(p.paper.Selected))), titlePage: p.titlePage.Checked,
 			notesAt: prose.NotesPlace(max(slices.Index(mdNotesLabels, fromUI(p.notes.Selected)), 0)), notesPerChapter: fromUI(p.numbering.Selected) == mdNumberings[1],
 			altCaptions: p.captions.Checked}
-		if fromUI(p.paper.Selected) == mdPapers[0] {
-			chosen.paper = ""
-		}
-		w.changeSetting(pageSetupPref, func(s *Settings) {
-			s.SetString(mdPaperPref, chosen.paper)
-			s.SetBoolean(mdTitlePagePref, chosen.titlePage)
-			s.SetString(mdNotesPref, mdNotesPlaces[chosen.notesAt])
-			s.SetBoolean(mdNotesPerChapterPref, chosen.notesPerChapter)
-			s.SetBoolean(mdAltCaptionsPref, chosen.altCaptions)
-		})
+		w.changeSetting(pageSetupPref, chosen.writeTo)
 		p.d.Hide()
 		if w.previewVisible && w.previewPane != nil { // the preview shows it at once
 			w.updateLivePreview()

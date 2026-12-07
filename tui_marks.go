@@ -69,6 +69,7 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 		"file.exportWriter":   func(t *tuiSession, arg string) error { return t.exportVersion(arg, versionWriter) },
 		"file.exportShooting": func(t *tuiSession, arg string) error { return t.exportVersion(arg, versionShooting) },
 		"file.exportClean":    func(t *tuiSession, arg string) error { return t.exportClean(arg) },
+		"file.pageSetup":      func(t *tuiSession, _ string) error { t.askPageSetup(); return nil },
 		"edit.find":           func(t *tuiSession, arg string) error { return t.findArg(arg, false) },
 		"edit.findNext":       func(t *tuiSession, _ string) error { t.findAgain(false); return nil },
 		"edit.findPrevious": func(t *tuiSession, _ string) error {
@@ -166,7 +167,7 @@ var tuiWindowOnly = map[string]string{
 	"file.addSettings":     "",
 	"file.exportBoards":    "",
 	"file.newStructure":    "",
-	"file.pageSetup":       tuiPDF + " -page a4", "file.print": tuiExportPDF,
+	"file.print":           tuiExportPDF,
 
 	// Edit
 	// Format, writing

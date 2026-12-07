@@ -156,7 +156,11 @@ func (t *tuiSession) documentType(arg string) error {
 
 // scriptFormatArg makes the format arg names (its key or name) the
 // script's, or lists them (Format > Script Format).
-func (t *tuiSession) scriptFormatArg(arg string) error {
+func (t *tuiSession) scriptFormatArg(arg string) error { return t.scriptFormatThen(arg, nil) }
+
+// scriptFormatThen is scriptFormatArg, then (if set) back: after the
+// format is chosen from the list, or the list is left (Page Setup's).
+func (t *tuiSession) scriptFormatThen(arg string, back func()) error {
 	conf := t.lex()
 	top, local := conf.formatSections()
 	all := append(top, local...)
@@ -187,8 +191,17 @@ func (t *tuiSession) scriptFormatArg(arg string) error {
 		if key == t.scriptFormatKey() {
 			mark = "* "
 		}
-		l.rows = append(l.rows, tuiRow{text: mark + T(p.Name), act: func() { choose(key) }})
+		l.rows = append(l.rows, tuiRow{text: mark + T(p.Name), act: func() {
+			choose(key)
+			if back != nil {
+				back()
+			}
+		}})
+		if key == t.scriptFormatKey() {
+			l.at = len(l.rows) - 1
+		}
 	}
+	l.esc = back
 	t.showList(l)
 	return nil
 }

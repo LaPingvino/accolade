@@ -510,11 +510,16 @@ func scriptPageText(text string, footer bool) (value string, start, end int, ok 
 // pageTexts are the header and footer the script prints with under p:
 // its own, else p's.
 func (w *MainWindow) pageTexts(p pageSetup) (header, footer string) {
-	header, footer = strings.TrimSpace(p.header), strings.TrimSpace(p.footer)
 	if w.textEditor == nil {
-		return header, footer
+		return strings.TrimSpace(p.header), strings.TrimSpace(p.footer)
 	}
-	text := w.textEditor.Text()
+	return pageTextsIn(w.textEditor.Text(), p)
+}
+
+// pageTextsIn are the header and footer text prints with under p: its
+// own, else p's.
+func pageTextsIn(text string, p pageSetup) (header, footer string) {
+	header, footer = strings.TrimSpace(p.header), strings.TrimSpace(p.footer)
 	if v, _, _, ok := scriptPageText(text, false); ok {
 		header = v
 	}
@@ -578,20 +583,27 @@ func (p *pageSetupDlg) settingText(e *widget.Entry, own bool, pref string) strin
 // the dialog, into the script (emptied: taken out, with its line if it
 // is alone on it).
 func (p *pageSetupDlg) savePageTexts() {
+	editPageTexts(p.w.textEditor, p.headerEntry.Text, p.footerEntry.Text, p.headerOwn, p.footerOwn)
+}
+
+// editPageTexts writes header and footer into the script in ed where it
+// has its own (headerOwn, footerOwn): Page Setup's, the window's and a
+// terminal's, one undoable edit each.
+func editPageTexts(ed *editor.ScriptEditor, header, footer string, headerOwn, footerOwn bool) {
 	for _, f := range []bool{true, false} { // the footer first: it is after the header, usually
-		e, own, name := p.headerEntry, p.headerOwn, "HEADER"
+		typed, own, name := header, headerOwn, "HEADER"
 		if f {
-			e, own, name = p.footerEntry, p.footerOwn, "FOOTER"
+			typed, own, name = footer, footerOwn, "FOOTER"
 		}
 		if !own {
 			continue
 		}
-		v, start, end, ok := scriptPageText(p.w.textEditor.Text(), f)
-		nv := strings.TrimSpace(e.Text)
+		v, start, end, ok := scriptPageText(ed.Text(), f)
+		nv := strings.TrimSpace(typed)
 		if !ok || nv == v {
 			continue
 		}
-		p.w.textEditor.Edit(func(b *buffer.Buffer) { replacePageText(b, start, end, name, nv) })
+		ed.Edit(func(b *buffer.Buffer) { replacePageText(b, start, end, name, nv) })
 	}
 }
 

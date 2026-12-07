@@ -51,7 +51,8 @@ without them:
 - Versions: `versions.*` (8 of them), `set.draftsSide`,
   `set.compareLines`; the Revision tab's other items (`revision.*`, 21).
 - `file.addSettings`, `file.startScreenplay`, `file.newStructure`,
-  `file.exportBoards`, `file.pageSetup`, `file.print` (a PDF to print).
+  `file.exportBoards`, `file.print` (a PDF to print). `file.pageSetup`
+  runs since tuipagesetup: see below.
 - The adaptation's text side: `source.choose`, `source.link`,
   `source.linkUp`, `source.linkGuess`, `source.update`, `source.lock`,
   `source.unlock`, `source.learned`, `source.saveAs`,
@@ -104,12 +105,34 @@ keys without a screen. The bottom line and the lists already were a
 prompt and a list; the four primitives are a few functions on them,
 and the editor's key handling is untouched.
 
-## Where it stands (tuirest2, 2026-12-06)
+## Where it stands (tuipagesetup, 2026-12-06)
 
-Of the registry's 423 commands, 290 run in the terminal and 133 are the
-window's (257 and 166 after tuirest; 213 and 210 at 0.26.2; 162 and 261
+Of the registry's 423 commands, 291 run in the terminal and 132 are the
+window's (290 and 133 after tuirest2; 257 and 166 after tuirest; 213 and 210 at 0.26.2; 162 and 261
 at 0.26.1). TestTUIMarks logs the count. Each came in through code
 shared with the window, the window keeping its own drawing.
+
+What came in on tuipagesetup:
+
+- **File > Page Setup…** (tui_pagesetup.go): every setting of the
+  window's dialog, as a list of its sections — the script format, the
+  paper and template, the title page and scenes (template, scene
+  numbers, CONTINUEDs, storyboard frames), colours, page breaks, the
+  header and footer, dual dialogue (the name once, the parenthetical
+  over its column, the shared parenthetical, what follows (CONT'D)),
+  revision marks once issued — each row saying what is set, Enter
+  opening its form. A form starts from the page setup as it is, changes
+  only its fields, and Save keeps it at once through storePageSetup, as
+  the window's OK does; Escape goes back to the sections. Defaults asks,
+  then puts it back as it starts (defaultPageSetup, the window's
+  Defaults too). The script's own {{HEADER}} or {{FOOTER}} is shown and
+  changed in the script, the setting left (editPageTexts, shared). A
+  Markdown document's Page Setup is one form, kept by mdPageSetup's
+  writeTo, the window's too. The choices are the Page tab's (pageOpt),
+  the page breaks' through paginationOf/paginationValue, shared with the
+  dialog; TestPageSetupBothFrontEnds sets everything in each front end
+  and compares the page setup kept and the PDF's pages and paper.
+- askForm has a back: where a cancelled form goes in the terminal.
 
 What came in on tuirest:
 
