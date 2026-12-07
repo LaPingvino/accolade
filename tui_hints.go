@@ -56,8 +56,15 @@ func (t *tuiSession) keyHints() []tuiKeyHint {
 	if t.editorKeys() == "standard" {
 		commands.key = "Esc"
 	}
-	// Quit right after Help: the last to go on a narrow terminal (hints drop from the end)
-	h = append(h, help, tuiKeyHint{tuiKeyOf(tuiQuitCommand), T(tuiQuitCommand.label)}, tuiKeyHint{"F10", short("view.menu")}, commands, tuiKeyHint{"F8", short("revision.next")})
+	// Quit right after Help: the last to go on a narrow terminal (hints drop
+	// from the end). Shown as the command line's q, which always reaches
+	// Accolade: terminals take Ctrl+Q to close themselves (COSMIC's, …),
+	// though it still quits where a terminal passes it on.
+	quit := tuiKeyHint{commands.key + "q", T(tuiQuitCommand.label)}
+	if commands.key != ":" {
+		quit.key = commands.key + " q"
+	}
+	h = append(h, help, quit, tuiKeyHint{"F10", short("view.menu")}, commands, tuiKeyHint{"F8", short("revision.next")})
 	if t.side != nil && t.sideFits {
 		h = append(h, tuiKeyHint{"F6", T(cmd("view.nextPane").label)})
 	} else if t.sideFits {

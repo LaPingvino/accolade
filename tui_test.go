@@ -668,8 +668,13 @@ func TestTUIPasteIntoTheLine(t *testing.T) {
 // Quit does in the window; choosing it with unsaved changes asks first.
 func TestTUIQuitShown(t *testing.T) {
 	m, _ := newTestTUI(t, "INT. BARN - DAY\n", "standard", 120, 24)
-	if !slices.ContainsFunc(m.t.keyHints(), func(h tuiKeyHint) bool { return h.key == "Ctrl+Q" }) {
-		t.Errorf("no Ctrl+Q in the keys row: %v", m.t.keyHints())
+	// the command line's q, which a terminal never takes (Ctrl+Q closes COSMIC's terminal)
+	if !slices.ContainsFunc(m.t.keyHints(), func(h tuiKeyHint) bool { return h.key == "Esc q" }) {
+		t.Errorf("no Esc q in the standard keys row: %v", m.t.keyHints())
+	}
+	vm, _ := newTestTUI(t, "INT. BARN - DAY\n", "vim", 120, 24)
+	if !slices.ContainsFunc(vm.t.keyHints(), func(h tuiKeyHint) bool { return h.key == ":q" }) {
+		t.Errorf("no :q in vim's keys row: %v", vm.t.keyHints())
 	}
 	bar := m.t.menuBar()
 	last := bar[0].rows[len(bar[0].rows)-1]
