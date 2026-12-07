@@ -238,7 +238,11 @@ func (w *MainWindow) beatPlaces() ([]beatPlace, string, bool) {
 
 // placeAtCursor is the section the cursor is in, -1 none.
 func (w *MainWindow) placeAtCursor(places []beatPlace) int {
-	line := w.scriptCursorLine()
+	return placeAtLine(places, w.scriptCursorLine())
+}
+
+// placeAtLine is the section line is in, -1 none.
+func placeAtLine(places []beatPlace, line int) int {
 	k := -1
 	for i, p := range places {
 		if p.line <= line {
@@ -303,10 +307,17 @@ func offPlaces(places []beatPlace) []beatPlace {
 	return out
 }
 
-// beatsMenu lists the sections and where they land, each going there.
-func (w *MainWindow) beatsMenu() *fyne.Menu {
-	places, structure, ok := w.beatPlaces()
-	var items []*fyne.MenuItem
+// beatRow is a row of Where the Beats Land: what it says, and its
+// section's line (-1: a note) and advice.
+type beatRow struct {
+	text, say string
+	line      int
+}
+
+// beatsRows are Where the Beats Land's rows: each section and where it
+// lands (off its range flagged ⚑), going there; ok false while the
+// pages are laid out. Notes about the ranges follow.
+func beatsRows(places []beatPlace, structure string, ok bool) (rows []beatRow, notes []string) {
 	for _, p := range places {
 		label := strings.Repeat("   ", max(0, p.level-1)) + p.String()
 		if p.aim.tension > 0 { // the tension meant, to read down the list (plain digits: no symbol the fonts may lack)
@@ -315,22 +326,34 @@ func (w *MainWindow) beatsMenu() *fyne.Menu {
 		if p.off() {
 			label = "⚑ " + label
 		}
-		items = append(items, fyne.NewMenuItem(label, func() { w.goToScript(p.line); w.setStatus(p.adviceWithAim()) }))
+		rows = append(rows, beatRow{text: label, say: p.adviceWithAim(), line: p.line})
 	}
-	if len(items) == 0 {
-		say := T("No # sections to place yet")
-		if !ok {
-			say = T("Laying the pages out…")
-		}
-		none := fyne.NewMenuItem(say, nil)
-		none.Disabled = true
-		items = append(items, none)
-	} else if structure != "" {
-		note := fyne.NewMenuItem(T("Ranges: %s's, %s", structure, rangesNote(structure)), nil)
-		note.Disabled = true
-		bars := fyne.NewMenuItem(T("Tension: how tense each beat is meant to feel, 1 calm to 5 the most (Help > Structure)"), nil)
-		bars.Disabled = true
-		items = append(items, fyne.NewMenuItemSeparator(), note, bars)
+	switch {
+	case len(rows) == 0 && !ok:
+		notes = append(notes, T("Laying the pages out…"))
+	case len(rows) == 0:
+		notes = append(notes, T("No # sections to place yet"))
+	case structure != "":
+		notes = append(notes, T("Ranges: %s's, %s", structure, rangesNote(structure)),
+			T("Tension: how tense each beat is meant to feel, 1 calm to 5 the most (Help > Structure)"))
+	}
+	return rows, notes
+}
+
+// beatsMenu lists the sections and where they land, each going there.
+func (w *MainWindow) beatsMenu() *fyne.Menu {
+	rows, notes := beatsRows(w.beatPlaces())
+	var items []*fyne.MenuItem
+	for _, r := range rows {
+		items = append(items, fyne.NewMenuItem(r.text, func() { w.goToScript(r.line); w.setStatus(r.say) }))
+	}
+	if len(rows) > 0 && len(notes) > 0 {
+		items = append(items, fyne.NewMenuItemSeparator())
+	}
+	for _, n := range notes {
+		it := fyne.NewMenuItem(n, nil)
+		it.Disabled = true
+		items = append(items, it)
 	}
 	return fyne.NewMenu(T("Where the Beats Land"), items...)
 }
@@ -342,19 +365,30 @@ func (w *MainWindow) stepOff(dir int) {
 		return
 	}
 	places, _, ok := w.beatPlaces()
+	line, say := offStep(places, ok, w.scriptCursorLine(), dir)
+	if line >= 0 {
+		w.goToScript(line)
+	}
+	w.setStatus(say)
+	if line >= 0 {
+		w.ribbonRefresh()
+	}
+}
+
+// offStep is the line of the next (dir 1) or previous (-1) section from
+// line off its range, round at the ends, and what to say (-1: none, say
+// says why).
+func offStep(places []beatPlace, ok bool, line, dir int) (int, string) {
 	off := offPlaces(places)
 	if len(off) == 0 {
 		switch {
 		case !ok:
-			w.setStatus(T("The pages are being laid out: a moment"))
+			return -1, T("The pages are being laid out: a moment")
 		case len(places) > 0 && !places[0].has && !anyHas(places):
-			w.setStatus(T("These sections are not a structure Accolade knows (File > New from Structure): no ranges to compare"))
-		default:
-			w.setStatus(T("Every section lands within its usual range"))
+			return -1, T("These sections are not a structure Accolade knows (File > New from Structure): no ranges to compare")
 		}
-		return
+		return -1, T("Every section lands within its usual range")
 	}
-	line := w.scriptCursorLine()
 	k := -1
 	if dir > 0 {
 		for i, p := range off {
@@ -377,9 +411,7 @@ func (w *MainWindow) stepOff(dir int) {
 			k = len(off) - 1
 		}
 	}
-	w.goToScript(off[k].line)
-	w.setStatus(T("%d of %d off its range · %s", k+1, len(off), off[k].advice()))
-	w.ribbonRefresh()
+	return off[k].line, T("%d of %d off its range · %s", k+1, len(off), off[k].advice())
 }
 
 // anyHas tells whether any place has a range.

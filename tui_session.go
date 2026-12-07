@@ -104,6 +104,8 @@ type tuiSession struct {
 	tagsShown   []tuiTagSpan
 	tagsFor     uint64
 	tagsColours bool
+	// beats is the last page layout Where the Beats Land read (tui_revision.go)
+	beats beatLayout
 }
 
 // newTUISession is a session in a terminal, with the file at path open

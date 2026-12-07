@@ -220,8 +220,6 @@ var tuiWindowOnly = map[string]string{
 	"cards.groupColor": "", "cards.groupCharacter": "", "cards.groupTag": "",
 	// an import's Fix-Up tab, the Title Page tab, the Characters pane
 	"chars.note": "", "chars.close": "",
-	// the Revision tab's other items
-	"revision.beats": "", "revision.nextOff": "", "revision.previousOff": "",
 	// Compare's view, the Table Read
 	"compare.previous": "", "compare.next": "", "compare.take": "", "compare.leave": "", "compare.takeScene": "",
 	"compare.merge": "", "compare.stepThrough": "", "compare.close": "",

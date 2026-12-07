@@ -938,3 +938,64 @@ func TestTUIStagesBothFrontEnds(t *testing.T) {
 		t.Error("Show Tagged Words off: still shown")
 	}
 }
+
+// Where the Beats Land and Next/Previous Off in both front ends: the
+// terminal's list has the window's menu labels, Enter goes to the
+// section with its advice, and Next/Previous Off land on the same lines
+// with the same status.
+func TestTUIBeatsBothFrontEnds(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("Title: X\n\n# Act One\n\nINT. A - DAY\n\n")
+	for range 120 {
+		b.WriteString("Anna waits and waits, a long line of action here.\n\n")
+	}
+	b.WriteString("# Midpoint\n\nINT. B - DAY\n\nHi.\n\n# Act Three\n\nINT. C - DAY\n\nBye.\n")
+	script := b.String()
+	w, _ := scriptWindow(t, script)
+	p := filepath.Join(t.TempDir(), "beats.fountain")
+	os.WriteFile(p, []byte(script), 0o644)
+	m, ts := tuiOn(t, w.settings, p)
+	m.s.SetSize(120, 40)
+
+	waitFor(t, "the beats layout", func() bool { _, _, ok := w.beatPlaces(); return ok })
+	menu := w.beatsMenu()
+	if err := ts.runCommand(cmd("revision.beats"), ""); err != nil {
+		t.Fatal(err)
+	}
+	l := ts.shownList()
+	if l == nil || len(l.rows) < 3 {
+		t.Fatalf("Where the Beats Land list: %+v", l)
+	}
+	for i := range 3 {
+		if l.rows[i].text != menu.Items[i].Label {
+			t.Errorf("row %d: terminal %q, window %q", i, l.rows[i].text, menu.Items[i].Label)
+		}
+	}
+	// Enter on Midpoint goes there with the same status
+	rowAt(t, ts, "⚑ Midpoint")
+	tuiType(m, "<Enter>")
+	menu.Items[1].Action()
+	tLine, _ := ts.ed.Buffer().Position(ts.ed.CursorOffset())
+	if tLine != w.scriptCursorLine() || ts.status != w.statusLabel.Text {
+		t.Errorf("Midpoint: terminal line %d (%q), window line %d (%q)", tLine, ts.status, w.scriptCursorLine(), w.statusLabel.Text)
+	}
+	// Next Off and Previous Off
+	ts.goToLine(0)
+	w.goToLine(0)
+	if err := ts.runCommand(cmd("revision.nextOff"), ""); err != nil {
+		t.Fatal(err)
+	}
+	runCmd(w, "revision.nextOff")
+	tLine, _ = ts.ed.Buffer().Position(ts.ed.CursorOffset())
+	if tLine != w.scriptCursorLine() || ts.status != w.statusLabel.Text {
+		t.Errorf("Next Off: terminal line %d (%q), window line %d (%q)", tLine, ts.status, w.scriptCursorLine(), w.statusLabel.Text)
+	}
+	if err := ts.runCommand(cmd("revision.previousOff"), ""); err != nil {
+		t.Fatal(err)
+	}
+	runCmd(w, "revision.previousOff")
+	tLine, _ = ts.ed.Buffer().Position(ts.ed.CursorOffset())
+	if tLine != w.scriptCursorLine() || ts.status != w.statusLabel.Text {
+		t.Errorf("Previous Off: terminal line %d (%q), window line %d (%q)", tLine, ts.status, w.scriptCursorLine(), w.statusLabel.Text)
+	}
+}

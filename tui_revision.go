@@ -59,6 +59,9 @@ func tuiRevisionRuns() map[string]func(t *tuiSession, arg string) error {
 		},
 		"revision.notesMeantPrinted": func(t *tuiSession, _ string) error { notesMeantPrintedIn(t); return nil },
 		"revision.dismissInDoc":      func(t *tuiSession, _ string) error { t.flipDismissedPlace(); return nil },
+		"revision.beats":             func(t *tuiSession, _ string) error { t.showBeats(); return nil },
+		"revision.nextOff":           func(t *tuiSession, _ string) error { t.stepOff(1); return nil },
+		"revision.previousOff":       func(t *tuiSession, _ string) error { t.stepOff(-1); return nil },
 	}
 	for k := range noteFilters {
 		id := "revision.show." + strings.ToLower(strings.ReplaceAll(noteFilterNames[k], " ", ""))
@@ -154,4 +157,85 @@ func (t *tuiSession) onTaggedStep(tag any, redo bool) bool {
 		return issueStepIn(t, tag, redo)
 	}
 	return true
+}
+
+// beatPlaces lays the script's pages out (kept for this text) and
+// returns where its sections land.
+func (t *tuiSession) beatPlaces() ([]beatPlace, string, bool) {
+	if t.markdown {
+		return nil, "", false
+	}
+	text := t.ed.Text()
+	if !strings.Contains(text, "#") {
+		return nil, "", true
+	}
+	l := &t.beats
+	if !l.ok || !sameString(l.text, text) {
+		t.tell(T("Laying the pages out…"))
+		job := t.outputJob(t.pageSetup(), "pdf", text, nil)
+		d, err := drawer(text, job)(nil)
+		if err != nil {
+			return nil, "", true
+		}
+		l.places, l.structure = placesOf(text, t.sceneStarts(), d)
+		l.text, l.ok = text, true
+	}
+	return l.places, l.structure, l.ok
+}
+
+// showBeats is Revision > Where the Beats Land: the sections and where
+// they land, each going there with its advice; n and p step to the next
+// and previous section off its range.
+func (t *tuiSession) showBeats() {
+	places, structure, ok := t.beatPlaces()
+	rows, notes := beatsRows(places, structure, ok)
+	l := &tuiList{title: cmd("revision.beats").labelIn(t.cmdEnv())}
+	for _, r := range rows {
+		r := r
+		l.rows = append(l.rows, tuiRow{text: r.text, act: func() { t.goToLine(r.line); t.setStatus(r.say) }})
+	}
+	if len(rows) > 0 && len(notes) > 0 {
+		l.rows = append(l.rows, tuiRow{})
+	}
+	for _, n := range notes {
+		l.rows = append(l.rows, tuiWrapRows(n, t.listCols())...)
+	}
+	line, _ := t.ed.Buffer().Position(t.ed.CursorOffset())
+	if k := placeAtLine(places, line); k >= 0 && k < len(rows) {
+		l.at = k
+	}
+	if len(offPlaces(places)) > 0 {
+		l.hints = []tuiKeyHint{
+			{"n", cmd("revision.nextOff").ribbonLabelIn(t.cmdEnv())},
+			{"p", cmd("revision.previousOff").ribbonLabelIn(t.cmdEnv())},
+		}
+		l.more = func(k tuiKey, _ int) bool {
+			if k.ctrl || k.alt || k.name != "" {
+				return false
+			}
+			switch k.r {
+			case 'n':
+				t.list = nil
+				t.stepOff(1)
+				return true
+			case 'p':
+				t.list = nil
+				t.stepOff(-1)
+				return true
+			}
+			return false
+		}
+	}
+	t.showList(l)
+}
+
+// stepOff is Next / Previous Section Off Its Range in the terminal.
+func (t *tuiSession) stepOff(dir int) {
+	places, _, ok := t.beatPlaces()
+	line, _ := t.ed.Buffer().Position(t.ed.CursorOffset())
+	target, say := offStep(places, ok, line, dir)
+	if target >= 0 {
+		t.goToLine(target)
+	}
+	t.setStatus(say)
 }
