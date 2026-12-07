@@ -102,8 +102,43 @@ func boardTimeline(s *trScript, name string, ref func(src string) string) ([]byt
 	return append(data, '\n'), count
 }
 
-// frameURL is the address an exported timeline names a frame's picture
+// frameURLFor is the address an exported timeline names a frame's picture
 // by: its file's on the desktop (file:///…), else as the script names it.
+func (w *docFile) frameURLFor(src string) string {
+	if inBrowser {
+		return src
+	}
+	var abs string
+	switch {
+	case filepath.IsAbs(filepath.FromSlash(src)):
+		abs = filepath.FromSlash(src)
+	case w.bundle != nil && !w.bundle.Zipped:
+		abs = filepath.Join(w.bundle.Path, filepath.FromSlash(src))
+		if !fileExists(abs) {
+			if alt := filepath.Join(w.bundle.Path, "assets", filepath.FromSlash(src)); fileExists(alt) {
+				abs = alt
+			}
+		}
+	case w.bundle == nil && w.currentFile != "":
+		root := filepath.Dir(w.currentFile)
+		abs = filepath.Join(root, filepath.FromSlash(src))
+		if !fileExists(abs) {
+			if alt := filepath.Join(root, "assets", filepath.FromSlash(src)); fileExists(alt) {
+				abs = alt
+			}
+		}
+	}
+	if abs != "" && fileExists(abs) {
+		p := filepath.ToSlash(abs)
+		if !strings.HasPrefix(p, "/") {
+			p = "/" + p // C:/… → file:///C:/…
+		}
+		return (&url.URL{Scheme: "file", Path: p}).String()
+	}
+	return src
+}
+
+// frameURL is the window's frameURL (uses frameOnDisk).
 func (w *MainWindow) frameURL(src string) string {
 	if abs, entry, err := w.frameOnDisk(src); err == nil && entry == "" && fileExists(abs) {
 		p := filepath.ToSlash(abs)
@@ -123,13 +158,7 @@ func (w *MainWindow) exportBoardTimeline() {
 }
 
 func (w *MainWindow) exportBoardTimelineWith(c printedCount, printed bool) {
-	text := w.textEditor.Text()
-	s := readTableWith(text, w.sceneStarts(), w.dialect(), w.storyboarder(), w.frameFileSecs)
-	if printed {
-		s.withSceneRows(c)
-	}
-	title := cmpOr(strings.TrimSuffix(filepath.Base(w.currentFile), filepath.Ext(w.currentFile)), "Storyboard")
-	data, n := boardTimeline(s, title, w.frameURL)
+	title, data, n := boardTimelineData(&w.docFile, w.textEditor.Text(), w.storyboarder(), w.frameFileSecs, w.frameURL, c, printed)
 	if n == 0 {
 		showInfoDialog(T("No Storyboard Frames"), T("The script has no frames to put on a timeline: add one with Insert › Storyboard Frame… or New Frame."), w.fyneWindow)
 		return
@@ -141,4 +170,15 @@ func (w *MainWindow) exportBoardTimelineWith(c printedCount, printed bool) {
 		w.setStatus(T("Storyboard timeline saved as %s: %s", filepath.Base(p), TN(n, "%d frame", "%d frames")))
 		return nil
 	})
+}
+
+// boardTimelineData builds the OTIO timeline bytes and frame count for text.
+func boardTimelineData(w *docFile, text string, sb *sbProject, secs func(string) float64, urlOf func(string) string, c printedCount, printed bool) (title string, data []byte, n int) {
+	s := readTableWith(text, w.sceneStarts(), w.dialect(), sb, secs)
+	if printed {
+		s.withSceneRows(c)
+	}
+	title = cmpOr(strings.TrimSuffix(filepath.Base(w.currentFile), filepath.Ext(w.currentFile)), "Storyboard")
+	data, n = boardTimeline(s, title, urlOf)
+	return title, data, n
 }

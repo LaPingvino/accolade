@@ -225,7 +225,7 @@ func langFor(scenes []string) rules.Language {
 }
 
 // dialect is the script's language's rules, ready to read lines with.
-func (w *MainWindow) dialect() *fountain.Dialect {
+func (w *docFile) dialect() *fountain.Dialect {
 	lang := "en"
 	if w != nil && w.language != "" {
 		lang = w.language

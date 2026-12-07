@@ -3,12 +3,14 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/mattn/go-runewidth"
 
@@ -51,6 +53,7 @@ func tuiSourceRuns() map[string]func(t *tuiSession, arg string) error {
 		"source.choose":         (*tuiSession).chooseSourceArg,
 		"source.saveAs":         (*tuiSession).saveSourceAsArg,
 		"source.keepInside":     do((*tuiSession).toggleSourceInside),
+		"file.startScreenplay":  do((*tuiSession).startScreenplayFromSource),
 	}
 }
 
@@ -901,4 +904,47 @@ func tuiWrapSpans(text string, cols int) []tuiWrapped {
 		out = []tuiWrapped{{}}
 	}
 	return out
+}
+
+// startScreenplayFromSource is File > Start a Screenplay from This
+// Source on a Markdown document in the terminal: a new screenplay with
+// this document as its source, its chapters linked as sections.
+func (t *tuiSession) startScreenplayFromSource() {
+	if !t.markdown {
+		return
+	}
+	md := t.ed.Text()
+	name := cmp.Or(t.currentFile, t.suggestedName, "story.md")
+	file := ""
+	if t.currentFile != "" && t.bundle == nil && !t.hasChanges && !inBrowser {
+		file = t.currentFile
+	}
+	start := func() {
+		t.newDoc(false, "")
+		langNote := ""
+		if lang, sure := readingLanguage(md, ""); sure && sceneConf(lang) != nil && lang != t.language {
+			t.setLanguage(lang)
+			langNote = T("; the script's language is the story's, %s (Edit > Script Language…)", lang)
+		}
+		ps := passagesOf(md)
+		title := sourceTitle(md, name)
+		text := scriptFromSource(title, ps, time.Now())
+		t.ed.SetText(text)
+		t.ed.SetCursorOffset(len([]rune(text)))
+		t.suggestedName = strings.TrimSuffix(filepath.Base(name), filepath.Ext(name)) + ".fountain"
+		t.hasChanges = true
+		if file != "" {
+			t.rememberSource("", file)
+		} else if err := t.keepChosenCopy(name, md); err != nil {
+			t.setStatus(err.Error())
+			return
+		}
+		t.showSourceList()
+		t.setStatus(T("A screenplay from “%s”: its chapters as sections, each linked to its chapter; rename, merge and move them as you like%s", title, langNote))
+	}
+	if !t.hasChanges {
+		start()
+		return
+	}
+	t.confirm(T("You have unsaved changes. Create a new file anyway?"), start)
 }

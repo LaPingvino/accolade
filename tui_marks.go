@@ -69,6 +69,8 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 		"file.exportWriter":   func(t *tuiSession, arg string) error { return t.exportVersion(arg, versionWriter) },
 		"file.exportShooting": func(t *tuiSession, arg string) error { return t.exportVersion(arg, versionShooting) },
 		"file.exportClean":    func(t *tuiSession, arg string) error { return t.exportClean(arg) },
+		"file.exportBoards":   func(t *tuiSession, arg string) error { return t.exportBoardsArg(arg) },
+		"file.newStructure":   func(t *tuiSession, _ string) error { t.showNewStructure(); return nil },
 		"file.pageSetup":      func(t *tuiSession, _ string) error { t.askPageSetup(); return nil },
 		"edit.find":           func(t *tuiSession, arg string) error { return t.findArg(arg, false) },
 		"edit.findNext":       func(t *tuiSession, _ string) error { t.findAgain(false); return nil },
@@ -174,12 +176,7 @@ const tuiExportPDF = ":export pdf"
 var tuiWindowOnly = map[string]string{
 	// File
 	"file.newWindow": "", "file.newEmptyWindow": "",
-
-	"file.startScreenplay": "",
-	"file.addSettings":     "",
-	"file.exportBoards":    "",
-	"file.newStructure":    "",
-	"file.print":           tuiExportPDF,
+	"file.print": tuiExportPDF,
 
 	// Edit
 	// Format, writing
@@ -199,8 +196,6 @@ var tuiWindowOnly = map[string]string{
 	"view.references": "", "view.changes": "", "view.paneTop": "", "view.paneBottom": "",
 	"view.paneMiddle": "", "view.paneSide": "", "view.midNext": "", "view.midPrev": "", "view.stages": "",
 	"view.ribbonLock": "", "view.topRowAdd": "", "view.topRowReset": "", "view.tip": "",
-	// Structure: the moves carry the breakdown, schedule and numbers
-	"structure.expand": "", "structure.shrink": "",
 	// Help
 
 	// Settings
@@ -218,7 +213,7 @@ var tuiWindowOnly = map[string]string{
 	"cards.tapSelect": "", "cards.tapJump": "", "cards.tapOpen": "", "cards.close": "", "cards.groupSection": "",
 	"cards.groupColor": "", "cards.groupCharacter": "", "cards.groupTag": "",
 	// an import's Fix-Up tab, the Title Page tab, the Characters pane
-	"chars.note": "", "chars.close": "",
+	"chars.close": "",
 	// Compare's view, the Table Read
 	"compare.previous": "", "compare.next": "", "compare.take": "", "compare.leave": "", "compare.takeScene": "",
 	"compare.merge": "", "compare.stepThrough": "", "compare.close": "",

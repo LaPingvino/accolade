@@ -256,6 +256,66 @@ func (t *tuiSession) showStructures() {
 	t.showList(l)
 }
 
+// showNewStructure lists the structures; Enter starts a new script from
+// one (File > New from Structure).
+func (t *tuiSession) showNewStructure() {
+	l := &tuiList{title: cmd("file.newStructure").labelIn(t.cmdEnv())}
+	for _, s := range structureTemplates {
+		s := s
+		l.rows = append(l.rows, tuiRow{text: s.name, act: func() {
+			text := titlePageIn(t.lex().Language(t.language)) + structureText(s)
+			_ = t.newAsked(false, text)
+			t.setStatus(T("A new script from %s: write over its synopses (Help > Structure)", s.name))
+		}})
+	}
+	t.showList(l)
+}
+
+// exportBoardsArg is File > Export Storyboard Timeline (OTIO)…: writes
+// the storyboard frames as an .otio file to arg (or asks the path).
+func (t *tuiSession) exportBoardsArg(arg string) error {
+	var sb *sbProject
+	if t.bundle == nil && t.currentFile != "" && !inBrowser {
+		dir := filepath.Join(filepath.Dir(t.currentFile), "storyboards")
+		if st, err := os.Stat(dir); err == nil && st.IsDir() {
+			sb = readStoryboarder(dir).orNil()
+		}
+	}
+	secs := func(src string) float64 {
+		if p := t.pictures().Load(src); p.Orig != nil {
+			return animationSecs(src, p.Orig)
+		}
+		return 0
+	}
+	title, data, n := boardTimelineData(&t.docFile, t.ed.Text(), sb, secs, t.frameURLFor, printedCount{}, false)
+	if n == 0 {
+		t.setStatus(T("The script has no frames to put on a timeline: add one with Insert › Storyboard Frame… or New Frame."))
+		return nil
+	}
+	write := func(p string) error {
+		if err := writeFileAtomic(p, data); err != nil {
+			return err
+		}
+		t.setStatus(T("Storyboard timeline saved as %s: %s", filepath.Base(p), TN(n, "%d frame", "%d frames")))
+		return nil
+	}
+	if arg = strings.TrimSpace(arg); arg != "" {
+		return write(t.pathOf(arg))
+	}
+	def := title + " - storyboard.otio"
+	if t.currentFile != "" {
+		def = filepath.Join(filepath.Dir(t.currentFile), def)
+	}
+	t.ask(cmd("file.exportBoards").labelIn(t.cmdEnv())+":", def, nil, func(p string) {
+		if p = strings.TrimSpace(p); p != "" {
+			if err := write(t.pathOf(p)); err != nil {
+				t.setStatus(err.Error())
+			}
+		}
+	})
+	return nil
+}
+
 // helpOnline says where the help is online (a terminal opens no
 // browser); report where a problem is reported, filled in.
 func (t *tuiSession) helpOnline(report bool) {

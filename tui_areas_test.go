@@ -1155,3 +1155,108 @@ func TestTUIImportVersionAndMergePDFBothFrontEnds(t *testing.T) {
 		t.Errorf("added document missing: %+v", th.documentIDs())
 	}
 }
+
+// Expand/Shrink Selection, Character Note, New from Structure, Start
+// Screenplay from Source, Export Storyboard Timeline (OTIO) and Add to
+// My Settings in both front ends.
+func TestTUIExtraCommandsBothFrontEnds(t *testing.T) {
+	const script = "INT. BARN - DAY\n\nANNA\nHello.\nStill here.\n\nBEN\nHi.\n"
+	w, _ := scriptWindow(t, script)
+	dir := t.TempDir()
+	p := filepath.Join(dir, "s.fountain")
+	if err := os.WriteFile(p, []byte(script), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m, ts := tuiOn(t, w.settings, p)
+	m.s.SetSize(100, 40)
+
+	// 1. Expand and Shrink Selection
+	pos := strings.Index(script, "Hello.")
+	w.textEditor.SetCursorOffset(pos)
+	ts.ed.SetCursorOffset(pos)
+	for range 3 {
+		runCmd(w, "structure.expand")
+		if err := ts.runCommand(cmd("structure.expand"), ""); err != nil {
+			t.Fatal(err)
+		}
+		ws, we := w.textEditor.Buffer().Selection()
+		tsS, tsE := ts.ed.Buffer().Selection()
+		if ws != tsS || we != tsE {
+			t.Fatalf("expand: window [%d,%d], terminal [%d,%d]", ws, we, tsS, tsE)
+		}
+	}
+	runCmd(w, "structure.shrink")
+	if err := ts.runCommand(cmd("structure.shrink"), ""); err != nil {
+		t.Fatal(err)
+	}
+	ws, we := w.textEditor.Buffer().Selection()
+	tsS, tsE := ts.ed.Buffer().Selection()
+	if ws != tsS || we != tsE {
+		t.Fatalf("shrink: window [%d,%d], terminal [%d,%d]", ws, we, tsS, tsE)
+	}
+
+	// 2. Character Note
+	if err := ts.runCommand(cmd("chars.note"), "BEN"); err != nil {
+		t.Fatal(err)
+	}
+	ts.line.text = []rune("The neighbour")
+	ts.line.cur = len(ts.line.text)
+	tuiType(m, "<Enter>")
+	writeCharEntryIn(w, "BEN", "BEN", nil, func(e *charEntry) { e.Note = "The neighbour" })
+	if ts.ed.Text() != w.textEditor.Text() || !strings.Contains(ts.ed.Text(), "BEN: The neighbour") {
+		t.Errorf("chars.note:\nterminal: %q\nwindow:   %q", ts.ed.Text(), w.textEditor.Text())
+	}
+
+	// 3. Export Storyboard Timeline (OTIO)
+	boardScript := "INT. BARN - DAY\n\n[[board: shot1.png | 3s | Wide shot]]\n\nRain falls.\n"
+	bp := filepath.Join(dir, "boards.fountain")
+	os.WriteFile(bp, []byte(boardScript), 0o644)
+	_, tsB := tuiOn(t, w.settings, bp)
+	otioPath := filepath.Join(dir, "out.otio")
+	if err := tsB.runCommand(cmd("file.exportBoards"), otioPath); err != nil {
+		t.Fatal(err)
+	}
+	gotOTIO, err := os.ReadFile(otioPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, wantOTIO, wantN := boardTimelineData(&tsB.docFile, boardScript, nil, nil, tsB.frameURLFor, printedCount{}, false)
+	if wantN != 1 || string(gotOTIO) != string(wantOTIO) {
+		t.Errorf("exportBoards: n=%d, mismatch", wantN)
+	}
+
+	// 4. New from Structure
+	tsB.hasChanges = false
+	if err := tsB.runCommand(cmd("file.newStructure"), ""); err != nil {
+		t.Fatal(err)
+	}
+	mB := newTUITerm(m.s, tsB)
+	rowAt(t, tsB, "Three Acts")
+	tuiType(mB, "<Enter>")
+	three, _ := templateNamed("Three Acts")
+	w.hasChanges = false
+	w.newFromStructure(three)
+	if tsB.ed.Text() != w.textEditor.Text() {
+		t.Errorf("newStructure text differs")
+	}
+
+	// 5. Start Screenplay from Source (on a Markdown doc)
+	mdPath := filepath.Join(dir, "novel.md")
+	const novel = "# My Novel\n\n## Chapter One\n\nRain falls on the barn.\n"
+	os.WriteFile(mdPath, []byte(novel), 0o644)
+	_, tsM := tuiOn(t, w.settings, mdPath)
+	if err := tsM.runCommand(cmd("file.startScreenplay"), ""); err != nil {
+		t.Fatal(err)
+	}
+	if tsM.markdown || !strings.Contains(tsM.ed.Text(), "# Chapter One") || tsM.sourceRef().Origin == sourceNone {
+		t.Errorf("startScreenplay: md=%v src=%+v text=%q", tsM.markdown, tsM.sourceRef(), tsM.ed.Text())
+	}
+
+	// 6. Add to My Settings (none carried)
+	if err := tsM.runCommand(cmd("file.addSettings"), ""); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(tsM.status, "nothing") {
+		t.Errorf("addSettings status: %q", tsM.status)
+	}
+}

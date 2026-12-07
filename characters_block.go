@@ -69,7 +69,7 @@ const (
 )
 
 // charBlock is the window's document's.
-func (w *MainWindow) charBlock() charBlock { return charBlock(w.markdown) }
+func (w *docFile) charBlock() charBlock { return charBlock(w.markdown) }
 
 // inside is what is inside the document's character list.
 func (k charBlock) inside(text string) (string, bool) {

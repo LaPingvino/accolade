@@ -127,9 +127,7 @@ type MainWindow struct {
 	charsPane *charactersPane
 	// asked is the dialog the window's asker opened last (ask_window.go)
 	asked *windowAsked
-	// structSel is what Expand Selection grew from, structPick the open
-	// Swap… or Move… (structure_window.go, structure_picker.go)
-	structSel  *structSelection
+	// structPick is the open Swap… or Move… (structure_picker.go)
 	structPick *structPicker
 	// relinking is how many looks at the links are being worked out (relink.go)
 	relinking int

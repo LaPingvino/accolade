@@ -16,7 +16,6 @@ import (
 	"github.com/LaPingvino/lexington/rules"
 
 	"github.com/LaPingvino/accolade/internal/editor"
-	"github.com/LaPingvino/accolade/internal/structure"
 )
 
 // accolade --tui: a script in a terminal (Joop, 2026-12-06: "a useful
@@ -386,10 +385,7 @@ func (t *tuiSession) scriptEditor() *editor.ScriptEditor { return t.ed }
 func (t *tuiSession) writeEditor() *editor.ScriptEditor  { return t.ed }
 func (t *tuiSession) setStatus(text string)              { t.status = text }
 func (t *tuiSession) prefs() *Settings                   { return t.settings }
-func (t *tuiSession) isMarkdown() bool                   { return t.markdown }
-func (t *tuiSession) dialect() *fountain.Dialect {
-	return fountain.NewDialect(t.lex().Language(t.language))
-}
+func (t *tuiSession) isMarkdown() bool { return t.markdown }
 func (t *tuiSession) everySection() bool    { return t.everySectionBeat }
 func (t *tuiSession) filePath() string      { return t.currentFile }
 func (t *tuiSession) flowState() *keyFlow   { return &t.flow }
@@ -426,15 +422,10 @@ func (t *tuiSession) quitDoc(force bool) {
 	t.quit = true
 }
 
-func (t *tuiSession) structTree(text string) (*structure.Tree, structure.Reader) {
-	read := structReaderOf(t.sceneStarts(), t.markdown, t.dialect())
-	return structure.Parse(read(structure.Lines(text))), read
-}
-
 // cmdEnv is what the commands' rules look at, as a terminal has it: a
 // screenplay or Markdown, its locks; nothing of the window's views.
 func (t *tuiSession) cmdEnv() cmdEnv {
-	e := cmdEnv{markdown: t.markdown, pandoc: hasPandoc(), editorKeys: t.editorKeys(), renamed: t.canUndoRename()}
+	e := cmdEnv{markdown: t.markdown, pandoc: hasPandoc(), editorKeys: t.editorKeys(), renamed: t.canUndoRename(), brought: !t.carried.empty()}
 	tuiCharactersEnv(&e)
 	t.sessionEnv(&e)                                    // shared: the Session menu (session_tab.go)
 	t.fixupEnv(&e, t.ed.Text())                         // the Fix-Up tab's (contextual.go)

@@ -83,8 +83,8 @@ func structReaderOf(starts []string, md bool, d *fountain.Dialect) structure.Rea
 }
 
 // structTree is the script's text read as its units.
-func (w *MainWindow) structTree(text string) (*structure.Tree, structure.Reader) {
-	read := w.structReader()
+func (w *docFile) structTree(text string) (*structure.Tree, structure.Reader) {
+	read := structReaderOf(w.sceneStarts(), w.markdown, w.dialect())
 	return structure.Parse(read(structure.Lines(text))), read
 }
 
@@ -349,37 +349,52 @@ func (w *MainWindow) moveOutlineItem(from, to int) {
 // expandSelection selects the unit around the selection (the line, its
 // speech, its scene, its section, …); shrinkSelection goes back a step.
 func (w *MainWindow) expandSelection() {
-	e := w.structEditor()
+	if w.structEditor() == nil {
+		return
+	}
+	expandSelectionIn(w)
+}
+
+func (w *MainWindow) shrinkSelection() {
+	if w.structEditor() == nil {
+		return
+	}
+	shrinkSelectionIn(w)
+}
+
+func expandSelectionIn(s session) {
+	e := s.scriptEditor()
 	if e == nil {
 		return
 	}
 	bf := e.Buffer()
-	s, t := bf.Selection()
-	tr, _ := w.structTree(e.Text())
+	st, end := bf.Selection()
+	d := s.doc()
+	tr, _ := d.structTree(e.Text())
 	a, b, sel, _ := selLines(e)
 	first, last := a, b // the lines first, whole
-	if sel && s == bf.LineStart(a) && t == bf.LineEnd(b) {
+	if sel && st == bf.LineStart(a) && end == bf.LineEnd(b) {
 		f, l, ok := tr.Expand(a, b)
 		if !ok {
-			w.setStatus(T("All of the script's body is selected"))
+			s.setStatus(T("All of the script's body is selected"))
 			return
 		}
 		first, last = f, l
 	}
-	if w.structSel == nil || w.structSel.rev != bf.Rev() {
-		w.structSel = &structSelection{rev: bf.Rev()}
+	if d.structSel == nil || d.structSel.rev != bf.Rev() {
+		d.structSel = &structSelection{rev: bf.Rev()}
 	}
-	w.structSel.stack = append(w.structSel.stack, [2]int{s, t})
+	d.structSel.stack = append(d.structSel.stack, [2]int{st, end})
 	e.Navigate(func(b *buffer.Buffer) { b.Select(b.LineStart(first), b.LineEnd(last)) })
 }
 
-func (w *MainWindow) shrinkSelection() {
-	e := w.structEditor()
+func shrinkSelectionIn(s session) {
+	e := s.scriptEditor()
 	if e == nil {
 		return
 	}
 	bf := e.Buffer()
-	st := w.structSel
+	st := s.doc().structSel
 	if st == nil || st.rev != bf.Rev() || len(st.stack) == 0 {
 		c := e.CursorOffset()
 		e.Navigate(func(b *buffer.Buffer) { b.SetCursor(c, false) })

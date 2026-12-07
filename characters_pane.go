@@ -746,19 +746,41 @@ type entryTag struct {
 }
 
 func (p *charactersPane) writeEntry(key string, field int, change func(*charEntry)) {
-	w := p.w
 	c, ok := p.charOf(key)
 	if !ok {
 		return
 	}
-	e := w.textEditor
+	writeCharEntryIn(p.w, key, c.Name, entryTag{p, key, field}, change)
+}
+
+// charNoteIn is the character's note in the character list block ("" if none).
+func charNoteIn(s session, key string) string {
+	e := s.scriptEditor()
+	if e == nil {
+		return ""
+	}
+	list := s.doc().charBlock().list(e.Text())
+	if i := list.find(key); i >= 0 {
+		return list.entries[i].Note
+	}
+	return ""
+}
+
+// writeCharEntryIn changes the character's entry in the list (made if it
+// has none) and writes it into the script: only what changed; if tag is
+// non-nil, consecutive edits with the same tag join into one undo step.
+func writeCharEntryIn(s session, key, name string, tag any, change func(*charEntry)) {
+	e := s.scriptEditor()
+	if e == nil {
+		return
+	}
 	text := e.Text()
-	k := w.charBlock()
+	k := s.doc().charBlock()
 	list := k.list(text)
 	entries := append([]charEntry(nil), list.entries...)
 	i := list.find(key)
 	if i < 0 {
-		entries = append(entries, charEntry{Name: c.Name, from: -1})
+		entries = append(entries, charEntry{Name: name, from: -1})
 		i = len(entries) - 1
 	}
 	change(&entries[i])
@@ -771,11 +793,10 @@ func (p *charactersPane) writeEntry(key string, field int, change func(*charEntr
 		return
 	}
 	start, end, block := k.with(text, nu)
-	tag := entryTag{p, key, field}
-	ours := e.UndoTag() == tag
+	ours := tag != nil && e.UndoTag() == tag
 	n := e.UndoSteps()
 	e.Edit(func(b *buffer.Buffer) { replaceLeast(b, start, end, block) })
-	if e.UndoSteps() > n {
+	if tag != nil && e.UndoSteps() > n {
 		if ours && n > 0 {
 			e.JoinStepsSince(n - 1)
 		}

@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/LaPingvino/lexington/rules"
+
 	"github.com/LaPingvino/accolade/internal/structure"
 )
 
@@ -39,6 +41,13 @@ func tuiFormRuns() map[string]func(t *tuiSession, arg string) error {
 			stepToCharacter(t, m, c, -1)
 		}),
 		"chars.scenes": onChar(func(t *tuiSession, m *charModel, key string) { t.showTheirScenes(m, key) }),
+		"chars.note": onChar(func(t *tuiSession, m *charModel, key string) {
+			c, _ := m.charOf(key)
+			askerOf(t).askText(c.Name, T("Their Note"), charNoteIn(t, key), nil, func(s string) {
+				writeCharEntryIn(t, key, c.Name, nil, func(e *charEntry) { e.Note = s })
+			})
+		}),
+		"file.addSettings": func(t *tuiSession, _ string) error { t.addToMySettings(); return nil },
 		// the scene numbers
 		"production.lockNumbers":   func(t *tuiSession, _ string) error { lockSceneNumbersIn(t); return nil },
 		"production.omit":          func(t *tuiSession, _ string) error { omitSceneIn(t); return nil },
@@ -68,6 +77,8 @@ func tuiFormRuns() map[string]func(t *tuiSession, arg string) error {
 		"structure.transpose": structRun(structure.Transpose),
 		"structure.raise":     func(t *tuiSession, _ string) error { raiseLowerIn(t, true); return nil },
 		"structure.lower":     func(t *tuiSession, _ string) error { raiseLowerIn(t, false); return nil },
+		"structure.expand":    func(t *tuiSession, _ string) error { expandSelectionIn(t); return nil },
+		"structure.shrink":    func(t *tuiSession, _ string) error { shrinkSelectionIn(t); return nil },
 		"structure.move": func(t *tuiSession, arg string) error {
 			return t.askStruct(arg, T(":move wants where: :move 3..5 after 9"), func(a string) error { return exMoveUnitsIn(t, a, 0, 0, false) })
 		},
@@ -497,7 +508,7 @@ func (t *tuiSession) characterActions(key string) {
 	}
 	l := &tuiList{title: c.Name}
 	runs := tuiFormRuns()
-	for _, id := range []string{"chars.rename", "chars.merge", "chars.alias", "chars.not", "chars.nextCue", "chars.previousCue", "chars.scenes"} {
+	for _, id := range []string{"chars.rename", "chars.merge", "chars.alias", "chars.not", "chars.note", "chars.nextCue", "chars.previousCue", "chars.scenes"} {
 		cc := cmd(id)
 		if cc.when != nil && !cc.applies(t.cmdEnv()) {
 			continue
@@ -573,4 +584,130 @@ func (t *tuiSession) newFormatArg(arg string) error {
 	}
 	askerOf(t).askChoice(cmd("set.newFormat").labelIn(t.cmdEnv()), names, at, func(i int) { set(all[i].Key) })
 	return nil
+}
+
+// addToMySettings is File > Add to My Settings… in the terminal: each
+// setting the script brought, Enter cycling what to do with it, a or
+// Ctrl+S adding them through adopt.
+func (t *tuiSession) addToMySettings() {
+	items := t.carried.toAdd()
+	if len(items) == 0 {
+		t.setStatus(T("This script brought nothing your settings do not have already."))
+		return
+	}
+	choices := make([]adoptChoice, len(items))
+	for i, it := range items {
+		c := adoptChoice{item: it, how: adoptAdd}
+		if it.state != itemNew {
+			c.how = adoptKeepMine
+			c.name = bothName(it)
+		}
+		choices[i] = c
+	}
+	howLabel := func(c adoptChoice) string {
+		switch c.how {
+		case adoptAdd:
+			return T("Add")
+		case adoptSkip:
+			return T("Skip")
+		case adoptTakeTheirs:
+			return T(pickTheirs)
+		case adoptKeepBoth:
+			return T(pickBoth) + " (" + c.name + ")"
+		default:
+			return T(pickMine)
+		}
+	}
+	apply := func() {
+		var added []string
+		for _, c := range choices {
+			if c.how == adoptAdd || c.how == adoptTakeTheirs || (c.how == adoptKeepBoth && c.item.kind != "standard") {
+				added = append(added, c.item.label())
+			}
+		}
+		renamed, err := adopt(choices)
+		if err != nil {
+			t.setStatus(err.Error())
+			return
+		}
+		if n := renamed["language:"+t.language]; n != "" {
+			t.setLanguage(n)
+			t.languageSaid = true
+			t.hasChanges = true
+		} else {
+			t.setLanguage(t.language)
+		}
+		if n := renamed[rules.ItemTitlePage+":"+t.titleTemplate()]; n != "" {
+			t.chooseTitleTemplate(n)
+			t.hasChanges = true
+		}
+		if n := cmp2(renamed["format:"+t.scriptFormatKey()], renamed["elements:"+t.scriptFormatKey()]); n != "" {
+			t.ownFormat = n
+			t.applyFormat()
+			t.hasChanges = true
+		}
+		if len(added) == 0 {
+			t.setStatus(T("Nothing added: your settings are as they were"))
+			return
+		}
+		t.setStatus(T("Added to your settings: %s", strings.Join(added, ", ")))
+	}
+	var show func(at int)
+	show = func(at int) {
+		l := &tuiList{
+			title: T("Add to My Settings"),
+			ask:   true,
+			keys:  T("Enter: change or take · a or Ctrl+S: Add · Escape: cancel"),
+			hints: []tuiKeyHint{{"a", T("Add")}},
+		}
+		for i := range choices {
+			i := i
+			c := choices[i]
+			l.rows = append(l.rows, tuiRow{
+				text: upperFirst(c.item.label()) + " — " + howLabel(c),
+				act: func() {
+					if c.item.state == itemNew {
+						if choices[i].how == adoptAdd {
+							choices[i].how = adoptSkip
+						} else {
+							choices[i].how = adoptAdd
+						}
+					} else {
+						switch choices[i].how {
+						case adoptKeepMine:
+							choices[i].how = adoptTakeTheirs
+						case adoptTakeTheirs:
+							if c.item.kind == "standard" {
+								choices[i].how = adoptKeepMine
+							} else {
+								choices[i].how = adoptKeepBoth
+							}
+						default:
+							choices[i].how = adoptKeepMine
+						}
+					}
+					show(i)
+				},
+			})
+		}
+		l.rows = append(l.rows, tuiRow{})
+		rowAdd := len(l.rows)
+		l.rows = append(l.rows, tuiRow{text: T("Add"), act: apply})
+		l.rows = append(l.rows, tuiRow{text: T("Cancel"), act: func() { t.list = nil }})
+		if at < 0 {
+			l.at = rowAdd
+		} else {
+			l.at = min(at, len(l.rows)-1)
+		}
+		l.more = func(k tuiKey, _ int) bool {
+			if k.ctrl && k.r == 's' || !k.ctrl && !k.alt && k.name == "" && k.r == 'a' {
+				t.list = nil
+				apply()
+				return true
+			}
+			return false
+		}
+		t.showList(l)
+	}
+	show(-1)
 }
