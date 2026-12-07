@@ -636,3 +636,29 @@ func TestTUIPasteAndCopy(t *testing.T) {
 		t.Errorf("Copy put %q on the system's clipboard, want %q", out, paste)
 	}
 }
+
+// A paste while a question waits at the bottom (Join's link, the ex line)
+// goes into that line, as one line, not into the script.
+func TestTUIPasteIntoTheLine(t *testing.T) {
+	m, _ := newTestTUI(t, "INT. BARN - DAY\n", "standard", 80, 24)
+	tuiType(m, "<Esc>") // the ex line
+	if m.t.line == nil {
+		t.Fatal("no line at the bottom")
+	}
+	link := "accolade://join/abc123\n"
+	m.handle(tcell.NewEventPaste(true))
+	for _, r := range link {
+		if r == '\n' {
+			m.handle(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+		} else {
+			m.handle(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		}
+	}
+	m.handle(tcell.NewEventPaste(false))
+	if m.t.line == nil || string(m.t.line.text) != "accolade://join/abc123" {
+		t.Fatalf("the line holds %v, want the link (and still open)", m.t.line)
+	}
+	if got := m.t.ed.Text(); got != "INT. BARN - DAY\n" {
+		t.Errorf("the script changed: %q", got)
+	}
+}

@@ -177,6 +177,21 @@ type tuiTerm struct {
 	paste   []rune
 }
 
+// pasteHere puts a paste where typing goes: in the line at the bottom
+// (a question, the ex line) or a list's filter, as one line typed there
+// (its line breaks as spaces, so a pasted link never answers by itself);
+// else into the script, as one text.
+func (m *tuiTerm) pasteHere(text string) {
+	if m.t.line == nil && m.t.list == nil {
+		m.t.pasted(text)
+		return
+	}
+	text = strings.TrimSpace(strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ", "\t", " ").Replace(text))
+	for _, r := range text {
+		m.key(tuiKey{r: r})
+	}
+}
+
 // gather adds a pasted key's character to the paste.
 func (m *tuiTerm) gather(ev *tcell.EventKey) {
 	switch ev.Key() {
@@ -240,7 +255,7 @@ func (m *tuiTerm) handle(ev tcell.Event) {
 		}
 		m.pasting = false
 		if len(m.paste) > 0 {
-			m.t.pasted(string(m.paste))
+			m.pasteHere(string(m.paste))
 			m.draw()
 		}
 	}
