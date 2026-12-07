@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -660,5 +661,23 @@ func TestTUIPasteIntoTheLine(t *testing.T) {
 	}
 	if got := m.t.ed.Text(); got != "INT. BARN - DAY\n" {
 		t.Errorf("the script changed: %q", got)
+	}
+}
+
+// Quit is in the keys row while writing and ends the first menu, as Fyne's
+// Quit does in the window; choosing it with unsaved changes asks first.
+func TestTUIQuitShown(t *testing.T) {
+	m, _ := newTestTUI(t, "INT. BARN - DAY\n", "standard", 120, 24)
+	if !slices.ContainsFunc(m.t.keyHints(), func(h tuiKeyHint) bool { return h.key == "Ctrl+Q" }) {
+		t.Errorf("no Ctrl+Q in the keys row: %v", m.t.keyHints())
+	}
+	bar := m.t.menuBar()
+	last := bar[0].rows[len(bar[0].rows)-1]
+	if last.c != tuiQuitCommand || last.key != "Ctrl+Q" {
+		t.Fatalf("the first menu ends with %+v, want Quit (Ctrl+Q)", last)
+	}
+	m.t.hasChanges = true
+	if err := m.t.runCommand(tuiQuitCommand, ""); err != nil || m.t.quit {
+		t.Errorf("Quit with changes: err %v, quit %v (should ask first)", err, m.t.quit)
 	}
 }

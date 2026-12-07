@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/driver/desktop"
 	"github.com/LaPingvino/lexington/writer"
 
 	"github.com/LaPingvino/accolade/docs/help"
@@ -1075,6 +1076,26 @@ func (t *tuiSession) openMenu() {
 	t.line, t.list = nil, nil
 }
 
+// askQuit quits, asking first if there are unsaved changes: Ctrl+Q and
+// the menu's Quit.
+func (t *tuiSession) askQuit() {
+	if !t.hasChanges {
+		t.quit = true
+		return
+	}
+	t.confirm(T("You have unsaved changes in %d window(s). Are you sure you want to quit?", 1), func() { t.quit = true })
+}
+
+// tuiQuitCommand is Quit, Ctrl+Q: the window's first menu has it from Fyne, which
+// appends it there itself (commands.go), so the terminal appends it to its
+// own first menu the same way.
+var tuiQuitCommand = func() *command {
+	c := &command{id: "app.quit", label: TL("Quit"),
+		keys: []fyne.Shortcut{&desktop.CustomShortcut{KeyName: fyne.KeyQ, Modifier: fyne.KeyModifierShortcutDefault}}}
+	c.tui.run = func(t *tuiSession, _ string) error { t.askQuit(); return nil }
+	return c
+}()
+
 // menuBar is the menu bar as the terminal shows it now: the registry's
 // menus (menuBarLayout), the commands that apply, each marked as the
 // window's where it is; nothing made by hand.
@@ -1099,6 +1120,9 @@ func (t *tuiSession) menuBar() []tuiMenuDef {
 			rows = rows[:len(rows)-1]
 		}
 		d.rows = rows
+		if len(out) == 0 && len(d.rows) > 0 { // the first menu ends with Quit, as Fyne's does in the window
+			d.rows = append(d.rows, tuiMenuRow{sep: true}, tuiMenuRow{label: T(tuiQuitCommand.label), key: tuiKeyOf(tuiQuitCommand), c: tuiQuitCommand})
+		}
 		if len(d.rows) > 0 {
 			out = append(out, d)
 		}

@@ -406,11 +406,7 @@ func (m *tuiTerm) key(k tuiKey) {
 		t.stepOpen(map[bool]int{true: -1, false: 1}[k.shift])
 		return
 	case k.ctrl && k.r == 'q':
-		if !t.hasChanges {
-			t.quit = true
-			return
-		}
-		t.confirm(T("You have unsaved changes in %d window(s). Are you sure you want to quit?", 1), func() { t.quit = true })
+		t.askQuit()
 		return
 	case k.alt && tuiAltMoves[[2]string{k.name, map[bool]string{true: "S"}[k.shift]}] != "": // the structural moves' keys
 		if err := t.runCommand(cmd(tuiAltMoves[[2]string{k.name, map[bool]string{true: "S"}[k.shift]}]), ""); err != nil {

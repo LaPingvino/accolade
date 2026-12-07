@@ -56,7 +56,8 @@ func (t *tuiSession) keyHints() []tuiKeyHint {
 	if t.editorKeys() == "standard" {
 		commands.key = "Esc"
 	}
-	h = append(h, help, tuiKeyHint{"F10", short("view.menu")}, commands, tuiKeyHint{"F8", short("revision.next")})
+	// Quit right after Help: the last to go on a narrow terminal (hints drop from the end)
+	h = append(h, help, tuiKeyHint{"Ctrl+Q", T("Quit")}, tuiKeyHint{"F10", short("view.menu")}, commands, tuiKeyHint{"F8", short("revision.next")})
 	if t.side != nil && t.sideFits {
 		h = append(h, tuiKeyHint{"F6", T(cmd("view.nextPane").label)})
 	} else if t.sideFits {
