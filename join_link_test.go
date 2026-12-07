@@ -73,6 +73,8 @@ func TestIsJoinArg(t *testing.T) {
 		{ks, none, true},
 		{ks, all, false}, // a file of that name: the file
 		{"film.fountain", none, false},
+		{"lapingvino.github.io/accolade/#k=" + ks, none, true},
+		{"draft#k=1.fountain", all, false},
 		{"https://example.com/film.fountain", none, false},
 		{"/home/a/" + ks, none, false},
 		{ks[:42] + ".", none, false},
@@ -139,8 +141,7 @@ func TestJoinArgs(t *testing.T) {
 	}
 }
 
-// The desktop file (and the packaged one Fyne writes) opens Accolade's
-// own links, files as URLs; Windows' installer registers the scheme.
+// The desktop file opens Accolade's own links, files as URLs; Windows' installer registers the scheme.
 func TestDesktopFileHandlesLinks(t *testing.T) {
 	b, err := os.ReadFile("packaging/linux/accolade.desktop")
 	if err != nil {
@@ -150,12 +151,6 @@ func TestDesktopFileHandlesLinks(t *testing.T) {
 	for _, want := range []string{"x-scheme-handler/accolade;", "\nExec=accolade %U\n", "text/x-fountain;"} {
 		if !strings.Contains(desktop, want) {
 			t.Errorf("accolade.desktop has no %q", want)
-		}
-	}
-	b, _ = os.ReadFile("FyneApp.toml")
-	for _, want := range []string{`ExecParams = "%U"`, "x-scheme-handler/accolade;"} {
-		if !strings.Contains(string(b), want) {
-			t.Errorf("FyneApp.toml has no %q", want)
 		}
 	}
 	b, _ = os.ReadFile("packaging/windows/accolade.iss")

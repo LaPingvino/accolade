@@ -7,10 +7,3 @@ ID = "eu.kiefte.Accolade"
 Version = "0.26.5"
 Build = 21
 
-# the tarball's desktop file as packaging/linux/accolade.desktop: files,
-# and Accolade's own links (accolade://join#k=…, join_link.go)
-[LinuxAndBSD]
-ExecParams = "%U"
-
-[CanOpen]
-MimeTypes = "text/x-fountain;application/toml;x-scheme-handler/accolade;"

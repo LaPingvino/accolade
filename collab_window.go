@@ -214,9 +214,9 @@ func (w *MainWindow) shareLinkDialog() {
 		stop.Disable()
 	}
 	d := dialog.NewCustom(T("Edit Together"), T("Close"), container.NewVBox(msg,
-		widget.NewLabel(T("The web link, for any browser")), link,
-		widget.NewLabel(T("Open in Accolade")), own,
-		hbox(copyBtn, copyOwn, stop)), w.fyneWindow)
+		widget.NewLabel(T("The web link, for any browser")), link, hbox(copyBtn),
+		widget.NewLabel(T("Open in Accolade")), own, hbox(copyOwn),
+		hbox(stop)), w.fyneWindow) // a button a row: a phone's width
 	d.Resize(fyne.NewSize(560, 0))
 	d.Show()
 }

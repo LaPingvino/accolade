@@ -68,6 +68,8 @@ func isJoinArg(arg string, exists func(string) bool) bool {
 		return true
 	case hasScheme(arg, "https") || hasScheme(arg, "http"):
 		return strings.Contains(arg, "#k=") || strings.Contains(arg, "?k=")
+	case strings.Contains(arg, "#k="): // a link without its https:// (as before)
+		return exists == nil || !exists(arg)
 	case len(arg) == len(collab.Key{}.String()) && !strings.HasPrefix(arg, "-"):
 		if _, err := collab.ParseKey(arg); err != nil || strings.ContainsAny(arg, " \t\r\n") {
 			return false
