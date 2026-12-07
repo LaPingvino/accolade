@@ -1289,9 +1289,21 @@ func (e *ScriptEditor) fold() map[int]bool {
 	rows := e.foldRoom[:0]
 	for i, r := range all {
 		more := i > 0 && all[i-1].Line == r.Line // a block's line: its first row only
-		if !hidden(r.Line) && !(more && e.blockAt[r.Line]) {
-			rows = append(rows, r)
+		if hidden(r.Line) || more && e.blockAt[r.Line] {
+			continue
 		}
+		// other lines' stretches on a row shown go with their lines
+		// (a speech on its folded cue's row: wrap's arrange.go)
+		if slices.ContainsFunc(r.Also, func(s wrap.Seg) bool { return hidden(s.Line) }) {
+			var also []wrap.Seg
+			for _, s := range r.Also {
+				if !hidden(s.Line) {
+					also = append(also, s)
+				}
+			}
+			r.Also = also
+		}
+		rows = append(rows, r)
 	}
 	e.foldRoom = rows
 	e.layout.Rows = rows
@@ -1934,18 +1946,32 @@ func (e *ScriptEditor) Key(name fyne.KeyName, extend bool) {
 		e.buf.SetCursor(off, e.shift)
 		e.changed(false)
 	}
-	vertical := func(dRow int) {
+	// up and down go through the text's own order (Joop: "up/down should
+	// follow the Fountain structure, not the screen layout"): to the
+	// stretch before or after the cursor's, a line's wrapped rows one by
+	// one, whatever row an arranged format shows it on (an AV script's
+	// sound beside its shot, a line joined onto another's row: wrap's
+	// arrange.go); with no row shared, a stretch is a row
+	vertical := func(d int) {
 		if e.goalCol < 0 {
 			e.goalCol = col
 		}
-		target := row + dRow
-		switch {
+		n, at := len(e.layout.Rows), row
+		offset := func(i int) int { return e.layout.Offset(i, e.goalCol) }
+		if slices.ContainsFunc(e.layout.Rows, func(r wrap.Row) bool { return len(r.Also) > 0 }) {
+			ss := e.layout.Stretches()
+			_, sg := e.layout.SegOf(cur)
+			n = len(ss)
+			at, _ = slices.BinarySearchFunc(ss, sg.Start, func(s wrap.Seg, start int) int { return s.Start - start })
+			offset = func(i int) int { return e.layout.SegOffset(ss[i], e.goalCol) }
+		}
+		switch target := at + d; {
 		case target < 0:
 			move(0)
-		case target >= len(e.layout.Rows):
+		case target >= n:
 			move(e.buf.Len())
 		default:
-			move(e.clusterEdge(e.layout.Offset(target, e.goalCol), false))
+			move(e.clusterEdge(offset(target), false))
 		}
 	}
 
