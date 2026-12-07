@@ -71,6 +71,18 @@ type tuiSession struct {
 	// Read, while it is open (tui_tableread.go)
 	folds     *folds
 	tableRead *trState
+	// side is the side pane open (tui_side.go), src the source it reads;
+	// sideFits, sideCols and sideWidthNeeded are the terminal's say: a
+	// pane fits beside the script, how wide it is, the width it needs;
+	// screenCols the screen's width; sideBuilding, the pane's list being
+	// made (showList puts it there)
+	side                *tuiSide
+	src                 sourceState
+	sideFits            bool
+	sideCols            int
+	sideWidthNeeded     int
+	screenCols          int
+	sideBuilding        bool
 }
 
 // newTUISession is a session in a terminal, with the file at path open
@@ -198,6 +210,7 @@ func (t *tuiSession) show(r opened) {
 	t.docFile = docFile{settings: t.settings, exState: t.exState} // the ex line's history stays
 	t.foldsAnew()
 	t.tableRead = nil // another script: read anew
+	t.src = sourceState{ref: sourceRef{Origin: -1}}
 	t.takeOpened(r)
 	t.diffs, t.stepped = nil, nil
 	t.applyFormat()
@@ -217,6 +230,7 @@ func (t *tuiSession) show(r opened) {
 	t.hasChanges = r.imported || r.before != ""
 	t.keepRecent(r.recentPath())
 	t.vim.reset(t.editorKeys() != "standard")
+	t.sideAnew() // the side pane's list of this one (tui_side.go)
 	t.setStatus(cmp.Or(statusOf(append(said, left)), T("Opened %s", filepath.Base(r.path))))
 	if len(carried) > 0 { // offered again, as the window offers them (offerFixRules)
 		askApplySavedIn(t, carried, nil)
@@ -245,6 +259,7 @@ func (t *tuiSession) newDoc(markdown bool, text string) {
 	t.docFile = docFile{settings: t.settings, exState: t.exState} // the ex line's history stays
 	t.foldsAnew()
 	t.tableRead = nil // another script: read anew
+	t.src = sourceState{ref: sourceRef{Origin: -1}}
 	t.markdown = markdown
 	t.ownFormat = t.newFormat // New as:'s, else the settings'
 	t.language = t.languageFor(t.lex(), "")
@@ -254,6 +269,7 @@ func (t *tuiSession) newDoc(markdown bool, text string) {
 	t.ed.SetCursorOffset(0)
 	t.hasChanges = false
 	t.vim.reset(t.editorKeys() != "standard")
+	t.sideAnew() // the side pane's list of this one (tui_side.go)
 }
 
 // SaveFile writes the document to its file: a plain file, or its bundle

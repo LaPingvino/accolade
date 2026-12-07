@@ -185,7 +185,7 @@ func TestTwoTerminalsTogether(t *testing.T) {
 		}
 	})
 	tuiType(m1, ":edit-together<Enter>")
-	if m1.t.list == nil || m1.t.shared != nil {
+	if m1.t.shownList() == nil || m1.t.shared != nil {
 		t.Fatal("Edit Together did not ask first")
 	}
 	tuiType(m1, "<Enter>") // Share
@@ -229,8 +229,8 @@ func TestTwoTerminalsTogether(t *testing.T) {
 	if err := m1.t.runCommand(cmd("session.follow"), ""); err != nil { // Session > Follow in F10
 		t.Fatal(err)
 	}
-	if m1.t.list == nil || len(m1.t.list.rows) != 1 || !strings.Contains(m1.t.list.rows[0].text, "Vic") {
-		t.Fatalf("Follow lists %v (%q)", m1.t.list, m1.t.status)
+	if m1.t.shownList() == nil || len(m1.t.shownList().rows) != 1 || !strings.Contains(m1.t.shownList().rows[0].text, "Vic") {
+		t.Fatalf("Follow lists %v (%q)", m1.t.shownList(), m1.t.status)
 	}
 	tuiType(m1, "<Enter>")
 	if m1.t.shared.follow == "" || editorCursorLine(m1.t.ed) != 3 {

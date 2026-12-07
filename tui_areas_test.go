@@ -47,19 +47,19 @@ func TestTUIMergeChangesBothFrontEnds(t *testing.T) {
 	if err := ts.runCommand(cmd("file.mergeChanges"), p); err != nil {
 		t.Fatal(err)
 	}
-	if ts.list == nil || !strings.Contains(ts.list.title, "2 changes from x.fountain") {
-		t.Fatalf("no merge list: %+v (%s)", ts.list, ts.status)
+	if ts.shownList() == nil || !strings.Contains(ts.shownList().title, "2 changes from x.fountain") {
+		t.Fatalf("no merge list: %+v (%s)", ts.shownList(), ts.status)
 	}
-	if row := ts.list.rows[ts.list.at].text; !strings.Contains(row, "[Leave] Both changed this") {
+	if row := ts.shownList().rows[ts.shownList().at].text; !strings.Contains(row, "[Leave] Both changed this") {
 		t.Fatalf("the cursor on %q", row)
 	}
 	tuiType(m, "e<C-u>"+edited+"<Enter>")
-	if row := ts.list.rows[ts.list.at].text; !strings.Contains(row, "[Leave] They changed:") {
+	if row := ts.shownList().rows[ts.shownList().at].text; !strings.Contains(row, "[Leave] They changed:") {
 		t.Fatalf("after the edit, on %q", row)
 	}
 	tuiType(m, "t")
-	if !strings.Contains(ts.list.title, "2 taken") {
-		t.Fatalf("title %q", ts.list.title)
+	if !strings.Contains(ts.shownList().title, "2 taken") {
+		t.Fatalf("title %q", ts.shownList().title)
 	}
 	tuiType(m, "m")
 	got := ts.ed.Text()
@@ -67,8 +67,8 @@ func TestTUIMergeChangesBothFrontEnds(t *testing.T) {
 		t.Fatalf("the terminal merged:\n%s (%s)", got, ts.status)
 	}
 	// what is left is offered still: theirs where the writer edited it
-	if ts.list == nil || !strings.Contains(ts.list.title, "1 change from x.fountain") || !strings.Contains(ts.status, "Merged 2 changes") {
-		t.Errorf("after the merge: %+v (%s)", ts.list, ts.status)
+	if ts.shownList() == nil || !strings.Contains(ts.shownList().title, "1 change from x.fountain") || !strings.Contains(ts.status, "Merged 2 changes") {
+		t.Errorf("after the merge: %+v (%s)", ts.shownList(), ts.status)
 	}
 	tuiType(m, "<Esc>")
 	tds, _ := ts.versions()
@@ -199,8 +199,8 @@ func TestTUIContinueFromHereBothFrontEnds(t *testing.T) {
 	if err := ts.runCommand(cmd("versions.continue"), ""); err != nil {
 		t.Fatal(err)
 	}
-	if ts.list == nil || !strings.Contains(ts.list.rows[ts.list.at].text, "First") {
-		t.Fatalf("no choice of versions: %+v (%s)", ts.list, ts.status)
+	if ts.shownList() == nil || !strings.Contains(ts.shownList().rows[ts.shownList().at].text, "First") {
+		t.Fatalf("no choice of versions: %+v (%s)", ts.shownList(), ts.status)
 	}
 	tuiType(m, "<Enter>y")
 	if ts.ed.Text() != script || !strings.Contains(ts.status, "Continuing from") {
@@ -230,8 +230,8 @@ func TestTUIContinueFromHereBothFrontEnds(t *testing.T) {
 
 	// Changes Since: a version chosen
 	ts.runCommand(cmd("versions.since"), "")
-	if ts.list == nil || len(ts.list.rows) < 2 {
-		t.Fatalf("no choice: %+v", ts.list)
+	if ts.shownList() == nil || len(ts.shownList().rows) < 2 {
+		t.Fatalf("no choice: %+v", ts.shownList())
 	}
 	tuiType(m, "<Down><Down><Enter>")
 	if d, ok := ts.sinceVersion(); !ok || !strings.Contains(ts.status, d.Name) {
@@ -260,8 +260,8 @@ func TestTUIProductionBothFrontEnds(t *testing.T) {
 	if err := ts.runCommand(cmd("production.issue"), ""); err != nil {
 		t.Fatal(err)
 	}
-	if ts.list == nil || !strings.HasPrefix(ts.list.title, "Issue White") {
-		t.Fatalf("no form: %+v (%s)", ts.list, ts.status)
+	if ts.shownList() == nil || !strings.HasPrefix(ts.shownList().title, "Issue White") {
+		t.Fatalf("no form: %+v (%s)", ts.shownList(), ts.status)
 	}
 	tuiType(m, "<C-s>")
 	if !strings.Contains(ts.status, "White issued") {
@@ -282,8 +282,8 @@ func TestTUIProductionBothFrontEnds(t *testing.T) {
 	if err := ts.runCommand(cmd("production.withdraw"), ""); err != nil {
 		t.Fatal(err)
 	}
-	if ts.list == nil || !strings.Contains(ts.list.title, "Withdraw White") {
-		t.Fatalf("not asked: %+v (%s)", ts.list, ts.status)
+	if ts.shownList() == nil || !strings.Contains(ts.shownList().title, "Withdraw White") {
+		t.Fatalf("not asked: %+v (%s)", ts.shownList(), ts.status)
 	}
 	tuiType(m, "<Enter>")
 	if !strings.Contains(ts.status, "White withdrawn") {
@@ -315,8 +315,8 @@ func TestTUIProductionBothFrontEnds(t *testing.T) {
 	}
 	ts.ed.SetCursorOffset(strings.Index(ts.ed.Text(), "Mud") + 1)
 	ts.runCommand(cmd("production.tag"), "")
-	if ts.list == nil || !strings.Contains(ts.list.rows[0].text, "Props") {
-		t.Fatalf("no categories, the last first: %+v", ts.list)
+	if ts.shownList() == nil || !strings.Contains(ts.shownList().rows[0].text, "Props") {
+		t.Fatalf("no categories, the last first: %+v", ts.shownList())
 	}
 	tuiType(m, "<Enter>")
 	got := strings.Join(foundIn(&ts.docFile, ts.ed.Text()), " ")
@@ -332,24 +332,24 @@ func TestTUIProductionBothFrontEnds(t *testing.T) {
 	if err := ts.runCommand(cmd("production.reports"), ""); err != nil {
 		t.Fatal(err)
 	}
-	if ts.list == nil {
+	if ts.shownList() == nil {
 		t.Fatalf("no report: %s", ts.status)
 	}
 	tuiType(m, "k")
-	for i, r := range ts.list.rows {
+	for i, r := range ts.shownList().rows {
 		if strings.Contains(r.text, "Elements") {
-			ts.list.at = i
+			ts.shownList().at = i
 		}
 	}
 	tuiType(m, "<Enter>")
 	if !strings.Contains(strings.Join(func() []string {
 		var s []string
-		for _, r := range ts.list.rows {
+		for _, r := range ts.shownList().rows {
 			s = append(s, r.text)
 		}
 		return s
 	}(), "\n"), "roof") {
-		t.Errorf("the elements report has no roof: %+v", ts.list.rows)
+		t.Errorf("the elements report has no roof: %+v", ts.shownList().rows)
 	}
 	tuiType(m, "c")
 	if _, err := os.Stat(filepath.Join(filepath.Dir(p2), "other - Elements.csv")); err != nil {
@@ -369,8 +369,8 @@ func TestTUIStripboardBothFrontEnds(t *testing.T) {
 	if err := ts.runCommand(cmd("production.stripboard"), ""); err != nil {
 		t.Fatal(err)
 	}
-	if ts.list == nil || !strings.Contains(ts.list.rows[ts.list.at].text, "BARN") {
-		t.Fatalf("no board, or not on the first strip: %+v", ts.list)
+	if ts.shownList() == nil || !strings.Contains(ts.shownList().rows[ts.shownList().at].text, "BARN") {
+		t.Fatalf("no board, or not on the first strip: %+v", ts.shownList())
 	}
 	tuiType(m, "a")
 	if len(ts.scheduleNow().Days) != 1 {
@@ -378,9 +378,9 @@ func TestTUIStripboardBothFrontEnds(t *testing.T) {
 	}
 	// the barn and the kitchen onto Day 1, then the kitchen up
 	for _, h := range []string{"BARN", "KITCHEN"} {
-		for i, r := range ts.list.rows {
+		for i, r := range ts.shownList().rows {
 			if strings.Contains(r.text, h) {
-				ts.list.at = i
+				ts.shownList().at = i
 			}
 		}
 		tuiType(m, "m<Enter>")
@@ -414,17 +414,17 @@ func TestTUIStripboardBothFrontEnds(t *testing.T) {
 // rowAt puts the terminal list's cursor on the row starting with want.
 func rowAt(t *testing.T, ts *tuiSession, want string) {
 	t.Helper()
-	if ts.list == nil {
+	if ts.shownList() == nil {
 		t.Fatalf("no list for %q (%s)", want, ts.status)
 	}
-	for i, r := range ts.list.rows {
+	for i, r := range ts.shownList().rows {
 		if strings.HasPrefix(strings.TrimSpace(r.text), want) {
-			ts.list.at = i
+			ts.shownList().at = i
 			return
 		}
 	}
 	var rows []string
-	for _, r := range ts.list.rows {
+	for _, r := range ts.shownList().rows {
 		rows = append(rows, r.text)
 	}
 	t.Fatalf("no row %q in:\n%s", want, strings.Join(rows, "\n"))
@@ -497,13 +497,13 @@ func TestTUIWritingPickersBothFrontEnds(t *testing.T) {
 	d.values[rules.SlotTime] = slotSourceOf(w.textEditor.Text(), d.l, w.sceneStarts()).timeWords()[0] // as the form fills it in
 	w.insertScene(at, d.heading())
 	ts.runCommand(cmd("write.newScene"), "")
-	if ts.list == nil || !strings.Contains(ts.list.title, "New Scene") {
-		t.Fatalf("no form: %+v", ts.list)
+	if ts.shownList() == nil || !strings.Contains(ts.shownList().title, "New Scene") {
+		t.Fatalf("no form: %+v", ts.shownList())
 	}
 	rowAt(t, ts, "Place:")
 	tuiType(m, "<Enter>GARDEN<Enter>")
 	rowAt(t, ts, "Heading:")
-	if row := ts.list.rows[ts.list.at].text; !strings.Contains(row, "INT. GARDEN - NIGHT") {
+	if row := ts.shownList().rows[ts.shownList().at].text; !strings.Contains(row, "INT. GARDEN - NIGHT") {
 		t.Errorf("the heading said: %q", row)
 	}
 	tuiType(m, "<C-s>")
@@ -587,7 +587,7 @@ func TestTUIFixLinesBothFrontEnds(t *testing.T) {
 	tuiType(m, "<Enter>")
 	rowAt(t, ts, "Case:")
 	tuiType(m, "<Enter><Home><Enter><C-s>")
-	if ts.list == nil || strings.Contains(strings.Join(listRows(ts), "\n"), "write it in capitals") {
+	if ts.shownList() == nil || strings.Contains(strings.Join(listRows(ts), "\n"), "write it in capitals") {
 		t.Errorf("still in capitals:\n%s", strings.Join(listRows(ts), "\n"))
 	}
 	tuiType(m, "<Esc>")
@@ -621,8 +621,8 @@ func TestTUIFixLinesBothFrontEnds(t *testing.T) {
 // listRows are the terminal list's rows.
 func listRows(ts *tuiSession) []string {
 	var out []string
-	if ts.list != nil {
-		for _, r := range ts.list.rows {
+	if ts.shownList() != nil {
+		for _, r := range ts.shownList().rows {
 			out = append(out, r.text)
 		}
 	}
@@ -764,7 +764,7 @@ func TestTUITableReadBothFrontEnds(t *testing.T) {
 	if !cmd("tableread.next").canRun(ts.cmdEnv()) {
 		t.Error("Next Scene Read not enabled while the Table Read is open")
 	}
-	if ts.list == nil || !strings.Contains(strings.Join(listRows(ts), "\n"), "      Tea?") || !strings.Contains(ts.list.title, "INT. KITCHEN - DAY") {
+	if ts.shownList() == nil || !strings.Contains(strings.Join(listRows(ts), "\n"), "      Tea?") || !strings.Contains(ts.shownList().title, "INT. KITCHEN - DAY") {
 		t.Fatalf("the scene as text:\n%s", strings.Join(listRows(ts), "\n"))
 	}
 	runCmd(w, "tableread.next")

@@ -365,8 +365,8 @@ func TestTUIRunsWindowCommands(t *testing.T) {
 	}
 	run("format.scriptFormat", "default")
 	run("view.statistics", "")
-	if ts.list == nil || len(ts.list.rows) < 6 {
-		t.Errorf("statistics: %+v", ts.list)
+	if ts.shownList() == nil || len(ts.shownList().rows) < 6 {
+		t.Errorf("statistics: %+v", ts.shownList())
 	}
 	ts.list = nil
 	run("write.insertStructure", "")
@@ -390,7 +390,7 @@ func TestTUIRunsWindowCommands(t *testing.T) {
 		t.Errorf("paper %q", ts.pageSetup().paper)
 	}
 	run("page.breaks", "")
-	if ts.list == nil || len(ts.list.rows) < 2 {
+	if ts.shownList() == nil || len(ts.shownList().rows) < 2 {
 		t.Error("Page Breaks lists no choices")
 	}
 	ts.list = nil

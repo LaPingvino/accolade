@@ -62,7 +62,7 @@ func (a tuiAsker) askChoice(title string, choices []string, chosen int, done fun
 // showChoice lists choices to choose one, typing narrowing them; back,
 // if set, is what Escape goes back to.
 func (t *tuiSession) showChoice(title string, choices []string, chosen int, done func(int), back func()) {
-	l := &tuiList{title: title}
+	l := &tuiList{title: title, ask: true, filters: true}
 	var typed []rune
 	fill := func(keep int) {
 		l.rows = nil
@@ -139,7 +139,7 @@ func (t *tuiSession) showChoice(title string, choices []string, chosen int, done
 
 func (a tuiAsker) askYesNo(title, question, yes, no string, cancel bool, done func(answer)) {
 	t := a.t
-	l := &tuiList{title: question}
+	l := &tuiList{title: question, ask: true}
 	long := strings.Contains(question, "\n") || len([]rune(question)) > tuiWrap
 	switch {
 	case long: // the question as lines to read, over the answers
@@ -215,7 +215,7 @@ func (a tuiAsker) askForm(f askForm, done func([]askField)) {
 		return
 	}
 	fields := append([]askField(nil), f.fields...)
-	l := &tuiList{title: f.title, keys: T("Enter: change or take · Space: on or off · Ctrl+S: %s · Escape: cancel", f.ok)}
+	l := &tuiList{title: f.title, ask: true, keys: T("Enter: change or take · Space: on or off · Ctrl+S: %s · Escape: cancel", f.ok)}
 	var fill func(at int)
 	reopen := func(at int) func() {
 		return func() {
