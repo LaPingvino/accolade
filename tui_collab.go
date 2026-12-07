@@ -207,14 +207,18 @@ func (t *tuiSession) showShareLink() {
 	for _, ln := range wrapRows(shareExplained(), tuiWrap) {
 		l.rows = append(l.rows, tuiRow{text: ln})
 	}
-	l.rows = append(l.rows, tuiRow{})
-	for _, ln := range wrapRows(link, tuiWrap) {
-		l.rows = append(l.rows, tuiRow{text: ln})
+	// the web link, which opens anywhere, and Accolade's own (join_link.go)
+	for _, p := range [][2]string{{T("The web link, for any browser"), link}, {T("Open in Accolade"), appLink(s.key)}} {
+		l.rows = append(l.rows, tuiRow{}, tuiRow{text: p[0] + ":"})
+		for _, ln := range wrapRows(p[1], tuiWrap) {
+			l.rows = append(l.rows, tuiRow{text: ln})
+		}
 	}
 	l.rows = append(l.rows, tuiRow{},
 		tuiRow{text: T("Copy the link"), act: func() { t.copyLink() }},
+		tuiRow{text: T("Copy the Accolade link"), act: func() { t.copyText(appLink(s.key)); t.setStatus(T("Link copied")) }},
 		tuiRow{text: T("Stop sharing"), act: func() { t.leaveShared() }})
-	l.at = len(l.rows) - 2
+	l.at = len(l.rows) - 3
 	t.showList(l)
 	t.setStatus(T("Link copied"))
 }
@@ -253,7 +257,7 @@ func (t *tuiSession) joinArg(arg string) error {
 		})
 		return nil
 	}
-	key, err := collab.ParseKey(arg)
+	key, follow, err := parseJoin(arg) // the web link, Accolade's or the key (join_link.go)
 	if err != nil {
 		return err
 	}
@@ -262,7 +266,7 @@ func (t *tuiSession) joinArg(arg string) error {
 	}
 	return t.replacing(func() error {
 		t.newDoc(false, "") // nothing of this document's goes to the shared one's
-		startSharing(t, key, true, isFollowLink(arg))
+		startSharing(t, key, true, follow)
 		if !t.shared.followOnly {
 			t.setStatus(T("Joining the shared script…"))
 		}

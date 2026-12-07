@@ -98,8 +98,11 @@ func displayReachable() bool {
 
 // runTUI is accolade --tui [file]: the script in this terminal until :q;
 // note, if said, said first on the status line (why it started here).
-func runTUI(file, note string) int {
+func runTUI(file string, join startJoin, note string) int {
 	tuiAlone()
+	if join.on { // the shared script in place of a file (join_link.go)
+		file = ""
+	}
 	t, err := newTUISession(GetSettings(), file)
 	endProgress() // "Read 17 of 17 pages" ends its line
 	if err != nil {
@@ -120,6 +123,11 @@ func runTUI(file, note string) int {
 	defer s.Fini()
 	s.EnablePaste() // a paste as one text (bracketed paste), not as typed keys
 	m := newTUITerm(s, t)
+	if join.on { // accolade --tui --join: asked for the link if none was given
+		if err := t.joinArg(join.link); err != nil {
+			t.setStatus(err.Error())
+		}
+	}
 	t.keepAutoSaving(t.autoSaveInterval) // as Preferences say (tui_prefs.go)
 	m.run()
 	t.dropRenameUndo() // what the last rename parked goes with the terminal

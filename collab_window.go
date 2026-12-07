@@ -191,7 +191,9 @@ func (w *MainWindow) shareDialog() {
 	d.Show()
 }
 
-// shareLinkDialog is the shared script's link to send, and Stop sharing.
+// shareLinkDialog is the shared script's links to send — the web link,
+// which opens anywhere, and Accolade's own (join_link.go), which opens
+// in Accolade — and Stop sharing.
 func (w *MainWindow) shareLinkDialog() {
 	key := w.sharedKey()
 	link := widget.NewEntry()
@@ -200,12 +202,21 @@ func (w *MainWindow) shareLinkDialog() {
 		fyne.CurrentApp().Clipboard().SetContent(link.Text)
 		w.setStatus(T("Link copied"))
 	})
+	own := widget.NewEntry()
+	own.SetText(appLink(key))
+	copyOwn := widget.NewButton(T("Copy the Accolade link"), func() {
+		fyne.CurrentApp().Clipboard().SetContent(own.Text)
+		w.setStatus(T("Link copied"))
+	})
 	msg := wrappedLabel(shareExplained())
 	stop := widget.NewButton(T("Stop sharing"), func() { w.leaveSharing() })
 	if w.shared == nil {
 		stop.Disable()
 	}
-	d := dialog.NewCustom(T("Edit Together"), T("Close"), container.NewVBox(msg, link, hbox(copyBtn, stop)), w.fyneWindow)
+	d := dialog.NewCustom(T("Edit Together"), T("Close"), container.NewVBox(msg,
+		widget.NewLabel(T("The web link, for any browser")), link, hbox(copyBtn),
+		widget.NewLabel(T("Open in Accolade")), own, hbox(copyOwn),
+		hbox(stop)), w.fyneWindow) // a button a row: a phone's width
 	d.Resize(fyne.NewSize(560, 0))
 	d.Show()
 }
@@ -234,7 +245,7 @@ func (w *MainWindow) joinDialog() {
 // join joins a shared script: in this window if it holds nothing of its
 // own (see openPath), else in a new one (in the browser, after asking).
 func (w *MainWindow) join(linkOrKey string) {
-	key, err := collab.ParseKey(strings.TrimSpace(linkOrKey))
+	key, follow, err := parseJoin(linkOrKey) // the web link, Accolade's or the key (join_link.go)
 	if err != nil {
 		showErrorDialog(err, w.fyneWindow)
 		return
@@ -246,7 +257,6 @@ func (w *MainWindow) join(linkOrKey string) {
 	if w.shared != nil { // the address shows this one's until the other is joined
 		setPageKey(w.shared.pageKey())
 	}
-	follow := isFollowLink(linkOrKey) // the follow link's: a viewer (tableread_follow.go)
 	w.withTarget(func(target *MainWindow) {
 		target.joinAsFollower = follow
 		target.startSharing(key, true)

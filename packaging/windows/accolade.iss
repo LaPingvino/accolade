@@ -52,6 +52,11 @@ Root: HKA; Subkey: "Software\Classes\Accolade.Fountain\shell\open\command"; Valu
 Root: HKA; Subkey: "Software\Classes\.toml\OpenWithProgids"; ValueType: string; ValueName: "Accolade.TOML"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\Accolade.TOML"; ValueType: string; ValueName: ""; ValueData: "Lexington settings or format"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Accolade.TOML\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Accolade.exe"" ""%1"""
+; Accolade's own links (accolade://join#k=…): "Open in Accolade" joins a shared script
+Root: HKA; Subkey: "Software\Classes\accolade"; ValueType: string; ValueName: ""; ValueData: "URL:Accolade shared script"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\accolade"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\accolade\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Accolade.exe,0"
+Root: HKA; Subkey: "Software\Classes\accolade\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Accolade.exe"" ""%1"""
 
 [Run]
 Filename: "{app}\Accolade.exe"; Description: "{cm:LaunchProgram,Accolade}"; Flags: nowait postinstall skipifsilent

@@ -348,6 +348,31 @@ messages of their own, batched like the text's runs.
   above, the tap, a fold), `TestCursorsTogether` (two windows: line, selection, typing above, the dots, leaving);
   shots `TestCursorsScreenshots`.
 
+## Joining from outside: --join and accolade:// (2026-12-07)
+
+- `join_link.go`: `accolade --join <link|key>` (`--join=…`; alone it asks), with `--tui` in the terminal; a link
+  where a file would go joins too (the web link, `accolade://join#k=<key>` with `&follow` as the web link's, or a
+  key alone when no file has that name). `parseJoin` is the one reader for the window's Join, `:join-shared-script`
+  and the command line; an `accolade:` link that is not `accolade:[//]join[/]?k=` or `#k=` with a whole key is
+  refused, never opened as a file. Edit Together shows both links (window and terminal).
+- Registered: Linux `packaging/linux/accolade.desktop` (`x-scheme-handler/accolade`, `Exec=accolade %U`, so
+  launchers may pass files as `file://` URLs: `fileArg` turns them into paths); the PKGBUILD and the AppImage
+  install that desktop file. The tarball `fyne package` makes writes its own desktop file, without the scheme: its
+  `[CanOpen] MimeTypes` adds ` %F` to Exec and `[LinuxAndBSD] ExecParams` is appended after it, so the two cannot
+  give one `%U`; replacing the tarball's desktop file in release.yml would be the way. Windows: `packaging/windows/accolade.iss` (`HKA\Software\Classes\accolade`,
+  `URL Protocol`, removed on uninstall).
+- No single instance: each start is its own process, so a link opened while Accolade runs joins in a new window.
+- **macOS is not done.** `fyne package` (tools v1.7.4) writes Info.plist from a fixed template with no
+  `CFBundleURLTypes`, and macOS gives a URL to an app as an Apple event (`kInternetEventClass`/`kAEGetURL`, or
+  `application:openURLs:`), never in argv, on a cold start too; the Fyne fork's desktop driver takes no such event.
+  Needed: (1) after `fyne package --target darwin` in release.yml, `PlistBuddy -c "Add :CFBundleURLTypes array"
+  -c "Add :CFBundleURLTypes:0 dict" -c "Add :CFBundleURLTypes:0:CFBundleURLName string eu.kiefte.Accolade"
+  -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string
+  accolade" Accolade.app/Contents/Info.plist` and an ad-hoc `codesign --force --deep -s -` again; (2) a darwin cgo
+  file registering an `NSAppleEventManager` handler for `kAEGetURL` before the app runs, which hands the URL to
+  `Application` on the UI's turn (`w.join`). Both need a Mac to build and try; until then the help says to use the
+  web link or `accolade --join` on a Mac.
+
 ## Trying it on two devices (by hand)
 
 The tests run two windows in one process over a fake connection; the real trackers, WebRTC and the browser build
