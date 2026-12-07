@@ -302,15 +302,6 @@ func stripTable(block, name string) string {
 }
 
 // appendTables adds tables at the end of the text.
-func appendTables(text, block string) string {
-	if text != "" && !strings.HasSuffix(text, "\n") {
-		text += "\n"
-	}
-	if text != "" {
-		text += "\n"
-	}
-	return text + block
-}
 
 // addToMySettings shows what the script brought and copies what is
 // chosen into the machine's settings.
