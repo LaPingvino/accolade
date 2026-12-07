@@ -104,12 +104,56 @@ keys without a screen. The bottom line and the lists already were a
 prompt and a list; the four primitives are a few functions on them,
 and the editor's key handling is untouched.
 
-## Where it stands (tuiside, 2026-12-07)
+## Where it stands (tuilast, 2026-12-07)
 
-Of the registry's 423 commands, 295 run in the terminal and 128 are the
-window's (291 and 132 after tuipagesetup; 290 and 133 after tuirest2; 257 and 166 after tuirest; 213 and 210 at 0.26.2; 162 and 261
+Of the registry's 423 commands, 340 run in the terminal and 83 are the
+window's (295 and 128 after tuiside; 291 and 132 after tuipagesetup; 290 and 133 after tuirest2; 257 and 166 after tuirest; 213 and 210 at 0.26.2; 162 and 261
 at 0.26.1). TestTUIMarks logs the count. Each came in through code
 shared with the window, the window keeping its own drawing.
+
+What came in on tuilast (TestTUILinkFromSourceBothFrontEnds,
+TestTUILinkUpBothFrontEnds, TestTUISourceLockBothFrontEnds,
+TestTUISourceInsideBothFrontEnds, TestTUIStripCommandsBothFrontEnds,
+TestTUIStagesBothFrontEnds, TestTUIBeatsBothFrontEnds,
+TestTUIEditHistoryBothFrontEnds,
+TestTUIImportVersionAndMergePDFBothFrontEnds,
+TestTUIExtraCommandsBothFrontEnds):
+
+- **Linking from the source** (`source_links.go`, `tui_source.go`):
+  a row of the source's list is the source's cursor; `v` (or Shift with
+  ↑↓) selects rows word for word (kept when the keyboard returns to the
+  script), `k` links it here, `a` makes a scene of it, `s` shows the
+  cursor's part in the source, `o` / Enter goes to the script, `O` opens
+  it alone, `g` guesses a scene's link, `L` runs Link Up the Script…,
+  `h` turns source headings into sections, `l` lists what Accolade
+  learned (`x` forgets). Choose Source…, Save Source As…, Keep Source in
+  the Script, Update Source Links, Next/Previous Difference, Lock/Unlock
+  Source, Relink From Here and Start a Screenplay from This Source all
+  run through the window's code; Source in the Middle stays the
+  window's.
+- **Stripboard commands as menu items** (`tui_strips.go`): with the
+  stripboard in front (`boardEnv`), the Stripboard tab's commands run
+  from the menu and command line on the board's cursor (`f` folds days
+  to their heads).
+- **Production stages and Show Tagged Words** (`production_stages.go`,
+  `tui_stages.go`): Break Down… and Schedule… list the same rows the
+  window's pane draws (Enter goes, `x` does a row's own action, `n`/`d`/`t`
+  step, mark done, tag; `a` adds a day); Show Tagged Words underlines
+  tagged words in their category's colour.
+- **Where the Beats Land** (`beat_place.go`, `tui_revision.go`):
+  `beatsRows` and `offStep` shared with the window; the terminal lays
+  the pages out on demand, lists sections and ranges (`n`/`p` for
+  Next/Previous Off), and runs Next/Previous Section Off Its Range.
+- **Versions & PDF merge** (`versions_front.go`, `tui_versions.go`,
+  `tui_versions_import.go`, `tui_merge.go`): Edit Relations File…
+  edits `history.toml` line by line (`o` insert, `d` delete, `s`/`Ctrl+S`
+  validates and saves); Merge Changes… accepts PDFs (kept as a received
+  version, revised-pages review when applicable, then merged); Import as
+  Version… and Add a Document… share `receivedReader`, `orderReceived`,
+  `importReceived` and `pagesOver` with the window.
+- **Remaining widget-free commands** (`tui_forms.go`, `tui_commands.go`):
+  Expand and Shrink Selection, Character Note (`chars.note`), New from
+  Structure, Export Storyboard Timeline (OTIO)… and Add to My Settings….
 
 What came in on tuiside (TestTUISideLayout, TestTUISideFollows,
 TestTUISideFocus, TestTUISideKinds, TestTUISideTyping,
@@ -261,22 +305,9 @@ both front ends):
   narrator and the tints, Enter on a line goes there in the script.
   Full screen and following another screen stay the window's.
 
-Still the window's, the brief's order, with rough sizes:
-
-- **The source's links** (8): the passages show beside the script
-  since tuiside (sourceState shared); still the window's are the
-  links' keys: Show in the Source, Go to the Script, Next and Previous
-  Difference, Link Selection Here (a selection in the passages), New
-  Scene from Selection, Link Up, Link Guess, Update Links, Source
-  Headings as Sections, What Accolade Learned, the source's lock.
-- Smaller (9): the stripboard's own commands (`strips.*`) as menu items
-  on the board's cursor, Show Tagged Words, Import as Version… and Add
-  a Document… (the received-file reading asks a lot), Edit Relations
-  File…, Break Down… and Schedule… as the Production pane's stages,
-  the beats' places (`revision.beats`, Next/Previous Off: the pages laid
-  out at once in the terminal), Merge Changes' PDF.
-
-Window-only by nature: the preview and page view (`:export pdf` and the
-file), Print, the cards' grid and timeline looks, storyboard frames, the
-window's looks and panes, Compare's side by side, the Table Read's full
-screen and following another screen.
+Window-only by nature (the 83 remaining): new windows, the preview and
+page view (`:export pdf` and the file), Print, scene/section colours,
+the cards' grid and timeline looks, storyboard frame drawing and
+importing, the window's looks, panes and bars (`source.middle`,
+`view.production`, `chars.close`, `set.draftsSide`), Compare's side by
+side, the Table Read's full screen and following another screen.
