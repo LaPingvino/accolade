@@ -189,8 +189,7 @@ var tuiWindowOnly = map[string]string{
 	// Adaptation
 	"source.middle": "",
 	// Production
-	"production.showTags":  "",
-	"production.breakdown": "", "view.production": "",
+	"view.production": "",
 	// Versions
 	"versions.import": "", "versions.addDocument": "",
 	"versions.editHistory": "", "set.draftsSide": "",
@@ -276,6 +275,9 @@ func applyTUIMarks(r *registry) {
 		mark(id, tuiMark{run: run})
 	}
 	for id, run := range tuiSourceRuns() { // linking from the source (tui_source.go)
+		mark(id, tuiMark{run: run})
+	}
+	for id, run := range tuiStageRuns() { // the Production pane's stages (tui_stages.go)
 		mark(id, tuiMark{run: run})
 	}
 	for id, cli := range tuiWindowOnly {

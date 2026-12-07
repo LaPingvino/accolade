@@ -312,31 +312,12 @@ func (w *MainWindow) renameElement(id string) {
 }
 
 // setElementShort gives an element its short name ("": the words).
-func (w *MainWindow) setElementShort(id, short string) {
-	f := w.breakdownNow()
-	if !f.setShort(id, short) {
-		return
-	}
-	w.saveBreakdown()
-	if e, ok := f.element(id); ok {
-		w.setStatus(T("Renamed to %q", e.shown()))
-	}
-}
+func (w *MainWindow) setElementShort(id, short string) { setElementShortIn(w, id, short) }
 
 // setIntroduced counts a name introduced in capitals in a scene's action
 // as its cast, or not (breakdown_cast.go).
 func (w *MainWindow) setIntroduced(name string, sc int, cast bool) {
-	f, bt, _ := w.breakdownNowFound()
-	if sc < 0 || sc >= len(bt.scenes) {
-		return
-	}
-	f.setIntroduced(name, bt.scenes[sc], cast)
-	w.saveBreakdown()
-	if cast {
-		w.setStatus(T("%s counts as cast in scene %s", name, bt.scenes[sc].label))
-	} else {
-		w.setStatus(T("%s is not cast in scene %s", name, bt.scenes[sc].label))
-	}
+	setIntroducedIn(w, name, sc, cast)
 }
 
 // clipboard is the app's clipboard.

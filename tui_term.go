@@ -716,6 +716,19 @@ func (m *tuiTerm) drawText() (cx, cy int) {
 		others[sp.Cursor] = true
 	}
 	pm := m.peerMarks()
+	tags := t.tagSpans(m.s.Colors() >= 8 && os.Getenv("NO_COLOR") == "")
+	tagged := func(off int, st tcell.Style) tcell.Style {
+		for _, sp := range tags {
+			if off >= sp.start && off < sp.end {
+				st = st.Underline(true)
+				if sp.colour != tcell.ColorDefault {
+					st = st.Foreground(sp.colour)
+				}
+				return st
+			}
+		}
+		return st
+	}
 	w := m.right()
 	for y := 0; y < body; y++ {
 		i := m.top + y
@@ -762,7 +775,7 @@ func (m *tuiTerm) drawText() (cx, cy int) {
 				if selected(off) || others[off] {
 					st = tuiSelected
 				} else {
-					st = pm.style(off, st)
+					st = pm.style(off, tagged(off, st))
 				}
 				cols := v.Layout.RuneCols(off)
 				if cols == 0 && x > 0 { // a mark of the cluster before

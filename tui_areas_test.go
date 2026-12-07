@@ -871,3 +871,70 @@ func TestTUIStripCommandsBothFrontEnds(t *testing.T) {
 		t.Error("Close Stripboard left it open")
 	}
 }
+
+// The Production pane's stages in the terminal, from the rows the
+// window's pane draws: Break down's count and rows (a name introduced,
+// Not Cast Here with x; a prop tagged in one scene offered in the next,
+// tagged there with Enter), the window doing the same; Schedule's count;
+// Show Tagged Words underlining the tagged words, and off.
+func TestTUIStagesBothFrontEnds(t *testing.T) {
+	const script = "INT. BARN - DAY\n\nBEN carries a lamp.\n\nANNA\nHello.\n\nEXT. FIELD - NIGHT\n\nThe lamp goes out.\n\nBEN\nDark.\n"
+	w, _ := scriptWindow(t, script)
+	p2 := filepath.Join(t.TempDir(), "other.fountain")
+	os.WriteFile(p2, []byte(script), 0o644)
+	m, ts := tuiOn(t, w.settings, p2)
+	m.s.SetSize(100, 40)
+	tagNow(t, w, "lamp", 0, "Props")
+	ts.ed.Select(strings.Index(script, "lamp"), strings.Index(script, "lamp")+4)
+	tagSelectionIn(ts, "Props", "")
+
+	runCmd(w, "production.breakdown")
+	if err := ts.runCommand(cmd("production.breakdown"), ""); err != nil {
+		t.Fatal(err)
+	}
+	if l := ts.shownList(); l == nil || !strings.HasSuffix(l.title, w.production.count.Text) {
+		t.Fatalf("Break down: the terminal %+v, the window %q", ts.shownList(), w.production.count.Text)
+	}
+	rowAt(t, ts, "1 BEN (introduced)")
+	tuiType(m, "x")
+	w.setIntroduced("BEN", 0, false)
+	if ws, ts := fmt.Sprint(w.breakdownNow().NotIntroduced), fmt.Sprint(ts.breakdownNow().NotIntroduced); ws != ts || !strings.Contains(ws, "BEN") {
+		t.Errorf("Not Cast Here: the window %s, the terminal %s", ws, ts)
+	}
+	// the field: the lamp offered, tagged with Enter
+	field := strings.Count(script[:strings.Index(script, "EXT. FIELD")], "\n")
+	ts.goToLine(field)
+	w.goToLine(field)
+	_ = ts.runCommand(cmd("production.breakdown"), "")
+	rowAt(t, ts, T("Tag “%s” here (%s)", "lamp", "Props"))
+	tuiType(m, "<Enter>")
+	_, bt, ps := w.breakdownNowFound()
+	for _, r := range breakdownStageRows(w.breakdownNow(), bt, ps, 1, nil, nil) {
+		if r.own == ownTagHere {
+			w.tagWordsAs(r.wi, r.wj, r.category)
+		}
+	}
+	if got, want := fmt.Sprint(len(ts.breakdownNow().Tags)), fmt.Sprint(len(w.breakdownNow().Tags)); got != want || want != "2" {
+		t.Errorf("Tag Here: the terminal %s tags, the window %s", got, want)
+	}
+
+	// Schedule: its count, a day added with a
+	runCmd(w, "production.addDay")
+	runCmd(w, "production.schedule")
+	if err := ts.runCommand(cmd("production.schedule"), ""); err != nil {
+		t.Fatal(err)
+	}
+	tuiType(m, "a")
+	if l := ts.shownList(); l == nil || !strings.HasSuffix(l.title, w.production.count.Text) {
+		t.Errorf("Schedule: the terminal %+v, the window %q", ts.shownList(), w.production.count.Text)
+	}
+
+	// Show Tagged Words: the tags drawn, then not
+	if len(ts.tagSpans(false)) != 2 {
+		t.Fatalf("the tagged words: %v", ts.tagSpans(false))
+	}
+	_ = ts.runCommand(cmd("production.showTags"), "")
+	if ts.tagSpans(false) != nil || commands().byID["production.showTags"].checked(w) {
+		t.Error("Show Tagged Words off: still shown")
+	}
+}

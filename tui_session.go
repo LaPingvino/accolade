@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"github.com/LaPingvino/lexington/fountain"
+	lexreport "github.com/LaPingvino/lexington/report"
 	"github.com/LaPingvino/lexington/rules"
 
 	"github.com/LaPingvino/accolade/internal/editor"
@@ -96,6 +97,13 @@ type tuiSession struct {
 	// folded to their heads with boardFolded
 	board       *tuiBoard
 	boardFolded bool
+	// the stages' reports, for the text they are of; the tagged words
+	// as drawn, for the text's revision (tui_stages.go)
+	stageRep    *lexreport.Report
+	stageRepFor string
+	tagsShown   []tuiTagSpan
+	tagsFor     uint64
+	tagsColours bool
 }
 
 // newTUISession is a session in a terminal, with the file at path open

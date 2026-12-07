@@ -53,69 +53,15 @@ func (p *productionPane) showSchedule(text string) {
 	w, s := p.w, &p.sched
 	w.measureSchedule()
 	f, bt, pl := w.scheduleFound()
-	type flagged struct {
-		sc, day int
-		flag    stripFlag
-	}
-	var flags []flagged
-	for d := range f.Days {
-		for _, sc := range pl.scenesOf(d) {
-			if fl := w.flagOf(f, bt, pl, sc); fl.changed {
-				flags = append(flags, flagged{sc, d, fl})
-			}
-		}
-	}
 	eighths := w.sceneEighths()
-	p.count.SetText(scheduleCountLine(pl.count(bt, eighths), len(flags), len(pl.lost)))
-
+	rows, flagged := scheduleStageRows(f, bt, pl, eighths, func(sc int) stripFlag { return w.flagOf(f, bt, pl, sc) })
+	p.count.SetText(scheduleCountLine(pl.count(bt, eighths), flagged, len(pl.lost)))
 	var key strings.Builder
 	fmt.Fprintf(&key, "schedule\x00%v\x00", eighths != nil)
-	for d, day := range f.Days {
-		fmt.Fprintf(&key, "%s|%s|%s|%v|", day.Date, day.Call, day.Notes, pl.scenesOf(d))
+	for _, r := range rows {
+		fmt.Fprintf(&key, "%s|%s|", r.text, r.ink)
 	}
-	for _, x := range flags {
-		fmt.Fprintf(&key, "f%d%s|", x.sc, x.flag.in)
-	}
-	if eighths != nil {
-		fmt.Fprintf(&key, "%v", eighths)
-	}
-	p.setRows(key.String(), func() []fyne.CanvasObject {
-		var out []fyne.CanvasObject
-		if len(f.Days) == 0 {
-			return []fyne.CanvasObject{note(T("No shoot days yet. Add Day makes one; on the stripboard each scene is a strip in its colour (white INT. DAY, yellow EXT. DAY, blue INT. NIGHT, green EXT. NIGHT), dragged onto a day or moved there with Move to."))}
-		}
-		out = append(out, caption(T("Shoot days")))
-		for d, day := range f.Days {
-			d := d
-			scenes := pl.scenesOf(d)
-			parts := []string{dayLabel(d, day), TN(len(scenes), "%d scene", "%d scenes")}
-			if eighths != nil {
-				parts = append(parts, lengthText(dayLength(scenes, eighths)))
-			} else {
-				parts = append(parts, T("measuring…"))
-			}
-			if day.Notes != "" {
-				parts = append(parts, day.Notes)
-			}
-			out = append(out, p.newRow(strings.Join(parts, " · "), nil, func() { w.showStripboard(d, -1) }))
-		}
-		if len(flags) > 0 {
-			out = append(out, caption(T("Changed since scheduled")))
-			for _, x := range flags {
-				x := x
-				label := T("%s (Day %d): %s", sceneName(bt, x.sc), x.day+1, strings.ToLower(x.flag.text()[:1])+x.flag.text()[1:])
-				ink := revisionInk(x.flag.in)
-				if x.flag.in == "" {
-					ink = nil
-				}
-				out = append(out, p.newRow(label, ink, func() { w.showStripboard(x.day, x.sc) }))
-			}
-		}
-		if len(pl.lost) > 0 {
-			out = append(out, note(T("%s lost: their scenes are gone (the stripboard lists them).", TN(len(pl.lost), "%d strip", "%d strips"))))
-		}
-		return out
-	})
+	p.setRows(key.String(), func() []fyne.CanvasObject { return p.stageObjects(rows, nil) })
 	if len(f.Days) == 0 {
 		s.oneLiner.Disable()
 		s.dood.Disable()

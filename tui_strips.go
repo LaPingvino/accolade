@@ -49,7 +49,6 @@ func tuiStripsRuns() map[string]func(t *tuiSession, arg string) error {
 	board := func(t *tuiSession, _ string) error { t.showStrips(-1, -1); return nil }
 	runs := map[string]func(t *tuiSession, arg string) error{
 		"production.stripboard": board,
-		"production.schedule":   board,
 		"production.addDay": func(t *tuiSession, _ string) error {
 			addShootDayIn(t)
 			if t.boardInFront() {

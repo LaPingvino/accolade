@@ -5,15 +5,12 @@ package main
 import (
 	"fmt"
 	"image/color"
-	"slices"
-	"strconv"
 	"strings"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/LaPingvino/lexington/lex"
 	lexreport "github.com/LaPingvino/lexington/report"
 )
 
@@ -84,25 +81,7 @@ func (p *productionPane) showBreakdown(text string) {
 	w, b := p.w, &p.bd
 	f, bt, ps := w.breakdownNowFound()
 	prog := f.progress(bt)
-	lost := 0
-	for _, x := range ps {
-		if x.lost {
-			lost++
-		}
-	}
-	var parts []string
-	switch {
-	case prog.total == 0:
-		parts = append(parts, T("No scenes to break down yet"))
-	case prog.done == prog.total:
-		parts = append(parts, T("100% broken down"), TN(prog.total, "%d scene", "%d scenes"))
-	default:
-		parts = append(parts, T("%d%% broken down", prog.percent()), T("%s to go", TN(prog.total-prog.done, "%d scene", "%d scenes")))
-	}
-	if lost > 0 {
-		parts = append(parts, TN(lost, "%d lost tag", "%d lost tags"))
-	}
-	p.count.SetText(strings.Join(parts, " · "))
+	p.count.SetText(breakdownCountLine(f, bt, ps))
 
 	if (b.report == nil || !sameString(b.reportFor, text)) && !sameString(b.pendingFor, text) {
 		p.makeReport(text) // once a text
@@ -167,183 +146,64 @@ func (p *productionPane) showBreakdown(text string) {
 }
 
 // breakdownRows are the stage's list: the scene, its cast and location,
-// its elements by category, the suggestions, the lost tags.
+// its elements by category, the suggestions, the lost tags
+// (production_stages.go's rows, drawn).
 func (p *productionPane) breakdownRows(f *breakdownFile, bt *bdText, ps []placed, sc int, rs *lexreport.Scene, numbers map[string]int) []fyne.CanvasObject {
+	return p.stageObjects(breakdownStageRows(f, bt, ps, sc, rs, numbers), f)
+}
+
+// stageObjects draws a stage's rows: captions, notes, and rows in their
+// category's ink that go where they say, a button for an action of
+// their own.
+func (p *productionPane) stageObjects(rows []stageRow, f *breakdownFile) []fyne.CanvasObject {
 	w := p.w
-	if sc < 0 {
-		return []fyne.CanvasObject{note(T("No scenes yet: a breakdown lists each scene's cast and elements."))}
-	}
-	s := bt.scenes[sc]
-	title := T("Scene %s", s.label)
-	if f.isDone(s) {
-		title += T(" · done")
-	}
-	out := []fyne.CanvasObject{caption(title)}
-	head := s.heading
-	if rs != nil {
-		head += " · " + rs.Eighths.String()
-		if rs.Eighths.Pages() == 0 {
-			head += " page"
-		} else {
-			head += " pages"
+	inkOf := func(r stageRow) color.Color {
+		if r.ink != "" {
+			return revisionInk(r.ink)
 		}
-	} else {
-		head += T(" · measuring…")
-	}
-	out = append(out, p.newRow(head, nil, func() { w.goToLine(s.line) }))
-	if s.omitted {
-		return append(out, note(T("OMITTED: nothing to break down.")))
-	}
-	inkOf := func(c lex.TagCategory) color.Color {
-		if r, g, bl, ok := parseHexRGB(c.Color); ok {
-			return color.NRGBA{R: r, G: g, B: bl, A: 0xff}
+		if r.cat == "" || f == nil {
+			return nil
+		}
+		c, _ := f.category(r.cat)
+		if red, g, bl, ok := parseHexRGB(c.Color); ok {
+			return color.NRGBA{R: red, G: g, B: bl, A: 0xff}
 		}
 		return nil
 	}
-	if rs != nil && rs.Location != "" {
-		loc, _ := lex.TagCategoryOf("Location")
-		where := rs.Location
-		if more := strings.Join(slices.DeleteFunc([]string{rs.Place, rs.Time}, func(x string) bool { return x == "" }), ", "); more != "" {
-			where += " (" + more + ")"
-		}
-		out = append(out, p.newRow(T("Location: %s", where), inkOf(loc),
-			func() { w.goToLine(s.line) }))
-	}
-
-	// the cast: who speaks (the cues), then who is tagged
-	cast, _ := lex.TagCategoryOf(lex.CastCategory)
-	var castRows []fyne.CanvasObject
-	seen := map[string]bool{}
-	if rs != nil {
-		for _, name := range rs.Characters {
-			seen[name] = true
-			label := T("%s (speaks)", name)
-			if n := numbers[name]; n > 0 {
-				label = strconv.Itoa(n) + " " + label
-			}
-			castRows = append(castRows, p.newRow(label, inkOf(cast), func() { w.goToLine(s.line) }))
-		}
-	}
-	// who is introduced in capitals in the action (breakdown_cast.go): a
-	// tap goes there; Not Cast Here (Count as Cast) changes the scene's
-	in, counts := f.introducedIn(bt, sc)
-	for k, x := range in {
-		if seen[x.name] {
+	var out []fyne.CanvasObject
+	for _, r := range rows {
+		switch r.kind {
+		case stageCaption:
+			out = append(out, caption(r.text))
+			continue
+		case stageNote:
+			out = append(out, note(r.text))
 			continue
 		}
-		seen[x.name] = true
-		label, act, tip := T("%s (introduced)", x.name), T("Not Cast Here"), T("Not this scene's cast: %s", x.name)
-		if !counts[k] {
-			label, act, tip = T("%s (introduced, not counted)", x.name), T("Count as Cast"), T("Count %s as this scene's cast", x.name)
-		} else if n := numbers[x.name]; n > 0 {
-			label = strconv.Itoa(n) + " " + label
+		var tap func()
+		switch {
+		case r.own == ownTagHere:
+			tap = func() { w.tagWordsAs(r.wi, r.wj, r.category) }
+		case r.own == ownLost:
+			tap = func() { w.removeLostTag(r.lost) }
+		case r.day >= -1:
+			tap = func() { w.showStripboard(r.day, r.scene) }
+		case r.line >= 0:
+			tap = func() { w.goToLine(r.line) }
+		default:
+			tap = func() { w.selectRange(r.start, r.end) }
 		}
-		name, count := x.name, !counts[k]
-		b := widget.NewButton(act, func() { w.setIntroduced(name, sc, count) })
-		fyne.SetAccessibleLabel(b, tip)
-		castRows = append(castRows, p.newRowWith(label, inkOf(cast), func() { w.selectRange(x.start, x.end) }, b))
-	}
-	type group struct {
-		cat  lex.TagCategory
-		rows []fyne.CanvasObject
-	}
-	groups := map[string]*group{}
-	var order []string
-	tagged := map[string]bool{} // the elements tagged in the scene
-	for k := range ps {
-		x := ps[k]
-		if x.lost || x.scene != sc {
-			continue
+		var own *widget.Button
+		switch r.own {
+		case ownNotCast, ownCount:
+			own = widget.NewButton(r.ownLabel, func() { w.setIntroduced(r.name, r.scene, r.own == ownCount) })
+		case ownRename:
+			own = widget.NewButton(r.ownLabel, func() { w.renameElement(r.elem) })
 		}
-		tagged[x.element.ID] = true
-		c, _ := f.category(x.element.Category)
-		if c.Name == lex.CastCategory {
-			name := castName(x.element.shown())
-			if seen[name] {
-				continue
-			}
-			seen[name] = true
-			label := name
-			if n := numbers[name]; n > 0 {
-				label = strconv.Itoa(n) + " " + name
-			}
-			castRows = append(castRows, p.newRow(label, inkOf(cast), func() { w.selectRange(x.start, x.end) }))
-			continue
+		if own != nil {
+			fyne.SetAccessibleLabel(own, r.ownTip)
 		}
-		g := groups[c.Name]
-		if g == nil {
-			g = &group{cat: c}
-			groups[c.Name] = g
-			order = append(order, c.Name)
-		}
-		rename := widget.NewButton(T("Rename…"), func() { w.renameElement(x.element.ID) })
-		fyne.SetAccessibleLabel(rename, T("Rename “%s”", x.element.shown()))
-		g.rows = append(g.rows, p.newRowWith(x.element.shown(), inkOf(c), func() { w.selectRange(x.start, x.end) }, rename))
-	}
-	out = append(out, caption(T("Cast Members")))
-	if len(castRows) == 0 {
-		out = append(out, note(T("Nobody speaks or is introduced in capitals here: tag a silent cast member with Tag Selection…, Cast Members.")))
-	}
-	out = append(out, castRows...)
-	if len(in) > 0 {
-		out = append(out, note(T("Introduced: named in capitals in the action, a character the script knows. Not Cast Here leaves one out of this scene's cast.")))
-	}
-	rank := map[string]int{}
-	for i, c := range f.categories() {
-		rank[c.Name] = i
-	}
-	slices.SortStableFunc(order, func(a, b string) int { return rank[a] - rank[b] })
-	for _, name := range order {
-		out = append(out, caption(name))
-		out = append(out, groups[name].rows...)
-	}
-	if len(order) == 0 {
-		out = append(out, note(T("No elements tagged here yet: select words (a prop, a vehicle, wardrobe) and Tag Selection….")))
-	}
-
-	// suggestions: elements tagged elsewhere whose words this scene has
-	var sugg []fyne.CanvasObject
-	lo, hi := bt.sceneWords(sc)
-	for _, e := range f.Elements {
-		if tagged[e.ID] {
-			continue
-		}
-		c, _ := f.category(e.Category)
-		if c.Name == lex.CastCategory {
-			continue
-		}
-		want := normWords(e.Name)
-		for i := lo; len(want) > 0 && i+len(want) <= hi; i++ {
-			if bt.wordsAt(i, want) {
-				i, j := i, i+len(want)
-				e := e
-				sugg = append(sugg, p.newRow(T("Tag “%s” here (%s)", e.shown(), c.Name), inkOf(c), func() { w.tagWordsAs(i, j, e.Category) }))
-				break
-			}
-		}
-	}
-	if len(sugg) > 0 {
-		out = append(out, caption(T("Tagged in other scenes, found here")))
-		out = append(out, sugg...)
-	}
-
-	// lost tags, anywhere
-	var lostRows []fyne.CanvasObject
-	for _, x := range ps {
-		if !x.lost {
-			continue
-		}
-		x := x
-		where := x.tag.Scene
-		if where == "" {
-			where = strings.ToUpper(x.tag.Heading)
-		}
-		lostRows = append(lostRows, p.newRow(T("Lost: “%s” (%s), scene %s: its words are gone", x.words, x.element.Category, where),
-			nil, func() { w.removeLostTag(x.tag) }))
-	}
-	if len(lostRows) > 0 {
-		out = append(out, caption(T("Lost tags (a tap removes one)")))
-		out = append(out, lostRows...)
+		out = append(out, p.newRowWith(r.text, inkOf(r), tap, own))
 	}
 	return out
 }
@@ -383,14 +243,7 @@ func (w *MainWindow) selectRange(start, end int) {
 }
 
 // tagWordsAs tags words [i, j) of the text as found now as category.
-func (w *MainWindow) tagWordsAs(i, j int, category string) {
-	_, bt, _ := w.breakdownNowFound()
-	if j > len(bt.words) {
-		return
-	}
-	w.textEditor.Select(bt.words[i].start, bt.words[j-1].end)
-	w.tagSelectionAs(category)
-}
+func (w *MainWindow) tagWordsAs(i, j int, category string) { tagWordsAsIn(w, i, j, category) }
 
 // nextBreakdownScene is Next Scene: the cursor to the first scene not
 // marked done, its cast and location shown.
@@ -429,14 +282,6 @@ func (w *MainWindow) removeLostTag(t bdTag) {
 			if !ok {
 				return
 			}
-			f := w.breakdownNow()
-			for k, x := range f.Tags {
-				if x == t {
-					f.Tags = slices.Delete(f.Tags, k, k+1)
-					break
-				}
-			}
-			f.pruneElements()
-			w.saveBreakdown()
+			removeLostTagIn(w, t)
 		}, w.fyneWindow)
 }

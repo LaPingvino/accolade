@@ -289,15 +289,7 @@ type stripFlag struct {
 }
 
 func (w *MainWindow) flagOf(f *scheduleFile, bt *bdText, p schedPlaced, sc int) stripFlag {
-	changed, since := f.changed(bt, p, sc)
-	if !changed {
-		return stripFlag{}
-	}
-	var in string
-	if w.scheduleMeasured() {
-		in = sceneChangedIn(bt, sc, w.schedule.marks, since, w.revisionOrder())
-	}
-	return stripFlag{true, in}
+	return flagOfIn(&w.docFile, w.textEditor.Text(), f, bt, p, sc)
 }
 
 // text is the flag as the strip says it.
