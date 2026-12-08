@@ -133,6 +133,10 @@ type docFile struct {
 	exState exState
 	// shared: the script edited together with peers (collab_session.go)
 	shared *shared
+	// pendingHandOff: latest peer save or ended shared session waiting to
+	// be recorded locally as sent out (collab_handoff.go); lives on docFile
+	// so an end-of-session offer survives Leave.
+	pendingHandOff *peerHandOff
 	// stages: the locked stages as last read, the title's (stages.go)
 	stages stagesState
 

@@ -623,6 +623,9 @@ func (ed *ExportDialog) finishExport(err error, outputPath string) {
 		if ed.recordAfter {
 			ed.recordNow()
 		}
+		if ed.whole() {
+			saySaved(ed.window)
+		}
 		ed.statusLabel.SetText(T("Export completed successfully"))
 
 		if inBrowser { // no folder to open there: the download is offered (above)

@@ -137,6 +137,25 @@ func (t *tuiSession) sharedDocChanged(string) {}
 func (t *tuiSession) keepingSharedState()     {}
 func (t *tuiSession) sharingStopped(bool)     {}
 
+func (t *tuiSession) peerSaved(ho *peerHandOff) {
+	if ho == nil {
+		return
+	}
+	switch ho.kind {
+	case handOffPeerLeft:
+		hint := T(":record-as-sent-out to mark it as sent out to %s", ho.who)
+		if t.status != "" {
+			t.setStatus(t.status + " · " + hint)
+		} else {
+			t.setStatus(T("%s left the shared session", ho.who) + " · " + hint)
+		}
+	case handOffSessionEnd:
+		t.setStatus(T("You left the shared script: :record-as-sent-out to mark it as sent out to %s", ho.who))
+	default:
+		t.setStatus(T("%s saved this version: :record-as-sent-out to mark it as sent out to %s", ho.who, ho.who))
+	}
+}
+
 // sharingInfo is the info row's word on sharing: how many are here, and
 // who, on which line ("" not shared).
 func (t *tuiSession) sharingInfo() string {
@@ -184,8 +203,24 @@ func (t *tuiSession) shareCmd() error {
 		}
 		t.showShareLink()
 	}}
-	l.rows = append(l.rows, tuiRow{}, share, tuiRow{text: T("Cancel"), act: func() {}})
-	l.at = len(l.rows) - 2 // on Share
+	shareRecord := tuiRow{text: T("Share and record as sent out"), act: func() {
+		recordShareStartIn(t, func(hash string, err error) {
+			if err != nil {
+				t.setStatus(err.Error())
+				return
+			}
+			if _, err := newSharedKey(t); err != nil {
+				t.setStatus(err.Error())
+				return
+			}
+			if t.shared != nil && hash != "" {
+				t.shared.recordedHash = hash
+			}
+			t.showShareLink()
+		})
+	}}
+	l.rows = append(l.rows, tuiRow{}, share, shareRecord, tuiRow{text: T("Cancel"), act: func() {}})
+	l.at = len(l.rows) - 3 // on Share
 	t.showList(l)
 	return nil
 }
@@ -279,7 +314,12 @@ func (t *tuiSession) leaveShared() {
 	if t.shared == nil {
 		return
 	}
+	ho := prepareSessionEndHandOff(t, handOffSessionEnd)
 	leaveSharing(t)
+	if ho != nil {
+		t.peerSaved(ho)
+		return
+	}
 	t.setStatus(T("You left the shared script: it stays here as it is"))
 }
 

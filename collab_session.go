@@ -112,6 +112,18 @@ type shared struct {
 	// seen is who was here when it was last looked (replica: name), for
 	// the word on who came and who left (hereChanged)
 	seen map[string]string
+	// formal hand-off tracking (collab_handoff.go): when this session
+	// started (to ignore old saves replayed via hello), this side's save
+	// sequence/hash, every peer seen during the session, each peer's last
+	// offered save hash, the hash already recorded as sent out, and the
+	// hash last offered on session end
+	startedAt      time.Time
+	saveSeq        int
+	lastSavedHash  string
+	everSeen       map[string]string
+	peerSavedHash  map[string]string
+	recordedHash   string
+	endOfferedHash string
 }
 
 func newReplica() string {
@@ -158,11 +170,12 @@ type sharer interface {
 	// what the window shares besides the script (its source, the Table
 	// Read): sharing started (joining or not), a Doc other than the
 	// script changed, the state is being kept, sharing stopped (left:
-	// for good)
+	// for good), a peer explicitly saved or exported a copy (collab_handoff.go)
 	sharingStarted(joining bool)
 	sharedDocChanged(name string)
 	keepingSharedState()
 	sharingStopped(left bool)
+	peerSaved(ho *peerHandOff)
 }
 
 // startSharing shares h's script with the peers that have key; joining,
@@ -186,7 +199,7 @@ func startSharing(h sharer, key collab.Key, joining, follow bool) {
 		}
 		session = collab.NewSession(key, doc)
 	}
-	s := &shared{session: session, key: key, own: !joining, followOnly: joining && follow}
+	s := &shared{session: session, key: key, own: !joining, followOnly: joining && follow, startedAt: time.Now(), everSeen: map[string]string{}, peerSavedHash: map[string]string{}}
 	if joining {
 		_, err := os.Stat(ownMarkPath(key))
 		s.own = err == nil
@@ -229,6 +242,10 @@ func startSharing(h sharer, key collab.Key, joining, follow bool) {
 	}
 	s.session.OnMeta = func(key, value string) {
 		if d.shared == s {
+			if handleSavedMeta(h, key, value) {
+				keepSharedState(h)
+				return
+			}
 			s.synced = true
 			h.takeShared(key, value)
 			keepSharedState(h)
@@ -731,6 +748,12 @@ func hereChanged(h sharer) {
 	}
 	showPeers(h) // their places in the editor (the window's outline and cards)
 	h.hereShown(came)
+	// Fallback end-of-session hand-off when the last other peer leaves.
+	if len(here) == 0 && len(s.everSeen) > 0 {
+		if ho := prepareSessionEndHandOff(h, handOffPeerLeft); ho != nil {
+			h.peerSaved(ho)
+		}
+	}
 }
 
 // cameAndWent is what to say of who came and who left since s.seen
@@ -741,6 +764,12 @@ func cameAndWent(s *shared, here []collab.Presence) string {
 	var came []string
 	for _, p := range here {
 		now[p.Replica] = p.Name
+		if s.everSeen == nil {
+			s.everSeen = map[string]string{}
+		}
+		if strings.TrimSpace(p.Name) != "" {
+			s.everSeen[p.Replica] = p.Name
+		}
 		if _, ok := s.seen[p.Replica]; !ok {
 			came = append(came, p.Name)
 		}

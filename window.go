@@ -776,6 +776,7 @@ func (w *MainWindow) SaveFile() error {
 	if err := w.saveToFile(w.currentFile); err != nil {
 		return err
 	}
+	saySaved(w)
 	if inBrowser { // kept in the browser, and a copy to download
 		p := w.currentFile
 		w.afterBundleWrites(func() { offerDownload(p) })

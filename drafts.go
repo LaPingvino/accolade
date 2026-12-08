@@ -306,7 +306,12 @@ func (w *MainWindow) addDraftAs(name, kind, colour string, issued time.Time, ski
 
 // addDraftLike is addDraft for a draft as like is (newDraftAs).
 func (w *MainWindow) addDraftLike(like savedDraft, skipSame bool, done func(d savedDraft, added bool, err error)) {
-	text, ext, src, now := []byte(w.textEditor.Text()), draftExt(w.markdown), w.draftSource(), time.Now()
+	w.addDraftText(like, []byte(w.textEditor.Text()), skipSame, done)
+}
+
+// addDraftText keeps text as a version as like is (newDraftAs).
+func (w *MainWindow) addDraftText(like savedDraft, text []byte, skipSame bool, done func(d savedDraft, added bool, err error)) {
+	ext, src, now := draftExt(w.markdown), w.draftSource(), time.Now()
 	finish := func(d savedDraft, ok bool, err error) {
 		if ok {
 			w.revisionGen++        // the history read again (historyNow)

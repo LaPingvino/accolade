@@ -19,6 +19,8 @@ type versionsFront interface {
 	// addDraftLike keeps the script now as a version like like (skipSame:
 	// not if one holds it already); done gets it and whether one was added
 	addDraftLike(like savedDraft, skipSame bool, done func(d savedDraft, added bool, err error))
+	// addDraftText keeps text as a version like like (used for hand-off snapshots)
+	addDraftText(like savedDraft, text []byte, skipSame bool, done func(d savedDraft, added bool, err error))
 	// writeStoreFiles writes the files made from the store as it is, and
 	// takes away those gone
 	writeStoreFiles(filesOf func(r extrasReader) (files []bundleFile, gone []string, err error), done func(error))

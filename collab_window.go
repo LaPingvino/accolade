@@ -3,11 +3,14 @@
 package main
 
 import (
+	"fmt"
 	"strings"
+	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/accolade/internal/collab"
@@ -62,6 +65,7 @@ func (w *MainWindow) newDocument() {
 	w.closeCompare()                    // its drafts are the script's going
 	w.zoomOff()                         // another script: nothing of it open alone
 	w.zoomBarShow()
+	w.pendingHandOff = nil
 	if w.shared != nil {
 		w.leaveSharing()
 		w.setStatus(T("Left the shared script: it goes on with the others"))
@@ -138,12 +142,70 @@ func (w *MainWindow) keepingSharedState() { w.keepSharedSource() }
 
 func (w *MainWindow) sharingStopped(left bool) {
 	if left {
+		w.hideNotice()
 		w.keepDraft() // the browser keeps it as the writer's script again, at once
 		return
 	}
 	if w.tableRead != nil && w.tableRead.follow != "" {
 		w.tableRead.stopFollow() // nobody to follow now
 	}
+}
+
+// peerSaved offers to record a peer's saved copy (or an ended shared
+// session) locally as sent out to them via the non-blocking notice row
+// (loose_reading.go), never stealing focus while writing.
+func (w *MainWindow) peerSaved(ho *peerHandOff) {
+	if ho == nil {
+		return
+	}
+	nextName := nextSentOutName(&w.docFile, ho.at)
+	var msg string
+	switch ho.kind {
+	case handOffSessionEnd:
+		msg = T("Shared session with %s ended. Record locally as sent out to %s?", ho.who, ho.who)
+	case handOffPeerLeft:
+		msg = T("%s left the shared session. Record locally as sent out to %s?", ho.who, ho.who)
+	default:
+		msg = T("%s saved this version of the script. Record locally as sent out to %s?", ho.who, ho.who)
+		if w.markdown {
+			msg = T("%s saved this version of the document. Record locally as sent out to %s?", ho.who, ho.who)
+		}
+	}
+	w.showNotice(
+		msg,
+		noticeAnswer{
+			label: T("Record as Sent Out (%s)", nextName),
+			icon:  theme.MailSendIcon(),
+			do: func() {
+				w.hideNotice()
+				w.afterBundleWrites(func() {
+					recordHandOffIn(w, ho, nextName, ho.who, ho.at, func(d savedDraft, err error) {
+						if err != nil {
+							showErrorDialog(fmt.Errorf(T("could not record it as sent out: %v"), err), w.fyneWindow)
+							return
+						}
+						w.setStatus(T("“%s” recorded as sent out to %s", d.Name, ho.who))
+					})
+				})
+			},
+		},
+		noticeAnswer{
+			label: T("Not now"),
+			do: func() {
+				w.hideNotice()
+				if w.pendingHandOff == ho {
+					w.pendingHandOff = nil
+				}
+			},
+		},
+		noticeAnswer{
+			label: T("Details…"),
+			do: func() {
+				w.hideNotice()
+				w.afterBundleWrites(func() { askSentOutForHandOff(w, ho) })
+			},
+		},
+	)
 }
 
 // applyShared takes a setting of the script from a peer.
@@ -178,14 +240,42 @@ func (w *MainWindow) shareDialog() {
 		return
 	}
 	msg := wrappedLabel(T("Share this script to write it together? Its link comes next, to send to whoever you write with.") + "\n\n" + shareExplained())
-	d := dialog.NewCustomConfirm(T("Edit Together"), T("Share"), T("Cancel"), msg, func(ok bool) {
+	nextName := nextSentOutName(&w.docFile, time.Now())
+	recordCheck := widget.NewCheck(T("Record as sent out before sharing (%s)", nextName), func(on bool) {
+		if w.settings != nil {
+			w.settings.SetBoolean(shareRecordPref, on)
+			_ = w.settings.Save()
+		}
+	})
+	if w.settings != nil {
+		recordCheck.SetChecked(w.settings.GetBoolean(shareRecordPref))
+	}
+	d := dialog.NewCustomConfirm(T("Edit Together"), T("Share"), T("Cancel"), container.NewVBox(msg, recordCheck), func(ok bool) {
 		if !ok {
 			return
 		}
-		w.sharedKey()
-		if w.shared != nil {
-			w.shareLinkDialog()
+		start := func(recordedHash string) {
+			w.sharedKey()
+			if w.shared != nil {
+				if recordedHash != "" {
+					w.shared.recordedHash = recordedHash
+				}
+				w.shareLinkDialog()
+			}
 		}
+		if recordCheck.Checked {
+			w.afterBundleWrites(func() {
+				recordShareStartIn(w, func(hash string, err error) {
+					if err != nil {
+						showErrorDialog(fmt.Errorf(T("could not record it as sent out: %v"), err), w.fyneWindow)
+						return
+					}
+					start(hash)
+				})
+			})
+			return
+		}
+		start("")
 	}, w.fyneWindow)
 	d.Resize(fyne.NewSize(560, 0))
 	d.Show()
@@ -209,7 +299,7 @@ func (w *MainWindow) shareLinkDialog() {
 		w.setStatus(T("Link copied"))
 	})
 	msg := wrappedLabel(shareExplained())
-	stop := widget.NewButton(T("Stop sharing"), func() { w.leaveSharing() })
+	stop := widget.NewButton(T("Stop sharing"), func() { w.leaveSession() })
 	if w.shared == nil {
 		stop.Disable()
 	}

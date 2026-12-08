@@ -27,6 +27,14 @@ Two or more people can edit one script at the same time, each in Accolade's wind
 
 Each of you saves your own copy, where you choose. A script you joined is kept by Accolade for that link, so a reload or a later visit with the same link starts from it, even when nobody else is online, and merges with the others' when they come back.
 
+## Recording what someone took away
+
+- **At the start:** **Edit Together…** has an optional **Record as sent out before sharing** checkpoint (**Share and record as sent out** in a terminal), keeping the pre-share script in your history (`shared session (start)`).
+- **When someone saves:** When another writer in the shared session explicitly saves or exports their copy (Save, Save As, Export, or `:w` / `:export` — never auto-save), Accolade quietly offers to record that exact version in your own local history as **sent out to them**, without interrupting your typing or changing the live script. Even if you keep writing before accepting, the recorded snapshot is the exact text they saved.
+- **At the end (fallback):** If nobody saved the final version before you **Leave / Stop sharing** or the last peer leaves, Accolade quietly offers to record the final text locally as sent out to whoever was in the session.
+
+In the window, the offer appears on the notice row above the status bar (**Record as Sent Out**, **Details…**, or **Not now**). In a terminal, the status line mentions it and `:record-as-sent-out` opens the form pre-filled with their name and that saved snapshot. If you open **Versions > Record as Sent Out…** yourself while sharing, **To** defaults to whoever else is in the session.
+
 ## Seeing each other
 
 - **Who is here:** while the script is shared, the ribbon has a **Session** tab (a Session menu in the Menus look): everyone else who is here, each in a colour of their own.

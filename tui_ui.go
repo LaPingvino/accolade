@@ -299,6 +299,7 @@ func (t *tuiSession) saveAsked() error {
 	if err := t.SaveFile(); err != nil {
 		return err
 	}
+	saySaved(t)
 	t.setStatus(T("Written: %s", filepath.Base(t.currentFile)))
 	return nil
 }
@@ -425,6 +426,7 @@ func (t *tuiSession) exportVersion(arg, version string) error {
 			return fmt.Errorf(T("export failed: %v"), err)
 		}
 	}
+	saySaved(t)
 	t.setStatus(T("Exported to %s", out))
 	return nil
 }
@@ -508,6 +510,7 @@ func (t *tuiSession) exportClean(path string) error {
 	if err := writeFileAtomic(out, []byte(t.cleanText(t.ed.Text(), cleanOptions(t.settings)))); err != nil {
 		return err
 	}
+	saySaved(t)
 	t.setStatus(T("Exported to %s", out))
 	return nil
 }

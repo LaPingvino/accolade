@@ -533,6 +533,11 @@ func relocateIn(f relocFront, r relocation, done func(error)) error {
 			return fail(err)
 		}
 		j.wrote = true
+		if !r.rename {
+			if h, ok := f.(sharer); ok {
+				saySaved(h)
+			}
+		}
 		if j.carried {
 			if r.rename && ref.Origin == sourceBeside {
 				p := ref.Path

@@ -367,6 +367,7 @@ func (ed *markdownExportDialog) run() {
 			if inBrowser {
 				offerDownload(out)
 			}
+			saySaved(ed.w)
 			ed.w.setStatus(T("Exported to %s", out))
 		})
 	}

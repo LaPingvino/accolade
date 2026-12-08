@@ -374,6 +374,33 @@ messages of their own, batched like the text's runs.
   `Application` on the UI's turn (`w.join`). Both need a Mac to build and try; until then the help says to use the
   web link or `accolade --join` on a Mac.
 
+## Formal hand-off on peer save (2026-12-08)
+
+- `collab_handoff.go`: When a peer explicitly saves or exports their copy (Save, Save As, whole-document Export, or
+  `:w`/`:export` in the terminal — never background auto-save), `saySaved` announces it via Protocol 6's existing
+  `Meta` map under `saved:<replica>` (`{n, a, s, h}`: display name, RFC3339 timestamp, sequence, and truncated SHA-256
+  hash of the saved text). Repeated saves of identical text are deduplicated on both sender and receiver, and old
+  `saved:*` entries replayed via `hello` from before the session started are ignored. No protocol bump is needed:
+  older Protocol 6 peers ignore unknown `Meta` keys.
+- Receiving `saved:<replica>` on a writer with a local history (`s.own`, or a co-writer who has their own local
+  file/bundle; never a follow-only viewer or fresh unsaved joiner) immediately captures the CRDT text snapshot in
+  `s.handoff`, then notifies the front end:
+  - Window (`collab_window.go`): shows the non-blocking bottom `noticeRow` (`"Ana saved this version of the script.
+    Record locally as sent out to Ana?"`) with one-click **Record as Sent Out (`<next>`)**, **Details…**, and
+    **Not now**.
+  - Terminal (`tui_collab.go`): shows a status-line hint pointing to `:record-as-sent-out`, which opens the pre-filled
+    form for that captured snapshot.
+- Recording via `recordHandOffIn` / `addDraftText` writes the exact captured snapshot as an immutable `kindIssue`
+  checkpoint (`To: <peer>`) without mutating the live shared editor text — so typing after the peer saved never
+  alters what gets recorded.
+- Start & end fallbacks: `Edit Together…` offers an opt-in **Record as sent out before sharing** checkpoint
+  (`share-record-sent` pref in the window, **Share and record as sent out** in the terminal, `To: shared session (start)`).
+  When you **Leave / Stop sharing** or the last peer leaves, if at least one peer joined and the final text has not
+  already been recorded as sent out, `prepareSessionEndHandOff` captures it on `docFile.pendingHandOff` (surviving
+  `leaveSharing`) and offers the same quiet notice / `:record-as-sent-out` flow.
+- Tests: `collab_handoff_test.go` (`TestCollabHandOffWindowToWindow`, `TestCollabHandOffAutoSaveAndFreshJoiner`,
+  `TestCollabHandOffMarkdown`, `TestCollabHandOffWithTUI`, `TestCollabHandOffStartAndEndFallbacks`).
+
 ## Trying it on two devices (by hand)
 
 The tests run two windows in one process over a fake connection; the real trackers, WebRTC and the browser build

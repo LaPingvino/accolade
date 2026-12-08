@@ -71,6 +71,9 @@ func runExIn(s session, cmd string, visual [2]int) {
 			s.setStatus(err.Error())
 			return
 		}
+		if h, ok := s.(sharer); ok {
+			saySaved(h)
+		}
 		s.setStatus(T("Written: %s", filepath.Base(s.filePath())))
 	}
 	if res.quit {

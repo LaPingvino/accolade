@@ -99,10 +99,16 @@ func askIssueIn(f versionsFront) {
 }
 
 // askSentOutIn is Record as Sent Out…: its name (the next colour, for a
-// screenplay), who it went to, its date; then recordSentOutIn.
+// screenplay), who it went to, its date; then recordSentOutIn. If a peer
+// in a shared session just saved a copy, records that exact snapshot with
+// To pre-filled with their name.
 func askSentOutIn(f versionsFront) {
 	w, e := f.doc(), f.scriptEditor()
 	if e == nil {
+		return
+	}
+	if w.pendingHandOff != nil {
+		askSentOutForHandOff(f, w.pendingHandOff)
 		return
 	}
 	h, err := readHistory(w.extrasHome())
@@ -127,8 +133,8 @@ func askSentOutIn(f versionsFront) {
 			what += "\n\n" + T("The scene numbers are written into the headings (#12#), so other programs see them too.")
 		}
 	}
-	to := ""
-	if w.settings != nil {
+	to := peersHereNames(w)
+	if to == "" && w.settings != nil {
 		to = w.settings.GetString(sentToPref)
 	}
 	fields := []askField{
@@ -166,6 +172,11 @@ func recordSentOutIn(f versionsFront, name, to string, day time.Time, done func(
 		_ = w.settings.Save()
 	}
 	finish := func(d savedDraft, err error) {
+		if err == nil && w.shared != nil {
+			if e := f.scriptEditor(); e != nil {
+				w.shared.recordedHash = handOffHash(e.Text())
+			}
+		}
 		f.versionsChanged()
 		if done != nil {
 			done(d, err)

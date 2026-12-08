@@ -14,7 +14,11 @@ import (
 // writing the store at once.
 
 func (t *tuiSession) addDraftLike(like savedDraft, skipSame bool, done func(d savedDraft, added bool, err error)) {
-	d, ok, err := t.keepVersion(like, []byte(t.ed.Text()), draftExt(t.markdown), draftSourceOf(t.sourceRef(), t.sourceText), time.Now(), skipSame, false)
+	t.addDraftText(like, []byte(t.ed.Text()), skipSame, done)
+}
+
+func (t *tuiSession) addDraftText(like savedDraft, text []byte, skipSame bool, done func(d savedDraft, added bool, err error)) {
+	d, ok, err := t.keepVersion(like, text, draftExt(t.markdown), draftSourceOf(t.sourceRef(), t.sourceText), time.Now(), skipSame, false)
 	if ok {
 		t.revisionGen++ // the history read again (historyNow)
 	}

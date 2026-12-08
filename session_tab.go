@@ -134,8 +134,12 @@ func (w *MainWindow) leaveSession() {
 	if w.shared == nil {
 		return
 	}
+	ho := prepareSessionEndHandOff(w, handOffSessionEnd)
 	w.leaveSharing()
 	w.setStatus(T("You left the shared script: it stays here as it is"))
+	if ho != nil {
+		w.peerSaved(ho)
+	}
 }
 
 // peopleHere are the Session tab's people: a button each, in their
