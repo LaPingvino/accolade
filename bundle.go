@@ -14,8 +14,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/LaPingvino/inquire/pace"
 	lb "github.com/LaPingvino/lexington/bundle"
-	"github.com/LaPingvino/lexington/pace"
 	"github.com/LaPingvino/lexington/rules"
 	"github.com/LaPingvino/lexington/versions"
 )

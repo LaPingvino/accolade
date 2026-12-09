@@ -20,7 +20,7 @@ import (
 
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/lexington/images"
+	"github.com/LaPingvino/inquire/images"
 )
 
 // Storyboard frames in a screenplay, in Storyboard Fountain's notation

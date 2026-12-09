@@ -13,6 +13,7 @@ import (
 	"github.com/LaPingvino/lexington/rules"
 
 	"github.com/LaPingvino/accolade/internal/editor/wrap"
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/syntax"
 )
 
@@ -22,7 +23,7 @@ import (
 
 // elementRules are the Lexington rules of the editor's elements; the
 // others are laid out as action.
-var elementRules = map[syntax.Kind]string{
+var elementRules = map[isyntax.Kind]string{
 	syntax.SceneHeading:  "scene",
 	syntax.Character:     "speaker",
 	syntax.Parenthetical: "paren",
@@ -34,20 +35,20 @@ var elementRules = map[syntax.Kind]string{
 
 // editorFormat is how the editor lays out each element with a set of
 // rules, and how many columns wide its page is.
-func editorFormat(set rules.Set) (func(syntax.Kind) wrap.Format, int) {
+func editorFormat(set rules.Set) (func(isyntax.Kind) wrap.Format, int) {
 	if set == nil {
 		set = rules.Default
 	}
 	margin := layout.Margin(set)
 	format := func(key string) wrap.Format { return formatOf(set.Get(key), margin) }
 	action := format("action")
-	formats := map[syntax.Kind]wrap.Format{}
+	formats := map[isyntax.Kind]wrap.Format{}
 	page := action.Indent + action.Width
 	for k, key := range elementRules {
 		formats[k] = format(key)
 		page = max(page, formats[k].Indent+formats[k].Width)
 	}
-	return func(k syntax.Kind) wrap.Format {
+	return func(k isyntax.Kind) wrap.Format {
 		if f, ok := formats[k]; ok {
 			return f
 		}
@@ -79,7 +80,7 @@ func formatOf(r rules.Format, margin float64) wrap.Format {
 // taking no row), and an AV script's shot and its sound side by side
 // (Lexington's PDF: the speeches after an action beside it). nil for a
 // set that does neither: the lines as always.
-func editorArrange(set rules.Set) func(lines []string, kinds []syntax.Kind, formats []wrap.Format, rtl []bool) {
+func editorArrange(set rules.Set) func(lines []string, kinds []isyntax.Kind, formats []wrap.Format, rtl []bool) {
 	if set == nil {
 		return nil
 	}
@@ -94,7 +95,7 @@ func editorArrange(set rules.Set) func(lines []string, kinds []syntax.Kind, form
 		return nil
 	}
 	margin := layout.Margin(set)
-	return func(lines []string, kinds []syntax.Kind, formats []wrap.Format, rtl []bool) {
+	return func(lines []string, kinds []isyntax.Kind, formats []wrap.Format, rtl []bool) {
 		placed := make([]bool, len(kinds)) // an AV row's lines: not joined
 		if side {
 			arrangeSides(kinds, formats, rtl, placed)
@@ -105,7 +106,7 @@ func editorArrange(set rules.Set) func(lines []string, kinds []syntax.Kind, form
 		anchor, last := -1, "" // the line the next may join, and the element its row ends with
 		for i, k := range kinds {
 			switch k {
-			case syntax.Empty:
+			case isyntax.Empty:
 				continue
 			case syntax.PageBreak, syntax.TitlePage, syntax.Note, syntax.Synopsis, syntax.Section:
 				anchor = -1
@@ -133,7 +134,7 @@ func editorArrange(set rules.Set) func(lines []string, kinds []syntax.Kind, form
 }
 
 // elementKey is the element (Lexington's key) of a line of kind k.
-func elementKey(k syntax.Kind) string {
+func elementKey(k isyntax.Kind) string {
 	if key, ok := elementRules[k]; ok {
 		return key
 	}
@@ -155,21 +156,21 @@ func joinsOnto(set rules.Set, key, to, last string) bool {
 // speeches after it (past the blank lines before them, which take no
 // row) in the second, with the blank lines between them; placed says
 // which lines are in such a row.
-func arrangeSides(kinds []syntax.Kind, formats []wrap.Format, rtl []bool, placed []bool) {
-	inSpeech := func(k syntax.Kind) bool {
+func arrangeSides(kinds []isyntax.Kind, formats []wrap.Format, rtl []bool, placed []bool) {
+	inSpeech := func(k isyntax.Kind) bool {
 		return k == syntax.Dialogue || k == syntax.Parenthetical || k == syntax.Lyrics
 	}
 	for i := 0; i < len(kinds); {
-		if kinds[i] != syntax.Action || rtl[i] {
+		if kinds[i] != isyntax.Action || rtl[i] {
 			i++
 			continue
 		}
 		shot := i + 1
-		for shot < len(kinds) && kinds[shot] == syntax.Action && !rtl[shot] {
+		for shot < len(kinds) && kinds[shot] == isyntax.Action && !rtl[shot] {
 			shot++
 		}
 		sound := shot
-		for sound < len(kinds) && kinds[sound] == syntax.Empty {
+		for sound < len(kinds) && kinds[sound] == isyntax.Empty {
 			sound++
 		}
 		end := sound
@@ -179,7 +180,7 @@ func arrangeSides(kinds []syntax.Kind, formats []wrap.Format, rtl []bool, placed
 				k++
 			}
 			end = k
-			for k < len(kinds) && kinds[k] == syntax.Empty {
+			for k < len(kinds) && kinds[k] == isyntax.Empty {
 				k++
 			}
 		}
@@ -219,13 +220,13 @@ func withoutIndents(text string, starts []string) string {
 // prints them: the centred lines' (a TV series' act titles, bold and
 // underlined). The others keep the editor's own look, which says what
 // each element is (a radio play's underlined action would hide that).
-func editorStyles(set rules.Set) func(syntax.Kind) fyne.TextStyle {
+func editorStyles(set rules.Set) func(isyntax.Kind) fyne.TextStyle {
 	if set == nil {
 		return nil
 	}
 	style := strings.ToUpper(set.Get("center").Style)
 	ts := fyne.TextStyle{Bold: strings.Contains(style, "B"), Italic: strings.Contains(style, "I"), Underline: strings.Contains(style, "U")}
-	return func(k syntax.Kind) fyne.TextStyle {
+	return func(k isyntax.Kind) fyne.TextStyle {
 		if k == syntax.Centered {
 			return ts
 		}

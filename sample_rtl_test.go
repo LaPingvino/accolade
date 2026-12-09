@@ -16,7 +16,8 @@ import (
 	"fyne.io/fyne/v2"
 	"golang.org/x/image/font/sfnt"
 
-	lexfont "github.com/LaPingvino/lexington/font"
+	lexfont "github.com/LaPingvino/inquire/font"
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/pdf"
@@ -149,7 +150,7 @@ func readBack(t *testing.T, w *MainWindow) (scenes, cues, transitions []string) 
 		case syntax.Transition:
 			transitions = append(transitions, lines[i])
 		}
-		lk := map[syntax.Kind]string{syntax.SceneHeading: lex.TypeScene, syntax.Character: lex.TypeSpeaker, syntax.Transition: lex.TypeTrans}[k]
+		lk := map[isyntax.Kind]string{syntax.SceneHeading: lex.TypeScene, syntax.Character: lex.TypeSpeaker, syntax.Transition: lex.TypeTrans}[k]
 		if got := lexKinds[i]; (lk != "" || got == lex.TypeScene || got == lex.TypeSpeaker || got == lex.TypeTrans) && got != lk {
 			t.Errorf("%s line %d %q: editor %q, Lexington %q", lang, i+1, lines[i], lk, got)
 		}

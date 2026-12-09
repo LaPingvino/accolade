@@ -14,6 +14,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/inquire/canvas"
 	"github.com/LaPingvino/lexington/pdf"
 )
 
@@ -25,7 +26,7 @@ import (
 // showPages shows a drawing in the window's page view: title over it,
 // the PDF it is of (name its file's name, for saving), extra over the
 // pages (a page setup line, a way back to a dialog).
-func (w *MainWindow) showPages(d pdf.Drawing, title, pdfPath, name string, extra ...fyne.CanvasObject) *pageView {
+func (w *MainWindow) showPages(d canvas.Drawing, title, pdfPath, name string, extra ...fyne.CanvasObject) *pageView {
 	w.pagesPreview = false // the script's Preview says so after (state.go)
 	rebuilt := false
 	if w.pages == nil || w.pages.narrow != w.narrow { // (a phone's bar, or a desktop's)
@@ -132,7 +133,7 @@ func previewTemp() (string, error) { return os.MkdirTemp("", "accolade-preview-"
 
 // drawScript prints the script as the job says to out (a PDF), and gives
 // its pages as drawn.
-func drawScript(content, out string, job exportJob) (d pdf.Drawing, err error) {
+func drawScript(content, out string, job exportJob) (d canvas.Drawing, err error) {
 	job.record = &d
 	err = exportAs(content, out, "pdf", job)
 	return d, err

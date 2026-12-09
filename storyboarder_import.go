@@ -22,7 +22,7 @@ import (
 	"github.com/LaPingvino/lexington/lex"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/lexington/images"
+	"github.com/LaPingvino/inquire/images"
 )
 
 // Import Storyboarder Boards…: one way, Storyboarder's boards (its

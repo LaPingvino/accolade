@@ -7,7 +7,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/LaPingvino/accolade/internal/prosecheck"
-	"github.com/LaPingvino/lexington/syntax"
+	"github.com/LaPingvino/inquire/syntax"
 )
 
 // Prose checks (LOOP.md, REVISION TOOLS): the findings of a Markdown

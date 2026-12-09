@@ -15,8 +15,8 @@ import (
 	"fyne.io/fyne/v2/widget"
 	"github.com/LaPingvino/lexington/mddoc"
 
-	"github.com/LaPingvino/lexington/cite"
-	"github.com/LaPingvino/lexington/syntax"
+	"github.com/LaPingvino/inquire/cite"
+	"github.com/LaPingvino/inquire/syntax"
 )
 
 // The References pane (View > References, a Markdown document's): what

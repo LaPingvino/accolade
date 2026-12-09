@@ -12,7 +12,7 @@ import (
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
 	"github.com/LaPingvino/accolade/internal/editor/wrap"
-	"github.com/LaPingvino/lexington/syntax"
+	"github.com/LaPingvino/inquire/syntax"
 )
 
 func TestRTL(t *testing.T) {

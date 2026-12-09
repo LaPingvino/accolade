@@ -16,7 +16,7 @@ import (
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 	"github.com/LaPingvino/accolade/internal/storyread"
-	"github.com/LaPingvino/lexington/pace"
+	"github.com/LaPingvino/inquire/pace"
 )
 
 // Suggestions while writing (docs/ADAPTATION.md, section 5): the

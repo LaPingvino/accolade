@@ -13,8 +13,8 @@ import (
 	"fyne.io/fyne/v2"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
+	"github.com/LaPingvino/inquire/canvas"
 	"github.com/LaPingvino/lexington/bundle"
-	"github.com/LaPingvino/lexington/pdf"
 )
 
 // lexingtonSamples is Lexington's folder of real Highland files
@@ -45,12 +45,12 @@ func copyIn(t *testing.T, src, dst string) {
 }
 
 // drawnTexts are the texts of a drawing's pages, a page a string.
-func drawnTexts(d pdf.Drawing) []string {
+func drawnTexts(d canvas.Drawing) []string {
 	var out []string
 	for _, p := range d.Pages {
 		var b []string
 		for _, m := range p.Marks {
-			if tx, ok := m.(pdf.Text); ok {
+			if tx, ok := m.(canvas.Text); ok {
 				b = append(b, tx.Text)
 			}
 		}

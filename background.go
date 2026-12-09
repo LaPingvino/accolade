@@ -10,7 +10,7 @@ import (
 	"fyne.io/fyne/v2"
 
 	"github.com/LaPingvino/accolade/internal/tooltip"
-	"github.com/LaPingvino/lexington/pace"
+	"github.com/LaPingvino/inquire/pace"
 )
 
 // Timers and background work, for a window.

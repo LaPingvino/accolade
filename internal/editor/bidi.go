@@ -9,27 +9,26 @@ import (
 	gobidi "github.com/go-text/typesetting/bidi"
 	"golang.org/x/text/unicode/bidi"
 
-	"github.com/LaPingvino/lexington/lex"
-
 	"github.com/LaPingvino/accolade/internal/editor/wrap"
+	"github.com/LaPingvino/inquire/direction"
 )
 
 // A line's direction can be set with a mark at its start, which other
 // apps read the same way: right to left (RLM) or left to right (LRM).
 const (
-	LRM = lex.LRM
-	RLM = lex.RLM
+	LRM = direction.LRM
+	RLM = direction.RLM
 )
 
 // RTL reports whether a line reads right to left (Arabic, Hebrew,
 // Persian…): by its direction mark, or else its first strong letter
-// (lex.OwnDirection); left to right for a line with neither.
-func RTL(line string) bool { return lex.LineRTL(line, false) }
+// (direction.Own); left to right for a line with neither.
+func RTL(line string) bool { return direction.LineRTL(line, false) }
 
 // LineRTL is RTL in the editor's script: a line with no direction of its
 // own ("…", "2.") takes the script language's (LanguageRTL), the last
 // resort only.
-func (e *ScriptEditor) LineRTL(line string) bool { return lex.LineRTL(line, e.LanguageRTL) }
+func (e *ScriptEditor) LineRTL(line string) bool { return direction.LineRTL(line, e.LanguageRTL) }
 
 // mirrored is a format laid out from the other side of a page cols wide,
 // for a right-to-left line: its column mirrored, its alignment turned.

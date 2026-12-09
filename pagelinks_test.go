@@ -18,9 +18,9 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/driver/desktop"
-	"github.com/LaPingvino/lexington/pdf"
 
-	"github.com/LaPingvino/lexington/prose"
+	"github.com/LaPingvino/inquire/canvas"
+	"github.com/LaPingvino/inquire/prose"
 )
 
 // mdLinksDoc has links of every kind: an address, a script's (not
@@ -190,11 +190,11 @@ func fnDoc(before int) string {
 }
 
 // pagesWith is the page (index) a drawing prints text starting with s on.
-func pagesWith(d pdf.Drawing, s string) int {
+func pagesWith(d canvas.Drawing, s string) int {
 	for i, p := range d.Pages {
 		var all strings.Builder
 		for _, m := range p.Marks {
-			if t, ok := m.(pdf.Text); ok {
+			if t, ok := m.(canvas.Text); ok {
 				all.WriteString(t.Text)
 			}
 		}
@@ -272,7 +272,7 @@ func TestFootnoteReflowInPreview(t *testing.T) {
 	if len(fresh.Pages) != len(v.d.Pages) {
 		t.Fatalf("%d pages shown, %d made whole", len(v.d.Pages), len(fresh.Pages))
 	}
-	r := pdf.NewRasterizer(&fresh)
+	r := canvas.NewRasterizer(&fresh)
 	for i, p := range fresh.Pages {
 		if !p.Equal(v.d.Pages[i]) || !slices.Equal(p.Links, v.d.Pages[i].Links) {
 			t.Errorf("page %d is not the document's as edited", i+1)

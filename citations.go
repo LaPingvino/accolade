@@ -13,8 +13,8 @@ import (
 	"fyne.io/fyne/v2"
 	"github.com/LaPingvino/lexington/mddoc"
 
-	"github.com/LaPingvino/lexington/cite"
-	"github.com/LaPingvino/lexington/syntax"
+	"github.com/LaPingvino/inquire/cite"
+	"github.com/LaPingvino/inquire/syntax"
 )
 
 // Citations in a Markdown document, as Zettlr has them (LOOP.md,

@@ -12,7 +12,7 @@ import (
 
 	"fyne.io/fyne/v2"
 
-	"github.com/LaPingvino/lexington/pdf"
+	"github.com/LaPingvino/inquire/canvas"
 	"github.com/LaPingvino/lexington/pdfin"
 )
 
@@ -115,7 +115,7 @@ const dualScript = "INT. CAFÉ - DAY\n\nThe café is full.\n\n" +
 	"She sits.\n"
 
 // namesPrinted counts the cue BIZIMA in a drawing's pages.
-func namesPrinted(d pdf.Drawing) int {
+func namesPrinted(d canvas.Drawing) int {
 	n := 0
 	for _, p := range drawnTexts(d) {
 		for _, s := range strings.Split(p, "|") {

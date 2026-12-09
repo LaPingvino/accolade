@@ -10,6 +10,7 @@ import (
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 	"github.com/LaPingvino/accolade/internal/structure"
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/syntax"
 )
 
@@ -139,7 +140,7 @@ func (v *vim) linesSpan(first, last int) [2]int {
 
 // kindRuns are the runs of lines of kind k in the body (outside the
 // title page, the boneyards and the blocks at the end).
-func (v *vim) kindRuns(tr *structure.Tree, k syntax.Kind) [][2]int {
+func (v *vim) kindRuns(tr *structure.Tree, k isyntax.Kind) [][2]int {
 	var out [][2]int
 	end := min(tr.S.End, len(tr.S.Kinds))
 	for i := tr.Front; i < end; i++ {

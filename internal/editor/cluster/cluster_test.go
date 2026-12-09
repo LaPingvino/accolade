@@ -12,7 +12,7 @@ import (
 	"github.com/go-text/typesetting/shaping"
 	"golang.org/x/image/math/fixed"
 
-	lexfont "github.com/LaPingvino/lexington/font"
+	lexfont "github.com/LaPingvino/inquire/font"
 )
 
 // advance is how many cells Courier Badi (data, one of its faces) draws s

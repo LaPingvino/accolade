@@ -12,8 +12,8 @@ import (
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/theme"
 
-	lexfont "github.com/LaPingvino/lexington/font"
-	"github.com/LaPingvino/lexington/lekhan"
+	lexfont "github.com/LaPingvino/inquire/font"
+	"github.com/LaPingvino/inquire/lekhan"
 )
 
 // courierTheme is the test theme with Courier Badi as its monospace font,

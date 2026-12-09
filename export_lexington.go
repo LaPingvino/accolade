@@ -15,12 +15,12 @@ import (
 
 	"github.com/LaPingvino/lexington/production"
 
+	"github.com/LaPingvino/inquire/canvas"
 	"github.com/LaPingvino/lexington/cli"
 	"github.com/LaPingvino/lexington/fdr"
 	"github.com/LaPingvino/lexington/fdx"
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
-	"github.com/LaPingvino/lexington/pdf"
 	"github.com/LaPingvino/lexington/pdfin"
 	"github.com/LaPingvino/lexington/rules"
 	"github.com/LaPingvino/lexington/versions"
@@ -53,7 +53,7 @@ func writeFountain(sp lex.Screenplay, lang rules.Language) (string, error) {
 // suggestion or Letter), a template for the formats that take one, and
 // what to do with the script.
 type exportJob struct {
-	record        *pdf.Drawing // a PDF's pages as drawn, filled by the export (the page view)
+	record        *canvas.Drawing // a PDF's pages as drawn, filled by the export (the page view)
 	format        string
 	page          string
 	template      string

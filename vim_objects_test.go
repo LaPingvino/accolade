@@ -9,6 +9,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/driver/desktop"
 
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/syntax"
 )
 
@@ -322,7 +323,7 @@ func TestCicKeepsTheCue(t *testing.T) {
 	w := newTestWindow(t, text)
 	t.Cleanup(func() { w.settings.SetString("editor-keys", "standard") })
 	e := w.textEditor
-	kindsOf := func(what string) (cue, dialogue syntax.Kind) {
+	kindsOf := func(what string) (cue, dialogue isyntax.Kind) {
 		t.Helper()
 		e.Refresh()
 		ks, ok := e.TypingKinds()

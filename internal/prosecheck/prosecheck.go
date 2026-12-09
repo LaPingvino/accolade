@@ -13,7 +13,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/LaPingvino/lexington/syntax"
+	"github.com/LaPingvino/inquire/syntax"
 )
 
 // The prose checks' kinds.

@@ -16,7 +16,8 @@ import (
 	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/pdf"
 
-	"github.com/LaPingvino/lexington/pace"
+	"github.com/LaPingvino/inquire/canvas"
+	"github.com/LaPingvino/inquire/pace"
 )
 
 // A script's preview following its text (Follow Edits), as OpenLoco
@@ -72,7 +73,7 @@ func (w *MainWindow) setFollowEdits(on bool) {
 type pageFollow struct {
 	w    *MainWindow
 	v    *pageView
-	base pdf.Drawing // the pages as made of baseText, all of them
+	base canvas.Drawing // the pages as made of baseText, all of them
 	// baseText is the text they are of
 	baseText string
 	gen      int // the last edit's: work for an older one is dropped
@@ -94,7 +95,7 @@ type followStats struct {
 	painted  int           // the pages painted again for it (in sight)
 }
 
-func newPageFollow(w *MainWindow, v *pageView, text string, d pdf.Drawing) *pageFollow {
+func newPageFollow(w *MainWindow, v *pageView, text string, d canvas.Drawing) *pageFollow {
 	f := &pageFollow{w: w, v: v, base: d, baseText: text}
 	v.follow = f
 	v.freshPDF = f.freshPDF
@@ -119,10 +120,10 @@ func changedLines(a, b string) (int, int) {
 // drawer draws text as the job prints it, from a Resume (nil: whole);
 // safe in the background (the job's and the text's only), where the text
 // is read, once.
-func drawer(text string, job exportJob) func(*pdf.Resume) (pdf.Drawing, error) {
+func drawer(text string, job exportJob) func(*pdf.Resume) (canvas.Drawing, error) {
 	var once sync.Once
 	var s lex.Screenplay
-	return func(r *pdf.Resume) (d pdf.Drawing, err error) {
+	return func(r *pdf.Resume) (d canvas.Drawing, err error) {
 		defer func() { // as exportAs: a fault of Lexington's is an error, not the window gone
 			if p := recover(); p != nil {
 				err = fmt.Errorf(T("the pages could not be made: %v"), p)
@@ -139,7 +140,7 @@ func drawer(text string, job exportJob) func(*pdf.Resume) (pdf.Drawing, error) {
 			r = &pdf.Resume{}
 		}
 		stop := r.Stop
-		r.Stop = func(st pdf.PageStart) bool {
+		r.Stop = func(st canvas.PageStart) bool {
 			pace.YieldNow() // a page at a time: the browser's page takes input between
 			if h := followPageHook.Load(); h != nil {
 				(*h)()
@@ -175,7 +176,7 @@ func (f *pageFollow) edited(text string) {
 	base := f.base
 	f.redraw(func() {
 		type got struct {
-			d       pdf.Drawing
+			d       canvas.Drawing
 			from, n int
 			err     error
 		}
@@ -218,7 +219,7 @@ func (f *pageFollow) done() {
 
 // reflow makes the pages again in the background, from the page before
 // the edit to where a page starts as before; typing again cancels it.
-func (f *pageFollow) reflow(gen int, text string, first int, draw func(*pdf.Resume) (pdf.Drawing, error)) {
+func (f *pageFollow) reflow(gen int, text string, first int, draw func(*pdf.Resume) (canvas.Drawing, error)) {
 	if gen != f.gen {
 		return
 	}
@@ -226,7 +227,7 @@ func (f *pageFollow) reflow(gen int, text string, first int, draw func(*pdf.Resu
 	f.cancel = cancel
 	base := f.base
 	type got struct {
-		d   pdf.Drawing
+		d   canvas.Drawing
 		how pdf.Reflowed
 		err error
 	}
@@ -281,7 +282,7 @@ func (f *pageFollow) freshPDF(then func()) {
 	w.setStatus(T("Preparing the PDF..."))
 	gen := f.gen
 	type got struct {
-		d   pdf.Drawing
+		d   canvas.Drawing
 		err error
 	}
 	inBackground(func() got {

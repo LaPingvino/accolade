@@ -16,7 +16,7 @@ import (
 	"fyne.io/fyne/v2"
 	"github.com/LaPingvino/lexington/pdfin"
 
-	"github.com/LaPingvino/lexington/cite"
+	"github.com/LaPingvino/inquire/cite"
 )
 
 // citeStyleText cites in each of Pandoc's forms, lists one work with

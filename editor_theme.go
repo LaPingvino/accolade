@@ -11,7 +11,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/theme"
-	lexfont "github.com/LaPingvino/lexington/font"
+	lexfont "github.com/LaPingvino/inquire/font"
 )
 
 // editorTheme is the theme of the script editor: the app's theme, with the

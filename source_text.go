@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/LaPingvino/lexington/prose"
+	"github.com/LaPingvino/inquire/prose"
 )
 
 // The source as the pane shows it to read and to choose from: its

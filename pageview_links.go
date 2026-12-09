@@ -10,7 +10,7 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/theme"
-	"github.com/LaPingvino/lexington/pdf"
+	inqcanvas "github.com/LaPingvino/inquire/canvas"
 )
 
 // The page view's links (a PDF's, as Lexington recorded them): the
@@ -27,7 +27,7 @@ var openLink = func(u *url.URL) { fyne.CurrentApp().OpenURL(u) }
 // drawnLink is a link of the drawing: its page's index and the link.
 type drawnLink struct {
 	page int
-	pdf.Link
+	inqcanvas.Link
 }
 
 // linkMarks are the view's lit link (the pointer over it) and ringed one
@@ -47,7 +47,7 @@ func newLinkMarks() linkMarks {
 }
 
 // links are the drawing's links in their order: page by page, as drawn.
-func drawingLinks(d *pdf.Drawing) []drawnLink {
+func drawingLinks(d *inqcanvas.Drawing) []drawnLink {
 	var out []drawnLink
 	if d == nil {
 		return nil

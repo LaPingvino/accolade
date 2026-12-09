@@ -10,6 +10,7 @@ import (
 
 	"github.com/LaPingvino/lexington/lex"
 
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/syntax"
 )
 
@@ -63,7 +64,7 @@ type storyModel struct {
 }
 
 // storyOf reads the story of a screenplay's text.
-func storyOf(text string, starts []string, kinds []syntax.Kind) storyModel {
+func storyOf(text string, starts []string, kinds []isyntax.Kind) storyModel {
 	m := storyModel{items: outlineOf(text, starts)}
 	lines := strings.Split(text, "\n")
 	if kinds == nil || len(kinds) != len(lines) {
@@ -162,7 +163,7 @@ func appendFold(tags []string, add ...string) []string {
 // about 60 characters, dialogue at 35, a parenthetical at 25; a blank line
 // is a line, the synopsis, notes and boneyard none. empty: nothing in it
 // but those.
-func sceneLength(lines []string, kinds []syntax.Kind, from, to int) (eighths int, empty bool) {
+func sceneLength(lines []string, kinds []isyntax.Kind, from, to int) (eighths int, empty bool) {
 	printed := 2 // the heading and the blank line after it
 	empty = true
 	inBone := false
@@ -172,7 +173,7 @@ func sceneLength(lines []string, kinds []syntax.Kind, from, to int) (eighths int
 			inBone = !strings.Contains(strings.TrimPrefix(t, "/*"), "*/")
 			continue
 		}
-		k := syntax.Action
+		k := isyntax.Action
 		if n < len(kinds) {
 			k = kinds[n]
 		}

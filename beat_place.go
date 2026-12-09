@@ -14,8 +14,8 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
+	inqcanvas "github.com/LaPingvino/inquire/canvas"
 	"github.com/LaPingvino/lexington/lex"
-	"github.com/LaPingvino/lexington/pdf"
 )
 
 // Where the beats land (LOOP.md, (A); Joop 2026-11-24: "We need
@@ -139,7 +139,7 @@ func structureOf(names []string) (structureTemplate, bool) {
 
 // placesOf are the script's sections and where they land in d, the
 // pages made of text (with lines: drawer).
-func placesOf(text string, starts []string, d pdf.Drawing) (places []beatPlace, structure string) {
+func placesOf(text string, starts []string, d inqcanvas.Drawing) (places []beatPlace, structure string) {
 	var body []int // the pages' indexes that print the script (not its title page)
 	for i, p := range d.Pages {
 		if p.First > 0 {

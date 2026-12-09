@@ -9,7 +9,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/LaPingvino/lexington/images"
+	"github.com/LaPingvino/inquire/images"
 )
 
 // What a passage's row (and the Markdown preview) shows of Markdown.

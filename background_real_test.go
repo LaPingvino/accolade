@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LaPingvino/lexington/prose"
+	"github.com/LaPingvino/inquire/prose"
 )
 
 func realPaths(t *testing.T) {

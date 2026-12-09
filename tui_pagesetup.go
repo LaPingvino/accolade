@@ -5,8 +5,8 @@ package main
 import (
 	"strings"
 
+	"github.com/LaPingvino/inquire/prose"
 	"github.com/LaPingvino/lexington/lex"
-	"github.com/LaPingvino/lexington/prose"
 	"github.com/LaPingvino/lexington/rules"
 )
 

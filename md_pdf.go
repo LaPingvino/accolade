@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2/theme"
-	"github.com/LaPingvino/lexington/pdf"
 
-	"github.com/LaPingvino/lexington/cite"
-	"github.com/LaPingvino/lexington/prose"
+	"github.com/LaPingvino/inquire/canvas"
+	"github.com/LaPingvino/inquire/cite"
+	"github.com/LaPingvino/inquire/prose"
 )
 
 // A Markdown document's PDF, written by Accolade itself (Lexington's prose,
@@ -42,7 +42,7 @@ func markdownPDFMissing(text string, lib *cite.Library) string {
 }
 
 // markdownPDF is the document's PDF as Accolade writes it, and its pages.
-func markdownPDF(text, title string, p mdPageSetup, titlePage []string) ([]byte, pdf.Drawing, error) {
+func markdownPDF(text, title string, p mdPageSetup, titlePage []string) ([]byte, canvas.Drawing, error) {
 	return p.PDF(text, title, titlePage, proseFonts())
 }
 
@@ -91,7 +91,7 @@ func (m *mdPages) updateAfter(text string, delay time.Duration) {
 	}
 	out := filepath.Join(m.dir, name+".pdf")
 	type made struct {
-		d       pdf.Drawing
+		d       canvas.Drawing
 		missing string
 		out     string
 		err     error

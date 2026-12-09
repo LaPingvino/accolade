@@ -18,6 +18,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
+	inqcanvas "github.com/LaPingvino/inquire/canvas"
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/pdf"
 	"github.com/LaPingvino/lexington/rules"
@@ -454,7 +455,7 @@ func titleSampleImage(conf rules.TOMLConf, key, text string, pictures map[string
 		return nil, fmt.Errorf(T("no title page template %q"), key)
 	}
 	s := fountain.ParseIn(conf.Language(lang), strings.NewReader(strings.TrimRight(text, "\n")+"\n\n.THE SCRIPT\n"))
-	var d pdf.Drawing
+	var d inqcanvas.Drawing
 	pw := &pdf.PDFWriter{Elements: rules.Default, TitlePage: &tpl, TitlePictures: pictures, Record: &d, Language: fontLanguage(lang),
 		ScriptLanguage: conf.Language(lang)}
 	if _, err := pw.Render(s); err != nil {

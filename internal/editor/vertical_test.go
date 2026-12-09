@@ -8,6 +8,7 @@ import (
 	"fyne.io/fyne/v2"
 
 	"github.com/LaPingvino/accolade/internal/editor/wrap"
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/syntax"
 )
 
@@ -15,7 +16,7 @@ import (
 // screen rows exactly as they always did: a stretch is a row.
 func TestVerticalUnarrangedAsBefore(t *testing.T) {
 	const text = "INT. BARN - DAY\n\nRain falls on the roof, on the hay, on the old cart in the corner.\n\nBOB\nWe should have left before the storm came over the hill.\n(beat)\nToo late now.\n"
-	formats := map[syntax.Kind]wrap.Format{
+	formats := map[isyntax.Kind]wrap.Format{
 		syntax.Character:     {Indent: 20},
 		syntax.Dialogue:      {Indent: 10, Width: 30},
 		syntax.Parenthetical: {Indent: 15, Width: 20},
@@ -24,7 +25,7 @@ func TestVerticalUnarrangedAsBefore(t *testing.T) {
 		e := NewHeadless(text, 40)
 		e.SetPageRows(4)
 		if formatted {
-			e.Format = func(k syntax.Kind) wrap.Format { return formats[k] }
+			e.Format = func(k isyntax.Kind) wrap.Format { return formats[k] }
 			e.Refresh()
 		}
 		n := len([]rune(text))

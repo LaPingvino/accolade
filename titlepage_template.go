@@ -15,6 +15,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
+	"github.com/LaPingvino/inquire/canvas"
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/pdf"
 	"github.com/LaPingvino/lexington/rules"
@@ -271,14 +272,14 @@ func (w *MainWindow) titlePageImage(text, key string, scale float64) (image.Imag
 // language, its direction and the computer's fonts asked in it for what
 // Courier Prime lacks (a Japanese script's Han in a Japanese face), as
 // the export prints it.
-func (w *MainWindow) titlePageDrawing(text, key string) (pdf.Drawing, error) {
+func (w *MainWindow) titlePageDrawing(text, key string) (canvas.Drawing, error) {
 	conf := w.lex()
 	lang := conf.Language(w.language)
 	s := fountain.ParseIn(lang, strings.NewReader(strings.TrimRight(text, "\n")+"\n\n.THE SCRIPT\n"))
 	tpl := w.titleTemplateOf(key)
 	j := w.layoutJob()
 	j.titleTemplate = key
-	var d pdf.Drawing
+	var d canvas.Drawing
 	pw := &pdf.PDFWriter{Elements: conf.formatElements(w.scriptFormatKey()), Page: w.paperOf(w.pageSetup().paper),
 		TitlePage: &tpl, TitlePictures: w.titlePictures(text, j), Record: &d, RTL: lang.RTL(),
 		Language: fontLanguage(w.language), ScriptLanguage: lang} // its headings read in it (a format's Pattern)

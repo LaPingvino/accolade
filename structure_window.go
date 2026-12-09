@@ -11,6 +11,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/theme"
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/production"
 	"github.com/LaPingvino/lexington/syntax"
@@ -59,10 +60,10 @@ func structReaderOf(starts []string, md bool, d *fountain.Dialect) structure.Rea
 		s := structure.Script{Lines: lines, End: len(lines)}
 		var items []outlineItem
 		if md {
-			s.Kinds = make([]syntax.Kind, len(lines))
+			s.Kinds = make([]isyntax.Kind, len(lines))
 			for i, l := range lines {
 				if strings.TrimSpace(l) == "" {
-					s.Kinds[i] = syntax.Empty
+					s.Kinds[i] = isyntax.Empty
 				}
 			}
 			items = markdownOutline(text)

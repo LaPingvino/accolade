@@ -24,6 +24,7 @@ import (
 
 	"github.com/LaPingvino/accolade/internal/collab"
 	"github.com/LaPingvino/accolade/internal/editor"
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/syntax"
 )
 
@@ -490,7 +491,7 @@ var (
 
 // kindStyle is how an element is drawn: scene headings bold in the
 // accent colour, cues bold, parentheticals, transitions and notes quiet.
-func kindStyleTUI(k syntax.Kind, markdown bool) tcell.Style {
+func kindStyleTUI(k isyntax.Kind, markdown bool) tcell.Style {
 	if markdown {
 		switch k {
 		case syntax.Section:
@@ -657,11 +658,11 @@ func (m *tuiTerm) info() string {
 }
 
 // kindName is an element's name, as the window's header says it.
-func kindName(k syntax.Kind) string {
+func kindName(k isyntax.Kind) string {
 	switch k {
 	case syntax.SceneHeading:
 		return T(elementScene)
-	case syntax.Action:
+	case isyntax.Action:
 		return T(elementAction)
 	case syntax.Character:
 		return T(elementCharacter)
@@ -760,13 +761,13 @@ func (m *tuiTerm) drawText() (cx, cy int) {
 					for _, sp := range inline {
 						if at >= sp.Start && at < sp.End {
 							switch sp.Kind {
-							case syntax.Strong:
+							case isyntax.Strong:
 								st = st.Bold(true)
-							case syntax.Emphasis:
+							case isyntax.Emphasis:
 								st = st.Italic(true)
-							case syntax.CodeSpan:
+							case isyntax.CodeSpan:
 								st = st.Foreground(tcell.ColorOlive)
-							case syntax.Link, syntax.Cite:
+							case isyntax.Link, isyntax.Cite:
 								st = st.Underline(true)
 							}
 						}

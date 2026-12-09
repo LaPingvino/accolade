@@ -13,8 +13,8 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/lexington/cite"
-	"github.com/LaPingvino/lexington/syntax"
+	"github.com/LaPingvino/inquire/cite"
+	"github.com/LaPingvino/inquire/syntax"
 )
 
 // The @ list: in a Markdown document with a library, a key being typed

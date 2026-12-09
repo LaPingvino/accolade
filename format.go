@@ -4,11 +4,11 @@ package main
 
 import (
 	"slices"
-
 	"strings"
 
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/rules"
 	"github.com/LaPingvino/lexington/syntax"
 )
@@ -232,7 +232,7 @@ func markLineElement(s session, element string) {
 		b := strings.TrimSpace(strings.TrimPrefix(bare, ">"))
 		to := ""
 		switch {
-		case element == elementAction && readsAsIn(s, lines, line, b) != syntax.Action:
+		case element == elementAction && readsAsIn(s, lines, line, b) != isyntax.Action:
 			to = "!" + b
 		case element == elementAction:
 			to = b
@@ -344,7 +344,7 @@ func replaceLineIn(e *editor.ScriptEditor, line int, to string) {
 // readsAs is the element line reads as with its text bare, by the
 // language's rules and everything before and after it (the cues before
 // it register names: the list rule).
-func readsAsIn(s session, lines []string, line int, bare string) syntax.Kind {
+func readsAsIn(s session, lines []string, line int, bare string) isyntax.Kind {
 	typed := slices.Clone(lines)
 	typed[line] = bare
 	return syntax.ClassifyIn(typed, s.sceneStarts(), s.dialect())[line]

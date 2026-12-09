@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LaPingvino/lexington/prose"
+	"github.com/LaPingvino/inquire/prose"
 	"github.com/LaPingvino/lexington/textfrag"
 )
 

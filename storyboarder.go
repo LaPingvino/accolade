@@ -20,7 +20,7 @@ import (
 	"fyne.io/fyne/v2/layout"
 
 	"github.com/LaPingvino/accolade/internal/editor"
-	"github.com/LaPingvino/lexington/images"
+	"github.com/LaPingvino/inquire/images"
 )
 
 // Storyboarder's boards (wonderunit/storyboarder; not OSI: read here,

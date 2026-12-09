@@ -3,16 +3,16 @@
 package main
 
 import (
-	"slices"
-	"time"
-
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"fyne.io/fyne/v2"
 
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/rules"
@@ -73,7 +73,7 @@ func TestClassifyAgreesWithLexington(t *testing.T) {
 				want[r.Source-1] = r.Type
 			}
 		}
-		of := map[syntax.Kind]string{syntax.Character: lex.TypeSpeaker, syntax.SceneHeading: lex.TypeScene, syntax.Transition: lex.TypeTrans}
+		of := map[isyntax.Kind]string{syntax.Character: lex.TypeSpeaker, syntax.SceneHeading: lex.TypeScene, syntax.Transition: lex.TypeTrans}
 		n := 0
 		for i, k := range kinds {
 			got := of[k]

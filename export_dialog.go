@@ -15,8 +15,8 @@ import (
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/inquire/canvas"
 	"github.com/LaPingvino/lexington/cli"
-	"github.com/LaPingvino/lexington/pdf"
 	"github.com/LaPingvino/lexington/versions"
 )
 
@@ -423,7 +423,7 @@ func (ed *ExportDialog) previewExport() {
 	ed.statusLabel.SetText(T("Preparing the preview..."))
 	job := ed.jobFor(content) // read on the UI thread
 	type made struct {
-		d       pdf.Drawing
+		d       canvas.Drawing
 		scripts []string // those the PDF cannot shape
 		err     error
 	}

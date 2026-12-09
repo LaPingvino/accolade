@@ -21,8 +21,8 @@ import (
 	"fyne.io/fyne/v2/lang"
 
 	"github.com/LaPingvino/accolade/internal/editor"
+	"github.com/LaPingvino/inquire/prose"
 	"github.com/LaPingvino/lexington/msgs"
-	"github.com/LaPingvino/lexington/prose"
 )
 
 // The interface's languages. English is the source: every string the

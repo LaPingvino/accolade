@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/lexington/prose"
-	"github.com/LaPingvino/lexington/syntax"
+	"github.com/LaPingvino/inquire/prose"
+	"github.com/LaPingvino/inquire/syntax"
 )
 
 // Starting a screenplay from a source (docs/ADAPTATION.md): a story open

@@ -16,9 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LaPingvino/lexington/pdf"
-
-	"github.com/LaPingvino/lexington/images"
+	"github.com/LaPingvino/inquire/canvas"
+	"github.com/LaPingvino/inquire/images"
 )
 
 const lottieJSON = `{"v":"5.7.0","fr":24,"ip":0,"op":60,"w":160,"h":90,"layers":[]}`
@@ -414,7 +413,7 @@ func TestPrintSVGFrame(t *testing.T) {
 	}
 	p := w.pageSetup()
 	p.frames = true
-	var d pdf.Drawing
+	var d canvas.Drawing
 	j := w.outputJob(p, "pdf", w.textEditor.Text(), nil)
 	j.record = &d
 	if err := exportAs(w.textEditor.Text(), filepath.Join(t.TempDir(), "x.pdf"), "pdf", j); err != nil {
@@ -423,7 +422,7 @@ func TestPrintSVGFrame(t *testing.T) {
 	n := 0
 	for _, pg := range d.Pages {
 		for _, m := range pg.Marks {
-			if _, ok := m.(pdf.Image); ok {
+			if _, ok := m.(canvas.Image); ok {
 				n++
 			}
 		}

@@ -26,7 +26,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
-	"github.com/LaPingvino/lexington/prose"
+	"github.com/LaPingvino/inquire/prose"
 	"github.com/LaPingvino/lexington/textfrag"
 
 	"github.com/LaPingvino/accolade/internal/storyread"

@@ -13,13 +13,14 @@ import (
 	"github.com/LaPingvino/lexington/rules"
 
 	"github.com/LaPingvino/accolade/internal/editor/wrap"
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/syntax"
 )
 
 func TestEditorFormatFollowsLexington(t *testing.T) {
 	format, page := editorFormat(rules.Default)
-	for k, want := range map[syntax.Kind]wrap.Format{
-		syntax.Action:     {Indent: 0, Width: 60, Align: 'L'},
+	for k, want := range map[isyntax.Kind]wrap.Format{
+		isyntax.Action:    {Indent: 0, Width: 60, Align: 'L'},
 		syntax.Character:  {Indent: 22, Width: 33, Align: 'L'},
 		syntax.Dialogue:   {Indent: 10, Width: 45, Align: 'L'},
 		syntax.Transition: {Indent: 0, Width: 60, Align: 'R'},

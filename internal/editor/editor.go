@@ -7,19 +7,18 @@
 package editor
 
 import (
-	"image"
-	"slices"
-
-	"github.com/LaPingvino/lexington/fountain"
-
 	"fmt"
+	"image"
 	"image/color"
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/LaPingvino/lexington/fountain"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
@@ -28,10 +27,11 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/accolade/internal/editor/cluster"
-	"github.com/LaPingvino/lexington/lex"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 	"github.com/LaPingvino/accolade/internal/editor/wrap"
+	"github.com/LaPingvino/inquire/direction"
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/syntax"
 )
 
@@ -85,17 +85,17 @@ type ScriptEditor struct {
 	LanguageRTL bool
 	// Format, when set, lays out each line as its element (its column,
 	// width and alignment), instead of by its leading spaces.
-	Format func(syntax.Kind) wrap.Format
+	Format func(isyntax.Kind) wrap.Format
 	// Arrange, when set with Format, changes the lines' formats by the
 	// lines around them, as the page prints them (wrap's arrange.go: a
 	// line on the row of the one before it, an AV script's sound beside
 	// its shot): kinds are the lines', formats theirs by Format, to change
 	// in place. A line read right to left is never arranged.
-	Arrange func(lines []string, kinds []syntax.Kind, formats []wrap.Format, rtl []bool)
+	Arrange func(lines []string, kinds []isyntax.Kind, formats []wrap.Format, rtl []bool)
 	// ElementStyle, when set, is a style the format gives an element on
 	// top of the editor's own (a TV series' centred act titles bold and
 	// underlined, as they print)
-	ElementStyle func(syntax.Kind) fyne.TextStyle
+	ElementStyle func(isyntax.Kind) fyne.TextStyle
 	// Folds are the line ranges hidden (nil: none): the lines under a
 	// folded heading, or a block folded to one line. A fold the cursor
 	// gets into opens: its heading's line goes to OnUnfold.
@@ -282,9 +282,9 @@ type Ink struct {
 // drawing is what rows are drawn with: the text, its kinds and styles.
 type drawing struct {
 	text                                     []rune
-	kinds                                    []syntax.Kind
-	inline                                   map[int][]syntax.Span // Markdown's emphasis, by line
-	lineStart                                []int                 // each line's first offset
+	kinds                                    []isyntax.Kind
+	inline                                   map[int][]isyntax.Span // Markdown's emphasis, by line
+	lineStart                                []int                  // each line's first offset
 	th                                       fyne.Theme
 	v                                        fyne.ThemeVariant
 	selected, cursor, highlight, number      *widget.CustomTextGridStyle
@@ -700,8 +700,8 @@ type laidOut struct {
 	lines     []string // the text's lines
 	rtl       []bool
 	layout    wrap.Layout
-	kinds     []syntax.Kind
-	inline    map[int][]syntax.Span
+	kinds     []isyntax.Kind
+	inline    map[int][]isyntax.Span
 	lineStart []int
 	chipAt    map[int]int // the chips drawn as labels, by their start: which of key's
 }
@@ -709,7 +709,7 @@ type laidOut struct {
 // TypingKinds are the lines' kinds as the editor has them laid out now
 // (syntax.ClassifyTyping at the cursor's line), when it has: ok is false
 // for Markdown, without Format, or before the editor laid out this text.
-func (e *ScriptEditor) TypingKinds() (kinds []syntax.Kind, ok bool) {
+func (e *ScriptEditor) TypingKinds() (kinds []isyntax.Kind, ok bool) {
 	k := e.laid.key
 	if !e.laid.ok || !k.format || k.markdown || k.rev != e.buf.Rev() {
 		return nil, false
@@ -721,9 +721,9 @@ func (e *ScriptEditor) TypingKinds() (kinds []syntax.Kind, ok bool) {
 }
 
 // MarkdownKinds are the lines' kinds as the editor laid out its
-// Markdown just now (syntax.ClassifyMarkdown): ok is false for a
+// Markdown just now (isyntax.ClassifyMarkdown): ok is false for a
 // screenplay, without Syntax, or before it laid out this text.
-func (e *ScriptEditor) MarkdownKinds() (kinds []syntax.Kind, ok bool) {
+func (e *ScriptEditor) MarkdownKinds() (kinds []isyntax.Kind, ok bool) {
 	k := e.laid.key
 	if !e.laid.ok || !k.markdown || !k.syntax || k.rev != e.buf.Rev() {
 		return nil, false
@@ -747,10 +747,10 @@ func (e *ScriptEditor) layOut(key layoutKey) laidOut {
 			l.rtl[i] = was.rtl[j]
 			continue
 		}
-		l.rtl[i] = lex.LineRTL(ln, key.rtl)
+		l.rtl[i] = direction.LineRTL(ln, key.rtl)
 	}
 	spans := l.chipSpans(e.chips, key.raw, lines)
-	var kinds []syntax.Kind
+	var kinds []isyntax.Kind
 	if e.Format != nil && !e.Markdown {
 		kinds = e.classifyTyping(lines, key.line)
 		if key.hold {
@@ -778,8 +778,8 @@ func (e *ScriptEditor) layOut(key layoutKey) laidOut {
 	}
 	switch {
 	case e.Markdown && e.Syntax:
-		kinds = syntax.ClassifyMarkdown(lines)
-		l.inline, l.lineStart = map[int][]syntax.Span{}, make([]int, len(lines))
+		kinds = isyntax.ClassifyMarkdown(lines)
+		l.inline, l.lineStart = map[int][]isyntax.Span{}, make([]int, len(lines))
 		off := 0
 		for i, ln := range lines {
 			l.lineStart[i] = off
@@ -793,7 +793,7 @@ func (e *ScriptEditor) layOut(key layoutKey) laidOut {
 				}
 				continue
 			}
-			if s := syntax.MarkdownInline(ln); s != nil {
+			if s := isyntax.MarkdownInline(ln); s != nil {
 				l.inline[i] = s
 			}
 		}
@@ -814,9 +814,9 @@ func (e *ScriptEditor) layOut(key layoutKey) laidOut {
 
 // inlineKind reports whether a Markdown line of kind k is looked at for
 // emphasis, code and links (MarkdownInline).
-func inlineKind(k syntax.Kind) bool {
+func inlineKind(k isyntax.Kind) bool {
 	switch k {
-	case syntax.Action, syntax.MdHeading, syntax.MdQuote, syntax.MdListItem:
+	case isyntax.Action, isyntax.MdHeading, isyntax.MdQuote, isyntax.MdListItem:
 		return true
 	}
 	return false
@@ -1341,7 +1341,7 @@ func (e *ScriptEditor) Refresh() {
 // dialogue). Scene headings, the landmarks of a script, are the only
 // element in the accent colour; character names are bold; parentheticals,
 // transitions, the title page and notes are dimmed.
-func kindStyle(k syntax.Kind, th fyne.Theme, v fyne.ThemeVariant) widget.TextGridStyle {
+func kindStyle(k isyntax.Kind, th fyne.Theme, v fyne.ThemeVariant) widget.TextGridStyle {
 	fg := th.Color(theme.ColorNameForeground, v)
 	heading, note, dim := ElementColors(th, v)
 	switch k {
@@ -1358,13 +1358,13 @@ func kindStyle(k syntax.Kind, th fyne.Theme, v fyne.ThemeVariant) widget.TextGri
 	case syntax.Note, syntax.Section, syntax.Synopsis:
 		return &widget.CustomTextGridStyle{TextStyle: fyne.TextStyle{Italic: true}, FGColor: note}
 	// Markdown: headings are its landmarks, as scene headings are a script's
-	case syntax.MdHeading:
+	case isyntax.MdHeading:
 		return &widget.CustomTextGridStyle{TextStyle: fyne.TextStyle{Bold: true}, FGColor: heading}
-	case syntax.MdQuote:
+	case isyntax.MdQuote:
 		return &widget.CustomTextGridStyle{TextStyle: fyne.TextStyle{Italic: true}, FGColor: fg}
-	case syntax.MdCode, syntax.MdCodeFence, syntax.MdRule, syntax.MdFrontMatter:
+	case isyntax.MdCode, isyntax.MdCodeFence, isyntax.MdRule, isyntax.MdFrontMatter:
 		return &widget.CustomTextGridStyle{FGColor: dim}
-	case syntax.MdComment:
+	case isyntax.MdComment:
 		return &widget.CustomTextGridStyle{TextStyle: fyne.TextStyle{Italic: true}, FGColor: note}
 	}
 	return nil
@@ -1372,21 +1372,21 @@ func kindStyle(k syntax.Kind, th fyne.Theme, v fyne.ThemeVariant) widget.TextGri
 
 // inlineStyle is a line's style with Markdown's emphasis on it: bold,
 // italic, code dimmed, links in the accent colour, citations in green.
-func inlineStyle(line widget.TextGridStyle, k syntax.InlineKind, th fyne.Theme, v fyne.ThemeVariant) widget.TextGridStyle {
+func inlineStyle(line widget.TextGridStyle, k isyntax.InlineKind, th fyne.Theme, v fyne.ThemeVariant) widget.TextGridStyle {
 	out := &widget.CustomTextGridStyle{FGColor: th.Color(theme.ColorNameForeground, v)}
 	if line != nil {
 		out.TextStyle, out.FGColor = line.Style(), line.TextColor()
 	}
 	switch k {
-	case syntax.Strong:
+	case isyntax.Strong:
 		out.TextStyle.Bold = true
-	case syntax.Emphasis:
+	case isyntax.Emphasis:
 		out.TextStyle.Italic = true
-	case syntax.CodeSpan:
+	case isyntax.CodeSpan:
 		_, _, out.FGColor = ElementColors(th, v)
-	case syntax.Link:
+	case isyntax.Link:
 		out.FGColor = th.Color(theme.ColorNamePrimary, v)
-	case syntax.Cite: // the theme's green, towards the text's colour to be read as text
+	case isyntax.Cite: // the theme's green, towards the text's colour to be read as text
 		out.FGColor = mix(th.Color(theme.ColorNameSuccess, v), th.Color(theme.ColorNameForeground, v), 0.35)
 	}
 	return out
@@ -2267,7 +2267,7 @@ func (e *ScriptEditor) HoldCue(line int) {
 
 // heldCue are the kinds with line held a cue: read as if a name were
 // typed before its extension, if the line has nothing but one.
-func heldCue(lines []string, line int, kinds []syntax.Kind, sceneStarts []string, d *fountain.Dialect) []syntax.Kind {
+func heldCue(lines []string, line int, kinds []isyntax.Kind, sceneStarts []string, d *fountain.Dialect) []isyntax.Kind {
 	if line < 0 || line >= len(lines) || kinds[line] == syntax.Character {
 		return kinds
 	}
@@ -2283,7 +2283,7 @@ func heldCue(lines []string, line int, kinds []syntax.Kind, sceneStarts []string
 	return kinds
 }
 
-func (e *ScriptEditor) classifyTyping(lines []string, line int) []syntax.Kind {
+func (e *ScriptEditor) classifyTyping(lines []string, line int) []isyntax.Kind {
 	if e.Dialect == nil {
 		return syntax.ClassifyTyping(lines, e.SceneStarts, line)
 	}

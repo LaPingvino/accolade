@@ -13,8 +13,8 @@ import (
 
 	"github.com/LaPingvino/accolade/internal/collab"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
+	"github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/lex"
-	"github.com/LaPingvino/lexington/syntax"
 )
 
 // Rename Everywhere and Merge Into… (the Characters pane's actions).

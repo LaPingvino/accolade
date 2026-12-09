@@ -15,7 +15,7 @@ package cluster
 import (
 	"unicode"
 
-	"github.com/LaPingvino/lexington/lekhan"
+	"github.com/LaPingvino/inquire/lekhan"
 )
 
 const lam = 0x0644

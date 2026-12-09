@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/syntax"
 )
 
@@ -719,7 +720,7 @@ func (t *Tree) lower(r run) (Result, error) {
 		return Result{}, Refusal(planHint)
 	}
 	for l := bl.First; l <= bl.Last; l++ {
-		if k := t.S.Kinds[l]; k != syntax.Action && k != syntax.Note {
+		if k := t.S.Kinds[l]; k != isyntax.Action && k != syntax.Note {
 			return Result{}, Refusal("Only action becomes a speech's lines")
 		}
 	}

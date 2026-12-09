@@ -15,6 +15,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/inquire/canvas"
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/pdf"
 	"github.com/LaPingvino/lexington/pdfin"
@@ -103,10 +104,10 @@ func painted(t *testing.T, v *pageView, i int) image.Image {
 }
 
 // firstText is the first run of text drawn on a page, top to bottom.
-func firstText(p pdf.DrawnPage) string {
+func firstText(p canvas.DrawnPage) string {
 	best, y := "", 1e9
 	for _, m := range p.Marks {
-		if t, ok := m.(pdf.Text); ok && strings.TrimSpace(t.Text) != "" && t.Y < y {
+		if t, ok := m.(canvas.Text); ok && strings.TrimSpace(t.Text) != "" && t.Y < y {
 			best, y = t.Text, t.Y
 		}
 	}
@@ -127,10 +128,10 @@ func TestPageViewDrawsCJK(t *testing.T) {
 	w := newTestWindow(t, cjkPagesScript)
 	w.fyneWindow.Resize(fyne.NewSize(1100, 760))
 	v := previewAndWait(t, w)
-	var title pdf.Text
+	var title canvas.Text
 	found := false
 	for _, m := range v.d.Pages[0].Marks {
-		if tx, ok := m.(pdf.Text); ok && strings.Contains(tx.Text, "パリ症候群") {
+		if tx, ok := m.(canvas.Text); ok && strings.Contains(tx.Text, "パリ症候群") {
 			title, found = tx, true
 		}
 	}

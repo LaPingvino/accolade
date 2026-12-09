@@ -15,7 +15,7 @@ import (
 
 	"github.com/LaPingvino/lexington/fountain"
 
-	"github.com/LaPingvino/lexington/prose"
+	"github.com/LaPingvino/inquire/prose"
 )
 
 // What the adaptation keeps in the script (docs/ADAPTATION.md, steps 4

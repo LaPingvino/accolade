@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LaPingvino/lexington/cite"
+	"github.com/LaPingvino/inquire/cite"
 )
 
 // The References pane's style picker writes the front matter's csl:

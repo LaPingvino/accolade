@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/syntax"
 )
 
@@ -234,7 +235,7 @@ func TestMainTitlesIntercut(t *testing.T) {
 	insertButtonAt(b, series[5], p)
 	lines := strings.Split(b.Text(), "\n")
 	kinds := syntax.ClassifyIn(lines, sceneStarts("en"), dialectForStarts(sceneStarts("en")))
-	for i, want := range map[int]syntax.Kind{0: syntax.Centered, 2: syntax.SceneHeading, 7: syntax.Transition} {
+	for i, want := range map[int]isyntax.Kind{0: syntax.Centered, 2: syntax.SceneHeading, 7: syntax.Transition} {
 		if kinds[i] != want {
 			t.Errorf("line %d %q reads as %v, want %v", i, lines[i], kinds[i], want)
 		}
@@ -258,7 +259,7 @@ func TestSeriesTitlesUnderlined(t *testing.T) {
 	if ts := editorStyles(machineLex().formatElements("default"))(syntax.Centered); ts.Underline || ts.Bold {
 		t.Errorf("the screenplay's centred %+v", ts)
 	}
-	if ts := editorStyles(set)(syntax.Action); ts.Underline {
+	if ts := editorStyles(set)(isyntax.Action); ts.Underline {
 		t.Error("action underlined")
 	}
 }

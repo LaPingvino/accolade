@@ -5,6 +5,7 @@ package structure
 import (
 	"strings"
 
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/syntax"
 )
 
@@ -94,7 +95,7 @@ func (t *Tree) Paragraph(i int) (first, last int, ok bool) {
 func (t *Tree) Paragraphs() [][2]int {
 	var out [][2]int
 	for _, n := range t.all() {
-		if n.Kind == Block && !n.Speech && !t.bone[n.First] && n.First < len(t.S.Kinds) && t.S.Kinds[n.First] == syntax.Action {
+		if n.Kind == Block && !n.Speech && !t.bone[n.First] && n.First < len(t.S.Kinds) && t.S.Kinds[n.First] == isyntax.Action {
 			out = append(out, [2]int{n.First, n.Last})
 		}
 	}

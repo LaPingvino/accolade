@@ -14,7 +14,7 @@ import (
 
 	"github.com/mattn/go-runewidth"
 
-	"github.com/LaPingvino/lexington/prose"
+	"github.com/LaPingvino/inquire/prose"
 )
 
 // Linking from the source in the terminal (docs/TUI.md): the source's

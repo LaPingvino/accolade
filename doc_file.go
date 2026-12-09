@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/LaPingvino/lexington/images"
+	"github.com/LaPingvino/inquire/images"
 )
 
 // docFile is a document's file as Accolade keeps it while it is written

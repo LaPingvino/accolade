@@ -22,6 +22,7 @@ package structure
 import (
 	"strings"
 
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/syntax"
 )
 
@@ -36,7 +37,7 @@ type Head struct {
 // reading) and its headings (the outline's).
 type Script struct {
 	Lines []string
-	Kinds []syntax.Kind
+	Kinds []isyntax.Kind
 	Heads []Head
 	// End is where the body ends: the lines from End on are the blocks
 	// at the script's end, never moved
@@ -96,7 +97,7 @@ func (t *Tree) sep(i int) bool {
 		return false
 	}
 	if i < len(t.S.Kinds) {
-		return t.S.Kinds[i] == syntax.Empty
+		return t.S.Kinds[i] == isyntax.Empty
 	}
 	return strings.TrimSpace(t.S.Lines[i]) == ""
 }
@@ -139,7 +140,7 @@ func Parse(s Script) *Tree {
 		if s.Kinds[i] == syntax.TitlePage {
 			front = i + 1
 		}
-		if s.Kinds[i] != syntax.TitlePage && s.Kinds[i] != syntax.Empty {
+		if s.Kinds[i] != syntax.TitlePage && s.Kinds[i] != isyntax.Empty {
 			break
 		}
 	}

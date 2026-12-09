@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LaPingvino/lexington/prose"
+	"github.com/LaPingvino/inquire/prose"
 )
 
 // passagesFrom reads Markdown as the source pane gives it (source.go's

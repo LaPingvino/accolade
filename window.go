@@ -19,9 +19,10 @@ import (
 	"fyne.io/fyne/v2/layout"
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/tooltip"
+	"github.com/LaPingvino/inquire/pace"
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	lb "github.com/LaPingvino/lexington/bundle"
 	"github.com/LaPingvino/lexington/fountain"
-	"github.com/LaPingvino/lexington/pace"
 	"github.com/LaPingvino/lexington/syntax"
 	"github.com/LaPingvino/lexington/versions"
 
@@ -1484,7 +1485,7 @@ func (w *MainWindow) updateCurrentElement() {
 	if w.editorMarkdown() {
 		kinds, ok := e.MarkdownKinds() // as the editor laid them out
 		if !ok {
-			kinds = syntax.ClassifyMarkdown(strings.Split(text, "\n"))
+			kinds = isyntax.ClassifyMarkdown(strings.Split(text, "\n"))
 		}
 		w.currentElement = markdownNames[kinds[min(line, len(kinds)-1)]]
 		return
@@ -1507,8 +1508,8 @@ func (w *MainWindow) updateCurrentElement() {
 }
 
 // elementNames are the elements' names in the status bar.
-var elementNames = map[syntax.Kind]string{
-	syntax.Action: TL("Action"), syntax.Empty: TL("Empty"), syntax.TitlePage: TL("Title Page"),
+var elementNames = map[isyntax.Kind]string{
+	isyntax.Action: TL("Action"), isyntax.Empty: TL("Empty"), syntax.TitlePage: TL("Title Page"),
 	syntax.SceneHeading: TL("Scene Heading"), syntax.Character: TL("Character"),
 	syntax.Parenthetical: TL("Parenthetical"), syntax.Dialogue: TL("Dialogue"),
 	syntax.Transition: TL("Transition"), syntax.Centered: TL("Centered"), syntax.Section: TL("Section"),

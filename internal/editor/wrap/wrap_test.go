@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LaPingvino/lexington/lekhan"
+	"github.com/LaPingvino/inquire/lekhan"
 )
 
 // rows renders a layout as the rows would look on screen.

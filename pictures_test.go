@@ -13,9 +13,9 @@ import (
 	"testing"
 
 	"fyne.io/fyne/v2/widget"
-	"github.com/LaPingvino/lexington/pdf"
 
-	"github.com/LaPingvino/lexington/images"
+	"github.com/LaPingvino/inquire/canvas"
+	"github.com/LaPingvino/inquire/images"
 )
 
 // testPicture is a w × h PNG in two colours.
@@ -110,7 +110,7 @@ func TestDocumentPictures(t *testing.T) {
 	n := 0
 	for _, pg := range d.Pages {
 		for _, m := range pg.Marks {
-			if _, ok := m.(pdf.Image); ok {
+			if _, ok := m.(canvas.Image); ok {
 				n++
 			}
 		}

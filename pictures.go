@@ -27,8 +27,8 @@ import (
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/text"
 
-	"github.com/LaPingvino/lexington/images"
-	"github.com/LaPingvino/lexington/prose"
+	"github.com/LaPingvino/inquire/images"
+	"github.com/LaPingvino/inquire/prose"
 )
 
 // The document's pictures (Lexington's images): a Markdown document's

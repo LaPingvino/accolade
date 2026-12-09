@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
+	"github.com/LaPingvino/inquire/canvas"
 	"github.com/LaPingvino/lexington/pdf"
 	"github.com/LaPingvino/lexington/pdfin"
 )
@@ -97,7 +98,7 @@ func putAt(w *MainWindow, n int, s string, paste bool) {
 }
 
 // wholeDrawing is the script's pages as Preview PDF makes them whole.
-func wholeDrawing(t *testing.T, w *MainWindow, text string) pdf.Drawing {
+func wholeDrawing(t *testing.T, w *MainWindow, text string) canvas.Drawing {
 	t.Helper()
 	d, err := drawer(text, w.pages.follow.job(text))(nil)
 	if err != nil {
@@ -107,7 +108,7 @@ func wholeDrawing(t *testing.T, w *MainWindow, text string) pdf.Drawing {
 }
 
 // samePages fails unless the view shows want's pages.
-func samePages(t *testing.T, v *pageView, want pdf.Drawing) {
+func samePages(t *testing.T, v *pageView, want canvas.Drawing) {
 	t.Helper()
 	if len(v.d.Pages) != len(want.Pages) {
 		t.Fatalf("%d pages, want %d", len(v.d.Pages), len(want.Pages))

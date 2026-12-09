@@ -11,9 +11,9 @@ import (
 
 	"fyne.io/fyne/v2"
 	"github.com/LaPingvino/lexington/lex"
-	"github.com/LaPingvino/lexington/pdf"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
+	"github.com/LaPingvino/inquire/canvas"
 )
 
 const framesFountain = "INT. HARBOUR - DAWN\n\nThe boats come in.\n[[board: boats.png, duration: 2.50]]\n\nANNA\nThere he is.\n[[board: missing.png]]\n"
@@ -74,7 +74,7 @@ func TestPrintFrames(t *testing.T) {
 		t.Fatal(err)
 	}
 	count := func(p pageSetup) (int, string) {
-		var d pdf.Drawing
+		var d canvas.Drawing
 		j := w.outputJob(p, "pdf", w.textEditor.Text(), nil)
 		j.record = &d
 		out := filepath.Join(t.TempDir(), "x.pdf")
@@ -85,9 +85,9 @@ func TestPrintFrames(t *testing.T) {
 		for _, pg := range d.Pages {
 			for _, m := range pg.Marks {
 				switch m := m.(type) {
-				case pdf.Image:
+				case canvas.Image:
 					n++
-				case pdf.Text:
+				case canvas.Text:
 					text += m.Text + " "
 				}
 			}

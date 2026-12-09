@@ -20,9 +20,9 @@ import (
 
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/lexington/cite"
-	"github.com/LaPingvino/lexington/images"
-	"github.com/LaPingvino/lexington/syntax"
+	"github.com/LaPingvino/inquire/cite"
+	"github.com/LaPingvino/inquire/images"
+	"github.com/LaPingvino/inquire/syntax"
 )
 
 // Markdown mode (docs/ADAPTATION.md, step 1): a .md file opens with

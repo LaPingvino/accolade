@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/syntax"
 )
@@ -304,7 +305,7 @@ func cueChecks(text string, lines []string, starts []string) []prodCheck {
 
 // sceneRows estimates the printed lines of lines (the status bar's page
 // estimate: action 60 columns, dialogue 35, parentheticals 25).
-func sceneRows(lines []string, kinds []syntax.Kind) int {
+func sceneRows(lines []string, kinds []isyntax.Kind) int {
 	rows := 0
 	for i, k := range kinds {
 		if k == syntax.TitlePage {

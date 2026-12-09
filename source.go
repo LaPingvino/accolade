@@ -13,7 +13,7 @@ import (
 
 	"github.com/LaPingvino/lexington/fountain"
 
-	"github.com/LaPingvino/lexington/prose"
+	"github.com/LaPingvino/inquire/prose"
 )
 
 // A screenplay's source (docs/ADAPTATION.md, step 3): the story it is

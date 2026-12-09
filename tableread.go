@@ -14,6 +14,7 @@ import (
 	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/rules"
 
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/syntax"
 )
 
@@ -156,8 +157,8 @@ func readTableWith(text string, starts []string, d *fountain.Dialect, sb *sbProj
 		}
 		k := kinds[i]
 		switch k {
-		case syntax.TitlePage, syntax.Empty, syntax.Section, syntax.Synopsis, syntax.PageBreak:
-			if k == syntax.Empty {
+		case syntax.TitlePage, isyntax.Empty, syntax.Section, syntax.Synopsis, syntax.PageBreak:
+			if k == isyntax.Empty {
 				speaker, translation = "", false
 			}
 			continue

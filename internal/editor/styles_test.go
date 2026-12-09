@@ -14,6 +14,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/accolade/internal/editor/wrap"
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/syntax"
 )
 
@@ -120,7 +121,7 @@ func TestMarkdownStyles(t *testing.T) {
 	e := newEditor(t, "# One\n\nSome **bold** and *it*.\n\nJOHN\nHi.", 40)
 	e.FocusLost()
 	e.Syntax, e.Markdown = true, true
-	e.Format = func(k syntax.Kind) wrap.Format { return wrap.Format{Indent: 10} }
+	e.Format = func(k isyntax.Kind) wrap.Format { return wrap.Format{Indent: 10} }
 	e.changed(false)
 	cell := func(row, col int) widget.TextGridStyle { return e.grid.Rows[row].Cells[col].Style }
 	if s := cell(0, 2); s == nil || !s.Style().Bold {
@@ -206,7 +207,7 @@ func TestElementStyle(t *testing.T) {
 	e := newEditor(t, ">ACT ONE<\n\nRain.", 40)
 	e.FocusLost()
 	e.Syntax = true
-	e.ElementStyle = func(k syntax.Kind) fyne.TextStyle {
+	e.ElementStyle = func(k isyntax.Kind) fyne.TextStyle {
 		if k == syntax.Centered {
 			return fyne.TextStyle{Bold: true, Underline: true}
 		}

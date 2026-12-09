@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/syntax"
 )
 
@@ -209,7 +210,7 @@ func (t *Tree) Expand(a, b int) (first, last int, ok bool) {
 
 // DefaultHeads are a text's headings as its kinds have them (outside
 // boneyards): the reader's when the window's outline is not at hand.
-func DefaultHeads(lines []string, kinds []syntax.Kind) []Head {
+func DefaultHeads(lines []string, kinds []isyntax.Kind) []Head {
 	var out []Head
 	inBone := false
 	for i, l := range lines {

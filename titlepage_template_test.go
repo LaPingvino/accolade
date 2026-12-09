@@ -16,7 +16,7 @@ import (
 	"fyne.io/fyne/v2"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/lexington/pdf"
+	"github.com/LaPingvino/inquire/canvas"
 )
 
 const templateScript = "Contact:\n    Ann Writer\nTitle: Rain\nAuthor: Ann\n\nINT. HOUSE - DAY\n\nRain.\n"
@@ -137,7 +137,7 @@ func TestTitlePageLanguage(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, m := range d.Pages[0].Marks {
-			if tx, ok := m.(pdf.Text); ok && strings.Contains(tx.Text, "症") {
+			if tx, ok := m.(canvas.Text); ok && strings.Contains(tx.Text, "症") {
 				return d.Fonts[tx.Font]
 			}
 		}
@@ -202,7 +202,7 @@ func TestTitlePagePicture(t *testing.T) {
 	v = awaitPages(t, shown)
 	found := false
 	for _, m := range v.d.Pages[0].Marks {
-		if _, ok := m.(pdf.Image); ok {
+		if _, ok := m.(canvas.Image); ok {
 			found = true
 		}
 	}

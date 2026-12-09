@@ -16,6 +16,7 @@ import (
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 	"github.com/LaPingvino/accolade/internal/structure"
+	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/scriptdiff"
 	"github.com/LaPingvino/lexington/syntax"
 )
@@ -64,7 +65,7 @@ func screenplayShaped(text string, starts []string) bool {
 			cues++
 		case syntax.Dialogue, syntax.Parenthetical:
 			speech++
-		case syntax.Action, syntax.Transition, syntax.Centered:
+		case isyntax.Action, syntax.Transition, syntax.Centered:
 			other++
 		}
 	}

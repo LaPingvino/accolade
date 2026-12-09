@@ -7,7 +7,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/LaPingvino/lexington/pace"
+	"github.com/LaPingvino/inquire/pace"
 )
 
 // Scene alignment: where in the source each of the script's scenes

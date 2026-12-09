@@ -16,9 +16,9 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/widget"
 
+	inqcanvas "github.com/LaPingvino/inquire/canvas"
 	"github.com/LaPingvino/lexington/cli"
 	"github.com/LaPingvino/lexington/fountain"
-	"github.com/LaPingvino/lexington/pdf"
 	"github.com/LaPingvino/lexington/rules"
 )
 
@@ -151,7 +151,7 @@ func drawSample(set rules.Set, page string, titlePage bool) (image.Image, error)
 		return nil, err
 	}
 	defer os.RemoveAll(dir)
-	var d pdf.Drawing
+	var d inqcanvas.Drawing
 	o := cli.Options{Conf: &conf, Elements: "sample", To: "pdf", Output: filepath.Join(dir, "sample.pdf"), Record: &d, Page: page}
 	script := fountain.Parse(rules.DefaultConf().Scenes("en"), strings.NewReader(sampleScript))
 	if err := cli.Write(context.Background(), script, o); err != nil {

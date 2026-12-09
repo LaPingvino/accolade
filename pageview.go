@@ -17,10 +17,10 @@ import (
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
-	"github.com/LaPingvino/lexington/pdf"
+	inqcanvas "github.com/LaPingvino/inquire/canvas"
 )
 
-// The page view: a PDF's pages as Lexington drew them (pdf.Drawing),
+// The page view: a PDF's pages as Lexington drew them (inqcanvas.Drawing),
 // painted by Accolade itself — no PDF viewer, no browser frame, the same
 // on the desktop, in the browser and on a phone (Chrome on Android has no
 // PDF viewer in a frame: the preview was blank there). White pages with
@@ -60,8 +60,8 @@ func pagesShown(v *pageView) {
 type pageView struct {
 	widget.BaseWidget
 	w        *MainWindow
-	d        *pdf.Drawing
-	r        *pdf.Rasterizer
+	d        *inqcanvas.Drawing
+	r        *inqcanvas.Rasterizer
 	pdfPath  string // the PDF the pages are of, "" if there is none
 	name     string // its file's name, for Save PDF…
 	zoom     float32
@@ -230,7 +230,7 @@ func (v *pageView) CreateRenderer() fyne.WidgetRenderer {
 // show shows a drawing: the pages of pdfPath (name its file's name), the
 // place in them and the zoom kept if it is made again, the pages that
 // look as before not painted again.
-func (v *pageView) show(d pdf.Drawing, title, pdfPath, name string) {
+func (v *pageView) show(d inqcanvas.Drawing, title, pdfPath, name string) {
 	v.title.SetText(title)
 	v.pdfPath, v.name = pdfPath, name
 	v.pdfStale = false
@@ -247,14 +247,14 @@ func (v *pageView) show(d pdf.Drawing, title, pdfPath, name string) {
 }
 
 // pageFallback draws a character the drawing's fonts have no glyph for
-// (pdf.Rasterizer's Fallback): the browser's fonts in the web version
+// (inqcanvas.Rasterizer's Fallback): the browser's fonts in the web version
 // (pageview_js.go); none on the desktop, where the PDF's font has the
 // computer's glyphs already, as the page view shows the PDF's pages.
 var pageFallback func(s string, size, w float64) *image.Alpha
 
 // newRasterizer paints d's pages, with pageFallback.
-func newRasterizer(d *pdf.Drawing) *pdf.Rasterizer {
-	r := pdf.NewRasterizer(d)
+func newRasterizer(d *inqcanvas.Drawing) *inqcanvas.Rasterizer {
+	r := inqcanvas.NewRasterizer(d)
 	r.Fallback = pageFallback
 	return r
 }
@@ -263,7 +263,7 @@ func newRasterizer(d *pdf.Drawing) *pdf.Rasterizer {
 // the place in them (the page, and how far down it) and the zoom kept;
 // a page that looks as it did keeps its painting, the others are painted
 // again (shown as they were until then), only those in sight.
-func (v *pageView) setDrawing(d pdf.Drawing, dimFrom int) {
+func (v *pageView) setDrawing(d inqcanvas.Drawing, dimFrom int) {
 	again := v.d != nil && len(d.Pages) > 0
 	page, frac := v.anchor()
 	old := v.d
