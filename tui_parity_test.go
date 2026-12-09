@@ -17,6 +17,7 @@ import (
 	"github.com/LaPingvino/lexington/cli"
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // openedSnap is what a front end shows of a file it opened: the text,
@@ -41,7 +42,7 @@ func snapOf(t *testing.T, d *docFile, text string) openedSnap {
 	t.Helper()
 	s := openedSnap{text: text, format: d.scriptFormatKey(), lang: d.language, markdown: d.markdown,
 		unsaved: d.hasChanges, file: filepath.Base(d.currentFile), suggested: d.suggestedName}
-	ds, err := readDrafts(d.extrasHome())
+	ds, err := versions.ReadMain(d.extrasHome())
 	if err != nil {
 		t.Fatal(err)
 	}

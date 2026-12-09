@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LaPingvino/accolade/internal/prose"
+	"github.com/LaPingvino/lexington/prose"
 )
 
 // chameleonStory is the sample's source, Chekhov's chameleon.

@@ -4,7 +4,7 @@ package main
 
 import (
 	"context"
-	"github.com/LaPingvino/accolade/internal/overlay"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -14,9 +14,28 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
+	lb "github.com/LaPingvino/lexington/bundle"
+	"github.com/LaPingvino/lexington/overlay"
+	"github.com/LaPingvino/lexington/versions"
 
 	"github.com/LaPingvino/lexington/lex"
 )
+
+// memExtras is a store in memory.
+type memExtras map[string][]byte
+
+func (m memExtras) ReadExtra(rel string) ([]byte, error) {
+	if d, ok := m[rel]; ok {
+		return d, nil
+	}
+	return nil, fs.ErrNotExist
+}
+
+func (m memExtras) write(files []lb.File) {
+	for _, f := range files {
+		m[f.Name] = f.Data
+	}
+}
 
 // longRevScript is revScript with enough scenes for several pages.
 func longRevScript() string {
@@ -85,35 +104,35 @@ func TestImportRevisedPDFSeries(t *testing.T) {
 	orderReceived(fs, w.revisionOrder())
 	var names []string
 	for _, f := range fs {
-		names = append(names, f.title())
+		names = append(names, f.Title())
 	}
 	if !slices.Equal(names, []string{"White", "Blue", "Pink"}) || !fs[0].guessed {
 		t.Fatalf("ordered %q (White guessed %v)", names, fs[0].guessed)
 	}
-	if got := fs[1].date.Format("2006-01-02"); got != "2026-11-20" {
+	if got := fs[1].Date.Format("2006-01-02"); got != "2026-11-20" {
 		t.Errorf("Blue's date read %s", got)
 	}
-	if len(fs[1].marks) == 0 || !slices.ContainsFunc(fs[1].marks, func(m importedMark) bool { return strings.Contains(m.Text, "and warm") }) {
-		t.Errorf("Blue's marks: %+v", fs[1].marks)
+	if len(fs[1].Marks) == 0 || !slices.ContainsFunc(fs[1].Marks, func(m versions.Mark) bool { return strings.Contains(m.Text, "and warm") }) {
+		t.Errorf("Blue's marks: %+v", fs[1].Marks)
 	}
 	// the folder gives the same three
 	if got := importableIn(dir, importVersionExtensions(false)); len(got) != 3 {
 		t.Errorf("the folder's files: %q", got)
 	}
-	p := receivedPlan{from: "Production office", files: fs, ext: ".fountain"}
-	var got []savedDraft
+	p := receivedPlan{Plan: versions.Plan{From: "Production office", Ext: ".fountain"}, files: fs}
+	var got []versions.Version
 	var err error
 	done := false
-	w.writeHistoryFiles(func(r extrasReader) ([]bundleFile, error) {
-		var files []bundleFile
-		got, files, err = importReceived(r, p, time.Now())
+	w.writeHistoryFiles(func(r versions.Reader) ([]lb.File, error) {
+		var files []lb.File
+		got, files, err = versions.ImportReceived(r, p.plan(), time.Now())
 		return files, err
 	}, func(e error) { err, done = e, true })
 	waitFor(t, "imported", func() bool { return done })
 	if err != nil {
 		t.Fatal(err)
 	}
-	h, err := readHistory(w.extrasHome())
+	h, err := versions.Read(w.extrasHome())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +140,7 @@ func TestImportRevisedPDFSeries(t *testing.T) {
 		t.Fatalf("%d versions imported, %d in the history", len(got), len(h.Versions))
 	}
 	for i, d := range h.Versions {
-		if !d.Received || d.From != "Production office" || d.Line != h.Versions[0].Line || d.Line == mainLine || d.Colour != names[i] {
+		if !d.Received || d.From != "Production office" || d.Line != h.Versions[0].Line || d.Line == versions.MainLine || d.Colour != names[i] {
 			t.Errorf("version %d: %+v", i, d)
 		}
 		if i > 0 && !slices.Equal(d.Parents, []string{h.Versions[i-1].ID}) {
@@ -131,14 +150,14 @@ func TestImportRevisedPDFSeries(t *testing.T) {
 	if h.Versions[1].Marks == "" || h.Versions[1].Issued != "2026-11-20" {
 		t.Errorf("Blue kept without its marks or date: %+v", h.Versions[1])
 	}
-	if off, _ := h.officialLine(); off != h.Versions[0].Line {
+	if off, _ := h.OfficialLine(); off != h.Versions[0].Line {
 		t.Errorf("official %q, not theirs", off)
 	}
 	if h.Head != "" || w.textEditor.Text() != before {
 		t.Errorf("the head %q or the text changed", h.Head)
 	}
 	// history.toml says it, and reads back the same
-	data, _ := w.extrasHome().readExtra(historyName)
+	data, _ := w.extrasHome().ReadExtra(versions.HistoryName)
 	if !strings.Contains(string(data), `kind      = "received"`) || !strings.Contains(string(data), `marks     = "assets/drafts/`) {
 		t.Errorf("history.toml:\n%s", data)
 	}
@@ -179,7 +198,7 @@ func TestImportVersionAndMerge(t *testing.T) {
 	iv.from.SetText("Anna (producer)")
 	head := mustHistory(t, w).Head
 	iv.run()
-	var h *history
+	var h *versions.History
 	waitFor(t, "imported", func() bool {
 		h = mustHistory(t, w)
 		return len(h.Versions) == 3
@@ -188,7 +207,7 @@ func TestImportVersionAndMerge(t *testing.T) {
 	if !d.Received || d.Line != "anna-producer" || d.From != "Anna (producer)" || len(d.Parents) != 1 {
 		t.Fatalf("received %+v", d)
 	}
-	if off, _ := h.officialLine(); off != mainLine || h.Head != head {
+	if off, _ := h.OfficialLine(); off != versions.MainLine || h.Head != head {
 		t.Errorf("official %q, head %q (was %q)", off, h.Head, head)
 	}
 	if w.versions == nil || w.mid.shown != "versions" {
@@ -196,17 +215,17 @@ func TestImportVersionAndMerge(t *testing.T) {
 	}
 	// Merge into Now… from the view
 	vv := w.versions
-	vv.list.Select(slices.IndexFunc(vv.rows, func(r savedDraft) bool { return r.ID == d.ID }))
+	vv.list.Select(slices.IndexFunc(vv.rows, func(r versions.Version) bool { return r.ID == d.ID }))
 	if vv.merge.Hidden {
 		t.Fatal("no Merge into Now… on a received version")
 	}
 	vv.merge.OnTapped()
 	cv := w.compare
-	waitFor(t, "the merge", func() bool { return cv != nil && cv.merge != nil && cv.merge.m != nil })
-	if len(cv.merge.m.Changes) != 1 {
-		t.Fatalf("changes %+v", cv.merge.m.Changes)
+	waitFor(t, "the merge", func() bool { return cv != nil && cv.merge != nil && cv.merge.M != nil })
+	if len(cv.merge.M.Changes) != 1 {
+		t.Fatalf("changes %+v", cv.merge.M.Changes)
 	}
-	cv.choices[0].SetSelected(choiceTake)
+	cv.choices[0].SetSelected(versions.ChoiceTake)
 	var err error
 	merged := false
 	w.applyMerge(cv.merge, func(e error) { err, merged = e, true })
@@ -225,9 +244,9 @@ func TestImportVersionAndMerge(t *testing.T) {
 }
 
 // mustHistory is the window's history.
-func mustHistory(t *testing.T, w *MainWindow) *history {
+func mustHistory(t *testing.T, w *MainWindow) *versions.History {
 	t.Helper()
-	h, err := readHistory(w.extrasHome())
+	h, err := versions.Read(w.extrasHome())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -248,20 +267,19 @@ func TestImportPagesOnly(t *testing.T) {
 	whole := w.textEditor.Text()
 	starts := w.sceneStarts()
 	heading := func(l string) bool { return isSceneHeadingIn(l, starts) }
-	pages := &receivedFile{name: "blue-pages.pdf", text: "EXT. FIELD II - DAY\n\nThe wind moves the grass.\n", colour: "Blue",
-		pages: []overlay.Page{{Label: "12", Set: "Blue"}}}
+	pages := &receivedFile{Received: versions.Received{Name: "blue-pages.pdf", Text: "EXT. FIELD II - DAY\n\nThe wind moves the grass.\n", Colour: "Blue"}, pages: []overlay.Page{{Label: "12", Set: "Blue"}}}
 	if !looksRevised(pages, whole, heading) {
 		t.Error("a page of a long script: not revised pages")
 	}
-	again := &receivedFile{name: "blue.pdf", text: whole, colour: "Blue", pages: []overlay.Page{{Label: ""}, {Label: "2"}, {Label: "3"}}}
+	again := &receivedFile{Received: versions.Received{Name: "blue.pdf", Text: whole, Colour: "Blue"}, pages: []overlay.Page{{Label: ""}, {Label: "2"}, {Label: "3"}}}
 	if looksRevised(again, whole, heading) {
 		t.Error("the whole script: revised pages")
 	}
-	if looksRevised(&receivedFile{text: pages.text, colour: "Blue"}, whole, heading) {
+	if looksRevised(&receivedFile{Received: versions.Received{Text: pages.Text, Colour: "Blue"}}, whole, heading) {
 		t.Error("a file of no pages (not a PDF): revised pages")
 	}
-	p := receivedPlan{from: "Office", base: h.Versions[0].ID, files: []*receivedFile{pages}, ext: ".fountain"}
-	if ds, _, err := importReceived(w.extrasHome(), p, time.Now()); err != nil || len(ds) != 1 {
+	p := receivedPlan{Plan: versions.Plan{From: "Office", Base: h.Versions[0].ID, Ext: ".fountain"}, files: []*receivedFile{pages}}
+	if ds, _, err := versions.ImportReceived(w.extrasHome(), p.plan(), time.Now()); err != nil || len(ds) != 1 {
 		t.Errorf("kept as they are: %v %v", ds, err)
 	}
 }
@@ -287,9 +305,9 @@ func TestImportedFDXLockRoundTrip(t *testing.T) {
 	if err := o.LoadFile(fdxFile); err != nil {
 		t.Fatal(err)
 	}
-	var h *history
+	var h *versions.History
 	waitFor(t, "the lock kept as a version", func() bool {
-		h, _ = readHistory(o.extrasHome())
+		h, _ = versions.Read(o.extrasHome())
 		return h != nil && len(h.Versions) == 1
 	})
 	if d := h.Versions[0]; !d.Received || d.From != "locked.fdx" {
@@ -356,41 +374,41 @@ func TestImportVersionRoutes(t *testing.T) {
 func TestImportReceivedOfficialLine(t *testing.T) {
 	for _, official := range []bool{false, true} {
 		m := memExtras{}
-		d, files, _, err := newDraftAs(m, savedDraft{Name: "White", Kind: kindIssue, Colour: "White"}, []byte("INT. A - DAY\n\nA.\n"), ".fountain", nil, time.Now(), false)
+		d, files, _, err := versions.NewAs(m, versions.Version{Name: "White", Kind: versions.KindIssue, Colour: "White"}, []byte("INT. A - DAY\n\nA.\n"), ".fountain", nil, time.Now(), false)
 		if err != nil {
 			t.Fatal(err)
 		}
 		m.write(files)
-		blue := &receivedFile{name: "blue.fdx", text: "INT. A - DAY\n\nA, and B.\n", colour: "Blue", sets: nil}
-		p := receivedPlan{from: "Office", base: d.ID, official: official, files: []*receivedFile{blue}, ext: ".fountain"}
-		got, files, err := importReceived(m, p, time.Now())
+		blue := &receivedFile{Received: versions.Received{Name: "blue.fdx", Text: "INT. A - DAY\n\nA, and B.\n", Colour: "Blue", Sets: nil}}
+		p := receivedPlan{Plan: versions.Plan{From: "Office", Base: d.ID, Official: official, Ext: ".fountain"}, files: []*receivedFile{blue}}
+		got, files, err := versions.ImportReceived(m, p.plan(), time.Now())
 		if err != nil {
 			t.Fatal(err)
 		}
 		m.write(files)
-		h, err := readHistory(m)
+		h, err := versions.Read(m)
 		if err != nil {
 			t.Fatal(err)
 		}
-		off, err := h.officialLine()
-		want := mainLine
+		off, err := h.OfficialLine()
+		want := versions.MainLine
 		if official {
 			want = "office"
 		}
 		if err != nil || off != want || h.Head != d.ID {
 			t.Errorf("chosen %v: official %q (%v), head %q", official, off, err, h.Head)
 		}
-		if !slices.Equal(got[0].Parents, []string{d.ID}) || got[0].Line != "office" || !sentOut(got[0]) {
+		if !slices.Equal(got[0].Parents, []string{d.ID}) || got[0].Line != "office" || !versions.SentOut(got[0]) {
 			t.Errorf("received %+v", got[0])
 		}
-		pink := &receivedFile{name: "pink.fdx", text: "INT. A - DAY\n\nA, and B, and C.\n", colour: "Pink"}
-		got, files, err = importReceived(m, receivedPlan{from: "office", base: got[0].ID, files: []*receivedFile{pink}, ext: ".fountain"}, time.Now())
+		pink := &receivedFile{Received: versions.Received{Name: "pink.fdx", Text: "INT. A - DAY\n\nA, and B, and C.\n", Colour: "Pink"}}
+		got, files, err = versions.ImportReceived(m, receivedPlan{Plan: versions.Plan{From: "office", Base: got[0].ID, Ext: ".fountain"}, files: []*receivedFile{pink}}.plan(), time.Now())
 		if err != nil || got[0].Line != "office" {
 			t.Errorf("a second import from the same sender: %+v, %v", got, err)
 		}
 		m.write(files)
-		if _, err := readHistory(m); err != nil {
-			t.Errorf("history after both: %v", err)
+		if _, err := versions.Read(m); err != nil {
+			t.Errorf("versions.History after both: %v", err)
 		}
 	}
 }
@@ -401,24 +419,23 @@ func TestImportReceivedOfficialLine(t *testing.T) {
 func TestOrderReceivedDates(t *testing.T) {
 	local := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.Local) }
 	set := func(name string, date time.Time) *receivedFile {
-		return &receivedFile{name: strings.ToLower(name) + ".pdf", colour: name, date: date, dated: true,
-			sets: []lex.RevisionSet{{Name: name, Date: date}}}
+		return &receivedFile{Received: versions.Received{Name: strings.ToLower(name) + ".pdf", Colour: name, Date: date, Dated: true, Sets: []lex.RevisionSet{{Name: name, Date: date}}}}
 	}
-	white := &receivedFile{name: "film.pdf", date: local(2026, 12, 6)} // its file's time: later than both
+	white := &receivedFile{Received: versions.Received{Name: "film.pdf", Date: local(2026, 12, 6)}} // its file's time: later than both
 	blue := set("Blue", local(2026, 11, 20))
 	pink := set("Pink", local(2026, 5, 12))
 	fs := []*receivedFile{pink, white, blue}
 	orderReceived(fs, lex.RevisionSequences[0])
-	if fs[0] != white || fs[1] != blue || fs[2] != pink || !white.guessed || white.colour != "White" {
-		t.Fatalf("order %s %s %s", fs[0].title(), fs[1].title(), fs[2].title())
+	if fs[0] != white || fs[1] != blue || fs[2] != pink || !white.guessed || white.Colour != "White" {
+		t.Fatalf("order %s %s %s", fs[0].Title(), fs[1].Title(), fs[2].Title())
 	}
-	if !pink.date.Equal(local(2026, 12, 5)) || !pink.sets[0].Date.Equal(local(2026, 12, 5)) {
-		t.Errorf("Pink's date %v, not read day first", pink.date)
+	if !pink.Date.Equal(local(2026, 12, 5)) || !pink.Sets[0].Date.Equal(local(2026, 12, 5)) {
+		t.Errorf("Pink's date %v, not read day first", pink.Date)
 	}
 	// the undated White is not dated after Blue, and has no sent date
 	m := memExtras{}
-	white.text, blue.text, pink.text = "INT. A - DAY\n\nA.\n", "INT. A - DAY\n\nA, B.\n", "INT. A - DAY\n\nA, B, C.\n"
-	got, _, err := importReceived(m, receivedPlan{from: "Office", files: fs, ext: ".fountain"}, time.Now())
+	white.Text, blue.Text, pink.Text = "INT. A - DAY\n\nA.\n", "INT. A - DAY\n\nA, B.\n", "INT. A - DAY\n\nA, B, C.\n"
+	got, _, err := versions.ImportReceived(m, receivedPlan{Plan: versions.Plan{From: "Office", Ext: ".fountain"}, files: fs}.plan(), time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}

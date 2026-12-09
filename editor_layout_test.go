@@ -12,8 +12,8 @@ import (
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/rules"
 
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
 	"github.com/LaPingvino/accolade/internal/editor/wrap"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 func TestEditorFormatFollowsLexington(t *testing.T) {

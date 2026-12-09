@@ -5,8 +5,6 @@ package main
 import (
 	"errors"
 	"fmt"
-	"github.com/LaPingvino/lexington/cli"
-	"github.com/LaPingvino/lexington/pdf"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,6 +15,9 @@ import (
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/lexington/cli"
+	"github.com/LaPingvino/lexington/pdf"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 type ExportDialog struct {
@@ -79,7 +80,7 @@ type ExportDialog struct {
 	// recordCheck: record the script as sent out with this export, and
 	// recorded the version just recorded (export_sentout.go)
 	recordCheck *widget.Check
-	recorded    *savedDraft
+	recorded    *versions.Version
 	recordAfter bool // a Markdown document's: recorded once exported
 }
 

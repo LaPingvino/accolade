@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/LaPingvino/lexington/fountain"
+	"github.com/LaPingvino/lexington/mddoc"
 
 	lexreport "github.com/LaPingvino/lexington/report"
 )
@@ -120,12 +121,7 @@ func mdCharsTail(text string) tailBlock {
 
 // markdownEndByte is where a Markdown document's own text ends: before
 // its character list and its notes.
-func markdownEndByte(text string) int {
-	if t := mdCharsTail(text); t.ok {
-		return t.bstart
-	}
-	return markdownNotes.startByte(text)
-}
+func markdownEndByte(text string) int { return mddoc.EndByte(text) } // Lexington's
 
 // charactersBlock is what is inside the script's character list.
 func charactersBlock(text string) (string, bool) { return screenplayList.inside(text) }

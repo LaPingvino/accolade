@@ -14,6 +14,7 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/lexington/versions"
 
 	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/pdfin"
@@ -133,7 +134,7 @@ func TestIssueEditMarks(t *testing.T) {
 		t.Errorf("production block's revision %q", got)
 	}
 	ds := draftsOf(t, w)
-	if len(ds) != 1 || ds[0].Kind != kindIssue || ds[0].Colour != "White" || ds[0].Issued != "2026-11-01" {
+	if len(ds) != 1 || ds[0].Kind != versions.KindIssue || ds[0].Colour != "White" || ds[0].Issued != "2026-11-01" {
 		t.Fatalf("store %+v", ds)
 	}
 	if got := marked(w); len(got) != 0 {
@@ -327,7 +328,7 @@ func TestRevisionExports(t *testing.T) {
 		t.Fatal(err)
 	}
 	ds := draftsOf(t, w2)
-	if len(ds) != 1 || ds[0].Kind != kindIssue || ds[0].Colour != "Blue" {
+	if len(ds) != 1 || ds[0].Kind != versions.KindIssue || ds[0].Colour != "Blue" {
 		t.Fatalf("imported store %+v", ds)
 	}
 	if got := marked(w2); len(got) != 1 || got["Dry at last, and warm."] != "Blue" {

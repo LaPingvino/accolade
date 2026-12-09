@@ -4,13 +4,13 @@ package main
 
 import (
 	"encoding/json"
-	lb "github.com/LaPingvino/lexington/bundle"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"fyne.io/fyne/v2"
+	lb "github.com/LaPingvino/lexington/bundle"
 )
 
 const (
@@ -164,7 +164,7 @@ func TestBundleLanguageOtherAppWins(t *testing.T) {
 	if len(ds) != 1 {
 		t.Fatalf("drafts: %+v", ds)
 	}
-	if got, _ := w2.extrasHome().readExtra(ds[0].Text); string(got) != eoScript {
+	if got, _ := w2.extrasHome().ReadExtra(ds[0].Text); string(got) != eoScript {
 		t.Errorf("the draft holds:\n%s", got)
 	}
 	if !strings.Contains(w2.statusText(), "another app") {

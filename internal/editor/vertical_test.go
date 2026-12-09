@@ -7,8 +7,8 @@ import (
 
 	"fyne.io/fyne/v2"
 
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
 	"github.com/LaPingvino/accolade/internal/editor/wrap"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // Without an arrangement, up and down (and Page Up and Page Down) move by

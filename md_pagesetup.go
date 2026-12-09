@@ -3,7 +3,6 @@
 package main
 
 import (
-	"html"
 	"slices"
 	"strings"
 
@@ -12,11 +11,9 @@ import (
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/lexington/mddoc"
 
-	"github.com/LaPingvino/accolade/internal/cite"
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
-	"github.com/LaPingvino/accolade/internal/images"
-	"github.com/LaPingvino/accolade/internal/prose"
+	"github.com/LaPingvino/lexington/prose"
 )
 
 // A Markdown document's page setup (pagesetup.go has a screenplay's): the
@@ -36,22 +33,15 @@ const (
 	mdAltCaptionsPref = "markdown-alt-captions"
 )
 
-// mdPageSetup is a Markdown document's page setup.
-type mdPageSetup struct {
-	paper           string // "", letter, a4, a5
-	titlePage       bool
-	notesAt         prose.NotesPlace
-	notesPerChapter bool
-	altCaptions     bool           // a picture without a title has its alt text as caption
-	pics            *images.Loader // the document's pictures (not a setting: the window's)
-	cite            citeExport     // Pandoc's export: the library and style it cites with (citations.go)
-	lib             *cite.Library  // the document's library, for Accolade's own citations (not a setting: the window's; nil: as written)
-}
+// mdPageSetup is a Markdown document's page setup (Lexington's
+// mddoc.Setup): its pictures the window's, its library the window's as
+// last read (nil: as written), its body markdownBody.
+type mdPageSetup = mddoc.Setup
 
 // mdNotesPlaces are the notes' places as kept, in prose.NotesPlace's
 // order, and as Page Setup says them.
 var (
-	mdNotesPlaces = []string{"", "chapter", "end"}
+	mdNotesPlaces = mddoc.NotesPlaces
 	mdNotesLabels = []string{TL("At the foot of the page"), TL("After each chapter"), TL("After the text")}
 	mdNumberings  = []string{TL("Through the document"), TL("Again in each chapter")}
 )
@@ -60,7 +50,7 @@ var (
 // library as last read (its citations).
 func (w *MainWindow) markdownPageSetup() mdPageSetup {
 	p := w.docFile.markdownPageSetup()
-	p.lib = w.library()
+	p.Lib = w.library()
 	return p
 }
 
@@ -69,25 +59,25 @@ func (w *MainWindow) markdownPageSetup() mdPageSetup {
 // it: exportMarkdownDoc).
 func (w *docFile) markdownPageSetup() mdPageSetup {
 	if w.settings == nil {
-		return mdPageSetup{pics: w.pictures()}
+		return mdPageSetup{Pics: w.pictures()}
 	}
-	p := mdPageSetup{paper: w.settings.GetString(mdPaperPref), titlePage: w.settings.GetBoolean(mdTitlePagePref),
-		notesPerChapter: w.settings.GetBoolean(mdNotesPerChapterPref), altCaptions: w.settings.GetBoolean(mdAltCaptionsPref),
-		pics: w.pictures()}
+	p := mdPageSetup{Paper: w.settings.GetString(mdPaperPref), TitlePage: w.settings.GetBoolean(mdTitlePagePref),
+		NotesPerChapter: w.settings.GetBoolean(mdNotesPerChapterPref), AltCaptions: w.settings.GetBoolean(mdAltCaptionsPref),
+		Pics: w.pictures()}
 	if i := slices.Index(mdNotesPlaces, w.settings.GetString(mdNotesPref)); i > 0 {
-		p.notesAt = prose.NotesPlace(i)
+		p.NotesAt = prose.NotesPlace(i)
 	}
 	return p
 }
 
-// writeTo puts the page setup in the settings s: the window's Page Setup
+// writePageSetup puts the page setup p in the settings s: the window's Page Setup
 // and a terminal's.
-func (p mdPageSetup) writeTo(s *Settings) {
-	s.SetString(mdPaperPref, p.paper)
-	s.SetBoolean(mdTitlePagePref, p.titlePage)
-	s.SetString(mdNotesPref, mdNotesPlaces[p.notesAt])
-	s.SetBoolean(mdNotesPerChapterPref, p.notesPerChapter)
-	s.SetBoolean(mdAltCaptionsPref, p.altCaptions)
+func writePageSetup(p mdPageSetup, s *Settings) {
+	s.SetString(mdPaperPref, p.Paper)
+	s.SetBoolean(mdTitlePagePref, p.TitlePage)
+	s.SetString(mdNotesPref, mdNotesPlaces[p.NotesAt])
+	s.SetBoolean(mdNotesPerChapterPref, p.NotesPerChapter)
+	s.SetBoolean(mdAltCaptionsPref, p.AltCaptions)
 }
 
 // mdPaperIndex is the choice of mdPapers for a paper ("" the first, the
@@ -115,20 +105,20 @@ var mdPapers = []string{TL("Default (A4 in Word, ODT and PDF; the printer's when
 func (w *MainWindow) markdownPageSummary() string {
 	p := w.markdownPageSetup()
 	paper := T("Default paper")
-	if p.paper != "" {
-		paper = paperName(p.paper)
+	if p.Paper != "" {
+		paper = paperName(p.Paper)
 	}
 	s := T("%s · no title page", paper)
-	if p.titlePage {
+	if p.TitlePage {
 		s = T("%s · title page", paper)
 	}
-	switch p.notesAt { // the notes only when not at the page's foot, numbered through
+	switch p.NotesAt { // the notes only when not at the page's foot, numbered through
 	case prose.NotesAtChapterEnd:
 		s += T(" · notes after each chapter")
 	case prose.NotesAtEnd:
 		s += T(" · notes after the text")
 	}
-	if p.notesPerChapter {
+	if p.NotesPerChapter {
 		s += T(" · notes numbered by chapter")
 	}
 	return s + "."
@@ -138,67 +128,7 @@ func (w *MainWindow) markdownPageSummary() string {
 // title — the front matter's title:, else its first heading, else the
 // name — and the front matter's author:, if it has one.
 func markdownTitlePage(text, name string) []string {
-	lines := []string{markdownTitle(text, name)}
-	if t := frontMatterValue(text, "title"); t != "" {
-		lines[0] = t
-	}
-	if a := frontMatterValue(text, "author"); a != "" {
-		lines = append(lines, a)
-	}
-	return lines
-}
-
-// frontMatterValue is the front matter's value for key ("" without one).
-func frontMatterValue(text, key string) string {
-	lines := strings.Split(text, "\n")
-	kinds := syntax.ClassifyMarkdown(lines)
-	for i := 0; i < len(kinds) && kinds[i] == syntax.MdFrontMatter; i++ {
-		if k, v, ok := strings.Cut(lines[i], ":"); ok && strings.EqualFold(strings.TrimSpace(k), key) {
-			if v = strings.Trim(strings.TrimSpace(v), `"'`); v != "" {
-				return v
-			}
-		}
-	}
-	return ""
-}
-
-// titlePageOf is the title page's lines with the page setup p (nil: none).
-func (p mdPageSetup) titlePageOf(text, name string) []string {
-	if !p.titlePage {
-		return nil
-	}
-	return markdownTitlePage(text, name)
-}
-
-// pageCSS is the web page's paper and title page style: nothing for the
-// defaults, so the page is as it was.
-func (p mdPageSetup) pageCSS() string {
-	var css string
-	if p.paper != "" {
-		css += "@page{size:" + map[string]string{"letter": "letter", "a4": "A4", "a5": "A5"}[strings.ToLower(p.paper)] + "}"
-	}
-	if p.titlePage {
-		css += ".title-page{text-align:center;padding-top:30vh;break-after:page;page-break-after:always}.title-page .title{font-size:2em;margin-bottom:1em}"
-	}
-	return css
-}
-
-// titlePageHTML is the title page's lines as the web page's.
-func titlePageHTML(lines []string) string {
-	if len(lines) == 0 {
-		return ""
-	}
-	var b strings.Builder
-	b.WriteString(`<section class="title-page">`)
-	for i, l := range lines {
-		class := "by"
-		if i == 0 {
-			class = "title"
-		}
-		b.WriteString(`<p class="` + class + `">` + html.EscapeString(l) + `</p>`)
-	}
-	b.WriteString("</section>")
-	return b.String()
+	return mdPageSetup{}.TitleLines(text, name)
 }
 
 // mdPageSetupDlg is Page Setup for a Markdown document.
@@ -225,27 +155,27 @@ func (w *MainWindow) newMarkdownPageSetup(done func()) *mdPageSetupDlg {
 	p.paper = widget.NewSelect(trAll(mdPapers), nil)
 	p.titlePage = widget.NewCheck(T("Title page"), nil)
 	s := w.markdownPageSetup()
-	p.paper.SetSelected(T(mdPapers[mdPaperIndex(s.paper)]))
-	p.titlePage.SetChecked(s.titlePage)
+	p.paper.SetSelected(T(mdPapers[mdPaperIndex(s.Paper)]))
+	p.titlePage.SetChecked(s.TitlePage)
 	p.notes = widget.NewSelect(trAll(mdNotesLabels), nil)
-	p.notes.SetSelected(T(mdNotesLabels[s.notesAt]))
+	p.notes.SetSelected(T(mdNotesLabels[s.NotesAt]))
 	p.numbering = widget.NewSelect(trAll(mdNumberings), nil)
 	p.numbering.SetSelected(T(mdNumberings[0]))
-	if s.notesPerChapter {
+	if s.NotesPerChapter {
 		p.numbering.SetSelected(T(mdNumberings[1]))
 	}
 	p.captions = widget.NewCheck(T("Alt text as caption"), nil)
-	p.captions.SetChecked(s.altCaptions)
+	p.captions.SetChecked(s.AltCaptions)
 	intro := wrappedLabel(T("How the document prints: Export (web page, Word, ODT, PDF), Print and Live Preview use these."))
 	about := hint(T("The title page has the title — the front matter's title:, else the first heading — and its author: from the front matter, centred, on a page of its own."))
 	notesAbout := hint(T("Notes: where the PDF and the pages print the footnotes, and how they are numbered (Word and ODT keep them at the page's foot, numbered through). A chapter starts at a top-level heading; under a single title heading, at the next level's."))
 	captionsAbout := hint(T("Pictures: one alone in its paragraph prints as wide as the text at most, its title — ![alt](file \"title\") — under it; with Alt text as caption, a picture without a title has its alt text there."))
 	cancel := widget.NewButton(T("Cancel"), func() { p.d.Hide() })
 	p.ok = widget.NewButton(T("OK"), func() {
-		chosen := mdPageSetup{paper: mdPaperAt(slices.Index(mdPapers, fromUI(p.paper.Selected))), titlePage: p.titlePage.Checked,
-			notesAt: prose.NotesPlace(max(slices.Index(mdNotesLabels, fromUI(p.notes.Selected)), 0)), notesPerChapter: fromUI(p.numbering.Selected) == mdNumberings[1],
-			altCaptions: p.captions.Checked}
-		w.changeSetting(pageSetupPref, chosen.writeTo)
+		chosen := mdPageSetup{Paper: mdPaperAt(slices.Index(mdPapers, fromUI(p.paper.Selected))), TitlePage: p.titlePage.Checked,
+			NotesAt: prose.NotesPlace(max(slices.Index(mdNotesLabels, fromUI(p.notes.Selected)), 0)), NotesPerChapter: fromUI(p.numbering.Selected) == mdNumberings[1],
+			AltCaptions: p.captions.Checked}
+		w.changeSetting(pageSetupPref, func(s *Settings) { writePageSetup(chosen, s) })
 		p.d.Hide()
 		if w.previewVisible && w.previewPane != nil { // the preview shows it at once
 			w.updateLivePreview()

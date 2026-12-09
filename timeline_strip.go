@@ -14,8 +14,8 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
 	"github.com/LaPingvino/accolade/internal/tooltip"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // The timeline strip (LOOP.md, TIMELINE, Joop: "Accolade is very much a

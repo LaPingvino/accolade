@@ -4,8 +4,8 @@ package editor
 
 import (
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
 	"github.com/LaPingvino/accolade/internal/editor/wrap"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // A headless editor is the editor without a window: its text, cursor,

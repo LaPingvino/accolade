@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fyne.io/fyne/v2"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -11,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"

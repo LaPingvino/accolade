@@ -15,6 +15,7 @@ import (
 
 	"github.com/LaPingvino/lexington/lex"
 	lexreport "github.com/LaPingvino/lexington/report"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // The shooting schedule (docs/PRODUCTION.md §14, step 8): the shoot days
@@ -78,9 +79,9 @@ func (d schedDay) date() time.Time {
 }
 
 // readSchedule reads the extras' schedule (an empty one if none).
-func readSchedule(r extrasReader) (scheduleFile, error) {
+func readSchedule(r versions.Reader) (scheduleFile, error) {
 	f := scheduleFile{Version: 1}
-	data, err := r.readExtra(scheduleName)
+	data, err := r.ReadExtra(scheduleName)
 	if errors.Is(err, fs.ErrNotExist) || (err == nil && len(data) == 0) {
 		return f, nil
 	}

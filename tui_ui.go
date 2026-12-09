@@ -16,11 +16,12 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/driver/desktop"
+	"github.com/LaPingvino/lexington/versions"
 	"github.com/LaPingvino/lexington/writer"
 
 	"github.com/LaPingvino/accolade/docs/help"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/accolade/internal/scriptdiff"
+	"github.com/LaPingvino/lexington/scriptdiff"
 )
 
 // What the terminal shows over the text, and how its keys work: the
@@ -356,7 +357,7 @@ func (t *tuiSession) saveVersionArg(arg string) error {
 		})
 		return nil
 	}
-	d, _, err := t.keepVersion(savedDraft{Name: arg, Kind: kindDraft}, []byte(t.ed.Text()), draftExt(t.markdown), nil, time.Now(), false, false)
+	d, _, err := t.keepVersion(versions.Version{Name: arg, Kind: versions.KindDraft}, []byte(t.ed.Text()), versions.Ext(t.markdown), nil, time.Now(), false, false)
 	if err != nil {
 		return err
 	}
@@ -405,7 +406,7 @@ func (t *tuiSession) exportVersion(arg, version string) error {
 		f := markdownExports()[i]
 		out = t.exportPath(path, f.ext)
 		page := t.markdownPageSetup()
-		if err := exportMarkdownDoc(text, markdownTitle(text, t.scriptName()), out, f, page, page.titlePageOf(text, t.scriptName()), t.citeInputsFor(text)); err != nil {
+		if err := exportMarkdownDoc(text, markdownTitle(text, t.scriptName()), out, f, page, page.TitlePageOf(text, t.scriptName()), t.citeInputsFor(text)); err != nil {
 			return fmt.Errorf(T("export failed: %v"), err)
 		}
 	} else {
@@ -929,7 +930,7 @@ func (t *tuiSession) showVersions(compare bool) error {
 }
 
 // stepVersion makes F8 step through the differences from d too.
-func (t *tuiSession) stepVersion(d savedDraft) error {
+func (t *tuiSession) stepVersion(d versions.Version) error {
 	theirs, err := t.versionText(d)
 	if err != nil {
 		return err
@@ -949,7 +950,7 @@ func (t *tuiSession) stepVersion(d savedDraft) error {
 // compareWith shows the differences between version d and the script
 // now, by scene: each change said in a phrase (Compare's), then its
 // words, the cut in [- -] and the added in {+ +}.
-func (t *tuiSession) compareWith(d savedDraft) error {
+func (t *tuiSession) compareWith(d versions.Version) error {
 	theirs, err := t.versionText(d)
 	if err != nil {
 		return err

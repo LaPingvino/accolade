@@ -22,14 +22,16 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	lb "github.com/LaPingvino/lexington/bundle"
+	"github.com/LaPingvino/lexington/mddoc"
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/text"
 
-	"github.com/LaPingvino/accolade/internal/images"
-	"github.com/LaPingvino/accolade/internal/prose"
+	"github.com/LaPingvino/lexington/images"
+	"github.com/LaPingvino/lexington/prose"
 )
 
-// The document's pictures (internal/images): a Markdown document's
+// The document's pictures (Lexington's images): a Markdown document's
 // ![alt](path), a screenplay's storyboard frames, the characters' cast
 // photos, all read through one Loader per document — the files beside
 // it, or in its bundle (assets/…). The Live Preview, the page view, the
@@ -41,7 +43,7 @@ import (
 // browser, where a plain file has no folder).
 func (w *docFile) picturesFiles() images.Files {
 	if b := w.bundle; b != nil {
-		return images.FilesFunc(func(rel string) ([]byte, error) { return b.readExtra(strings.TrimPrefix(rel, "./")) })
+		return images.FilesFunc(func(rel string) ([]byte, error) { return b.ReadExtra(strings.TrimPrefix(rel, "./")) })
 	}
 	if w.currentFile != "" && !inBrowser {
 		return images.Dir(filepath.Dir(w.currentFile))
@@ -345,7 +347,7 @@ func (w *MainWindow) keepPicture(src, folder string, done func(rel string, err e
 		done("", fmt.Errorf("%s: %v", filepath.Base(src), err))
 		return
 	}
-	w.keepFiles(folder, []bundleFile{{pictureName(filepath.Base(src)), data}}, func(rels []string, err error) {
+	w.keepFiles(folder, []lb.File{{Name: pictureName(filepath.Base(src)), Data: data}}, func(rels []string, err error) {
 		if err != nil {
 			done("", err)
 			return
@@ -359,24 +361,24 @@ func (w *MainWindow) keepPicture(src, folder string, done func(rel string, err e
 // another file has it), and tells done the names the document links
 // them by, relative to it; one bundle write for them all. Read from the
 // folder at once (the loader made again).
-func (w *MainWindow) keepFiles(folder string, files []bundleFile, done func(rels []string, err error)) {
+func (w *MainWindow) keepFiles(folder string, files []lb.File, done func(rels []string, err error)) {
 	rels := make([]string, len(files))
 	if b := w.bundle; b != nil {
-		var put []bundleFile
+		var put []lb.File
 		taken := map[string]bool{}
 		for i, f := range files {
-			name := f.name
+			name := f.Name
 			for n := 2; ; n++ { // a name not taken by another file
-				old, err := b.readExtra(folder + "/" + name)
-				if !taken[name] && (err != nil || bytes.Equal(old, f.data)) {
+				old, err := b.ReadExtra(folder + "/" + name)
+				if !taken[name] && (err != nil || bytes.Equal(old, f.Data)) {
 					break
 				}
-				ext := path.Ext(f.name)
-				name = fmt.Sprintf("%s-%d%s", strings.TrimSuffix(f.name, ext), n, ext)
+				ext := path.Ext(f.Name)
+				name = fmt.Sprintf("%s-%d%s", strings.TrimSuffix(f.Name, ext), n, ext)
 			}
 			taken[name] = true
 			rels[i] = folder + "/" + name
-			put = append(put, bundleFile{rels[i], f.data})
+			put = append(put, lb.File{Name: rels[i], Data: f.Data})
 		}
 		w.queueBundle(bundleJob{run: func(b *textBundle) (*textBundle, error) {
 			if b == nil {
@@ -399,8 +401,8 @@ func (w *MainWindow) keepFiles(folder string, files []bundleFile, done func(rels
 		return
 	}
 	for i, f := range files {
-		name := uniqueName(dir, f.name, f.data)
-		if err := writeFileAtomic(filepath.Join(dir, name), f.data); err != nil {
+		name := mddoc.UniqueName(dir, f.Name, f.Data)
+		if err := writeFileAtomic(filepath.Join(dir, name), f.Data); err != nil {
 			done(nil, err)
 			return
 		}

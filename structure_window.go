@@ -3,13 +3,12 @@
 package main
 
 import (
-	"github.com/LaPingvino/lexington/fountain"
-
 	"runtime"
 	"slices"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/theme"
+	"github.com/LaPingvino/lexington/fountain"
 
 	"sort"
 	"strings"
@@ -17,8 +16,8 @@ import (
 
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
 	"github.com/LaPingvino/accolade/internal/structure"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // Structural moves in the window (internal/structure has the engine,

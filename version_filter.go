@@ -9,6 +9,7 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // Finding a version in a long list (a folder of templates imported as
@@ -30,9 +31,9 @@ const versionFilterMin = 8
 // versionHaystack is what a version is found by: its name and date (as
 // the lists show it, and as 2026-12-06), who it is from and went to, its
 // colour (as kept and in the interface's language), its issue date.
-func versionHaystack(d savedDraft) string {
+func versionHaystack(d versions.Version) string {
 	parts := []string{draftLabel(d), d.Date.Local().Format("2006-01-02"), d.Issued, d.To}
-	if d.From != meOrigin {
+	if d.From != versions.Me {
 		parts = append(parts, d.From)
 	}
 	if d.Colour != "" {

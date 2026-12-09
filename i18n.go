@@ -21,6 +21,8 @@ import (
 	"fyne.io/fyne/v2/lang"
 
 	"github.com/LaPingvino/accolade/internal/editor"
+	"github.com/LaPingvino/lexington/msgs"
+	"github.com/LaPingvino/lexington/prose"
 )
 
 // The interface's languages. English is the source: every string the
@@ -624,8 +626,14 @@ func fyneLanguage(tag string) {
 }
 
 // the editor's own words (its screen-reader name) in the interface's
-// language
-func init() { editor.Translate = func(s string) string { return T(s) } }
+// language; Lexington's messages that Accolade shows (its versions and
+// Markdown documents: msgs) too, and its documents name Accolade as
+// their maker
+func init() {
+	editor.Translate = func(s string) string { return T(s) }
+	msgs.Translate, msgs.TranslateN = T, TN
+	prose.Generator = "Accolade"
+}
 
 // TL marks an interface string that is translated where it is shown,
 // not where it is written (a table's label, shown through T): it is s.

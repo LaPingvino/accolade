@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
+	lb "github.com/LaPingvino/lexington/bundle"
 
 	"github.com/LaPingvino/lexington/rules"
 )
@@ -104,18 +105,18 @@ func readCarried(all []string, read func(string) ([]byte, error)) *carriedConf {
 }
 
 // files are the bundle's files for the configuration.
-func (c *carriedConf) files() []bundleFile {
+func (c *carriedConf) files() []lb.File {
 	if c.empty() {
 		return nil
 	}
-	var out []bundleFile
+	var out []lb.File
 	if len(c.lex.Items()) > 0 {
 		if data, err := c.lex.Encode(); err == nil {
-			out = append(out, bundleFile{bundleLexFile, data})
+			out = append(out, lb.File{Name: bundleLexFile, Data: data})
 		}
 	}
 	for _, k := range slices.Sorted(maps.Keys(c.formats)) {
-		out = append(out, bundleFile{bundleFormatsDir + k + ".toml", c.formats[k]})
+		out = append(out, lb.File{Name: bundleFormatsDir + k + ".toml", Data: c.formats[k]})
 	}
 	return out
 }

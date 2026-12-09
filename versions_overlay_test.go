@@ -12,9 +12,10 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/lexington/versions"
 
-	"github.com/LaPingvino/accolade/internal/overlay"
-	"github.com/LaPingvino/accolade/internal/scriptdiff"
+	"github.com/LaPingvino/lexington/overlay"
+	"github.com/LaPingvino/lexington/scriptdiff"
 )
 
 // Accolade's own Revised Pages PDF, read back and put over the White it
@@ -35,8 +36,8 @@ func revisedPagesOf(t *testing.T, w *MainWindow) (*receivedFile, *pagesOver, exp
 	white := ""
 	h := mustHistory(t, w)
 	for _, d := range h.Versions {
-		if d.Kind == kindIssue && d.Colour == "White" {
-			data, err := w.extrasHome().readExtra(d.Text)
+		if d.Kind == versions.KindIssue && d.Colour == "White" {
+			data, err := w.extrasHome().ReadExtra(d.Text)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -48,9 +49,9 @@ func revisedPagesOf(t *testing.T, w *MainWindow) (*receivedFile, *pagesOver, exp
 	}
 	if !looksRevised(f, white, func(l string) bool { return isSceneHeadingIn(l, w.sceneStarts()) }) {
 		hd := func(l string) bool { return isSceneHeadingIn(l, w.sceneStarts()) }
-		t.Fatalf("not seen as revised pages: %q, colour %q, scenes %d of %d", f.pagesSummary(), f.colour, scenesIn(f.text, hd), scenesIn(white, hd))
+		t.Fatalf("not seen as revised pages: %q, colour %q, scenes %d of %d", f.pagesSummary(), f.Colour, scenesIn(f.Text, hd), scenesIn(white, hd))
 	}
-	po := newPagesOver(f, white, "White", w.mergeOptions(f.text, true), w.layoutJob())
+	po := newPagesOver(f, white, "White", w.mergeOptions(f.Text, true), w.layoutJob())
 	return f, po, job
 }
 
@@ -278,16 +279,16 @@ func TestRevisedPagesImport(t *testing.T) {
 		t.Errorf("flagged: %q", r.summary.Text)
 	}
 	r.apply.OnTapped()
-	var got savedDraft
+	var got versions.Version
 	waitFor(t, "the version", func() bool {
-		h, _ := readHistory(w.extrasHome())
+		h, _ := versions.Read(w.extrasHome())
 		if h != nil && len(h.Versions) == 2 {
 			got = h.Versions[1]
 			return true
 		}
 		return false
 	})
-	data, err := w.extrasHome().readExtra(got.Text)
+	data, err := w.extrasHome().ReadExtra(got.Text)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -301,7 +302,7 @@ func TestRevisedPagesImport(t *testing.T) {
 	waitFor(t, "the question", func() bool { return w.offering != nil })
 	tapIn(t, w, "Keep as They Are")
 	waitFor(t, "the pages kept", func() bool {
-		h, _ := readHistory(w.extrasHome())
+		h, _ := versions.Read(w.extrasHome())
 		return h != nil && len(h.Versions) == 3
 	})
 }
@@ -324,8 +325,8 @@ func TestRevisedPagesMergeAndOpen(t *testing.T) {
 	tapIn(t, w, "Put Them Over…")
 	waitFor(t, "the review", func() bool { return w.reviewing != nil })
 	w.reviewing.apply.OnTapped()
-	waitFor(t, "the merge", func() bool { return w.compare != nil && w.compare.merge != nil && w.compare.merge.m != nil })
-	if !slices.ContainsFunc(w.compare.merge.m.Changes, func(c scriptdiff.Change) bool { return strings.Contains(c.Theirs, "Anna runs") }) {
+	waitFor(t, "the merge", func() bool { return w.compare != nil && w.compare.merge != nil && w.compare.merge.M != nil })
+	if !slices.ContainsFunc(w.compare.merge.M.Changes, func(c scriptdiff.Change) bool { return strings.Contains(c.Theirs, "Anna runs") }) {
 		t.Error("their change is not offered")
 	}
 }
@@ -336,9 +337,9 @@ func TestRevisedPagesReview(t *testing.T) {
 	holdUI(t)
 	w, pdf, _ := sentPages(t)
 	f := readReceivedFor(t, w, pdf)
-	white, _ := w.extrasHome().readExtra(mustHistory(t, w).Versions[0].Text)
+	white, _ := w.extrasHome().ReadExtra(mustHistory(t, w).Versions[0].Text)
 	base, _ := decodeScript(white)
-	po := newPagesOver(f, base, "White", w.mergeOptions(f.text, true), w.layoutJob())
+	po := newPagesOver(f, base, "White", w.mergeOptions(f.Text, true), w.layoutJob())
 	r := w.showPagesReview(po, func(bool) {})
 	defer r.d.Hide()
 	before := po.text
@@ -408,8 +409,8 @@ func TestRevisedPagesBlueThenPink(t *testing.T) {
 	w.importVersionsFrom([]string{pink, blue})
 	waitFor(t, "the files read", func() bool { return w.importing != nil && len(w.importing.files) == 2 && w.importing.busy == 0 })
 	iv := w.importing
-	if iv.files[0].title() != "Blue" || iv.files[1].title() != "Pink" {
-		t.Fatalf("ordered %s, %s", iv.files[0].title(), iv.files[1].title())
+	if iv.files[0].Title() != "Blue" || iv.files[1].Title() != "Pink" {
+		t.Fatalf("ordered %s, %s", iv.files[0].Title(), iv.files[1].Title())
 	}
 	iv.d.Hide()
 	w.importing = nil
@@ -426,13 +427,13 @@ func TestRevisedPagesBlueThenPink(t *testing.T) {
 		}
 		w.reviewing.apply.OnTapped()
 	}
-	var h *history
+	var h *versions.History
 	waitFor(t, "the versions", func() bool {
-		h, _ = readHistory(w.extrasHome())
+		h, _ = versions.Read(w.extrasHome())
 		return h != nil && len(h.Versions) == 3
 	})
-	read := func(d savedDraft) string {
-		data, err := w.extrasHome().readExtra(d.Text)
+	read := func(d versions.Version) string {
+		data, err := w.extrasHome().ReadExtra(d.Text)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -456,7 +457,7 @@ func TestRevisedPagesBlueThenPink(t *testing.T) {
 func TestRevisedPagesApplyFlagged(t *testing.T) {
 	holdUI(t)
 	w, pdf, _ := sentPages(t)
-	white, _ := w.extrasHome().readExtra(mustHistory(t, w).Versions[0].Text)
+	white, _ := w.extrasHome().ReadExtra(mustHistory(t, w).Versions[0].Text)
 	base, _ := decodeScript(white)
 	setup := func() (*receivedFile, *pagesReview) {
 		f := readReceivedFor(t, w, pdf)
@@ -465,7 +466,7 @@ func TestRevisedPagesApplyFlagged(t *testing.T) {
 				f.pages[k].Marked = nil
 			}
 		}
-		po := newPagesOver(f, base, "White", w.mergeOptions(f.text, true), w.layoutJob())
+		po := newPagesOver(f, base, "White", w.mergeOptions(f.Text, true), w.layoutJob())
 		return f, w.showPagesReview(po, func(bool) {})
 	}
 	f, r := setup()
@@ -473,7 +474,7 @@ func TestRevisedPagesApplyFlagged(t *testing.T) {
 		t.Fatalf("not flagged first: %q", r.summary.Text)
 	}
 	r.apply.OnTapped()
-	if !strings.Contains(f.text, "Anna runs") {
+	if !strings.Contains(f.Text, "Anna runs") {
 		t.Error("Apply did not take the flagged page's change")
 	}
 	f, r = setup()
@@ -482,7 +483,7 @@ func TestRevisedPagesApplyFlagged(t *testing.T) {
 		t.Errorf("kept: %+v", r.po.rep.Pages[r.sel])
 	}
 	r.apply.OnTapped()
-	if strings.Contains(f.text, "Anna runs") || !strings.Contains(f.text, "R2P2 Anna walks") {
+	if strings.Contains(f.Text, "Anna runs") || !strings.Contains(f.Text, "R2P2 Anna walks") {
 		t.Error("the version's text not kept")
 	}
 }

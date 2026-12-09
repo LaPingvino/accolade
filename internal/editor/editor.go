@@ -31,8 +31,8 @@ import (
 	"github.com/LaPingvino/lexington/lex"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
 	"github.com/LaPingvino/accolade/internal/editor/wrap"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // ScriptEditor edits a screenplay in a monospace grid.

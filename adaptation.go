@@ -13,7 +13,7 @@ import (
 
 	"github.com/LaPingvino/lexington/fountain"
 
-	"github.com/LaPingvino/accolade/internal/prose"
+	"github.com/LaPingvino/lexington/prose"
 )
 
 // What the adaptation keeps in the script (docs/ADAPTATION.md, steps 4

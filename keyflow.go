@@ -8,7 +8,7 @@ import (
 	"unicode"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // The Final Draft keyboard flow (LOOP.md, Joop 2026-11-20), writing only

@@ -3,7 +3,6 @@
 package main
 
 import (
-	"github.com/LaPingvino/accolade/internal/storyread"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -11,6 +10,7 @@ import (
 	"testing"
 
 	"fyne.io/fyne/v2"
+	"github.com/LaPingvino/accolade/internal/storyread"
 )
 
 const readingStory = `# Chapter 1

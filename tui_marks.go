@@ -4,11 +4,12 @@ package main
 
 import (
 	"fmt"
-	"github.com/LaPingvino/lexington/lex"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/LaPingvino/lexington/lex"
 )
 
 // Every command of the registry is marked for the terminal (accolade

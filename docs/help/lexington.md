@@ -143,6 +143,28 @@ Made from Lexington's own list, so none is missing. `-i` and `-o` default to sta
 - `-doubts string` — The import notes (-importnotes) of a Fountain script: list lists them by group, numbered; numbers (3,7:2, :2 a note's second alternative) take those, and only those, and write the script (-dryrun: say what each would change).
 - `-pages` — Write the script's pages as CSV instead of the script: a PDF's as it prints them (page, label, revision, kind: title or omitted, marked lines, first line), any other's as -to pdf would (page, label, revision, kind: new for an A-page).
 
+### Markdown documents: notes, citations, page
+
+- `-doctitlepage` — A Markdown document's title page, from its front matter's title:, author: and date:, on a page of its own.
+- `-docnotes string` — Where a Markdown document's notes go: foot (at the page's foot, the default), chapter (at each chapter's end) or end.
+- `-notesperchapter` — A Markdown document's notes numbered again in each chapter.
+- `-altcaptions` — A Markdown document's pictures captioned by their alt text.
+- `-library string` — The library (.bib, .json, .yaml) a Markdown document's citations ([@key]) are taken from, where its front matter's bibliography: names none and none is beside it (or in its bundle); its csl: is the style, else Chicago author-date.
+
+### Versions of an .accolade: list, export, compare, keep, merge
+
+- `-versions` — List the versions an .accolade keeps (and its documents'): number, name, kind, who from, line, date, colour, id.
+- `-atversion string` — Read this version of the .accolade (its number in -versions' list, its id or its name) as the input, to write as any input.
+- `-document string` — With the versions: a document kept beside the script (a synopsis, a treatment) by its name, its newest version without -atversion.
+- `-compare string` — Compare two versions, A,B (now: the text as it is; A alone: A with now), word by word: [-cut-] {+added+} in each changed element, by scene.
+- `-perline` — With -compare: line by line, as diff does.
+- `-summary` — With -compare: how many elements changed, were cut or added, and in which scenes.
+- `-saveversion string` — Keep the .accolade's text as a version of this name (not if one holds it already).
+- `-importversion string` — Keep this file (any script format; a document's: Markdown, Word, OpenDocument…) as a version received, based on the version it resembles most; with -document, a version of that document (made if new).
+- `-versionfrom string` — With -importversion: who it came from (default: someone else).
+- `-merge string` — Merge a copy edited elsewhere into the .accolade's text: their changes since the version it was made from are taken, the text before and after kept as versions. -dryrun lists the changes.
+- `-conflicts string` — With -merge, where you both changed the same place: refuse (the default: nothing merged, the conflicts listed), ours, theirs, or notes (yours kept, theirs in a note beside it).
+
 ### Reports instead of the script
 
 - `-report string` — Write a report as CSV instead of the script: scenes (number, heading, page, length in eighths, who speaks), locations, characters or cast (numbered by size); with -to html (or OUT a .html) as a page to print. Pages are measured as -e and -page print them.

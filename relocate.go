@@ -703,8 +703,8 @@ func extrasPrint(f relocFront) string {
 	h := sha256.New()
 	files, _ := w.extrasHome().all()
 	for _, f := range files {
-		fmt.Fprintf(h, "%s %d\n", f.name, len(f.data))
-		h.Write(f.data)
+		fmt.Fprintf(h, "%s %d\n", f.Name, len(f.Data))
+		h.Write(f.Data)
 	}
 	if !w.markdown {
 		if md, err := f.sourceText(f.sourceRef()); err == nil {

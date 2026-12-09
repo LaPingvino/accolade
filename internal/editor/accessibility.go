@@ -4,7 +4,6 @@ package editor
 
 import (
 	"fyne.io/fyne/v2"
-
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 )
 

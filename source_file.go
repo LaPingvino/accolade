@@ -30,7 +30,7 @@ import (
 //     source there for such a script, and edits are written into it.
 //  3. A copy Accolade keeps: Adaptation > Choose Source… reads a Markdown file
 //     (or a Word, OpenDocument, web page or text file, through
-//     internal/prose) and keeps it as Markdown in Accolade's own folder,
+//     Lexington's prose) and keeps it as Markdown in Accolade's own folder,
 //     remembered per script in settings.json ("source-files", as
 //     doctype.go keeps document types). On the desktop the folder is the
 //     app's data folder; in the browser, which has no folder of the

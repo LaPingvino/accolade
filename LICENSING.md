@@ -71,12 +71,15 @@ These keep their own licenses and are not offered under MIT by Accolade:
 | Item | License |
 |------|---------|
 | icons.go: the Material Design icons' SVG path data | Apache-2.0 (Google); the file's SPDX line is `(MIT OR GPL-3.0-or-later) AND Apache-2.0` |
-| internal/cite/csl/*.csl, locales-en-US.xml | CC-BY-SA-3.0, Citation Style Language project (see CREDITS there) |
-| internal/prose/fonts/NotoSans*.ttf | OFL-1.1 (OFL-*.txt beside them) |
 | testdata/hekaya/ | MIT, Hekaya Project (LICENSE there) |
 | testdata/textbundle/ | MIT, Shinyfrog (LICENSE there) |
 | CODE_OF_CONDUCT.md | Contributor Covenant 1.4 (CC-BY-4.0) |
 | examples/a-chameleon.*, testdata/upgrade/* (the sample, as each release saved it), testdata/adapt-bench/*, internal/storyread/testdata/* | public-domain literature (Project Gutenberg), adapted where marked |
+
+The citation styles (CSL, CC-BY-SA-3.0) and the Noto Sans fonts (OFL-1.1)
+Accolade's documents print with came along when prose, cite and the
+versions moved into Lexington (its cite/csl/ and prose/fonts/, with their
+credits and licenses there).
 
 The Go modules Accolade builds with (go.mod) are under their own permissive
 licenses (BSD, MIT, ISC, Apache-2.0, Unlicense), none copyleft, so a binary

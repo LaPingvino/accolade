@@ -12,11 +12,12 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/lexington/versions"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
-	"github.com/LaPingvino/accolade/internal/scriptdiff"
 	"github.com/LaPingvino/accolade/internal/structure"
+	"github.com/LaPingvino/lexington/scriptdiff"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // Screenplay sources (LOOP.md, SCREENPLAY SOURCES, Joop 2026-11-23: "We
@@ -32,7 +33,7 @@ import (
 // scenes that differ; a line sums it up ("18 scenes match, 3 differ, 1
 // missing"). Nothing is written without the writer's choice.
 //
-// One engine with Merge Changes (merge.go, internal/scriptdiff): the
+// One engine with Merge Changes (merge.go, Lexington's scriptdiff): the
 // script is the base and ours, the source theirs, so every difference is
 // the source's. The source's print is read without what a page leaves in
 // its text (page numbers, (MORE), (CONT'D), CONTINUED, words broken by a
@@ -104,8 +105,8 @@ func withoutDebris(s string) string {
 // off, a heading without its scene number, and case as one: a print
 // sets headings, action or a whole page in capitals where a conversion
 // does not ("1930s", "1930S"), and what is looked for is the words.
-func sourceKey(c mergeCarried, heading func(string) bool) func(string) string {
-	base := mergeKey(c, false)
+func sourceKey(c versions.Carried, heading func(string) bool) func(string) string {
+	base := c.Key(false)
 	return func(s string) string {
 		k := base(s)
 		if k == "" {
@@ -113,7 +114,7 @@ func sourceKey(c mergeCarried, heading func(string) bool) func(string) string {
 		}
 		lines := strings.Split(k, "\n")
 		if heading != nil && heading(lines[0]) { // a printed source numbers its scenes; a conversion may not
-			lines[0] = mergeNumberRe.ReplaceAllString(lines[0], "")
+			lines[0] = versions.WithoutNumber(lines[0])
 		}
 		for i, l := range lines {
 			if len(l) > 1 && (l[0] == '@' || l[0] == '!') {
@@ -135,7 +136,7 @@ func (w *docFile) sourceOptions(src string) scriptdiff.MergeOptions {
 	o := w.mergeOptions(src, false)
 	h := o.IsHeading
 	o.IsHeading = func(l string) bool { return h(l) || forcedHeading(l) } // a stage play's ".ACT I SCENE II" too
-	c := carriedBy(src, false, o.IsHeading)
+	c := versions.CarriedBy(src, false, o.IsHeading)
 	o.Key = sourceKey(c, o.IsHeading) // Carry: Merge Changes' (the script's links, notes and locked number kept)
 	o.Resplit = true                  // a print joins elements: the same words cut otherwise are no difference
 	return o
@@ -694,7 +695,7 @@ func (sc *screenplayCompare) pageOfScene(line int) int {
 			from = max(from, sc.near[id])
 		}
 	}
-	ws := pageWords(mergeNumberRe.ReplaceAllString(head, ""))
+	ws := pageWords(versions.WithoutNumber(head))
 	if len(ws) == 0 {
 		return -1
 	}

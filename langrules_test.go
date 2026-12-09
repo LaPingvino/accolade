@@ -12,10 +12,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/rules"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 const chineseScript = `Title: 咖啡馆

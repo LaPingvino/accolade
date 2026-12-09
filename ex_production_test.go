@@ -9,6 +9,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // exScript has two sections and four scenes, numbered by hand (1A after
@@ -179,8 +180,8 @@ func TestExTagDraft(t *testing.T) {
 	w.runEx("draft Before the move")
 	w.flushBundleWrites()
 	waitFor(t, "the draft saved", func() bool {
-		ds, _ := readDrafts(w.extrasHome())
-		return slices.ContainsFunc(ds, func(d savedDraft) bool { return d.Name == "Before the move" })
+		ds, _ := versions.ReadMain(w.extrasHome())
+		return slices.ContainsFunc(ds, func(d versions.Version) bool { return d.Name == "Before the move" })
 	})
 }
 

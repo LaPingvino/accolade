@@ -12,6 +12,7 @@ import (
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/lexington/versions"
 
 	"github.com/LaPingvino/accolade/internal/collab"
 )
@@ -179,7 +180,7 @@ func (w *MainWindow) peerSaved(ho *peerHandOff) {
 			do: func() {
 				w.hideNotice()
 				w.afterBundleWrites(func() {
-					recordHandOffIn(w, ho, nextName, ho.who, ho.at, func(d savedDraft, err error) {
+					recordHandOffIn(w, ho, nextName, ho.who, ho.at, func(d versions.Version, err error) {
 						if err != nil {
 							showErrorDialog(fmt.Errorf(T("could not record it as sent out: %v"), err), w.fyneWindow)
 							return

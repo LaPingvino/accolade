@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/LaPingvino/accolade/internal/collab"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // Formal hand-off during live collaboration:
@@ -259,7 +260,7 @@ func recordShareStartIn(f versionsFront, done func(hash string, err error)) {
 		hash: handOffHash(text),
 	}
 	name := nextSentOutName(f.doc(), ho.at)
-	recordHandOffIn(f, ho, name, ho.who, ho.at, func(d savedDraft, err error) {
+	recordHandOffIn(f, ho, name, ho.who, ho.at, func(d versions.Version, err error) {
 		if err == nil {
 			f.setStatus(T("“%s” recorded as sent out to %s", d.Name, ho.who))
 		}
@@ -273,8 +274,8 @@ func recordShareStartIn(f versionsFront, done func(hash string, err error)) {
 // (next revision colour for a screenplay, "Version N" for Markdown).
 func nextSentOutName(w *docFile, day time.Time) string {
 	if w.markdown {
-		if h, err := readHistory(w.extrasHome()); err == nil {
-			return T("Version %d", len(h.mainVersions())+1)
+		if h, err := versions.Read(w.extrasHome()); err == nil {
+			return T("Version %d", len(h.MainVersions())+1)
 		}
 		return T("Version %d", 1)
 	}
@@ -306,11 +307,11 @@ func peersHereNames(w *docFile) string {
 // recordHandOffIn stores the exact text snapshot from ho as a strict,
 // immutable sent-out version in the local history — without mutating the
 // live shared editor text.
-func recordHandOffIn(f versionsFront, ho *peerHandOff, name, to string, day time.Time, done func(savedDraft, error)) {
+func recordHandOffIn(f versionsFront, ho *peerHandOff, name, to string, day time.Time, done func(versions.Version, error)) {
 	w := f.doc()
 	if ho == nil {
 		if done != nil {
-			done(savedDraft{}, errors.New(T("no hand-off version to record")))
+			done(versions.Version{}, errors.New(T("no hand-off version to record")))
 		}
 		return
 	}
@@ -321,9 +322,9 @@ func recordHandOffIn(f versionsFront, ho *peerHandOff, name, to string, day time
 	if day.IsZero() {
 		day = time.Now()
 	}
-	like := savedDraft{
+	like := versions.Version{
 		Name:   strings.TrimSpace(name),
-		Kind:   kindIssue,
+		Kind:   versions.KindIssue,
 		To:     strings.TrimSpace(to),
 		Issued: day.Format("2006-01-02"),
 	}
@@ -335,7 +336,7 @@ func recordHandOffIn(f versionsFront, ho *peerHandOff, name, to string, day time
 		chain, err := w.revisionChainNow()
 		if err != nil {
 			if done != nil {
-				done(savedDraft{}, err)
+				done(versions.Version{}, err)
 			}
 			return
 		}
@@ -343,7 +344,7 @@ func recordHandOffIn(f versionsFront, ho *peerHandOff, name, to string, day time
 		like.Colour = set.Name
 		like.Name = cmp.Or(like.Name, set.Name)
 	}
-	f.addDraftText(like, []byte(ho.text), false, func(d savedDraft, _ bool, err error) {
+	f.addDraftText(like, []byte(ho.text), false, func(d versions.Version, _ bool, err error) {
 		if err == nil {
 			if w.pendingHandOff == ho {
 				w.pendingHandOff = nil
@@ -390,7 +391,7 @@ func askSentOutForHandOff(f versionsFront, ho *peerHandOff) {
 	}
 	askerOf(f).askForm(askForm{title: T("Record as Sent Out"), ok: T("Record"), fields: fields}, func(fs []askField) {
 		to := strings.TrimSpace(fs[2].text)
-		recordHandOffIn(f, ho, strings.TrimSpace(fs[1].text), to, dateOf(fs[3].text), func(d savedDraft, err error) {
+		recordHandOffIn(f, ho, strings.TrimSpace(fs[1].text), to, dateOf(fs[3].text), func(d versions.Version, err error) {
 			if err != nil {
 				showErrorIn(f, fmt.Errorf(T("could not record it as sent out: %v"), err))
 				return

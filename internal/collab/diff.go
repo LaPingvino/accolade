@@ -7,7 +7,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/LaPingvino/accolade/internal/scriptdiff"
+	"github.com/LaPingvino/lexington/scriptdiff"
 )
 
 // Edit is one replacement in a text, in runes: Del runes at Pos become

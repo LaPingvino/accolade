@@ -8,12 +8,12 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
-	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"fyne.io/fyne/v2"
+	"github.com/LaPingvino/lexington/mddoc"
 )
 
 const citeBib = `@article{goedel31,
@@ -277,33 +277,9 @@ func TestCiteLibraryInBundle(t *testing.T) {
 
 func TestCitedKeys(t *testing.T) {
 	text := "---\nnocite: |\n  @extra, @goedel31\n---\n\n[@goedel31; @knuth84] and @goethe08.\n\n```\n@code\n```\n\nAgain [-@knuth84].\n"
-	cited, nocite := citedKeys(text)
+	cited, nocite := mddoc.CitedKeys(text)
 	if !reflect.DeepEqual(cited, []string{"goedel31", "knuth84", "goethe08"}) || !reflect.DeepEqual(nocite, []string{"extra"}) {
 		t.Errorf("cited %v, nocite %v", cited, nocite)
-	}
-}
-
-// Pandoc's arguments: as before for a document citing nothing; with
-// --citeproc, the library, the style and Pandoc's own Markdown for one
-// that cites.
-func TestPandocArgs(t *testing.T) {
-	d := t.TempDir()
-	src, out := filepath.Join(d, "document.md"), filepath.Join(d, "out.docx")
-	plain := pandocArgs("docx", "T", src, out, d, citeExport{})
-	if want := []string{"-f", "gfm", "-t", "docx", "--standalone", "--metadata", "title=T", "-o", out, src}; !slices.Equal(plain, want) {
-		t.Errorf("plain: %v", plain)
-	}
-	c := citeExport{bibName: "library.bib", bib: []byte("x"), cslName: "style.csl", csl: []byte("y"), nocite: []string{"a"}}
-	got := strings.Join(pandocArgs("docx", "T", src, out, d, c), " ")
-	want := "-f " + citeReader + " -t docx --standalone --metadata title=T --citeproc --bibliography " + filepath.Join(d, "library.bib") +
-		" --csl " + filepath.Join(d, "style.csl") + " --metadata-file " + filepath.Join(d, "nocite.yaml") + " -o " + out + " " + src
-	if got != want {
-		t.Errorf("citing:\n%s\nwant\n%s", got, want)
-	}
-	c.csl = nil
-	c.cslName = "apa"
-	if got := strings.Join(pandocArgs("odt", "T", "s", "o", d, c), " "); !strings.Contains(got, "--csl apa ") {
-		t.Errorf("a style Pandoc finds itself: %s", got)
 	}
 }
 
@@ -314,23 +290,23 @@ func TestCiteExport(t *testing.T) {
 	w, dir := citeWindow(t, "|")
 	os.WriteFile(filepath.Join(dir, "my.csl"), []byte("<style/>"), 0o644)
 	text := "---\ncsl: my.csl\n---\n\nAs [@goedel31, p. 3] shows.\n"
-	c, err := citeExportFor(text, w.citeInputsFor(text))
-	if err != nil || c.bibName != "library.bib" || string(c.bib) != citeBib || c.cslName != "style.csl" || string(c.csl) != "<style/>" {
+	c, err := w.citeInputsFor(text).CiteExport(text)
+	if err != nil || c.BibName != "library.bib" || string(c.Bib) != citeBib || c.CSLName != "style.csl" || string(c.CSL) != "<style/>" {
 		t.Errorf("export: %+v %v", c, err)
 	}
-	if c, _ := citeExportFor("No citations.", w.citeInputsFor("No citations.")); c.on() {
+	if c, _ := w.citeInputsFor("No citations.").CiteExport("No citations."); c.On() {
 		t.Error("a document citing nothing cites")
 	}
 	if _, err := exec.LookPath("pandoc"); err != nil {
 		t.Skip("no pandoc")
 	}
 	text = "---\nnocite: |\n  @goethe08\n---\n\n# Essay\n\nAs [@goedel31, p. 3] shows, and @knuth84 says. It costs $5 or $6.\n"
-	c, err = citeExportFor(text, w.citeInputsFor(text))
+	c, err = w.citeInputsFor(text).CiteExport(text)
 	if err != nil {
 		t.Fatal(err)
 	}
 	out := filepath.Join(dir, "essay.tex")
-	if err := exportMarkdownWith(text, "Essay", out, "pandoc-latex", mdPageSetup{cite: c}, nil); err != nil {
+	if err := exportMarkdownWith(text, "Essay", out, "pandoc-latex", mdPageSetup{Cite: c}, nil); err != nil {
 		t.Fatal(err)
 	}
 	data, _ := os.ReadFile(out)

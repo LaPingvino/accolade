@@ -13,9 +13,10 @@ import (
 	"strings"
 	"unicode"
 
+	lb "github.com/LaPingvino/lexington/bundle"
 	"github.com/LaPingvino/lexington/pdfin"
 
-	"github.com/LaPingvino/accolade/internal/scriptdiff"
+	"github.com/LaPingvino/lexington/scriptdiff"
 )
 
 // A screenplay source's pages and the writer's decisions on it (LOOP.md,
@@ -239,7 +240,7 @@ func (w *MainWindow) readSourcePages(r sourceRef) string {
 			return f.pages // being written into it
 		}
 		if w.bundle != nil {
-			if data, err := w.bundle.readExtra(sourcePagesExtra); err == nil {
+			if data, err := w.bundle.ReadExtra(sourcePagesExtra); err == nil {
 				return string(data)
 			}
 		}
@@ -270,11 +271,11 @@ func (w *MainWindow) keepSourcePages(pages string) {
 		defer func() { w.source.sp.pagesIn = false }() // the pane reads them again
 	}
 	if w.bundle != nil {
-		if _, err := w.bundle.readExtra(sourcePagesExtra); pages == "" && err != nil && w.freshPages == nil {
+		if _, err := w.bundle.ReadExtra(sourcePagesExtra); pages == "" && err != nil && w.freshPages == nil {
 			return // none there
 		}
 		w.freshPages = &freshPages{w.bundle.Path, pages}
-		files, gone := []bundleFile{{sourcePagesExtra, []byte(pages)}}, []string(nil)
+		files, gone := []lb.File{{Name: sourcePagesExtra, Data: []byte(pages)}}, []string(nil)
 		if pages == "" {
 			files, gone = nil, []string{sourcePagesExtra}
 		}

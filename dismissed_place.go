@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"fyne.io/fyne/v2/theme"
+	lb "github.com/LaPingvino/lexington/bundle"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 )
@@ -90,7 +91,7 @@ func (w *docFile) besideDismissed() map[string]bool {
 	}
 	set := map[string]bool{}
 	if w.bundle != nil {
-		if data, err := w.bundle.readExtra(dismissedExtra); err == nil {
+		if data, err := w.bundle.ReadExtra(dismissedExtra); err == nil {
 			maps.Copy(set, parseDismissed(data))
 		}
 	} else {
@@ -100,7 +101,7 @@ func (w *docFile) besideDismissed() map[string]bool {
 			}
 		}
 		if h := w.plainExtrasHome(w.currentFile); h.kind != extrasNone {
-			if data, err := h.readExtra(dismissedExtra); err == nil {
+			if data, err := h.ReadExtra(dismissedExtra); err == nil {
 				maps.Copy(set, parseDismissed(data))
 			}
 		}
@@ -186,7 +187,7 @@ func storeDismissedIn(f relocFront, keys []string) error {
 // writeBeside writes the dismissed findings beside the document (none:
 // the file taken away).
 func (w *MainWindow) writeBeside(keys []string) error {
-	return w.writeBesideWith(keys, func(files []bundleFile, gone []string) error {
+	return w.writeBesideWith(keys, func(files []lb.File, gone []string) error {
 		w.queueBundle(bundleJob{run: func(b *textBundle) (*textBundle, error) {
 			if b == nil {
 				return nil, errors.New(T("the script's bundle is gone"))
@@ -199,7 +200,7 @@ func (w *MainWindow) writeBeside(keys []string) error {
 
 // writeBesideWith is writeBeside, a bundle written by inBundle (the
 // window's queue, a terminal's at once).
-func (w *docFile) writeBesideWith(keys []string, inBundle func(files []bundleFile, gone []string) error) error {
+func (w *docFile) writeBesideWith(keys []string, inBundle func(files []lb.File, gone []string) error) error {
 	set := map[string]bool{}
 	for _, k := range keys {
 		set[k] = true
@@ -215,10 +216,10 @@ func (w *docFile) writeBesideWith(keys []string, inBundle func(files []bundleFil
 	key := w.besideKey()
 	defer func() { w.dismissed = &dismissCache{key, set} }()
 	if w.bundle != nil {
-		var files []bundleFile
+		var files []lb.File
 		var gone []string
 		if data != nil {
-			files = []bundleFile{{dismissedExtra, data}}
+			files = []lb.File{{Name: dismissedExtra, Data: data}}
 		} else {
 			gone = []string{dismissedExtra}
 		}
@@ -249,7 +250,7 @@ func (w *docFile) writeBesideWith(keys []string, inBundle func(files []bundleFil
 	if err != nil {
 		return err
 	}
-	return h.dir.write([]bundleFile{{dismissedExtra, data}})
+	return h.dir.write([]lb.File{{Name: dismissedExtra, Data: data}})
 }
 
 // moveDismissed puts the document's dismissed findings where the setting

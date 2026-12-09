@@ -3,7 +3,6 @@
 package main
 
 import (
-	"github.com/LaPingvino/lexington/rules"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -11,6 +10,7 @@ import (
 	"github.com/LaPingvino/lexington/cli"
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/pdf"
+	"github.com/LaPingvino/lexington/rules"
 )
 
 // pdfWarning says what the PDF writer cannot print of a script ("" if

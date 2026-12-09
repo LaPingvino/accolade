@@ -15,6 +15,7 @@ import (
 
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/lexington/rules"
+	"github.com/LaPingvino/lexington/versions"
 	"github.com/gdamore/tcell/v2"
 )
 
@@ -82,9 +83,9 @@ func TestTUIMergeChangesBothFrontEnds(t *testing.T) {
 
 	// the window: its Compare tab, from the base it finds
 	cv := showMerge(w, ds, base, oc)
-	cv.choices[0].SetSelected(choiceEdit)
-	cv.merge.edits[0] = edited
-	cv.choices[1].SetSelected(choiceTake)
+	cv.choices[0].SetSelected(versions.ChoiceEdit)
+	cv.merge.Edits[0] = edited
+	cv.choices[1].SetSelected(versions.ChoiceTake)
 	var merr error
 	w.applyMerge(cv.merge, func(e error) { merr = e })
 	if merr != nil {
@@ -206,7 +207,7 @@ func TestTUIContinueFromHereBothFrontEnds(t *testing.T) {
 	if ts.ed.Text() != script || !strings.Contains(ts.status, "Continuing from") {
 		t.Fatalf("not continued: %q (%s)", ts.ed.Text(), ts.status)
 	}
-	h, _ := readHistory(ts.extrasHome())
+	h, _ := versions.Read(ts.extrasHome())
 	first := draftsOf(t, w)[0]
 	if h.Head != first.ID {
 		t.Errorf("the head %q, want %q", h.Head, first.ID)
@@ -216,7 +217,7 @@ func TestTUIContinueFromHereBothFrontEnds(t *testing.T) {
 		t.Errorf("versions %v", ds)
 	}
 	ts.undo()
-	if h, _ := readHistory(ts.extrasHome()); ts.ed.Text() != later || h.Head == first.ID {
+	if h, _ := versions.Read(ts.extrasHome()); ts.ed.Text() != later || h.Head == first.ID {
 		t.Errorf("Undo: %q, head %q", ts.ed.Text(), h.Head)
 	}
 
@@ -271,7 +272,7 @@ func TestTUIProductionBothFrontEnds(t *testing.T) {
 		t.Errorf("the terminal issued:\n%s\nthe window:\n%s", got, want)
 	}
 	ds, _ := ts.versionsNewest()
-	if len(ds) != 1 || ds[0].Kind != kindIssue || ds[0].Name != "White" {
+	if len(ds) != 1 || ds[0].Kind != versions.KindIssue || ds[0].Name != "White" {
 		t.Errorf("the terminal's store: %+v", ds)
 	}
 	if pageLockOf(ts.ed.Text()) == nil {
@@ -1017,7 +1018,7 @@ func TestTUIEditHistoryBothFrontEnds(t *testing.T) {
 	}
 	// save the same version in the window
 	var wDone bool
-	w.addDraftLike(savedDraft{Name: "First", Kind: kindDraft}, false, func(_ savedDraft, _ bool, err error) {
+	w.addDraftLike(versions.Version{Name: "First", Kind: versions.KindDraft}, false, func(_ versions.Version, _ bool, err error) {
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1115,7 +1116,7 @@ func TestTUIImportVersionAndMergePDFBothFrontEnds(t *testing.T) {
 
 	// window does the same PDF merge
 	w.mergePDF(pdfPath)
-	waitFor(t, "window mergePDF", func() bool { return w.compare != nil && w.compare.merge != nil && w.compare.merge.m != nil })
+	waitFor(t, "window mergePDF", func() bool { return w.compare != nil && w.compare.merge != nil && w.compare.merge.M != nil })
 	wh := mustHistory(t, w)
 	if len(wh.Versions) != 1 || wh.Versions[0].Name != th.Versions[0].Name {
 		t.Errorf("PDF versions differ: terminal %+v, window %+v", th.Versions[0], wh.Versions)
@@ -1148,11 +1149,11 @@ func TestTUIImportVersionAndMergePDFBothFrontEnds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.ContainsFunc(th.Versions, func(d savedDraft) bool { return d.Name == "notes_draft" && d.Received }) {
+	if !slices.ContainsFunc(th.Versions, func(d versions.Version) bool { return d.Name == "notes_draft" && d.Received }) {
 		t.Errorf("imported version missing: %+v", th.Versions)
 	}
-	if len(th.documentIDs()) != 1 {
-		t.Errorf("added document missing: %+v", th.documentIDs())
+	if len(th.DocumentIDs()) != 1 {
+		t.Errorf("added document missing: %+v", th.DocumentIDs())
 	}
 }
 

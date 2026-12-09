@@ -12,7 +12,7 @@ import (
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
 
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // What is open in a script, read from its text (LOOP.md, Joop

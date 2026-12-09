@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"slices"
 	"unicode/utf8"
+
+	lb "github.com/LaPingvino/lexington/bundle"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // The versions' commands for either front end (docs/TUI.md): what they
@@ -18,12 +21,12 @@ type versionsFront interface {
 	session
 	// addDraftLike keeps the script now as a version like like (skipSame:
 	// not if one holds it already); done gets it and whether one was added
-	addDraftLike(like savedDraft, skipSame bool, done func(d savedDraft, added bool, err error))
+	addDraftLike(like versions.Version, skipSame bool, done func(d versions.Version, added bool, err error))
 	// addDraftText keeps text as a version like like (used for hand-off snapshots)
-	addDraftText(like savedDraft, text []byte, skipSame bool, done func(d savedDraft, added bool, err error))
+	addDraftText(like versions.Version, text []byte, skipSame bool, done func(d versions.Version, added bool, err error))
 	// writeStoreFiles writes the files made from the store as it is, and
 	// takes away those gone
-	writeStoreFiles(filesOf func(r extrasReader) (files []bundleFile, gone []string, err error), done func(error))
+	writeStoreFiles(filesOf func(r versions.Reader) (files []lb.File, gone []string, err error), done func(error))
 	// versionsChanged: what shows the versions follows
 	versionsChanged()
 }
@@ -41,7 +44,7 @@ func showErrorIn(s session, err error) {
 // writeStoreNow writes the files made from the store at once, and takes
 // away those gone: in the bundle, else where the plain script's extras
 // are (a kept copy made if it has none).
-func (w *docFile) writeStoreNow(filesOf func(r extrasReader) ([]bundleFile, []string, error)) error {
+func (w *docFile) writeStoreNow(filesOf func(r versions.Reader) ([]lb.File, []string, error)) error {
 	if w.bundle != nil {
 		files, gone, err := filesOf(w.bundle)
 		if err != nil {
@@ -68,8 +71,8 @@ func (w *docFile) writeStoreNow(filesOf func(r extrasReader) ([]bundleFile, []st
 }
 
 // writeHistoryNow is writeStoreNow with nothing gone.
-func (w *docFile) writeHistoryNow(filesOf func(r extrasReader) ([]bundleFile, error)) error {
-	return w.writeStoreNow(func(r extrasReader) ([]bundleFile, []string, error) {
+func (w *docFile) writeHistoryNow(filesOf func(r versions.Reader) ([]lb.File, error)) error {
+	return w.writeStoreNow(func(r versions.Reader) ([]lb.File, []string, error) {
 		files, err := filesOf(r)
 		return files, nil, err
 	})
@@ -77,27 +80,27 @@ func (w *docFile) writeHistoryNow(filesOf func(r extrasReader) ([]bundleFile, er
 
 // writeHistoryIn changes the store's history.toml as edit says, checked
 // first; done (may be nil) gets the error.
-func writeHistoryIn(f versionsFront, edit func(h *history) error, done func(error)) {
-	f.writeStoreFiles(func(r extrasReader) ([]bundleFile, []string, error) {
-		files, err := writeHistoryWith(r, edit)
+func writeHistoryIn(f versionsFront, edit func(h *versions.History) error, done func(error)) {
+	f.writeStoreFiles(func(r versions.Reader) ([]lb.File, []string, error) {
+		files, err := versions.WriteWith(r, edit)
 		return files, nil, err
 	}, done)
 }
 
 // versionsNewest are the versions, newest first.
-func (w *docFile) versionsNewest() ([]savedDraft, error) {
-	h, err := readHistory(w.extrasHome())
+func (w *docFile) versionsNewest() ([]versions.Version, error) {
+	h, err := versions.Read(w.extrasHome())
 	if err != nil || h == nil {
 		return nil, err
 	}
-	ds := slices.Clone(h.ordered())
+	ds := slices.Clone(h.Ordered())
 	slices.Reverse(ds)
 	return ds, nil
 }
 
 // chooseVersionIn asks for one of the versions, newest first; verb
 // takes it.
-func chooseVersionIn(f versionsFront, title, verb string, then func(savedDraft)) {
+func chooseVersionIn(f versionsFront, title, verb string, then func(versions.Version)) {
 	ds, err := f.doc().versionsNewest()
 	if err != nil {
 		showErrorIn(f, err)
@@ -120,7 +123,7 @@ func chooseVersionIn(f versionsFront, title, verb string, then func(savedDraft))
 }
 
 // askContinueIn asks whether to continue from d, then does.
-func askContinueIn(f versionsFront, d savedDraft) {
+func askContinueIn(f versionsFront, d versions.Version) {
 	what := T("The script becomes this version's text again, and the next version is based on it. The script as it is now is saved as a version first, so nothing is lost; Undo takes the text back.")
 	done := T("Continuing from “%s”: the script as it was is saved as a version", d.Name)
 	if f.isMarkdown() {
@@ -142,7 +145,7 @@ func askContinueIn(f versionsFront, d savedDraft) {
 // saved as a version first (unless one holds it already), the text
 // replaced in one undo step, and d made the head: the next version is
 // based on it.
-func continueIn(f versionsFront, d savedDraft, done func(error)) {
+func continueIn(f versionsFront, d versions.Version, done func(error)) {
 	w := f.doc()
 	finish := func(err error) {
 		f.versionsChanged()
@@ -150,19 +153,19 @@ func continueIn(f versionsFront, d savedDraft, done func(error)) {
 			done(err)
 		}
 	}
-	data, err := w.extrasHome().readExtra(d.Text)
+	data, err := w.extrasHome().ReadExtra(d.Text)
 	if err != nil {
 		finish(fmt.Errorf(T("could not read the version %s: %v"), d.Name, err))
 		return
 	}
 	text, _ := decodeScript(data)
-	f.addDraftLike(savedDraft{Name: T("Before continuing from %s", d.Name), Kind: kindDraft}, true, func(_ savedDraft, _ bool, err error) {
+	f.addDraftLike(versions.Version{Name: T("Before continuing from %s", d.Name), Kind: versions.KindDraft}, true, func(_ versions.Version, _ bool, err error) {
 		if err != nil {
 			finish(err)
 			return
 		}
 		before := ""
-		if h, err := readHistory(w.extrasHome()); err == nil {
+		if h, err := versions.Read(w.extrasHome()); err == nil {
 			before = h.Head
 		}
 		e := f.scriptEditor()
@@ -172,8 +175,8 @@ func continueIn(f versionsFront, d savedDraft, done func(error)) {
 		if e.UndoSteps() > mark {
 			e.TagLastStep(step) // Undo takes the head back with the text
 		}
-		writeHistoryIn(f, func(h *history) error {
-			if _, ok := h.byID(d.ID); !ok {
+		writeHistoryIn(f, func(h *versions.History) error {
+			if _, ok := h.ByID(d.ID); !ok {
 				return fmt.Errorf(T("the drafts store has no %s"), d.ID)
 			}
 			h.Head = d.ID
@@ -201,8 +204,8 @@ func headStepIn(f versionsFront, st *headStep, redo bool) bool {
 		head = st.after
 	}
 	st.pending = true
-	writeHistoryIn(f, func(h *history) error {
-		if _, ok := h.byID(head); !ok && head != "" {
+	writeHistoryIn(f, func(h *versions.History) error {
+		if _, ok := h.ByID(head); !ok && head != "" {
 			return nil // gone since: the head stays
 		}
 		h.Head = head
@@ -250,37 +253,37 @@ func chooseSinceIn(f versionsFront, set func(id string)) {
 
 // historyFileText reads history.toml as it is, or as it would be written
 // from the store's versions (nil, nil if there are none yet).
-func historyFileText(home extrasReader) ([]byte, error) {
-	data, err := home.readExtra(historyName)
+func historyFileText(home versions.Reader) ([]byte, error) {
+	data, err := home.ReadExtra(versions.HistoryName)
 	if err == nil {
 		return data, nil
 	}
-	h, herr := readHistory(home)
+	h, herr := versions.Read(home)
 	if herr != nil {
 		return nil, herr
 	}
 	if len(h.Versions) == 0 {
 		return nil, nil
 	}
-	return h.encode(), nil
+	return h.Encode(), nil
 }
 
 // saveHistoryText checks text as history.toml and writes it with its
 // drafts.json projection; done gets any error.
 func saveHistoryText(f versionsFront, text []byte, done func(error)) {
-	f.writeStoreFiles(func(r extrasReader) ([]bundleFile, []string, error) {
-		h, err := parseHistory(text)
+	f.writeStoreFiles(func(r versions.Reader) ([]lb.File, []string, error) {
+		h, err := versions.Parse(text)
 		if err == nil {
-			err = h.check(text, r)
+			err = h.Check(text, r)
 		}
 		if err != nil {
 			return nil, nil, err
 		}
-		proj, err := h.projection() // drafts.json follows, for an older Accolade
+		proj, err := h.Projection() // drafts.json follows, for an older Accolade
 		if err != nil {
 			return nil, nil, err
 		}
-		return []bundleFile{{historyName, text}, proj}, nil, nil
+		return []lb.File{{Name: versions.HistoryName, Data: text}, proj}, nil, nil
 	}, func(err error) {
 		if err == nil {
 			f.versionsChanged()

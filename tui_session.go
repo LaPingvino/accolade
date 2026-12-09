@@ -14,6 +14,7 @@ import (
 	"github.com/LaPingvino/lexington/fountain"
 	lexreport "github.com/LaPingvino/lexington/report"
 	"github.com/LaPingvino/lexington/rules"
+	"github.com/LaPingvino/lexington/versions"
 
 	"github.com/LaPingvino/accolade/internal/editor"
 )
@@ -356,13 +357,13 @@ func (t *tuiSession) saveToFile(path string) error {
 }
 
 // versions are the script's versions, newest first.
-func (t *tuiSession) versions() ([]savedDraft, error) {
-	h, err := readHistory(t.extrasHome())
+func (t *tuiSession) versions() ([]versions.Version, error) {
+	h, err := versions.Read(t.extrasHome())
 	if err != nil || h == nil {
 		return nil, err
 	}
-	ds := h.ordered()
-	out := make([]savedDraft, 0, len(ds))
+	ds := h.Ordered()
+	out := make([]versions.Version, 0, len(ds))
 	for i := len(ds) - 1; i >= 0; i-- {
 		out = append(out, ds[i])
 	}
@@ -370,8 +371,8 @@ func (t *tuiSession) versions() ([]savedDraft, error) {
 }
 
 // versionText is a version's text.
-func (t *tuiSession) versionText(d savedDraft) (string, error) {
-	data, err := t.extrasHome().readExtra(d.Text)
+func (t *tuiSession) versionText(d versions.Version) (string, error) {
+	data, err := t.extrasHome().ReadExtra(d.Text)
 	if err != nil {
 		return "", err
 	}
@@ -385,18 +386,18 @@ func (t *tuiSession) scriptEditor() *editor.ScriptEditor { return t.ed }
 func (t *tuiSession) writeEditor() *editor.ScriptEditor  { return t.ed }
 func (t *tuiSession) setStatus(text string)              { t.status = text }
 func (t *tuiSession) prefs() *Settings                   { return t.settings }
-func (t *tuiSession) isMarkdown() bool { return t.markdown }
-func (t *tuiSession) everySection() bool    { return t.everySectionBeat }
-func (t *tuiSession) filePath() string      { return t.currentFile }
-func (t *tuiSession) flowState() *keyFlow   { return &t.flow }
-func (t *tuiSession) exLineState() *exState { return &t.exState }
-func (t *tuiSession) mainVim() *vim         { return t.vim }
-func (t *tuiSession) scriptVim() *vim       { return t.vim }
-func (t *tuiSession) doc() *docFile         { return &t.docFile }
-func (t *tuiSession) undo()                 { t.ed.Undo() }
-func (t *tuiSession) redo()                 { t.ed.Redo() }
-func (t *tuiSession) updateCurrentElement() {}
-func (t *tuiSession) showFind()             { t.askSearch(false) }
+func (t *tuiSession) isMarkdown() bool                   { return t.markdown }
+func (t *tuiSession) everySection() bool                 { return t.everySectionBeat }
+func (t *tuiSession) filePath() string                   { return t.currentFile }
+func (t *tuiSession) flowState() *keyFlow                { return &t.flow }
+func (t *tuiSession) exLineState() *exState              { return &t.exState }
+func (t *tuiSession) mainVim() *vim                      { return t.vim }
+func (t *tuiSession) scriptVim() *vim                    { return t.vim }
+func (t *tuiSession) doc() *docFile                      { return &t.docFile }
+func (t *tuiSession) undo()                              { t.ed.Undo() }
+func (t *tuiSession) redo()                              { t.ed.Redo() }
+func (t *tuiSession) updateCurrentElement()              {}
+func (t *tuiSession) showFind()                          { t.askSearch(false) }
 func (t *tuiSession) caseReadOf(e *editor.ScriptEditor, lost []int) caseRead {
 	if t.markdown {
 		return caseRead{}

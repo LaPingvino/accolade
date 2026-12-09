@@ -14,6 +14,7 @@ import (
 	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/lexington/versions"
 
 	"github.com/LaPingvino/lexington/cli"
 	"github.com/LaPingvino/lexington/lex"
@@ -604,14 +605,14 @@ func (w *MainWindow) compareWithLastIssue() {
 		return
 	}
 	w.afterBundleWrites(func() {
-		ds, err := readIssues(w.extrasHome())
+		ds, err := versions.ReadIssues(w.extrasHome())
 		if err != nil {
 			showErrorDialog(err, w.fyneWindow)
 			return
 		}
 		last := ""
 		for _, d := range ds {
-			if d.Kind == kindIssue && d.Withdrawn == "" { // the marks' last issue
+			if d.Kind == versions.KindIssue && d.Withdrawn == "" { // the marks' last issue
 				last = d.ID
 			}
 		}

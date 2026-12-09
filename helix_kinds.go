@@ -9,8 +9,8 @@ import (
 	"fyne.io/fyne/v2/theme"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
 	"github.com/LaPingvino/accolade/internal/structure"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // The screenplay's kinds in helix's s and S (Joop 2026-11-28).

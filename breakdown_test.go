@@ -17,6 +17,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
+	lb "github.com/LaPingvino/lexington/bundle"
 
 	"github.com/LaPingvino/lexington/cli"
 	"github.com/LaPingvino/lexington/lex"
@@ -259,7 +260,7 @@ func TestBreakdownStored(t *testing.T) {
 	if h.kind != extrasKept {
 		t.Fatalf("home %v", h.kind)
 	}
-	data, err := h.readExtra(breakdownName)
+	data, err := h.ReadExtra(breakdownName)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -285,12 +286,12 @@ func TestBreakdownUnreadable(t *testing.T) {
 	w, _ := scriptWindow(t, bdScript)
 	tagNow(t, w, "dog", 0, "Animals") // the kept copy made
 	h := w.extrasHome()
-	if err := h.dir.write([]bundleFile{{breakdownName, []byte("{not json")}}); err != nil {
+	if err := h.dir.write([]lb.File{{Name: breakdownName, Data: []byte("{not json")}}); err != nil {
 		t.Fatal(err)
 	}
 	w.breakdownGen++ // read again
 	tagNow(t, w, "taxi", 0, "Vehicles")
-	if data, _ := h.readExtra(breakdownName); string(data) != "{not json" {
+	if data, _ := h.ReadExtra(breakdownName); string(data) != "{not json" {
 		t.Errorf("written over: %s", data)
 	}
 }
@@ -319,7 +320,7 @@ func TestBreakdownInBundle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if data, err := b.readExtra(breakdownName); err != nil || !strings.Contains(string(data), `"Props"`) {
+	if data, err := b.ReadExtra(breakdownName); err != nil || !strings.Contains(string(data), `"Props"`) {
 		t.Errorf("in the bundle: %v %s", err, data)
 	}
 }

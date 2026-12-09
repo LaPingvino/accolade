@@ -40,7 +40,7 @@ func (w *MainWindow) putPagesOver(fs []*receivedFile, base, baseName string, hea
 		}
 		f := fs[i]
 		if !looksRevised(f, base, heading) {
-			step(i+1, f.text, f.title())
+			step(i+1, f.Text, f.Title())
 			return
 		}
 		w.askPagesOver(f, baseName, func(a pagesAnswer) {
@@ -55,7 +55,7 @@ func (w *MainWindow) putPagesOver(fs []*receivedFile, base, baseName string, hea
 						done(false)
 						return
 					}
-					step(i+1, f.text, f.title())
+					step(i+1, f.Text, f.Title())
 				})
 			}
 		})
@@ -80,7 +80,7 @@ func (w *MainWindow) askPagesOver(f *receivedFile, baseName string, then func(pa
 		}
 	}
 	msg := wrappedLabel(T("%s looks like revised pages (%s): only the pages that changed. Put them over “%s”, as a binder takes them? The result is a whole version, compared and merged like any. Kept as they are, the pages alone are a version for reference.",
-		f.name, f.pagesSummary(), baseName))
+		f.Name, f.pagesSummary(), baseName))
 	cancel := widget.NewButton(T("Cancel"), answer(pagesCancel))
 	keep := widget.NewButton(T("Keep as They Are"), answer(pagesKeep))
 	over := widget.NewButtonWithIcon(T("Put Them Over…"), theme.ConfirmIcon(), answer(pagesPutOver))
@@ -117,7 +117,7 @@ type pagesReview struct {
 // reviewPagesOver lays f's pages over base (in the background), then
 // shows where each goes; Apply makes f the result.
 func (w *MainWindow) reviewPagesOver(f *receivedFile, base, baseName string, then func(ok bool)) {
-	o := w.mergeOptions(f.text, true)
+	o := w.mergeOptions(f.Text, true)
 	job := w.layoutJob()
 	w.setStatus(T("Laying the pages over “%s”…", baseName))
 	inBackground(func() *pagesOver { return newPagesOver(f, base, baseName, o, job) }, func(po *pagesOver) {

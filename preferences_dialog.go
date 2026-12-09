@@ -119,8 +119,8 @@ type PreferencesDialog struct {
 	frameEditors     map[string]*widget.Entry // the storyboard frames' programs, by kind (frames.go)
 
 	// Scanned PDFs (preferences_more.go)
-	ocrEngineLabel   *bidiLabel // tesseract's version, or the built-in OCR
-	ocrLanguagesLine *bidiLabel // the languages it reads
+	ocrEngineLabel   *bidiLabel     // tesseract's version, or the built-in OCR
+	ocrLanguagesLine *bidiLabel     // the languages it reads
 	ocrAllButton     *widget.Button // every one of them, to look one up
 	ocrCacheButton   *widget.Button
 }

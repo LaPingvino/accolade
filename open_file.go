@@ -13,8 +13,10 @@ import (
 	"strings"
 	"time"
 
+	lb "github.com/LaPingvino/lexington/bundle"
 	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/rules"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // Opening a file is one path for Accolade's window and a terminal
@@ -37,7 +39,7 @@ type opened struct {
 	source, from      string
 	suggested         string
 	sets              []lex.RevisionSet // a Final Draft file's revisions, oldest first
-	marks             []importedMark    // and the marks on its text
+	marks             []versions.Mark   // and the marks on its text
 	tags              breakdownFile     // breakdown tags it came with (Celtx's, Final Draft's, Beat's)
 	tagsFrom, tagsWhy string            // whose tags; why Beat's could not be read
 	// said is what the status line says of it, a sentence each
@@ -294,7 +296,7 @@ func (w *docFile) importedDocument(path, md, from string, dropped int) opened {
 func (w *docFile) keepOpened(text string, r opened, src []byte, warn bool) (string, []string, error) {
 	said := r.said
 	now := time.Now()
-	ext := draftExt(w.markdown)
+	ext := versions.Ext(w.markdown)
 	if r.imported {
 		lock := pageLockOf(text) != nil
 		switch {
@@ -311,17 +313,17 @@ func (w *docFile) keepOpened(text string, r opened, src []byte, warn bool) (stri
 			start, end, block := withProductionBlock(text, withBlockLine(inside, revisionLineKey, revisionLine(last, "imported from "+name)))
 			rs := []rune(text)
 			text = string(rs[:start]) + block + string(rs[end:])
-			like := savedDraft{Name: last.Name + " (imported)", Kind: kindIssue, Colour: last.Name, Received: true, From: name}
+			like := versions.Version{Name: last.Name + " (imported)", Kind: versions.KindIssue, Colour: last.Name, Received: true, From: name}
 			if !last.Date.IsZero() {
 				like.Issued = last.Date.Format("2006-01-02")
 			}
 			d, ok, err := w.keepVersion(like, []byte(text), ext, nil, now, false, false)
 			if err == nil && ok {
-				imp := importedRevisions{Version: 1, Imported: &importedMarkSet{From: name, Draft: d.ID, Marks: r.marks}}
+				imp := versions.RevisionsFile{Version: 1, Imported: &versions.MarkSet{From: name, Draft: d.ID, Marks: r.marks}}
 				for _, s := range r.sets {
-					imp.Imported.Sets = append(imp.Imported.Sets, importedSet{Name: s.Name, Date: s.Date})
+					imp.Imported.Sets = append(imp.Imported.Sets, versions.MarkedSet{Name: s.Name, Date: s.Date})
 				}
-				err = w.writeExtraJSON(revisionsName, imp)
+				err = w.writeExtraJSON(versions.RevisionsName, imp)
 			}
 			if err != nil {
 				return text, said, fmt.Errorf(T("could not keep the script's revisions: %v"), err)
@@ -329,13 +331,13 @@ func (w *docFile) keepOpened(text string, r opened, src []byte, warn bool) (stri
 			next := (&revisionChain{issues: []issue{{set: last}}, order: revisionOrderOf(w.lex().TOMLConf)}).nextSet(now).Name
 			said = append(said, T("Imported from Final Draft with its revisions (%s, up to %s): changes from now on are %s", TN(len(r.sets), "%d set", "%d sets"), last.Name, next))
 		case lock: // its lock, a version received (revisions.go)
-			like := savedDraft{Name: T("%s (locked pages)", name), Kind: kindDraft, Received: true, From: name}
+			like := versions.Version{Name: T("%s (locked pages)", name), Kind: versions.KindDraft, Received: true, From: name}
 			if _, _, err := w.keepVersion(like, []byte(text), ext, nil, now, false, false); err != nil {
 				return text, said, fmt.Errorf(T("could not keep the script's locked pages as a version: %v"), err)
 			}
 		}
 	} else if r.before != "" { // another app changed text.fountain: the text before kept first
-		like := savedDraft{Name: T("Before the change to text.fountain made in another app"), Kind: kindDraft}
+		like := versions.Version{Name: T("Before the change to text.fountain made in another app"), Kind: versions.KindDraft}
 		if _, _, err := w.keepVersion(like, []byte(r.before), ext, src, now, true, warn); err != nil {
 			return text, said, err
 		}
@@ -383,7 +385,7 @@ func (w *docFile) writeExtraJSON(rel string, v any) error {
 	if err != nil {
 		return err
 	}
-	return w.writeExtras([]bundleFile{{rel, append(data, '\n')}})
+	return w.writeExtras([]lb.File{{Name: rel, Data: append(data, '\n')}})
 }
 
 // recentPath is what Open Recent opens it again by: its file, an

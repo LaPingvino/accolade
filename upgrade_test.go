@@ -14,6 +14,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/LaPingvino/lexington/mddoc"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // The upgrade test (Joop 2026-11-28): testdata/upgrade/<version>/
@@ -43,12 +46,12 @@ func upgradeStateOf(t *testing.T, w *MainWindow) upgradeState {
 	lines := strings.Split(text, "\n")
 	s := upgradeState{Text: text, TitlePage: strings.Join(lines[:titlePageEnd(lines)], "\n"), TitleTemplate: w.bundleTitlePage(),
 		Language: w.language, Format: w.scriptFormatKey(), Notes: notesOf(text), EverySectionBeat: w.everySectionBeat}
-	ds, err := readDrafts(w.extrasHome())
+	ds, err := versions.ReadMain(w.extrasHome())
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, d := range ds {
-		draft, err := w.extrasHome().readExtra(d.Text)
+		draft, err := w.extrasHome().ReadExtra(d.Text)
 		if err != nil {
 			t.Fatalf("draft %s: %v", d.Name, err)
 		}
@@ -81,7 +84,7 @@ func (s upgradeState) check(t *testing.T) {
 		{"the format", s.Format == "bd"},
 		{"the drafts", len(s.Drafts) == 4 && strings.HasPrefix(s.Drafts[0], "source:Source 1 ") && strings.HasPrefix(s.Drafts[1], "draft:First draft ") &&
 			strings.HasPrefix(s.Drafts[2], "issue:White ") && strings.HasPrefix(s.Drafts[3], "issue:Blue ")},
-		{"the source", frontMatterValue(s.Source, "title") == "A Chameleon" && strings.Contains(s.Source, "Otchumyelov")},
+		{"the source", mddoc.FrontMatterValue(s.Source, "title") == "A Chameleon" && strings.Contains(s.Source, "Otchumyelov")},
 		{"the notes", strings.Contains(s.Notes, "Public domain in the USA")},
 		{"the beats", strings.Contains(s.Text, "# The bite [[beat]]") &&
 			slices.ContainsFunc(s.Beats, func(b string) bool { return strings.Contains(b, "whose dog it is decides everything") })},
@@ -205,20 +208,20 @@ func TestUpgrade(t *testing.T) {
 			// Versions (history.go): a version kept writes history.toml,
 			// and drafts.json again from it; every draft is still there,
 			// the issues the same revision sets
-			oldIndex, _ := w2.extrasHome().readExtra(draftsIndexName)
+			oldIndex, _ := w2.extrasHome().ReadExtra(versions.IndexName)
 			c0, err := readRevisionChain(w2.extrasHome())
 			if err != nil {
 				t.Fatal(err)
 			}
 			saveDraftNow(t, w2, "After the upgrade")
 			w2.flushBundleWrites()
-			if _, err := w2.extrasHome().readExtra(historyName); oldIndex != nil && err != nil {
+			if _, err := w2.extrasHome().ReadExtra(versions.HistoryName); oldIndex != nil && err != nil {
 				t.Fatalf("no history.toml: %v", err)
 			}
 			// drafts.json follows it, for an older Accolade: every draft there
 			if oldIndex != nil {
-				idx, _ := w2.extrasHome().readExtra(draftsIndexName)
-				var was, now draftsIndex
+				idx, _ := w2.extrasHome().ReadExtra(versions.IndexName)
+				var was, now versions.Index
 				json.Unmarshal(oldIndex, &was)
 				json.Unmarshal(idx, &now)
 				if len(now.Drafts) != len(was.Drafts)+1 {

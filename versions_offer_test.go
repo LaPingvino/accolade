@@ -11,7 +11,7 @@ import (
 
 	"fyne.io/fyne/v2"
 
-	"github.com/LaPingvino/accolade/internal/scriptdiff"
+	"github.com/LaPingvino/lexington/scriptdiff"
 )
 
 // The likeness threshold on Accolade's own scripts: unrelated scripts
@@ -52,7 +52,7 @@ func TestVersionLikeness(t *testing.T) {
 	if err := exportAs(base, p, "pdf", w2.layoutJob()); err != nil {
 		t.Fatal(err)
 	}
-	if l := w2.likeness(base, readReceivedFor(t, w2, p).text); l < 0.9 {
+	if l := w2.likeness(base, readReceivedFor(t, w2, p).Text); l < 0.9 {
 		t.Errorf("its own PDF: %.3f", l)
 	}
 }
@@ -73,8 +73,8 @@ func TestOpenOffersVersion(t *testing.T) {
 	}
 	w.offering.Dismiss() // Add as a Version…
 	waitFor(t, "the import dialog", func() bool { return w.importing != nil && len(w.importing.files) == 1 })
-	if w.importing.files[0].name != "anna.fountain" || w.importing.basedOn.SelectedIndex() < 0 {
-		t.Errorf("the import has %+v", w.importing.files[0].name)
+	if w.importing.files[0].Name != "anna.fountain" || w.importing.basedOn.SelectedIndex() < 0 {
+		t.Errorf("the import has %+v", w.importing.files[0].Name)
 	}
 	w.importing.d.Hide()
 	w.importing = nil
@@ -113,7 +113,7 @@ func TestMergeChangesPDF(t *testing.T) {
 	if !slices.Contains(exts, ".pdf") {
 		t.Errorf("Merge Changes… does not offer PDFs: %v", exts)
 	}
-	waitFor(t, "the merge", func() bool { return w.compare != nil && w.compare.merge != nil && w.compare.merge.m != nil })
+	waitFor(t, "the merge", func() bool { return w.compare != nil && w.compare.merge != nil && w.compare.merge.M != nil })
 	h := mustHistory(t, w)
 	if len(h.Versions) != 1 || !h.Versions[0].Received || h.Versions[0].Name != "office" {
 		t.Fatalf("versions %+v", h.Versions)
@@ -121,7 +121,7 @@ func TestMergeChangesPDF(t *testing.T) {
 	if got := w.compare.idOf(fromUI(w.compare.to.Selected)); got != h.Versions[0].ID {
 		t.Errorf("merging from %q, not the version kept", got)
 	}
-	if !slices.ContainsFunc(w.compare.merge.m.Changes, func(c scriptdiff.Change) bool { return strings.Contains(c.Theirs, "and warm") }) {
+	if !slices.ContainsFunc(w.compare.merge.M.Changes, func(c scriptdiff.Change) bool { return strings.Contains(c.Theirs, "and warm") }) {
 		t.Error("their change is not offered")
 	}
 	if !strings.Contains(w.statusLabel.Text, "kept as a version") {

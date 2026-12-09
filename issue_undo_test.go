@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
+	"github.com/LaPingvino/lexington/versions"
 
 	"github.com/LaPingvino/lexington/lex"
 )
@@ -35,7 +36,7 @@ func issueNames(t *testing.T, w *MainWindow) []string {
 	t.Helper()
 	var names []string
 	for _, d := range draftsOf(t, w) {
-		if d.Kind == kindIssue {
+		if d.Kind == versions.KindIssue {
 			names = append(names, d.Name)
 		}
 	}
@@ -65,7 +66,7 @@ func TestUndoIssue(t *testing.T) {
 		if got := issueNames(t, w); len(got) != 0 {
 			t.Fatalf("Undo left the store with %v", got)
 		}
-		if _, err := w.extrasHome().readExtra(draftsDir + id + "/text.fountain"); err == nil {
+		if _, err := w.extrasHome().ReadExtra(versions.Dir + id + "/text.fountain"); err == nil {
 			t.Error("the issue's text is still there")
 		}
 		if w.cmdEnv().issued || w.scriptIssued() {
@@ -145,7 +146,7 @@ func TestUndoIssueKeepsSharedText(t *testing.T) {
 	if len(ds) != 1 || ds[0].Name != "Same" {
 		t.Fatalf("store %+v", ds)
 	}
-	if _, err := w.extrasHome().readExtra(same.Text); err != nil {
+	if _, err := w.extrasHome().ReadExtra(same.Text); err != nil {
 		t.Fatalf("the draft's text went with the issue: %v", err)
 	}
 	w.redo()
@@ -359,7 +360,7 @@ func TestWithdrawWithoutMade(t *testing.T) {
 	w, _ := scriptWindow(t, revScript)
 	issueLocking(t, w, "White", 1)
 	home := w.extrasHome()
-	files, err := writeHistoryWith(home, func(h *history) error {
+	files, err := versions.WriteWith(home, func(h *versions.History) error {
 		h.Versions[0].Made = nil
 		return nil
 	})

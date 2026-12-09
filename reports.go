@@ -75,18 +75,18 @@ func scriptReport(content string, job exportJob) (r lexreport.Report, err error)
 
 // reportsDialog is Production > Reports….
 type reportsDialog struct {
-	w       *MainWindow
-	pdfB    *widget.Button // PDF… (Print… for a table the browser prints)
-	dialog  *dialog.CustomDialog
+	w          *MainWindow
+	pdfB       *widget.Button // PDF… (Print… for a table the browser prints)
+	dialog     *dialog.CustomDialog
 	reportData // the reports, the tags and the days (reports_data.go)
-	kind    *widget.Select
-	sortBy  *widget.Select
-	reverse *widget.Button
-	desc    bool
-	body    *fyne.Container // the table, or the stacked rows
-	summary *bidiLabel
-	narrow  bool
-	table   lexreport.Table // the report shown, sorted as shown
+	kind       *widget.Select
+	sortBy     *widget.Select
+	reverse    *widget.Button
+	desc       bool
+	body       *fyne.Container // the table, or the stacked rows
+	summary    *bidiLabel
+	narrow     bool
+	table      lexreport.Table // the report shown, sorted as shown
 }
 
 // showReports makes the reports (in the background: the script is laid

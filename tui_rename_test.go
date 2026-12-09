@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LaPingvino/lexington/versions"
 	"github.com/gdamore/tcell/v2"
 )
 
@@ -45,10 +46,10 @@ func renameState(t *testing.T, d *docFile, dir string) string {
 		}
 		out = append(out, k+": "+strings.Join(es, " | "))
 	}
-	h, _ := readHistory(d.extrasHome())
+	h, _ := versions.Read(d.extrasHome())
 	n := 0
 	if h != nil {
-		n = len(h.ordered())
+		n = len(h.Ordered())
 	}
 	out = append(out, "drafts: "+strconv.Itoa(n))
 	return strings.Join(out, "\n")
@@ -278,7 +279,7 @@ func TestFileRenameIntoBundleTUI(t *testing.T) {
 	if src, ok := zipFile(t, data, "film.textbundle/assets/source.md"); !ok || src != sourceStory {
 		t.Errorf("source in the bundle: %v %q", ok, src)
 	}
-	if h, _ := readHistory(ts.extrasHome()); h == nil || len(h.ordered()) != 1 || ts.extrasHome().kind != extrasBundle {
+	if h, _ := versions.Read(ts.extrasHome()); h == nil || len(h.Ordered()) != 1 || ts.extrasHome().kind != extrasBundle {
 		t.Errorf("drafts %+v", ts.extrasHome())
 	}
 	tuiType(m, "<Esc>undo-rename<Enter>")

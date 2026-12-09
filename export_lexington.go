@@ -21,6 +21,7 @@ import (
 	"github.com/LaPingvino/lexington/pdf"
 	"github.com/LaPingvino/lexington/pdfin"
 	"github.com/LaPingvino/lexington/rules"
+	"github.com/LaPingvino/lexington/versions"
 	"github.com/LaPingvino/lexington/writer"
 )
 
@@ -290,14 +291,14 @@ func importFDX(r io.Reader, lang rules.Language) (string, error) {
 // its text uses (oldest first) and the marked lines of the text
 // (revisions.go keeps them). Its locked pages go into the text's
 // production block (lockedpages.go).
-func importFDXRevised(r io.Reader, lang rules.Language) (text string, sets []lex.RevisionSet, marks []importedMark, err error) {
+func importFDXRevised(r io.Reader, lang rules.Language) (text string, sets []lex.RevisionSet, marks []versions.Mark, err error) {
 	text, sets, marks, _, err = importFDXTagged(r, lang)
 	return text, sets, marks, err
 }
 
 // importFDXTagged is importFDXRevised with the document's breakdown tags
 // as Accolade's (breakdown_io.go).
-func importFDXTagged(r io.Reader, lang rules.Language) (text string, sets []lex.RevisionSet, marks []importedMark, tags breakdownFile, err error) {
+func importFDXTagged(r io.Reader, lang rules.Language) (text string, sets []lex.RevisionSet, marks []versions.Mark, tags breakdownFile, err error) {
 	data, err := io.ReadAll(r)
 	if err != nil {
 		return "", nil, nil, tags, err
@@ -326,7 +327,7 @@ func importFDXTagged(r io.Reader, lang rules.Language) (text string, sets []lex.
 // Final Draft's FDX of it (its revision sets and marks, scene numbers,
 // dual dialogue, script notes, the title page and locked pages), which
 // is read the same way.
-func importFDRTagged(r io.Reader, lang rules.Language) (text string, sets []lex.RevisionSet, marks []importedMark, tags breakdownFile, err error) {
+func importFDRTagged(r io.Reader, lang rules.Language) (text string, sets []lex.RevisionSet, marks []versions.Mark, tags breakdownFile, err error) {
 	data, err := io.ReadAll(r)
 	if err != nil {
 		return "", nil, nil, tags, err
@@ -347,9 +348,9 @@ func isFDRFile(path string) bool {
 
 // marksOnText are a screenplay's revised rows as lines of the Fountain
 // written from it: each row found in the next lines that hold its text.
-func marksOnText(s lex.Screenplay, text string) []importedMark {
+func marksOnText(s lex.Screenplay, text string) []versions.Mark {
 	lines := strings.Split(text, "\n")
-	var out []importedMark
+	var out []versions.Mark
 	at := 0
 	for _, row := range s {
 		key := strings.ToUpper(strings.TrimSpace(lex.StripNotes(row.Contents)))
@@ -359,7 +360,7 @@ func marksOnText(s lex.Screenplay, text string) []importedMark {
 		for k := at; k < len(lines) && k < at+40; k++ {
 			if strings.Contains(strings.ToUpper(lines[k]), key) {
 				if row.Revision != "" {
-					out = append(out, importedMark{Line: k, Set: row.Revision, Text: strings.TrimSpace(lines[k])})
+					out = append(out, versions.Mark{Line: k, Set: row.Revision, Text: strings.TrimSpace(lines[k])})
 				}
 				at = k + 1
 				break

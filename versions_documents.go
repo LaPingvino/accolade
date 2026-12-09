@@ -17,6 +17,8 @@ import (
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	lb "github.com/LaPingvino/lexington/bundle"
+	"github.com/LaPingvino/lexington/versions"
 
 	"github.com/LaPingvino/accolade/internal/editor"
 )
@@ -50,21 +52,6 @@ func importAnyExtensions(markdown bool) []string {
 func documentOnly(p string) bool {
 	ext := strings.ToLower(filepath.Ext(p))
 	return ext != ".pdf" && slices.Contains(importVersionExtensions(true), ext) && !slices.Contains(importVersionExtensions(false), ext)
-}
-
-// documentIn is the document the plan's files are versions of in h ("":
-// the script's), declared there if it is new; line becomes mine for a
-// document of my own.
-func (p receivedPlan) documentIn(h *history, line *string) string {
-	if strings.TrimSpace(p.docName) == "" {
-		return ""
-	}
-	id, _ := h.documentNamed(p.docName)
-	h.ensureDocument(id, strings.TrimSpace(p.docName), p.docLang)
-	if p.from == meOrigin {
-		*line = mainLine
-	}
-	return id
 }
 
 // docImport is Import as Version's choice of what the files are: the
@@ -127,10 +114,10 @@ func (di *docImport) follow() {
 	case di.on:
 		di.intro.SetText(T("Kept beside it as a document of its own, read as prose (Markdown), never as a screenplay. A new name starts a document; a name already there gets a new version, based on its newest. Open, compare and update it later in the Versions view."))
 		var opts []string
-		for _, id := range iv.h.documentIDs() {
-			opts = append(opts, iv.h.docName(id))
+		for _, id := range iv.h.DocumentIDs() {
+			opts = append(opts, iv.h.DocName(id))
 		}
-		for _, n := range documentNames {
+		for _, n := range versions.DocumentNames {
 			if !slices.ContainsFunc(opts, func(o string) bool { return strings.EqualFold(o, T(n)) }) {
 				opts = append(opts, T(n))
 			}
@@ -141,7 +128,7 @@ func (di *docImport) follow() {
 		di.intro.SetText(T("A version from someone else, kept as it is: compared with yours, never written into your document."))
 		iv.from.SetPlaceHolder(T("a producer, an editor, the production office…"))
 	default:
-		di.intro.SetText(T("A version from someone else, kept as it is: compared with yours, never written into your script. Several revised PDFs (White, Blue, Pink…) rebuild their history, each based on the one before."))
+		di.intro.SetText(T("A version from someone else, kept as it is: compared with yours, never written into your script. Several revised PDFs (White, Blue, Pink…) rebuild their versions.History, each based on the one before."))
 		iv.from.SetPlaceHolder(T("a producer, an editor, the production office…"))
 	}
 }
@@ -236,8 +223,8 @@ func (iv *versionImport) addPDF(p string) {
 	di := iv.doc
 	if iv.rr.markdown {
 		guess := cmp.Or(languageOf(p), di.lang)
-		if id, ok := iv.h.documentNamed(di.name()); ok && di.on {
-			guess = cmp.Or(languageOf(p), di.lang, iv.h.docLanguage(id))
+		if id, ok := iv.h.DocumentNamed(di.name()); ok && di.on {
+			guess = cmp.Or(languageOf(p), di.lang, iv.h.DocLanguage(id))
 		}
 		iv.w.readPDFAsking(p, guess, func(lang string, ocrText bool) {
 			di.lang = lang
@@ -275,7 +262,7 @@ func (iv *versionImport) addPDF(p string) {
 // newest chosen (an update); none for a new document.
 func (di *docImport) followBases() {
 	iv := di.iv
-	id, ok := iv.h.documentNamed(di.name())
+	id, ok := iv.h.DocumentNamed(di.name())
 	if !ok {
 		id = ""
 	}
@@ -286,7 +273,7 @@ func (di *docImport) followBases() {
 	iv.bases = nil
 	labels := []string{T("(nothing)")}
 	if ok {
-		ds := slices.Clone(iv.h.orderedOf(id))
+		ds := slices.Clone(iv.h.OrderedOf(id))
 		slices.Reverse(ds)
 		for _, d := range ds {
 			iv.bases = append(iv.bases, d)
@@ -301,13 +288,13 @@ func (di *docImport) followBases() {
 
 // done follows a document's import: the Versions view on it, and what
 // was kept.
-func (di *docImport) done(got []savedDraft) {
+func (di *docImport) done(got []versions.Version) {
 	w := di.iv.w
 	doc := got[0].Document
 	w.showVersionsOf(doc)
 	name := doc
 	if h, err := w.historyNow(); err == nil {
-		name = h.docName(doc)
+		name = h.DocName(doc)
 	}
 	w.setStatus(T("“%s”: %s, a document of its own beside it (the Versions view shows it: open, compare, update)", name, TN(len(got), "%d version imported", "%d versions imported")))
 }
@@ -372,14 +359,14 @@ func (w *MainWindow) mainDocLabel() string {
 // openDocumentText opens version d of a document beside the script in
 // the version tab: its text editable, Save as New Version keeping the
 // edits as the document's next version, based on d.
-func (w *MainWindow) openDocumentText(h *history, d savedDraft) {
-	data, err := w.extrasHome().readExtra(d.Text)
+func (w *MainWindow) openDocumentText(h *versions.History, d versions.Version) {
+	data, err := w.extrasHome().ReadExtra(d.Text)
 	if err != nil {
 		showErrorDialog(fmt.Errorf(T("could not read the version %s: %v"), d.Name, err), w.fyneWindow)
 		return
 	}
 	text, _ := decodeScript(data)
-	docName := h.docName(d.Document)
+	docName := h.DocName(d.Document)
 	ed := editor.New(text)
 	ed.Markdown, ed.Syntax = true, true
 	ed.PageColumns = markdownColumns
@@ -404,7 +391,7 @@ func (w *MainWindow) openDocumentText(h *history, d savedDraft) {
 		}
 	}
 	// kept: the next opened in its place, the edits being its text
-	kept := func(nd savedDraft) {
+	kept := func(nd versions.Version) {
 		vt.base = ed.Text()
 		if hh, err := w.historyNow(); err == nil {
 			w.openDocumentText(hh, nd) // the new one, to go on from
@@ -412,7 +399,7 @@ func (w *MainWindow) openDocumentText(h *history, d savedDraft) {
 	}
 	save.OnTapped = func() {
 		save.Disable()
-		w.saveDocumentVersion(d, ed.Text(), savedDraft{}, func(nd savedDraft, err error) {
+		w.saveDocumentVersion(d, ed.Text(), versions.Version{}, func(nd versions.Version, err error) {
 			if err != nil {
 				save.Enable()
 				showErrorDialog(fmt.Errorf(T("could not save the version: %v"), err), w.fyneWindow)
@@ -478,13 +465,13 @@ func (w *MainWindow) keepVersionText() bool {
 // version of base's document that went to someone, based on base: strict
 // and comparable, never a revision set of the script. kept (may be nil)
 // gets it.
-func (w *MainWindow) askDocumentSentOut(base savedDraft, text string, kept func(savedDraft)) {
+func (w *MainWindow) askDocumentSentOut(base versions.Version, text string, kept func(versions.Version)) {
 	h, err := w.historyNow()
 	if err != nil {
 		showErrorDialog(err, w.fyneWindow)
 		return
 	}
-	docName := h.docName(base.Document)
+	docName := h.DocName(base.Document)
 	name := widget.NewEntry()
 	name.SetText(docName + " " + time.Now().Format("2006-01-02"))
 	to := widget.NewEntry()
@@ -512,8 +499,8 @@ func (w *MainWindow) askDocumentSentOut(base savedDraft, text string, kept func(
 			w.settings.SetString(sentToPref, t)
 			_ = w.settings.Save()
 		}
-		like := savedDraft{Name: strings.TrimSpace(name.Text), Kind: kindIssue, To: strings.TrimSpace(to.Text), Issued: day.Format("2006-01-02")}
-		w.saveDocumentVersion(base, text, like, func(nd savedDraft, err error) {
+		like := versions.Version{Name: strings.TrimSpace(name.Text), Kind: versions.KindIssue, To: strings.TrimSpace(to.Text), Issued: day.Format("2006-01-02")}
+		w.saveDocumentVersion(base, text, like, func(nd versions.Version, err error) {
 			if err != nil {
 				showErrorDialog(fmt.Errorf(T("could not record it as sent out: %v"), err), w.fyneWindow)
 				return
@@ -531,22 +518,22 @@ func (w *MainWindow) askDocumentSentOut(base savedDraft, text string, kept func(
 // saveDocumentVersion keeps text as the next version of base's document,
 // based on base, as like says (its name, kind, to whom, date; zero: a
 // version saved now); done gets it.
-func (w *MainWindow) saveDocumentVersion(base savedDraft, text string, like savedDraft, done func(savedDraft, error)) {
-	var got savedDraft
-	w.writeHistoryFiles(func(r extrasReader) ([]bundleFile, error) {
-		h, err := readHistory(r)
+func (w *MainWindow) saveDocumentVersion(base versions.Version, text string, like versions.Version, done func(versions.Version, error)) {
+	var got versions.Version
+	w.writeHistoryFiles(func(r versions.Reader) ([]lb.File, error) {
+		h, err := versions.Read(r)
 		if err != nil {
 			return nil, err
 		}
-		if _, ok := h.byID(base.ID); !ok {
+		if _, ok := h.ByID(base.ID); !ok {
 			return nil, fmt.Errorf(T("the drafts store has no %s"), base.ID)
 		}
-		like.Name = cmp.Or(like.Name, h.docName(base.Document)+" "+time.Now().Format("2006-01-02"))
-		like.Kind = cmp.Or(like.Kind, kindDraft)
+		like.Name = cmp.Or(like.Name, h.DocName(base.Document)+" "+time.Now().Format("2006-01-02"))
+		like.Kind = cmp.Or(like.Kind, versions.KindDraft)
 		like.Document, like.Parents = base.Document, []string{base.ID}
-		d, files := h.stored(r, like, []byte(text), docSnapshotExt, nil, time.Now())
-		got = h.addToDocument(d)
-		idx, err := h.files()
+		d, files := h.Stored(r, like, []byte(text), versions.DocExt, nil, time.Now())
+		got = h.AddToDocument(d)
+		idx, err := h.Files()
 		if err != nil {
 			return nil, err
 		}
@@ -564,12 +551,12 @@ func (w *MainWindow) saveDocumentVersion(base savedDraft, text string, like save
 // fromID is the newest).
 func (w *MainWindow) compareDocument(doc, fromID, toID string) {
 	w.afterBundleWrites(func() {
-		h, err := readHistory(w.extrasHome())
+		h, err := versions.Read(w.extrasHome())
 		if err != nil {
 			showErrorDialog(err, w.fyneWindow)
 			return
 		}
-		ds := slices.Clone(h.orderedOf(doc))
+		ds := slices.Clone(h.OrderedOf(doc))
 		if len(ds) == 0 {
 			showErrorDialog(errors.New(T("No versions yet: Save Version… keeps one")), w.fyneWindow)
 			return
@@ -598,8 +585,8 @@ func (cv *compareView) newWhat(source bool) *widget.Select {
 		labels, cv.whatDocs = append(labels, T("Source")), append(cv.whatDocs, "")
 	}
 	if h, err := w.historyNow(); err == nil {
-		for _, id := range h.documentIDs() {
-			l := h.docName(id)
+		for _, id := range h.DocumentIDs() {
+			l := h.DocName(id)
 			if slices.Contains(labels, l) {
 				l += " · " + T("Document")
 			}
@@ -627,7 +614,7 @@ func (cv *compareView) whatChanged() {
 	case doc != "":
 		w.compareDocument(doc, "", "")
 	default: // back to the script, or its source
-		ds, err := readDrafts(w.extrasHome())
+		ds, err := versions.ReadMain(w.extrasHome())
 		if err != nil {
 			showErrorDialog(err, w.fyneWindow)
 			return
@@ -647,7 +634,7 @@ func (cv *compareView) whatChanged() {
 func (iv *versionImport) scriptBases() {
 	iv.bases = nil
 	labels := []string{T("(nothing)")}
-	ds := slices.Clone(iv.h.ordered())
+	ds := slices.Clone(iv.h.Ordered())
 	slices.Reverse(ds)
 	for _, d := range ds {
 		iv.bases = append(iv.bases, d)

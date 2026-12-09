@@ -13,6 +13,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/lexington/versions"
 
 	"github.com/LaPingvino/lexington/lex"
 )
@@ -202,7 +203,7 @@ func TestRenumberAfterIssue(t *testing.T) {
 	w.renumbering.preset.SetSelected(presetClean)
 	test.Tap(overlayButton(t, w, "Save a Version, Then Renumber"))
 	waitFor(t, "renumbered", func() bool { return strings.Contains(w.textEditor.Text(), "INT. HALL - DAY #2#") })
-	ds, err := readDrafts(w.extrasHome())
+	ds, err := versions.ReadMain(w.extrasHome())
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -64,7 +64,7 @@ mergeable.
   - its marked rows (pdfin's star reading).
 
   New: a `ReadPages` beside `ReadRevisions` returns them. The script's text stays as it is now.
-- **Accolade** (`internal/overlay`, beside `internal/scriptdiff`):
+- **Accolade** (Lexington's `overlay`, beside its `scriptdiff`):
   - `Overlay(base, pages) (text, Report)` aligns, builds the spans, checks the seams and splices. pdfin joins a
     paragraph across a page break even where the two pages were not neighbours in the script (12, then 30);
     ReadPages reports such shared rows, and Overlay splits them first, then joins a speech a seam cuts as it
@@ -121,11 +121,11 @@ mergeable.
   Overlay takes them as `Breaks` (the base's lock, else its layout now) and uses them only where they agree
   with the pages' text (a page that starts or ends with an element as it is must start or end on one); a
   lock is trusted unless the text disagrees. Without them those seams and cuts are flagged.
-- **Unmarked differences:** see decision 5 (internal/overlay's FormatSame tells the reading's from a real
+- **Unmarked differences:** see decision 5 (Lexington's overlay's FormatSame tells the reading's from a real
   change).
 - **Neighbouring pages meet:** 12 then 12A or 13 (by their labels, and the base's pages where known) replace
   everything between their texts; an element pdfin joined over them is taken once, with both pages' marks.
-- **Thresholds** (internal/overlay/place.go): a page is placed by its text when its anchors weigh 0.9 (a
+- **Thresholds** (Lexington's overlay/place.go): a page is placed by its text when its anchors weigh 0.9 (a
   unique element of six words or more weighs 1); it is flagged under half its elements found, unless the
   base's pages confirm both edges (a page of mostly new text). Measured on the synthetic sets: pages with a
   few changes 0.6–1.0 found, A-pages and pages of mostly new text 0.25–0.6, other scripts' pages placed

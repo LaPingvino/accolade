@@ -187,7 +187,7 @@ func TestCompleteTimeOnce(t *testing.T) {
 		{"en", "INT. KITCHEN - DAY\n\nRain.\n\n", "EXT. GARDEN - D", []string{"DAY"}},
 		{"en", "INT. KITCHEN - SUNSET\n\nRain.\n\nINT. HALL - SUNSET\n\nWind.\n\n", "EXT. GARDEN - ", []string{"SUNSET", "DAY", "NIGHT"}},
 		{"en", "INT. KITCHEN - Day\n\nRain.\n\nINT. HALL - NIGHT\n\nWind.\n\n", "EXT. GARDEN - ", nil},
-		{"en", ".KITCHEN - DAY\n\nRain.\n\n", ".GARDEN - ", nil}, // Fountain's forced heading
+		{"en", ".KITCHEN - DAY\n\nRain.\n\n", ".GARDEN - ", nil},          // Fountain's forced heading
 		{"de", "INNEN. KÜCHE - TAG\n\nRegen.\n\n", "EXT. GARTEN - ", nil}, // its own Times, IO words of its form first
 		{"nl", "BIN. KEUKEN - DAG\n\nRegen.\n\n", "BUI. TUIN - ", []string{"DAG", "NACHT", "SCHEMER"}},
 	} {

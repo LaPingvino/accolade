@@ -16,7 +16,7 @@ import (
 	"fyne.io/fyne/v2"
 	"github.com/LaPingvino/lexington/pdfin"
 
-	"github.com/LaPingvino/accolade/internal/cite"
+	"github.com/LaPingvino/lexington/cite"
 )
 
 // citeStyleText cites in each of Pandoc's forms, lists one work with
@@ -68,7 +68,7 @@ func TestCiteStyleRenderings(t *testing.T) {
 		t.Fatal("no library")
 	}
 	page := w.markdownPageSetup()
-	if page.lib != lib {
+	if page.Lib != lib {
 		t.Fatal("the page setup has not got the library")
 	}
 	// the Live Preview's text
@@ -110,7 +110,7 @@ func TestCiteStyleRenderings(t *testing.T) {
 	// (the window's not read yet); read back by pandoc if it is here
 	for _, id := range []string{"docx", "odt"} {
 		p := page
-		p.lib = libraryNow(citeStyleText, w.citeInputsFor(citeStyleText))
+		p.Lib = w.citeInputsFor(citeStyleText).Library(citeStyleText)
 		f := filepath.Join(dir, "essay."+id)
 		if err := exportMarkdownWith(citeStyleText, "Essay", f, id, p, nil); err != nil {
 			t.Fatal(err)

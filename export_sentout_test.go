@@ -38,7 +38,7 @@ func TestExportRecordsSentOut(t *testing.T) {
 	})
 	data, _ := os.ReadFile(filepath.Join(dir, "rain.fountain"))
 	ds := draftsOf(t, w)
-	snap, _ := w.extrasHome().readExtra(ds[len(ds)-1].Text)
+	snap, _ := w.extrasHome().ReadExtra(ds[len(ds)-1].Text)
 	if string(snap) != string(data) {
 		t.Errorf("what went out is not the version recorded:\n%s\n---\n%s", data, snap)
 	}

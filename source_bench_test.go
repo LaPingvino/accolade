@@ -14,8 +14,6 @@ package main
 // pane), the work put off or into the background apart.
 
 import (
-	"github.com/LaPingvino/accolade/internal/storyread"
-
 	"bytes"
 	"fmt"
 	"math/rand"
@@ -28,8 +26,9 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
+	"github.com/LaPingvino/accolade/internal/storyread"
 
-	"github.com/LaPingvino/accolade/internal/prose"
+	"github.com/LaPingvino/lexington/prose"
 )
 
 var benchVocab = func() []string {

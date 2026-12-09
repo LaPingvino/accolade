@@ -245,7 +245,7 @@ func TestElementShortName(t *testing.T) {
 		t.Errorf("elements %+v, tags %d", f.Elements, len(f.Tags))
 	}
 	// kept in the file, and shared
-	if data, err := w.extrasHome().readExtra(breakdownName); err != nil || !strings.Contains(string(data), `"short": "Crowd"`) {
+	if data, err := w.extrasHome().ReadExtra(breakdownName); err != nil || !strings.Contains(string(data), `"short": "Crowd"`) {
 		t.Errorf("file: %s %v", data, err)
 	}
 	if m := bdFromEntries(bdEntries(w.breakdownNow())); m.Elements[0].Short != "Crowd" {

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // The stage as the facts tell it.
@@ -48,11 +49,11 @@ func stagesWindow(t *testing.T) (*MainWindow, string) {
 }
 
 // sourceLocksOf are the store's source locks.
-func sourceLocksOf(t *testing.T, w *MainWindow) []savedDraft {
+func sourceLocksOf(t *testing.T, w *MainWindow) []versions.Version {
 	t.Helper()
-	var out []savedDraft
+	var out []versions.Version
 	for _, d := range draftsOf(t, w) {
-		if d.Kind == kindSource {
+		if d.Kind == versions.KindSource {
 			out = append(out, d)
 		}
 	}

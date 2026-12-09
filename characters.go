@@ -8,8 +8,8 @@ import (
 
 	"fyne.io/fyne/v2"
 
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
 	"github.com/LaPingvino/lexington/lex"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // The character picker (the toolbar's Character button), the quick one

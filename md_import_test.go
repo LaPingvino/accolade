@@ -15,7 +15,7 @@ import (
 
 	"github.com/phpdave11/gofpdf"
 
-	"github.com/LaPingvino/accolade/internal/prose"
+	"github.com/LaPingvino/lexington/prose"
 )
 
 // storyDraft is a story draft of our own, to import and export.

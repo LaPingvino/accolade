@@ -13,8 +13,9 @@ import (
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/lexington/versions"
 
-	"github.com/LaPingvino/accolade/internal/scriptdiff"
+	"github.com/LaPingvino/lexington/scriptdiff"
 )
 
 // Versions > Save Version… (drafts.go has the store, history.go its
@@ -28,7 +29,7 @@ import (
 // and the way to record it as sent out instead.
 func (w *MainWindow) showSaveDraft() {
 	w.afterBundleWrites(func() {
-		ds, _ := readDrafts(w.extrasHome())
+		ds, _ := versions.ReadMain(w.extrasHome())
 		entry := widget.NewEntry()
 		entry.SetPlaceHolder(T("Version %d", len(ds)+1))
 		where := wrappedLabel(draftsWhere(&w.docFile))
@@ -52,7 +53,7 @@ func (w *MainWindow) showSaveDraft() {
 			if strings.TrimSpace(name) == "" {
 				name = entry.PlaceHolder
 			}
-			w.addDraft(name, false, func(d savedDraft, _ bool, err error) {
+			w.addDraft(name, false, func(d versions.Version, _ bool, err error) {
 				if err != nil {
 					showErrorDialog(fmt.Errorf(T("could not save the version: %v"), err), w.fyneWindow)
 					return
@@ -96,10 +97,10 @@ const nowID = ""
 // into the script now.
 type compareView struct {
 	w        *MainWindow
-	drafts   []savedDraft   // newest first
-	from, to *filterSelect  // a filter past a few versions (version_filter.go)
-	what     *widget.Select // Script or Source (if any draft has one), or a document beside it
-	whatDocs []string       // the document each of what's options is ("" the script, or its source)
+	drafts   []versions.Version // newest first
+	from, to *filterSelect      // a filter past a few versions (version_filter.go)
+	what     *widget.Select     // Script or Source (if any draft has one), or a document beside it
+	whatDocs []string           // the document each of what's options is ("" the script, or its source)
 	// doc is the document beside the script compared (versions_documents.go):
 	// its versions alone, no "now"; "" the script's
 	doc        string
@@ -124,7 +125,7 @@ type compareView struct {
 	// outside is a copy from outside (Merge Changes…, File…), one of the
 	// versions to compare; merge, while merging
 	outside   *outsideCopy
-	merge     *mergeState
+	merge     *versions.MergeState
 	fromLabel *widget.Label
 	toLabel   *widget.Label
 	mergeRow  *fyne.Container // merging: Merge Taken and what it does
@@ -146,27 +147,27 @@ func nowLabelOf(w *MainWindow) string {
 
 // showCompare compares draft fromID with toID (nowID: the script now),
 // in the Compare middle tab (one at a time: a new compare replaces it).
-func showCompare(w *MainWindow, drafts []savedDraft, fromID, toID string) *compareView {
+func showCompare(w *MainWindow, drafts []versions.Version, fromID, toID string) *compareView {
 	return showCompareWith(w, drafts, fromID, toID, nil, false)
 }
 
 // showCompareWith is showCompare with a copy from outside among the
 // versions (outsideID), and merging: its changes since fromID offered.
-func showCompareWith(w *MainWindow, drafts []savedDraft, fromID, toID string, oc *outsideCopy, merging bool) *compareView {
+func showCompareWith(w *MainWindow, drafts []versions.Version, fromID, toID string, oc *outsideCopy, merging bool) *compareView {
 	return showCompareIn(w, drafts, fromID, toID, oc, merging, "")
 }
 
 // showCompareWithDoc compares two versions of the document doc beside
 // the script (versions_documents.go): its versions alone.
-func showCompareWithDoc(w *MainWindow, drafts []savedDraft, fromID, toID, doc string) *compareView {
+func showCompareWithDoc(w *MainWindow, drafts []versions.Version, fromID, toID, doc string) *compareView {
 	return showCompareIn(w, drafts, fromID, toID, nil, false, doc)
 }
 
 // showCompareIn is showCompareWith for the document doc ("" the script).
-func showCompareIn(w *MainWindow, drafts []savedDraft, fromID, toID string, oc *outsideCopy, merging bool, doc string) *compareView {
+func showCompareIn(w *MainWindow, drafts []versions.Version, fromID, toID string, oc *outsideCopy, merging bool, doc string) *compareView {
 	cv := &compareView{w: w, drafts: drafts, at: -1, outside: oc, doc: doc}
 	if merging {
-		cv.merge = &mergeState{}
+		cv.merge = &versions.MergeState{}
 	}
 	cv.narrow = w.narrow
 	cv.labels, cv.ids = []string{nowLabelOf(w)}, []string{nowID}
@@ -236,7 +237,7 @@ func showCompareIn(w *MainWindow, drafts []savedDraft, fromID, toID string, oc *
 	next := widget.NewButtonWithIcon(T("Next Change"), dirIcon(theme.NavigateNextIcon()), func() { cv.step(1) })
 	closeButton := widget.NewButtonWithIcon(T("Close"), theme.CancelIcon(), func() { w.closeCompare() })
 	stepThrough := widget.NewButtonWithIcon(T("Step Through in the Script"), theme.MediaFastForwardIcon(), cv.stepThrough) // (revision_diffs.go)
-	if cv.narrow { // a phone: its icon, its name for a screen reader
+	if cv.narrow {                                                                                                         // a phone: its icon, its name for a screen reader
 		stepThrough.SetText("")
 		fyne.SetAccessibleLabel(stepThrough, T("Step Through in the Script"))
 	}
@@ -353,7 +354,7 @@ func (cv *compareView) version(id string, source bool) (string, error) {
 				return "", nil
 			}
 		}
-		data, err := w.extrasHome().readExtra(ref)
+		data, err := w.extrasHome().ReadExtra(ref)
 		if err != nil {
 			return "", err
 		}
@@ -626,7 +627,7 @@ func muted(s string) *widget.Label {
 // none yet, without one).
 func (w *MainWindow) compareDrafts() {
 	w.afterBundleWrites(func() {
-		ds, err := readDrafts(w.extrasHome())
+		ds, err := versions.ReadMain(w.extrasHome())
 		if err != nil {
 			showErrorDialog(err, w.fyneWindow)
 			return

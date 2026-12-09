@@ -171,8 +171,8 @@ func (w *MainWindow) livePreviewMode(mode string) {
 // previewPaper is the preview's paper, the Setup button's label.
 func (w *MainWindow) previewPaper() string {
 	if w.livePreviewShown() || w.markdown {
-		if p := w.markdownPageSetup(); p.paper != "" {
-			return paperName(p.paper)
+		if p := w.markdownPageSetup(); p.Paper != "" {
+			return paperName(p.Paper)
 		}
 		return T("Default Paper")
 	}

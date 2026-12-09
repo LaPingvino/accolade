@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // Issue Draft…, Record as Sent Out… and Withdraw Last Issue… asked in
@@ -88,7 +90,7 @@ func askIssueIn(f versionsFront) {
 		if t, ok := f.(*tuiSession); ok {
 			t.tell(T("Issuing %s…", set.Name))
 		}
-		issueIn(f, set, savedDraft{}, lockFrom, lockNow, func(_ savedDraft, err error) {
+		issueIn(f, set, versions.Version{}, lockFrom, lockNow, func(_ versions.Version, err error) {
 			if err != nil {
 				showErrorIn(f, fmt.Errorf(T("could not issue %s: %v"), set.Name, err))
 				return
@@ -111,14 +113,14 @@ func askSentOutIn(f versionsFront) {
 		askSentOutForHandOff(f, w.pendingHandOff)
 		return
 	}
-	h, err := readHistory(w.extrasHome())
+	h, err := versions.Read(w.extrasHome())
 	if err != nil {
 		showErrorIn(f, err)
 		return
 	}
 	var name, what string
 	if w.markdown {
-		name = T("Version %d", len(h.mainVersions())+1)
+		name = T("Version %d", len(h.MainVersions())+1)
 		what = T("Kept as it is now: strict and comparable, never changed. Compare it with the document later, or continue from it.")
 	} else {
 		chain, err := w.revisionChainNow()
@@ -150,7 +152,7 @@ func askSentOutIn(f versionsFront) {
 		{kind: askNote, note: draftsWhere(w)},
 	}
 	askerOf(f).askForm(askForm{title: T("Record as Sent Out"), ok: T("Record"), fields: fields}, func(fs []askField) {
-		recordSentOutIn(f, strings.TrimSpace(fs[1].text), strings.TrimSpace(fs[2].text), dateOf(fs[3].text), func(d savedDraft, err error) {
+		recordSentOutIn(f, strings.TrimSpace(fs[1].text), strings.TrimSpace(fs[2].text), dateOf(fs[3].text), func(d versions.Version, err error) {
 			if err != nil {
 				showErrorIn(f, fmt.Errorf(T("could not record it as sent out: %v"), err))
 				return
@@ -165,13 +167,13 @@ func askSentOutIn(f versionsFront) {
 // (issueIn: the scene numbers written into the headings, the revision
 // line, the pages locked again if they are locked); a Markdown
 // document's is its text as it is. done gets the version.
-func recordSentOutIn(f versionsFront, name, to string, day time.Time, done func(savedDraft, error)) {
+func recordSentOutIn(f versionsFront, name, to string, day time.Time, done func(versions.Version, error)) {
 	w := f.doc()
 	if w.settings != nil && to != "" {
 		w.settings.SetString(sentToPref, to)
 		_ = w.settings.Save()
 	}
-	finish := func(d savedDraft, err error) {
+	finish := func(d versions.Version, err error) {
 		if err == nil && w.shared != nil {
 			if e := f.scriptEditor(); e != nil {
 				w.shared.recordedHash = handOffHash(e.Text())
@@ -183,18 +185,18 @@ func recordSentOutIn(f versionsFront, name, to string, day time.Time, done func(
 		}
 	}
 	if w.markdown {
-		like := savedDraft{Name: name, Kind: kindIssue, To: to, Issued: day.Format("2006-01-02")}
-		f.addDraftLike(like, false, func(d savedDraft, _ bool, err error) { finish(d, err) })
+		like := versions.Version{Name: name, Kind: versions.KindIssue, To: to, Issued: day.Format("2006-01-02")}
+		f.addDraftLike(like, false, func(d versions.Version, _ bool, err error) { finish(d, err) })
 		return
 	}
 	chain, err := w.revisionChainNow()
 	if err != nil {
-		finish(savedDraft{}, err)
+		finish(versions.Version{}, err)
 		return
 	}
 	set := chain.nextSet(time.Now())
 	set.Date = day
-	issueIn(f, set, savedDraft{Name: name, To: to}, "", false, finish)
+	issueIn(f, set, versions.Version{Name: name, To: to}, "", false, finish)
 }
 
 // withdrawLastIn is Withdraw Last Issue…: what it does said, asked, done.

@@ -3,10 +3,9 @@
 package main
 
 import (
-	"github.com/LaPingvino/lexington/fountain"
-
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/structure"
+	"github.com/LaPingvino/lexington/fountain"
 )
 
 // session is a document being written in, whatever shows it: Accolade's

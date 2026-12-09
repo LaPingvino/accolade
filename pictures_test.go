@@ -15,7 +15,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 	"github.com/LaPingvino/lexington/pdf"
 
-	"github.com/LaPingvino/accolade/internal/images"
+	"github.com/LaPingvino/lexington/images"
 )
 
 // testPicture is a w × h PNG in two colours.
@@ -126,7 +126,7 @@ func TestDocumentPictures(t *testing.T) {
 		t.Error("Word has no picture")
 	}
 	page, _ := markdownHTMLWith(w.textEditor.Text(), "Harbour", p, nil)
-	alone := string(inlinePictures(page, p.pics))
+	alone := string(inlinePictures(page, p.Pics))
 	if strings.Count(alone, `src="data:image/png;base64,`) != 2 || !strings.Contains(alone, `<a href="https://example.com/w.png">Web</a>`) ||
 		!strings.Contains(alone, "lost.png") {
 		t.Errorf("the page to print: %s", alone)

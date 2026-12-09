@@ -5,7 +5,7 @@ package structure
 import (
 	"strings"
 
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // The units inside a scene as vim's and helix's text objects read them

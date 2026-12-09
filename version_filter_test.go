@@ -8,12 +8,13 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // A version is found by its name, who it is from, its colour (in the
 // interface's language too) and its date; every word typed must match.
 func TestVersionHaystack(t *testing.T) {
-	d := savedDraft{Name: "Pilot template", From: "Anna (producer)", To: "Studio", Colour: "Blue",
+	d := versions.Version{Name: "Pilot template", From: "Anna (producer)", To: "Studio", Colour: "Blue",
 		Date: time.Date(2026, 11, 20, 9, 30, 0, 0, time.Local)}
 	hay := versionHaystack(d)
 	for _, q := range []string{"", "pilot", "TEMPL", "anna", "blue", "studio", "2026-11", "20 Nov 2026", "pilot blue", "  anna   pilot "} {
@@ -26,7 +27,7 @@ func TestVersionHaystack(t *testing.T) {
 			t.Errorf("%q finds %q", q, hay)
 		}
 	}
-	if filterMatches(versionHaystack(savedDraft{Name: "Mine", From: meOrigin}), meOrigin) {
+	if filterMatches(versionHaystack(versions.Version{Name: "Mine", From: versions.Me}), versions.Me) {
 		t.Error("my own versions are found by the word kept for me")
 	}
 	defer setUILanguage("en")
@@ -42,10 +43,10 @@ var templateWords = []string{"Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxt
 // filterWindow is the Versions view's window with n versions more than
 // draftsShotWindow's two: "Template Alpha"…, the seventh from Rebecca in
 // Blue.
-func filterWindow(t *testing.T, n int) (*MainWindow, savedDraft) {
+func filterWindow(t *testing.T, n int) (*MainWindow, versions.Version) {
 	t.Helper()
 	w := draftsShotWindow(t, fyne.NewSize(1100, 700))
-	var reb savedDraft
+	var reb versions.Version
 	for i := 1; i <= n; i++ {
 		d, _ := saveDraftNow(t, w, "Template "+templateWords[i-1])
 		if i == 7 {
@@ -54,7 +55,7 @@ func filterWindow(t *testing.T, n int) (*MainWindow, savedDraft) {
 	}
 	if n >= 7 {
 		done := false
-		w.writeHistory(func(h *history) error {
+		w.writeHistory(func(h *versions.History) error {
 			for i := range h.Versions {
 				if h.Versions[i].ID == reb.ID {
 					h.Versions[i].From, h.Versions[i].Colour = "Rebecca", "Blue"

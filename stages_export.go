@@ -4,6 +4,7 @@ package main
 
 import (
 	"github.com/LaPingvino/lexington/fountain"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // The two versions one bundle exports (docs/LAYERS.md): the writer's
@@ -45,12 +46,12 @@ var writerStrip = fountain.StripOptions{SceneNumbers: true, Omitted: true}
 // (White) and its name, or the script now and "" before any issue.
 func (w *docFile) writerDraft(now string) (text, from string) {
 	h := w.extrasHome()
-	if ds, err := readIssues(h); err == nil {
+	if ds, err := versions.ReadIssues(h); err == nil {
 		for _, d := range ds {
-			if d.Kind != kindIssue {
+			if d.Kind != versions.KindIssue {
 				continue
 			}
-			if data, err := h.readExtra(d.Text); err == nil {
+			if data, err := h.ReadExtra(d.Text); err == nil {
 				text, _ = decodeScript(data)
 				return text, d.Name
 			}

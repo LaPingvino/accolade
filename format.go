@@ -3,14 +3,14 @@
 package main
 
 import (
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
-	"github.com/LaPingvino/lexington/rules"
 	"slices"
 
 	"strings"
 
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
+	"github.com/LaPingvino/lexington/rules"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // The Format menu: emphasis around the selection, the element of the

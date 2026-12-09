@@ -30,9 +30,9 @@ func TestRemoteNotUndone(t *testing.T) {
 	if want := len("FADE IN:\n\nINT. BARN - DAY\n\nRain"); b.Cursor() != want {
 		t.Errorf("cursor after undo %d, want %d", b.Cursor(), want)
 	}
-	b.Redo() // the space
+	b.Redo()                             // the space
 	b.Remote(0, len("FADE IN:\n\n"), "") // a peer takes theirs away again
-	b.Redo() // "hard"
+	b.Redo()                             // "hard"
 	if want := "INT. BARN - DAY\n\nRain hard falls. Thunder.\n"; b.Text() != want {
 		t.Errorf("redone to %q", b.Text())
 	}

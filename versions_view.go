@@ -18,6 +18,8 @@ import (
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	lb "github.com/LaPingvino/lexington/bundle"
+	"github.com/LaPingvino/lexington/versions"
 
 	"github.com/LaPingvino/accolade/internal/editor"
 )
@@ -35,10 +37,10 @@ import (
 // versionsView is the Versions middle tab.
 type versionsView struct {
 	w                                             *MainWindow
-	h                                             *history
+	h                                             *versions.History
 	err                                           error
 	official                                      string
-	rows                                          []savedDraft // newest first
+	rows                                          []versions.Version // newest first
 	selected                                      int
 	list                                          *ringList
 	box                                           *fyne.Container
@@ -170,7 +172,7 @@ func newVersionsView(w *MainWindow) *versionsView {
 			return
 		}
 		// a document's version chosen: it as it went out (versions_documents.go)
-		data, err := w.extrasHome().readExtra(d.Text)
+		data, err := w.extrasHome().ReadExtra(d.Text)
 		if err != nil {
 			showErrorDialog(fmt.Errorf(T("could not read the version %s: %v"), d.Name, err), w.fyneWindow)
 			return
@@ -180,7 +182,7 @@ func newVersionsView(w *MainWindow) *versionsView {
 	})
 	imp := widget.NewButtonWithIcon(T("Import as Version…"), theme.UploadIcon(), func() {
 		if vv.doc != "" && vv.h != nil {
-			w.importDocumentVersion(vv.h.docName(vv.doc))
+			w.importDocumentVersion(vv.h.DocName(vv.doc))
 			return
 		}
 		w.importAsVersion()
@@ -222,7 +224,7 @@ func newVersionsView(w *MainWindow) *versionsView {
 // refresh reads the history again and shows it.
 func (vv *versionsView) refresh() {
 	w := vv.w
-	vv.h, vv.err = readHistory(w.extrasHome())
+	vv.h, vv.err = versions.Read(w.extrasHome())
 	vv.where.SetText(draftsWhere(&w.docFile))
 	vv.rows, vv.official, vv.selected = nil, "", -1 // the newest chosen again
 	vv.filter.shown = vv.filter.shown[:0]           // rows of another document may come: none shown until applyFilter
@@ -231,11 +233,11 @@ func (vv *versionsView) refresh() {
 		vv.problem.Show()
 	} else {
 		vv.problem.Hide()
-		vv.official, _ = vv.h.officialLine()
+		vv.official, _ = vv.h.OfficialLine()
 	}
 	vv.followDocs()
 	if vv.err == nil {
-		vv.rows = slices.Clone(vv.h.orderedOf(vv.doc))
+		vv.rows = slices.Clone(vv.h.OrderedOf(vv.doc))
 		slices.Reverse(vv.rows)
 	}
 	if len(vv.rows) == 0 && vv.err == nil {
@@ -285,7 +287,7 @@ func (vv *versionsView) follow() {
 	}
 	vv.withdraw.Disable()
 	vv.withdraw.Hide()
-	if ok && !beside && !vv.w.markdown && sentOut(d) && d.Withdrawn == "" && d.Line == vv.official {
+	if ok && !beside && !vv.w.markdown && versions.SentOut(d) && d.Withdrawn == "" && d.Line == vv.official {
 		vv.withdraw.Show()
 		if vv.newestIssue() == d.ID {
 			vv.withdraw.Enable()
@@ -297,24 +299,24 @@ func (vv *versionsView) follow() {
 // withdrawn: the one Withdraw… takes.
 func (vv *versionsView) newestIssue() string {
 	for _, d := range vv.rows {
-		if sentOut(d) && d.Withdrawn == "" && d.Line == vv.official {
+		if versions.SentOut(d) && d.Withdrawn == "" && d.Line == vv.official {
 			return d.ID
 		}
 	}
 	return ""
 }
 
-func (vv *versionsView) chosen() (savedDraft, bool) {
+func (vv *versionsView) chosen() (versions.Version, bool) {
 	if vv.selected < 0 || vv.selected >= len(vv.rows) {
-		return savedDraft{}, false
+		return versions.Version{}, false
 	}
 	return vv.rows[vv.selected], true
 }
 
 // title is a version's first line: its name, ★ on the official line.
-func (vv *versionsView) title(d savedDraft) string {
+func (vv *versionsView) title(d versions.Version) string {
 	s := d.Name
-	if vv.official != "" && d.Line == vv.official && sentOut(d) && !vv.w.markdown && d.Document == "" { // a revision set
+	if vv.official != "" && d.Line == vv.official && versions.SentOut(d) && !vv.w.markdown && d.Document == "" { // a revision set
 		s += " ★"
 	}
 	return s
@@ -322,7 +324,7 @@ func (vv *versionsView) title(d savedDraft) string {
 
 // describe is a version's second line: what it is, when, who, what it
 // is based on.
-func (vv *versionsView) describe(d savedDraft) string {
+func (vv *versionsView) describe(d versions.Version) string {
 	parts := []string{versionKindWord(d, vv.w.rigid() && !vv.w.markdown)}
 	day := d.Date.Local().Format("2 Jan 2006, 15:04")
 	if d.Issued != "" {
@@ -331,7 +333,7 @@ func (vv *versionsView) describe(d savedDraft) string {
 		}
 	}
 	parts = append(parts, day)
-	if d.From != "" && d.From != meOrigin {
+	if d.From != "" && d.From != versions.Me {
 		parts = append(parts, T("from %s", d.From))
 	}
 	if d.To != "" {
@@ -340,14 +342,14 @@ func (vv *versionsView) describe(d savedDraft) string {
 	if len(d.Parents) > 0 {
 		var names []string
 		for _, p := range d.Parents {
-			if o, ok := vv.h.byID(p); ok {
+			if o, ok := vv.h.ByID(p); ok {
 				names = append(names, o.Name)
 			}
 		}
 		parts = append(parts, T("based on %s", strings.Join(names, " + ")))
 	}
 	if len(vv.h.Lines) > 1 {
-		parts = append(parts, T("line: %s", vv.h.lineName(d.Line)))
+		parts = append(parts, T("line: %s", vv.h.LineName(d.Line)))
 	}
 	if vv.h.Head == d.ID && vv.w.markdown {
 		parts = append(parts, T("the document continues from here"))
@@ -358,18 +360,18 @@ func (vv *versionsView) describe(d savedDraft) string {
 }
 
 // versionKindWord is a version's kind, as the style says it.
-func versionKindWord(d savedDraft, rigid bool) string {
-	switch historyKind(d) {
-	case tomlSent:
+func versionKindWord(d versions.Version, rigid bool) string {
+	switch versions.KindName(d) {
+	case versions.Sent:
 		if rigid {
 			return T("issued")
 		}
 		return T("sent out")
-	case tomlReceived:
+	case versions.ReceivedKind:
 		return T("received")
-	case tomlWithdrawn:
+	case versions.WithdrawnKind:
 		return T("withdrawn %s", d.Withdrawn)
-	case tomlSource:
+	case versions.SourceKind:
 		return T("source lock")
 	}
 	return T("saved")
@@ -379,7 +381,7 @@ func versionKindWord(d savedDraft, rigid bool) string {
 
 // versionTextView is a version opened: its text, read only.
 type versionTextView struct {
-	d   savedDraft
+	d   versions.Version
 	box fyne.CanvasObject
 	ed  *editor.ScriptEditor // a document's, to edit (versions_documents.go); nil the script's
 	// base is a document's text as last kept (its edits are what differs);
@@ -390,8 +392,8 @@ type versionTextView struct {
 
 // openVersionText opens version d's text, read only, in a middle tab
 // (one at a time: another replaces it).
-func (w *MainWindow) openVersionText(d savedDraft) {
-	data, err := w.extrasHome().readExtra(d.Text)
+func (w *MainWindow) openVersionText(d versions.Version) {
+	data, err := w.extrasHome().ReadExtra(d.Text)
 	if err != nil {
 		showErrorDialog(fmt.Errorf(T("could not read the version %s: %v"), d.Name, err), w.fyneWindow)
 		return
@@ -403,7 +405,7 @@ func (w *MainWindow) openVersionText(d savedDraft) {
 	head := bidiText(T("%s (read only: a version is never changed)", d.Name))
 	head.TextStyle.Bold = true
 	compare := widget.NewButtonWithIcon(T("Compare with Now"), res(compareIcon)(), func() {
-		ds, _ := readDrafts(w.extrasHome())
+		ds, _ := versions.ReadMain(w.extrasHome())
 		slices.Reverse(ds)
 		showCompare(w, ds, d.ID, nowID)
 	})
@@ -422,10 +424,10 @@ func (w *MainWindow) openVersionText(d savedDraft) {
 // Continue from Here.
 
 // askContinueFrom asks, then continues from version d.
-func (w *MainWindow) askContinueFrom(d savedDraft) { askContinueIn(w, d) }
+func (w *MainWindow) askContinueFrom(d versions.Version) { askContinueIn(w, d) }
 
 // continueFrom makes version d's text the script's (continueIn).
-func (w *MainWindow) continueFrom(d savedDraft, done func(error)) { continueIn(w, d, done) }
+func (w *MainWindow) continueFrom(d versions.Version, done func(error)) { continueIn(w, d, done) }
 
 // headStep tags Continue from Here's undo step: Undo puts the history's
 // head back where it was, Redo on the version continued from, so the
@@ -448,7 +450,7 @@ func (w *MainWindow) chooseContinue() {
 }
 
 // chooseVersion asks for one of the versions, newest first.
-func (w *MainWindow) chooseVersion(title, verb string, then func(savedDraft)) {
+func (w *MainWindow) chooseVersion(title, verb string, then func(versions.Version)) {
 	w.afterBundleWrites(func() { chooseVersionIn(w, title, verb, then) })
 }
 
@@ -457,14 +459,14 @@ func (w *MainWindow) chooseVersion(title, verb string, then func(savedDraft)) {
 // writeHistory changes the store's history.toml as edit says, checked
 // first (an error leaves it as it was); done (may be nil) gets the
 // error, on the UI goroutine.
-func (w *MainWindow) writeHistory(edit func(h *history) error, done func(error)) {
-	w.writeHistoryFiles(func(r extrasReader) ([]bundleFile, error) { return writeHistoryWith(r, edit) }, done)
+func (w *MainWindow) writeHistory(edit func(h *versions.History) error, done func(error)) {
+	w.writeHistoryFiles(func(r versions.Reader) ([]lb.File, error) { return versions.WriteWith(r, edit) }, done)
 }
 
 // writeHistoryFiles writes the files made from the store as it is: in a
 // bundle in the background, else where the plain script's extras are.
-func (w *MainWindow) writeHistoryFiles(filesOf func(r extrasReader) ([]bundleFile, error), done func(error)) {
-	w.writeStoreFiles(func(r extrasReader) ([]bundleFile, []string, error) {
+func (w *MainWindow) writeHistoryFiles(filesOf func(r versions.Reader) ([]lb.File, error), done func(error)) {
+	w.writeStoreFiles(func(r versions.Reader) ([]lb.File, []string, error) {
 		files, err := filesOf(r)
 		return files, nil, err
 	}, done)
@@ -473,7 +475,7 @@ func (w *MainWindow) writeHistoryFiles(filesOf func(r extrasReader) ([]bundleFil
 // writeStoreFiles writes the files made from the store as it is, and
 // takes away those gone: in a bundle in the background, else where the
 // plain script's extras are.
-func (w *MainWindow) writeStoreFiles(filesOf func(r extrasReader) ([]bundleFile, []string, error), done func(error)) {
+func (w *MainWindow) writeStoreFiles(filesOf func(r versions.Reader) ([]lb.File, []string, error), done func(error)) {
 	finish := func(err error) {
 		if done != nil {
 			done(err)
@@ -501,7 +503,7 @@ func (w *MainWindow) writeStoreFiles(filesOf func(r extrasReader) ([]bundleFile,
 // versionDetails is a version's Details…: its name, colour, who, when,
 // what it is based on, its line and whether that line is official. Its
 // text is never changed.
-func (w *MainWindow) versionDetails(h *history, d savedDraft) {
+func (w *MainWindow) versionDetails(h *versions.History, d versions.Version) {
 	if h == nil {
 		return
 	}
@@ -510,7 +512,7 @@ func (w *MainWindow) versionDetails(h *history, d savedDraft) {
 	colour := widget.NewEntry()
 	colour.SetText(d.Colour)
 	from := widget.NewEntry()
-	if d.From != meOrigin {
+	if d.From != versions.Me {
 		from.SetText(d.From)
 	}
 	from.SetPlaceHolder(T("me"))
@@ -519,9 +521,9 @@ func (w *MainWindow) versionDetails(h *history, d savedDraft) {
 	date := widget.NewEntry()
 	date.SetText(cmp.Or(d.Issued, d.Date.Local().Format("2006-01-02")))
 	none := T("(nothing)")
-	var others []savedDraft
+	var others []versions.Version
 	labels := []string{none}
-	for _, o := range h.orderedOf(d.Document) {
+	for _, o := range h.OrderedOf(d.Document) {
 		if o.ID != d.ID {
 			others = append(others, o)
 			labels = append(labels, draftLabel(o))
@@ -530,7 +532,7 @@ func (w *MainWindow) versionDetails(h *history, d savedDraft) {
 	basedOn := widget.NewSelect(labels, nil)
 	basedOn.SetSelectedIndex(0)
 	if len(d.Parents) > 0 {
-		if i := slices.IndexFunc(others, func(o savedDraft) bool { return o.ID == d.Parents[0] }); i >= 0 {
+		if i := slices.IndexFunc(others, func(o versions.Version) bool { return o.ID == d.Parents[0] }); i >= 0 {
 			basedOn.SetSelectedIndex(i + 1)
 		}
 	}
@@ -539,14 +541,14 @@ func (w *MainWindow) versionDetails(h *history, d savedDraft) {
 		lineIDs = append(lineIDs, l.ID)
 	}
 	line := widget.NewSelectEntry(lineIDs)
-	line.SetText(cmp.Or(d.Line, mainLine))
-	official, _ := h.officialLine()
+	line.SetText(cmp.Or(d.Line, versions.MainLine))
+	official, _ := h.OfficialLine()
 	officialCheck := widget.NewCheck(T("Its line is the official line (its sent-out versions are the revision sets)"), nil)
 	officialCheck.SetChecked(official != "" && official == d.Line)
 	items := []*widget.FormItem{
 		widget.NewFormItem(T("Name"), name),
 	}
-	if sentOut(d) || d.Received || d.Colour != "" {
+	if versions.SentOut(d) || d.Received || d.Colour != "" {
 		items = append(items, widget.NewFormItem(T("Colour"), colour))
 	}
 	items = append(items,
@@ -557,7 +559,7 @@ func (w *MainWindow) versionDetails(h *history, d savedDraft) {
 	if len(d.Parents) > 1 {
 		var more []string
 		for _, p := range d.Parents[1:] {
-			if o, ok := h.byID(p); ok {
+			if o, ok := h.ByID(p); ok {
 				more = append(more, o.Name)
 			}
 		}
@@ -579,23 +581,23 @@ func (w *MainWindow) versionDetails(h *history, d savedDraft) {
 		}
 		lineID := strings.TrimSpace(line.Text)
 		if lineID == "" {
-			lineID = mainLine
+			lineID = versions.MainLine
 		}
 		var parent string
 		if i := basedOn.SelectedIndex(); i > 0 {
 			parent = others[i-1].ID
 		}
-		w.writeHistory(func(h *history) error {
-			i := slices.IndexFunc(h.Versions, func(v savedDraft) bool { return v.ID == d.ID })
+		w.writeHistory(func(h *versions.History) error {
+			i := slices.IndexFunc(h.Versions, func(v versions.Version) bool { return v.ID == d.ID })
 			if i < 0 {
 				return fmt.Errorf(T("the drafts store has no %s"), d.ID)
 			}
 			v := &h.Versions[i]
 			v.Name = cmp.Or(strings.TrimSpace(name.Text), v.Name)
 			v.Colour = strings.TrimSpace(colour.Text)
-			v.From = cmp.Or(strings.TrimSpace(from.Text), meOrigin)
+			v.From = cmp.Or(strings.TrimSpace(from.Text), versions.Me)
 			v.To = strings.TrimSpace(to.Text)
-			if v.Issued != "" || sentOut(*v) {
+			if v.Issued != "" || versions.SentOut(*v) {
 				v.Issued = day.Format("2006-01-02")
 			} else if day.Format("2006-01-02") != v.Date.Local().Format("2006-01-02") {
 				local := v.Date.Local()
@@ -612,7 +614,7 @@ func (w *MainWindow) versionDetails(h *history, d savedDraft) {
 			}
 			v.Parents = slices.Compact(ps)
 			v.Line = lineID
-			h.ensureLine(lineID)
+			h.EnsureLine(lineID)
 			if !w.markdown && d.Document == "" {
 				switch {
 				case officialCheck.Checked:
@@ -660,9 +662,9 @@ func (w *MainWindow) editHistoryFile() {
 		cancel := widget.NewButtonWithIcon(T("Cancel"), theme.CancelIcon(), func() { d.Hide() })
 		save.OnTapped = func() {
 			text := []byte(entry.Text)
-			h, err := parseHistory(text)
+			h, err := versions.Parse(text)
 			if err == nil {
-				err = h.check(text, home)
+				err = h.Check(text, home)
 			}
 			if err != nil {
 				problem.SetText(err.Error())
@@ -694,9 +696,9 @@ func (vv *versionsView) followDocs() {
 	vv.docIDs = []string{""}
 	labels := []string{w.mainDocLabel()}
 	if vv.h != nil {
-		for _, id := range vv.h.documentIDs() {
+		for _, id := range vv.h.DocumentIDs() {
 			vv.docIDs = append(vv.docIDs, id)
-			labels = append(labels, vv.h.docName(id))
+			labels = append(labels, vv.h.DocName(id))
 		}
 	}
 	if !slices.Contains(vv.docIDs, vv.doc) {
