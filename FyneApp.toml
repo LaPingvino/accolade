@@ -4,6 +4,6 @@ Website = "https://github.com/LaPingvino/accolade"
 Icon = "Icon.png"
 Name = "Accolade"
 ID = "eu.kiefte.Accolade"
-Version = "0.28.0"
-Build = 28
+Version = "0.29.0"
+Build = 29
 
