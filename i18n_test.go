@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"fmt"
 	"go/ast"
+	"go/build"
 	"go/parser"
 	"go/token"
 	"os"
@@ -118,18 +119,33 @@ func registryStrings() []string {
 	return out
 }
 
+// i18nLexington are Lexington's packages whose messages Accolade shows,
+// translated through msgs (i18n.go): their keys are Accolade's too.
+var i18nLexington = []string{"github.com/LaPingvino/lexington/versions", "github.com/LaPingvino/lexington/mddoc"}
+
 // i18nScan reads the package's code: the strings given to T, TN and TL,
-// and every other literal that looks like interface text, by file.
+// and every other literal that looks like interface text, by file; and
+// the keys of i18nLexington's (their other literals are not Accolade's).
 func i18nScan(t *testing.T) (keys map[string]i18nKey, others map[string][]string) {
 	t.Helper()
 	files, _ := filepath.Glob("*.go")
+	own := len(files)
+	for _, p := range i18nLexington {
+		pkg, err := build.Import(p, ".", build.FindOnly)
+		if err != nil {
+			t.Fatal(err)
+		}
+		more, _ := filepath.Glob(filepath.Join(pkg.Dir, "*.go"))
+		files = append(files, more...)
+	}
 	fset := token.NewFileSet()
 	keys = map[string]i18nKey{}
 	others = map[string][]string{}
-	for _, f := range files {
+	for fi, f := range files {
 		if strings.HasSuffix(f, "_test.go") {
 			continue
 		}
+		lexington := fi >= own
 		af, err := parser.ParseFile(fset, f, nil, parser.SkipObjectResolution)
 		if err != nil {
 			t.Fatal(err)
@@ -221,7 +237,7 @@ func i18nScan(t *testing.T) (keys map[string]i18nKey, others map[string][]string
 					return true
 				}
 				s, err := strconv.Unquote(x.Value)
-				if err == nil && uiLike(s) {
+				if err == nil && uiLike(s) && !lexington {
 					others[f] = append(others[f], s)
 				}
 			}

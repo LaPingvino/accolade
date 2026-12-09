@@ -322,8 +322,8 @@ func TestTUIPageSetupMarkdown(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	path := filepath.Join(t.TempDir(), "notes.md")
 	os.WriteFile(path, []byte("# Notes\n\nSome text.[^1]\n\n[^1]: A note.\n"), 0o644)
-	(mdPageSetup{}).writeTo(w.settings) // (from the defaults: a window's settings may be another test's)
-	t.Cleanup(func() { (mdPageSetup{}).writeTo(w.settings) })
+	writePageSetup(mdPageSetup{}, w.settings) // (from the defaults: a window's settings may be another test's)
+	t.Cleanup(func() { writePageSetup(mdPageSetup{}, w.settings) })
 	m, ts := tuiOn(t, w.settings, path)
 	if !ts.markdown {
 		t.Fatal("not a Markdown document")
@@ -337,10 +337,10 @@ func TestTUIPageSetupMarkdown(t *testing.T) {
 	tuiTo(t, m, "Alt text as caption")
 	tuiType(m, " <C-s>")
 	got := ts.markdownPageSetup()
-	got.pics = nil
+	got.Pics = nil
 
 	// the window's dialog, the same chosen, from the defaults
-	(mdPageSetup{}).writeTo(w.settings)
+	writePageSetup(mdPageSetup{}, w.settings)
 	w.markdown = true
 	d := w.newMarkdownPageSetup(nil)
 	d.paper.SetSelected("A5")
@@ -350,8 +350,8 @@ func TestTUIPageSetupMarkdown(t *testing.T) {
 	d.captions.SetChecked(true)
 	d.ok.OnTapped()
 	want := w.docFile.markdownPageSetup()
-	want.pics = nil
-	if !reflect.DeepEqual(got, want) || got.paper != "a5" || !got.titlePage || !got.altCaptions || !got.notesPerChapter {
+	want.Pics = nil
+	if !reflect.DeepEqual(got, want) || got.Paper != "a5" || !got.TitlePage || !got.AltCaptions || !got.NotesPerChapter {
 		t.Errorf("the terminal kept %+v, the window %+v", got, want)
 	}
 }

@@ -18,10 +18,12 @@ import (
 	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/layout"
 	"github.com/LaPingvino/accolade/internal/editor"
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
-	"github.com/LaPingvino/accolade/internal/pace"
 	"github.com/LaPingvino/accolade/internal/tooltip"
+	lb "github.com/LaPingvino/lexington/bundle"
 	"github.com/LaPingvino/lexington/fountain"
+	"github.com/LaPingvino/lexington/pace"
+	"github.com/LaPingvino/lexington/syntax"
+	"github.com/LaPingvino/lexington/versions"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
@@ -625,7 +627,7 @@ func (w *MainWindow) showOpened(r opened) {
 	warn := false
 	if r.before != "" { // the draft kept of the text before: with the source it had, in a .highland said once
 		src = w.draftSource()
-		warn = w.warnsHighland(r.path, []bundleFile{{draftsIndexName, nil}})
+		warn = w.warnsHighland(r.path, []lb.File{{Name: versions.IndexName, Data: nil}})
 	}
 	text, said, err := w.keepOpened(text, r, src, warn)
 	if warn && err == nil {
@@ -738,7 +740,7 @@ func readInBackground[R any](w *MainWindow, filePath, what string,
 		defer close(finished)
 		defer cancel()
 		res, skipped, err := read(ctx, func(n, pages int) {
-			pace.YieldNow() // the browser's page draws and takes input meanwhile (internal/pace)
+			pace.YieldNow() // the browser's page draws and takes input meanwhile (Lexington's pace)
 			uiDo(func() {
 				bar.SetValue(float64(n) / float64(max(pages, 1)))
 				label.SetText(T("Read %d of %d pages", n, pages))
@@ -831,7 +833,7 @@ func (w *MainWindow) writeScript(filePath string, data, native []byte) error {
 		if w.bundle == nil { // and its source (relocate.go)
 			source = w.carrySource
 		}
-		warn := w.warnsHighland(filePath, extra) || (source != nil && w.warnsHighland(filePath, []bundleFile{{bundleSourceName, source}}))
+		warn := w.warnsHighland(filePath, extra) || (source != nil && w.warnsHighland(filePath, []lb.File{{Name: bundleSourceName, Data: source}}))
 		w.plainBundle = ""
 		save.extra, save.source, save.highlandWarned = extra, source, warn
 		// in the background (bundle_queue.go): an error makes the script

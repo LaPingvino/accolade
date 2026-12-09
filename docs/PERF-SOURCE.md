@@ -82,7 +82,7 @@ Also to look at with these fixes: an occasional data race between the autosave t
 
 Native numbers come from this VPS, which was under load, so they are rough. Wasm numbers come from node, with
 `GOOS=js GOARCH=wasm go test -c`, a small page shim and 5 runs each. In the browser most of the remaining slow work
-runs in the background now, and pauses for 1 ms every ~20 ms (internal/pace).
+runs in the background now, and pauses for 1 ms every ~20 ms (Lexington's pace).
 
 | Hotspot | Before | After |
 |---|---|---|

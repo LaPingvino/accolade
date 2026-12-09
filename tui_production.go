@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	lexreport "github.com/LaPingvino/lexington/report"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // Production as text in the terminal (docs/TUI.md), through the window's
@@ -149,13 +150,13 @@ func (t *tuiSession) revisedPages(arg string) error {
 
 // compareLastIssue compares the last issue with the script now.
 func (t *tuiSession) compareLastIssue() error {
-	ds, err := readIssues(t.extrasHome())
+	ds, err := versions.ReadIssues(t.extrasHome())
 	if err != nil {
 		return err
 	}
-	var last *savedDraft
+	var last *versions.Version
 	for _, d := range ds {
-		if d.Kind == kindIssue && d.Withdrawn == "" { // the marks' last issue
+		if d.Kind == versions.KindIssue && d.Withdrawn == "" { // the marks' last issue
 			last = &d
 		}
 	}

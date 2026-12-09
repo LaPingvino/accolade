@@ -10,8 +10,9 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/lexington/versions"
 
-	"github.com/LaPingvino/accolade/internal/scriptdiff"
+	"github.com/LaPingvino/lexington/scriptdiff"
 )
 
 // Merge Changes… in the Compare middle tab (merge.go has the rest): the
@@ -21,37 +22,12 @@ import (
 // Merge Taken writes what was taken, and only that, as a new draft. The
 // Compare tab has Take, Leave, Take Scene and Merge on the change in view.
 
-// mergeState is a merge's: what was compared, and what is taken.
-type mergeState struct {
-	from   string // theirs' name, as the drafts say it
-	baseID string
-	// theirsID is theirs' version when it is one (Merge into Now… on a
-	// received version), "" for a copy from outside
-	theirsID string
-	ours     string // the script as compared
-	// lossy: theirs is a copy without Fountain's outline and notes (FDX)
-	lossy bool
-	m     *scriptdiff.Merge
-	take  map[int]bool
-	edits map[int]string // a conflict's own text, edited
-	// what was compared: the versions' ids and texts
-	key          string
-	base, theirs string
-}
-
-// Choices of a change.
-const (
-	choiceTake  = "Take"
-	choiceLeave = "Leave"
-	choiceEdit  = "Edit"
-)
-
 // outsideLabel is how the versions' lists name a copy from outside.
 func outsideLabel(oc *outsideCopy) string { return oc.name + " (file)" }
 
 // showMerge merges the copy oc into the script now, from the base
 // baseID (nowID: the script now), in the Compare middle tab.
-func showMerge(w *MainWindow, drafts []savedDraft, baseID string, oc *outsideCopy) *compareView {
+func showMerge(w *MainWindow, drafts []versions.Version, baseID string, oc *outsideCopy) *compareView {
 	cv := showCompareWith(w, drafts, baseID, outsideID, oc, true)
 	if baseID == nowID && len(drafts) == 0 {
 		w.setStatus(T("No drafts to find its base in: compared with the script now, so every difference is theirs"))
@@ -132,17 +108,17 @@ func (cv *compareView) showMerged() {
 	opts := w.mergeOptions(theirs, lossy)
 	key := baseID + "\x00" + theirsID
 	ms := cv.merge
-	if ms.key != key || ms.ours != ours || ms.base != base || ms.theirs != theirs {
-		*ms = mergeState{key: key, ours: ours, base: base, theirs: theirs, baseID: baseID, lossy: lossy, take: map[int]bool{}, edits: map[int]string{}}
+	if ms.Key != key || ms.Ours != ours || ms.Base != base || ms.Theirs != theirs {
+		*ms = versions.MergeState{Key: key, Ours: ours, Base: base, Theirs: theirs, BaseID: baseID, Lossy: lossy, Take: map[int]bool{}, Edits: map[int]string{}}
 	}
-	ms.from = fromUI(cv.to.Selected)
-	ms.theirsID = ""
+	ms.From = fromUI(cv.to.Selected)
+	ms.TheirsID = ""
 	if theirsID == outsideID && cv.outside != nil {
-		ms.from = cv.outside.name
+		ms.From = cv.outside.name
 	} else if theirsID != nowID && theirsID != outsideID {
-		ms.theirsID = theirsID
+		ms.TheirsID = theirsID
 		if d, ok := cv.draftByID(theirsID); ok {
-			ms.from = d.Name
+			ms.From = d.Name
 		}
 	}
 	cv.gen++
@@ -152,7 +128,7 @@ func (cv *compareView) showMerged() {
 		return scriptdiff.NewMerge(base, ours, theirs, opts)
 	}, func(m *scriptdiff.Merge) {
 		if gen == cv.gen {
-			ms.m = m
+			ms.M = m
 			cv.renderMerge()
 		}
 	})
@@ -161,14 +137,14 @@ func (cv *compareView) showMerged() {
 // renderMerge shows the changes by scene, each with its choice.
 func (cv *compareView) renderMerge() {
 	ms := cv.merge
-	m := ms.m
+	m := ms.M
 	cv.body.RemoveAll()
 	cv.changes, cv.titles, cv.changeIDs, cv.at = nil, nil, nil, -1
 	cv.choices = map[int]*widget.RadioGroup{}
 	cv.scroll.Offset.Y = 0
 	cv.rows = nil
 	if len(m.Changes) == 0 {
-		cv.summary.SetText(ms.summary())
+		cv.summary.SetText(ms.Summary())
 		cv.updateMerge()
 		return
 	}
@@ -179,7 +155,7 @@ func (cv *compareView) renderMerge() {
 			cv.body.Add(muted(T("⋯ %s not shown: merge these first, then Merge Changes… again", TN(len(m.Changes)-shown, "%d more change", "%d more changes"))))
 			break
 		}
-		title := ms.sceneTitle(si)
+		title := ms.SceneTitle(si)
 		h := wrappedLabel(title)
 		h.TextStyle.Bold = true
 		all := widget.NewButtonWithIcon(T("Take All From This Scene"), theme.ContentAddIcon(), func() { cv.takeScene(si) })
@@ -256,21 +232,21 @@ func (cv *compareView) changeRow(c scriptdiff.Change, side bool) fyne.CanvasObje
 		}
 		text = diffRow(scriptdiff.Row{Kind: scriptdiff.Changed, Old: c.Ours, New: c.Theirs, Words: words}, side)
 	}
-	options := []string{choiceTake, choiceLeave}
-	if editable(c) {
-		options = append(options, choiceEdit)
+	options := []string{versions.ChoiceTake, versions.ChoiceLeave}
+	if versions.Editable(c) {
+		options = append(options, versions.ChoiceEdit)
 	}
 	var edit *widget.Entry
-	if editable(c) {
+	if versions.Editable(c) {
 		edit = widget.NewMultiLineEntry()
 		edit.Wrapping = fyne.TextWrapWord
 		edit.SetText(c.Theirs)
-		if e, ok := ms.edits[c.ID]; ok {
+		if e, ok := ms.Edits[c.ID]; ok {
 			edit.SetText(e)
 		}
 		edit.OnChanged = func(s string) {
-			if _, ok := ms.edits[c.ID]; ok {
-				ms.edits[c.ID] = s
+			if _, ok := ms.Edits[c.ID]; ok {
+				ms.Edits[c.ID] = s
 			}
 		}
 		edit.SetMinRowsVisible(3)
@@ -279,16 +255,16 @@ func (cv *compareView) changeRow(c scriptdiff.Change, side bool) fyne.CanvasObje
 	radio.Horizontal = true
 	radio.Required = true
 	fyne.SetAccessibleLabel(radio, strings.TrimSuffix(changeWhat(c), ":"))
-	radio.Selected = T(ms.choice(c.ID))
+	radio.Selected = T(ms.Choice(c.ID))
 	radio.OnChanged = func(s string) {
 		s = fromUI(s)
 		edited := ""
 		if edit != nil {
 			edited = edit.Text
 		}
-		ms.choose(c.ID, s, edited)
+		ms.Choose(c.ID, s, edited)
 		if edit != nil {
-			setVisible(edit, s == choiceEdit)
+			setVisible(edit, s == versions.ChoiceEdit)
 		}
 		cv.updateMerge()
 	}
@@ -299,7 +275,7 @@ func (cv *compareView) changeRow(c scriptdiff.Change, side bool) fyne.CanvasObje
 	}
 	box.Add(radio)
 	if edit != nil {
-		setVisible(edit, fromUI(radio.Selected) == choiceEdit)
+		setVisible(edit, fromUI(radio.Selected) == versions.ChoiceEdit)
 		box.Add(edit)
 	}
 	return box
@@ -345,17 +321,17 @@ func bothWays(c scriptdiff.Change, side bool) fyne.CanvasObject {
 // updateMerge says how many are taken, Merge Taken on or off.
 func (cv *compareView) updateMerge() {
 	ms := cv.merge
-	if ms == nil || ms.m == nil {
+	if ms == nil || ms.M == nil {
 		return
 	}
-	cv.mergeBtn.SetText(ms.mergeLabel())
-	if scriptdiff.Taken(ms.take, ms.edits) == 0 {
+	cv.mergeBtn.SetText(mergeLabel(ms))
+	if scriptdiff.Taken(ms.Take, ms.Edits) == 0 {
 		cv.mergeBtn.Disable()
 	} else {
 		cv.mergeBtn.Enable()
 	}
-	if len(ms.m.Changes) > 0 {
-		cv.summary.SetText(ms.summary())
+	if len(ms.M.Changes) > 0 {
+		cv.summary.SetText(ms.Summary())
 	}
 	cv.w.ribbonRefresh()
 }
@@ -379,10 +355,10 @@ func (cv *compareView) choose(id int, choice string) {
 }
 
 // takeCurrent takes the change in view and goes to the next.
-func (cv *compareView) takeCurrent() { cv.decideCurrent(choiceTake) }
+func (cv *compareView) takeCurrent() { cv.decideCurrent(versions.ChoiceTake) }
 
 // leaveCurrent leaves it and goes to the next.
-func (cv *compareView) leaveCurrent() { cv.decideCurrent(choiceLeave) }
+func (cv *compareView) leaveCurrent() { cv.decideCurrent(versions.ChoiceLeave) }
 
 func (cv *compareView) decideCurrent(choice string) {
 	id := cv.current()
@@ -394,19 +370,19 @@ func (cv *compareView) decideCurrent(choice string) {
 	if cv.at < len(cv.changeIDs)-1 {
 		cv.step(1)
 	} else {
-		cv.w.setStatus(T("%s the last change: Merge Taken writes what is taken", map[string]string{choiceTake: T("Took"), choiceLeave: TC("left alone", "Left")}[choice]))
+		cv.w.setStatus(T("%s the last change: Merge Taken writes what is taken", map[string]string{versions.ChoiceTake: T("Took"), versions.ChoiceLeave: TC("left alone", "Left")}[choice]))
 	}
 }
 
 // takeScene takes every change in scene si.
 func (cv *compareView) takeScene(si int) {
-	if cv.merge == nil || cv.merge.m == nil || si < 0 || si >= len(cv.merge.m.Scenes) {
+	if cv.merge == nil || cv.merge.M == nil || si < 0 || si >= len(cv.merge.M.Scenes) {
 		return
 	}
-	ids := cv.merge.m.Scenes[si].Changes
-	said := cv.merge.takeSceneOf(si)
+	ids := cv.merge.M.Scenes[si].Changes
+	said := takeSceneOf(cv.merge, si)
 	for _, id := range ids {
-		cv.choose(id, cv.merge.choice(id)) // the rows as chosen
+		cv.choose(id, cv.merge.Choice(id)) // the rows as chosen
 	}
 	cv.w.setStatus(said)
 }
@@ -421,7 +397,7 @@ func cmpTitle(h string) string {
 // takeCurrentScene is Take Scene: the change in view's scene, all of it.
 func (cv *compareView) takeCurrentScene() {
 	if id := cv.current(); id >= 0 {
-		cv.takeScene(cv.merge.m.Changes[id].Scene)
+		cv.takeScene(cv.merge.M.Changes[id].Scene)
 	}
 }
 
@@ -445,10 +421,10 @@ func (cv *compareView) doMerge() {
 
 // draftByID is the version with id among those compared (ok false if
 // none).
-func (cv *compareView) draftByID(id string) (savedDraft, bool) {
-	i := slices.IndexFunc(cv.drafts, func(d savedDraft) bool { return d.ID == id })
+func (cv *compareView) draftByID(id string) (versions.Version, bool) {
+	i := slices.IndexFunc(cv.drafts, func(d versions.Version) bool { return d.ID == id })
 	if i < 0 {
-		return savedDraft{}, false
+		return versions.Version{}, false
 	}
 	return cv.drafts[i], true
 }

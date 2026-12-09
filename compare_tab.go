@@ -4,8 +4,7 @@ package main
 
 import (
 	"fyne.io/fyne/v2/theme"
-
-	"github.com/LaPingvino/accolade/internal/scriptdiff"
+	"github.com/LaPingvino/lexington/scriptdiff"
 )
 
 // The Compare tab (LOOP.md, CONTEXTUAL RIBBON TABS (6)): the ribbon's
@@ -29,7 +28,7 @@ func (w *MainWindow) compareEnv(e *cmdEnv) {
 	e.compare = w.compare != nil && w.mid.shown == "compare"
 	e.compareChanged = e.compare && len(w.compare.changes) > 0
 	e.merging = e.compare && w.compare.merge != nil
-	e.mergeTaken = e.merging && w.compare.merge.m != nil && scriptdiff.Taken(w.compare.merge.take, w.compare.merge.edits) > 0
+	e.mergeTaken = e.merging && w.compare.merge.M != nil && scriptdiff.Taken(w.compare.merge.Take, w.compare.merge.Edits) > 0
 	if e.compare {
 		_, e.compareVersion = w.compare.stepVersion()
 	}

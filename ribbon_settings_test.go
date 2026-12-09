@@ -3,12 +3,13 @@
 package main
 
 import (
-	"fyne.io/fyne/v2"
-	"github.com/LaPingvino/lexington/lex"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
+
+	"fyne.io/fyne/v2"
+	"github.com/LaPingvino/lexington/lex"
 )
 
 // pressMenuItem runs the item labelled label of command id's submenu.

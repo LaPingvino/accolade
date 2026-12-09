@@ -16,11 +16,11 @@ import (
 	"fyne.io/fyne/v2"
 	"golang.org/x/image/font/sfnt"
 
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
 	lexfont "github.com/LaPingvino/lexington/font"
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/pdf"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // What each language's sample reads as: its headings, cues and

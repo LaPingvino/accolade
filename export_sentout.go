@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // The Export dialog's "Record as sent out" (versions_commands.go): the
@@ -85,7 +86,7 @@ func (ed *ExportDialog) recordThenExport() {
 		name = chain.nextSet(time.Now()).Name
 	}
 	// who it went to is not asked here: left empty rather than guessed
-	w.recordSentOut(name, "", time.Now(), func(d savedDraft, err error) {
+	w.recordSentOut(name, "", time.Now(), func(d versions.Version, err error) {
 		if err != nil {
 			showErrorDialog(fmt.Errorf(T("could not record it as sent out: %v"), err), w.fyneWindow)
 			return
@@ -100,10 +101,10 @@ func (ed *ExportDialog) recordNow() {
 	ed.recordAfter = false
 	w := ed.window
 	name := T("Version %d", 1)
-	if h, err := readHistory(w.extrasHome()); err == nil {
-		name = T("Version %d", len(h.mainVersions())+1)
+	if h, err := versions.Read(w.extrasHome()); err == nil {
+		name = T("Version %d", len(h.MainVersions())+1)
 	}
-	w.recordSentOut(name, "", time.Now(), func(d savedDraft, err error) {
+	w.recordSentOut(name, "", time.Now(), func(d versions.Version, err error) {
 		if err != nil {
 			showErrorDialog(fmt.Errorf(T("could not record it as sent out: %v"), err), w.fyneWindow)
 			return

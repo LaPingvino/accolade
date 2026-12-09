@@ -6,10 +6,11 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
-	"github.com/LaPingvino/accolade/internal/images"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/LaPingvino/lexington/images"
 )
 
 // docFile is a document's file as Accolade keeps it while it is written

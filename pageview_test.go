@@ -421,7 +421,7 @@ func TestMarkdownPDFNative(t *testing.T) {
 	if m := markdownPDFMissing(mdPagesDoc, nil); m != "" {
 		t.Fatalf("missing: %s", m)
 	}
-	if err := exportMarkdownWith(mdPagesDoc, "The Lighthouse Keeper", out, "pdf", mdPageSetup{paper: "letter", titlePage: true},
+	if err := exportMarkdownWith(mdPagesDoc, "The Lighthouse Keeper", out, "pdf", mdPageSetup{Paper: "letter", TitlePage: true},
 		markdownTitlePage(mdPagesDoc, "x.md")); err != nil {
 		t.Fatal(err)
 	}

@@ -13,8 +13,8 @@ import (
 	"github.com/LaPingvino/lexington/lex"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/accolade/internal/pace"
 	"github.com/LaPingvino/accolade/internal/storyread"
+	"github.com/LaPingvino/lexington/pace"
 )
 
 // Suggestions while writing (docs/ADAPTATION.md, section 5): the

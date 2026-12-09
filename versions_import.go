@@ -4,7 +4,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -14,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LaPingvino/accolade/internal/overlay"
-	"github.com/LaPingvino/accolade/internal/scriptdiff"
 	"github.com/LaPingvino/lexington/lex"
+	"github.com/LaPingvino/lexington/overlay"
 	"github.com/LaPingvino/lexington/pdfin"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // Import as Version (docs/help/versions.md, the production map's §5.6):
@@ -31,7 +30,7 @@ import (
 // colours Lexington reads from the pages' headers and the title page,
 // pdfin.ReadRevisions), each based on the one before; their sets are
 // their colours, and the marks they came with (a PDF's *, an FDX's
-// revision marks) are kept beside each one (savedDraft.Marks). Its line
+// revision marks) are kept beside each one (versions.Version.Marks). Its line
 // becomes the official one if none is yet, or if chosen.
 //
 // A received version is compared like any (Compare…), and its changes
@@ -42,15 +41,12 @@ const receivedFromPref = "received-from"
 
 // receivedFile is a file from someone else as read for Import as Version.
 type receivedFile struct {
-	path, name string
-	text       string
-	sets       []lex.RevisionSet // the sets it names, oldest first
-	marks      []importedMark    // its marked lines, by line of text
-	date       time.Time         // its latest set's, else the file's
-	dated      bool              // date is its set's, not the file's
-	// colour: the set it is (its latest), "" none; guessed: the
-	// order's first, given to a series' first that names none (White)
-	colour  string
+	// Received is what the version keeps of it: its name, text, sets and
+	// marks, its date (Dated: its set's, not the file's), the set it is
+	versions.Received
+	path string
+	// guessed: its colour is the order's first, given to a series' first
+	// that names none (White)
 	guessed bool
 	// pages: a PDF's pages as printed (versions_overlay.go); overlaid:
 	// its text is its revised pages put over the version named so
@@ -61,13 +57,21 @@ type receivedFile struct {
 	pagesOnly bool
 }
 
-// title is how the import names the version: its set, else the file's
-// name without its extension.
-func (f *receivedFile) title() string {
-	if f.colour != "" {
-		return f.colour
+// receivedPlan is what Import as Version does with the files read:
+// Lexington's plan (versions.Plan), the files as Accolade read them.
+type receivedPlan struct {
+	versions.Plan
+	files []*receivedFile // in order
+}
+
+// plan is the plan with its files, as versions.ImportReceived takes it.
+func (p receivedPlan) plan() versions.Plan {
+	q := p.Plan
+	q.Files = nil
+	for _, f := range p.files {
+		q.Files = append(q.Files, &f.Received)
 	}
-	return strings.TrimSuffix(f.name, filepath.Ext(f.name))
+	return q
 }
 
 // importVersionExtensions are the files Import as Version reads: a
@@ -118,20 +122,20 @@ var errNoPictures = errors.New("pictures are not kept in a version")
 // pages (in the text's production block); any other file as Merge
 // Changes… reads it (outside, on the UI goroutine: fast).
 func (rr receivedReader) read(ctx context.Context, path string) (*receivedFile, error) {
-	f := &receivedFile{path: path, name: filepath.Base(path)}
+	f := &receivedFile{path: path, Received: versions.Received{Name: filepath.Base(path)}}
 	ext := strings.ToLower(filepath.Ext(path))
 	var err error
 	switch {
 	case rr.markdown && ext == ".pdf":
-		f.text, _, err = importProsePDF(ctx, path, rr.ocrLang, rr.ocrText, nil)
+		f.Text, _, err = importProsePDF(ctx, path, rr.ocrLang, rr.ocrText, nil)
 	case rr.markdown && slices.Contains([]string{".docx", ".odt", ".html", ".htm", ".xhtml"}, ext):
-		f.text, _, _, err = toMarkdownSaving(path, func(string, []byte) (string, error) { return "", errNoPictures })
+		f.Text, _, _, err = toMarkdownSaving(path, func(string, []byte) (string, error) { return "", errNoPictures })
 	case rr.outside == nil && (rr.markdown || ext != ".pdf" && ext != ".fdx" && !isFDRFile(path)):
 		err = errors.New(T("not a file this document reads"))
 	case rr.markdown:
 		var oc *outsideCopy
 		if oc, err = rr.outside(path); err == nil {
-			f.text = oc.text
+			f.Text = oc.text
 		}
 	case ext == ".pdf":
 		err = rr.readPDF(ctx, f)
@@ -140,27 +144,27 @@ func (rr receivedReader) read(ctx context.Context, path string) (*receivedFile, 
 	default:
 		var oc *outsideCopy
 		if oc, err = rr.outside(path); err == nil {
-			f.text = oc.text
+			f.Text = oc.text
 		}
 	}
 	if err != nil {
-		return nil, fmt.Errorf(T("could not read %s: %v"), f.name, err)
+		return nil, fmt.Errorf(T("could not read %s: %v"), f.Name, err)
 	}
-	if strings.TrimSpace(f.text) == "" {
-		return nil, fmt.Errorf(T("%s has no text Accolade can read"), f.name)
+	if strings.TrimSpace(f.Text) == "" {
+		return nil, fmt.Errorf(T("%s has no text Accolade can read"), f.Name)
 	}
-	for i, s := range f.sets { // a day, as written on the page: midnight here
+	for i, s := range f.Sets { // a day, as written on the page: midnight here
 		if !s.Date.IsZero() {
-			f.sets[i].Date = time.Date(s.Date.Year(), s.Date.Month(), s.Date.Day(), 0, 0, 0, 0, time.Local)
+			f.Sets[i].Date = time.Date(s.Date.Year(), s.Date.Month(), s.Date.Day(), 0, 0, 0, 0, time.Local)
 		}
 	}
-	if n := len(f.sets); n > 0 {
-		f.colour, f.date = f.sets[n-1].Name, f.sets[n-1].Date
-		f.dated = !f.date.IsZero()
+	if n := len(f.Sets); n > 0 {
+		f.Colour, f.Date = f.Sets[n-1].Name, f.Sets[n-1].Date
+		f.Dated = !f.Date.IsZero()
 	}
-	if f.date.IsZero() {
+	if f.Date.IsZero() {
 		if st, err := os.Stat(path); err == nil {
-			f.date = st.ModTime()
+			f.Date = st.ModTime()
 		}
 	}
 	return f, nil
@@ -198,7 +202,7 @@ func (rr receivedReader) readPDF(ctx context.Context, f *receivedFile) error {
 		t, err := writeFountain(s, langFor(scenes))
 		return withoutIndents(t, rr.starts), err
 	}
-	if f.text, err = write(sp); err != nil {
+	if f.Text, err = write(sp); err != nil {
 		return err
 	}
 	if len(sets) > 0 {
@@ -207,9 +211,9 @@ func (rr receivedReader) readPDF(ctx context.Context, f *receivedFile) error {
 		}
 		f.pagesOnly = len(printed) > 0 && !slices.ContainsFunc(printed, func(p pdfin.PrintedPage) bool { return p.Title || p.Set.Name == "" })
 	}
-	f.sets = sets
+	f.Sets = sets
 	if len(sets) > 0 {
-		f.marks = marksOnText(sp, f.text)
+		f.Marks = marksOnText(sp, f.Text)
 	}
 	return nil
 }
@@ -233,7 +237,7 @@ func (rr receivedReader) readFinalDraft(f *receivedFile) error {
 	if err != nil {
 		return err
 	}
-	f.text, f.sets, f.marks = withoutIndents(text, rr.starts), sets, marks
+	f.Text, f.Sets, f.Marks = withoutIndents(text, rr.starts), sets, marks
 	return nil
 }
 
@@ -248,66 +252,32 @@ func (rr receivedReader) readFinalDraft(f *receivedFile) error {
 func orderReceived(fs []*receivedFile, seq lex.RevisionSequence) {
 	sort.SliceStable(fs, func(i, j int) bool {
 		a, b := fs[i], fs[j]
-		ia, ib := seq.Index(a.colour), seq.Index(b.colour)
+		ia, ib := seq.Index(a.Colour), seq.Index(b.Colour)
 		switch {
-		case a.colour == "" && b.colour != "":
+		case a.Colour == "" && b.Colour != "":
 			return true
-		case a.colour != "" && b.colour == "":
+		case a.Colour != "" && b.Colour == "":
 			return false
 		case ia >= 0 && ib >= 0 && ia != ib:
 			return ia < ib
-		case a.dated && b.dated && !a.date.Equal(b.date):
-			return a.date.Before(b.date)
+		case a.Dated && b.Dated && !a.Date.Equal(b.Date):
+			return a.Date.Before(b.Date)
 		}
-		return a.name < b.name
+		return a.Name < b.Name
 	})
 	for i := 1; i < len(fs); i++ {
 		prev, f := fs[i-1], fs[i]
-		if !prev.dated || !f.dated || !f.date.Before(prev.date) || f.date.Day() > 12 {
+		if !prev.Dated || !f.Dated || !f.Date.Before(prev.Date) || f.Date.Day() > 12 {
 			continue
 		}
-		if swapped := time.Date(f.date.Year(), time.Month(f.date.Day()), int(f.date.Month()), 0, 0, 0, 0, time.Local); !swapped.Before(prev.date) {
-			f.date = swapped
-			f.sets[len(f.sets)-1].Date = swapped
+		if swapped := time.Date(f.Date.Year(), time.Month(f.Date.Day()), int(f.Date.Month()), 0, 0, 0, 0, time.Local); !swapped.Before(prev.Date) {
+			f.Date = swapped
+			f.Sets[len(f.Sets)-1].Date = swapped
 		}
 	}
-	if len(fs) > 1 && fs[0].colour == "" && fs[1].colour != "" && seq.Index(fs[1].sets[0].Name) == 1 {
-		fs[0].colour, fs[0].guessed = seq.Name(0), true
+	if len(fs) > 1 && fs[0].Colour == "" && fs[1].Colour != "" && seq.Index(fs[1].Sets[0].Name) == 1 {
+		fs[0].Colour, fs[0].guessed = seq.Name(0), true
 	}
-}
-
-// receivedPlan is what Import as Version does with the files read.
-type receivedPlan struct {
-	from string // who they came from
-	// base is the version the first is based on ("" none)
-	base string
-	// official: their line becomes the official one
-	official bool
-	files    []*receivedFile // in order
-	ext      string          // the snapshots' extension (draftExt)
-	// docName: the files are versions of the document beside the script
-	// of that name (versions_documents.go), read in docLang; "" the script's
-	docName, docLang string
-}
-
-// receivedLine is the line of versions from from: the one named so, else
-// a new one named after them.
-func (h *history) receivedLine(from string) string {
-	for _, l := range h.Lines {
-		if l.Name != "" && strings.EqualFold(l.Name, from) {
-			return l.ID
-		}
-	}
-	base := draftSlug(from)
-	if base == "draft" || base == mainLine {
-		base = "theirs"
-	}
-	id := base
-	for i := 2; slices.ContainsFunc(h.Lines, func(l historyLine) bool { return l.ID == id }) ||
-		slices.ContainsFunc(h.Versions, func(d savedDraft) bool { return d.Line == id }); i++ {
-		id = fmt.Sprintf("%s-%d", base, i)
-	}
-	return id
 }
 
 // scenesIn counts the scene headings of text.
@@ -321,86 +291,10 @@ func scenesIn(text string, heading func(string) bool) int {
 	return n
 }
 
-// importReceived is what to write for the plan in the store r has: the
-// versions (oldest first) and their files, history.toml with them. (A
-// PDF of revised pages only is put over the version it revises before,
-// or kept as it is: versions_overlay.go.)
-func importReceived(r extrasReader, p receivedPlan, now time.Time) ([]savedDraft, []bundleFile, error) {
-	h, err := readHistory(r)
-	if err != nil {
-		return nil, nil, err
-	}
-	if len(p.files) == 0 {
-		return nil, nil, errors.New(T("no file to import"))
-	}
-	if p.base != "" {
-		if _, ok := h.byID(p.base); !ok {
-			return nil, nil, fmt.Errorf(T("version “%s” is not in the history"), p.base)
-		}
-	}
-	line := h.receivedLine(p.from)
-	doc := p.documentIn(h, &line)
-	var out []savedDraft
-	var files []bundleFile
-	prev := p.base
-	for i, f := range p.files {
-		like := savedDraft{Name: f.title(), Kind: kindDraft, From: p.from, Line: line, Document: doc}
-		date := f.date
-		if !f.dated && i+1 < len(p.files) && p.files[i+1].dated && p.files[i+1].date.Before(date) {
-			date = p.files[i+1].date // the file's time, not when it went out: not after the next
-		}
-		if f.colour != "" {
-			like.Kind, like.Colour = kindIssue, f.colour
-			if f.dated {
-				like.Issued = f.date.Format("2006-01-02")
-			}
-		}
-		if prev != "" {
-			like.Parents = []string{prev}
-		} else {
-			like.Parents = []string{}
-		}
-		d, fs := h.stored(r, like, []byte(f.text), p.ext, nil, now)
-		if !date.IsZero() {
-			d.Date = date.UTC().Truncate(time.Second)
-		}
-		if len(f.marks) > 0 {
-			set := importedMarkSet{From: f.name, Draft: d.ID, Marks: f.marks}
-			for _, s := range f.sets {
-				set.Sets = append(set.Sets, importedSet{Name: s.Name, Date: s.Date})
-			}
-			data, err := json.MarshalIndent(set, "", "  ")
-			if err != nil {
-				return nil, nil, err
-			}
-			d.Marks = draftsDir + d.ID + "/marks.json"
-			fs = append(fs, bundleFile{d.Marks, append(data, '\n')})
-		}
-		if doc != "" {
-			d = h.addToDocument(d)
-		} else {
-			d = h.addReceived(d, p.official)
-		}
-		for i, l := range h.Lines {
-			if l.ID == line && l.Name == "" && line != mainLine {
-				h.Lines[i].Name = p.from
-			}
-		}
-		files = append(files, fs...)
-		out = append(out, d)
-		prev = d.ID
-	}
-	idx, err := h.files()
-	if err != nil {
-		return nil, nil, err
-	}
-	return out, append(files, idx...), nil
-}
-
 // guessBase is the version text resembles most (as Merge Changes… finds
 // a copy's base), "" if there is none; the script now counts as the
 // version it continues from (the head).
-func (w *MainWindow) guessBase(h *history, text string) string {
+func (w *MainWindow) guessBase(h *versions.History, text string) string {
 	now := ""
 	if w.textEditor != nil {
 		now = w.textEditor.Text()
@@ -408,36 +302,17 @@ func (w *MainWindow) guessBase(h *history, text string) string {
 	return w.guessBaseText(h, now, text)
 }
 
-// guessBaseText is guessBase with the script's text now given (hasNow
-// true when nowText is non-empty).
-func (w *docFile) guessBaseText(h *history, nowText, text string) string {
-	o := w.mergeOptions(text, false)
-	best, bestSame, bestOther := "", -1, 0
-	try := func(id, t string) {
-		same, other := scriptdiff.Resemblance(t, text, o)
-		if same > bestSame || (same == bestSame && other < bestOther) {
-			best, bestSame, bestOther = id, same, other
-		}
-	}
-	seen := map[string]bool{}
-	ds := slices.Clone(h.ordered())
-	slices.Reverse(ds) // newest first: one of the same likeness wins
-	for _, d := range ds {
-		if d.Received || seen[d.Text] {
-			continue // theirs: what they sent is based on ours
-		}
-		seen[d.Text] = true
-		data, err := w.extrasHome().readExtra(d.Text)
+// guessBaseText is guessBase with the script's text now given
+// (versions.History.GuessBase, the versions read as the editor reads a
+// script).
+func (w *docFile) guessBaseText(h *versions.History, nowText, text string) string {
+	home := w.extrasHome()
+	return h.GuessBase(func(d versions.Version) (string, bool) {
+		data, err := home.ReadExtra(d.Text)
 		if err != nil {
-			continue
+			return "", false
 		}
 		t, _ := decodeScript(data)
-		try(d.ID, t)
-	}
-	if h.Head != "" && nowText != "" {
-		if same, other := scriptdiff.Resemblance(nowText, text, o); same > bestSame || (same == bestSame && other < bestOther) {
-			best = h.Head // the script now: what it continues from
-		}
-	}
-	return best
+		return t, true
+	}, nowText, text, w.mergeOptions(text, false))
 }

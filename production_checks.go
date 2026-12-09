@@ -8,8 +8,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
 	"github.com/LaPingvino/lexington/lex"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // The Production pane's reading of the script (production_pane.go shows

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/LaPingvino/accolade/internal/collab"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 const handOffScript = "INT. CAFE - DAY\n\nAna opens her notebook.\n"
@@ -68,21 +69,21 @@ func TestCollabHandOffWindowToWindow(t *testing.T) {
 		if a.notice.box.Visible() {
 			return false
 		}
-		h, err := readHistory(a.extrasHome())
+		h, err := versions.Read(a.extrasHome())
 		return err == nil && h != nil && len(h.Versions) == 1
 	})
 
-	h, err := readHistory(a.extrasHome())
+	h, err := versions.Read(a.extrasHome())
 	if err != nil {
-		t.Fatalf("readHistory: %v", err)
+		t.Fatalf("versions.Read: %v", err)
 	}
 	v := h.Versions[0]
-	if v.Kind != kindIssue || v.To != "Ana" || v.Name != "White" {
+	if v.Kind != versions.KindIssue || v.To != "Ana" || v.Name != "White" {
 		t.Fatalf("recorded version = %+v, want kind=issue To=Ana Name=White", v)
 	}
-	raw, err := a.extrasHome().readExtra(v.Text)
+	raw, err := a.extrasHome().ReadExtra(v.Text)
 	if err != nil {
-		t.Fatalf("readExtra: %v", err)
+		t.Fatalf("ReadExtra: %v", err)
 	}
 	if string(raw) != handOffScript {
 		t.Fatalf("recorded text = %q, want exact snapshot Ana saved %q", string(raw), handOffScript)
@@ -194,8 +195,8 @@ func TestCollabHandOffMarkdown(t *testing.T) {
 	}
 	a.notice.primary.OnTapped()
 	waitFor(t, "markdown sent-out version stored", func() bool {
-		h, err := readHistory(a.extrasHome())
-		return err == nil && h != nil && len(h.Versions) == 1 && h.Versions[0].To == "Ana" && h.Versions[0].Kind == kindIssue
+		h, err := versions.Read(a.extrasHome())
+		return err == nil && h != nil && len(h.Versions) == 1 && h.Versions[0].To == "Ana" && h.Versions[0].Kind == versions.KindIssue
 	})
 }
 
@@ -267,8 +268,8 @@ func TestCollabHandOffWithTUI(t *testing.T) {
 	// Submit the form with Ctrl+S.
 	tuiType(m, "<C-s>")
 	waitFor(t, "TUI recorded version", func() bool {
-		h, err := readHistory(m.t.extrasHome())
-		return err == nil && h != nil && len(h.Versions) == 1 && h.Versions[0].Kind == kindIssue && h.Versions[0].To == "Joop"
+		h, err := versions.Read(m.t.extrasHome())
+		return err == nil && h != nil && len(h.Versions) == 1 && h.Versions[0].Kind == versions.KindIssue && h.Versions[0].To == "Joop"
 	})
 
 	// Manual peersHereNames returns connected peer's name.
@@ -300,8 +301,8 @@ func TestCollabHandOffStartAndEndFallbacks(t *testing.T) {
 	if err := <-done; err != nil {
 		t.Fatalf("recordShareStartIn: %v", err)
 	}
-	h, err := readHistory(a.extrasHome())
-	if err != nil || len(h.Versions) != 1 || h.Versions[0].Kind != kindIssue || !strings.Contains(h.Versions[0].To, "start") {
+	h, err := versions.Read(a.extrasHome())
+	if err != nil || len(h.Versions) != 1 || h.Versions[0].Kind != versions.KindIssue || !strings.Contains(h.Versions[0].To, "start") {
 		t.Fatalf("start checkpoint = %+v, err=%v", h, err)
 	}
 
@@ -341,7 +342,7 @@ func TestCollabHandOffStartAndEndFallbacks(t *testing.T) {
 	}
 	a.notice.primary.OnTapped()
 	waitFor(t, "end-of-session version recorded", func() bool {
-		h, err := readHistory(a.extrasHome())
-		return err == nil && h != nil && len(h.Versions) == 2 && h.Versions[1].To == "Ana" && h.Versions[1].Kind == kindIssue
+		h, err := versions.Read(a.extrasHome())
+		return err == nil && h != nil && len(h.Versions) == 2 && h.Versions[1].To == "Ana" && h.Versions[1].Kind == versions.KindIssue
 	})
 }

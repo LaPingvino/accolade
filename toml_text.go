@@ -36,11 +36,11 @@ func tomlErr(err error) error {
 	return err
 }
 
-func splitTOMLKey(s string) []string                    { return tomltext.SplitKey(s) }
-func tomlKeyText(k string) string                       { return tomltext.KeyText(k) }
-func joinTOMLKey(path []string) string                  { return tomltext.JoinKey(path) }
-func tomlHeader(line string) (string, bool)             { return tomltext.Header(line) }
-func tomlSections(lines []string) []tomlSection         { return tomltext.Sections(lines) }
+func splitTOMLKey(s string) []string            { return tomltext.SplitKey(s) }
+func tomlKeyText(k string) string               { return tomltext.KeyText(k) }
+func joinTOMLKey(path []string) string          { return tomltext.JoinKey(path) }
+func tomlHeader(line string) (string, bool)     { return tomltext.Header(line) }
+func tomlSections(lines []string) []tomlSection { return tomltext.Sections(lines) }
 func tomlTable(secs []tomlSection, path []string) (tomlSection, bool) {
 	return tomltext.Table(secs, path)
 }

@@ -130,7 +130,7 @@ func TestDismissBesideUnsaved(t *testing.T) {
 		t.Errorf("the text changed: %q", got)
 	}
 	h := w.extrasHome()
-	if data, err := h.readExtra(dismissedExtra); err != nil || !parseDismissed(data)[f.dismissKey()] {
+	if data, err := h.ReadExtra(dismissedExtra); err != nil || !parseDismissed(data)[f.dismissKey()] {
 		t.Errorf("not in the kept extras (%v): %q", err, data)
 	}
 	if findingListed(w, f.dismissKey()) {

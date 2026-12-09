@@ -12,6 +12,8 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/widget"
+	lb "github.com/LaPingvino/lexington/bundle"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // Save As, on the desktop and in the browser (docs/PRODUCTION.md §4,
@@ -157,7 +159,7 @@ type flattenAsk struct {
 func (w *MainWindow) askFlatten(p string, then func(flattenChoice)) {
 	bundle := filepath.Base(w.bundle.Path)
 	what := "drafts"
-	if h, err := readHistory(w.extrasHome()); err == nil && len(h.Versions) == 1 { // the documents' beside it too
+	if h, err := versions.Read(w.extrasHome()); err == nil && len(h.Versions) == 1 { // the documents' beside it too
 		what = "draft"
 	} else if err == nil && len(h.Versions) > 1 {
 		what = T("%d drafts", len(h.Versions))
@@ -230,7 +232,7 @@ func (w *MainWindow) highlandWarning(p string) {
 // warnsHighland tells whether saving to p should give the Highland
 // warning: a .highland holding Accolade's files (extra carried in, or
 // the bundle's), not warned about before.
-func (w *MainWindow) warnsHighland(p string, extra []bundleFile) bool {
+func (w *MainWindow) warnsHighland(p string, extra []lb.File) bool {
 	if !strings.EqualFold(filepath.Ext(p), ".highland") {
 		return false
 	}

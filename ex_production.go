@@ -10,6 +10,7 @@ import (
 
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
+	"github.com/LaPingvino/lexington/versions"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 	"github.com/LaPingvino/accolade/internal/structure"
@@ -537,7 +538,7 @@ func (w *MainWindow) exTag(arg string) error {
 func (w *MainWindow) exDraft(arg string) error {
 	name := strings.TrimSpace(arg)
 	w.afterBundleWrites(func() {
-		w.addDraft(name, false, func(d savedDraft, _ bool, err error) {
+		w.addDraft(name, false, func(d versions.Version, _ bool, err error) {
 			if err != nil {
 				w.setStatus(T("Could not save the draft: %s", err.Error()))
 				return

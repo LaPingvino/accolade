@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
+	lb "github.com/LaPingvino/lexington/bundle"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // A Markdown document has the script's versions, plain and in a bundle:
@@ -46,8 +48,8 @@ func TestMarkdownVersionsFlow(t *testing.T) {
 				t.Errorf("snapshot %s", first.Text)
 			}
 			called := false
-			w.recordSentOut("To Sam", "Sam", time.Now(), func(d savedDraft, err error) {
-				if err != nil || historyKind(d) != tomlSent {
+			w.recordSentOut("To Sam", "Sam", time.Now(), func(d versions.Version, err error) {
+				if err != nil || versions.KindName(d) != versions.Sent {
 					t.Errorf("sent %+v %v", d, err)
 				}
 				called = true
@@ -70,7 +72,7 @@ func TestMarkdownVersionsFlow(t *testing.T) {
 			}
 			iv.from.SetText("Sam")
 			iv.run()
-			var h *history
+			var h *versions.History
 			waitFor(t, "imported", func() bool {
 				h = mustHistory(t, w)
 				return len(h.Versions) == 3
@@ -83,7 +85,7 @@ func TestMarkdownVersionsFlow(t *testing.T) {
 			if vv == nil || len(vv.rows) != 3 || vv.docRow.Visible() {
 				t.Fatalf("the Versions view: %+v", vv)
 			}
-			vv.list.Select(slices.IndexFunc(vv.rows, func(r savedDraft) bool { return r.ID == d.ID }))
+			vv.list.Select(slices.IndexFunc(vv.rows, func(r versions.Version) bool { return r.ID == d.ID }))
 			vv.compare.OnTapped()
 			waitFor(t, "compare", func() bool { return w.compare != nil && w.compare.rows != nil })
 			if w.compare.to.Selected != "The document now" || !strings.Contains(w.compare.summary.Text, "section") {
@@ -91,11 +93,11 @@ func TestMarkdownVersionsFlow(t *testing.T) {
 			}
 			vv.merge.OnTapped()
 			cv := w.compare
-			waitFor(t, "the merge", func() bool { return cv != nil && cv.merge != nil && cv.merge.m != nil })
-			if len(cv.merge.m.Changes) != 1 {
-				t.Fatalf("changes %+v", cv.merge.m.Changes)
+			waitFor(t, "the merge", func() bool { return cv != nil && cv.merge != nil && cv.merge.M != nil })
+			if len(cv.merge.M.Changes) != 1 {
+				t.Fatalf("changes %+v", cv.merge.M.Changes)
 			}
-			cv.choices[0].SetSelected(choiceTake)
+			cv.choices[0].SetSelected(versions.ChoiceTake)
 			merged := false
 			w.applyMerge(cv.merge, func(err error) {
 				if err != nil {
@@ -127,8 +129,8 @@ func TestMarkdownVersionsFlow(t *testing.T) {
 			if err := exportMarkdown(strings.Replace(doc, "The sun.", "The moon.", 1), "Essay", dx, "docx"); err != nil {
 				t.Fatal(err)
 			}
-			if f := readReceivedFor(t, w, dx); !strings.Contains(f.text, "The moon.") {
-				t.Errorf("Word read %q", f.text)
+			if f := readReceivedFor(t, w, dx); !strings.Contains(f.Text, "The moon.") {
+				t.Errorf("Word read %q", f.Text)
 			}
 		})
 	}
@@ -140,25 +142,25 @@ func TestMarkdownVersionsFlow(t *testing.T) {
 // reads back as written.
 func TestHistoryDocuments(t *testing.T) {
 	m := memExtras{}
-	white, files, _, err := newDraftAs(m, savedDraft{Name: "White", Kind: kindIssue, Colour: "White"}, []byte("INT. A - DAY\n\nA.\n"), ".fountain", nil, time.Now(), false)
+	white, files, _, err := versions.NewAs(m, versions.Version{Name: "White", Kind: versions.KindIssue, Colour: "White"}, []byte("INT. A - DAY\n\nA.\n"), ".fountain", nil, time.Now(), false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	m.write(files)
-	syn := &receivedFile{name: "synopsis.docx", text: "# Synopsis\n\nA man walks.\n"}
-	got, files, err := importReceived(m, receivedPlan{from: meOrigin, files: []*receivedFile{syn}, ext: docSnapshotExt, docName: "Synopsis", docLang: "es"}, time.Now())
+	syn := &receivedFile{Received: versions.Received{Name: "synopsis.docx", Text: "# Synopsis\n\nA man walks.\n"}}
+	got, files, err := versions.ImportReceived(m, receivedPlan{Plan: versions.Plan{From: versions.Me, Ext: versions.DocExt, DocName: "Synopsis", DocLang: "es"}, files: []*receivedFile{syn}}.plan(), time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
 	m.write(files)
 	s1 := got[0]
-	if s1.Document != "synopsis" || s1.Line != mainLine || s1.Received || len(s1.Parents) != 0 || !strings.HasSuffix(s1.Text, ".md") {
+	if s1.Document != "synopsis" || s1.Line != versions.MainLine || s1.Received || len(s1.Parents) != 0 || !strings.HasSuffix(s1.Text, ".md") {
 		t.Errorf("the synopsis %+v", s1)
 	}
 	// someone's newer synopsis: based on the newest, on their line, received;
 	// sent, it is still no revision set
-	syn2 := &receivedFile{name: "synopsis-anna.md", text: "# Synopsis\n\nA man runs.\n", colour: "Blue"}
-	got, files, err = importReceived(m, receivedPlan{from: "Anna", base: s1.ID, files: []*receivedFile{syn2}, ext: docSnapshotExt, docName: "synopsis"}, time.Now())
+	syn2 := &receivedFile{Received: versions.Received{Name: "synopsis-anna.md", Text: "# Synopsis\n\nA man runs.\n", Colour: "Blue"}}
+	got, files, err = versions.ImportReceived(m, receivedPlan{Plan: versions.Plan{From: "Anna", Base: s1.ID, Ext: versions.DocExt, DocName: "synopsis"}, files: []*receivedFile{syn2}}.plan(), time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,48 +169,48 @@ func TestHistoryDocuments(t *testing.T) {
 	if s2.Document != "synopsis" || !s2.Received || s2.Line != "anna" || !slices.Equal(s2.Parents, []string{s1.ID}) {
 		t.Errorf("the second %+v", s2)
 	}
-	h, err := readHistory(m)
+	h, err := versions.Read(m)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if h.Head != white.ID || len(h.ordered()) != 1 || len(h.orderedOf("synopsis")) != 2 || len(h.mainVersions()) != 1 {
-		t.Errorf("head %s, script %d, synopsis %d", h.Head, len(h.ordered()), len(h.orderedOf("synopsis")))
+	if h.Head != white.ID || len(h.Ordered()) != 1 || len(h.OrderedOf("synopsis")) != 2 || len(h.MainVersions()) != 1 {
+		t.Errorf("head %s, script %d, synopsis %d", h.Head, len(h.Ordered()), len(h.OrderedOf("synopsis")))
 	}
-	if off, err := h.officialLine(); off != mainLine || err != nil {
+	if off, err := h.OfficialLine(); off != versions.MainLine || err != nil {
 		t.Errorf("official %q %v", off, err)
 	}
-	if h.docName("synopsis") != "Synopsis" || h.docLanguage("synopsis") != "es" {
+	if h.DocName("synopsis") != "Synopsis" || h.DocLanguage("synopsis") != "es" {
 		t.Errorf("the document %+v", h.Documents)
 	}
-	if l, _ := h.latestOf("synopsis"); l.ID != s2.ID {
+	if l, _ := h.LatestOf("synopsis"); l.ID != s2.ID {
 		t.Errorf("latest %s", l.ID)
 	}
-	data := string(m[historyName])
+	data := string(m[versions.HistoryName])
 	for _, want := range []string{"[documents.synopsis]", `name = "Synopsis"`, `document  = "synopsis"`, `language = "es"`} {
 		if !strings.Contains(data, want) {
 			t.Errorf("history.toml has no %s:\n%s", want, data)
 		}
 	}
-	if strings.Contains(string(m[draftsIndexName]), "synopsis") {
+	if strings.Contains(string(m[versions.IndexName]), "synopsis") {
 		t.Error("drafts.json (for an Accolade before 0.20) lists the synopsis as a draft")
 	}
-	if ds, _ := readDrafts(m); len(ds) != 1 {
+	if ds, _ := versions.ReadMain(m); len(ds) != 1 {
 		t.Errorf("drafts %+v", ds)
 	}
 	// a document's version based on the script's, or the head on a document: refused
 	bad := strings.Replace(data, `parents   = ["`+s1.ID+`"]`, `parents   = ["`+white.ID+`"]`, 1)
-	if h, err := parseHistory([]byte(bad)); err != nil || h.check([]byte(bad), nil) == nil {
+	if h, err := versions.Parse([]byte(bad)); err != nil || h.Check([]byte(bad), nil) == nil {
 		t.Errorf("a synopsis based on the script: %v", err)
 	}
 	bad = strings.Replace(data, `head = "`+white.ID+`"`, `head = "`+s1.ID+`"`, 1)
-	if h, err := parseHistory([]byte(bad)); err != nil || h.check([]byte(bad), nil) == nil {
+	if h, err := versions.Parse([]byte(bad)); err != nil || h.Check([]byte(bad), nil) == nil {
 		t.Errorf("the head on the synopsis: %v", err)
 	}
 	// read and written again: the same file, the documents kept
-	again := h.encode()
-	h2, err := parseHistory(again)
-	if err != nil || string(h2.encode()) != string(again) || h2.docName("synopsis") != "Synopsis" || len(h2.orderedOf("synopsis")) != 2 {
-		t.Errorf("history.toml read and written again: %v\n%s", err, lineDiff(string(again), string(h2.encode())))
+	again := h.Encode()
+	h2, err := versions.Parse(again)
+	if err != nil || string(h2.Encode()) != string(again) || h2.DocName("synopsis") != "Synopsis" || len(h2.OrderedOf("synopsis")) != 2 {
+		t.Errorf("history.toml read and written again: %v\n%s", err, lineDiff(string(again), string(h2.Encode())))
 	}
 }
 
@@ -264,13 +266,13 @@ func screenplayDocuments(t *testing.T, kind string) {
 		t.Errorf("intro %q", iv.doc.intro.Text)
 	}
 	iv.run()
-	var h *history
+	var h *versions.History
 	waitFor(t, "imported", func() bool {
 		h = mustHistory(t, w)
 		return len(h.Versions) == 2
 	})
 	s1 := h.Versions[1]
-	if s1.Document != "synopsis" || h.docName("synopsis") != "Synopsis" || s1.Received || !strings.HasSuffix(s1.Text, ".md") {
+	if s1.Document != "synopsis" || h.DocName("synopsis") != "Synopsis" || s1.Received || !strings.HasSuffix(s1.Text, ".md") {
 		t.Errorf("the synopsis %+v", s1)
 	}
 	if h.Head != head || w.textEditor.Text() != script {
@@ -301,25 +303,25 @@ func screenplayDocuments(t *testing.T, kind string) {
 	ov := w.fyneWindow.Canvas().Overlays()
 	ov.Remove(ov.Top())
 	save.OnTapped()
-	waitFor(t, "saved", func() bool { return len(mustHistory(t, w).orderedOf("synopsis")) == 2 })
+	waitFor(t, "saved", func() bool { return len(mustHistory(t, w).OrderedOf("synopsis")) == 2 })
 	h = mustHistory(t, w)
-	s2, _ := h.latestOf("synopsis")
+	s2, _ := h.LatestOf("synopsis")
 	if !slices.Equal(s2.Parents, []string{s1.ID}) || h.Head != head {
 		t.Errorf("the edit %+v, head %s", s2, h.Head)
 	}
-	if data, _ := w.extrasHome().readExtra(s2.Text); !strings.Contains(string(data), "sings to") {
+	if data, _ := w.extrasHome().ReadExtra(s2.Text); !strings.Contains(string(data), "sings to") {
 		t.Errorf("the edit's text %q", data)
 	}
 	// recorded as sent out (a synopsis to a producer): sent, never a revision set
-	off, _ := h.officialLine()
+	off, _ := h.OfficialLine()
 	w.askDocumentSentOut(s2, "x", nil)
 	if !dialogShows(w, "never one of the script's revision sets") {
 		t.Error("no Record as Sent Out for a document")
 	}
 	ov.Remove(ov.Top())
-	var sent savedDraft
-	w.saveDocumentVersion(s2, "# Hope Talks\n\nA girl sings to the rain.\n", savedDraft{Name: "To Anna", Kind: kindIssue, To: "Anna", Issued: "2026-12-06"},
-		func(d savedDraft, err error) {
+	var sent versions.Version
+	w.saveDocumentVersion(s2, "# Hope Talks\n\nA girl sings to the rain.\n", versions.Version{Name: "To Anna", Kind: versions.KindIssue, To: "Anna", Issued: "2026-12-06"},
+		func(d versions.Version, err error) {
 			if err != nil {
 				t.Error(err)
 			}
@@ -327,7 +329,7 @@ func screenplayDocuments(t *testing.T, kind string) {
 		})
 	waitFor(t, "sent", func() bool { return sent.ID != "" })
 	h = mustHistory(t, w)
-	if o, err := h.officialLine(); historyKind(sent) != tomlSent || sent.Document != "synopsis" || o != off || err != nil || len(readIssuesOf(t, w)) != 0 {
+	if o, err := h.OfficialLine(); versions.KindName(sent) != versions.Sent || sent.Document != "synopsis" || o != off || err != nil || len(readIssuesOf(t, w)) != 0 {
 		t.Errorf("sent %+v, official %q (was %q) %v", sent, o, off, err)
 	}
 	if w.versions.refresh(); strings.Contains(w.versions.title(sent), "★") {
@@ -353,12 +355,12 @@ func screenplayDocuments(t *testing.T, kind string) {
 		t.Errorf("Import a New Version…: document %v %q, based on %d", iv.doc.on, iv.doc.name(), iv.basedOn.SelectedIndex())
 	}
 	iv.run()
-	waitFor(t, "imported", func() bool { return len(mustHistory(t, w).orderedOf("synopsis")) == 4 })
-	s3, _ := mustHistory(t, w).latestOf("synopsis")
+	waitFor(t, "imported", func() bool { return len(mustHistory(t, w).OrderedOf("synopsis")) == 4 })
+	s3, _ := mustHistory(t, w).LatestOf("synopsis")
 	if !slices.Equal(s3.Parents, []string{s2.ID}) {
 		t.Errorf("the third %+v", s3)
 	}
-	if data, _ := w.extrasHome().readExtra(s3.Text); string(data) != "# Hope Talks\n\nA girl sings to the sea.\n" {
+	if data, _ := w.extrasHome().ReadExtra(s3.Text); string(data) != "# Hope Talks\n\nA girl sings to the sea.\n" {
 		t.Errorf("the Markdown file kept as %q", data)
 	}
 	// Add a Document…: a source, as a prose PDF
@@ -376,12 +378,12 @@ func screenplayDocuments(t *testing.T, kind string) {
 		iv = shownImport(w)
 		return iv != nil && len(iv.files) == 1 && iv.busy == 0
 	})
-	if !iv.doc.on || !strings.Contains(iv.files[0].text, "Marley war tot") {
+	if !iv.doc.on || !strings.Contains(iv.files[0].Text, "Marley war tot") {
 		t.Fatalf("Add a Document… read %v %+v", iv.doc.on, iv.files)
 	}
 	iv.doc.names.SetText("Source")
 	iv.run()
-	waitFor(t, "imported", func() bool { return len(mustHistory(t, w).orderedOf("source")) == 1 })
+	waitFor(t, "imported", func() bool { return len(mustHistory(t, w).OrderedOf("source")) == 1 })
 	if w.versions.doc != "source" || len(w.versions.docIDs) != 3 {
 		t.Errorf("the view on %q of %v", w.versions.doc, w.versions.docIDs)
 	}
@@ -406,8 +408,8 @@ func screenplayDocuments(t *testing.T, kind string) {
 	iv.d.Hide()
 	w.importing = nil
 	h = mustHistory(t, w)
-	if h.Head != head || w.textEditor.Text() != script || len(h.ordered()) != 1 {
-		t.Errorf("the script's versions after its documents: head %s, %d", h.Head, len(h.ordered()))
+	if h.Head != head || w.textEditor.Text() != script || len(h.Ordered()) != 1 {
+		t.Errorf("the script's versions after its documents: head %s, %d", h.Head, len(h.Ordered()))
 	}
 	// Compare offers the documents beside the script
 	w.compareDrafts()
@@ -422,7 +424,7 @@ func screenplayDocuments(t *testing.T, kind string) {
 			t.Fatal(err)
 		}
 		h2 := mustHistory(t, w2)
-		if len(h2.orderedOf("synopsis")) != 4 || len(h2.orderedOf("source")) != 1 || h2.docName("source") != "Source" {
+		if len(h2.OrderedOf("synopsis")) != 4 || len(h2.OrderedOf("source")) != 1 || h2.DocName("source") != "Source" {
 			t.Errorf("reopened: %+v", h2.Documents)
 		}
 	}
@@ -435,10 +437,9 @@ func TestDocumentBeforeScriptVersions(t *testing.T) {
 	w, _ := scriptWindow(t, revScript)
 	w.settings.SetString(revisionStylePref, styleFlexible)
 	t.Cleanup(func() { w.settings.SetString(revisionStylePref, styleRigid) })
-	var files []bundleFile
-	w.writeHistoryFiles(func(r extrasReader) ([]bundleFile, error) {
-		_, fs, err := importReceived(r, receivedPlan{from: meOrigin, files: []*receivedFile{{name: "synopsis.md", text: "# S\n\nA.\n"}},
-			ext: docSnapshotExt, docName: "Synopsis"}, time.Now())
+	var files []lb.File
+	w.writeHistoryFiles(func(r versions.Reader) ([]lb.File, error) {
+		_, fs, err := versions.ImportReceived(r, receivedPlan{Plan: versions.Plan{From: versions.Me, Ext: versions.DocExt, DocName: "Synopsis"}, files: []*receivedFile{{Received: versions.Received{Name: "synopsis.md", Text: "# S\n\nA.\n"}}}}.plan(), time.Now())
 		files = fs
 		return fs, err
 	}, func(err error) {
@@ -454,7 +455,7 @@ func TestDocumentBeforeScriptVersions(t *testing.T) {
 		t.Errorf("the script's first version %+v", d)
 	}
 	called := false
-	w.recordSentOut("White", "Anna", time.Now(), func(d savedDraft, err error) {
+	w.recordSentOut("White", "Anna", time.Now(), func(d versions.Version, err error) {
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -462,8 +463,8 @@ func TestDocumentBeforeScriptVersions(t *testing.T) {
 	})
 	waitFor(t, "sent", func() bool { return called })
 	h := mustHistory(t, w)
-	if len(h.ordered()) != 2 || h.Head == "" || h.Versions[0].Document != "synopsis" {
-		t.Errorf("history %+v", h.Versions)
+	if len(h.Ordered()) != 2 || h.Head == "" || h.Versions[0].Document != "synopsis" {
+		t.Errorf("versions.History %+v", h.Versions)
 	}
 }
 
@@ -481,14 +482,13 @@ func TestSourceLockBesideDocuments(t *testing.T) {
 	locked := false
 	w.lockSource(false, func(ok bool) { locked = ok })
 	waitFor(t, "locked", func() bool { return locked })
-	w.writeHistoryFiles(func(r extrasReader) ([]bundleFile, error) {
-		_, fs, err := importReceived(r, receivedPlan{from: meOrigin, files: []*receivedFile{{name: "fuente.md", text: "# Fuente\n\nNoche.\n"}},
-			ext: docSnapshotExt, docName: "Source"}, time.Now())
+	w.writeHistoryFiles(func(r versions.Reader) ([]lb.File, error) {
+		_, fs, err := versions.ImportReceived(r, receivedPlan{Plan: versions.Plan{From: versions.Me, Ext: versions.DocExt, DocName: "Source"}, files: []*receivedFile{{Received: versions.Received{Name: "fuente.md", Text: "# Fuente\n\nNoche.\n"}}}}.plan(), time.Now())
 		return fs, err
 	}, nil)
 	h := mustHistory(t, w)
-	ms := h.ordered()
-	if len(ms) != 1 || ms[0].Kind != kindSource || ms[0].Source == "" || h.Head != ms[0].ID || len(h.orderedOf("source")) != 1 {
+	ms := h.Ordered()
+	if len(ms) != 1 || ms[0].Kind != versions.KindSource || ms[0].Source == "" || h.Head != ms[0].ID || len(h.OrderedOf("source")) != 1 {
 		t.Fatalf("the lock %+v, head %s", ms, h.Head)
 	}
 	w.compareStage(ms[0])
@@ -500,9 +500,9 @@ func TestSourceLockBesideDocuments(t *testing.T) {
 }
 
 // readIssuesOf are the window's revision sets.
-func readIssuesOf(t *testing.T, w *MainWindow) []savedDraft {
+func readIssuesOf(t *testing.T, w *MainWindow) []versions.Version {
 	t.Helper()
-	is, err := readIssues(w.extrasHome())
+	is, err := versions.ReadIssues(w.extrasHome())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -515,12 +515,12 @@ func TestFilterOverDocumentVersions(t *testing.T) {
 	holdUI(t)
 	w, _ := scriptWindow(t, revScript)
 	for i := range 10 {
-		w.writeHistoryFiles(func(r extrasReader) ([]bundleFile, error) {
-			f := &receivedFile{name: fmt.Sprintf("draft%d.md", i), text: fmt.Sprintf("# S\n\nTake %d.\n", i)}
+		w.writeHistoryFiles(func(r versions.Reader) ([]lb.File, error) {
+			f := &receivedFile{Received: versions.Received{Name: fmt.Sprintf("draft%d.md", i), Text: fmt.Sprintf("# S\n\nTake %d.\n", i)}}
 			if i == 7 {
-				f.name = "for-the-festival.md"
+				f.Name = "for-the-festival.md"
 			}
-			_, fs, err := importReceived(r, receivedPlan{from: meOrigin, files: []*receivedFile{f}, ext: docSnapshotExt, docName: "Synopsis"}, time.Now())
+			_, fs, err := versions.ImportReceived(r, receivedPlan{Plan: versions.Plan{From: versions.Me, Ext: versions.DocExt, DocName: "Synopsis"}, files: []*receivedFile{f}}.plan(), time.Now())
 			return fs, err
 		}, nil)
 	}

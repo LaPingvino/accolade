@@ -16,7 +16,7 @@ import (
 	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/pdf"
 
-	"github.com/LaPingvino/accolade/internal/pace"
+	"github.com/LaPingvino/lexington/pace"
 )
 
 // A script's preview following its text (Follow Edits), as OpenLoco

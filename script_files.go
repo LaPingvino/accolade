@@ -13,6 +13,7 @@ import (
 	"unicode"
 
 	lb "github.com/LaPingvino/lexington/bundle"
+	"github.com/LaPingvino/lexington/versions"
 
 	"github.com/LaPingvino/lexington/rules"
 )
@@ -442,7 +443,7 @@ type planRow struct {
 func extrasGroups(names []string) (drafts int, files []string) {
 	seen := map[string]bool{}
 	for _, n := range names {
-		if rest, ok := strings.CutPrefix(n, draftsDir); ok {
+		if rest, ok := strings.CutPrefix(n, versions.Dir); ok {
 			if dir, _, sub := strings.Cut(rest, "/"); sub && !seen[dir] { // one folder a draft
 				seen[dir] = true
 				drafts++
@@ -603,7 +604,7 @@ func (w *MainWindow) planRows(r relocation) []planRow {
 			if drafts == 1 {
 				label = T("1 draft")
 			}
-			groups = append(groups, group{label, draftsDir})
+			groups = append(groups, group{label, versions.Dir})
 		}
 		for _, f := range files {
 			groups = append(groups, group{f, productionDir})

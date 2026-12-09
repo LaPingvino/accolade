@@ -13,7 +13,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // The prose checks' kinds.

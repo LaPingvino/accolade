@@ -13,9 +13,10 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/lexington/mddoc"
 
-	"github.com/LaPingvino/accolade/internal/cite"
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
+	"github.com/LaPingvino/lexington/cite"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // The References pane (View > References, a Markdown document's): what
@@ -123,7 +124,7 @@ func newReferencesPanel(w *MainWindow) *referencesPanel {
 
 // refItems are the rows for text, its keys looked up in lib.
 func refItems(text string, lib *cite.Library) []refItem {
-	cited, nocite := citedKeys(text)
+	cited, nocite := mddoc.CitedKeys(text)
 	first := map[string]int{}
 	cite.EachCitation(text, func(i int, c syntax.Citation) {
 		for _, k := range c.Keys {

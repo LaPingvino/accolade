@@ -9,8 +9,8 @@ import (
 
 	"fyne.io/fyne/v2"
 
-	"github.com/LaPingvino/accolade/internal/pace"
 	"github.com/LaPingvino/accolade/internal/tooltip"
+	"github.com/LaPingvino/lexington/pace"
 )
 
 // Timers and background work, for a window.
@@ -22,7 +22,7 @@ import (
 //
 // Background work runs in a goroutine and hands its result to the UI
 // goroutine; long loops in it call pace.Yield so that the web version's
-// page is not frozen meanwhile (internal/pace).
+// page is not frozen meanwhile (Lexington's pace).
 
 // uiTurn is the UI goroutine's turn. The real drivers run what fyne.Do is
 // given one at a time on the UI goroutine; the test driver runs it on the

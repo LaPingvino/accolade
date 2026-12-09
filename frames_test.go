@@ -18,7 +18,7 @@ import (
 
 	"github.com/LaPingvino/lexington/pdf"
 
-	"github.com/LaPingvino/accolade/internal/images"
+	"github.com/LaPingvino/lexington/images"
 )
 
 const lottieJSON = `{"v":"5.7.0","fr":24,"ip":0,"op":60,"w":160,"h":90,"layers":[]}`
@@ -227,7 +227,7 @@ func TestFrameWorkingCopyInZip(t *testing.T) {
 	w.pollFrames()
 	w.pollFrames()
 	waitFor(t, "the bundle written", func() bool { return !w.bundleBusy() })
-	data, _ := w.bundle.readExtra("assets/a.png")
+	data, _ := w.bundle.ReadExtra("assets/a.png")
 	if img, err := images.Decode(data, "a.png"); err != nil || img.Bounds().Dx() != 64 {
 		t.Errorf("the bundle's frame: %v", err)
 	}

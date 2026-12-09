@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // Regression tests for the two bugs the production map found
@@ -45,7 +46,7 @@ func TestNoLettersInPlainWriting(t *testing.T) {
 		t.Fatalf("White did not letter the bare scene:\n%s", got)
 	}
 	ds := draftsOf(t, w)
-	data, err := w.extrasHome().readExtra(ds[len(ds)-1].Text)
+	data, err := w.extrasHome().ReadExtra(ds[len(ds)-1].Text)
 	if err != nil || !strings.Contains(string(data), "INT. SHED - DAY #1A#") {
 		t.Fatalf("the issued text has no 1A (%v):\n%s", err, data)
 	}
@@ -117,7 +118,7 @@ func TestWithdrawSentOutKeepsIt(t *testing.T) {
 	if len(ds) != 2 || ds[1].Name != "Blue" || ds[1].Withdrawn == "" || ds[0].Withdrawn != "" {
 		t.Fatalf("store %+v", ds)
 	}
-	if _, err := w3.extrasHome().readExtra(ds[1].Text); err != nil {
+	if _, err := w3.extrasHome().ReadExtra(ds[1].Text); err != nil {
 		t.Fatalf("Blue's text is gone: %v", err)
 	}
 	c, err := w3.revisionChainNow()
@@ -244,7 +245,7 @@ func TestUndoNeverDeletesWithdrawn(t *testing.T) {
 	w, _ := scriptWindow(t, revScript)
 	issueNow(t, w, "White", time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local))
 	ds := draftsOf(t, w)
-	files, err := withWithdrawn(w.extrasHome(), ds[0].ID, "2026-12-03") // marked behind the step's back
+	files, err := versions.MarkWithdrawn(w.extrasHome(), ds[0].ID, "2026-12-03") // marked behind the step's back
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -256,7 +257,7 @@ func TestUndoNeverDeletesWithdrawn(t *testing.T) {
 	if len(ds) != 1 || ds[0].Withdrawn == "" {
 		t.Fatalf("store after Undo %+v", ds)
 	}
-	if _, err := w.extrasHome().readExtra(ds[0].Text); err != nil {
+	if _, err := w.extrasHome().ReadExtra(ds[0].Text); err != nil {
 		t.Fatalf("White's text is gone: %v", err)
 	}
 }

@@ -3,8 +3,6 @@
 package main
 
 import (
-	"bytes"
-	"cmp"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -14,11 +12,11 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"github.com/LaPingvino/lexington/pdf"
 
-	"github.com/LaPingvino/accolade/internal/cite"
-	"github.com/LaPingvino/accolade/internal/prose"
+	"github.com/LaPingvino/lexington/cite"
+	"github.com/LaPingvino/lexington/prose"
 )
 
-// A Markdown document's PDF, written by Accolade itself (internal/prose,
+// A Markdown document's PDF, written by Accolade itself (Lexington's prose,
 // through Lexington's drawing): no Chromium on the desktop, a real PDF in
 // the browser, its pages in the page view (the Live Preview's Pages).
 // Text read right to left it prints too (Hebrew, Arabic: ordered,
@@ -36,29 +34,16 @@ func proseFonts() prose.PDFFonts {
 	}
 }
 
-// markdownDoc is the document to print: its body, title, paper and title
-// page.
-func markdownDoc(text, title string, p mdPageSetup, titlePage []string) *prose.Doc {
-	d := prose.FromMarkdown(citedBody(text, p.lib))
-	d.Title = cmp.Or(d.Title, title)
-	d.Paper, d.TitlePage = p.paper, titlePage
-	d.NotesAt, d.NotesPerChapter = p.notesAt, p.notesPerChapter
-	d.Images, d.AltCaptions = p.pics, p.altCaptions
-	return d
-}
-
 // markdownPDFMissing says what of the document Accolade's PDF cannot
 // print as written ("" if it prints all of it), its citations cited
 // from lib.
 func markdownPDFMissing(text string, lib *cite.Library) string {
-	return prose.FromMarkdown(citedBody(text, lib)).PDFMissing(proseFonts())
+	return mdPageSetup{Lib: lib}.PDFMissing(text, proseFonts())
 }
 
 // markdownPDF is the document's PDF as Accolade writes it, and its pages.
 func markdownPDF(text, title string, p mdPageSetup, titlePage []string) ([]byte, pdf.Drawing, error) {
-	var b bytes.Buffer
-	d, err := markdownDoc(text, title, p, titlePage).WritePDF(&b, proseFonts())
-	return b.Bytes(), d, err
+	return p.PDF(text, title, titlePage, proseFonts())
 }
 
 // mdPDFByPrinting: the document's PDF is made in the print dialog — one
@@ -100,7 +85,7 @@ func (m *mdPages) updateAfter(text string, delay time.Duration) {
 	name := strings.TrimSuffix(w.pdfName(), ".pdf")
 	title := markdownTitle(text, w.scriptName())
 	page := w.markdownPageSetup()
-	titlePage := page.titlePageOf(text, w.scriptName())
+	titlePage := page.TitlePageOf(text, w.scriptName())
 	if m.dir == "" {
 		m.dir, _ = os.MkdirTemp("", "accolade-pages-")
 	}
@@ -120,7 +105,7 @@ func (m *mdPages) updateAfter(text string, delay time.Duration) {
 		tmp := fmt.Sprintf("%s.%d.tmp", out, gen)
 		inBackground(func() made {
 			data, d, err := markdownPDF(text, title, page, titlePage)
-			r := made{d: d, missing: markdownPDFMissing(text, page.lib), out: tmp, err: err}
+			r := made{d: d, missing: markdownPDFMissing(text, page.Lib), out: tmp, err: err}
 			if err == nil && os.WriteFile(tmp, data, 0o644) != nil {
 				r.out = ""
 			}

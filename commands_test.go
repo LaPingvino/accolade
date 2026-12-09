@@ -3,8 +3,6 @@
 package main
 
 import (
-	"github.com/LaPingvino/accolade/docs/help"
-
 	"image/png"
 	"os"
 	"path/filepath"
@@ -14,6 +12,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/accolade/docs/help"
 )
 
 // menuTitles are the menu bar's menus.

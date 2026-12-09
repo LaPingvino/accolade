@@ -18,10 +18,11 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	lb "github.com/LaPingvino/lexington/bundle"
 	"github.com/LaPingvino/lexington/lex"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/accolade/internal/images"
+	"github.com/LaPingvino/lexington/images"
 )
 
 // Import Storyboarder Boards…: one way, Storyboarder's boards (its
@@ -57,7 +58,7 @@ var sbLayerOrder = []string{"reference", "main", "fill", "tone", "pencil", "ink"
 // sbImported is a scene's (or a project's) boards made frames.
 type sbImported struct {
 	sceneID string // its heading's id; "": under the cursor
-	files   []bundleFile
+	files   []lb.File
 	boards  []lex.Board
 }
 
@@ -95,7 +96,7 @@ func readStoryboarderProject(file, sceneID string) (sbImported, error) {
 		if err := pngEncode(&png, img); err != nil {
 			return out, err
 		}
-		out.files = append(out.files, bundleFile{name, png.Bytes()})
+		out.files = append(out.files, lb.File{Name: name, Data: png.Bytes()})
 		out.boards = append(out.boards, lex.Board{Duration: float64(int(ms/10+0.5)) / 100, Continued: i > 0 && !b.NewShot})
 	}
 	return out, nil
@@ -211,7 +212,7 @@ func (w *MainWindow) importStoryboarder() {
 // (one undo step): a scene's under its heading, the others under the
 // cursor's line.
 func (w *MainWindow) adoptBoards(all []sbImported) {
-	var files []bundleFile
+	var files []lb.File
 	for _, imp := range all {
 		files = append(files, imp.files...)
 	}

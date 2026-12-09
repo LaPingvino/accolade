@@ -10,7 +10,7 @@ import (
 
 	"github.com/LaPingvino/lexington/lex"
 
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // The story as the timeline and the strip over the editor show it

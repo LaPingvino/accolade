@@ -12,7 +12,7 @@ import (
 
 	"github.com/LaPingvino/lexington/layout"
 
-	"github.com/LaPingvino/accolade/internal/prose"
+	"github.com/LaPingvino/lexington/prose"
 )
 
 const sourceStory = `---

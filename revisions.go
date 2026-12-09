@@ -14,12 +14,14 @@ import (
 	"unicode/utf8"
 
 	"fyne.io/fyne/v2/theme"
+	lb "github.com/LaPingvino/lexington/bundle"
+	"github.com/LaPingvino/lexington/versions"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/accolade/internal/scriptdiff"
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/rules"
+	"github.com/LaPingvino/lexington/scriptdiff"
 )
 
 // Production, step 4 (docs/PRODUCTION.md §10): issues and revision sets.
@@ -60,9 +62,6 @@ import (
 // scene lock the first issue made; Redo issues it again. Production >
 // Withdraw Last Issue… does the same later (issue_undo.go).
 
-// revisionsName is the imported revisions' file among the extras.
-const revisionsName = productionDir + "revisions.json"
-
 // revisionLineKey is the production block's line of the current revision.
 const revisionLineKey = "revision"
 
@@ -88,32 +87,6 @@ var revisionDates = []struct{ label, layout string }{
 	{"20.11.2026", "02.01.2006"},
 }
 
-// importedRevisions is revisions.json: the marks an FDX came with.
-type importedRevisions struct {
-	Version  int              `json:"version"`
-	Imported *importedMarkSet `json:"imported,omitempty"`
-}
-
-// importedMarkSet are the marks of an FDX, on the issue its text was
-// kept as.
-type importedMarkSet struct {
-	From  string         `json:"from"`  // the file's name
-	Draft string         `json:"draft"` // the issue's id in drafts.json
-	Sets  []importedSet  `json:"sets"`  // the sets its text uses, oldest first
-	Marks []importedMark `json:"marks"` // by line of the issue's text
-}
-
-type importedSet struct {
-	Name string    `json:"name"`
-	Date time.Time `json:"date,omitzero"`
-}
-
-type importedMark struct {
-	Line int    `json:"line"` // from 0
-	Set  string `json:"set"`
-	Text string `json:"text"` // the line's text, to check
-}
-
 // issue is an issued draft as the marks need it: its set, its body's
 // lines and the marks it came with (imported; nil none).
 type issue struct {
@@ -128,7 +101,7 @@ type issue struct {
 // revisionChain are the script's issues, oldest first.
 type revisionChain struct {
 	issues []issue
-	// reserved are the withdrawn issues' sets (savedDraft.Withdrawn): out
+	// reserved are the withdrawn issues' sets (versions.Version.Withdrawn): out
 	// of the chain the marks are diffed along, their colours still taken
 	reserved []string
 	// order is the order the sets are named in (revisionOrder; none: the
@@ -348,7 +321,7 @@ func sameLines(a, b []string) bool {
 
 // issueDate is an issue's date: the one it was issued with, else when it
 // was kept.
-func issueDate(d savedDraft) time.Time {
+func issueDate(d versions.Version) time.Time {
 	if t, err := time.ParseInLocation("2006-01-02", d.Issued, time.Local); err == nil {
 		return t
 	}
@@ -359,23 +332,23 @@ func issueDate(d savedDraft) time.Time {
 // line's sent-out versions (history.go), each after those it is based on
 // (official line to official line, as Final Draft has it); the versions
 // on other lines are compared and kept, but set no colours.
-func readRevisionChain(r extrasReader) (*revisionChain, error) {
-	h, err := readHistory(r)
+func readRevisionChain(r versions.Reader) (*revisionChain, error) {
+	h, err := versions.Read(r)
 	if err != nil {
 		return nil, err
 	}
-	official, err := h.officialLine()
+	official, err := h.OfficialLine()
 	if err != nil {
 		return nil, err
 	}
-	var ds []savedDraft
-	for _, d := range h.ordered() {
+	var ds []versions.Version
+	for _, d := range h.Ordered() {
 		if d.Line == official || official == "" {
 			ds = append(ds, d)
 		}
 	}
-	var imp importedRevisions
-	if data, err := r.readExtra(revisionsName); err == nil {
+	var imp versions.RevisionsFile
+	if data, err := r.ReadExtra(versions.RevisionsName); err == nil {
 		if err := json.Unmarshal(data, &imp); err != nil {
 			return nil, fmt.Errorf(T("the revisions' file cannot be read: %v"), err)
 		}
@@ -385,7 +358,7 @@ func readRevisionChain(r extrasReader) (*revisionChain, error) {
 	c := &revisionChain{}
 	n := 0 // the issues so far, withdrawn too
 	for _, d := range ds {
-		if d.Kind != kindIssue {
+		if d.Kind != versions.KindIssue {
 			continue
 		}
 		n++
@@ -397,7 +370,7 @@ func readRevisionChain(r extrasReader) (*revisionChain, error) {
 			c.reserved = append(c.reserved, name)
 			continue
 		}
-		data, err := r.readExtra(d.Text)
+		data, err := r.ReadExtra(d.Text)
 		if err != nil {
 			return nil, fmt.Errorf(T("could not read the issue %s: %v"), d.Name, err)
 		}
@@ -419,8 +392,8 @@ func readRevisionChain(r extrasReader) (*revisionChain, error) {
 				}
 			}
 		}
-		if own := ownMarks(r, d); own != nil && len(c.issues) == 0 && is.imported == nil {
-			is.imported, is.sets = own.on(is.lines), nil // a received version's (versions_import.go)
+		if own := versions.ReadMarks(r, d); own != nil && len(c.issues) == 0 && is.imported == nil {
+			is.imported, is.sets = own.On(is.lines), nil // a received version's (versions_import.go)
 			for _, s := range own.Sets {
 				if s.Name != is.set.Name {
 					is.sets = append(is.sets, lex.RevisionSet{Name: s.Name, Date: s.Date})
@@ -431,35 +404,6 @@ func readRevisionChain(r extrasReader) (*revisionChain, error) {
 	}
 	c.allMarks() // now, not in the background runs side by side
 	return c, nil
-}
-
-// ownMarks are the marks a received version came with (its Marks file:
-// a revised PDF's *, an FDX's revision marks), nil if none or unreadable.
-func ownMarks(r extrasReader, d savedDraft) *importedMarkSet {
-	if d.Marks == "" {
-		return nil
-	}
-	data, err := r.readExtra(d.Marks)
-	if err != nil {
-		return nil
-	}
-	var m importedMarkSet
-	if json.Unmarshal(data, &m) != nil {
-		return nil
-	}
-	return &m
-}
-
-// on are the marks by line of lines (an issue's body), each kept only
-// where its line still says what it said.
-func (m *importedMarkSet) on(lines []string) []string {
-	out := make([]string, len(lines))
-	for _, k := range m.Marks {
-		if k.Line >= 0 && k.Line < len(lines) && strings.TrimSpace(lines[k.Line]) == strings.TrimSpace(k.Text) {
-			out[k.Line] = k.Set
-		}
-	}
-	return out
 }
 
 // withBlockLine is the production block's inside with the line of key set
@@ -519,7 +463,7 @@ type revisionState struct {
 	current lex.RevisionSet // the current revision's set (the open one, or the last issue)
 	// hist is the store's history as read for histKey (historyNow);
 	// base the body of the version Flexible's marks count from, baseID's
-	hist    *history
+	hist    *versions.History
 	histErr error
 	histKey string
 	baseID  string
@@ -657,7 +601,7 @@ func (w *MainWindow) writeExtra(rel string, v any) error {
 	if err != nil {
 		return err
 	}
-	files := []bundleFile{{rel, append(data, '\n')}}
+	files := []lb.File{{Name: rel, Data: append(data, '\n')}}
 	if w.bundle != nil {
 		w.queueBundle(bundleJob{run: func(b *textBundle) (*textBundle, error) {
 			if b == nil {
@@ -718,7 +662,7 @@ func (w *docFile) withAllRevisions(j exportJob, text string) exportJob {
 // back from the drafts store too, Redo issues it again (issue_undo.go).
 // done (may be nil) gets the error.
 func (w *MainWindow) issueDraft(s lex.RevisionSet, lockFrom string, lockNow bool, done func(error)) {
-	w.issueDraftAs(s, savedDraft{}, lockFrom, lockNow, func(_ savedDraft, err error) {
+	w.issueDraftAs(s, versions.Version{}, lockFrom, lockNow, func(_ versions.Version, err error) {
 		if done != nil {
 			done(err)
 		}
@@ -728,14 +672,14 @@ func (w *MainWindow) issueDraft(s lex.RevisionSet, lockFrom string, lockNow bool
 // issueDraftAs is issueDraft with what Record as Sent Out says of the
 // version too (as: its name, if other than the set's, and who it went
 // to); done gets the version kept.
-func (w *MainWindow) issueDraftAs(s lex.RevisionSet, as savedDraft, lockFrom string, lockNow bool, done func(savedDraft, error)) {
+func (w *MainWindow) issueDraftAs(s lex.RevisionSet, as versions.Version, lockFrom string, lockNow bool, done func(versions.Version, error)) {
 	issueIn(w, s, as, lockFrom, lockNow, done)
 }
 
 // issueIn is issueDraftAs in either front end.
-func issueIn(f versionsFront, s lex.RevisionSet, as savedDraft, lockFrom string, lockNow bool, done func(savedDraft, error)) {
+func issueIn(f versionsFront, s lex.RevisionSet, as versions.Version, lockFrom string, lockNow bool, done func(versions.Version, error)) {
 	w := f.doc()
-	var kept savedDraft
+	var kept versions.Version
 	finish := func(err error) {
 		if done != nil {
 			done(kept, err)
@@ -744,7 +688,7 @@ func issueIn(f versionsFront, s lex.RevisionSet, as savedDraft, lockFrom string,
 	e := f.scriptEditor()
 	mark := e.UndoSteps()
 	before, _ := productionBlock(e.Text())
-	made := &issueMade{Revision: currentRevisionOf(e.Text())}
+	made := &versions.IssueMade{Revision: currentRevisionOf(e.Text())}
 	if l := pageLockIn(before); l != nil {
 		made.PagesBefore = l.text()
 	}
@@ -785,11 +729,11 @@ func issueIn(f versionsFront, s lex.RevisionSet, as savedDraft, lockFrom string,
 			e.JoinStepsSince(mark) // the lock, the block: one step
 			e.TagLastStep(&issueStep{rec: rec})
 		}
-		like := savedDraft{Name: cmp.Or(as.Name, s.Name), Kind: kindIssue, Colour: s.Name, Made: made, To: as.To}
+		like := versions.Version{Name: cmp.Or(as.Name, s.Name), Kind: versions.KindIssue, Colour: s.Name, Made: made, To: as.To}
 		if !s.Date.IsZero() {
 			like.Issued = s.Date.Format("2006-01-02")
 		}
-		f.addDraftLike(like, false, func(d savedDraft, ok bool, err error) {
+		f.addDraftLike(like, false, func(d versions.Version, ok bool, err error) {
 			rec.pending = false
 			if err == nil && ok {
 				rec.id, rec.inStore = d.ID, true

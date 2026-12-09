@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // TestVersionsScreenshots draws the Versions tab and the Versions view,
@@ -61,18 +62,18 @@ func TestVersionsScreenshots(t *testing.T) {
 			issueNow(t, w, "White", time.Date(2026, 11, 2, 0, 0, 0, 0, time.Local))
 			replaceText(t, w, "Mud everywhere.", "Mud everywhere, and a dog.")
 			called := false
-			w.recordSentOut("Blue", "Anna (producer)", time.Date(2026, 11, 20, 0, 0, 0, 0, time.Local), func(savedDraft, error) { called = true })
+			w.recordSentOut("Blue", "Anna (producer)", time.Date(2026, 11, 20, 0, 0, 0, 0, time.Local), func(versions.Version, error) { called = true })
 			waitFor(t, "Blue", func() bool { return called })
 			replaceText(t, w, "Dry at last.", "Dry at long last.")
 			notes, _ := saveDraftNow(t, w, "Anna's notes")
 			done := false
-			w.writeHistory(func(h *history) error {
+			w.writeHistory(func(h *versions.History) error {
 				for i := range h.Versions {
 					if h.Versions[i].ID == notes.ID {
 						h.Versions[i].Line, h.Versions[i].From = "anna", "Anna (producer)"
 					}
 				}
-				h.Lines = append(h.Lines, historyLine{ID: "anna", Name: "Anna"})
+				h.Lines = append(h.Lines, versions.Line{ID: "anna", Name: "Anna"})
 				return nil
 			}, func(err error) {
 				if err != nil {

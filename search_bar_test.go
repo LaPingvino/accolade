@@ -3,10 +3,10 @@
 package main
 
 import (
-	"fyne.io/fyne/v2/widget"
 	"testing"
 
 	"fyne.io/fyne/v2/test"
+	"fyne.io/fyne/v2/widget"
 )
 
 func newTestWindow(t *testing.T, text string) *MainWindow {

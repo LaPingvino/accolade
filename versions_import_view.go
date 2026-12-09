@@ -17,8 +17,10 @@ import (
 	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	lb "github.com/LaPingvino/lexington/bundle"
+	"github.com/LaPingvino/lexington/versions"
 
-	"github.com/LaPingvino/accolade/internal/overlay"
+	"github.com/LaPingvino/lexington/overlay"
 )
 
 // Import as Version's dialog (versions_import.go): the files read, in
@@ -32,14 +34,14 @@ type versionImport struct {
 	w     *MainWindow
 	rr    receivedReader
 	files []*receivedFile
-	h     *history
+	h     *versions.History
 	// the dialog's
 	list    *bidiLabel
 	from    *widget.Entry
 	basedOn *widget.Select
-	bases   []savedDraft // basedOn's, after "(nothing)"
-	guessed bool         // basedOn as guessed, not chosen
-	setting bool         // basedOn being set by the guess
+	bases   []versions.Version // basedOn's, after "(nothing)"
+	guessed bool               // basedOn as guessed, not chosen
+	setting bool               // basedOn being set by the guess
 	off     *widget.Check
 	note    *bidiLabel
 	d       *dialog.ConfirmDialog
@@ -66,7 +68,7 @@ func (w *MainWindow) importVersionsFrom(paths []string) { w.importVersionsWith(p
 // preset first (nil none: as a document if the files can only be one).
 func (w *MainWindow) importVersionsWith(paths []string, preset func(iv *versionImport)) {
 	w.afterBundleWrites(func() {
-		h, err := readHistory(w.extrasHome())
+		h, err := versions.Read(w.extrasHome())
 		if err != nil {
 			showErrorDialog(err, w.fyneWindow)
 			return
@@ -127,7 +129,7 @@ func (iv *versionImport) add(paths []string) {
 func (iv *versionImport) put(f *receivedFile) {
 	iv.files = slices.DeleteFunc(iv.files, func(o *receivedFile) bool { return o.path == f.path })
 	for _, o := range iv.files {
-		o.guessed, o.colour = false, o.setName()
+		o.guessed, o.Colour = false, o.setName()
 	}
 	iv.files = append(iv.files, f)
 	orderReceived(iv.files, iv.rr.order)
@@ -165,8 +167,8 @@ func (iv *versionImport) readSlow(p string, rr receivedReader) {
 
 // setName is a file's set again, as read (a guess undone).
 func (f *receivedFile) setName() string {
-	if n := len(f.sets); n > 0 {
-		return f.sets[n-1].Name
+	if n := len(f.Sets); n > 0 {
+		return f.Sets[n-1].Name
 	}
 	return ""
 }
@@ -219,7 +221,7 @@ func (iv *versionImport) show() {
 	}
 	none := T("(nothing)")
 	labels := []string{none}
-	ds := slices.Clone(iv.h.ordered())
+	ds := slices.Clone(iv.h.Ordered())
 	slices.Reverse(ds)
 	for _, d := range ds {
 		iv.bases = append(iv.bases, d)
@@ -277,11 +279,11 @@ func (iv *versionImport) refresh() {
 	var b strings.Builder
 	b.WriteString(iv.doc.readAs())
 	for i, f := range iv.files {
-		fmt.Fprintf(&b, "%d. %s", i+1, f.title())
-		if !f.date.IsZero() {
-			b.WriteString(" · " + f.date.Local().Format("2 Jan 2006"))
+		fmt.Fprintf(&b, "%d. %s", i+1, f.Title())
+		if !f.Date.IsZero() {
+			b.WriteString(" · " + f.Date.Local().Format("2 Jan 2006"))
 		}
-		b.WriteString(" · " + f.name)
+		b.WriteString(" · " + f.Name)
 		if f.guessed {
 			b.WriteString(" · " + T("White: the series' first, its set not named"))
 		}
@@ -291,8 +293,8 @@ func (iv *versionImport) refresh() {
 		if f.overlaid != "" {
 			b.WriteString(" · " + T("put over “%s”", f.overlaid))
 		}
-		if len(f.marks) > 0 {
-			b.WriteString(" · " + TN(len(f.marks), "%d line marked", "%d lines marked"))
+		if len(f.Marks) > 0 {
+			b.WriteString(" · " + TN(len(f.Marks), "%d line marked", "%d lines marked"))
 		}
 		b.WriteString("\n")
 	}
@@ -309,14 +311,14 @@ func (iv *versionImport) refresh() {
 		base := iv.w.guessBaseFor(iv.h, iv.files[0])
 		iv.setting = true
 		iv.basedOn.SetSelectedIndex(0)
-		if i := slices.IndexFunc(iv.bases, func(d savedDraft) bool { return d.ID == base }); i >= 0 {
+		if i := slices.IndexFunc(iv.bases, func(d versions.Version) bool { return d.ID == base }); i >= 0 {
 			iv.basedOn.SetSelectedIndex(i + 1)
 		}
 		iv.setting = false
 	}
 	// the official line: theirs if none is yet, else as chosen
-	coloured := slices.ContainsFunc(iv.files, func(f *receivedFile) bool { return f.colour != "" })
-	official, _ := iv.h.officialLine()
+	coloured := slices.ContainsFunc(iv.files, func(f *receivedFile) bool { return f.Colour != "" })
+	official, _ := iv.h.OfficialLine()
 	iv.off.Hide()
 	iv.note.SetText("")
 	switch {
@@ -346,19 +348,19 @@ func (iv *versionImport) run() {
 	}
 	from := strings.TrimSpace(iv.from.Text)
 	if from == "" && iv.doc.on {
-		from = meOrigin // a document of my own
+		from = versions.Me // a document of my own
 	} else if from == "" {
 		from = T("someone else")
 	} else if w.settings != nil {
 		w.settings.SetString(receivedFromPref, from)
 		_ = w.settings.Save()
 	}
-	p := receivedPlan{from: from, official: iv.off.Visible() && iv.off.Checked, files: iv.files, ext: draftExt(w.markdown)}
+	p := receivedPlan{Plan: versions.Plan{From: from, Official: iv.off.Visible() && iv.off.Checked, Ext: versions.Ext(w.markdown)}, files: iv.files}
 	if i := iv.basedOn.SelectedIndex(); i > 0 {
-		p.base = iv.bases[i-1].ID
+		p.Base = iv.bases[i-1].ID
 	}
 	if iv.doc.on {
-		p.docName, p.docLang, p.ext, p.official = iv.doc.name(), iv.doc.lang, docSnapshotExt, false
+		p.DocName, p.DocLang, p.Ext, p.Official = iv.doc.name(), iv.doc.lang, versions.DocExt, false
 	}
 	w.pagesOverPlan(p, func(ok bool) {
 		if !ok {
@@ -373,9 +375,9 @@ func (iv *versionImport) run() {
 // write imports the plan's files as versions.
 func (iv *versionImport) write(p receivedPlan, from string) {
 	w := iv.w
-	var got []savedDraft
-	w.writeHistoryFiles(func(r extrasReader) ([]bundleFile, error) {
-		ds, files, err := importReceived(r, p, time.Now())
+	var got []versions.Version
+	w.writeHistoryFiles(func(r versions.Reader) ([]lb.File, error) {
+		ds, files, err := versions.ImportReceived(r, p.plan(), time.Now())
 		got = ds
 		return files, err
 	}, func(err error) {
@@ -405,7 +407,7 @@ func (iv *versionImport) again(err error) {
 // version's changes taken into the script, compared against the version
 // it is based on (Compare, merging: Take or Leave each), the merge then
 // based on both.
-func (w *MainWindow) mergeVersionIntoNow(rows []savedDraft, d savedDraft) {
+func (w *MainWindow) mergeVersionIntoNow(rows []versions.Version, d versions.Version) {
 	h, err := w.historyNow()
 	if err != nil {
 		showErrorDialog(err, w.fyneWindow)
@@ -414,7 +416,7 @@ func (w *MainWindow) mergeVersionIntoNow(rows []savedDraft, d savedDraft) {
 	base := ""
 	if len(d.Parents) > 0 {
 		base = d.Parents[0]
-	} else if data, err := w.extrasHome().readExtra(d.Text); err == nil {
+	} else if data, err := w.extrasHome().ReadExtra(d.Text); err == nil {
 		text, _ := decodeScript(data)
 		base = w.guessBase(h, text)
 	}

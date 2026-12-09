@@ -16,7 +16,7 @@ import (
 // reads (outlineDoc): the sections as headings, the scenes' headings
 // under them, each one's synopsis, the beats as paragraphs and the notes
 // in italics; the scenes' own text left out. It is written as Markdown
-// and printed by Accolade's own document export (internal/prose: the
+// and printed by Accolade's own document export (Lexington's prose: the
 // PDF through Lexington's drawing, Word), as a Markdown document is.
 
 // treatmentMarkdown is the script's treatment as Markdown, its title and
@@ -147,5 +147,5 @@ func treatmentEscape(s string) string {
 // ("pdf", "docx", "odt") on paper ("" the default).
 func exportTreatment(text string, starts []string, out, id, paper string) error {
 	md, title, tp := treatmentMarkdown(text, starts)
-	return exportMarkdownWith(md, title, out, id, mdPageSetup{paper: paper, titlePage: true}, tp)
+	return exportMarkdownWith(md, title, out, id, mdPageSetup{Paper: paper, TitlePage: true}, tp)
 }

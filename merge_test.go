@@ -9,9 +9,10 @@ import (
 	"testing"
 
 	"fyne.io/fyne/v2"
+	"github.com/LaPingvino/lexington/versions"
 
-	"github.com/LaPingvino/accolade/internal/scriptdiff"
 	"github.com/LaPingvino/lexington/fountain"
+	"github.com/LaPingvino/lexington/scriptdiff"
 )
 
 // runCmd runs the registry's command id as its menu item does.
@@ -139,7 +140,7 @@ func TestMergeChanges(t *testing.T) {
 	if base := cv.idOf(cv.from.Selected); base != ds[0].ID && base != ds[1].ID {
 		t.Errorf("base %q, not the draft sent", cv.from.Selected)
 	}
-	m := cv.merge.m
+	m := cv.merge.M
 	var kinds []string
 	for _, c := range m.Changes {
 		kinds = append(kinds, changeWhat(c))
@@ -159,8 +160,8 @@ func TestMergeChanges(t *testing.T) {
 	// Take the first (the kitchen's line) by the tab's command, leave the
 	// move, take Tom's line by its row
 	runCmd(w, "compare.take")
-	if !cv.merge.take[cv.changeIDs[0]] || cv.at != 1 {
-		t.Errorf("take: %v at %d", cv.merge.take, cv.at)
+	if !cv.merge.Take[cv.changeIDs[0]] || cv.at != 1 {
+		t.Errorf("take: %v at %d", cv.merge.Take, cv.at)
 	}
 	runCmd(w, "compare.leave")
 	var tom int = -1
@@ -169,7 +170,7 @@ func TestMergeChanges(t *testing.T) {
 			tom = id
 		}
 	}
-	cv.choices[tom].SetSelected(choiceTake)
+	cv.choices[tom].SetSelected(versions.ChoiceTake)
 	if cv.mergeBtn.Disabled() || !strings.Contains(cv.mergeBtn.Text, "2 Taken") {
 		t.Errorf("merge button %q", cv.mergeBtn.Text)
 	}
@@ -188,8 +189,8 @@ func TestMergeChanges(t *testing.T) {
 		t.Errorf("the knife's tag on line %d, not %d", got, want)
 	}
 	// what was left is offered still
-	if cv.merge.m == nil || len(cv.merge.m.Changes) != 1 || cv.merge.m.Changes[0].Kind != scriptdiff.SceneMoved {
-		t.Errorf("left: %+v", cv.merge.m)
+	if cv.merge.M == nil || len(cv.merge.M.Changes) != 1 || cv.merge.M.Changes[0].Kind != scriptdiff.SceneMoved {
+		t.Errorf("left: %+v", cv.merge.M)
 	}
 	w.undo()
 	if got := w.textEditor.Text(); got != ours {
@@ -205,7 +206,7 @@ func TestMergeRefusesChangedScript(t *testing.T) {
 	os.WriteFile(p, []byte(strings.Replace(script, "loads", "cleans", 1)), 0o644)
 	oc, _ := w.readOutside(p)
 	cv := showMerge(w, nil, nowID, oc)
-	cv.choices[0].SetSelected(choiceTake)
+	cv.choices[0].SetSelected(versions.ChoiceTake)
 	w.textEditor.SetText(script + "\nMore.\n")
 	var got error
 	w.applyMerge(cv.merge, func(err error) { got = err })
@@ -224,15 +225,15 @@ func TestMergeConflictEdit(t *testing.T) {
 	os.WriteFile(p, []byte(strings.Replace(script, "loads", "cleans", 1)), 0o644)
 	oc, _ := w.readOutside(p)
 	cv := showMerge(w, readDraftsNewest(t, w), draftsOf(t, w)[0].ID, oc)
-	if len(cv.merge.m.Changes) != 1 || !cv.merge.m.Changes[0].Conflict {
-		t.Fatalf("%+v", cv.merge.m.Changes)
+	if len(cv.merge.M.Changes) != 1 || !cv.merge.M.Changes[0].Conflict {
+		t.Fatalf("%+v", cv.merge.M.Changes)
 	}
 	r := cv.choices[0]
 	if len(r.Options) != 3 {
 		t.Errorf("options %v", r.Options)
 	}
-	r.SetSelected(choiceEdit)
-	cv.merge.edits[0] = "Anna hides and cleans the revolver."
+	r.SetSelected(versions.ChoiceEdit)
+	cv.merge.Edits[0] = "Anna hides and cleans the revolver."
 	var err error
 	w.applyMerge(cv.merge, func(e error) { err = e })
 	if err != nil || w.textEditor.Text() != "INT. KITCHEN - NIGHT\n\nAnna hides and cleans the revolver.\n" {
@@ -240,7 +241,7 @@ func TestMergeConflictEdit(t *testing.T) {
 	}
 }
 
-func readDraftsNewest(t *testing.T, w *MainWindow) []savedDraft {
+func readDraftsNewest(t *testing.T, w *MainWindow) []versions.Version {
 	ds := draftsOf(t, w)
 	for i, j := 0, len(ds)-1; i < j; i, j = i+1, j-1 {
 		ds[i], ds[j] = ds[j], ds[i]

@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	lexreport "github.com/LaPingvino/lexington/report"
 	"github.com/LaPingvino/lexington/pdf"
+	lexreport "github.com/LaPingvino/lexington/report"
 )
 
 // The production's reports as data, for the window's Reports… and the

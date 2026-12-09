@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // A format's buttons insert a paragraph of their own, numbered.

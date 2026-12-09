@@ -14,6 +14,7 @@ import (
 	"time"
 
 	lb "github.com/LaPingvino/lexington/bundle"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // Accolade's extra files: the drafts (drafts.go) and, from production's
@@ -38,23 +39,17 @@ import (
 // a bundle carries its extras in; saving a bundle as a plain file asks
 // where they go (flatten.go).
 
-const (
-	draftsDir     = "assets/drafts/"
-	productionDir = "assets/production/"
-)
+// productionDir holds the production's extras; the versions' are in
+// versions.Dir.
+const productionDir = "assets/production/"
 
 // isExtra tells whether a bundle's file is one of Accolade's extras.
 func isExtra(rel string) bool {
-	return (strings.HasPrefix(rel, draftsDir) || strings.HasPrefix(rel, productionDir)) && !strings.HasSuffix(rel, "/")
+	return (strings.HasPrefix(rel, versions.Dir) || strings.HasPrefix(rel, productionDir)) && !strings.HasSuffix(rel, "/")
 }
 
-// extrasReader reads an extra file by its name in the bundle.
-type extrasReader interface {
-	readExtra(rel string) ([]byte, error)
-}
-
-// readExtra reads one of the bundle's files, by its name in the bundle.
-func (b *textBundle) readExtra(rel string) ([]byte, error) {
+// ReadExtra reads one of the bundle's files, by its name in the bundle.
+func (b *textBundle) ReadExtra(rel string) ([]byte, error) {
 	if b == nil || !fs.ValidPath(rel) {
 		return nil, fs.ErrNotExist
 	}
@@ -65,7 +60,7 @@ func (b *textBundle) readExtra(rel string) ([]byte, error) {
 // copy, or Name.production/).
 type extrasFolder string
 
-func (d extrasFolder) readExtra(rel string) ([]byte, error) {
+func (d extrasFolder) ReadExtra(rel string) ([]byte, error) {
 	if d == "" || !fs.ValidPath(rel) {
 		return nil, fs.ErrNotExist
 	}
@@ -81,12 +76,12 @@ func (d extrasFolder) names() []string {
 }
 
 // write puts files in the folder.
-func (d extrasFolder) write(files []bundleFile) error {
+func (d extrasFolder) write(files []lb.File) error {
 	if err := os.MkdirAll(string(d), 0o755); err != nil {
 		return err
 	}
 	for _, f := range files {
-		if err := lb.WriteFile(string(d), lb.File{Name: f.name, Data: f.data}); err != nil {
+		if err := lb.WriteFile(string(d), lb.File{Name: f.Name, Data: f.Data}); err != nil {
 			return err
 		}
 	}
@@ -111,7 +106,7 @@ func (d extrasFolder) remove(gone []string) error {
 // folderExtras are the extras in a folder laid out as a bundle, sorted.
 func folderExtras(dir string) []string {
 	var names []string
-	for _, sub := range []string{draftsDir, productionDir} {
+	for _, sub := range []string{versions.Dir, productionDir} {
 		root := filepath.Join(dir, filepath.FromSlash(sub))
 		_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 			if err != nil || !d.Type().IsRegular() {
@@ -143,11 +138,11 @@ type extrasHome struct {
 	dir  extrasFolder // extrasKept, extrasBeside
 }
 
-func (h extrasHome) readExtra(rel string) ([]byte, error) {
+func (h extrasHome) ReadExtra(rel string) ([]byte, error) {
 	if h.kind == extrasBundle {
-		return h.b.readExtra(rel)
+		return h.b.ReadExtra(rel)
 	}
-	return h.dir.readExtra(rel)
+	return h.dir.ReadExtra(rel)
 }
 
 // names are the extras there, sorted.
@@ -159,14 +154,14 @@ func (h extrasHome) names() []string {
 }
 
 // all are the extras there, read.
-func (h extrasHome) all() ([]bundleFile, error) {
-	var files []bundleFile
+func (h extrasHome) all() ([]lb.File, error) {
+	var files []lb.File
 	for _, n := range h.names() {
-		data, err := h.readExtra(n)
+		data, err := h.ReadExtra(n)
 		if err != nil {
 			return nil, err
 		}
-		files = append(files, bundleFile{n, data})
+		files = append(files, lb.File{Name: n, Data: data})
 	}
 	return files, nil
 }

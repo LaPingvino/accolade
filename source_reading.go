@@ -12,8 +12,8 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/LaPingvino/accolade/internal/prose"
 	"github.com/LaPingvino/accolade/internal/storyread"
+	"github.com/LaPingvino/lexington/prose"
 )
 
 // What the source shows (docs/ADAPTATION.md, step 5): the picked

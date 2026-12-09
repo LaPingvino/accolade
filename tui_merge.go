@@ -9,7 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LaPingvino/accolade/internal/scriptdiff"
+	lb "github.com/LaPingvino/lexington/bundle"
+	"github.com/LaPingvino/lexington/scriptdiff"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // File > Merge Changes… in the terminal (docs/TUI.md): the copy's file
@@ -52,7 +54,7 @@ func (t *tuiSession) mergePDF(path string) error {
 	if err != nil {
 		return err
 	}
-	h, err := readHistory(t.extrasHome())
+	h, err := versions.Read(t.extrasHome())
 	if err != nil {
 		return err
 	}
@@ -64,15 +66,15 @@ func (t *tuiSession) mergePDF(path string) error {
 	if from == "" {
 		from = T("someone else")
 	}
-	plan := receivedPlan{from: from, base: t.guessBaseForText(h, t.ed.Text(), f), files: []*receivedFile{f}, ext: draftExt(t.markdown)}
+	plan := receivedPlan{Plan: versions.Plan{From: from, Base: t.guessBaseForText(h, t.ed.Text(), f), Ext: versions.Ext(t.markdown)}, files: []*receivedFile{f}}
 	var outErr error
 	t.pagesOverPlan(plan, func(ok bool) {
 		if !ok {
 			return
 		}
-		var got []savedDraft
-		t.writeStoreFiles(func(r extrasReader) ([]bundleFile, []string, error) {
-			ds, files, err := importReceived(r, plan, time.Now())
+		var got []versions.Version
+		t.writeStoreFiles(func(r versions.Reader) ([]lb.File, []string, error) {
+			ds, files, err := versions.ImportReceived(r, plan.plan(), time.Now())
 			got = ds
 			return files, nil, err
 		}, func(err error) {
@@ -86,7 +88,7 @@ func (t *tuiSession) mergePDF(path string) error {
 			if err != nil || len(got) == 0 {
 				return
 			}
-			d, _ := h.byID(got[0].ID)
+			d, _ := h.ByID(got[0].ID)
 			ms, err := t.prepareVersionMerge(t.ed.Text(), h, d)
 			if err != nil {
 				outErr = err
@@ -94,7 +96,7 @@ func (t *tuiSession) mergePDF(path string) error {
 				return
 			}
 			t.showMergeList(ms, -1)
-			t.setStatus(T("%s is kept as a version from %s (the Versions view has it); its changes are offered here: Take or Leave each, then Merge", f.name, from))
+			t.setStatus(T("%s is kept as a version from %s (the Versions view has it); its changes are offered here: Take or Leave each, then Merge", f.Name, from))
 		})
 	})
 	return outErr
@@ -140,16 +142,16 @@ func fromOneLine(s string) string {
 
 // showMergeList lists ms's changes by scene, the cursor on change at
 // (-1: the first).
-func (t *tuiSession) showMergeList(ms *mergeState, at int) {
-	m := ms.m
-	l := &tuiList{title: cmd("file.mergeChanges").labelIn(t.cmdEnv()) + " · " + ms.summary(),
-		keys: T("t or Enter: take · l: leave · e: edit a conflict · a: take all from its scene · m: %s · Escape: close", ms.mergeLabel())}
+func (t *tuiSession) showMergeList(ms *versions.MergeState, at int) {
+	m := ms.M
+	l := &tuiList{title: cmd("file.mergeChanges").labelIn(t.cmdEnv()) + " · " + ms.Summary(),
+		keys: T("t or Enter: take · l: leave · e: edit a conflict · a: take all from its scene · m: %s · Escape: close", mergeLabel(ms))}
 	change := map[int]int{} // a row's change (its id); a heading's: -1-scene
 	reshow := func(id int) func() { return func() { t.showMergeList(ms, id) } }
 	for si, sc := range m.Scenes {
 		change[len(l.rows)] = -1 - si
-		l.rows = append(l.rows, tuiRow{text: ms.sceneTitle(si), act: func() {
-			said := ms.takeSceneOf(si)
+		l.rows = append(l.rows, tuiRow{text: ms.SceneTitle(si), act: func() {
+			said := takeSceneOf(ms, si)
 			reshow(sc.Changes[0])()
 			t.setStatus(said)
 		}})
@@ -159,8 +161,8 @@ func (t *tuiSession) showMergeList(ms *mergeState, at int) {
 				l.at = len(l.rows)
 			}
 			change[len(l.rows)] = id
-			l.rows = append(l.rows, tuiRow{text: "  [" + T(ms.choice(id)) + "] " + changeWhat(c), act: func() {
-				ms.choose(id, choiceTake, "")
+			l.rows = append(l.rows, tuiRow{text: "  [" + T(ms.Choice(id)) + "] " + changeWhat(c), act: func() {
+				ms.Choose(id, versions.ChoiceTake, "")
 				reshow(nextChange(m, id))()
 			}})
 			for _, line := range mergeChangeLines(c) {
@@ -170,7 +172,7 @@ func (t *tuiSession) showMergeList(ms *mergeState, at int) {
 		}
 	}
 	if len(m.Changes) == 0 {
-		l.rows = []tuiRow{{text: ms.summary()}}
+		l.rows = []tuiRow{{text: ms.Summary()}}
 	}
 	l.more = func(k tuiKey, row int) bool {
 		if k.ctrl || k.alt || k.name != "" {
@@ -197,14 +199,14 @@ func (t *tuiSession) showMergeList(ms *mergeState, at int) {
 				if id >= 0 {
 					si = m.Changes[id].Scene
 				}
-				said := ms.takeSceneOf(si)
+				said := takeSceneOf(ms, si)
 				t.showMergeList(ms, max(id, m.Scenes[si].Changes[0]))
 				t.setStatus(said)
 			}
 			return true
 		case 't', 'l':
 			if ok && id >= 0 {
-				ms.choose(id, map[rune]string{'t': choiceTake, 'l': choiceLeave}[k.r], "")
+				ms.Choose(id, map[rune]string{'t': versions.ChoiceTake, 'l': versions.ChoiceLeave}[k.r], "")
 				t.showMergeList(ms, nextChange(m, id))
 			}
 			return true
@@ -213,17 +215,17 @@ func (t *tuiSession) showMergeList(ms *mergeState, at int) {
 				return true
 			}
 			c := m.Changes[id]
-			if !editable(c) {
+			if !versions.Editable(c) {
 				t.setStatus(T("Only a conflict's text is edited: take or leave this one"))
 				return true
 			}
 			text := c.Theirs
-			if e, edited := ms.edits[id]; edited {
+			if e, edited := ms.Edits[id]; edited {
 				text = e
 			}
 			t.list = nil
 			askerOf(t).askText(strings.TrimSuffix(changeWhat(c), ":"), T("Their text (⏎ between lines)"), onOneLine(text), nil, func(s string) {
-				ms.choose(id, choiceEdit, fromOneLine(s))
+				ms.Choose(id, versions.ChoiceEdit, fromOneLine(s))
 				t.showMergeList(ms, nextChange(m, id))
 			})
 			t.line.esc = reshow(id)
@@ -246,12 +248,12 @@ func nextChange(m *scriptdiff.Merge, id int) int {
 
 // mergeAgain compares the same base and copy with the script as merged:
 // what was left is offered still (the window's Compare tab does so).
-func (t *tuiSession) mergeAgain(ms *mergeState) {
+func (t *tuiSession) mergeAgain(ms *versions.MergeState) {
 	ours := t.ed.Text()
 	next := *ms
-	next.ours, next.take, next.edits = ours, map[int]bool{}, map[int]string{}
-	next.m = scriptdiff.NewMerge(ms.base, ours, ms.theirs, t.mergeOptions(ms.theirs, ms.lossy))
-	if len(next.m.Changes) > 0 {
+	next.Ours, next.Take, next.Edits = ours, map[int]bool{}, map[int]string{}
+	next.M = scriptdiff.NewMerge(ms.Base, ours, ms.Theirs, t.mergeOptions(ms.Theirs, ms.Lossy))
+	if len(next.M.Changes) > 0 {
 		t.showMergeList(&next, -1)
 	}
 }

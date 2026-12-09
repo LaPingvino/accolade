@@ -7,6 +7,8 @@ import (
 	"errors"
 	"path/filepath"
 	"strings"
+
+	lb "github.com/LaPingvino/lexington/bundle"
 )
 
 // The script's file renamed in the terminal (File > Rename…, Undo
@@ -223,7 +225,7 @@ func (t *tuiSession) afterWrites(_ int, then func(failed, moved bool)) {
 // writeDismissed writes the dismissed findings into the bundle, as the
 // window's writeBeside does.
 func (t *tuiSession) writeDismissed(keys []string) error {
-	return t.writeBesideWith(keys, func(files []bundleFile, gone []string) error {
+	return t.writeBesideWith(keys, func(files []lb.File, gone []string) error {
 		nb, err := saveBundleFilesWithout(t.bundle, files, gone, false)
 		if err == nil {
 			t.bundle = nb

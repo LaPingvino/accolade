@@ -3,10 +3,8 @@
 package main
 
 import (
-	"github.com/LaPingvino/accolade/internal/structure"
-
 	"fyne.io/fyne/v2"
-
+	"github.com/LaPingvino/accolade/internal/structure"
 	"github.com/LaPingvino/lexington/rules"
 	"strings"
 	"unicode"
@@ -59,7 +57,7 @@ func newScriptEditor(w *MainWindow) *editor.ScriptEditor {
 		e.Hidden = w.zoomHidden     // a part open alone, the title page hidden (zoom.go)
 		e.OnHidden = w.zoomReach
 		e.OnPageEdge = w.zm().pageEdge // Page Down past the part open alone: the next part
-		e.Chips = w.editorChips // and its links and storyboard frames are chips (link_chips.go, storyboard.go)
+		e.Chips = w.editorChips        // and its links and storyboard frames are chips (link_chips.go, storyboard.go)
 		e.OnChipPressed = w.chipPressed
 		e.OnChipTapped = w.chipTapped
 		e.Tags = w.guessTags // a scene's guessed link beside its heading (linkup.go)

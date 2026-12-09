@@ -9,6 +9,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/theme"
+	"github.com/LaPingvino/lexington/versions"
 
 	"github.com/LaPingvino/lexington/lex"
 )
@@ -99,7 +100,7 @@ func (w *MainWindow) showRecordSentOut() {
 
 // recordSentOut keeps the script as it is now as a sent-out version
 // (recordSentOutIn).
-func (w *MainWindow) recordSentOut(name, to string, day time.Time, done func(savedDraft, error)) {
+func (w *MainWindow) recordSentOut(name, to string, day time.Time, done func(versions.Version, error)) {
 	recordSentOutIn(w, name, to, day, done)
 }
 
@@ -126,25 +127,25 @@ func (w *MainWindow) setSince(id string) {
 
 // lastSentByMe is my newest sent-out version not withdrawn (ok false if
 // none).
-func lastSentByMe(h *history) (savedDraft, bool) {
-	ds := h.ordered()
+func lastSentByMe(h *versions.History) (versions.Version, bool) {
+	ds := h.Ordered()
 	for i := len(ds) - 1; i >= 0; i-- {
-		if d := ds[i]; sentOut(d) && d.Withdrawn == "" && (d.From == meOrigin || d.From == "") {
+		if d := ds[i]; versions.SentOut(d) && d.Withdrawn == "" && (d.From == versions.Me || d.From == "") {
 			return d, true
 		}
 	}
-	return savedDraft{}, false
+	return versions.Version{}, false
 }
 
 // sinceVersion is the version Flexible's marks count from: the one
 // chosen, else my last sent-out one (ok false: none).
-func (w *docFile) sinceVersion() (savedDraft, bool) {
+func (w *docFile) sinceVersion() (versions.Version, bool) {
 	h, err := w.historyNow()
 	if err != nil {
-		return savedDraft{}, false
+		return versions.Version{}, false
 	}
 	if id := w.sinceID(); id != "" {
-		if d, ok := h.byID(id); ok {
+		if d, ok := h.ByID(id); ok {
 			return d, true
 		}
 	}
@@ -170,7 +171,7 @@ func (w *MainWindow) sinceMenu() *fyne.Menu {
 	def := fyne.NewMenuItem(T("My Last Sent-Out Version"), func() { w.setSince("") })
 	def.Checked = chosen == ""
 	items := []*fyne.MenuItem{def, fyne.NewMenuItemSeparator()}
-	ds := slices.Clone(h.ordered())
+	ds := slices.Clone(h.Ordered())
 	slices.Reverse(ds)
 	for _, d := range ds {
 		it := fyne.NewMenuItem(draftLabel(d), func() { w.setSince(d.ID) })
@@ -182,10 +183,10 @@ func (w *MainWindow) sinceMenu() *fyne.Menu {
 
 // historyNow is the store's history, read again when the store or its
 // generation changed (revisionKey).
-func (w *docFile) historyNow() (*history, error) {
+func (w *docFile) historyNow() (*versions.History, error) {
 	key := w.revisionKey()
 	if w.revisions.histKey != key {
-		w.revisions.hist, w.revisions.histErr = readHistory(w.extrasHome())
+		w.revisions.hist, w.revisions.histErr = versions.Read(w.extrasHome())
 		w.revisions.histKey = key
 		w.revisions.baseID, w.revisions.base = "", nil
 	}
@@ -209,7 +210,7 @@ func (w *docFile) flexibleBase(chain *revisionChain) []string {
 	if w.revisions.baseID == d.ID && w.revisions.base != nil {
 		return w.revisions.base
 	}
-	data, err := w.extrasHome().readExtra(d.Text)
+	data, err := w.extrasHome().ReadExtra(d.Text)
 	if err != nil {
 		return nil
 	}

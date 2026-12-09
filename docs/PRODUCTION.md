@@ -714,7 +714,7 @@ name in ASCII letters and digits (`03-uber-cafe` for "Über Café").
 - **Collaboration > Drafts…:** the list, newest first (name; date, "same text as …", "source changed"), Compare,
   Restore…, Save Draft….
 - **Compare:** any two drafts, or one with the script now; the script, or the source when there is one. By scene
-  (internal/scriptdiff: elements are the paragraphs between blank lines, Myers' diff with the common start and end
+  (Lexington's scriptdiff: elements are the paragraphs between blank lines, Myers' diff with the common start and end
   taken off, bounded at 2,000 edits; a removed and an added element sharing half their words are one changed
   element, compared word by word). A changed scene shows its heading ("(cut)", "(new)" for a whole scene), its
   changed elements (cut struck through in the error colour, added underlined in the success colour) and counts

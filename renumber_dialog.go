@@ -13,6 +13,7 @@ import (
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/lexington/versions"
 
 	"github.com/LaPingvino/lexington/lex"
 )
@@ -417,7 +418,7 @@ func (r *renumberDlg) applyNow() string {
 // draftThenApply saves a draft, then renumbers.
 func (r *renumberDlg) draftThenApply() {
 	w := r.w
-	w.addDraft(T("Before renumbering"), false, func(sd savedDraft, _ bool, err error) {
+	w.addDraft(T("Before renumbering"), false, func(sd versions.Version, _ bool, err error) {
 		if err != nil {
 			showErrorDialog(fmt.Errorf(T("could not save the draft, so the scenes are not renumbered: %v"), err), w.fyneWindow)
 			return

@@ -3,12 +3,12 @@
 package main
 
 import (
-	"bytes"
 	"cmp"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -17,13 +17,12 @@ import (
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
-
-	"github.com/LaPingvino/accolade/internal/prose"
+	"github.com/LaPingvino/lexington/mddoc"
 )
 
 // Export for a Markdown document (docs/ADAPTATION.md, step 2): a web
 // page, Word, OpenDocument, a PDF and the Markdown as written, made by
-// Accolade itself (internal/prose, goldmark), in the browser too; a PDF
+// Accolade itself (Lexington's prose, goldmark), in the browser too; a PDF
 // of what Accolade's cannot print yet (CJK: letters its fonts have not
 // got) through a browser (headless Chromium on the computer, else the
 // print dialog's Save as PDF); with pandoc on the computer, what pandoc writes too. A
@@ -78,12 +77,7 @@ func markdownExportByLabel(label string) mdExportFormat {
 func pdfByPrinting() bool { return inBrowser || localBrowser() == "" }
 
 // markdownTitle is a document's title: its first heading, else name.
-func markdownTitle(text, name string) string {
-	if t := prose.FromMarkdown(markdownBody(text)).Title; t != "" {
-		return t
-	}
-	return strings.TrimSuffix(filepath.Base(name), filepath.Ext(name))
-}
+func markdownTitle(text, name string) string { return mddoc.Title(markdownBody(text), name) }
 
 // exportMarkdown writes the Markdown document text as format id to out;
 // the front matter and the notes are left out (as in the preview), except
@@ -101,46 +95,26 @@ func exportMarkdownWith(text, title, out, id string, p mdPageSetup, titlePage []
 	}
 	body := markdownBody(text)
 	switch id {
-	case "md":
-		return writeFileAtomic(out, []byte(text))
-	case "txt":
-		return writeFileAtomic(out, []byte(prose.FromMarkdown(citedBody(text, p.lib)).Plain()))
-	case "html":
-		page, err := markdownHTMLWith(text, title, p, titlePage)
-		if err != nil {
-			return err
-		}
-		return writeFileAtomic(out, page)
-	case "docx", "odt":
-		d := markdownDoc(text, title, p, titlePage)
-		var b bytes.Buffer
-		var err error
-		if id == "docx" {
-			err = d.WriteDOCX(&b)
-		} else {
-			err = d.WriteODT(&b)
-		}
-		if err != nil {
-			return err
-		}
-		return writeFileAtomic(out, b.Bytes())
 	case "pdf":
 		// Accolade's own (md_pdf.go); a browser's for what it cannot print
-		missing := markdownPDFMissing(text, p.lib)
+		missing := markdownPDFMissing(text, p.Lib)
 		if missing == "" {
-			data, _, err := markdownPDF(text, title, p, titlePage)
-			if err != nil {
-				return err
-			}
-			return writeFileAtomic(out, data)
+			break
 		}
 		browser := localBrowser()
 		if browser == "" {
-			return fmt.Errorf(T("the PDF cannot print the document as written (%s), and no Chromium browser (Chrome, Chromium, Edge, Brave) is installed to make it: use Print and Save as PDF"), missing)
+			return errors.New(T("the PDF cannot print the document as written (%s), and no Chromium browser (Chrome, Chromium, Edge, Brave) is installed to make it: use Print and Save as PDF", missing))
 		}
 		return withPage(text, title, p, titlePage, func(page string) error {
 			return writeViaTemp(out, func(tmp string) error { return browserPDF(browser, page, tmp) })
 		})
+	}
+	if slices.Contains(mddoc.Formats, id) { // Lexington's mddoc
+		data, err := p.Write(id, text, title, titlePage, proseFonts())
+		if err != nil {
+			return err
+		}
+		return writeFileAtomic(out, data)
 	}
 	// pandoc's: from the Markdown as GitHub writes it, with footnotes
 	dir, err := os.MkdirTemp("", "accolade-pandoc-")
@@ -152,11 +126,11 @@ func exportMarkdownWith(text, title, out, id string, p mdPageSetup, titlePage []
 	if err := os.WriteFile(src, []byte(body), 0o644); err != nil {
 		return err
 	}
-	if err := pandocFiles(dir, p.cite); err != nil { // the library it cites from (citations.go)
+	if err := mddoc.PandocFiles(dir, p.Cite); err != nil { // the library it cites from (citations.go)
 		return err
 	}
 	return writeViaTemp(out, func(tmp string) error {
-		return runPandoc(pandocArgs(f.pandoc, title, src, tmp, dir, p.cite)...)
+		return runPandoc(mddoc.PandocArgs(f.pandoc, title, src, tmp, dir, p.Cite)...)
 	})
 }
 
@@ -171,7 +145,7 @@ func withPage(text, title string, p mdPageSetup, titlePage []string, do func(pag
 	if err != nil {
 		return err
 	}
-	page = inlinePictures(page, p.pics) // (from a temporary folder)
+	page = inlinePictures(page, p.Pics) // (from a temporary folder)
 	path := filepath.Join(dir, "document.html")
 	if err := os.WriteFile(path, page, 0o644); err != nil {
 		return err
@@ -307,13 +281,13 @@ func (ed *markdownExportDialog) formatChanged() {
 func exportMarkdownDoc(text, title, out string, f mdExportFormat, page mdPageSetup, titlePage []string, cites citeInputs) error {
 	switch {
 	case f.pandoc != "":
-		c, err := citeExportFor(text, cites)
+		c, err := cites.CiteExport(text)
 		if err != nil {
 			return err
 		}
-		page.cite = c
-	case page.lib == nil && f.id != "md": // Accolade's own: cites from the library, read now if the window has not yet
-		page.lib = libraryNow(text, cites)
+		page.Cite = c
+	case page.Lib == nil && f.id != "md": // Accolade's own: cites from the library, read now if the window has not yet
+		page.Lib = cites.Library(text)
 	}
 	return exportMarkdownWith(text, title, out, f.id, page, titlePage)
 }
@@ -352,7 +326,7 @@ func (ed *markdownExportDialog) run() {
 	start := func() {
 		text, title := ed.w.textEditor.Text(), markdownTitle(ed.w.textEditor.Text(), ed.w.scriptName())
 		page := ed.w.markdownPageSetup()
-		titlePage := page.titlePageOf(text, ed.w.scriptName())
+		titlePage := page.TitlePageOf(text, ed.w.scriptName())
 		ed.export.Disable()
 		ed.status.SetText(T("Exporting..."))
 		cites := ed.w.citeInputsFor(text) // where the library may be: read in the background

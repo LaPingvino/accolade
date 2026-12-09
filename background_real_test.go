@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LaPingvino/accolade/internal/prose"
+	"github.com/LaPingvino/lexington/prose"
 )
 
 func realPaths(t *testing.T) {
@@ -162,7 +162,7 @@ func TestFlushBundleWrites(t *testing.T) {
 	if got, _ := zipFile(t, data, "assets/drafts/01-two/text.fountain"); got != bundleScript+"One.\n" { // as it was when asked
 		t.Errorf("draft %q", got)
 	}
-	uiSleep(50 * time.Millisecond) // a late result changes nothing
+	uiSleep(50 * time.Millisecond)                                      // a late result changes nothing
 	if w.bundleBusy() || w.bundle == nil || len(w.bundle.extras) != 3 { // the draft, history.toml, drafts.json
 		t.Errorf("after: busy %v bundle %+v", w.bundleBusy(), w.bundle)
 	}

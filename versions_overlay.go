@@ -7,15 +7,16 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LaPingvino/accolade/internal/overlay"
-	"github.com/LaPingvino/accolade/internal/scriptdiff"
 	"github.com/LaPingvino/lexington/cli"
 	"github.com/LaPingvino/lexington/lex"
+	"github.com/LaPingvino/lexington/overlay"
+	"github.com/LaPingvino/lexington/scriptdiff"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // Revised pages over a version (docs/REVISED-PAGES.md): a PDF of only
 // the pages that changed, as production sends a revision, is put over
-// the version it revises as a binder takes the pages (internal/overlay);
+// the version it revises as a binder takes the pages (Lexington's overlay);
 // the result is an ordinary received version, its marks the pages'.
 // Import as Version, Merge Changes… and a file opened or dropped ask
 // first (versions_overlay_view.go).
@@ -25,18 +26,18 @@ import (
 // headed with its set and no title page, or whose page numbers skip, or
 // that holds under half the version's scenes or elements.
 func looksRevised(f *receivedFile, base string, heading func(string) bool) bool {
-	if len(f.pages) == 0 || f.colour == "" || base == "" {
+	if len(f.pages) == 0 || f.Colour == "" || base == "" {
 		return false
 	}
 	if pagesLike(f) {
 		return true
 	}
 	if heading != nil {
-		if before, now := scenesIn(base, heading), scenesIn(f.text, heading); before >= 4 && now*2 < before {
+		if before, now := scenesIn(base, heading), scenesIn(f.Text, heading); before >= 4 && now*2 < before {
 			return true
 		}
 	}
-	return len(scriptdiff.Split(f.text, nil))*2 < len(scriptdiff.Split(base, nil))
+	return len(scriptdiff.Split(f.Text, nil))*2 < len(scriptdiff.Split(base, nil))
 }
 
 // pagesLike tells whether f is pages by what it says of itself (each
@@ -110,12 +111,12 @@ func (po *pagesOver) lay() {
 }
 
 // marks are the result's marked lines, as a received version keeps them.
-func (po *pagesOver) marks() []importedMark {
+func (po *pagesOver) marks() []versions.Mark {
 	lines := strings.Split(po.text, "\n")
-	var out []importedMark
+	var out []versions.Mark
 	for _, m := range po.rep.Marks {
 		if m.Line < len(lines) {
-			out = append(out, importedMark{Line: m.Line, Set: m.Set, Text: strings.TrimSpace(lines[m.Line])})
+			out = append(out, versions.Mark{Line: m.Line, Set: m.Set, Text: strings.TrimSpace(lines[m.Line])})
 		}
 	}
 	return out
@@ -123,7 +124,7 @@ func (po *pagesOver) marks() []importedMark {
 
 // apply makes f the result: its text, its marks.
 func (po *pagesOver) apply() {
-	po.f.text, po.f.marks, po.f.overlaid = po.text, po.marks(), po.baseName
+	po.f.Text, po.f.Marks, po.f.overlaid = po.text, po.marks(), po.baseName
 }
 
 // placed counts the pages that go in, and of them the flagged ones.
@@ -297,11 +298,11 @@ func (po *pagesOver) spanText(k int) (replaces, puts string) {
 // ("12, 12A, 30–31, Blue, 1 Dec 2026").
 func (f *receivedFile) pagesSummary() string {
 	parts := overlay.Labels(f.pages, 8)
-	if f.colour != "" {
-		parts = append(parts, f.colour)
+	if f.Colour != "" {
+		parts = append(parts, f.Colour)
 	}
-	if f.dated {
-		parts = append(parts, f.date.Local().Format("2 Jan 2006"))
+	if f.Dated {
+		parts = append(parts, f.Date.Local().Format("2 Jan 2006"))
 	}
 	return strings.Join(parts, ", ")
 }
@@ -324,14 +325,14 @@ func (w *MainWindow) pagesLikeness(text string) float64 {
 	if w.textEditor != nil {
 		try(w.textEditor.Text())
 	}
-	if h, err := readHistory(w.extrasHome()); err == nil {
+	if h, err := versions.Read(w.extrasHome()); err == nil {
 		seen := map[string]bool{}
 		for _, d := range h.Versions {
-			if d.Kind == kindSource || seen[d.Text] {
+			if d.Kind == versions.KindSource || seen[d.Text] {
 				continue
 			}
 			seen[d.Text] = true
-			if data, err := w.extrasHome().readExtra(d.Text); err == nil {
+			if data, err := w.extrasHome().ReadExtra(d.Text); err == nil {
 				t, _ := decodeScript(data)
 				try(t)
 			}
@@ -343,7 +344,7 @@ func (w *MainWindow) pagesLikeness(text string) float64 {
 // guessBaseFor is the version a received file is based on: as guessBase
 // finds it, for pages by the most of their elements found (the newest
 // of the same).
-func (w *MainWindow) guessBaseFor(h *history, f *receivedFile) string {
+func (w *MainWindow) guessBaseFor(h *versions.History, f *receivedFile) string {
 	now := ""
 	if w.textEditor != nil {
 		now = w.textEditor.Text()
@@ -351,26 +352,26 @@ func (w *MainWindow) guessBaseFor(h *history, f *receivedFile) string {
 	return w.guessBaseForText(h, now, f)
 }
 
-func (w *docFile) guessBaseForText(h *history, nowText string, f *receivedFile) string {
+func (w *docFile) guessBaseForText(h *versions.History, nowText string, f *receivedFile) string {
 	if !pagesLike(f) {
-		return w.guessBaseText(h, nowText, f.text)
+		return w.guessBaseText(h, nowText, f.Text)
 	}
-	o := w.mergeOptions(f.text, true)
+	o := w.mergeOptions(f.Text, true)
 	best, bestSame := "", 0
-	ds := slices.Clone(h.ordered())
+	ds := slices.Clone(h.Ordered())
 	slices.Reverse(ds) // newest first: one of the same likeness wins
 	seen := map[string]bool{}
 	for _, d := range ds {
-		if d.Received && d.Kind != kindIssue || seen[d.Text] {
+		if d.Received && d.Kind != versions.KindIssue || seen[d.Text] {
 			continue
 		}
 		seen[d.Text] = true
-		data, err := w.extrasHome().readExtra(d.Text)
+		data, err := w.extrasHome().ReadExtra(d.Text)
 		if err != nil {
 			continue
 		}
 		t, _ := decodeScript(data)
-		if same, _ := scriptdiff.Resemblance(t, f.text, o); same > bestSame {
+		if same, _ := scriptdiff.Resemblance(t, f.Text, o); same > bestSame {
 			best, bestSame = d.ID, same
 		}
 	}
@@ -381,15 +382,15 @@ func (w *docFile) guessBaseForText(h *history, nowText string, f *receivedFile) 
 // revise (asked about, reviewed) before they are imported: the first's
 // base is the plan's; then done (false: cancelled).
 func (w *MainWindow) pagesOverPlan(p receivedPlan, done func(ok bool)) {
-	if w.markdown || p.docName != "" || !slices.ContainsFunc(p.files, func(f *receivedFile) bool { return len(f.pages) > 0 }) {
+	if w.markdown || p.DocName != "" || !slices.ContainsFunc(p.files, func(f *receivedFile) bool { return len(f.pages) > 0 }) {
 		done(true)
 		return
 	}
 	base, name := "", ""
-	if p.base != "" {
-		if h, err := readHistory(w.extrasHome()); err == nil {
-			if d, ok := h.byID(p.base); ok {
-				if data, err := w.extrasHome().readExtra(d.Text); err == nil {
+	if p.Base != "" {
+		if h, err := versions.Read(w.extrasHome()); err == nil {
+			if d, ok := h.ByID(p.Base); ok {
+				if data, err := w.extrasHome().ReadExtra(d.Text); err == nil {
 					base, _ = decodeScript(data)
 					name = d.Name
 				}
@@ -404,7 +405,7 @@ func (w *MainWindow) pagesOverPlan(p receivedPlan, done func(ok bool)) {
 // revised pages over their pages only (pagesLikeness).
 func (w *MainWindow) likenessOf(f *receivedFile) float64 {
 	if pagesLike(f) {
-		return w.pagesLikeness(f.text)
+		return w.pagesLikeness(f.Text)
 	}
-	return w.likenessToScript(f.text)
+	return w.likenessToScript(f.Text)
 }

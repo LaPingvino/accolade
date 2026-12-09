@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // Range is units side by side named by their headings' lines: a scene,

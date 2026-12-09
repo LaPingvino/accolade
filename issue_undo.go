@@ -13,6 +13,8 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/widget"
+	lb "github.com/LaPingvino/lexington/bundle"
+	"github.com/LaPingvino/lexington/versions"
 
 	"github.com/LaPingvino/lexington/lex"
 )
@@ -25,11 +27,11 @@ import (
 // issue's entry out of the drafts store; Redo writes the text again and
 // puts the entry back as it was. Production > Withdraw Last Issue… does
 // the same later, to the newest issue only (a later issue is built on
-// it): what the issue made, as its entry noted it (issueMade), is taken
+// it): what the issue made, as its entry noted it (versions.IssueMade), is taken
 // out of the production block where the block still holds it, in one
 // undo step tagged the other way round: Undo issues it again.
 //
-// An entry taken out keeps its files in memory (withdrawnDraft), in the
+// An entry taken out keeps its files in memory (versions.Taken), in the
 // step's record, so Redo or Undo can put it back for as long as the undo
 // history lasts: this session, this document (opening another forgets
 // the history, and the records with it).
@@ -40,7 +42,7 @@ import (
 // was output since: no Export…, Save As another format, Print, PDF from
 // the page view (noteOutput), and the script not shared. Only such an
 // issue is taken out of the store, by Undo or by Withdraw. Any other is
-// kept and marked withdrawn (savedDraft.Withdrawn): its text and colour
+// kept and marked withdrawn (versions.Version.Withdrawn): its text and colour
 // stay, and only its marks fold into the next set. Withdraw then leaves
 // the script's text as it is too (the scene numbers, the locked pages
 // and the revision line went out with the issue); Undo still takes its
@@ -64,7 +66,7 @@ type issueRecord struct {
 	id      string // its entry in the drafts store ("" not written)
 	inStore bool   // the entry is in the store now
 	pending bool   // a store write for it is under way
-	kept    *withdrawnDraft
+	kept    *versions.Taken
 	outputs int64 // outputsMade when it was issued
 	marked  bool  // in the store marked withdrawn (it may have gone out)
 }
@@ -101,9 +103,6 @@ type issueStep struct {
 func (w *docFile) newIssueRecord(name string) *issueRecord {
 	return &issueRecord{name: name, pending: true, outputs: outputsMade.Load()}
 }
-
-// errLaterIssue: an issue was made after the one to take back.
-var errLaterIssue = errors.New(TL("a later issue is built on it"))
 
 // onTaggedStep is the editor's OnTaggedStep: the drafts store follows an
 // issue's step being undone or redone. Only a store write still under
@@ -180,12 +179,12 @@ func issueStepIn(f versionsFront, st *issueStep, redo bool) bool {
 // checkNewestIssue tells why the store's issue id is not the newest one
 // (nil if it is).
 func (w *docFile) checkNewestIssue(id string) error {
-	ds, err := readIssues(w.extrasHome())
+	ds, err := versions.ReadIssues(w.extrasHome())
 	if err != nil {
 		return err
 	}
 	for i := len(ds) - 1; i >= 0; i-- {
-		if ds[i].Kind != kindIssue {
+		if ds[i].Kind != versions.KindIssue {
 			continue
 		}
 		if ds[i].ID == id {
@@ -198,11 +197,15 @@ func (w *docFile) checkNewestIssue(id string) error {
 
 // withdrawFromStore takes rec's entry out of the drafts store (a bundle
 // write in the background), keeping it in rec; done gets the error.
-func (w *MainWindow) withdrawFromStore(rec *issueRecord, done func(error)) { withdrawFromStoreIn(w, rec, done) }
+func (w *MainWindow) withdrawFromStore(rec *issueRecord, done func(error)) {
+	withdrawFromStoreIn(w, rec, done)
+}
 
 // putBackInStore puts rec's kept entry back in the drafts store, last;
 // done gets the error.
-func (w *MainWindow) putBackInStore(rec *issueRecord, done func(error)) { putBackInStoreIn(w, rec, done) }
+func (w *MainWindow) putBackInStore(rec *issueRecord, done func(error)) {
+	putBackInStoreIn(w, rec, done)
+}
 
 // hasStore tells whether the script has a drafts store to change.
 func (w *docFile) hasStore() bool {
@@ -213,7 +216,7 @@ func (w *docFile) hasStore() bool {
 // withdrawFromStoreIn takes rec's entry out of the drafts store, keeping
 // it in rec; done gets the error.
 func withdrawFromStoreIn(f versionsFront, rec *issueRecord, done func(error)) {
-	var kept withdrawnDraft
+	var kept versions.Taken
 	finish := func(err error) {
 		rec.pending = false
 		if err == nil {
@@ -227,8 +230,8 @@ func withdrawFromStoreIn(f versionsFront, rec *issueRecord, done func(error)) {
 		return
 	}
 	rec.pending = true
-	f.writeStoreFiles(func(r extrasReader) ([]bundleFile, []string, error) {
-		files, gone, k, err := withoutDraft(r, rec.id)
+	f.writeStoreFiles(func(r versions.Reader) ([]lb.File, []string, error) {
+		files, gone, k, err := versions.Without(r, rec.id)
 		kept = k
 		return files, gone, err
 	}, finish)
@@ -250,8 +253,8 @@ func markWithdrawnIn(f versionsFront, rec *issueRecord, day string, done func(er
 		return
 	}
 	rec.pending = true
-	f.writeStoreFiles(func(r extrasReader) ([]bundleFile, []string, error) {
-		files, err := withWithdrawn(r, rec.id, day)
+	f.writeStoreFiles(func(r versions.Reader) ([]lb.File, []string, error) {
+		files, err := versions.MarkWithdrawn(r, rec.id, day)
 		return files, nil, err
 	}, finish)
 }
@@ -259,7 +262,7 @@ func markWithdrawnIn(f versionsFront, rec *issueRecord, day string, done func(er
 // putBackInStoreIn puts rec's kept entry back in the drafts store, last;
 // done gets the error.
 func putBackInStoreIn(f versionsFront, rec *issueRecord, done func(error)) {
-	var d savedDraft
+	var d versions.Version
 	finish := func(err error) {
 		rec.pending = false
 		if err == nil {
@@ -271,8 +274,8 @@ func putBackInStoreIn(f versionsFront, rec *issueRecord, done func(error)) {
 	}
 	k := *rec.kept
 	rec.pending = true
-	f.writeStoreFiles(func(r extrasReader) ([]bundleFile, []string, error) {
-		d0, files, err := draftBack(r, k)
+	f.writeStoreFiles(func(r versions.Reader) ([]lb.File, []string, error) {
+		d0, files, err := versions.Back(r, k)
 		d = d0
 		return files, nil, err
 	}, finish)
@@ -282,7 +285,7 @@ func putBackInStoreIn(f versionsFront, rec *issueRecord, done func(error)) {
 // production block's new inside and the scenes' numbers (one undo step,
 // applyNumberPlan), and what it says.
 type withdrawal struct {
-	d savedDraft
+	d versions.Version
 	// rec is this session's record of it when it is known not to have
 	// gone out (taken out of the store); nil: it is kept, marked
 	// withdrawn, and the text stays as it is
@@ -298,19 +301,21 @@ type withdrawal struct {
 
 // planWithdrawal is the withdrawal of the newest issue from the script as
 // it is now, or why there is none.
-func (w *MainWindow) planWithdrawal() (*withdrawal, error) { return w.planWithdrawalOf(w.textEditor.Text()) }
+func (w *MainWindow) planWithdrawal() (*withdrawal, error) {
+	return w.planWithdrawalOf(w.textEditor.Text())
+}
 
 // planWithdrawalOf is planWithdrawal of text, the script as it is now.
 func (w *docFile) planWithdrawalOf(text string) (*withdrawal, error) {
 	home := w.extrasHome()
-	ds, err := readIssues(home)
+	ds, err := versions.ReadIssues(home)
 	if err != nil {
 		return nil, err
 	}
-	var issues []savedDraft // the issues not withdrawn
-	newest := ""            // the newest issue, withdrawn or not
+	var issues []versions.Version // the issues not withdrawn
+	newest := ""                  // the newest issue, withdrawn or not
 	for _, d := range ds {
-		if d.Kind == kindIssue {
+		if d.Kind == versions.KindIssue {
 			newest = d.ID
 			if d.Withdrawn == "" {
 				issues = append(issues, d)
@@ -321,12 +326,12 @@ func (w *docFile) planWithdrawalOf(text string) (*withdrawal, error) {
 		return nil, errors.New(T("nothing has been issued"))
 	}
 	d := issues[len(issues)-1]
-	var imp importedRevisions
-	if data, err := home.readExtra(revisionsName); err == nil && json.Unmarshal(data, &imp) == nil &&
+	var imp versions.RevisionsFile
+	if data, err := home.ReadExtra(versions.RevisionsName); err == nil && json.Unmarshal(data, &imp) == nil &&
 		imp.Imported != nil && imp.Imported.Draft == d.ID {
 		return nil, fmt.Errorf(T("%s came in from %s with its revisions: it is the imported script's own record, not an issue made here"), d.Name, imp.Imported.From)
 	}
-	data, err := home.readExtra(d.Text)
+	data, err := home.ReadExtra(d.Text)
 	if err != nil {
 		return nil, fmt.Errorf(T("could not read %s: %v"), d.Name, err)
 	}
@@ -360,7 +365,7 @@ func (w *docFile) planWithdrawalOf(text string) (*withdrawal, error) {
 		if d.Made != nil {
 			before = d.Made.Revision
 		} else if len(issues) > 1 {
-			if data, err := home.readExtra(issues[len(issues)-2].Text); err == nil {
+			if data, err := home.ReadExtra(issues[len(issues)-2].Text); err == nil {
 				prev, _ := decodeScript(data)
 				before = currentRevisionOf(prev)
 			}

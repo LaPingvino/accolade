@@ -264,8 +264,8 @@ func TestMarkdownPageSetup(t *testing.T) {
 		if f == "html" && string(a) != string(c) {
 			t.Errorf("%s: the defaults changed the page", f)
 		}
-		p := mdPageSetup{paper: "a5", titlePage: true}
-		if err := exportMarkdownWith(doc, "The Keeper", setUp, f, p, p.titlePageOf(doc, "keeper.md")); err != nil {
+		p := mdPageSetup{Paper: "a5", TitlePage: true}
+		if err := exportMarkdownWith(doc, "The Keeper", setUp, f, p, p.TitlePageOf(doc, "keeper.md")); err != nil {
 			t.Fatal(err)
 		}
 		switch f {
@@ -304,7 +304,7 @@ func TestMarkdownPageSetup(t *testing.T) {
 	p.d.Show()
 	capture(t, w.fyneWindow.Canvas(), "pagesetup-markdown.png")
 	p.ok.OnTapped()
-	if got := w.markdownPageSetup(); got.paper != "letter" || !got.titlePage {
+	if got := w.markdownPageSetup(); got.Paper != "letter" || !got.TitlePage {
 		t.Errorf("saved %+v", got)
 	}
 	if !strings.Contains(w.markdownPageSummary(), "Letter · title page") {

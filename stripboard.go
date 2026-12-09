@@ -59,7 +59,6 @@ type stripboardView struct {
 	narrow   bool
 	of       docKey // the script it shows (state.go)
 
-
 	// found as last shown
 	bt   *bdText
 	p    schedPlaced

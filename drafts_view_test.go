@@ -13,8 +13,9 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/lexington/versions"
 
-	"github.com/LaPingvino/accolade/internal/scriptdiff"
+	"github.com/LaPingvino/lexington/scriptdiff"
 )
 
 const draftScriptOld = `INT. KITCHEN - DAY
@@ -69,7 +70,7 @@ func draftsShotWindow(t *testing.T, size fyne.Size) *MainWindow {
 
 // versionsNewestFirst are the store's versions, newest first (as the
 // Versions view and Compare list them).
-func versionsNewestFirst(t *testing.T, w *MainWindow) []savedDraft {
+func versionsNewestFirst(t *testing.T, w *MainWindow) []versions.Version {
 	t.Helper()
 	ds := draftsOf(t, w)
 	slices.Reverse(ds)
@@ -242,7 +243,7 @@ func TestDraftsScreenshots(t *testing.T) {
 		}
 		cv := showMerge(w, ds, ds[0].ID, oc)
 		if len(cv.changeIDs) > 1 {
-			cv.choose(cv.changeIDs[1], choiceTake)
+			cv.choose(cv.changeIDs[1], versions.ChoiceTake)
 		}
 		shot(w, "merge-"+size.name+".png")
 		cv.step(1)

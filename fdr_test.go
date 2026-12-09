@@ -15,6 +15,7 @@ import (
 	"github.com/LaPingvino/lexington/fdr"
 	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/rules"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // Final Draft 5–7's own files (.fdr scripts, .fdt templates), read
@@ -140,7 +141,7 @@ func TestFDRRoundTrip(t *testing.T) {
 		t.Errorf("the .fdr's sets %+v (%v), want the script's Blue", sets, err)
 	}
 	ds := draftsOf(t, w2)
-	if len(ds) != 1 || ds[0].Kind != kindIssue || ds[0].Colour != "Blue" {
+	if len(ds) != 1 || ds[0].Kind != versions.KindIssue || ds[0].Colour != "Blue" {
 		t.Fatalf("imported store %+v", ds)
 	}
 	if got := marked(w2); len(got) != 1 || got["Dry at last, and warm."] != ds[0].Colour {

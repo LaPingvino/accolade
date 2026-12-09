@@ -22,7 +22,7 @@ package structure
 import (
 	"strings"
 
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // Head is a section or scene heading, as the outline reads it.

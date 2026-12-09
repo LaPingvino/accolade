@@ -12,6 +12,8 @@ import (
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	lb "github.com/LaPingvino/lexington/bundle"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // The stages (docs/LAYERS.md; LOOP.md, Joop 2026-11-20: "lock the
@@ -31,9 +33,6 @@ import (
 // The window's title names the stage; View > Stages… lists the locked
 // ones, each with Compare; Export has the writer's version and the
 // shooting version (stages_export.go).
-
-// kindSource is a source lock's kind in the drafts store.
-const kindSource = "source"
 
 // storyStage is where a script is.
 type storyStage int
@@ -96,7 +95,7 @@ func stageOf(f stageFacts) storyStage {
 type stagesState struct {
 	key     string
 	gen     int // a lock written or taken out: read again
-	locks   []savedDraft
+	locks   []versions.Version
 	lockSrc string // the newest lock's source
 	err     error
 	// unlocked is the lock Unlock Source took out (for unlockedKey's
@@ -119,16 +118,16 @@ func (w *docFile) storeOf() string {
 
 // readSourceLock is the source draft d holds: its source.md, or the
 // Source block of its text (a source kept in the script).
-func readSourceLock(r extrasReader, d savedDraft) (string, error) {
+func readSourceLock(r versions.Reader, d versions.Version) (string, error) {
 	if d.Source != "" {
-		data, err := r.readExtra(d.Source)
+		data, err := r.ReadExtra(d.Source)
 		if err != nil {
 			return "", err
 		}
 		md, _ := decodeScript(data)
 		return md, nil
 	}
-	data, err := r.readExtra(d.Text)
+	data, err := r.ReadExtra(d.Text)
 	if err != nil {
 		return "", err
 	}
@@ -139,7 +138,7 @@ func readSourceLock(r extrasReader, d savedDraft) (string, error) {
 
 // sourceLocks are the script's source locks, oldest first, and the
 // newest one's source; read again when the store changed.
-func (w *docFile) sourceLocks() ([]savedDraft, string) {
+func (w *docFile) sourceLocks() ([]versions.Version, string) {
 	if w.markdown {
 		return nil, ""
 	}
@@ -150,13 +149,13 @@ func (w *docFile) sourceLocks() ([]savedDraft, string) {
 	}
 	st.key, st.locks, st.lockSrc, st.err = key, nil, "", nil
 	h := w.extrasHome()
-	ds, err := readDrafts(h)
+	ds, err := versions.ReadMain(h)
 	if err != nil {
 		st.err = err
 		return nil, ""
 	}
 	for _, d := range ds {
-		if d.Kind == kindSource {
+		if d.Kind == versions.KindSource {
 			st.locks = append(st.locks, d)
 		}
 	}
@@ -167,7 +166,7 @@ func (w *docFile) sourceLocks() ([]savedDraft, string) {
 }
 
 // sourceLock is the newest source lock (nil none) and its source.
-func (w *docFile) sourceLock() (*savedDraft, string) {
+func (w *docFile) sourceLock() (*versions.Version, string) {
 	locks, src := w.sourceLocks()
 	if len(locks) == 0 {
 		return nil, ""
@@ -265,7 +264,7 @@ func canLockSourceIn(f sourceFront) string {
 
 // autoLockLeft: a .highland not warned about Accolade's files yet.
 func (w *MainWindow) autoLockLeft() bool {
-	return w.bundle != nil && w.warnsHighland(w.bundle.Path, []bundleFile{{draftsIndexName, nil}})
+	return w.bundle != nil && w.warnsHighland(w.bundle.Path, []lb.File{{Name: versions.IndexName, Data: nil}})
 }
 
 // lockSource keeps the source as it is now as a locked source draft
@@ -317,7 +316,7 @@ func lockSourceIn(f sourceFront, auto bool, done func(bool)) {
 	}
 	st := &d.stages
 	if rec := st.unlocked; rec != nil && st.unlockedKey == d.storeOf() && rec.kept != nil {
-		if was, err := readSourceLock(keptFiles(rec.kept.files), rec.kept.d); err == nil && sameString(was, src) {
+		if was, err := readSourceLock(keptFiles(rec.kept.Files), rec.kept.Version); err == nil && sameString(was, src) {
 			putBackInStoreIn(f, rec, func(err error) {
 				if err != nil {
 					showErrorIn(f, fmt.Errorf(T("could not lock the source: %v"), err))
@@ -333,7 +332,7 @@ func lockSourceIn(f sourceFront, auto bool, done func(bool)) {
 		}
 	}
 	name := T("Source %d", len(locks)+1)
-	f.addDraftLike(savedDraft{Name: name, Kind: kindSource}, false, func(dr savedDraft, ok bool, err error) {
+	f.addDraftLike(versions.Version{Name: name, Kind: versions.KindSource}, false, func(dr versions.Version, ok bool, err error) {
 		if err != nil {
 			showErrorIn(f, fmt.Errorf(T("could not lock the source: %v"), err))
 			finish(false)
@@ -351,12 +350,12 @@ func lockSourceIn(f sourceFront, auto bool, done func(bool)) {
 }
 
 // keptFiles reads a withdrawn draft's files.
-type keptFiles []bundleFile
+type keptFiles []lb.File
 
-func (k keptFiles) readExtra(rel string) ([]byte, error) {
+func (k keptFiles) ReadExtra(rel string) ([]byte, error) {
 	for _, f := range k {
-		if f.name == rel {
-			return f.data, nil
+		if f.Name == rel {
+			return f.Data, nil
 		}
 	}
 	return nil, errors.New(T("%s is not in the draft", rel))
@@ -390,7 +389,7 @@ func unlockSourceIn(f sourceFront) {
 
 // relinkAsk is Relink From Here's question: the source changed since
 // lock (n linked passages changed), locks so far.
-func relinkAsk(lock savedDraft, n, locks int) string {
+func relinkAsk(lock versions.Version, n, locks int) string {
 	return T("The source changed since the script was linked (%s): %s changed. "+
 		"Relink From Here looks at the links again from %s to the source as it is now (written only where that is certain) "+
 		"and locks the source as it is now as Source %d. %s stays in the drafts store, to compare.",
@@ -442,24 +441,24 @@ func (w *MainWindow) relinkNow(lockSrc string, done func(bool)) {
 
 // compareStage compares a locked stage with the script now, in the
 // Compare middle tab: a source lock's source.
-func (w *MainWindow) compareStage(d savedDraft) {
+func (w *MainWindow) compareStage(d versions.Version) {
 	w.afterBundleWrites(func() {
-		ds, err := readDrafts(w.extrasHome())
+		ds, err := versions.ReadMain(w.extrasHome())
 		if err != nil {
 			showErrorDialog(err, w.fyneWindow)
 			return
 		}
 		cv := showCompare(w, ds, d.ID, nowID)
-		if d.Kind == kindSource && cv != nil && cv.what != nil {
+		if d.Kind == versions.KindSource && cv != nil && cv.what != nil {
 			cv.what.SetSelected(T("Source"))
 		}
 	})
 }
 
 // stageLabel is how View > Stages names a locked stage.
-func stageLabel(d savedDraft, first bool) string {
+func stageLabel(d versions.Version, first bool) string {
 	switch {
-	case d.Kind == kindSource:
+	case d.Kind == versions.KindSource:
 		return T("Source locked: %s", d.Name)
 	case first:
 		return T("Writer's draft locked: %s", d.Name)
@@ -469,10 +468,10 @@ func stageLabel(d savedDraft, first bool) string {
 
 // lockedStages are the drafts that are locked stages, oldest first: the
 // source locks and the issues.
-func lockedStages(ds []savedDraft) []savedDraft {
-	var out []savedDraft
+func lockedStages(ds []versions.Version) []versions.Version {
+	var out []versions.Version
 	for _, d := range ds {
-		if d.Kind == kindSource || d.Kind == kindIssue {
+		if d.Kind == versions.KindSource || d.Kind == versions.KindIssue {
 			out = append(out, d)
 		}
 	}
@@ -487,7 +486,7 @@ func (w *MainWindow) showStages() {
 		return
 	}
 	w.afterBundleWrites(func() {
-		ds, err := readDrafts(w.extrasHome())
+		ds, err := versions.ReadMain(w.extrasHome())
 		if err != nil {
 			showErrorDialog(err, w.fyneWindow)
 			return
@@ -497,7 +496,7 @@ func (w *MainWindow) showStages() {
 }
 
 // stagesDialog is View > Stages' dialog for the store's drafts ds.
-func (w *MainWindow) stagesDialog(ds []savedDraft) dialog.Dialog {
+func (w *MainWindow) stagesDialog(ds []versions.Version) dialog.Dialog {
 	st := w.stageNow()
 	head := widget.NewLabelWithStyle(T("Stage: %s", st.String()), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	about := wrappedLabel(st.about())
@@ -507,8 +506,8 @@ func (w *MainWindow) stagesDialog(ds []savedDraft) dialog.Dialog {
 	stages := lockedStages(ds)
 	for _, s := range stages {
 		s := s
-		first := s.Kind == kindIssue && !issued
-		issued = issued || s.Kind == kindIssue
+		first := s.Kind == versions.KindIssue && !issued
+		issued = issued || s.Kind == versions.KindIssue
 		name := wrappedLabel(stageLabel(s, first))
 		when := widget.NewLabel(s.Date.Local().Format("2 Jan 2006 15:04"))
 		when.SizeName = theme.SizeNameCaptionText

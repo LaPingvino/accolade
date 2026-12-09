@@ -12,8 +12,8 @@ import (
 	"fyne.io/fyne/v2"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
-	"github.com/LaPingvino/accolade/internal/prose"
+	"github.com/LaPingvino/lexington/prose"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // A Markdown document's footnotes in the editor: Go to Note or Reference

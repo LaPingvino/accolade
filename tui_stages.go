@@ -3,10 +3,9 @@
 package main
 
 import (
-	"github.com/gdamore/tcell/v2"
-
 	"github.com/LaPingvino/lexington/lex"
 	lexreport "github.com/LaPingvino/lexington/report"
+	"github.com/gdamore/tcell/v2"
 )
 
 // The Production pane's Break down and Schedule stages in the terminal

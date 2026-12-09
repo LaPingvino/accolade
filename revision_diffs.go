@@ -13,8 +13,9 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/lexington/versions"
 
-	"github.com/LaPingvino/accolade/internal/scriptdiff"
+	"github.com/LaPingvino/lexington/scriptdiff"
 )
 
 // The differences from a version, stepped through on the Revision tab
@@ -612,8 +613,8 @@ func (w *MainWindow) diffKeptStep(k *diffKept, redo bool) {
 }
 
 // keptText is a kept version's text.
-func (w *MainWindow) keptText(d savedDraft) (string, error) {
-	data, err := w.extrasHome().readExtra(d.Text)
+func (w *MainWindow) keptText(d versions.Version) (string, error) {
+	data, err := w.extrasHome().ReadExtra(d.Text)
 	if err != nil {
 		return "", err
 	}
@@ -623,16 +624,16 @@ func (w *MainWindow) keptText(d savedDraft) (string, error) {
 
 // diffChoice is a version Differences From… offers.
 type diffChoice struct {
-	d     savedDraft
+	d     versions.Version
 	label string
 }
 
 // diffChoices are the versions to step through the differences from,
 // newest first: the window's, and a Markdown document's documents'.
-func (w *MainWindow) diffChoices(h *history) []diffChoice {
+func (w *MainWindow) diffChoices(h *versions.History) []diffChoice {
 	var out []diffChoice
 	add := func(doc, prefix string) {
-		ds := slices.Clone(h.orderedOf(doc))
+		ds := slices.Clone(h.OrderedOf(doc))
 		slices.Reverse(ds)
 		for _, d := range ds {
 			out = append(out, diffChoice{d, prefix + draftLabel(d)})
@@ -640,8 +641,8 @@ func (w *MainWindow) diffChoices(h *history) []diffChoice {
 	}
 	add("", "")
 	if w.markdown { // its documents are prose too
-		for _, doc := range h.documentIDs() {
-			add(doc, h.docName(doc)+" · ")
+		for _, doc := range h.DocumentIDs() {
+			add(doc, h.DocName(doc)+" · ")
 		}
 	}
 	return out
@@ -654,7 +655,7 @@ func (w *MainWindow) showDiffsFrom() {
 		return
 	}
 	w.afterBundleWrites(func() {
-		h, err := readHistory(w.extrasHome())
+		h, err := versions.Read(w.extrasHome())
 		if err != nil {
 			showErrorDialog(err, w.fyneWindow)
 			return
@@ -773,7 +774,7 @@ func (w *MainWindow) compareDiffs() bool {
 	}
 	id := d.id
 	w.afterBundleWrites(func() {
-		ds, err := readDrafts(w.extrasHome())
+		ds, err := versions.ReadMain(w.extrasHome())
 		if err != nil {
 			showErrorDialog(err, w.fyneWindow)
 			return

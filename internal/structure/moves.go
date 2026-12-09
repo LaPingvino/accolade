@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 // Op is a structural move.

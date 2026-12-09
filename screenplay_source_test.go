@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"fyne.io/fyne/v2"
+	"github.com/LaPingvino/lexington/versions"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 )
@@ -107,7 +108,7 @@ func TestSourceKeyDebris(t *testing.T) {
 			t.Errorf("%q read as %q, want %q", p[0], got, p[1])
 		}
 	}
-	key := sourceKey(mergeCarried{}, forcedHeading)
+	key := sourceKey(versions.Carried{}, forcedHeading)
 	same := [][2]string{
 		{"MARTA\nThree crossings left, then we are done\nwith this boat.", "MARTA\nThree crossings left, then we are done with this boat."},
 		{"@McKAY\nHello.", "McKAY\nHello."},

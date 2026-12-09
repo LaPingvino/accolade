@@ -7,18 +7,21 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	lb "github.com/LaPingvino/lexington/bundle"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // The Versions menu's commands in the terminal (docs/TUI.md), through the
 // window's code (versions_front.go): the terminal is a versionsFront,
 // writing the store at once.
 
-func (t *tuiSession) addDraftLike(like savedDraft, skipSame bool, done func(d savedDraft, added bool, err error)) {
+func (t *tuiSession) addDraftLike(like versions.Version, skipSame bool, done func(d versions.Version, added bool, err error)) {
 	t.addDraftText(like, []byte(t.ed.Text()), skipSame, done)
 }
 
-func (t *tuiSession) addDraftText(like savedDraft, text []byte, skipSame bool, done func(d savedDraft, added bool, err error)) {
-	d, ok, err := t.keepVersion(like, text, draftExt(t.markdown), draftSourceOf(t.sourceRef(), t.sourceText), time.Now(), skipSame, false)
+func (t *tuiSession) addDraftText(like versions.Version, text []byte, skipSame bool, done func(d versions.Version, added bool, err error)) {
+	d, ok, err := t.keepVersion(like, text, versions.Ext(t.markdown), draftSourceOf(t.sourceRef(), t.sourceText), time.Now(), skipSame, false)
 	if ok {
 		t.revisionGen++ // the history read again (historyNow)
 	}
@@ -27,7 +30,7 @@ func (t *tuiSession) addDraftText(like savedDraft, text []byte, skipSame bool, d
 	}
 }
 
-func (t *tuiSession) writeStoreFiles(filesOf func(r extrasReader) ([]bundleFile, []string, error), done func(error)) {
+func (t *tuiSession) writeStoreFiles(filesOf func(r versions.Reader) ([]lb.File, []string, error), done func(error)) {
 	err := t.writeStoreNow(filesOf)
 	if done != nil {
 		done(err)
@@ -37,15 +40,15 @@ func (t *tuiSession) writeStoreFiles(filesOf func(r extrasReader) ([]bundleFile,
 func (t *tuiSession) versionsChanged() { t.revisionGen++ }
 
 // keepDraftNow keeps the script now as a version like like, at once.
-func (t *tuiSession) keepDraftNow(like savedDraft, skipSame bool, done func(error)) {
-	t.addDraftLike(like, skipSame, func(_ savedDraft, _ bool, err error) { done(err) })
+func (t *tuiSession) keepDraftNow(like versions.Version, skipSame bool, done func(error)) {
+	t.addDraftLike(like, skipSame, func(_ versions.Version, _ bool, err error) { done(err) })
 }
 
 // tuiVersionsRuns are the Versions menu's commands in the terminal.
 func tuiVersionsRuns() map[string]func(t *tuiSession, arg string) error {
 	return map[string]func(t *tuiSession, arg string) error{
 		"versions.continue": func(t *tuiSession, _ string) error {
-			chooseVersionIn(t, cmd("versions.continue").labelIn(t.cmdEnv()), T("Continue"), func(d savedDraft) { askContinueIn(t, d) })
+			chooseVersionIn(t, cmd("versions.continue").labelIn(t.cmdEnv()), T("Continue"), func(d versions.Version) { askContinueIn(t, d) })
 			return nil
 		},
 		"versions.since": func(t *tuiSession, _ string) error {
@@ -79,14 +82,14 @@ func (t *tuiSession) editHistoryFile() {
 	var show func(at int)
 	show = func(at int) {
 		l := &tuiList{
-			title: T("Edit Relations File") + " · " + historyName,
+			title: T("Edit Relations File") + " · " + versions.HistoryName,
 			ask:   true,
 			keys:  T("Enter: edit line · o: insert line · d: delete line · s or Ctrl+S: Save · Escape: cancel"),
 			hints: []tuiKeyHint{{"Enter", T("Edit")}, {"o", T("Insert")}, {"d", T("Delete")}, {"s", T("Save")}},
 		}
 		editLine := func(i int) {
 			t.list = nil
-			askerOf(t).askText(historyName, fmt.Sprintf("%d", i+1), lines[i], nil, func(s string) {
+			askerOf(t).askText(versions.HistoryName, fmt.Sprintf("%d", i+1), lines[i], nil, func(s string) {
 				lines[i] = s
 				show(i)
 			})
@@ -118,7 +121,7 @@ func (t *tuiSession) editHistoryFile() {
 				return true
 			case 'o':
 				t.list = nil
-				askerOf(t).askText(historyName, fmt.Sprintf("%d", row+2), "", nil, func(s string) {
+				askerOf(t).askText(versions.HistoryName, fmt.Sprintf("%d", row+2), "", nil, func(s string) {
 					lines = slices.Insert(lines, row+1, s)
 					show(row + 1)
 				})

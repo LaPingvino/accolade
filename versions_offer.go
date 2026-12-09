@@ -11,8 +11,10 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2/dialog"
+	lb "github.com/LaPingvino/lexington/bundle"
+	"github.com/LaPingvino/lexington/versions"
 
-	"github.com/LaPingvino/accolade/internal/scriptdiff"
+	"github.com/LaPingvino/lexington/scriptdiff"
 )
 
 // Two more ways into Import as Version (versions_import.go), where a
@@ -49,17 +51,17 @@ func (w *MainWindow) likenessToScript(text string) float64 {
 	if w.textEditor != nil {
 		best = w.likeness(w.textEditor.Text(), text)
 	}
-	h, err := readHistory(w.extrasHome())
+	h, err := versions.Read(w.extrasHome())
 	if err != nil {
 		return best
 	}
 	seen := map[string]bool{}
-	for _, d := range h.mainVersions() {
-		if d.Kind == kindSource || seen[d.Text] {
+	for _, d := range h.MainVersions() {
+		if d.Kind == versions.KindSource || seen[d.Text] {
 			continue
 		}
 		seen[d.Text] = true
-		if data, err := w.extrasHome().readExtra(d.Text); err == nil {
+		if data, err := w.extrasHome().ReadExtra(d.Text); err == nil {
 			t, _ := decodeScript(data)
 			best = max(best, w.likeness(t, text))
 		}
@@ -138,7 +140,7 @@ func (w *MainWindow) offerAsVersion(path string, f *receivedFile) {
 // already.
 func (w *MainWindow) importVersionsRead(fs []*receivedFile) {
 	w.afterBundleWrites(func() {
-		h, err := readHistory(w.extrasHome())
+		h, err := versions.Read(w.extrasHome())
 		if err != nil {
 			showErrorDialog(err, w.fyneWindow)
 			return
@@ -178,7 +180,7 @@ func (w *MainWindow) mergePDF(path string) {
 
 // mergeReceived keeps f as a received version and merges it.
 func (w *MainWindow) mergeReceived(f *receivedFile) {
-	h, err := readHistory(w.extrasHome())
+	h, err := versions.Read(w.extrasHome())
 	if err != nil {
 		showErrorDialog(err, w.fyneWindow)
 		return
@@ -191,7 +193,7 @@ func (w *MainWindow) mergeReceived(f *receivedFile) {
 	if from == "" {
 		from = T("someone else")
 	}
-	p := receivedPlan{from: from, base: w.guessBaseFor(h, f), files: []*receivedFile{f}, ext: draftExt(w.markdown)}
+	p := receivedPlan{Plan: versions.Plan{From: from, Base: w.guessBaseFor(h, f), Ext: versions.Ext(w.markdown)}, files: []*receivedFile{f}}
 	w.pagesOverPlan(p, func(ok bool) {
 		if ok {
 			w.mergePlan(p, f, from)
@@ -201,9 +203,9 @@ func (w *MainWindow) mergeReceived(f *receivedFile) {
 
 // mergePlan keeps the plan's file as a received version and merges it.
 func (w *MainWindow) mergePlan(p receivedPlan, f *receivedFile, from string) {
-	var got []savedDraft
-	w.writeHistoryFiles(func(r extrasReader) ([]bundleFile, error) {
-		ds, files, err := importReceived(r, p, time.Now())
+	var got []versions.Version
+	w.writeHistoryFiles(func(r versions.Reader) ([]lb.File, error) {
+		ds, files, err := versions.ImportReceived(r, p.plan(), time.Now())
 		got = ds
 		return files, err
 	}, func(err error) {
@@ -216,10 +218,10 @@ func (w *MainWindow) mergePlan(p receivedPlan, f *receivedFile, from string) {
 		if err != nil || len(got) == 0 {
 			return
 		}
-		rows := slices.Clone(h.ordered())
+		rows := slices.Clone(h.Ordered())
 		slices.Reverse(rows) // newest first, as the Versions view has them
-		d, _ := h.byID(got[0].ID)
+		d, _ := h.ByID(got[0].ID)
 		w.mergeVersionIntoNow(rows, d)
-		w.setStatus(T("%s is kept as a version from %s (the Versions view has it); its changes are offered here: Take or Leave each, then Merge", f.name, from))
+		w.setStatus(T("%s is kept as a version from %s (the Versions view has it); its changes are offered here: Take or Leave each, then Merge", f.Name, from))
 	})
 }

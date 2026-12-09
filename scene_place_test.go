@@ -5,7 +5,7 @@ package main
 import (
 	"testing"
 
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 func TestPlaceWords(t *testing.T) {

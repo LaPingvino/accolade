@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // draftsWindow is a window with XDG_DATA_HOME of its own (the kept
@@ -30,11 +32,11 @@ func againWindow(t *testing.T, w *MainWindow) *MainWindow {
 }
 
 // saveDraftNow saves a draft and fails the test on an error.
-func saveDraftNow(t *testing.T, w *MainWindow, name string) (savedDraft, bool) {
+func saveDraftNow(t *testing.T, w *MainWindow, name string) (versions.Version, bool) {
 	t.Helper()
-	var got savedDraft
+	var got versions.Version
 	var added, called bool
-	w.addDraft(name, false, func(d savedDraft, ok bool, err error) {
+	w.addDraft(name, false, func(d versions.Version, ok bool, err error) {
 		if err != nil {
 			t.Fatalf("draft %q: %v", name, err)
 		}
@@ -46,9 +48,9 @@ func saveDraftNow(t *testing.T, w *MainWindow, name string) (savedDraft, bool) {
 	return got, added
 }
 
-func draftsOf(t *testing.T, w *MainWindow) []savedDraft {
+func draftsOf(t *testing.T, w *MainWindow) []versions.Version {
 	t.Helper()
-	ds, err := readDrafts(w.extrasHome())
+	ds, err := versions.ReadMain(w.extrasHome())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +72,7 @@ func TestDraftsInBundle(t *testing.T) {
 		t.Error("production data before any draft")
 	}
 	d1, _ := saveDraftNow(t, w, "First Draft!")
-	if d1.ID != "01-first-draft" || d1.Text != "assets/drafts/01-first-draft/text.fountain" || d1.Source != "" || d1.Kind != kindDraft {
+	if d1.ID != "01-first-draft" || d1.Text != "assets/drafts/01-first-draft/text.fountain" || d1.Source != "" || d1.Kind != versions.KindDraft {
 		t.Errorf("first: %+v", d1)
 	}
 	// the same text again: no new file
@@ -163,7 +165,7 @@ func TestDraftSlug(t *testing.T) {
 		"a/../b":                "a-b",
 		strings.Repeat("x", 60): strings.Repeat("x", 40),
 	} {
-		if got := draftSlug(in); got != want {
+		if got := versions.Slug(in); got != want {
 			t.Errorf("%q: %q, want %q", in, got, want)
 		}
 	}
@@ -283,10 +285,10 @@ func TestContinueFromHere(t *testing.T) {
 	if len(ds) != 3 || ds[2].Name != "Before continuing from Old" {
 		t.Fatalf("versions %+v", ds)
 	}
-	if got, _ := w.extrasHome().readExtra(ds[2].Text); string(got) != bundleScript+"Newest line.\n" {
+	if got, _ := w.extrasHome().ReadExtra(ds[2].Text); string(got) != bundleScript+"Newest line.\n" {
 		t.Errorf("the text before: %q", got)
 	}
-	h, _ := readHistory(w.extrasHome())
+	h, _ := versions.Read(w.extrasHome())
 	if h.Head != d1.ID {
 		t.Errorf("head %q, not %s", h.Head, d1.ID)
 	}
@@ -295,9 +297,9 @@ func TestContinueFromHere(t *testing.T) {
 		t.Errorf("undone: %q", w.textEditor.Text())
 	}
 	// the head with it: back on the version the text is (Before continuing)
-	waitFor(t, "head back", func() bool { h, _ := readHistory(w.extrasHome()); return h.Head == ds[2].ID })
+	waitFor(t, "head back", func() bool { h, _ := versions.Read(w.extrasHome()); return h.Head == ds[2].ID })
 	w.redo()
-	waitFor(t, "head again", func() bool { h, _ := readHistory(w.extrasHome()); return h.Head == d1.ID })
+	waitFor(t, "head again", func() bool { h, _ := versions.Read(w.extrasHome()); return h.Head == d1.ID })
 	if w.textEditor.Text() != bundleScript {
 		t.Errorf("redone: %q", w.textEditor.Text())
 	}
@@ -315,22 +317,22 @@ func TestContinueFromHere(t *testing.T) {
 	}
 }
 
-// newDraft with skipSame adds nothing for a text stored already.
+// versions.New with skipSame adds nothing for a text stored already.
 func TestNewDraftSkipSame(t *testing.T) {
 	dir := extrasFolder(t.TempDir())
 	now := time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC)
-	_, files, ok, err := newDraft(dir, "", "", []byte("A"), ".fountain", nil, now, false)
+	_, files, ok, err := versions.New(dir, "", "", []byte("A"), ".fountain", nil, now, false)
 	if err != nil || !ok || len(files) != 3 { // its text, history.toml, drafts.json
 		t.Fatalf("%v %v %v", files, ok, err)
 	}
 	dir.write(files)
-	if _, files, ok, _ := newDraft(dir, "x", "", []byte("A"), ".fountain", nil, now, true); ok || files != nil {
+	if _, files, ok, _ := versions.New(dir, "x", "", []byte("A"), ".fountain", nil, now, true); ok || files != nil {
 		t.Errorf("same text added: %v", files)
 	}
-	if _, _, ok, _ := newDraft(dir, "x", "", []byte("A"), ".fountain", []byte("src"), now, true); !ok {
+	if _, _, ok, _ := versions.New(dir, "x", "", []byte("A"), ".fountain", []byte("src"), now, true); !ok {
 		t.Error("a new source not added")
 	}
-	ds, _ := readDrafts(dir)
+	ds, _ := versions.ReadMain(dir)
 	if len(ds) != 1 || ds[0].Name != "Version 1" || !ds[0].Date.Equal(now) {
 		t.Errorf("%+v", ds)
 	}

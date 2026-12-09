@@ -23,10 +23,11 @@ import (
 	"sync/atomic"
 	"time"
 
+	lb "github.com/LaPingvino/lexington/bundle"
 	"github.com/LaPingvino/lexington/lex"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/accolade/internal/images"
+	"github.com/LaPingvino/lexington/images"
 )
 
 // Storyboard frames drawn in the open drawing programs. A frame is a
@@ -245,8 +246,8 @@ func (w *MainWindow) frameOnDisk(src string) (abs, entry string, err error) {
 	var root string
 	switch b := w.bundle; {
 	case b != nil && b.Zipped:
-		if _, err := b.readExtra(rel); err != nil && !strings.HasPrefix(rel, "assets/") {
-			if _, err2 := b.readExtra("assets/" + rel); err2 == nil {
+		if _, err := b.ReadExtra(rel); err != nil && !strings.HasPrefix(rel, "assets/") {
+			if _, err2 := b.ReadExtra("assets/" + rel); err2 == nil {
 				rel = "assets/" + rel
 			}
 		}
@@ -287,7 +288,7 @@ func (w *MainWindow) openFrame(src string) {
 	abs, entry, err := w.frameOnDisk(src)
 	if err == nil && entry != "" { // a zipped bundle's: its working copy, as the bundle has it
 		var data []byte
-		if data, err = w.bundle.readExtra(entry); err == nil {
+		if data, err = w.bundle.ReadExtra(entry); err == nil {
 			if err = os.MkdirAll(filepath.Dir(abs), 0o755); err == nil {
 				err = writeFileAtomic(abs, data)
 			}
@@ -392,7 +393,7 @@ func (w *MainWindow) newFrame() {
 	text := w.textEditor.Text()
 	dataPath := boardDataPath(text)
 	name := fmt.Sprintf("frame-%02d.svg", len(findFrames(text[:bodyEndByte(text)]))+1)
-	w.keepFiles(w.pictureFolder(dataPath), []bundleFile{{name, blankFrame(boardAspect(text))}}, func(rels []string, err error) {
+	w.keepFiles(w.pictureFolder(dataPath), []lb.File{{Name: name, Data: blankFrame(boardAspect(text))}}, func(rels []string, err error) {
 		if err != nil {
 			showErrorDialog(fmt.Errorf(T("could not make the frame: %v"), err), w.fyneWindow)
 			return
@@ -505,7 +506,7 @@ func (w *MainWindow) armFrameWatch() {
 func (w *MainWindow) pollFrames() {
 	fw := &w.frameWatch
 	var changed []string
-	var back []bundleFile
+	var back []lb.File
 	for abs, f := range fw.files {
 		if f.entry != "" && (w.bundle == nil || w.bundle.Path != f.bundle) {
 			delete(fw.files, abs) // another document's working copy now: never written into this one
@@ -526,7 +527,7 @@ func (w *MainWindow) pollFrames() {
 		changed = append(changed, filepath.Base(abs))
 		if f.entry != "" {
 			if data, err := os.ReadFile(abs); err == nil {
-				back = append(back, bundleFile{f.entry, data})
+				back = append(back, lb.File{Name: f.entry, Data: data})
 			}
 		}
 	}

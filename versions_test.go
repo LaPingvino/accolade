@@ -11,6 +11,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // The buttons a user would press for each versions task all lead there
@@ -155,16 +156,16 @@ func TestRecordSentOut(t *testing.T) {
 	w, _ := scriptWindow(t, revScript)
 	w.settings.SetString(revisionStylePref, styleFlexible)
 	t.Cleanup(func() { w.settings.SetString(revisionStylePref, styleRigid) })
-	var got savedDraft
+	var got versions.Version
 	called := false
-	w.recordSentOut("First to Anna", "Anna (producer)", time.Date(2026, 11, 2, 0, 0, 0, 0, time.Local), func(d savedDraft, err error) {
+	w.recordSentOut("First to Anna", "Anna (producer)", time.Date(2026, 11, 2, 0, 0, 0, 0, time.Local), func(d versions.Version, err error) {
 		if err != nil {
 			t.Fatal(err)
 		}
 		got, called = d, true
 	})
 	waitFor(t, "recorded", func() bool { return called })
-	if got.Name != "First to Anna" || got.To != "Anna (producer)" || got.Colour != "White" || got.Issued != "2026-11-02" || historyKind(got) != tomlSent {
+	if got.Name != "First to Anna" || got.To != "Anna (producer)" || got.Colour != "White" || got.Issued != "2026-11-02" || versions.KindName(got) != versions.Sent {
 		t.Errorf("recorded %+v", got)
 	}
 	if !strings.Contains(w.textEditor.Text(), "INT. HOUSE - DAY #1#") {
@@ -182,14 +183,14 @@ func TestRecordSentOut(t *testing.T) {
 	md := newTestWindow(t, "# Chapter\n\nIt rains.\n")
 	md.setDocumentType(true)
 	called = false
-	md.recordSentOut("To my editor", "Sam", time.Now(), func(d savedDraft, err error) {
+	md.recordSentOut("To my editor", "Sam", time.Now(), func(d versions.Version, err error) {
 		if err != nil {
 			t.Fatal(err)
 		}
 		got, called = d, true
 	})
 	waitFor(t, "recorded", func() bool { return called })
-	if got.Name != "To my editor" || got.To != "Sam" || historyKind(got) != tomlSent || got.Colour != "" {
+	if got.Name != "To my editor" || got.To != "Sam" || versions.KindName(got) != versions.Sent || got.Colour != "" {
 		t.Errorf("Markdown's %+v", got)
 	}
 	if md.textEditor.Text() != "# Chapter\n\nIt rains.\n" {

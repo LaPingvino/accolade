@@ -20,6 +20,7 @@ import (
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/lexington/lex"
 	lexreport "github.com/LaPingvino/lexington/report"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // The breakdown (docs/PRODUCTION.md §13, step 7): words of the script
@@ -207,9 +208,9 @@ func (f *breakdownFile) setShort(id, short string) bool {
 }
 
 // readBreakdown reads the extras' breakdown (an empty one if none).
-func readBreakdown(r extrasReader) (breakdownFile, error) {
+func readBreakdown(r versions.Reader) (breakdownFile, error) {
 	f := breakdownFile{Version: 1}
-	data, err := r.readExtra(breakdownName)
+	data, err := r.ReadExtra(breakdownName)
 	if errors.Is(err, fs.ErrNotExist) || (err == nil && len(data) == 0) {
 		return f, nil
 	}

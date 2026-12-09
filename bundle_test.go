@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	lb "github.com/LaPingvino/lexington/bundle"
 	"io"
 	"os"
 	"path/filepath"
@@ -15,6 +14,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	lb "github.com/LaPingvino/lexington/bundle"
 )
 
 // zipItem is one entry of a zip made for a test.

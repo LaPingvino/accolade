@@ -15,14 +15,14 @@
 package storyread
 
 import (
-	"github.com/LaPingvino/accolade/internal/pace"
-
 	"regexp"
 	"slices"
 	"sort"
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/LaPingvino/lexington/pace"
 )
 
 // PassageKind is what a passage is.

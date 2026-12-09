@@ -3,17 +3,16 @@
 package editor
 
 import (
-	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/canvas"
-	"fyne.io/fyne/v2/test"
-	"fyne.io/fyne/v2/widget"
-
 	"slices"
 	"strings"
 	"testing"
 
-	"github.com/LaPingvino/accolade/internal/editor/syntax"
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
+	"fyne.io/fyne/v2/test"
+	"fyne.io/fyne/v2/widget"
 	"github.com/LaPingvino/accolade/internal/editor/wrap"
+	"github.com/LaPingvino/lexington/syntax"
 )
 
 func TestRTL(t *testing.T) {

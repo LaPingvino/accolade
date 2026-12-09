@@ -19,7 +19,7 @@ import (
 // have it.
 func TestPreferencesRevisionOrder(t *testing.T) {
 	w, app := newDialogTestWindow(t) // a config folder of the test's
-	old := lexSettings // the settings as they were (the config folder is still the test's in a cleanup)
+	old := lexSettings               // the settings as they were (the config folder is still the test's in a cleanup)
 	t.Cleanup(func() {
 		lexSettings, sceneConf = old, old.Scenes
 		startsDialects.Clear()

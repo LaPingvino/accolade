@@ -239,7 +239,7 @@ func TestLanguageVariantsHidden(t *testing.T) {
 const devaMarkdown = "# हिन्दी में कहानी\n\nक्षत्रिय किसान ने **धर्म** और *श्रद्धा* से ज्ञान पाया। कृष्ण की ट्रेन आई, र्‍य भी।\n\n" +
 	"* पहला शर्मा\n* दूसरा हिन्दी\n"
 
-// Markdown in Devanagari: its PDF (Accolade's own, internal/prose) shaped,
+// Markdown in Devanagari: its PDF (Accolade's own, Lexington's prose) shaped,
 // no browser needed, and the Live Preview's Pages show the same glyphs.
 func TestDevanagariMarkdownScreenshots(t *testing.T) {
 	dir := os.Getenv("SHOT_DIR")

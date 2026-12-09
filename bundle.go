@@ -14,9 +14,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LaPingvino/accolade/internal/pace"
 	lb "github.com/LaPingvino/lexington/bundle"
+	"github.com/LaPingvino/lexington/pace"
 	"github.com/LaPingvino/lexington/rules"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // The TextBundle family (docs/HIGHLAND.md, docs/FORMAT.md): a script's
@@ -179,21 +180,6 @@ func (b *textBundle) markdown() bool {
 	return b.natural
 }
 
-// bundleFile is a file Accolade writes into a bundle (name relative to
-// the bundle; data nil and a name ending in '/' for a folder).
-type bundleFile struct {
-	name string
-	data []byte
-}
-
-func lbFiles(files []bundleFile) []lb.File {
-	out := make([]lb.File, len(files))
-	for i, f := range files {
-		out[i] = lb.File{Name: f.name, Data: f.data}
-	}
-	return out
-}
-
 // bundleOf is the bundle a file is the text of (X.textbundle/text.md:
 // X.textbundle; X.accolade/text.fountain: the folder X.accolade), as a
 // file picked in a folder bundle opens the bundle.
@@ -351,7 +337,7 @@ type bundleSave struct {
 	markdown bool // the document's type
 	// extra are Accolade's files carried in (a plain script's drafts,
 	// saved as a bundle), added to or replacing the bundle's
-	extra []bundleFile
+	extra []lb.File
 	// source is a plain script's source carried in (assets/source.md)
 	source []byte
 	// highlandWarned marks the Highland warning given (flatten.go)
@@ -390,7 +376,7 @@ func (s bundleSave) lex() lexConf {
 // carried are the configuration's files a save to dst writes, and the
 // old ones gone (all of them for another kind of bundle); ours names the
 // format and the title page template.
-func (s bundleSave) carried(ours *accoladeInfo, dst string, old []string) (files []bundleFile, gone []string) {
+func (s bundleSave) carried(ours *accoladeInfo, dst string, old []string) (files []lb.File, gone []string) {
 	ours.Format, ours.TitlePage, ours.DualNames = "", "", ""
 	if !carriesConf(dst) || s.markdown {
 		return nil, old
@@ -401,7 +387,7 @@ func (s bundleSave) carried(ours *accoladeInfo, dst string, old []string) (files
 	}
 	files = s.carry.files()
 	for _, n := range old {
-		if !slices.ContainsFunc(files, func(f bundleFile) bool { return f.name == n }) {
+		if !slices.ContainsFunc(files, func(f lb.File) bool { return f.Name == n }) {
 			gone = append(gone, n)
 		}
 	}
@@ -410,20 +396,20 @@ func (s bundleSave) carried(ours *accoladeInfo, dst string, old []string) (files
 
 // language is what Accolade's key says of the language, and the text
 // entries written and gone.
-func (s bundleSave) language(ours *accoladeInfo, textName, oldNative string, oldNoText bool) (files []bundleFile, gone []string) {
+func (s bundleSave) language(ours *accoladeInfo, textName, oldNative string, oldNoText bool) (files []lb.File, gone []string) {
 	ours.Language, ours.FountainHash, ours.NoFountainCopy = "", "", false
 	native := ""
 	if s.native != nil && s.lex().dialect(s.lang) {
 		native = nativeTextName(s.lang)
 		ours.Language = s.lang
-		files = append(files, bundleFile{native, s.native})
+		files = append(files, lb.File{Name: native, Data: s.native})
 	}
 	if oldNative != "" && oldNative != native {
 		gone = append(gone, oldNative)
 	}
 	switch {
 	case native == "" || !s.noCopy:
-		files = append(files, bundleFile{textName, s.text})
+		files = append(files, lb.File{Name: textName, Data: s.text})
 		if native != "" {
 			ours.FountainHash = fountainHash(s.text)
 		}
@@ -446,7 +432,7 @@ func saveBundleText(b *textBundle, dst string, s bundleSave) (*textBundle, error
 			textName = "text.md"
 		}
 		info := newBundleInfo(s.markdown)
-		ours := accoladeInfo{Version: 1, HighlandWarned: s.highlandWarned, Drafts: draftsIndexIn(s.extra), EverySectionBeat: s.everySectionBeat}
+		ours := accoladeInfo{Version: 1, HighlandWarned: s.highlandWarned, Drafts: versions.IndexIn(s.extra), EverySectionBeat: s.everySectionBeat}
 		if s.source != nil {
 			ours.Source = bundleSourceName
 		}
@@ -456,10 +442,10 @@ func saveBundleText(b *textBundle, dst string, s bundleSave) (*textBundle, error
 			val, _ := json.Marshal(ours)
 			info, _ = lb.SetInfoValue(info, accoladeInfoKey, val)
 		}
-		files := append(append([]bundleFile{{"info.json", info}}, texts...), bundleFile{"assets/", nil})
+		files := append(append([]lb.File{{Name: "info.json", Data: info}}, texts...), lb.File{Name: "assets/", Data: nil})
 		files = append(append(files, carried...), s.extra...)
 		if s.source != nil {
-			files = append(files, bundleFile{bundleSourceName, s.source})
+			files = append(files, lb.File{Name: bundleSourceName, Data: s.source})
 		}
 		return writeBundleAs(nil, dst, s.form, files, nil)
 	}
@@ -472,32 +458,32 @@ func saveBundleText(b *textBundle, dst string, s bundleSave) (*textBundle, error
 		ours.DocumentType = map[bool]string{true: "markdown", false: "screenplay"}[s.markdown]
 	}
 	ours.HighlandWarned = ours.HighlandWarned || s.highlandWarned
-	ours.Drafts = cmp.Or(draftsIndexIn(s.extra), ours.Drafts)
+	ours.Drafts = cmp.Or(versions.IndexIn(s.extra), ours.Drafts)
 	ours.EverySectionBeat = s.everySectionBeat
 	files, gone := s.language(&ours, b.textName, b.native, b.noText)
 	carried, old := s.carried(&ours, dst, b.carriedNames)
 	files, gone = append(append(files, carried...), s.extra...), append(gone, old...)
 	if info, changed := b.infoWith(ours); changed {
-		files = append(files, bundleFile{b.infoName(), info})
+		files = append(files, lb.File{Name: b.infoName(), Data: info})
 	}
 	return writeBundleAs(b, dst, s.form, files, gone)
 }
 
 // saveBundleFiles writes files into the bundle, in place, the text as it
 // is in the bundle (Save Draft); highlandWarned as bundleSave's.
-func saveBundleFiles(b *textBundle, files []bundleFile, highlandWarned bool) (*textBundle, error) {
+func saveBundleFiles(b *textBundle, files []lb.File, highlandWarned bool) (*textBundle, error) {
 	return saveBundleFilesWithout(b, files, nil, highlandWarned)
 }
 
 // saveBundleFilesWithout is saveBundleFiles with the files gone (names in
 // the bundle, as files name them) taken out.
-func saveBundleFilesWithout(b *textBundle, files []bundleFile, gone []string, highlandWarned bool) (*textBundle, error) {
+func saveBundleFilesWithout(b *textBundle, files []lb.File, gone []string, highlandWarned bool) (*textBundle, error) {
 	b = b.fresh()
 	ours := b.ours
-	ours.Drafts = cmp.Or(draftsIndexIn(files), ours.Drafts)
+	ours.Drafts = cmp.Or(versions.IndexIn(files), ours.Drafts)
 	ours.HighlandWarned = ours.HighlandWarned || highlandWarned
 	if info, changed := b.infoWith(ours); changed {
-		files = append(slices.Clone(files), bundleFile{b.infoName(), info})
+		files = append(slices.Clone(files), lb.File{Name: b.infoName(), Data: info})
 	}
 	return writeBundleWithout(b, b.Path, files, gone)
 }
@@ -509,9 +495,9 @@ func saveBundleSource(b *textBundle, md []byte) (*textBundle, error) {
 	name := cmp.Or(b.source, bundleSourceName)
 	ours := b.ours
 	ours.Source = name
-	files := []bundleFile{{name, md}}
+	files := []lb.File{{Name: name, Data: md}}
 	if info, changed := b.infoWith(ours); changed {
-		files = append(files, bundleFile{b.infoName(), info})
+		files = append(files, lb.File{Name: b.infoName(), Data: info})
 	}
 	return writeBundle(b, b.Path, files)
 }
@@ -567,25 +553,25 @@ func (b *textBundle) infoWith(ours accoladeInfo) ([]byte, bool) {
 
 // writeBundle writes a bundle to dst: b's entries (none for a new
 // bundle) copied through, files replacing theirs or added after them.
-func writeBundle(b *textBundle, dst string, files []bundleFile) (*textBundle, error) {
+func writeBundle(b *textBundle, dst string, files []lb.File) (*textBundle, error) {
 	return writeBundleWithout(b, dst, files, nil)
 }
 
 // writeBundleWithout is writeBundle with the entries gone (names in the
 // bundle) left out.
-func writeBundleWithout(b *textBundle, dst string, files []bundleFile, gone []string) (*textBundle, error) {
+func writeBundleWithout(b *textBundle, dst string, files []lb.File, gone []string) (*textBundle, error) {
 	return writeBundleAs(b, dst, notBundle, files, gone)
 }
 
 // writeBundleAs is writeBundleWithout in a form asked for (notBundle: the
 // bundle's own for its file, else what is at dst or its name's), the
 // layout as Lexington's bundle.Write keeps it.
-func writeBundleAs(b *textBundle, dst string, form bundleKind, files []bundleFile, gone []string) (*textBundle, error) {
+func writeBundleAs(b *textBundle, dst string, form bundleKind, files []lb.File, gone []string) (*textBundle, error) {
 	var base *lb.Bundle
 	if b != nil {
 		base = b.Bundle
 	}
-	nb, err := lb.Write(base, dst, form.form(), lbFiles(files), gone)
+	nb, err := lb.Write(base, dst, form.form(), files, gone)
 	if err != nil {
 		return nil, err
 	}

@@ -12,26 +12,28 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LaPingvino/accolade/internal/overlay"
+	lb "github.com/LaPingvino/lexington/bundle"
+	"github.com/LaPingvino/lexington/overlay"
+	"github.com/LaPingvino/lexington/versions"
 )
 
 // Import as Version…, Add a Document… and revised-page overlays in the
 // terminal (docs/TUI.md), sharing receivedReader, orderReceived,
-// importReceived and pagesOver with the window (versions_import.go,
+// versions.ImportReceived and pagesOver with the window (versions_import.go,
 // versions_documents.go, versions_overlay.go).
 
 // tuiVersionImport holds the state of an Import as Version / Add a
 // Document session in the terminal.
 type tuiVersionImport struct {
 	t         *tuiSession
-	h         *history
+	h         *versions.History
 	rr        receivedReader
 	files     []*receivedFile
 	docOn     bool // a document beside the script
 	docChosen bool // chosen by hand
 	docName   string
 	from      string
-	bases     []savedDraft // newest first, after "(nothing)"
+	bases     []versions.Version // newest first, after "(nothing)"
 	baseID    string
 	guessed   bool
 	official  bool
@@ -46,7 +48,7 @@ func (t *tuiSession) importVersionArg(arg string, asDoc bool) error {
 		id = "versions.addDocument"
 	}
 	return t.withPath(arg, cmd(id).labelIn(t.cmdEnv()), func(p string) error {
-		h, err := readHistory(t.extrasHome())
+		h, err := versions.Read(t.extrasHome())
 		if err != nil {
 			return err
 		}
@@ -82,10 +84,10 @@ func (iv *tuiVersionImport) extensions() []string {
 
 func (iv *tuiVersionImport) refreshBases() {
 	if iv.docOn {
-		id, ok := iv.h.documentNamed(iv.docDisplayName())
-		var ds []savedDraft
+		id, ok := iv.h.DocumentNamed(iv.docDisplayName())
+		var ds []versions.Version
 		if ok {
-			ds = slices.Clone(iv.h.orderedOf(id))
+			ds = slices.Clone(iv.h.OrderedOf(id))
 			slices.Reverse(ds)
 		}
 		iv.bases = ds
@@ -97,7 +99,7 @@ func (iv *tuiVersionImport) refreshBases() {
 		}
 		return
 	}
-	ds := slices.Clone(iv.h.ordered())
+	ds := slices.Clone(iv.h.Ordered())
 	slices.Reverse(ds)
 	iv.bases = ds
 	if iv.guessed && len(iv.files) > 0 {
@@ -149,7 +151,7 @@ func (iv *tuiVersionImport) addPath(p string) error {
 func (iv *tuiVersionImport) put(f *receivedFile) {
 	iv.files = slices.DeleteFunc(iv.files, func(o *receivedFile) bool { return o.path == f.path })
 	for _, o := range iv.files {
-		o.guessed, o.colour = false, o.setName()
+		o.guessed, o.Colour = false, o.setName()
 	}
 	iv.files = append(iv.files, f)
 	orderReceived(iv.files, iv.rr.order)
@@ -193,10 +195,10 @@ func (iv *tuiVersionImport) showOfficial() bool {
 	if iv.docOn || iv.t.markdown {
 		return false
 	}
-	if !slices.ContainsFunc(iv.files, func(f *receivedFile) bool { return f.colour != "" }) {
+	if !slices.ContainsFunc(iv.files, func(f *receivedFile) bool { return f.Colour != "" }) {
 		return false
 	}
-	official, _ := iv.h.officialLine()
+	official, _ := iv.h.OfficialLine()
 	return official != ""
 }
 
@@ -216,11 +218,11 @@ func (iv *tuiVersionImport) show(at int) {
 	// files read
 	for i, f := range iv.files {
 		var b strings.Builder
-		fmt.Fprintf(&b, "%d. %s", i+1, f.title())
-		if !f.date.IsZero() {
-			b.WriteString(" · " + f.date.Local().Format("2 Jan 2006"))
+		fmt.Fprintf(&b, "%d. %s", i+1, f.Title())
+		if !f.Date.IsZero() {
+			b.WriteString(" · " + f.Date.Local().Format("2 Jan 2006"))
 		}
-		b.WriteString(" · " + f.name)
+		b.WriteString(" · " + f.Name)
 		if f.guessed {
 			b.WriteString(" · " + T("White: the series' first, its set not named"))
 		}
@@ -230,8 +232,8 @@ func (iv *tuiVersionImport) show(at int) {
 		if f.overlaid != "" {
 			b.WriteString(" · " + T("put over “%s”", f.overlaid))
 		}
-		if len(f.marks) > 0 {
-			b.WriteString(" · " + TN(len(f.marks), "%d line marked", "%d lines marked"))
+		if len(f.Marks) > 0 {
+			b.WriteString(" · " + TN(len(f.Marks), "%d line marked", "%d lines marked"))
 		}
 		l.rows = append(l.rows, tuiRow{text: b.String()})
 	}
@@ -275,7 +277,7 @@ func (iv *tuiVersionImport) show(at int) {
 	fromShow := iv.from
 	if fromShow == "" {
 		if iv.docOn {
-			fromShow = meOrigin
+			fromShow = versions.Me
 		} else {
 			fromShow = T("someone else")
 		}
@@ -368,25 +370,25 @@ func (iv *tuiVersionImport) run() {
 	}
 	from := strings.TrimSpace(iv.from)
 	if from == "" && iv.docOn {
-		from = meOrigin
+		from = versions.Me
 	} else if from == "" {
 		from = T("someone else")
 	} else if t.settings != nil {
 		t.settings.SetString(receivedFromPref, from)
 		_ = t.settings.Save()
 	}
-	p := receivedPlan{from: from, base: iv.baseID, official: iv.showOfficial() && iv.official, files: iv.files, ext: draftExt(t.markdown)}
+	p := receivedPlan{Plan: versions.Plan{From: from, Base: iv.baseID, Official: iv.showOfficial() && iv.official, Ext: versions.Ext(t.markdown)}, files: iv.files}
 	if iv.docOn {
-		p.docName, p.ext, p.official = iv.docDisplayName(), docSnapshotExt, false
+		p.DocName, p.Ext, p.Official = iv.docDisplayName(), versions.DocExt, false
 	}
 	t.pagesOverPlan(p, func(ok bool) {
 		if !ok {
 			iv.show(0)
 			return
 		}
-		var got []savedDraft
-		t.writeStoreFiles(func(r extrasReader) ([]bundleFile, []string, error) {
-			ds, files, err := importReceived(r, p, time.Now())
+		var got []versions.Version
+		t.writeStoreFiles(func(r versions.Reader) ([]lb.File, []string, error) {
+			ds, files, err := versions.ImportReceived(r, p.plan(), time.Now())
 			got = ds
 			return files, nil, err
 		}, func(err error) {
@@ -397,9 +399,9 @@ func (iv *tuiVersionImport) run() {
 			}
 			t.versionsChanged()
 			if iv.docOn && len(got) > 0 {
-				name := p.docName
+				name := p.DocName
 				if h, herr := t.historyNow(); herr == nil {
-					name = h.docName(got[0].Document)
+					name = h.DocName(got[0].Document)
 				}
 				t.setStatus(T("“%s”: %s, a document of its own beside it (the Versions view shows it: open, compare, update)",
 					name, TN(len(got), "%d version imported", "%d versions imported")))
@@ -415,15 +417,15 @@ func (iv *tuiVersionImport) run() {
 // revise (asked about, reviewed) before they are imported, matching the
 // window's pagesOverPlan.
 func (t *tuiSession) pagesOverPlan(p receivedPlan, done func(ok bool)) {
-	if t.markdown || p.docName != "" || !slices.ContainsFunc(p.files, func(f *receivedFile) bool { return len(f.pages) > 0 }) {
+	if t.markdown || p.DocName != "" || !slices.ContainsFunc(p.files, func(f *receivedFile) bool { return len(f.pages) > 0 }) {
 		done(true)
 		return
 	}
 	base, name := "", ""
-	if p.base != "" {
-		if h, err := readHistory(t.extrasHome()); err == nil {
-			if d, ok := h.byID(p.base); ok {
-				if data, err := t.extrasHome().readExtra(d.Text); err == nil {
+	if p.Base != "" {
+		if h, err := versions.Read(t.extrasHome()); err == nil {
+			if d, ok := h.ByID(p.Base); ok {
+				if data, err := t.extrasHome().ReadExtra(d.Text); err == nil {
 					base, _ = decodeScript(data)
 					name = d.Name
 				}
@@ -440,11 +442,11 @@ func (t *tuiSession) pagesOverPlan(p receivedPlan, done func(ok bool)) {
 		}
 		f := p.files[i]
 		if !looksRevised(f, base, heading) {
-			step(i+1, f.text, f.title())
+			step(i+1, f.Text, f.Title())
 			return
 		}
 		msg := T("%s looks like revised pages (%s): only the pages that changed. Put them over “%s”, as a binder takes them? The result is a whole version, compared and merged like any. Kept as they are, the pages alone are a version for reference.",
-			f.name, f.pagesSummary(), baseName)
+			f.Name, f.pagesSummary(), baseName)
 		askerOf(t).askYesNo(T("Revised Pages?"), msg, T("Put Them Over…"), T("Keep as They Are"), true, func(a answer) {
 			switch a {
 			case answerCancel:
@@ -453,13 +455,13 @@ func (t *tuiSession) pagesOverPlan(p receivedPlan, done func(ok bool)) {
 				step(i+1, base, baseName)
 			case answerYes:
 				t.tell(T("Laying the pages over “%s”…", baseName))
-				po := newPagesOver(f, base, baseName, t.mergeOptions(f.text, true), t.layoutJob())
+				po := newPagesOver(f, base, baseName, t.mergeOptions(f.Text, true), t.layoutJob())
 				t.showPagesReview(po, func(ok bool) {
 					if !ok {
 						done(false)
 						return
 					}
-					step(i+1, f.text, f.title())
+					step(i+1, f.Text, f.Title())
 				})
 			}
 		})

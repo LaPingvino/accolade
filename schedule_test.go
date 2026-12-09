@@ -16,6 +16,7 @@ import (
 	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
+	lb "github.com/LaPingvino/lexington/bundle"
 
 	lexreport "github.com/LaPingvino/lexington/report"
 )
@@ -392,7 +393,7 @@ func TestScheduleStored(t *testing.T) {
 	sb.moveSelected(0, 0)
 	sb.setDay(0, "2026-12-01", "7:00", "Back garden, Ljubljana", false)
 	h := w.extrasHome()
-	data, err := h.readExtra(scheduleName)
+	data, err := h.ReadExtra(scheduleName)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -416,10 +417,10 @@ func TestScheduleStored(t *testing.T) {
 		t.Errorf("the next day's date %q", next.Days[1].Date)
 	}
 	w.schedule.key = "" // that day was not written: read again
-	h.dir.write([]bundleFile{{scheduleName, []byte("{not json")}})
+	h.dir.write([]lb.File{{Name: scheduleName, Data: []byte("{not json")}})
 	w.breakdownGen++
 	w.addShootDay()
-	if data, _ := h.readExtra(scheduleName); string(data) != "{not json" {
+	if data, _ := h.ReadExtra(scheduleName); string(data) != "{not json" {
 		t.Errorf("written over: %s", data)
 	}
 }
@@ -810,7 +811,7 @@ func TestScheduleInBundle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if data, err := b.readExtra(scheduleName); err != nil || !strings.Contains(string(data), `"heading": "int kitchen day"`) {
+	if data, err := b.ReadExtra(scheduleName); err != nil || !strings.Contains(string(data), `"heading": "int kitchen day"`) {
 		t.Errorf("in the bundle: %v %s", err, data)
 	}
 	w.toggleStripboard()

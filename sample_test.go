@@ -15,6 +15,8 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
+	"github.com/LaPingvino/lexington/mddoc"
+	"github.com/LaPingvino/lexington/versions"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 	"github.com/LaPingvino/lexington/lex"
@@ -351,9 +353,9 @@ var sampleFeatures = []struct {
 	{"the source's front matter", func(w *MainWindow) error {
 		_, src := w.bundleSource()
 		md := string(src)
-		return want(frontMatterValue(md, "title") == "A Chameleon" && frontMatterValue(md, "translator") == "Constance Garnett" &&
-			strings.Contains(frontMatterValue(md, "rights"), "Public domain in the USA") && sourceTitle(md, "x.md") == "A Chameleon",
-			"front matter: title %q", frontMatterValue(md, "title"))
+		return want(mddoc.FrontMatterValue(md, "title") == "A Chameleon" && mddoc.FrontMatterValue(md, "translator") == "Constance Garnett" &&
+			strings.Contains(mddoc.FrontMatterValue(md, "rights"), "Public domain in the USA") && sourceTitle(md, "x.md") == "A Chameleon",
+			"front matter: title %q", mddoc.FrontMatterValue(md, "title"))
 	}},
 	{"Source pane: passages, links found", func(w *MainWindow) error {
 		s := sampleSource(w)
@@ -429,7 +431,7 @@ var sampleFeatures = []struct {
 		return want(strings.Contains(t, "EXT. GENERAL ZHIGALOV'S YARD - DAY #1A#"), "no 1A")
 	}},
 	{"drafts: the source locked, a writer's, White and Blue issued", func(w *MainWindow) error {
-		ds, err := readDrafts(w.extrasHome())
+		ds, err := versions.ReadMain(w.extrasHome())
 		if err != nil {
 			return err
 		}

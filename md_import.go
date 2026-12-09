@@ -3,11 +3,10 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
-	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,15 +14,14 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/dialog"
+	"github.com/LaPingvino/lexington/mddoc"
 
-	"github.com/LaPingvino/accolade/internal/images"
-	"github.com/LaPingvino/accolade/internal/prose"
 	"github.com/LaPingvino/lexington/pdfin"
 )
 
 // File > Import (docs/ADAPTATION.md, step 2): a story, an article, a book
 // into a new Markdown document, to adapt. Word, OpenDocument, web pages
-// and PDFs are read by Accolade itself (internal/prose, Lexington's pdfin
+// and PDFs are read by Accolade itself (Lexington's prose, Lexington's pdfin
 // for PDFs), in the browser too; with pandoc on the computer, File >
 // Import with pandoc reads what pandoc reads (EPUB, RTF, LaTeX ...).
 
@@ -67,38 +65,24 @@ func toMarkdownSaving(path string, save func(name string, data []byte) (string, 
 	if err != nil {
 		return "", 0, "", err
 	}
-	var d *prose.Doc
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".docx":
-		d, err = prose.ReadDOCX(bytes.NewReader(data), int64(len(data)))
 		from = T("a Word document")
 	case ".odt":
-		d, err = prose.ReadODT(bytes.NewReader(data), int64(len(data)))
 		from = T("an OpenDocument text")
 	case ".html", ".htm", ".xhtml":
-		d, err = prose.ReadHTML(bytes.NewReader(data))
 		from = T("a web page")
 	case ".txt", ".md", ".markdown":
 		text, _ := decodeScript(data)
 		return text, 0, T("a text file"), nil
 	default:
-		return "", 0, "", fmt.Errorf(T("Accolade does not read %s files itself"), filepath.Ext(path))
+		return "", 0, "", errors.New(T("Accolade does not read %s files itself", filepath.Ext(path)))
 	}
+	md, dropped, err = mddoc.ReadFile(path, save) // Lexington's
 	if err != nil {
 		return "", 0, "", err
 	}
-	if save != nil {
-		dir := images.Dir(filepath.Dir(path))
-		d.EachImage(func(img *prose.Image) {
-			if img.Data == nil && !images.IsRemote(img.Src) && !strings.HasPrefix(strings.ToLower(img.Src), "data:") {
-				if p := images.New(dir).Load(img.Src); p.Data != nil {
-					img.Data, img.Src = p.Orig, filepath.Base(filepath.FromSlash(img.Src))
-				}
-			}
-		})
-		_ = d.SaveImages(save) // one that could not be saved is left out (a comment), as before
-	}
-	return d.Markdown(), d.Dropped + d.Unsaved(), from, nil
+	return md, dropped, from, nil
 }
 
 // importedPictures saves an imported document's pictures: in a folder
@@ -112,32 +96,7 @@ func importedPictures(path string) func(name string, data []byte) (string, error
 			return "data:" + mimeOf(data) + ";base64," + base64.StdEncoding.EncodeToString(data), nil
 		}
 	}
-	folder := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)) + ".assets"
-	dir := filepath.Join(filepath.Dir(path), folder)
-	return func(name string, data []byte) (string, error) {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return "", err
-		}
-		name = uniqueName(dir, name, data)
-		if err := writeFileAtomic(filepath.Join(dir, name), data); err != nil {
-			return "", err
-		}
-		return (&url.URL{Path: folder + "/" + name}).String(), nil
-	}
-}
-
-// uniqueName is name in dir, numbered if a different file has it (the
-// same file there already: its name).
-func uniqueName(dir, name string, data []byte) string {
-	ext := filepath.Ext(name)
-	base := strings.TrimSuffix(name, ext)
-	for i := 1; ; i++ {
-		old, err := os.ReadFile(filepath.Join(dir, name))
-		if err != nil || bytes.Equal(old, data) {
-			return name
-		}
-		name = fmt.Sprintf("%s-%d%s", base, i+1, ext)
-	}
+	return mddoc.PicturesBeside(path, writeFileAtomic)
 }
 
 // pandocToMarkdown reads a document with pandoc as Markdown (GitHub's,
