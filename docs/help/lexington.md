@@ -42,7 +42,7 @@ Made from Lexington's own list, so none is missing. `-i` and `-o` default to sta
 
 ### Formats in and out
 
-- `-from string` — Input file type: fountain, fdx, fdr, pdf, fadein, osf, trelby, kitsp, celtx, lex, text (default: as the input's name, else its content, says).
+- `-from string` — Input file type: fountain, fdx, fdr, pdf, fadein, osf, trelby, kitsp, celtx, lex, opml, text (default: as the input's name, else its content, says).
 - `-to string` — Output file type. Choose from pdf, html, docx, odt, fdx, fdr, fadein, osf, trelby, kitsp, celtx, fountain, latex, lex, or external formats requiring other programs: htmlpdf, latexpdf, epub, azw3, mobi, prc, fb2, pdb, lrf, lit, rtf, markdown, rst, json, native, man, textile, mediawiki, org, asciidoc.
 - `-template string` — Path to a custom template file (e.g., for HTML, FDX, or LaTeX output).
 - `-mode value` — How Trelby, Celtx, Fade In, OSF and Final Draft get what they have no place for: roundtrip (the default), as Fountain's markers (**bold**, BOB ^, > THE END <) and the boneyard as notes (/* … */), which read back as they were; clean, only what that program shows as its own, to hand on (emphasis it cannot style dropped, dual dialogue as two speeches, centred text as its centring or action, no boneyard); or full, roundtrip with Accolade's end blocks (/* Notes, /* Source, …) as notes too, so that the whole file comes back.

@@ -9,8 +9,7 @@ import (
 	"strings"
 
 	"github.com/LaPingvino/lexington/lex"
-
-	"github.com/LaPingvino/accolade/internal/opml"
+	"github.com/LaPingvino/lexington/opml"
 )
 
 // The script's structure out of Accolade and into it (Joop 2026-11-24:
@@ -256,7 +255,7 @@ func writeOutline(text string, starts []string, out string) error {
 // scriptOfOutline is an outline (OPML, or indented text from an
 // outliner) as a script's structure, in the language whose scene
 // headings start with starts; whole, a flat list is put in a section of
-// its own (withTitleSection), else (pasted into a script) its items stay
+// its own (opml.WithTitleSection), else (pasted into a script) its items stay
 // beats where they go.
 func scriptOfOutline(data []byte, starts []string, whole bool) (string, error) {
 	isScene := func(l string) bool { return isSceneHeadingIn(l, starts) }
@@ -270,30 +269,9 @@ func scriptOfOutline(data []byte, starts []string, whole bool) (string, error) {
 		d.Nodes = opml.ParseIndented(string(data))
 	}
 	if whole {
-		d = withTitleSection(d)
+		d = opml.WithTitleSection(d, T("Outline"))
 	}
 	return opml.Fountain(d, isScene), nil
-}
-
-// withTitleSection is d with its items in one section named for its
-// title, when it is a flat list from another outliner (none holds
-// another): its items as beats with nothing above them would be in no
-// section the outline and the cards show. Accolade's own outline, or one
-// with sections, is as it is.
-func withTitleSection(d opml.Doc) opml.Doc {
-	if len(d.Nodes) == 0 {
-		return d
-	}
-	for _, n := range d.Nodes {
-		if n.Kind != "" || len(n.Kids) > 0 || opml.IsHeading(n.Text) {
-			return d
-		}
-	}
-	title := d.Title
-	if title == "" {
-		title = T("Outline")
-	}
-	return opml.Doc{Title: d.Title, Nodes: []*opml.Node{{Text: title, Kind: opml.KindSection, Kids: d.Nodes}}}
 }
 
 // isOutlineFile tells whether the file at path is an outline: OPML by

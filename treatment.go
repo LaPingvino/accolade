@@ -7,8 +7,7 @@ import (
 	"strings"
 
 	"github.com/LaPingvino/lexington/lex"
-
-	"github.com/LaPingvino/accolade/internal/opml"
+	"github.com/LaPingvino/lexington/opml"
 )
 
 // A treatment (Export › Treatment, PDF or Word): the script's structure

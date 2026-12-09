@@ -70,7 +70,7 @@ func TestOutlineLeavesTheScenesText(t *testing.T) {
 func TestOpenOutline(t *testing.T) {
 	w, _ := newDialogTestWindow(t)
 	dir := t.TempDir()
-	data, err := os.ReadFile(filepath.Join("internal", "opml", "testdata", "workflowy.opml"))
+	data, err := os.ReadFile(filepath.Join("testdata", "outline", "workflowy.opml")) // Lexington's opml tests have it too
 	if err != nil {
 		t.Fatal(err)
 	}
