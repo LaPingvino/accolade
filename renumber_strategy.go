@@ -7,65 +7,52 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
 )
 
 // Renumber's strategies (docs/PRODUCTION.md §15): which scenes get a new
 // number, which numbers stay, what becomes of A-scenes and of OMITTED
-// ones. The numbering itself is Lexington's (lex.Renumber); this file
-// turns the dialog's choices into its options, and its result into a
-// numberPlan that the preview shows and Apply writes: the same plan, so
-// what the preview says is what the script gets.
+// ones. The strategies are Lexington's (lex.RenumberStrategy,
+// lex.PlanRenumber; the command line's -renumber takes the same): this
+// file reads the dialog's and the terminal's place in the script into
+// them, and keeps the presets and the last one used. Their plan is what
+// the preview shows and Apply writes: the same plan, so what the preview
+// says is what the script gets.
+
+// renumberChoice is the dialog's choices, as "Last used" keeps them.
+type renumberChoice = lex.RenumberStrategy
 
 // renumberScope is which scenes Renumber may give a new number.
-type renumberScope int
+type renumberScope = lex.RenumberScope
 
 const (
-	scopeAll      renumberScope = iota
-	scopeSelected               // the scenes the selection touches (the cursor's without one)
-	scopeRange                  // from scene From to scene To
-	scopeCursor                 // from the cursor's scene on
+	scopeAll      = lex.RenumberAll
+	scopeSelected = lex.RenumberSelected // the scenes the selection touches (the cursor's without one)
+	scopeRange    = lex.RenumberRange    // from scene From to scene To
+	scopeCursor   = lex.RenumberOnward   // from the cursor's scene on
 )
 
 // renumberList is what the typed list of numbers means.
-type renumberList int
+type renumberList = lex.RenumberList
 
 const (
-	listNone renumberList = iota
-	listKeep              // these numbers stay; the rest are numbered around them
-	listOnly              // only these are renumbered
+	listNone = lex.ListNone
+	listKeep = lex.ListKeep // these numbers stay; the rest are numbered around them
+	listOnly = lex.ListOnly // only these are renumbered
 )
 
 // omittedChoice is what Renumber does with the OMITTED scenes in its
 // scope: drop them (the gaps close), keep them, or keep them and print a
 // run as one ("12-14 OMITTED": the production block's setting,
 // omitted_runs.go). The text keeps one heading a scene either way.
-type omittedChoice int
+type omittedChoice = lex.OmittedMode
 
 const (
-	omitDrop omittedChoice = iota
-	omitKeep
-	omitPrintRuns
+	omitDrop      = lex.OmittedDrop
+	omitKeep      = lex.OmittedKeep
+	omitPrintRuns = lex.OmittedPrintRuns
 )
-
-// mode is the choice as Lexington's Renumber takes it.
-func (o omittedChoice) mode() lex.OmittedMode {
-	if o == omitDrop {
-		return lex.OmittedDrop
-	}
-	return lex.OmittedKeep
-}
-
-// renumberChoice is the dialog's choices, as "Last used" keeps them.
-type renumberChoice struct {
-	Scope       renumberScope `json:"scope"`
-	From        int           `json:"from"` // scopeRange: scene indices, in order
-	To          int           `json:"to"`
-	List        renumberList  `json:"list"`
-	Numbers     string        `json:"numbers"` // "5, 12A, 20-24"
-	KeepLetters bool          `json:"keepLetters"`
-	Omitted     omittedChoice `json:"omitted"`
-}
 
 // renumberLastPref is the setting that keeps the last used choice.
 const renumberLastPref = "renumber-last"
@@ -98,10 +85,7 @@ func (w *docFile) lastChoice() (renumberChoice, bool) {
 	if s == "" || json.Unmarshal([]byte(s), &c) != nil {
 		return renumberChoice{}, false
 	}
-	c.Omitted = min(max(c.Omitted, omitDrop), omitPrintRuns)
-	c.Scope = min(max(c.Scope, scopeAll), scopeCursor)
-	c.List = min(max(c.List, listNone), listOnly)
-	return c, true
+	return c.Clamped(), true
 }
 
 // rememberChoice keeps c as the last used.
@@ -124,6 +108,11 @@ type renumberContext struct {
 	locked         bool
 	hand           map[string]bool // numbered before the lock
 	printRuns      bool            // the script prints OMITTED runs as one now
+}
+
+// at is where the writer is, as Lexington's plan takes it.
+func (ctx renumberContext) at() lex.RenumberAt {
+	return lex.RenumberAt{Cursor: ctx.cursor, SelFrom: ctx.selFrom, SelTo: ctx.selTo}
 }
 
 // sceneIndexOf is the index of the heading a line is in (the last at or
@@ -179,26 +168,28 @@ func sceneLabelsOf(heads []sceneHead) []string {
 	return out
 }
 
+// renumberScenes are the headings as Lexington's renumbering sees them.
+func renumberScenes(heads []sceneHead) []lex.RenumberScene {
+	return fountain.RenumberScenes(fountainHeads(heads))
+}
+
 // numbersOf reads the choice's list against the script's labels, in its
 // order (lex.ParseNumberSet: a range runs from scene to scene as the
 // script has them).
 func numbersOf(c renumberChoice, heads []sceneHead) lex.NumberSet {
-	return lex.ParseNumberSet(c.Numbers, sceneLabelsOf(heads))
+	return c.NumberSet(sceneLabelsOf(heads))
 }
 
-// problems are what keeps the choice from being applied: the list's
+// choiceProblems are what keeps the choice from being applied: the list's
 // errors (a range whose end comes first in the script, an end no scene
 // has), and a From … To whose To comes before its From. Neither is
 // swapped: swapping scenes is not renumbering.
-func (c renumberChoice) problems(heads []sceneHead) []string {
+func choiceProblems(c renumberChoice, heads []sceneHead) []string {
 	var out []string
-	if c.Scope == scopeRange && c.To < c.From && c.From < len(heads) {
+	if c.Backwards(len(heads)) {
 		out = append(out, T("From %s to %s: scene %s comes before scene %s in the script", pickerName(c.From, heads[c.From]), pickerName(c.To, heads[c.To]), pickerName(c.To, heads[c.To]), pickerName(c.From, heads[c.From])))
 	}
-	if c.List != listNone {
-		out = append(out, numbersOf(c, heads).Errors...)
-	}
-	return out
+	return append(out, c.ListErrors(sceneLabelsOf(heads))...)
 }
 
 // pickerName is a heading as a message names it: its number, else its
@@ -210,63 +201,16 @@ func pickerName(i int, h sceneHead) string {
 	return fmt.Sprintf("(%d)", i+1)
 }
 
-// inScope tells whether heading i is in the choice's scope (a From … To
-// the wrong way round has none: problems says why).
-func (c renumberChoice) inScope(i int, ctx renumberContext) bool {
-	switch c.Scope {
-	case scopeSelected:
-		return i >= ctx.selFrom && i <= ctx.selTo
-	case scopeRange:
-		return i >= c.From && i <= c.To
-	case scopeCursor:
-		return i >= ctx.cursor
-	}
-	return true
-}
-
 // strategyPlan is the plan a choice makes of the headings.
 func strategyPlan(heads []sceneHead, c renumberChoice, ctx renumberContext) numberPlan {
-	set := numbersOf(c, heads)
-	scenes := make([]lex.RenumberScene, len(heads))
-	free := make([]bool, len(heads))
-	for i, h := range heads {
-		scenes[i] = lex.RenumberScene{Number: h.num, Omitted: isOmitted(h)}
-		free[i] = c.inScope(i, ctx)
-		switch {
-		case c.List == listKeep && !set.Empty():
-			free[i] = free[i] && !set.Has(i)
-		case c.List == listOnly:
-			free[i] = free[i] && set.Has(i)
-		}
-	}
-	o := lex.RenumberOptions{Free: free, KeepLetters: c.KeepLetters, Omitted: c.Omitted.mode(), Style: ctx.style}
-	if c.List == listKeep {
-		o.Reserved = set.Unknown // a kept number no scene has now is not given either
-	}
-	res := lex.Renumber(scenes, o)
-	p := numberPlan{nums: make([]string, len(heads)), drop: make([]bool, len(heads)), free: free}
-	for i, r := range res {
-		p.nums[i], p.drop[i] = r.Number, r.Drop
-		// a fixed label (I-1-A) Lexington keeps: pinned whatever the scope
-		p.free[i] = p.free[i] && (heads[i].num == "" || lex.InNumberScheme(heads[i].num))
-	}
-	return p
+	return lex.PlanRenumber(renumberScenes(heads), c, ctx.at(), ctx.style)
 }
 
 // handLineAfter is the "numbered before the lock" line once p is
 // written: the hand-typed numbers whose scene keeps its number; the
 // renumbered ones are the lock's now.
 func handLineAfter(heads []sceneHead, p numberPlan, ctx renumberContext) string {
-	var nums []string
-	for i, h := range heads {
-		if ctx.hand[h.num] && !p.free[i] && p.nums[i] == h.num && !isOmitted(h) {
-			nums = append(nums, h.num)
-		}
-	}
-	if len(nums) == 0 {
-		return "none"
-	}
-	return strings.Join(nums, ", ")
+	return lex.HandNumbersAfter(renumberScenes(heads), p, ctx.hand)
 }
 
 // previewRow is one heading in the preview: old → new, and how it
@@ -283,15 +227,15 @@ func previewRows(heads []sceneHead, p numberPlan, runs map[int]string) (rows []p
 		heading, _ := lex.SceneNumber(strings.TrimSpace(h.text))
 		heading = strings.TrimPrefix(strings.TrimSpace(heading), ".")
 		r := previewRow{old: h.num, heading: heading}
-		if p.drop[i] {
+		if p.Drop[i] {
 			r.new = "gone"
 		} else {
-			r.new = p.nums[i]
+			r.new = p.Numbers[i]
 		}
 		if r.old == "" {
 			r.old = "–"
 		}
-		r.changed = p.drop[i] || p.nums[i] != h.num
+		r.changed = p.Drop[i] || p.Numbers[i] != h.num
 		if !r.changed {
 			r.new = "stays"
 		} else if r.new == "" {
@@ -333,7 +277,7 @@ func printRuns(text string, heads []sceneHead, p numberPlan) map[int]string {
 	out := map[int]string{}
 	var kept []int // the OMITTED headings that stay, in order
 	for i, h := range heads {
-		if isOmitted(h) && !p.drop[i] && p.nums[i] != "" {
+		if isOmitted(h) && !p.Drop[i] && p.Numbers[i] != "" {
 			kept = append(kept, i)
 		}
 	}
@@ -343,7 +287,7 @@ func printRuns(text string, heads []sceneHead, p numberPlan) map[int]string {
 			j++
 		}
 		if j > k {
-			label := lex.OmittedRunLabel(p.nums[kept[k]], p.nums[kept[j]])
+			label := lex.OmittedRunLabel(p.Numbers[kept[k]], p.Numbers[kept[j]])
 			for _, i := range kept[k : j+1] {
 				out[i] = label
 			}
@@ -354,57 +298,17 @@ func printRuns(text string, heads []sceneHead, p numberPlan) map[int]string {
 }
 
 // sentNumbers are the numbers that went out in the issues, as the keep
-// list writes them: the script's runs of scenes that all went out as
-// ranges in its order ("1-40"), a scene written since breaking a run (a
-// 4A after the issue splits 1-9 into "1-4, 5-9", so that 4A is not
-// kept); then the numbers that went out and no scene has now, one by one
-// (never given again).
+// list writes them (lex.SentKeepList): the script's runs of scenes that
+// all went out as ranges in its order ("1-40"), a scene written since
+// breaking a run; then the numbers that went out and no scene has now,
+// one by one (never given again).
 func sentNumbers(chain *revisionChain, starts []string, now []sceneHead) string {
 	if chain == nil {
 		return ""
 	}
-	sent := map[string]bool{}
-	var order []string
+	var sent []string
 	for _, is := range chain.issues {
-		for _, h := range sceneHeads(strings.Join(is.lines, "\n"), starts) {
-			n := h.num
-			if n == "" || sent[n] {
-				continue
-			}
-			sent[n] = true
-			order = append(order, n)
-		}
+		sent = append(sent, sceneLabelsOf(sceneHeads(strings.Join(is.lines, "\n"), starts))...)
 	}
-	labels := sceneLabelsOf(now)
-	has := map[string]bool{}
-	for _, l := range labels {
-		has[l] = true
-	}
-	var out []string
-	for i := 0; i < len(now); {
-		if !sent[now[i].num] {
-			i++
-			continue
-		}
-		j := i
-		for j+1 < len(now) && sent[now[j+1].num] {
-			j++
-		}
-		a, b := now[i].num, now[j].num
-		switch {
-		case i == j:
-			out = append(out, a)
-		case strings.Contains(a, "-") || strings.Contains(b, "-") || has[a+"-"+b]:
-			out = append(out, a+" – "+b)
-		default:
-			out = append(out, a+"-"+b)
-		}
-		i = j + 1
-	}
-	for _, n := range order {
-		if !has[n] {
-			out = append(out, n)
-		}
-	}
-	return strings.Join(out, ", ")
+	return lex.SentKeepList(sent, sceneLabelsOf(now))
 }

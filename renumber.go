@@ -13,6 +13,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
+	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
 )
 
@@ -53,7 +54,7 @@ import (
 
 // handNumbersKey is the key of the line naming the numbers there before
 // the lock.
-const handNumbersKey = "numbered before the lock"
+const handNumbersKey = fountain.HandNumbersKey
 
 // handNumbersOf are the numbers the script had before its lock; known is
 // false for a lock without the line (made before it existed).
@@ -62,59 +63,19 @@ func handNumbersOf(text string) (nums map[string]bool, known bool) {
 	if !ok {
 		return nil, false
 	}
-	for _, line := range strings.Split(inside, "\n") {
-		key, value, ok := strings.Cut(line, ":")
-		if !ok || !strings.EqualFold(strings.TrimSpace(key), handNumbersKey) {
-			continue
-		}
-		nums = map[string]bool{}
-		for _, n := range strings.FieldsFunc(value, func(r rune) bool { return r == ',' || r == ' ' }) {
-			if !strings.EqualFold(n, "none") {
-				nums[n] = true
-			}
-		}
-		return nums, true
-	}
-	return nil, false
-}
-
-// withoutBlockLine is the block's inside without the line of key.
-func withoutBlockLine(inside, key string) string {
-	var lines []string
-	for _, line := range strings.Split(inside, "\n") {
-		if k, _, ok := strings.Cut(line, ":"); ok && strings.EqualFold(strings.TrimSpace(k), key) {
-			continue
-		}
-		lines = append(lines, line)
-	}
-	return strings.Trim(strings.Join(lines, "\n"), "\n")
+	return fountain.HandNumbersIn(inside)
 }
 
 // handNumbersLine is the line's value for the headings' numbers now.
 func handNumbersLine(heads []sceneHead) string {
-	var nums []string
-	for _, h := range heads {
-		if h.num != "" {
-			if _, omitted := lex.OmittedNumber(h.text); !omitted {
-				nums = append(nums, h.num)
-			}
-		}
-	}
-	if len(nums) == 0 {
-		return "none"
-	}
-	return strings.Join(nums, ", ")
+	return lex.HandNumbers(renumberScenes(heads))
 }
 
 // numberPlan is what Remove or Renumber does to each heading: its new
 // number ("" none), or, for an OMITTED one, drop: its number goes, and
-// with it the heading; its scene stays as boneyard. free are the
+// with it the heading; its scene stays as boneyard. Free are the
 // headings Renumber gave a new number (nil for Remove).
-type numberPlan struct {
-	nums []string
-	drop []bool
-	free []bool
-}
+type numberPlan = lex.RenumberPlan
 
 // isOmitted tells whether a heading is an OMITTED one.
 func isOmitted(h sceneHead) bool {
@@ -125,126 +86,42 @@ func isOmitted(h sceneHead) bool {
 // removePlan takes out every number but keep's, and the labels out of
 // Lexington's scheme (I-1-A, PROLOGUE), which no lock writes.
 func removePlan(heads []sceneHead, keep map[string]bool) numberPlan {
-	p := numberPlan{nums: make([]string, len(heads)), drop: make([]bool, len(heads))}
-	for i, h := range heads {
-		if h.num != "" && (keep[h.num] || !lex.InNumberScheme(h.num)) {
-			p.nums[i] = h.num
-			continue
-		}
-		p.drop[i] = isOmitted(h)
-	}
-	return p
+	return lex.UnlockPlan(renumberScenes(heads), keep)
 }
 
-// omittedOpenLine is how an OMITTED scene's text is kept once its number
-// is gone.
-const omittedOpenLine = "/* Omitted scene"
-
-// planEdits are the edits of a plan, in order through the text: a
-// heading with another number written anew; an OMITTED heading dropped,
-// its "/* Omitted 12" block becoming "/* Omitted scene", the old heading
-// in it without its number (no OMITTED heading, no number: nothing to
-// restore it as).
+// planEdits are the edits of a plan, in order through the text
+// (fountain.PlanEdits): a heading with another number written anew; an
+// OMITTED heading dropped, its "/* Omitted 12" block becoming "/*
+// Omitted scene", the old heading in it without its number (no OMITTED
+// heading, no number: nothing to restore it as).
 // The numbers are written by nw (scene_numbers.go): in a heading's words
 // or as #12#.
 func planEdits(b *buffer.Buffer, lines []string, heads []sceneHead, p numberPlan, nw numberWriter) []lineEdit {
 	var out []lineEdit
-	for i, h := range heads {
-		if p.drop[i] {
-			out = append(out, dropOmitted(b, lines, h))
-			continue
-		}
-		if p.nums[i] == h.num && !h.stray && !nw.move {
-			continue
-		}
-		if t := nw.write(h, p.nums[i]); t != lines[h.line] {
-			out = append(out, lineEdit{b.LineStart(h.line), b.LineEnd(h.line), t})
-		}
+	for _, e := range fountain.PlanEdits(lines, fountainHeads(heads), p, nw) {
+		out = append(out, bufferEdit(b, len(lines), e))
 	}
 	return out
 }
 
-// dropOmitted is the edit that takes an OMITTED heading out, its block
-// kept as plain boneyard.
-func dropOmitted(b *buffer.Buffer, lines []string, h sceneHead) lineEdit {
-	// block finds the "/* Omitted …" block from line at (blank lines
-	// skipped): its first and closing lines, or -1
-	block := func(at int) (open, closing int) {
-		for at < len(lines) && strings.TrimSpace(lines[at]) == "" {
-			at++
+// bufferEdit is a line edit as the buffer makes it: the lines' runes
+// and their new text; lines taken out go with their line end (the last
+// line's own text only).
+func bufferEdit(b *buffer.Buffer, lines int, e fountain.LineEdit) lineEdit {
+	if len(e.Lines) == 0 {
+		end := b.LineEnd(e.To - 1)
+		if e.To < lines {
+			end = b.LineStart(e.To)
 		}
-		first := ""
-		if at < len(lines) {
-			first = strings.TrimSpace(lines[at])
-		}
-		if !strings.HasPrefix(first, "/* Omitted") || first == omittedOpenLine {
-			return at, -1
-		}
-		for k := at + 1; k < len(lines); k++ {
-			if strings.TrimSpace(lines[k]) == "*/" {
-				return at, k
-			}
-		}
-		return at, -1
+		return lineEdit{b.LineStart(e.From), end, ""}
 	}
-	open, closing := block(h.line + 1)
-	if closing < 0 { // no text under it: the heading goes, its line with it
-		end := b.LineEnd(h.line)
-		if h.line+1 < len(lines) {
-			end = b.LineStart(h.line + 1)
-		}
-		return lineEdit{b.LineStart(h.line), end, ""}
-	}
-	var text strings.Builder
-	inner := lines[open+1 : closing]
-	kept := make([]string, len(inner))
-	copy(kept, inner)
-	if len(kept) > 0 { // the old heading, without its number
-		_, n := lex.SceneNumber(strings.TrimSpace(kept[0]))
-		if n != "" {
-			kept[0] = lex.WithSceneNumber(kept[0], "")
-		}
-	}
-	text.WriteString(omittedOpenLine + "\n" + strings.Join(kept, "\n"))
-	if len(kept) > 0 {
-		text.WriteString("\n")
-	}
-	text.WriteString("*/")
-	return lineEdit{b.LineStart(h.line), b.LineEnd(closing), text.String()}
+	return lineEdit{b.LineStart(e.From), b.LineEnd(e.To - 1), strings.Join(e.Lines, "\n")}
 }
 
 // pageLockFollowing is the block's inside with the page lock's scenes
 // renamed: old number → new ("" for a scene whose number went).
-func pageLockFollowing(text, inside string, heads []sceneHead, p numberPlan) string {
-	l := pageLockOf(text)
-	if l == nil {
-		return inside
-	}
-	to := map[string]string{}
-	for i, h := range heads {
-		if h.num != "" {
-			to[h.num] = p.nums[i]
-		}
-	}
-	pages := append([]lex.LockedPage(nil), l.lock.Pages...)
-	changed := false
-	for i, pg := range pages {
-		if n, ok := to[pg.Scene]; ok && pg.Scene != "" && n != pg.Scene {
-			pages[i].Scene = n
-			if n == "" {
-				pages[i].Nth = 0 // its words anywhere after the page before
-			}
-			changed = true
-		}
-	}
-	if !changed {
-		return inside
-	}
-	lock := *l.lock
-	lock.Pages = pages
-	nl := *l
-	nl.lock = &lock
-	return withPageLock(inside, &nl)
+func pageLockFollowing(inside string, heads []sceneHead, p numberPlan) string {
+	return fountain.WithPageLockRenamed(inside, lex.RenumberedScenes(renumberScenes(heads), p))
 }
 
 // applyNumberPlan makes a plan and the block's new inside one undo step,
@@ -300,11 +177,11 @@ func unlockQuestion(w *docFile, text string) (question string, issued bool, gone
 	for i, h := range heads {
 		switch {
 		case h.num == "":
-		case p.nums[i] != "":
+		case p.Numbers[i] != "":
 			kept = append(kept, h.num)
 		default:
 			gone++
-			if p.drop[i] {
+			if p.Drop[i] {
 				omitted++
 			}
 		}
@@ -387,16 +264,13 @@ func unlockNumbersIn(s session, remove bool) {
 	w, e := s.doc(), s.scriptEditor()
 	text := e.Text()
 	inside, _ := productionBlock(text)
-	inside = withoutBlockLine(withSceneLock(inside, nil), handNumbersKey)
+	inside = fountain.WithoutBlockLine(withSceneLock(inside, nil), handNumbersKey)
 	heads := sceneHeads(text[:bodyEndByte(text)], w.sceneStarts())
-	p := numberPlan{nums: make([]string, len(heads)), drop: make([]bool, len(heads))}
-	for i, h := range heads {
-		p.nums[i] = h.num
-	}
+	p := lex.KeepPlan(renumberScenes(heads))
 	if remove {
 		keep, _ := handNumbersOf(text)
 		p = removePlan(heads, keep)
-		inside = pageLockFollowing(text, inside, heads, p)
+		inside = pageLockFollowing(inside, heads, p)
 	}
 	applyNumberPlan(s, heads, p, inside)
 	if !remove {
@@ -405,7 +279,7 @@ func unlockNumbersIn(s session, remove bool) {
 	}
 	n := 0
 	for i, h := range heads {
-		if h.num != "" && p.nums[i] == "" {
+		if h.num != "" && p.Numbers[i] == "" {
 			n++
 		}
 	}
@@ -455,7 +329,7 @@ func renumberWithIn(s session, c renumberChoice, ctx renumberContext) string {
 	w, e := s.doc(), s.scriptEditor()
 	text := e.Text()
 	heads := sceneHeads(text[:bodyEndByte(text)], w.sceneStarts())
-	if bad := c.problems(heads); len(bad) > 0 {
+	if bad := choiceProblems(c, heads); len(bad) > 0 {
 		msg := T("Not renumbered: %s", strings.Join(bad, "; "))
 		s.setStatus(msg)
 		return msg
@@ -469,12 +343,12 @@ func renumberWithIn(s session, c renumberChoice, ctx renumberContext) string {
 	if c.Omitted != omitDrop { // drop leaves the setting as it is
 		inside = withOmittedRuns(inside, c.Omitted == omitPrintRuns)
 	}
-	inside = pageLockFollowing(text, inside, heads, p)
+	inside = pageLockFollowing(inside, heads, p)
 	applyNumberPlan(s, heads, p, inside)
 	_, changed := previewRows(heads, p, nil)
 	dropped := 0
 	for i := range heads {
-		if p.drop[i] {
+		if p.Drop[i] {
 			dropped++
 		}
 	}

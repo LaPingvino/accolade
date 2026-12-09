@@ -189,77 +189,19 @@ func (w *MainWindow) exRenumber(arg string) error {
 	return nil
 }
 
-// renumberWords are :renumber's words.
-var renumberWords = []string{"keep", "only", "from", "to", "fold", "letters", "omitted"}
+// renumberWords are :renumber's words (Lexington's: -renumber takes them
+// too).
+var renumberWords = lex.RenumberWords
 
-// parseRenumber reads :renumber's choices.
+// parseRenumber reads :renumber's choices (lex.ParseRenumberWords), the
+// scenes of from and to as the terminal names them.
 func parseRenumber(arg string, r exRefs) (renumberChoice, error) {
-	var c renumberChoice
-	words := strings.Fields(arg)
-	from, to := "", ""
-	for i := 0; i < len(words); i++ {
-		word := strings.ToLower(words[i])
-		next := func() (string, error) {
-			if i+1 >= len(words) {
-				return "", fmt.Errorf(T(":renumber %s wants what follows it"), word)
-			}
-			i++
-			return words[i], nil
-		}
-		switch word {
-		case "keep", "only":
-			if c.List != listNone {
-				return c, errors.New(T(":renumber takes keep or only, once"))
-			}
-			c.List = listKeep
-			if word == "only" {
-				c.List = listOnly
-			}
-			var list []string
-			for i+1 < len(words) && !isRenumberWord(words[i+1]) {
-				i++
-				list = append(list, words[i])
-			}
-			if len(list) == 0 {
-				return c, fmt.Errorf(T(":renumber %s wants numbers: %s 5, 12A, 20-24"), word, word)
-			}
-			c.Numbers = strings.Join(list, " ")
-		case "from":
-			s, err := next()
-			if err != nil {
-				return c, err
-			}
-			from = s
-		case "to":
-			s, err := next()
-			if err != nil {
-				return c, err
-			}
-			to = s
-		case "fold":
-			c.KeepLetters = false
-		case "letters":
-			c.KeepLetters = true
-		case "omitted":
-			s, err := next()
-			if err != nil {
-				return c, err
-			}
-			switch strings.ToLower(s) {
-			case "drop":
-				c.Omitted = omitDrop
-			case "keep":
-				c.Omitted = omitKeep
-			case "runs":
-				c.Omitted = omitPrintRuns
-			default:
-				return c, fmt.Errorf(T(":renumber omitted takes drop, keep or runs, not %s"), s)
-			}
-		default:
-			return c, fmt.Errorf(T(":renumber does not know %q (Tab lists its words)"), words[i])
-		}
+	typed, err := lex.ParseRenumberWords(arg)
+	c := typed.Strategy
+	if err != nil {
+		return c, renumberWordError(err)
 	}
-	if from != "" || to != "" {
+	if from, to := typed.FromScene, typed.ToScene; from != "" || to != "" {
 		if from == "" {
 			from = "(1)"
 		}
@@ -274,18 +216,28 @@ func parseRenumber(arg string, r exRefs) (renumberChoice, error) {
 		if err != nil {
 			return c, err
 		}
-		c.Scope, c.From, c.To = scopeRange, a, b // To before From: problems says so
+		c.Scope, c.From, c.To = scopeRange, a, b // To before From: choiceProblems says so
 	}
 	return c, nil
 }
 
-func isRenumberWord(s string) bool {
-	for _, w := range renumberWords {
-		if strings.EqualFold(w, s) {
-			return true
-		}
+// renumberWordError is what :renumber says of a choice it could not read.
+func renumberWordError(err error) error {
+	var we *lex.RenumberWordError
+	if !errors.As(err, &we) {
+		return err
 	}
-	return false
+	switch we.Problem {
+	case lex.WordTwice:
+		return errors.New(T(":renumber takes keep or only, once"))
+	case lex.WordWantsNumbers:
+		return fmt.Errorf(T(":renumber %s wants numbers: %s 5, 12A, 20-24"), we.Word, we.Word)
+	case lex.WordWantsValue:
+		return fmt.Errorf(T(":renumber %s wants what follows it"), we.Word)
+	case lex.WordOmittedValue:
+		return fmt.Errorf(T(":renumber omitted takes drop, keep or runs, not %s"), we.Word)
+	}
+	return fmt.Errorf(T(":renumber does not know %q (Tab lists its words)"), we.Word)
 }
 
 // exLock is :lock.

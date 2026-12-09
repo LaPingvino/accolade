@@ -2,7 +2,7 @@
 
 package main
 
-import "strings"
+import "github.com/LaPingvino/lexington/fountain"
 
 // Runs of OMITTED scenes (docs/PRODUCTION.md §15). The text keeps one
 // ".OMITTED #n#" heading a scene, each with its old scene in boneyard
@@ -23,33 +23,13 @@ import "strings"
 // heading a number. ".OMITTED #12-14#" in the text is one scene labelled
 // "12-14", a fixed label like any dashed one.
 
-// omittedRunsKey is the setting's key, omittedRunsOne its value.
-const (
-	omittedRunsKey = "omitted runs"
-	omittedRunsOne = "print as one"
-)
-
 // omittedRunsPrinted tells whether the script prints a run of OMITTED
 // headings as one.
 func omittedRunsPrinted(text string) bool {
 	inside, ok := productionBlock(text)
-	if !ok {
-		return false
-	}
-	for _, line := range strings.Split(inside, "\n") {
-		key, value, ok := strings.Cut(line, ":")
-		if ok && strings.EqualFold(strings.TrimSpace(key), omittedRunsKey) {
-			return strings.Contains(strings.ToLower(value), "one")
-		}
-	}
-	return false
+	return ok && fountain.OmittedRunsIn(inside)
 }
 
 // withOmittedRuns is the block's inside with the setting on or off (its
 // line taken out), the other lines kept.
-func withOmittedRuns(inside string, one bool) string {
-	if one {
-		return withBlockLine(inside, omittedRunsKey, omittedRunsOne)
-	}
-	return withoutBlockLine(inside, omittedRunsKey)
-}
+func withOmittedRuns(inside string, one bool) string { return fountain.WithOmittedRuns(inside, one) }

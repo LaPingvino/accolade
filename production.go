@@ -3,7 +3,6 @@
 package main
 
 import (
-	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -57,10 +56,11 @@ type sceneLock struct {
 }
 
 // sceneLockKey is the key of the lock's line.
-const sceneLockKey = "scene numbers"
+const sceneLockKey = fountain.SceneLockKey
 
 // sceneLockOf reads the lock from the production block: "scene numbers:
-// locked", with the style after a comma or in brackets, any case.
+// locked", with the style after a comma or in brackets, any case
+// (fountain.SceneLockIn).
 func sceneLockOf(text string) sceneLock {
 	return sceneLockIn(productionBlock(text))
 }
@@ -71,50 +71,26 @@ func sceneLockIn(inside string, ok bool) sceneLock {
 	if !ok {
 		return sceneLock{}
 	}
-	for _, line := range strings.Split(inside, "\n") {
-		key, value, ok := strings.Cut(line, ":")
-		if !ok || !strings.EqualFold(strings.TrimSpace(key), sceneLockKey) {
-			continue
-		}
-		v := strings.ToLower(value)
-		if !strings.Contains(v, "locked") || strings.Contains(v, "unlocked") {
-			return sceneLock{}
-		}
-		l := sceneLock{locked: true}
-		if strings.Contains(v, "a11") || strings.Contains(v, "a1 ") || strings.Contains(v, "before") {
-			l.style = lex.NumberBefore
-		}
-		return l
-	}
-	return sceneLock{}
+	l := fountain.SceneLockIn(inside)
+	return sceneLock{locked: l.Locked, style: l.Style}
+}
+
+// lexington is the lock as Lexington has it.
+func (l sceneLock) lexington() fountain.SceneLock {
+	return fountain.SceneLock{Locked: l.locked, Style: l.style}
 }
 
 // String is the lock's line.
-func (l sceneLock) String() string {
-	return sceneLockKey + ": locked, " + l.style.String()
-}
+func (l sceneLock) String() string { return l.lexington().String() }
 
 // withSceneLock is the block's inside with the lock's line set (nil:
 // taken out), the other lines kept.
 func withSceneLock(inside string, l *sceneLock) string {
-	var lines []string
-	set := false
-	if inside != "" {
-		for _, line := range strings.Split(inside, "\n") {
-			if key, _, ok := strings.Cut(line, ":"); ok && strings.EqualFold(strings.TrimSpace(key), sceneLockKey) {
-				if l != nil && !set {
-					lines = append(lines, l.String())
-					set = true
-				}
-				continue
-			}
-			lines = append(lines, line)
-		}
+	if l == nil {
+		return fountain.WithSceneLock(inside, nil)
 	}
-	if l != nil && !set {
-		lines = append([]string{l.String()}, lines...)
-	}
-	return strings.Trim(strings.Join(lines, "\n"), "\n")
+	fl := l.lexington()
+	return fountain.WithSceneLock(inside, &fl)
 }
 
 // withProductionBlock is the edit that makes the script's production
@@ -163,39 +139,34 @@ func withoutWordsNumber(line string, starts []string) string {
 	return line
 }
 
-// strayNumber is a scene number inside a heading, not at its end.
-var strayNumber = regexp.MustCompile(`\s#([^#\s]+)#\s`)
-
 // sceneHeads are the script's scene headings, in order: not those in a
-// boneyard (an omitted scene's old heading, the blocks at the end).
+// boneyard (an omitted scene's old heading, the blocks at the end). A
+// heading's number is read as Lexington reads it (fountain.ReadSceneHead).
 func sceneHeads(text string, starts []string) []sceneHead {
 	lines := strings.Split(text, "\n")
 	var out []sceneHead
 	d := wordsDialect(starts)
 	for _, it := range outlineOf(text, starts) {
 		if it.Scene {
-			h := sceneHead{line: it.Line, text: lines[it.Line]}
-			_, h.num = lex.SceneNumber(strings.TrimSpace(h.text))
-			if d != nil {
-				if n, ok := d.HeadingNumber(h.text); ok {
-					h.inWords = true
-					switch {
-					case h.num == "":
-						h.num = n
-					case n != h.num: // Fountain's is the one: the lock's, the breakdown's
-						h.stray = true
-					}
-				}
-			}
-			if m := strayNumber.FindStringSubmatchIndex(h.text); h.num == "" && m != nil {
-				// moved to the end: a locked number is not given twice
-				h.num, h.stray = h.text[m[2]:m[3]], true
-				h.text = h.text[:m[0]] + " " + h.text[m[1]:]
-			}
-			out = append(out, h)
+			h := fountain.ReadSceneHead(it.Line, lines[it.Line], d)
+			out = append(out, sceneHead{line: h.Line, text: h.Text, num: h.Number, stray: h.Stray, inWords: h.InWords})
 		}
 	}
 	return out
+}
+
+// fountainHeads are the headings as Lexington's fountain package has them.
+func fountainHeads(heads []sceneHead) []fountain.SceneHead {
+	out := make([]fountain.SceneHead, len(heads))
+	for i, h := range heads {
+		out[i] = h.lexington()
+	}
+	return out
+}
+
+// lexington is the heading as Lexington's fountain package has it.
+func (h sceneHead) lexington() fountain.SceneHead {
+	return fountain.SceneHead{Line: h.line, Text: h.text, Number: h.num, Stray: h.stray, InWords: h.inWords}
 }
 
 // sceneNumbersFor are the headings' numbers with the missing ones filled in as
@@ -220,7 +191,7 @@ func numberEdits(b *buffer.Buffer, heads []sceneHead, nums []string, skip int, n
 		}
 		start := b.LineStart(h.line)
 		end := b.LineEnd(h.line)
-		out = append(out, lineEdit{start, end, nw.write(h, nums[i])})
+		out = append(out, lineEdit{start, end, nw.Write(h.lexington(), nums[i])})
 	}
 	return out
 }
@@ -356,7 +327,7 @@ func letterBareScenesIn(s session) int {
 		var edits []lineEdit
 		for _, i := range bare {
 			h := heads[i]
-			edits = append(edits, lineEdit{b.LineStart(h.line), b.LineEnd(h.line), nw.write(h, nums[i])})
+			edits = append(edits, lineEdit{b.LineStart(h.line), b.LineEnd(h.line), nw.Write(h.lexington(), nums[i])})
 		}
 		c := b.Cursor()
 		b.Group(func() {
@@ -434,7 +405,7 @@ func (w *MainWindow) numberNewScenes() {
 	var edits []lineEdit
 	for _, i := range mine {
 		h := heads[i]
-		edits = append(edits, lineEdit{b.LineStart(h.line), b.LineEnd(h.line), nw.write(h, nums[i])})
+		edits = append(edits, lineEdit{b.LineStart(h.line), b.LineEnd(h.line), nw.Write(h.lexington(), nums[i])})
 	}
 	e.Edit(func(b *buffer.Buffer) { applyBackwards(edits, b.Amend) })
 }

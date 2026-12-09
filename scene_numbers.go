@@ -3,7 +3,6 @@
 package main
 
 import (
-	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -51,7 +50,7 @@ import (
 // headings at once would write them twice.
 
 // numbersInHeadingsKey is the production block's line for the choice.
-const numbersInHeadingsKey = "numbers in headings"
+const numbersInHeadingsKey = fountain.NumbersInHeadingsKey
 
 // numbersLineOf is the script's "numbers in headings:" value: "on",
 // "off", or "" (no line: the language's default).
@@ -64,36 +63,12 @@ func numbersLineOf(text string) string {
 }
 
 // numbersLineIn is numbersLineOf for the block's inside.
-func numbersLineIn(inside string) string {
-	for _, line := range strings.Split(inside, "\n") {
-		key, value, ok := strings.Cut(line, ":")
-		if !ok || !strings.EqualFold(strings.TrimSpace(key), numbersInHeadingsKey) {
-			continue
-		}
-		switch v := strings.ToLower(strings.TrimSpace(value)); {
-		case strings.HasPrefix(v, "off"), strings.HasPrefix(v, "no"):
-			return "off"
-		case v != "":
-			return "on"
-		}
-	}
-	return ""
-}
+func numbersLineIn(inside string) string { return fountain.NumbersLineIn(inside) }
 
 // languageNumbersHeadings tells whether a language writes its headings
 // by a pattern with the scene number in it: its numbers in the headings
 // by default.
-func languageNumbersHeadings(l rules.Language) bool {
-	if l.HeadingForm() == rules.SceneForm {
-		return false
-	}
-	for _, p := range append([]string{l.HeadingForm()}, l.Headings...) {
-		if slices.Contains(rules.PatternSlots(p), rules.SlotNumber) {
-			return true
-		}
-	}
-	return false
-}
+func languageNumbersHeadings(l rules.Language) bool { return fountain.LanguageNumbersHeadings(l) }
 
 // wordsDialect is the dialect a heading's number in its words is read
 // and written by (the language whose scene starts these are), nil for
@@ -153,40 +128,16 @@ func (w *docFile) mayNumberInHeadings(inside string, block bool) bool {
 	return languageNumbersHeadings(w.lex().Language(w.language))
 }
 
-// numberWriter writes a number into a heading: in its words where it
-// has one there or the script has them there (inWords) and its words can
-// take one, else as Fountain's #12#. move: the number moves to where it
-// goes, out of the other place (the toggle); else a heading with both
-// keeps both, equal.
-type numberWriter struct {
-	d       *fountain.Dialect
-	inWords bool
-	move    bool
-}
+// numberWriter writes a number into a heading (fountain.NumberWriter):
+// in its words where it has one there or the script has them there
+// (InWords) and its words can take one, else as Fountain's #12#. Move:
+// the number moves to where it goes, out of the other place (the
+// toggle); else a heading with both keeps both, equal.
+type numberWriter = fountain.NumberWriter
 
 // numberWriterFor is the writer for the window's script as it is.
 func (w *docFile) numberWriterFor(text string) numberWriter {
-	return numberWriter{d: wordsDialect(w.sceneStarts()), inWords: w.numbersInHeadings(text)}
-}
-
-// write is heading h with number n ("" none).
-func (nw numberWriter) write(h sceneHead, n string) string {
-	if nw.d != nil && (nw.inWords || h.inWords && !nw.move) {
-		text := h.text
-		if nw.move && n != "" {
-			text = lex.WithSceneNumber(text, "")
-		}
-		if out, ok := nw.d.WithHeadingNumber(text, n); ok {
-			return out
-		}
-	}
-	text := h.text
-	if nw.move && h.inWords && nw.d != nil { // out of the words, to #n#
-		if out, ok := nw.d.WithHeadingNumber(text, ""); ok {
-			text = out
-		}
-	}
-	return lex.WithSceneNumber(text, n)
+	return numberWriter{Dialect: wordsDialect(w.sceneStarts()), InWords: w.numbersInHeadings(text)}
 }
 
 // stepNumbers are the scenes' numbers kept in step: 1…n in the script's
@@ -223,7 +174,7 @@ func stepEdits(b *buffer.Buffer, lines []string, heads []sceneHead, nw numberWri
 		if h.line == skip || nums[i] == h.num && !h.stray {
 			continue
 		}
-		if t := nw.write(h, nums[i]); t != lines[h.line] {
+		if t := nw.Write(h.lexington(), nums[i]); t != lines[h.line] {
 			out = append(out, lineEdit{b.LineStart(h.line), b.LineEnd(h.line), t})
 		}
 	}
@@ -325,22 +276,22 @@ func toggleNumbersInHeadingsIn(s session) {
 	on := !w.numbersInHeadings(text)
 	heads := sceneHeads(text[:bodyEndByte(text)], w.sceneStarts())
 	lock := sceneLockOf(text)
-	nw := numberWriter{d: wordsDialect(w.sceneStarts()), inWords: on, move: true}
-	p := numberPlan{nums: make([]string, len(heads)), drop: make([]bool, len(heads))}
+	nw := numberWriter{Dialect: wordsDialect(w.sceneStarts()), InWords: on, Move: true}
+	p := numberPlan{Numbers: make([]string, len(heads)), Drop: make([]bool, len(heads))}
 	switch {
 	case on && lock.locked: // the locked numbers into the words, a new scene its letter
-		p.nums = sceneNumbersFor(heads, lex.NumberOptions{Locked: true, Style: lock.style})
+		p.Numbers = sceneNumbersFor(heads, lex.NumberOptions{Locked: true, Style: lock.style})
 	case on:
-		p.nums = stepNumbers(heads)
+		p.Numbers = stepNumbers(heads)
 	case lock.locked: // the locked numbers stay, as #12#
 		for i, h := range heads {
-			p.nums[i] = h.num
+			p.Numbers[i] = h.num
 		}
 	default: // the numbers out, a label out of the scheme (PROLOGUE) kept
-		nw.move = false
+		nw.Move = false
 		for i, h := range heads {
 			if h.num != "" && (!lex.InNumberScheme(h.num) || isOmitted(h)) {
-				p.nums[i] = h.num
+				p.Numbers[i] = h.num
 			}
 		}
 	}

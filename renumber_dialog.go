@@ -327,7 +327,7 @@ func (r *renumberDlg) refresh() {
 		l.Show()
 	}
 	setLabel(r.read, read)
-	problems := c.problems(r.heads)
+	problems := choiceProblems(c, r.heads)
 	setLabel(r.bad, problems)
 	p := r.plan()
 	var runs map[int]string

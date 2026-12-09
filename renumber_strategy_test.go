@@ -48,7 +48,7 @@ func expected(heads []sceneHead, p numberPlan) string {
 	rows, _ := previewRows(heads, p, nil)
 	var out []string
 	for i, r := range rows {
-		if p.drop[i] {
+		if p.Drop[i] {
 			continue
 		}
 		n := r.new
@@ -142,7 +142,7 @@ func TestRenumberStrategies(t *testing.T) {
 		{renumberChoice{List: listKeep, Numbers: "9-6"}, "9-6: scene 6 comes before scene 9 in the script"},
 		{renumberChoice{List: listOnly, Numbers: "1, 4-99"}, "4-99: no scene 99"},
 	} {
-		if got := strings.Join(c.c.problems(heads), "; "); got != c.want {
+		if got := strings.Join(choiceProblems(c.c, heads), "; "); got != c.want {
 			t.Errorf("%+v: problems %q, want %q", c.c, got, c.want)
 		}
 		if msg := w.renumberWith(c.c, w.renumberContextNow(text, heads)); !strings.HasPrefix(msg, "Not renumbered: ") || w.textEditor.Text() != script {

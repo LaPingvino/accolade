@@ -17,6 +17,7 @@ import (
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 	"github.com/LaPingvino/accolade/internal/scriptdiff"
+	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/rules"
 )
@@ -464,26 +465,11 @@ func (m *importedMarkSet) on(lines []string) []string {
 // withBlockLine is the production block's inside with the line of key set
 // to "key: value" (in its place, else at the end), the others kept.
 func withBlockLine(inside, key, value string) string {
-	var lines []string
-	set := false
-	line := key + ": " + value
-	if inside != "" {
-		for _, l := range strings.Split(inside, "\n") {
-			if k, _, ok := strings.Cut(l, ":"); ok && strings.EqualFold(strings.TrimSpace(k), key) {
-				if !set {
-					lines = append(lines, line)
-					set = true
-				}
-				continue
-			}
-			lines = append(lines, l)
-		}
-	}
-	if !set {
-		lines = append(lines, line)
-	}
-	return strings.Trim(strings.Join(lines, "\n"), "\n")
+	return fountain.WithBlockLine(inside, key, value)
 }
+
+// withoutBlockLine is the block's inside without the line of key.
+func withoutBlockLine(inside, key string) string { return fountain.WithoutBlockLine(inside, key) }
 
 // revisionLine is the production block's revision line for a set.
 func revisionLine(s lex.RevisionSet, note string) string {

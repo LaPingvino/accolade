@@ -5,7 +5,6 @@ package help
 import (
 	"context"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -16,120 +15,32 @@ import (
 )
 
 // The Lexington page and cheat sheet are made from Lexington's own flags
-// (its -help) and formats (cli.Formats), between their marks
-// (<!-- flags --> … <!-- /flags -->). The test fails when they are not
-// what Lexington has; UPDATE_HELP=1 writes them again:
+// (cli.Help: its flags by the topics of its help) and formats
+// (cli.Formats), between their marks (<!-- flags --> … <!-- /flags -->).
+// The test fails when they are not what Lexington has; UPDATE_HELP=1
+// writes them again:
 //
 //	UPDATE_HELP=1 go test -run TestLexingtonPages ./docs/help/
-//
-// Lexington has no exported flag set, so its -help is read from stderr.
-
-// lexFlag is one of Lexington's flags.
-type lexFlag struct {
-	name, kind, usage string
-}
-
-// lexingtonUsage is what lexington -help prints.
-func lexingtonUsage(t *testing.T) string {
-	t.Helper()
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	old := os.Stderr
-	os.Stderr = w
-	read := make(chan []byte)
-	go func() { // drained while written: a pipe holds only so much
-		b, _ := io.ReadAll(r)
-		read <- b
-	}()
-	code := cli.Main(context.Background(), []string{"-help"})
-	os.Stderr = old
-	w.Close()
-	out := <-read
-	if code != 0 {
-		t.Fatalf("lexington -help: exit %d", code)
-	}
-	return string(out)
-}
-
-var flagLineRE = regexp.MustCompile(`^  -(\S+)(?: (\S+))?$`)
-
-// parseUsage reads flag.PrintDefaults' text.
-func parseUsage(s string) []lexFlag {
-	var out []lexFlag
-	for _, l := range strings.Split(s, "\n") {
-		if m := flagLineRE.FindStringSubmatch(l); m != nil {
-			out = append(out, lexFlag{name: m[1], kind: m[2]})
-			continue
-		}
-		if len(out) > 0 && strings.HasPrefix(l, "    \t") {
-			f := &out[len(out)-1]
-			f.usage = strings.TrimSpace(f.usage + " " + strings.TrimSpace(l))
-		}
-	}
-	return out
-}
-
-// flagGroups put the flags in groups, in this order; a flag not here
-// goes under Other.
-var flagGroups = []struct {
-	title string
-	flags []string
-}{
-	{"Input and output", []string{"i", "o", "from", "to", "template"}},
-	{"Format, paper and pagination", []string{"e", "presets", "formats", "page", "pagination", "config", "dumpconfig", "scenein", "sceneout"}},
-	{"Scene numbers, pages and reports", []string{"number", "mergeomitted", "continueds", "lockpages", "lock", "lengths", "report"}},
-	{"Colours", []string{"colors", "colorstyle", "colorscope", "colortint", "colorpatterns"}},
-	{"Parts of the script and sides", []string{"tag", "character", "sides", "cuewords", "strip"}},
-	{"Other", []string{"lint", "help", "version"}},
-}
-
-// grouped are the flags by group, in flagGroups' order.
-func grouped(flags []lexFlag) (titles []string, groups [][]lexFlag) {
-	byName := map[string]lexFlag{}
-	for _, f := range flags {
-		byName[f.name] = f
-	}
-	placed := map[string]bool{}
-	for _, g := range flagGroups {
-		var list []lexFlag
-		for _, n := range g.flags {
-			if f, ok := byName[n]; ok {
-				list = append(list, f)
-				placed[n] = true
-			}
-		}
-		if g.title == "Other" {
-			for _, f := range flags {
-				if !placed[f.name] {
-					list = append(list, f)
-				}
-			}
-		}
-		if len(list) > 0 {
-			titles = append(titles, g.title)
-			groups = append(groups, list)
-		}
-	}
-	return titles, groups
-}
 
 // flagsMarkdown is the flags as the page (or, short, the cheat sheet)
-// has them.
-func flagsMarkdown(flags []lexFlag, short bool) string {
-	titles, groups := grouped(flags)
+// has them: by Lexington's help topics, in its order.
+func flagsMarkdown(topics []cli.HelpTopic, short bool) string {
 	var b strings.Builder
-	for i, g := range groups {
-		fmt.Fprintf(&b, "\n### %s\n\n", titles[i])
-		for _, f := range g {
-			name := "-" + f.name
-			if f.kind != "" && !short {
-				name += " " + f.kind
+	for _, t := range topics {
+		if len(t.Flags) == 0 {
+			continue
+		}
+		fmt.Fprintf(&b, "\n### %s\n\n", t.Title)
+		for _, f := range t.Flags {
+			name := "-" + f.Name
+			if f.Kind != "" && !short {
+				name += " " + f.Kind
 			}
-			usage := f.usage
+			usage := f.Usage
 			if short {
 				usage = firstSentence(usage)
+			} else if f.Default != "" {
+				usage += fmt.Sprintf(" (default %q)", f.Default)
 			}
 			fmt.Fprintf(&b, "- `%s` — %s\n", name, usage)
 		}
@@ -188,16 +99,20 @@ func fill(text, mark, body string) string {
 }
 
 func TestLexingtonPages(t *testing.T) {
-	flags := parseUsage(lexingtonUsage(t))
+	topics := cli.Help()
+	var flags []cli.HelpFlag
+	for _, t := range topics {
+		flags = append(flags, t.Flags...)
+	}
 	if len(flags) < 30 {
-		t.Fatalf("read only %d flags from lexington -help", len(flags))
+		t.Fatalf("only %d flags in cli.Help", len(flags))
 	}
 	for _, p := range []struct {
 		file  string
 		fills map[string]string
 	}{
-		{"lexington.md", map[string]string{"flags": flagsMarkdown(flags, false), "formats": formatsMarkdown()}},
-		{"cheat-lexington.md", map[string]string{"flags": flagsMarkdown(flags, true)}},
+		{"lexington.md", map[string]string{"flags": flagsMarkdown(topics, false), "formats": formatsMarkdown()}},
+		{"cheat-lexington.md", map[string]string{"flags": flagsMarkdown(topics, true)}},
 	} {
 		b, err := os.ReadFile(p.file)
 		if err != nil {
@@ -220,8 +135,8 @@ func TestLexingtonPages(t *testing.T) {
 			t.Errorf("%s is not what Lexington's flags make: UPDATE_HELP=1 go test -run TestLexingtonPages ./docs/help/", p.file)
 		}
 		for _, f := range flags {
-			if !strings.Contains(string(b), "`-"+f.name) {
-				t.Errorf("%s does not list -%s", p.file, f.name)
+			if !strings.Contains(string(b), "`-"+f.Name) {
+				t.Errorf("%s does not list -%s", p.file, f.Name)
 			}
 		}
 	}

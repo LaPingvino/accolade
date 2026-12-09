@@ -13,6 +13,8 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/widget"
+
+	"github.com/LaPingvino/lexington/lex"
 )
 
 // Taking an issue back (LOOP.md, Joop 2026-11-20; PRODUCTION.md §10).
@@ -391,17 +393,14 @@ func (w *docFile) planWithdrawalOf(text string) (*withdrawal, error) {
 		wd.stays = append(wd.stays, T("the locked pages changed since %s: they stay (Unlock Pages… takes them out)", d.Name))
 	}
 	wd.heads = sceneHeads(text[:bodyEndByte(text)], w.sceneStarts())
-	wd.plan = numberPlan{nums: make([]string, len(wd.heads)), drop: make([]bool, len(wd.heads))}
-	for i, h := range wd.heads {
-		wd.plan.nums[i] = h.num
-	}
+	wd.plan = lex.KeepPlan(renumberScenes(wd.heads))
 	if d.Made != nil && d.Made.SceneLock && sceneLockOf(text).locked {
 		keep, _ := handNumbersOf(text)
 		wd.plan = removePlan(wd.heads, keep)
-		inside = pageLockFollowing(text, withoutBlockLine(withSceneLock(inside, nil), handNumbersKey), wd.heads, wd.plan)
+		inside = pageLockFollowing(withoutBlockLine(withSceneLock(inside, nil), handNumbersKey), wd.heads, wd.plan)
 		gone := 0
 		for i, h := range wd.heads {
-			if h.num != "" && wd.plan.nums[i] == "" {
+			if h.num != "" && wd.plan.Numbers[i] == "" {
 				gone++
 			}
 		}
