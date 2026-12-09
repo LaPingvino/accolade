@@ -5,7 +5,7 @@ go 1.26.0
 require (
 	fyne.io/fyne/v2 v2.8.1
 	github.com/BurntSushi/toml v1.6.0
-	github.com/LaPingvino/lexington v1.78.2-0.20261209160621-e9486f349800
+	github.com/LaPingvino/lexington v1.79.0
 	github.com/coder/websocket v1.8.15
 	github.com/gdamore/tcell/v2 v2.9.0
 	github.com/pion/logging v0.2.4
@@ -80,5 +80,3 @@ require (
 replace fyne.io/fyne/v2 => github.com/LaPingvino/fyne/v2 v2.8.2-0.20261202232346-169e152b7e38 // filekinds 169e152b (on glctx f693ab82): kind labels; a file of several kinds, a badge of its own; a nested RunWithContext keeps the GL context; a lost WebGL context comes back
 
 replace github.com/fyne-io/glfw-js => github.com/LaPingvino/glfw-js v0.4.1-0.20261130023602-79e1e69f3306 // null-context 79e1e69
-
-replace github.com/LaPingvino/lexington => ../lexington
