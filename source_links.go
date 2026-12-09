@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/LaPingvino/lexington/textfrag"
+
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 	"github.com/LaPingvino/accolade/internal/storyread"
@@ -42,7 +44,7 @@ func (s *sourceState) usedBy(script string, starts []string, sp srcSpan) []int {
 // (linkPlace): one undo step. It says what it did.
 func (s *sourceState) linkSpanIn(e *editor.ScriptEditor, starts []string, sp srcSpan) string {
 	d, unique := fragmentFor(matcherFor(s.passages), sp)
-	note := fragmentNote("", []textDirective{d})
+	note := fragmentNote("", []textfrag.Directive{d})
 	text := e.Text()
 	at, end, insert, after := linkPlace(text, e.CursorOffset(), note, starts, s.now(text, starts))
 	e.Edit(func(b *buffer.Buffer) {
@@ -85,7 +87,7 @@ func (s *sourceState) newSceneIn(e *editor.ScriptEditor, starts []string, sp src
 		heading = start + " " + words
 	}
 	d, _ := fragmentFor(matcherFor(s.passages), sp)
-	block := heading + "\n\n" + fragmentNote("", []textDirective{d})
+	block := heading + "\n\n" + fragmentNote("", []textfrag.Directive{d})
 	ed := insertBlock(text, place, block)
 	e.Edit(func(b *buffer.Buffer) {
 		b.Group(func() {

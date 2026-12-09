@@ -10,9 +10,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LaPingvino/lexington/production"
+
 	"github.com/LaPingvino/lexington/celtx"
 	"github.com/LaPingvino/lexington/fountain"
-	"github.com/LaPingvino/lexington/lex"
 )
 
 // The Celtx project is made after Lexington's own test project
@@ -93,47 +94,20 @@ func celtxProject(t *testing.T, files map[string]string) []byte {
 }
 
 // placedTags are a breakdown's tags as found in text: "category:name@words@line".
-func placedTags(t *testing.T, f breakdownFile, text string) []string {
+func placedTags(t *testing.T, f production.Breakdown, text string) []string {
 	t.Helper()
 	bt := readBdText(text, nil)
 	var out []string
-	for _, p := range bt.place(&f) {
-		if p.lost {
-			t.Errorf("lost %+v", p.tag)
+	for _, p := range bt.Place(&f) {
+		if p.Lost {
+			t.Errorf("lost %+v", p.Tag)
 			continue
 		}
-		line, _ := bt.lineCol(p.start)
-		out = append(out, p.element.Category+":"+p.element.Name+"@"+string(bt.runes[p.start:p.end])+"@"+strings.TrimSpace(strings.Split(text, "\n")[line]))
+		line, _ := bt.LineCol(p.Start)
+		out = append(out, p.Element.Category+":"+p.Element.Name+"@"+string(bt.Runes[p.Start:p.End])+"@"+strings.TrimSpace(strings.Split(text, "\n")[line]))
 	}
 	slices.Sort(out)
 	return out
-}
-
-// Celtx's departments as Accolade's categories: Lexington's names and
-// aliases, celtxDepartments for the rest; one not mapped stays its own.
-func TestCeltxDepartments(t *testing.T) {
-	for dept, want := range map[string]string{
-		"Cast": lex.CastCategory, "Props": "Props", "Sound": "Sound", "Location": "Location",
-		"Wardrobe": "Wardrobe", "Makeup": "Makeup/Hair", "Extras": "Background Actors", "Vehicles": "Vehicles",
-		"Animals": "Animals", "Livestock": "Animals", "AnimalHandler": "Animal Wrangler", "Music": "Music",
-		"Stunts": "Stunts", "Camera": "Camera", "SetDressing": "Set Dressing", "Greenery": "Greenery",
-		"Security": "Security", "SpecialEquipment": "Special Equipment", "AdditionalLabour": "Additional Labor",
-		"SpecialFX": "Special Effects", "MechanicalFX": "Mechanical Effects", "OpticalFX": "Visual Effects",
-		"Misc": "Miscellaneous", "Actor": "Actor", "Lighting": "Lighting",
-	} {
-		set := &lex.TagSet{Elements: []lex.TagElement{{ID: "e", Category: dept, Name: "x"}}}
-		if _, ok := lex.TagCategoryOf(dept); !ok { // as Lexington's reader makes one of its own
-			set.Categories = []lex.TagCategory{{ID: dept, Name: dept}}
-		}
-		got := celtxCategories(set)
-		name := got.Elements[0].Category
-		if c, ok := got.Category(name); ok {
-			name = c.Name
-		}
-		if name != want {
-			t.Errorf("%s: %s, want %s", dept, name, want)
-		}
-	}
 }
 
 // A Celtx project's tags come into the breakdown on their words, its
@@ -158,7 +132,7 @@ func TestCeltxTags(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Errorf("tags:\n%s\nwant\n%s\nin\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"), text)
 	}
-	if c, ok := tags.category("Lighting"); !ok || c.Color == "" {
+	if c, ok := tags.CategoryOf("Lighting"); !ok || c.Color == "" {
 		t.Errorf("Lighting, a category of its own: %+v %v", c, ok)
 	}
 

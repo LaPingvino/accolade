@@ -10,6 +10,8 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	"github.com/LaPingvino/lexington/textfrag"
+
 	"github.com/LaPingvino/lexington/layout"
 
 	"github.com/LaPingvino/lexington/prose"
@@ -92,7 +94,7 @@ func TestPassages(t *testing.T) {
 	if ps[4].Plain != "a list item of its own" {
 		t.Errorf("a list item: %+v", ps[4])
 	}
-	if got := normWords(`“Who’s  there?” Anna—called…`); !slices.Equal(got, []string{"whos", "there", "anna", "called"}) {
+	if got := textfrag.Words(`“Who’s  there?” Anna—called…`); !slices.Equal(got, []string{"whos", "there", "anna", "called"}) {
 		t.Errorf("normWords: %q", got)
 	}
 }
@@ -123,7 +125,7 @@ func TestParseLinks(t *testing.T) {
 // words (near), ambiguous, missing.
 func TestLinkMatching(t *testing.T) {
 	ps := passagesOf(sourceStory)
-	match := func(ps []passage, quote string) linkMatch { return matchLink(normWords(quote), ps) }
+	match := func(ps []passage, quote string) linkMatch { return matchLink(textfrag.Words(quote), ps) }
 	door := passageNamed(t, ps, "She opened")
 
 	// exact, whatever the case, quotes and spacing
@@ -177,7 +179,7 @@ func TestFragmentForUnique(t *testing.T) {
 	ps := passagesOf(src)
 	lm := newLinkMatcher(ps)
 	d, unique := fragmentFor(lm, wholeSpan(1, 1))
-	if !unique || d != (textDirective{Start: "The door was open and the wind came in from the hills."}) {
+	if !unique || d != (textfrag.Directive{Start: "The door was open and the wind came in from the hills."}) {
 		t.Errorf("fragment %+v %v", d, unique)
 	}
 	if m := lm.matchRef(linkRef{Dir: d}); m.Kind != linkFound || m.Passages[0] != 1 {
@@ -190,7 +192,7 @@ func TestFragmentForUnique(t *testing.T) {
 	if d, unique := fragmentFor(lm, wholeSpan(3, 3)); !unique || d.Prefix != "Short." || d.Start != "Short." {
 		t.Errorf("the second Short. by its prefix: %+v %v", d, unique)
 	}
-	if note := fragmentNote("", []textDirective{{Start: `a "b" ]] c, d-e & 5%`}}); note != `[[from: #:~:text=a "b" %5D%5D c%2C d-e %26 5%25]]` {
+	if note := fragmentNote("", []textfrag.Directive{{Start: `a "b" ]] c, d-e & 5%`}}); note != `[[from: #:~:text=a "b" %5D%5D c%2C d-e %26 5%25]]` {
 		t.Errorf("note %q", note)
 	}
 }

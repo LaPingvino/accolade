@@ -12,106 +12,15 @@ import (
 	"strings"
 	"testing"
 	"unicode"
+
+	"github.com/LaPingvino/lexington/textfrag"
 )
 
-// The grammar: what is written reads back the same, encoded or plain.
-func TestTextDirectiveRoundTrip(t *testing.T) {
-	for _, d := range []textDirective{
-		{Start: "She opened the door"},
-		{Start: "She opened the door", End: "stepped out"},
-		{Prefix: "said Anna.", Start: "Yes.", Suffix: "She left"},
-		{Prefix: "a", Start: "b", End: "c", Suffix: "d"},
-		{Start: "well-known, 100% & more", End: "the end -- or not"},
-		{Start: "[[nested]] notes", End: "مِصر"},
-	} {
-		for _, href := range []bool{false, true} {
-			s := fragmentString("", []textDirective{d}, href)
-			_, dirs, bad := parseFragment(s)
-			if bad != "" || len(dirs) != 1 || dirs[0] != d {
-				t.Errorf("%+v (href %v) as %q read back %+v %q", d, href, s, dirs, bad)
-			}
-			if !href && (strings.Contains(s, "%20") || strings.Contains(s, "]]")) {
-				t.Errorf("not readable: %q", s)
-			}
-		}
-	}
-	// readable: only , & % [ ] encoded, and a dash at a term's edges (where
-	// it would read as the prefix's or suffix's mark), not inside a word
-	if got := encodeTerm("a-b, c & 5% [x]"); got != "a-b%2C c %26 5%25 %5Bx%5D" {
-		t.Errorf("encoded %q", got)
-	}
-	for in, want := range map[string]string{
-		"the timber-yard": "the timber-yard", "-yard": "%2Dyard", "timber-": "timber%2D",
-		" - a dash - ": " %2D a dash %2D ", "-": "%2D", "a--": "a-%2D",
-	} {
-		if got := encodeTerm(in); got != want {
-			t.Errorf("encoded %q as %q, want %q", in, got, want)
-		}
-	}
-	// the edges' dashes read back as text; an old link's %2D inside a word too
-	for _, d := range []textDirective{{Prefix: "timber-", Start: "-yard", End: "a - b-", Suffix: "-x"}} {
-		s := fragmentString("", []textDirective{d}, false)
-		if _, dirs, bad := parseFragment(s); bad != "" || len(dirs) != 1 || dirs[0] != d {
-			t.Errorf("%+v as %q read back %+v %q", d, s, dirs, bad)
-		}
-	}
-	if _, dirs, _ := parseFragment("#:~:text=the timber%2Dyard"); len(dirs) != 1 || dirs[0].Start != "the timber-yard" {
-		t.Errorf("old %%2D: %+v", dirs)
-	}
-	if got := encodeTermHref("a b,é"); got != "a%20b%2C%C3%A9" {
-		t.Errorf("href %q", got)
-	}
-	// the spec's own: an Arabic word, percent-encoded as UTF-8
-	if got := decodeTerm("%D9%85%D8%B5%D8%B1"); got != "مصر" {
-		t.Errorf("decoded %q", got)
-	}
-	// a stray % stays; bytes that are no UTF-8 too
-	if decodeTerm("100% sure") != "100% sure" || decodeTerm("%FF%FE") != "%FF%FE" || decodeTerm("%4") != "%4" {
-		t.Error("a stray % changed")
-	}
-	// several text= joined by &, a file in front
-	file, dirs, bad := parseFragment("story.md#:~:text=one,two&text=three-,four&text=five,-six")
-	if file != "story.md" || bad != "" || !slices.Equal(dirs, []textDirective{{Start: "one", End: "two"},
-		{Prefix: "three", Start: "four"}, {Start: "five", Suffix: "six"}}) {
-		t.Errorf("several: %q %+v %q", file, dirs, bad)
-	}
-	if s := fragmentString("story.md", dirs, false); s != "story.md#:~:text=one,two&text=three-,four&text=five,-six" {
-		t.Errorf("written %q", s)
-	}
-	// plain: spaces kept or encoded, a & in the text, a dash inside a word
-	_, dirs, _ = parseFragment("#:~:text=Tom & Jerry ran,away")
-	if len(dirs) != 1 || dirs[0] != (textDirective{Start: "Tom & Jerry ran", End: "away"}) {
-		t.Errorf("a plain &: %+v", dirs)
-	}
-	_, dirs, _ = parseFragment("#:~:text=a%20well-known%20tale")
-	if len(dirs) != 1 || dirs[0].Start != "a well-known tale" {
-		t.Errorf("a plain dash: %+v", dirs)
-	}
-}
-
-// The spec's "parse a text directive", its cases.
-func TestParseTextDirective(t *testing.T) {
-	for v, want := range map[string]textDirective{
-		"prefix-,foo,bar": {Prefix: "prefix", Start: "foo", End: "bar"},
-		"foo,-bar":        {Start: "foo", Suffix: "bar"},
-		"an%20example":    {Start: "an example"},
-		"a-,b,c,-d":       {Prefix: "a", Start: "b", End: "c", Suffix: "d"},
-		"this%20is-,an%20example,-text%20fragment": {Prefix: "this is", Start: "an example", Suffix: "text fragment"},
-	} {
-		if d, why := parseTextDirective(v); why != "" || d != want {
-			t.Errorf("%q: %+v %q", v, d, why)
-		}
-	}
-	for _, v := range []string{"", "-foo,bar", "foo,", "a-,-b", "a,b,c", "a-,b,c,d,-e", "a-", "-a", "a,-"} {
-		if d, why := parseTextDirective(v); why == "" {
-			t.Errorf("%q read as %+v", v, d)
-		}
-	}
-	// other directives: ignored; none at all: a problem shown
-	for _, f := range []string{"#:~:other=x&text=foo", "#:~:text=foo&other=x"} {
-		if _, dirs, bad := parseFragment(f); bad != "" || len(dirs) != 1 || dirs[0].Start != "foo" {
-			t.Errorf("unknown directive in %q: %+v %q", f, dirs, bad)
-		}
+// A link the grammar does not allow (textfrag.ParseFragment) is shown
+// as bad, and matches nothing.
+func TestBadLinks(t *testing.T) {
+	if _, _, bad := parseFragment("#:~:text=-oops"); bad == "" {
+		t.Error("no reason for a bad directive")
 	}
 	links := parseLinks("INT. A\n\n[[from: #:~:text=-oops]] [[from: #:~:nothing]]\n")
 	if len(links) != 2 || links[0].Ref.Bad == "" || links[1].Ref.Bad == "" {
@@ -123,13 +32,13 @@ func TestParseTextDirective(t *testing.T) {
 }
 
 // fragMatch is a directive matched on a source's passages.
-func fragMatch(src string, d textDirective) linkMatch {
+func fragMatch(src string, d textfrag.Directive) linkMatch {
 	return newLinkMatcher(passagesOf(src)).matchRef(linkRef{Dir: d})
 }
 
 // The spec's matching examples, on passages (one block each).
 func TestFragmentSpecExamples(t *testing.T) {
-	ctx := textDirective{Prefix: "this is", Start: "an example", Suffix: "text fragment"}
+	ctx := textfrag.Directive{Prefix: "this is", Start: "an example", Suffix: "text fragment"}
 	if mt := fragMatch("this is an example text fragment\n", ctx); mt.Kind != linkFound {
 		t.Errorf("with context: %+v", mt)
 	}
@@ -137,30 +46,30 @@ func TestFragmentSpecExamples(t *testing.T) {
 		t.Errorf("other context found: %+v", mt)
 	}
 	// word bounded
-	if mt := fragMatch("An impressive mountain range\n", textDirective{Start: "mountain range"}); mt.Kind != linkFound {
+	if mt := fragMatch("An impressive mountain range\n", textfrag.Directive{Start: "mountain range"}); mt.Kind != linkFound {
 		t.Errorf("mountain range: %+v", mt)
 	}
-	if mt := fragMatch("An impressive mountain ranger\n", textDirective{Start: "mountain range"}); mt.Kind != linkMissing {
+	if mt := fragMatch("An impressive mountain ranger\n", textfrag.Directive{Start: "mountain range"}); mt.Kind != linkMissing {
 		t.Errorf("mountain ranger: %+v", mt)
 	}
 	for _, s := range []string{"color orange\n", "forest ranger\n"} {
-		if mt := fragMatch(s, textDirective{Start: "range"}); mt.Kind != linkMissing {
+		if mt := fragMatch(s, textfrag.Directive{Start: "range"}); mt.Kind != linkMissing {
 			t.Errorf("range in %q: %+v", s, mt)
 		}
 	}
 	// a term within one block: "The quick" apart in two blocks is not found
-	if mt := fragMatch("# The\n\nquick brown fox jumps over the lazy dog\n", textDirective{Start: "The quick", End: "lazy dog"}); mt.Kind != linkMissing {
+	if mt := fragMatch("# The\n\nquick brown fox jumps over the lazy dog\n", textfrag.Directive{Start: "The quick", End: "lazy dog"}); mt.Kind != linkMissing {
 		t.Errorf("across blocks: %+v", mt)
 	}
-	if mt := fragMatch("The quick brown fox jumps over the lazy dog\n", textDirective{Start: "The quick", End: "lazy dog"}); mt.Kind != linkFound {
+	if mt := fragMatch("The quick brown fox jumps over the lazy dog\n", textfrag.Directive{Start: "The quick", End: "lazy dog"}); mt.Kind != linkFound {
 		t.Errorf("in one block: %+v", mt)
 	}
 	// textStart anywhere in a passage, not only at its start
-	if mt := fragMatch("One.\n\nAnna opened the door and went out.\n", textDirective{Start: "the door"}); mt.Kind != linkFound || mt.Passages[0] != 1 {
+	if mt := fragMatch("One.\n\nAnna opened the door and went out.\n", textfrag.Directive{Start: "the door"}); mt.Kind != linkFound || mt.Passages[0] != 1 {
 		t.Errorf("mid-passage: %+v", mt)
 	}
 	// case and punctuation aside (the spec: case and accents; here quotes and punctuation too)
-	if mt := fragMatch("“Don’t,” she said.\n", textDirective{Start: `"don't" SHE said`}); mt.Kind != linkFound {
+	if mt := fragMatch("“Don’t,” she said.\n", textfrag.Directive{Start: `"don't" SHE said`}); mt.Kind != linkFound {
 		t.Errorf("normalised: %+v", mt)
 	}
 }
@@ -171,29 +80,29 @@ func TestFragmentDisambiguation(t *testing.T) {
 	src := "Anna asked again.\n\nYes.\n\nTom shrugged.\n\n* * *\n\nYes.\n\nAnd so it was.\n"
 	ps := passagesOf(src)
 	lm := newLinkMatcher(ps)
-	if mt := lm.matchRef(linkRef{Dir: textDirective{Start: "Yes."}}); mt.Kind != linkAmbiguous || !slices.Equal(mt.Passages, []int{1, 4}) {
+	if mt := lm.matchRef(linkRef{Dir: textfrag.Directive{Start: "Yes."}}); mt.Kind != linkAmbiguous || !slices.Equal(mt.Passages, []int{1, 4}) {
 		t.Errorf("twice: %+v", mt)
 	}
-	if mt := lm.matchRef(linkRef{Dir: textDirective{Prefix: "again.", Start: "Yes."}}); mt.Kind != linkFound || mt.Passages[0] != 1 {
+	if mt := lm.matchRef(linkRef{Dir: textfrag.Directive{Prefix: "again.", Start: "Yes."}}); mt.Kind != linkFound || mt.Passages[0] != 1 {
 		t.Errorf("by prefix: %+v", mt)
 	}
-	if mt := lm.matchRef(linkRef{Dir: textDirective{Prefix: "shrugged.", Start: "Yes."}}); mt.Kind != linkFound || mt.Passages[0] != 4 {
+	if mt := lm.matchRef(linkRef{Dir: textfrag.Directive{Prefix: "shrugged.", Start: "Yes."}}); mt.Kind != linkFound || mt.Passages[0] != 4 {
 		t.Errorf("by prefix across the break: %+v", mt)
 	}
-	if mt := lm.matchRef(linkRef{Dir: textDirective{Start: "Yes.", Suffix: "And so"}}); mt.Kind != linkFound || mt.Passages[0] != 4 {
+	if mt := lm.matchRef(linkRef{Dir: textfrag.Directive{Start: "Yes.", Suffix: "And so"}}); mt.Kind != linkFound || mt.Passages[0] != 4 {
 		t.Errorf("by suffix: %+v", mt)
 	}
 	// a prefix that is not right before it: none of the two
-	if mt := lm.matchRef(linkRef{Dir: textDirective{Prefix: "Anna", Start: "Yes."}}); mt.Kind == linkFound {
+	if mt := lm.matchRef(linkRef{Dir: textfrag.Directive{Prefix: "Anna", Start: "Yes."}}); mt.Kind == linkFound {
 		t.Errorf("a prefix apart: %+v", mt)
 	}
 	// written: the prefix only when needed, and the first passage by its suffix
-	if d, u := fragmentFor(lm, wholeSpan(4, 4)); !u || d != (textDirective{Prefix: "shrugged.", Start: "Yes."}) {
+	if d, u := fragmentFor(lm, wholeSpan(4, 4)); !u || d != (textfrag.Directive{Prefix: "shrugged.", Start: "Yes."}) {
 		t.Errorf("written for the second: %+v %v", d, u)
 	}
 	src2 := "Yes.\n\nOne.\n\nYes.\n\nTwo.\n"
 	lm2 := newLinkMatcher(passagesOf(src2))
-	if d, u := fragmentFor(lm2, wholeSpan(0, 0)); !u || d != (textDirective{Start: "Yes.", Suffix: "One."}) {
+	if d, u := fragmentFor(lm2, wholeSpan(0, 0)); !u || d != (textfrag.Directive{Start: "Yes.", Suffix: "One."}) {
 		t.Errorf("the first passage: %+v %v", d, u)
 	}
 	// twins whose neighbours are alike too: no link tells them apart
@@ -219,16 +128,16 @@ func TestFragmentRange(t *testing.T) {
 	src := "# One\n\nShe opened the door to the garden.\n\nThe wind came in.\n\nShe stepped out into the rain.\n\nLater, the door shut.\n"
 	ps := passagesOf(src)
 	lm := newLinkMatcher(ps)
-	mt := lm.matchRef(linkRef{Dir: textDirective{Start: "She opened the door", End: "stepped out"}})
+	mt := lm.matchRef(linkRef{Dir: textfrag.Directive{Start: "She opened the door", End: "stepped out"}})
 	if mt.Kind != linkFound || mt.Passages[0] != 1 || mt.Last != 3 || !mt.covers(2) || mt.covers(4) {
 		t.Fatalf("range: %+v", mt)
 	}
 	// the end: the first after the start, though it is in the start's passage
-	if mt := lm.matchRef(linkRef{Dir: textDirective{Start: "She opened", End: "door"}}); mt.Kind != linkFound || mt.Last != 1 {
+	if mt := lm.matchRef(linkRef{Dir: textfrag.Directive{Start: "She opened", End: "door"}}); mt.Kind != linkFound || mt.Last != 1 {
 		t.Errorf("end in the start's passage: %+v", mt)
 	}
 	// with a suffix: the first end the suffix follows
-	if mt := lm.matchRef(linkRef{Dir: textDirective{Start: "She opened", End: "the door", Suffix: "shut"}}); mt.Kind != linkFound || mt.Last != 4 {
+	if mt := lm.matchRef(linkRef{Dir: textfrag.Directive{Start: "She opened", End: "the door", Suffix: "shut"}}); mt.Kind != linkFound || mt.Last != 4 {
 		t.Errorf("end by its suffix: %+v", mt)
 	}
 	script := "INT. GARDEN - DAY\n\n[[from: #:~:text=She opened the door,stepped out]]\n\nRain.\n"
@@ -264,20 +173,20 @@ func TestFragmentNear(t *testing.T) {
 	src := "She opened the door to the garden and the wind came in.\n\nThen she stepped out into the cold and the rain.\n\nNothing else.\n"
 	lm := newLinkMatcher(passagesOf(src))
 	for name, c := range map[string]struct {
-		d     textDirective
+		d     textfrag.Directive
 		first int
 		last  int
 	}{
-		"start edited": {textDirective{Start: "She opened a door to the garden and", End: "cold and the rain."}, 0, 1},
-		"end edited":   {textDirective{Start: "She opened the door", End: "into the cold and rain"}, 0, 1},
-		"end gone":     {textDirective{Start: "She opened the door", End: "zzz yyy"}, 0, 0},
-		"context gone": {textDirective{Prefix: "Before all", Start: "She opened the door"}, 0, 0},
+		"start edited": {textfrag.Directive{Start: "She opened a door to the garden and", End: "cold and the rain."}, 0, 1},
+		"end edited":   {textfrag.Directive{Start: "She opened the door", End: "into the cold and rain"}, 0, 1},
+		"end gone":     {textfrag.Directive{Start: "She opened the door", End: "zzz yyy"}, 0, 0},
+		"context gone": {textfrag.Directive{Prefix: "Before all", Start: "She opened the door"}, 0, 0},
 	} {
 		if mt := lm.matchRef(linkRef{Dir: c.d}); mt.Kind != linkNear || mt.Passages[0] != c.first || mt.last() != c.last {
 			t.Errorf("%s: %+v", name, mt)
 		}
 	}
-	if mt := lm.matchRef(linkRef{Dir: textDirective{Start: "Quite another thing altogether"}}); mt.Kind != linkMissing {
+	if mt := lm.matchRef(linkRef{Dir: textfrag.Directive{Start: "Quite another thing altogether"}}); mt.Kind != linkMissing {
 		t.Errorf("missing: %+v", mt)
 	}
 }
@@ -320,7 +229,7 @@ func TestFragmentBlockEntries(t *testing.T) {
 		t.Errorf("on the key's line: %+v", cs)
 	}
 	l := parseLearned(inside)
-	if len(l.Skipped) != 3 || l.Skipped[0].Heading != "INT. KITCHEN - NIGHT" || l.Skipped[0].Link.Ref.Dir != (textDirective{Start: "a=b", End: "c"}) ||
+	if len(l.Skipped) != 3 || l.Skipped[0].Heading != "INT. KITCHEN - NIGHT" || l.Skipped[0].Link.Ref.Dir != (textfrag.Directive{Start: "a=b", End: "c"}) ||
 		l.Skipped[1].Heading != "EXT. YARD" || l.Skipped[1].Link.Ref.Dir.Start != "Anna, at last" || !l.Skipped[2].Link.Ref.Old {
 		t.Fatalf("skipped %+v", l.Skipped)
 	}
@@ -409,7 +318,7 @@ func TestFragmentOpensInExportedSource(t *testing.T) {
 			continue
 		}
 		// what the script reads back is what the address has
-		_, dirs, _ := parseFragment(fragmentString("", []textDirective{d}, true))
+		_, dirs, _ := parseFragment(textfrag.FragmentString("", []textfrag.Directive{d}, true))
 		b, e := browserFind(blocks, dirs[0])
 		if b < 0 {
 			t.Errorf("passage %d %q: %+v not found on the page", i, p.Plain, d)
@@ -470,7 +379,7 @@ func collapse(s string) string { return strings.ToLower(strings.Join(strings.Fie
 // browserFind is the spec's "find a range from a text directive" on
 // blocks of text, as a browser does it: the first match; the blocks the
 // start and the end are in (-1: none).
-func browserFind(blocks []string, d textDirective) (int, int) {
+func browserFind(blocks []string, d textfrag.Directive) (int, int) {
 	text := make([][]rune, len(blocks))
 	for i, b := range blocks {
 		text[i] = []rune(collapse(b))
@@ -620,13 +529,13 @@ func TestShortLinksUnique(t *testing.T) {
 		ps := passagesOf(c.md)
 		lm := newLinkMatcher(ps)
 		linkable, words, alike := 0, 0, 0
-		finds := func(d textDirective, i int) bool {
+		finds := func(d textfrag.Directive, i int) bool {
 			mt := lm.matchRef(linkRef{Dir: d})
 			return mt.Kind == linkFound && mt.Passages[0] == i && mt.last() == i
 		}
 		less := func(term string, fromEnd bool) (string, bool) { // a word less: its first or last field with words
 			fs := strings.Fields(term)
-			if len(normWords(term)) < 2 {
+			if len(textfrag.Words(term)) < 2 {
 				return "", false
 			}
 			n := wordFields(fs, len(fs), fromEnd) // all
@@ -637,7 +546,7 @@ func TestShortLinksUnique(t *testing.T) {
 				} else {
 					cut = fs[:len(fs)-k]
 				}
-				if w := normWords(strings.Join(cut, " ")); len(w) < len(normWords(term)) && len(w) > 0 {
+				if w := textfrag.Words(strings.Join(cut, " ")); len(w) < len(textfrag.Words(term)) && len(w) > 0 {
 					return strings.Join(cut, " "), true
 				}
 			}
@@ -656,17 +565,17 @@ func TestShortLinksUnique(t *testing.T) {
 			if !finds(d, i) {
 				t.Errorf("%s: passage %d's link %+v finds %+v", c.name, i, d, lm.matchRef(linkRef{Dir: d}))
 			}
-			if d.End != "" && normWords(d.End) == nil {
+			if d.End != "" && textfrag.Words(d.End) == nil {
 				t.Errorf("%s: passage %d's link ends in no words: %+v", c.name, i, d)
 			}
-			words += len(normWords(d.Start)) + len(normWords(d.End))
+			words += len(textfrag.Words(d.Start)) + len(textfrag.Words(d.End))
 			if d.End == "" || d.Prefix != "" || d.Suffix != "" {
 				continue // quoted whole, or with context
 			}
-			if s, ok := less(d.Start, false); ok && finds(textDirective{Start: s, End: d.End}, i) {
+			if s, ok := less(d.Start, false); ok && finds(textfrag.Directive{Start: s, End: d.End}, i) {
 				t.Errorf("%s: passage %d's link %+v finds it with the start %q", c.name, i, d, s)
 			}
-			if e, ok := less(d.End, true); ok && finds(textDirective{Start: d.Start, End: e}, i) {
+			if e, ok := less(d.End, true); ok && finds(textfrag.Directive{Start: d.Start, End: e}, i) {
 				t.Errorf("%s: passage %d's link %+v finds it with the end %q", c.name, i, d, e)
 			}
 		}

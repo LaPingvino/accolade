@@ -5,6 +5,8 @@ package main
 import (
 	"slices"
 	"strings"
+
+	"github.com/LaPingvino/lexington/textfrag"
 )
 
 // A scene's words, read for matching it to the source (scene_align.go,
@@ -50,7 +52,7 @@ func scenesOf(text string, starts []string) []sceneBody {
 				sc.Words[w] = true
 			}
 		}
-		add(normWords(it.Text))
+		add(textfrag.Words(it.Text))
 		speaking, blank := false, true
 		for _, raw := range lines[min(it.Line+1, end):end] {
 			line := strings.TrimSpace(stripNotes(raw))
@@ -64,11 +66,11 @@ func scenesOf(text string, starts []string) []sceneBody {
 				speaking = true
 			case speaking && strings.HasPrefix(line, "("): // a parenthetical
 			case speaking:
-				ws := normWords(line)
+				ws := textfrag.Words(line)
 				sc.Dialogue = append(sc.Dialogue, ws)
 				add(ws)
 			default:
-				add(normWords(line))
+				add(textfrag.Words(line))
 			}
 			blank = false
 		}

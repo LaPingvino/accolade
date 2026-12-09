@@ -21,6 +21,7 @@ import (
 
 	"github.com/LaPingvino/lexington/cli"
 	"github.com/LaPingvino/lexington/lex"
+	"github.com/LaPingvino/lexington/production"
 	lexreport "github.com/LaPingvino/lexington/report"
 )
 
@@ -75,18 +76,18 @@ func scriptReport(content string, job exportJob) (r lexreport.Report, err error)
 
 // reportsDialog is Production > Reports….
 type reportsDialog struct {
-	w          *MainWindow
-	pdfB       *widget.Button // PDF… (Print… for a table the browser prints)
-	dialog     *dialog.CustomDialog
-	reportData // the reports, the tags and the days (reports_data.go)
-	kind       *widget.Select
-	sortBy     *widget.Select
-	reverse    *widget.Button
-	desc       bool
-	body       *fyne.Container // the table, or the stacked rows
-	summary    *bidiLabel
-	narrow     bool
-	table      lexreport.Table // the report shown, sorted as shown
+	w                  *MainWindow
+	pdfB               *widget.Button // PDF… (Print… for a table the browser prints)
+	dialog             *dialog.CustomDialog
+	production.Reports // the reports, the tags and the days (reports_data.go)
+	kind               *widget.Select
+	sortBy             *widget.Select
+	reverse            *widget.Button
+	desc               bool
+	body               *fyne.Container // the table, or the stacked rows
+	summary            *bidiLabel
+	narrow             bool
+	table              lexreport.Table // the report shown, sorted as shown
 }
 
 // showReports makes the reports (in the background: the script is laid
@@ -112,8 +113,8 @@ func (w *MainWindow) showReports() {
 		}
 		w.setStatus("")
 		data := reportDataOf(w, f, bt, ps, m.r)
-		rd := newReportsDialogWith(w, data.rep, data.bd, data.lost)
-		rd.reportData = *data
+		rd := newReportsDialogWith(w, data.Report, data.Breakdown, data.Lost)
+		rd.Reports = *data
 		rd.kindChanged() // shown again with the days
 		rd.dialog.Show()
 		w.lastReports = rd
@@ -154,8 +155,8 @@ func newReportsDialog(w *MainWindow, r lexreport.Report) *reportsDialog {
 }
 
 func newReportsDialogWith(w *MainWindow, r lexreport.Report, bd lexreport.Breakdown, lost int) *reportsDialog {
-	rd := &reportsDialog{w: w, reportData: reportData{rep: r, bd: bd, lost: lost, lang: w.language, paper: w.layoutJob().page,
-		title: strings.TrimSuffix(w.scriptName(), filepath.Ext(w.scriptName()))}}
+	rd := &reportsDialog{w: w, Reports: production.Reports{Report: r, Breakdown: bd, Lost: lost, Lang: w.language, Paper: w.layoutJob().page,
+		Title: strings.TrimSuffix(w.scriptName(), filepath.Ext(w.scriptName()))}}
 	size := fitDialog(w.fyneWindow, 900+dialogMargin, 620+dialogMargin).SubtractWidthHeight(dialogMargin, dialogMargin)
 	rd.narrow = size.Width < 600
 	var labels []string
@@ -232,7 +233,7 @@ func (rd *reportsDialog) kindChanged() {
 		rd.w.settings.SetString("report-kind", kind)
 		_ = rd.w.settings.Save()
 	}
-	t, _ := rd.tableOf(kind)
+	t, _ := rd.Table(kind)
 	options := []string{ownOrder(kind)}
 	for _, i := range shownOf(t) {
 		options = append(options, t.Columns[i].Title)
@@ -283,7 +284,7 @@ func sortedTable(t lexreport.Table, by string, desc bool) lexreport.Table {
 // show shows the report as chosen and sorted.
 func (rd *reportsDialog) show() {
 	kind := rd.kindOf()
-	t, err := rd.tableOf(kind)
+	t, err := rd.Table(kind)
 	if err != nil {
 		return
 	}
@@ -293,7 +294,7 @@ func (rd *reportsDialog) show() {
 	} else {
 		rd.reverse.SetIcon(theme.MoveDownIcon())
 	}
-	rd.summary.SetText(rd.summaryOf(kind))
+	rd.summary.SetText(summaryOf(&rd.Reports, kind))
 	if rd.narrow {
 		rd.body.Objects = []fyne.CanvasObject{stackedRows(rd.table)}
 	} else {
@@ -510,7 +511,7 @@ func (rd *reportsDialog) reportPage() ([]byte, error) {
 // savePDF makes a PDF of the report shown: Chromium writes it, or the
 // print dialog does (Save as PDF), as a Markdown document's export.
 func (rd *reportsDialog) savePDF() {
-	if k := rd.kindOf(); drawsPDF(k) { // Lexington's PDF: its pages shown
+	if k := rd.kindOf(); production.DrawsPDF(k) { // Lexington's PDF: its pages shown
 		rd.showReportPDF(k)
 		return
 	}
@@ -558,7 +559,7 @@ func (rd *reportsDialog) savePDF() {
 // again.
 func (rd *reportsDialog) showReportPDF(kind string) {
 	w := rd.w
-	data, d, err := rd.pdfOf(kind)
+	data, d, err := rd.PDF(kind)
 	if err != nil {
 		showErrorDialog(err, w.fyneWindow)
 		return

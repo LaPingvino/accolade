@@ -3,13 +3,15 @@
 package main
 
 import (
+	"errors"
 	"regexp"
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 	"sync"
 	"unicode/utf8"
+
+	"github.com/LaPingvino/lexington/textfrag"
 )
 
 // Source links in the browsers' Text Fragments syntax (the WICG's URL
@@ -53,12 +55,6 @@ import (
 // The old form, [[from: "first words…"]], is read as before (the words a
 // passage opens with); Adaptation > Update Source Links writes the new one.
 
-// textDirective is one text= directive, its parts decoded ("" for none;
-// Start is always there).
-type textDirective struct {
-	Prefix, Start, End, Suffix string
-}
-
 // linkRef is what a link (or a cut: or skipped links: entry) names: an
 // old form's quote, or a file and a text directive (a note with several
 // directives is several links).
@@ -66,7 +62,7 @@ type linkRef struct {
 	Old   bool
 	Quote string // the old form's words, as written
 	File  string // the new form's file ("" : the script's source)
-	Dir   textDirective
+	Dir   textfrag.Directive
 	Bad   string // why the fragment could not be read ("": it could)
 }
 
@@ -77,7 +73,7 @@ func (r linkRef) key() string {
 		return "!\x00" + r.Bad
 	}
 	if r.Old {
-		return "o\x00" + strings.Join(normWords(r.Quote), " ")
+		return "o\x00" + strings.Join(textfrag.Words(r.Quote), " ")
 	}
 	d := r.Dir
 	return "t\x00" + wordsKey(d.Prefix) + "\x01" + wordsKey(d.Start) + "\x01" + wordsKey(d.End) + "\x01" + wordsKey(d.Suffix)
@@ -91,7 +87,7 @@ func (r linkRef) rawKey() string {
 	case r.Bad != "":
 		return "!\x00" + r.Bad
 	case r.Old:
-		return strings.Join(normWords(r.Quote), "\x00")
+		return strings.Join(textfrag.Words(r.Quote), "\x00")
 	}
 	d := r.Dir
 	return "\x01t\x00" + d.Prefix + "\x01" + d.Start + "\x01" + d.End + "\x01" + d.Suffix
@@ -101,9 +97,9 @@ func (r linkRef) rawKey() string {
 // the new's textStart.
 func (r linkRef) words() []string {
 	if r.Old {
-		return normWords(r.Quote)
+		return textfrag.Words(r.Quote)
 	}
-	return normWords(r.Dir.Start)
+	return textfrag.Words(r.Dir.Start)
 }
 
 // shown is the link's words as the pane quotes them.
@@ -128,204 +124,38 @@ func (r linkRef) String() string {
 	return r.File + "#:~:" + r.Dir.String(false)
 }
 
-// String is the directive, text=…; for an address (href) fully
-// percent-encoded, else readable.
-func (d textDirective) String(href bool) string {
-	enc := encodeTerm
-	if href {
-		enc = encodeTermHref
-	}
-	var b strings.Builder
-	b.WriteString("text=")
-	if d.Prefix != "" {
-		b.WriteString(enc(d.Prefix) + "-,")
-	}
-	b.WriteString(enc(d.Start))
-	if d.End != "" {
-		b.WriteString("," + enc(d.End))
-	}
-	if d.Suffix != "" {
-		b.WriteString(",-" + enc(d.Suffix))
-	}
-	return b.String()
+// parseFragment reads what follows "from:" in a new link
+// (textfrag.ParseFragment): the file, the text= directives, and why one
+// could not be read, in the interface's language ("" all could).
+func parseFragment(s string) (file string, dirs []textfrag.Directive, bad string) {
+	file, dirs, err := textfrag.ParseFragment(s)
+	return file, dirs, fragmentWhy(err)
 }
 
-// fragmentString is directives joined into one fragment directive, after
-// the file: file#:~:text=…&text=….
-func fragmentString(file string, dirs []textDirective, href bool) string {
-	parts := make([]string, len(dirs))
-	for i, d := range dirs {
-		parts[i] = d.String(href)
+// fragmentWhy is why a fragment could not be read, as the pane says it
+// ("" for none).
+func fragmentWhy(err error) string {
+	var se *textfrag.SyntaxError
+	if err == nil || !errors.As(err, &se) {
+		return ""
 	}
-	return file + "#:~:" + strings.Join(parts, "&")
-}
-
-// encodeTerm is a term as the script shows it: only what the grammar
-// needs encoded (, & and %; a dash only at the term's edges, where it
-// would read as the prefix's or suffix's mark: "timber-yard" stays as it
-// is), and [ ] so a note's brackets stay its own; a line break is a space.
-func encodeTerm(s string) string {
-	first, last := -1, -1 // the term's first and last letters, spaces aside
-	for i, r := range s {
-		if r != ' ' && r != '\n' && r != '\r' && r != '\t' {
-			if first < 0 {
-				first = i
-			}
-			last = i
-		}
+	switch se.Problem {
+	case textfrag.NoFragment:
+		return T("no #:~: in it")
+	case textfrag.NoText:
+		return T("no text= in it")
+	case textfrag.TooManyParts:
+		return T("more than four parts in text=%s", se.Value)
+	case textfrag.PrefixOnly:
+		return T("a prefix and no text in text=%s", se.Value)
+	case textfrag.SuffixOnly:
+		return T("a suffix and no text in text=%s", se.Value)
+	case textfrag.StartAndEnd:
+		return T("more than a start and an end in text=%s", se.Value)
+	case textfrag.EmptyEnd:
+		return T("an empty end in text=%s", se.Value)
 	}
-	var b strings.Builder
-	for i, r := range s {
-		switch {
-		case r == '-' && i != first && i != last:
-			b.WriteRune(r)
-		case strings.ContainsRune("%,-&[]", r):
-			b.WriteString("%" + strings.ToUpper(strconv.FormatInt(int64(r), 16)))
-		case r == '\n' || r == '\r' || r == '\t':
-			b.WriteByte(' ')
-		default:
-			b.WriteRune(r)
-		}
-	}
-	return b.String()
-}
-
-// encodeTermHref is a term for an address: all but the grammar's
-// explicit characters percent-encoded, as UTF-8.
-func encodeTermHref(s string) string {
-	var b strings.Builder
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		switch {
-		case 'a' <= c && c <= 'z', 'A' <= c && c <= 'Z', '0' <= c && c <= '9',
-			strings.IndexByte("!$'()*+./:;=?@_~", c) >= 0:
-			b.WriteByte(c)
-		case c == '\n' || c == '\r' || c == '\t':
-			b.WriteString("%20")
-		default:
-			b.WriteString("%" + strings.ToUpper(strconv.FormatInt(int64(c)|0x100, 16)[1:]))
-		}
-	}
-	return b.String()
-}
-
-// decodeTerm percent-decodes a term (as UTF-8); a % not followed by two
-// hex digits stays as it is, and so does all of it if the bytes are no
-// UTF-8.
-func decodeTerm(s string) string {
-	if !strings.Contains(s, "%") {
-		return s
-	}
-	hex := func(c byte) (byte, bool) {
-		switch {
-		case '0' <= c && c <= '9':
-			return c - '0', true
-		case 'a' <= c && c <= 'f':
-			return c - 'a' + 10, true
-		case 'A' <= c && c <= 'F':
-			return c - 'A' + 10, true
-		}
-		return 0, false
-	}
-	var out []byte
-	for i := 0; i < len(s); i++ {
-		if s[i] == '%' && i+2 < len(s) {
-			if h, ok := hex(s[i+1]); ok {
-				if l, ok := hex(s[i+2]); ok {
-					out = append(out, h<<4|l)
-					i += 2
-					continue
-				}
-			}
-		}
-		out = append(out, s[i])
-	}
-	if !utf8.Valid(out) {
-		return s
-	}
-	return string(out)
-}
-
-// parseFragment reads what follows "from:" in a new link: the file
-// before "#:~:", then the text= directives after it. A directive the
-// grammar does not allow gives bad (and is left out); other directives
-// than text= are glued to the text= before them, as an & in its text
-// written plain (a browser ignores them).
-func parseFragment(s string) (file string, dirs []textDirective, bad string) {
-	i := strings.Index(s, "#:~:")
-	if i < 0 {
-		return "", nil, T("no #:~: in it")
-	}
-	file = strings.TrimSpace(s[:i])
-	var values []string
-	for _, piece := range strings.Split(s[i+4:], "&") {
-		t := strings.TrimLeft(piece, " ")
-		switch {
-		case strings.HasPrefix(t, "text="):
-			values = append(values, t[5:])
-		case len(values) > 0 && !otherDirective.MatchString(t):
-			values[len(values)-1] += "&" + piece
-		}
-	}
-	for _, v := range values {
-		d, why := parseTextDirective(v)
-		if why != "" {
-			bad = why
-			continue
-		}
-		dirs = append(dirs, d)
-	}
-	if len(dirs) == 0 && bad == "" {
-		bad = T("no text= in it")
-	}
-	return file, dirs, bad
-}
-
-// otherDirective is a directive other than text= (a browser ignores
-// it): name=…; anything else after an & is the text's.
-var otherDirective = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]*=`)
-
-// parseTextDirective is the spec's "parse a text directive", leniently
-// (a dash inside a term is text; spaces around a part do not count): ""
-// for why, or why not.
-func parseTextDirective(v string) (d textDirective, why string) {
-	tokens := strings.Split(v, ",")
-	for i := range tokens {
-		tokens[i] = strings.TrimSpace(tokens[i])
-	}
-	if len(tokens) > 4 {
-		return d, T("more than four parts in text=%s", v)
-	}
-	term := func(t string) bool { return t != "" && !strings.HasPrefix(t, "-") && !strings.HasSuffix(t, "-") }
-	if strings.HasSuffix(tokens[0], "-") {
-		d.Prefix = strings.TrimSpace(strings.TrimSuffix(tokens[0], "-"))
-		tokens = tokens[1:]
-		if !term(d.Prefix) || len(tokens) == 0 {
-			return textDirective{}, T("a prefix and no text in text=%s", v)
-		}
-	}
-	if last := tokens[len(tokens)-1]; strings.HasPrefix(last, "-") {
-		d.Suffix = strings.TrimSpace(strings.TrimPrefix(last, "-"))
-		tokens = tokens[:len(tokens)-1]
-		if !term(d.Suffix) || len(tokens) == 0 {
-			return textDirective{}, T("a suffix and no text in text=%s", v)
-		}
-	}
-	if len(tokens) > 2 {
-		return textDirective{}, T("more than a start and an end in text=%s", v)
-	}
-	if !term(tokens[0]) {
-		return textDirective{}, T("no text to find in text=%s", v)
-	}
-	d.Start = tokens[0]
-	if len(tokens) == 2 {
-		if !term(tokens[1]) {
-			return textDirective{}, T("an empty end in text=%s", v)
-		}
-		d.End = tokens[1]
-	}
-	d.Prefix, d.Start, d.End, d.Suffix = decodeTerm(d.Prefix), decodeTerm(d.Start), decodeTerm(d.End), decodeTerm(d.Suffix)
-	return d, ""
+	return T("no text to find in text=%s", se.Value)
 }
 
 // isFragmentRef reports whether an entry or a link's inside is in the
@@ -355,8 +185,8 @@ func fragmentRefs(s string) []linkRef {
 // normDir is a directive's parts as matched: their words normalised.
 type normDir struct{ pre, start, end, suf []string }
 
-func normOf(d textDirective) normDir {
-	return normDir{normWords(d.Prefix), normWords(d.Start), normWords(d.End), normWords(d.Suffix)}
+func normOf(d textfrag.Directive) normDir {
+	return normDir{textfrag.Words(d.Prefix), textfrag.Words(d.Start), textfrag.Words(d.End), textfrag.Words(d.Suffix)}
 }
 
 // wordAt is a word's place in the source: its passage, its index there.
@@ -384,7 +214,7 @@ func (lm *linkMatcher) makeIndex() {
 		fi.prev[i] = last
 		fi.words[i] = p.Words
 		if p.Shown != p.Plain { // a link's target, a footnote: not on the page
-			fi.words[i] = normWords(p.Shown)
+			fi.words[i] = textfrag.Words(p.Shown)
 		}
 		if p.linkable() {
 			for w, word := range fi.words[i] {
@@ -669,7 +499,7 @@ func wordFields(fs []string, n int, fromEnd bool) int {
 		if fromEnd {
 			f = fs[len(fs)-1-k]
 		}
-		if normWords(f) != nil {
+		if textfrag.Words(f) != nil {
 			got++
 		}
 		if got == n {
@@ -692,7 +522,7 @@ func (lm *linkMatcher) shortestRange(i, j int, fi, fj []string, single bool, pre
 	fx := lm.index()
 	fw := make([][]string, len(fi)) // each field's words
 	for k, f := range fi {
-		fw[k] = normWords(f)
+		fw[k] = textfrag.Words(f)
 	}
 	wholeWords, lastField := 0, 0 // the whole's words; its last field with words, from 1
 	for k, w := range fw {
@@ -761,7 +591,7 @@ func (lm *linkMatcher) shortestRange(i, j int, fi, fj []string, single bool, pre
 		var end []string
 		for m := 1; m <= len(fj); m++ {
 			f := fj[len(fj)-m]
-			w := normWords(f)
+			w := textfrag.Words(f)
 			if len(w) == 0 {
 				continue
 			}
@@ -821,7 +651,7 @@ func (lm *linkMatcher) endFinds(end []string, i, n, j int, later wordAt, suf []s
 // written as the source has the words (the browser compares the text).
 // unique is false if nothing tells it apart; the directive then has a
 // few words of each end and all the context there is.
-func fragmentFor(lm *linkMatcher, sp srcSpan) (d textDirective, unique bool) {
+func fragmentFor(lm *linkMatcher, sp srcSpan) (d textfrag.Directive, unique bool) {
 	if sp.whole() {
 		return wholeFragment(lm, sp.First, sp.Last)
 	}
@@ -829,38 +659,38 @@ func fragmentFor(lm *linkMatcher, sp srcSpan) (d textDirective, unique bool) {
 }
 
 // wholeFragment is fragmentFor whole passages [i, j].
-func wholeFragment(lm *linkMatcher, i, j int) (d textDirective, unique bool) {
+func wholeFragment(lm *linkMatcher, i, j int) (d textfrag.Directive, unique bool) {
 	ps := lm.ps
 	bi, bj := blockFields(ps[i].shown()), blockFields(ps[j].shown())
 	if len(bi) == 0 || len(bj) == 0 {
-		return textDirective{Start: ps[i].Plain}, false
+		return textfrag.Directive{Start: ps[i].Plain}, false
 	}
 	// a term is matched within one block of the page: textStart from the
 	// first's first, textEnd from the last's last (a quote's paragraphs)
 	fi, fj := bi[0], bj[len(bj)-1]
 	single := i == j && len(bi) == 1
 	join := strings.Join
-	ok := func(d textDirective) bool {
+	ok := func(d textfrag.Directive) bool {
 		mt := lm.matchRef(linkRef{Dir: d})
 		return mt.Kind == linkFound && mt.Passages[0] == i && mt.Last == j
 	}
-	mk := func(ns, ne int) textDirective {
+	mk := func(ns, ne int) textfrag.Directive {
 		if single && ns+ne >= len(fi) || ne == 0 {
-			return textDirective{Start: join(fi, " ")}
+			return textfrag.Directive{Start: join(fi, " ")}
 		}
-		d := textDirective{Start: join(fi[:ns], " "), End: join(fj[len(fj)-ne:], " ")}
+		d := textfrag.Directive{Start: join(fi[:ns], " "), End: join(fj[len(fj)-ne:], " ")}
 		// a range's inner edges need no punctuation (a word boundary is one): easier to read
 		d.Start = strings.TrimRight(d.Start, ",;:-–—")
 		d.End = strings.TrimLeft(d.End, ",;:-–—")
-		if normWords(d.Start) == nil || normWords(d.End) == nil {
-			return textDirective{Start: join(fi[:ns], " "), End: join(fj[len(fj)-ne:], " ")}
+		if textfrag.Words(d.Start) == nil || textfrag.Words(d.End) == nil {
+			return textfrag.Directive{Start: join(fi[:ns], " "), End: join(fj[len(fj)-ne:], " ")}
 		}
 		return d
 	}
-	try := func(pre, suf string) (textDirective, bool) {
-		ns, ne := lm.shortestRange(i, j, fi, fj, single, normWords(pre), normWords(suf))
+	try := func(pre, suf string) (textfrag.Directive, bool) {
+		ns, ne := lm.shortestRange(i, j, fi, fj, single, textfrag.Words(pre), textfrag.Words(suf))
 		if ns == 0 {
-			return textDirective{}, false
+			return textfrag.Directive{}, false
 		}
 		d := mk(ns, ne)
 		d.Prefix, d.Suffix = pre, suf
@@ -881,14 +711,14 @@ func wholeFragment(lm *linkMatcher, i, j int) (d textDirective, unique bool) {
 		}
 	}
 	for k := 1; k <= min(maxContext, len(before)); k++ {
-		if pre := join(before[len(before)-k:], " "); normWords(pre) != nil {
+		if pre := join(before[len(before)-k:], " "); textfrag.Words(pre) != nil {
 			if d, good := try(pre, ""); good {
 				return d, true
 			}
 		}
 	}
 	for k := 1; k <= min(maxContext, len(after)); k++ {
-		if suf := join(after[:k], " "); normWords(suf) != nil {
+		if suf := join(after[:k], " "); textfrag.Words(suf) != nil {
 			if d, good := try("", suf); good {
 				return d, true
 			}
@@ -901,10 +731,10 @@ func wholeFragment(lm *linkMatcher, i, j int) (d textDirective, unique bool) {
 	if len(after) > 0 {
 		suf = join(after[:min(maxContext, len(after))], " ")
 	}
-	if normWords(pre) == nil {
+	if textfrag.Words(pre) == nil {
 		pre = ""
 	}
-	if normWords(suf) == nil {
+	if textfrag.Words(suf) == nil {
 		suf = ""
 	}
 	if d, good := try(pre, suf); good {
@@ -950,12 +780,12 @@ func blockFields(plain string) [][]string {
 // it from any other place.
 func linkNoteFor(lm *linkMatcher, sp srcSpan) (note string, unique bool) {
 	d, unique := fragmentFor(lm, sp)
-	return fragmentNote("", []textDirective{d}), unique
+	return fragmentNote("", []textfrag.Directive{d}), unique
 }
 
 // fragmentNote is a link note in the new form.
-func fragmentNote(file string, dirs []textDirective) string {
-	return "[[from: " + fragmentString(file, dirs, false) + "]]"
+func fragmentNote(file string, dirs []textfrag.Directive) string {
+	return "[[from: " + textfrag.FragmentString(file, dirs, false) + "]]"
 }
 
 // runsOf parts passages (in any order) into runs of neighbours: [i, j]
@@ -991,7 +821,7 @@ func runsOf(ps []passage, list []int) [][2]int {
 // span alone, a prefix or a suffix when the words alone do not. A span
 // that opens a passage always has a textEnd (textStart alone there is the
 // whole passage).
-func partFragment(lm *linkMatcher, sp srcSpan) (d textDirective, unique bool) {
+func partFragment(lm *linkMatcher, sp srcSpan) (d textfrag.Directive, unique bool) {
 	ps := lm.ps
 	lm.index()
 	first, last := wordsAt(ps[sp.First].shown()), wordsAt(ps[sp.Last].shown())
@@ -1000,7 +830,7 @@ func partFragment(lm *linkMatcher, sp srcSpan) (d textDirective, unique bool) {
 		to = len(last)
 	}
 	if sp.From >= len(first) || to > len(last) || to <= 0 || sp.First == sp.Last && to <= sp.From {
-		return textDirective{Start: ps[sp.First].Plain}, false
+		return textfrag.Directive{Start: ps[sp.First].Plain}, false
 	}
 	term := func(text string, ws []textWord, a, b int) string { // words [a, b) as written
 		r := []rune(text)
@@ -1011,15 +841,15 @@ func partFragment(lm *linkMatcher, sp srcSpan) (d textDirective, unique bool) {
 	if want.To == len(last) {
 		want.To = 0
 	}
-	ok := func(d textDirective) bool {
+	ok := func(d textfrag.Directive) bool {
 		mt := lm.matchRef(linkRef{Dir: d})
 		return mt.Kind == linkFound && mt.span() == want
 	}
 	single := sp.First == sp.Last
 	n := to - sp.From // a single passage's words in the span
-	try := func(pre, suf string) (textDirective, bool) {
+	try := func(pre, suf string) (textfrag.Directive, bool) {
 		if single && sp.From > 0 && n <= 8 { // a few words: quoted whole
-			d := textDirective{Prefix: pre, Start: term(ft, first, sp.From, to), Suffix: suf}
+			d := textfrag.Directive{Prefix: pre, Start: term(ft, first, sp.From, to), Suffix: suf}
 			if ok(d) {
 				return d, true
 			}
@@ -1034,13 +864,13 @@ func partFragment(lm *linkMatcher, sp srcSpan) (d textDirective, unique bool) {
 				maxE = n - ns
 			}
 			for ne := 1; ne <= min(maxE, 8); ne++ {
-				d := textDirective{Prefix: pre, Start: term(ft, first, sp.From, sp.From+ns), End: term(lt, last, to-ne, to), Suffix: suf}
+				d := textfrag.Directive{Prefix: pre, Start: term(ft, first, sp.From, sp.From+ns), End: term(lt, last, to-ne, to), Suffix: suf}
 				if ok(d) {
 					return d, true
 				}
 			}
 		}
-		return textDirective{}, false
+		return textfrag.Directive{}, false
 	}
 	if d, good := try("", ""); good {
 		return d, true
@@ -1088,6 +918,6 @@ func partFragment(lm *linkMatcher, sp srcSpan) (d textDirective, unique bool) {
 	if d, good := try(pre, suf); good {
 		return d, true
 	}
-	d = textDirective{Prefix: pre, Start: term(ft, first, sp.From, min(len(first), sp.From+4)), End: term(lt, last, max(0, to-3), to), Suffix: suf}
+	d = textfrag.Directive{Prefix: pre, Start: term(ft, first, sp.From, min(len(first), sp.From+4)), End: term(lt, last, max(0, to-3), to), Suffix: suf}
 	return d, ok(d)
 }

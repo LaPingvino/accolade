@@ -11,14 +11,15 @@ import (
 	"os"
 	"time"
 
-	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/storage"
-	"github.com/LaPingvino/lexington/lex"
-	"github.com/LaPingvino/lexington/rules"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/storage"
+	"github.com/LaPingvino/lexington/lex"
+	"github.com/LaPingvino/lexington/rules"
 )
 
 // accoladeScript is laid out the way Accolade's editor and title page

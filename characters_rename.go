@@ -9,6 +9,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/LaPingvino/lexington/production"
+
 	"github.com/LaPingvino/accolade/internal/collab"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 	"github.com/LaPingvino/lexington/lex"
@@ -385,12 +387,12 @@ type extrasEdit struct {
 	from, to string
 	sums     bool
 	// prepare, if set, is given the texts as read before scene is asked
-	prepare func(before, after *bdText)
+	prepare func(before, after *production.Text)
 }
 
 // renameEdit is how the extras follow a rename's edits.
 func renameEdit(before, after string, starts []string, edits []lineEdit, from, to string) extrasEdit {
-	same := len(readBdText(before, starts).scenes) == len(readBdText(after, starts).scenes)
+	same := len(readBdText(before, starts).Scenes) == len(readBdText(after, starts).Scenes)
 	return extrasEdit{
 		off: func(off int, end bool) int { return mapThrough(edits, off, end) },
 		scene: func(i int) int {
@@ -666,7 +668,7 @@ func (w *docFile) followRenamedIn(text string) string {
 	follow, tagsFollow, stripsFollow := false, false, false
 	if string(bd) == string(r.bd[from]) {
 		if string(r.bd[to]) != string(r.bd[from]) {
-			var f breakdownFile
+			var f production.Breakdown
 			if json.Unmarshal(r.bd[to], &f) == nil {
 				*w.breakdownNow() = f
 				w.storeFollowedExtras(true, false)
@@ -677,7 +679,7 @@ func (w *docFile) followRenamedIn(text string) string {
 	}
 	if string(sched) == string(r.sched[from]) {
 		if string(r.sched[to]) != string(r.sched[from]) {
-			var f scheduleFile
+			var f production.Schedule
 			if json.Unmarshal(r.sched[to], &f) == nil {
 				*w.scheduleNow() = f
 				w.storeFollowedExtras(false, true)
@@ -749,19 +751,19 @@ func (w *docFile) followEdit(before, after string, ed extrasEdit, tags, strips b
 		ed.prepare(oldBt, newBt)
 	}
 	sceneAfter := func(i int) int {
-		if j := ed.scene(i); j >= 0 && j < len(newBt.scenes) {
+		if j := ed.scene(i); j >= 0 && j < len(newBt.Scenes) {
 			return j
 		}
 		return -1
 	}
-	keyAfter := func(k bdSceneKey) (bdSceneKey, bool) {
-		for i, sc := range oldBt.scenes {
-			if sc.key == k {
+	keyAfter := func(k production.SceneKey) (production.SceneKey, bool) {
+		for i, sc := range oldBt.Scenes {
+			if sc.Key == k {
 				j := sceneAfter(i)
 				if j < 0 {
 					return k, false
 				}
-				n := newBt.scenes[j].key
+				n := newBt.Scenes[j].Key
 				if n.Heading == k.Heading && n.Nth == k.Nth {
 					return k, false
 				}
@@ -777,13 +779,13 @@ func (w *docFile) followEdit(before, after string, ed extrasEdit, tags, strips b
 		// the cast member of the old name
 		castTo := ""
 		for _, e := range bf.Elements {
-			if c, _ := bf.category(e.Category); from != "" && c.Name == lex.CastCategory && charKey(e.Name) == to {
+			if c, _ := bf.CategoryOf(e.Category); from != "" && c.Name == lex.CastCategory && charKey(e.Name) == to {
 				castTo = e.ID
 			}
 		}
 		retarget := map[string]string{}
 		for i, e := range bf.Elements {
-			if c, _ := bf.category(e.Category); from == "" || c.Name != lex.CastCategory || charKey(e.Name) != from {
+			if c, _ := bf.CategoryOf(e.Category); from == "" || c.Name != lex.CastCategory || charKey(e.Name) != from {
 				continue
 			}
 			if castTo != "" && castTo != e.ID {
@@ -793,34 +795,34 @@ func (w *docFile) followEdit(before, after string, ed extrasEdit, tags, strips b
 			bf.Elements[i].Name = to
 			changed = true
 		}
-		for i, p := range oldBt.place(bf) {
+		for i, p := range oldBt.Place(bf) {
 			t := &bf.Tags[i]
 			if nu, ok := retarget[t.Element]; ok {
 				t.Element, changed = nu, true
 			}
-			if p.lost {
-				if k, ok := keyAfter(t.bdSceneKey); ok {
-					t.bdSceneKey, changed = k, true
+			if p.Lost {
+				if k, ok := keyAfter(t.SceneKey); ok {
+					t.SceneKey, changed = k, true
 				}
 				continue
 			}
-			ns, ne := ed.off(p.start, false), ed.off(p.end, true)
+			ns, ne := ed.off(p.Start, false), ed.off(p.End, true)
 			if ns < 0 || ne < 0 {
-				if k, ok := keyAfter(t.bdSceneKey); ok {
-					t.bdSceneKey, changed = k, true
+				if k, ok := keyAfter(t.SceneKey); ok {
+					t.SceneKey, changed = k, true
 				}
 				continue
 			}
-			wi, wj := newBt.wordRange(ns, ne)
+			wi, wj := newBt.WordRange(ns, ne)
 			if wi >= wj {
 				continue
 			}
-			key, at := newBt.anchorOf(wi, wj)
+			key, at := newBt.AnchorOf(wi, wj)
 			if key.Scene == "" {
 				key.Scene = t.Scene // a number only the tag had (Lock gives it)
 			}
-			if key != t.bdSceneKey || at != t.At {
-				t.bdSceneKey, t.At, changed = key, at, true
+			if key != t.SceneKey || at != t.At {
+				t.SceneKey, t.At, changed = key, at, true
 			}
 		}
 		for i := range bf.Done {
@@ -829,7 +831,7 @@ func (w *docFile) followEdit(before, after string, ed extrasEdit, tags, strips b
 			}
 		}
 		if len(retarget) > 0 {
-			bf.pruneElements()
+			bf.PruneElements()
 		}
 		tagsChanged = changed
 	}
@@ -837,13 +839,13 @@ func (w *docFile) followEdit(before, after string, ed extrasEdit, tags, strips b
 	if !hasStrips {
 		return
 	}
-	follow := func(f *scheduleFile) bool {
-		p := f.place(oldBt)
+	follow := func(f *production.Schedule) bool {
+		p := f.Place(oldBt)
 		changed := false
 		for d := range f.Days {
 			for k := range f.Days[d].Strips {
 				st := &f.Days[d].Strips[k]
-				sc := p.days[d][k]
+				sc := p.Days[d][k]
 				if sc < 0 {
 					continue
 				}
@@ -851,11 +853,11 @@ func (w *docFile) followEdit(before, after string, ed extrasEdit, tags, strips b
 				if j < 0 {
 					continue
 				}
-				if n := newBt.scenes[j].key; n.Heading != st.Heading || n.Nth != st.Nth {
+				if n := newBt.Scenes[j].Key; n.Heading != st.Heading || n.Nth != st.Nth {
 					st.Heading, st.Nth, changed = n.Heading, n.Nth, true
 				}
-				if ed.sums && st.Sum != "" && st.Sum == oldBt.sceneSum(sc) {
-					if sum := newBt.sceneSum(j); sum != st.Sum {
+				if ed.sums && st.Sum != "" && st.Sum == oldBt.SceneSum(sc) {
+					if sum := newBt.SceneSum(j); sum != st.Sum {
 						st.Sum, changed = sum, true
 					}
 				}

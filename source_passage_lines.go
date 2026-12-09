@@ -5,6 +5,8 @@ package main
 import (
 	"strings"
 
+	"github.com/LaPingvino/lexington/textfrag"
+
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 )
 
@@ -80,7 +82,7 @@ func passageLines(src string, ps []passage) []int {
 		}
 		want := p.Words[:min(3, len(p.Words))]
 		for l := at; l < min(end, len(lines), at+passageReach); l++ {
-			if opensWith(normWords(lines[l]), want) {
+			if opensWith(textfrag.Words(lines[l]), want) {
 				out[i], at = l, l+1
 				break
 			}

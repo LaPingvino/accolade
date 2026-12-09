@@ -7,6 +7,8 @@ import (
 	"image/color"
 	"strings"
 
+	"github.com/LaPingvino/lexington/production"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
@@ -71,7 +73,7 @@ func (w *MainWindow) breakdownFollowCursor() {
 	if !w.productionShowsBreakdown() || w.breakdown.bt == nil || !sameString(w.breakdown.text, w.textEditor.Text()) {
 		return
 	}
-	if w.breakdown.bt.sceneAt(w.textEditor.CursorOffset()) != w.production.bd.scene {
+	if w.breakdown.bt.SceneAt(w.textEditor.CursorOffset()) != w.production.bd.scene {
 		w.production.refresh()
 	}
 }
@@ -80,14 +82,14 @@ func (w *MainWindow) breakdownFollowCursor() {
 func (p *productionPane) showBreakdown(text string) {
 	w, b := p.w, &p.bd
 	f, bt, ps := w.breakdownNowFound()
-	prog := f.progress(bt)
+	prog := f.Progress(bt)
 	p.count.SetText(breakdownCountLine(f, bt, ps))
 
 	if (b.report == nil || !sameString(b.reportFor, text)) && !sameString(b.pendingFor, text) {
 		p.makeReport(text) // once a text
 	}
-	sc := bt.sceneAt(w.textEditor.CursorOffset())
-	if sc < 0 && len(bt.scenes) > 0 {
+	sc := bt.SceneAt(w.textEditor.CursorOffset())
+	if sc < 0 && len(bt.Scenes) > 0 {
 		sc = 0
 	}
 	b.scene = sc
@@ -95,45 +97,45 @@ func (p *productionPane) showBreakdown(text string) {
 	var rs *lexreport.Scene
 	numbers := map[string]int{}
 	if b.report != nil && sameString(b.reportFor, text) && sc >= 0 {
-		if k := reportScenes(bt, b.report)[sc]; k >= 0 {
+		if k := production.ReportScenes(bt, b.report)[sc]; k >= 0 {
 			rs = &b.report.Scenes[k]
 		}
-		r, bd := productionReport(f, ps, bt, *b.report)
+		r, bd := production.ReportWith(f, ps, bt, *b.report)
 		numbers = r.CastNumbers(bd)
 	}
 	var key strings.Builder
 	fmt.Fprintf(&key, "breakdown\x00%d\x00%v\x00%d\x00", sc, rs != nil, len(numbers))
 	if sc >= 0 {
-		s := bt.scenes[sc]
-		fmt.Fprintf(&key, "%s\x00%s\x00%v\x00", s.label, s.heading, f.isDone(s))
+		s := bt.Scenes[sc]
+		fmt.Fprintf(&key, "%s\x00%s\x00%v\x00", s.Label, s.Heading, f.IsDone(s))
 	}
 	if rs != nil {
 		fmt.Fprintf(&key, "%s\x00%s\x00", rs.Eighths, strings.Join(rs.Characters, ","))
 	}
 	for _, x := range ps {
-		fmt.Fprintf(&key, "%s\x00%s\x00%d\x00%d\x00%v\x00", x.tag.Element, x.element.shown(), x.start, x.scene, x.lost)
+		fmt.Fprintf(&key, "%s\x00%s\x00%d\x00%d\x00%v\x00", x.Tag.Element, x.Element.Shown(), x.Start, x.Scene, x.Lost)
 	}
 	if sc >= 0 {
-		in, counts := f.introducedIn(bt, sc)
+		in, counts := f.IntroducedIn(bt, sc)
 		for k, x := range in {
-			fmt.Fprintf(&key, "in\x00%s\x00%d\x00%v\x00", x.name, x.start, counts[k])
+			fmt.Fprintf(&key, "in\x00%s\x00%d\x00%v\x00", x.Name, x.Start, counts[k])
 		}
 	}
 	p.setRows(key.String(), func() []fyne.CanvasObject { return p.breakdownRows(f, bt, ps, sc, rs, numbers) })
 
-	if sc >= 0 && f.isDone(bt.scenes[sc]) {
+	if sc >= 0 && f.IsDone(bt.Scenes[sc]) {
 		b.done.SetText(T("Mark Scene Not Done"))
 		b.done.SetIcon(theme.CancelIcon())
 	} else {
 		b.done.SetText(T("Mark Scene Done"))
 		b.done.SetIcon(theme.ConfirmIcon())
 	}
-	if sc < 0 || bt.scenes[sc].omitted {
+	if sc < 0 || bt.Scenes[sc].Omitted {
 		b.done.Disable()
 	} else {
 		b.done.Enable()
 	}
-	if prog.next < 0 {
+	if prog.Next < 0 {
 		b.next.Disable()
 	} else {
 		b.next.Enable()
@@ -148,14 +150,14 @@ func (p *productionPane) showBreakdown(text string) {
 // breakdownRows are the stage's list: the scene, its cast and location,
 // its elements by category, the suggestions, the lost tags
 // (production_stages.go's rows, drawn).
-func (p *productionPane) breakdownRows(f *breakdownFile, bt *bdText, ps []placed, sc int, rs *lexreport.Scene, numbers map[string]int) []fyne.CanvasObject {
+func (p *productionPane) breakdownRows(f *production.Breakdown, bt *production.Text, ps []production.Placed, sc int, rs *lexreport.Scene, numbers map[string]int) []fyne.CanvasObject {
 	return p.stageObjects(breakdownStageRows(f, bt, ps, sc, rs, numbers), f)
 }
 
 // stageObjects draws a stage's rows: captions, notes, and rows in their
 // category's ink that go where they say, a button for an action of
 // their own.
-func (p *productionPane) stageObjects(rows []stageRow, f *breakdownFile) []fyne.CanvasObject {
+func (p *productionPane) stageObjects(rows []stageRow, f *production.Breakdown) []fyne.CanvasObject {
 	w := p.w
 	inkOf := func(r stageRow) color.Color {
 		if r.ink != "" {
@@ -164,7 +166,7 @@ func (p *productionPane) stageObjects(rows []stageRow, f *breakdownFile) []fyne.
 		if r.cat == "" || f == nil {
 			return nil
 		}
-		c, _ := f.category(r.cat)
+		c, _ := f.CategoryOf(r.cat)
 		if red, g, bl, ok := parseHexRGB(c.Color); ok {
 			return color.NRGBA{R: red, G: g, B: bl, A: 0xff}
 		}
@@ -272,11 +274,11 @@ func (w *MainWindow) markSceneDoneHere() {
 	if bt == nil {
 		return
 	}
-	w.markSceneDone(bt.sceneAt(w.textEditor.CursorOffset()))
+	w.markSceneDone(bt.SceneAt(w.textEditor.CursorOffset()))
 }
 
 // removeLostTag asks, then takes a lost tag away.
-func (w *MainWindow) removeLostTag(t bdTag) {
+func (w *MainWindow) removeLostTag(t production.Tag) {
 	showConfirmDialog(T("Remove the Lost Tag?"), T("Its words are no longer in the script. Remove the tag? (Undo does not bring it back.)"),
 		func(ok bool) {
 			if !ok {

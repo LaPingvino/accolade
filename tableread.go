@@ -8,6 +8,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/LaPingvino/lexington/production"
+
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/rules"
@@ -180,7 +182,7 @@ func readTableWith(text string, starts []string, d *fountain.Dialect, sb *sbProj
 		case syntax.SceneHeading:
 			counted++
 			newScene(i)
-			sc.Heading = printedHeading(t)
+			sc.Heading = production.PrintedHeading(t)
 			_, num := lex.SceneNumber(lex.StripNotes(t))
 			sc.Number = num
 			if sc.Number == "" {

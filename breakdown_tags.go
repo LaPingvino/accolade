@@ -5,6 +5,8 @@ package main
 import (
 	"slices"
 	"strings"
+
+	"github.com/LaPingvino/lexington/production"
 )
 
 // Tagging the breakdown, for the window and the terminal alike
@@ -17,7 +19,7 @@ import (
 type breakdownFront interface {
 	session
 	// breakdownNowFound is the breakdown found in the text as it is now
-	breakdownNowFound() (*breakdownFile, *bdText, []placed)
+	breakdownNowFound() (*production.Breakdown, *production.Text, []production.Placed)
 	// saveBreakdown writes the breakdown, shared, and shows it again
 	saveBreakdown()
 	goToLine(line int)
@@ -33,8 +35,8 @@ func tagSelectionIn(f breakdownFront, category, short string) {
 	}
 	bf, bt, _ := f.breakdownNowFound()
 	start, end := e0.Buffer().Selection()
-	i, j := bt.wordRange(start, end)
-	if i == j && bt.inNote(start, end) {
+	i, j := bt.WordRange(start, end)
+	if i == j && bt.InNote(start, end) {
 		f.setStatus(T("Tags go on the script's words, not a note's or a source link's"))
 		return
 	}
@@ -42,30 +44,30 @@ func tagSelectionIn(f breakdownFront, category, short string) {
 		f.setStatus(T("Select the words to tag (or put the cursor in a word)"))
 		return
 	}
-	if bt.sceneOf[i] < 0 {
+	if bt.SceneOf[i] < 0 {
 		f.setStatus(T("Tags go in a scene: these words are before the first"))
 		return
 	}
-	if l1, _ := bt.lineCol(bt.words[i].start); func() bool { l2, _ := bt.lineCol(bt.words[j-1].start); return l1 != l2 }() {
+	if l1, _ := bt.LineCol(bt.Words[i].Start); func() bool { l2, _ := bt.LineCol(bt.Words[j-1].Start); return l1 != l2 }() {
 		f.setStatus(T("Tag words on one line"))
 		return
 	}
-	e, added := bf.tagWords(bt, i, j, category)
-	renamed := strings.TrimSpace(short) != "" && bf.setShort(e.ID, short)
-	if el, ok := bf.element(e.ID); ok {
+	e, added := bf.TagWords(bt, i, j, category)
+	renamed := strings.TrimSpace(short) != "" && bf.SetShort(e.ID, short)
+	if el, ok := bf.Element(e.ID); ok {
 		e = el
 	}
 	f.doc().lastTagCategory = e.Category
 	if !added && !renamed {
-		f.setStatus(T("%q is tagged as %s here already", e.shown(), e.Category))
+		f.setStatus(T("%q is tagged as %s here already", e.Shown(), e.Category))
 		return
 	}
 	f.saveBreakdown()
-	scene := bt.scenes[bt.sceneOf[i]].label
+	scene := bt.Scenes[bt.SceneOf[i]].Label
 	if added {
-		f.setStatus(T("Tagged %q as %s in scene %s", e.shown(), e.Category, scene))
+		f.setStatus(T("Tagged %q as %s in scene %s", e.Shown(), e.Category, scene))
 	} else {
-		f.setStatus(T("Renamed to %q", e.shown()))
+		f.setStatus(T("Renamed to %q", e.Shown()))
 	}
 }
 
@@ -78,7 +80,7 @@ func untagSelectionIn(f breakdownFront) {
 	}
 	bf, bt, _ := f.breakdownNowFound()
 	start, end := e.Buffer().Selection()
-	if n := bf.untag(bt, start, end); n > 0 {
+	if n := bf.Untag(bt, start, end); n > 0 {
 		f.saveBreakdown()
 		f.setStatus(T("Untagged %s", TN(n, "%d tag", "%d tags")))
 		return
@@ -93,7 +95,7 @@ func tagCategoryNamesIn(f breakdownFront) []string {
 	}
 	bf, _, _ := f.breakdownNowFound()
 	var out []string
-	for _, c := range bf.categories() {
+	for _, c := range bf.AllCategories() {
 		out = append(out, c.Name)
 	}
 	return out
@@ -111,29 +113,29 @@ func lastFirst(names []string, last string) []string {
 // first scene not marked done.
 func nextBreakdownSceneIn(f breakdownFront) {
 	bf, bt, _ := f.breakdownNowFound()
-	prog := bf.progress(bt)
-	if prog.next < 0 {
+	prog := bf.Progress(bt)
+	if prog.Next < 0 {
 		f.setStatus(T("Every scene is broken down"))
 		return
 	}
-	s := bt.scenes[prog.next]
-	f.goToLine(s.line)
-	f.setStatus(T("Scene %s: %d%% broken down, %s to go", s.label, prog.percent(), TN(prog.total-prog.done, "%d scene", "%d scenes")))
+	s := bt.Scenes[prog.Next]
+	f.goToLine(s.Line)
+	f.setStatus(T("Scene %s: %d%% broken down, %s to go", s.Label, prog.Percent(), TN(prog.Total-prog.Done, "%d scene", "%d scenes")))
 }
 
 // markSceneDoneIn marks scene sc done (or, if it is, not done).
 func markSceneDoneIn(f breakdownFront, sc int) {
 	bf, bt, _ := f.breakdownNowFound()
-	if sc < 0 || sc >= len(bt.scenes) {
+	if sc < 0 || sc >= len(bt.Scenes) {
 		return
 	}
-	s := bt.scenes[sc]
-	done := !bf.isDone(s)
-	bf.setDone(s, done)
+	s := bt.Scenes[sc]
+	done := !bf.IsDone(s)
+	bf.SetDone(s, done)
 	f.saveBreakdown()
 	if done {
-		f.setStatus(T("Scene %s broken down", s.label))
+		f.setStatus(T("Scene %s broken down", s.Label))
 	} else {
-		f.setStatus(T("Scene %s not done", s.label))
+		f.setStatus(T("Scene %s not done", s.Label))
 	}
 }

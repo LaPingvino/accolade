@@ -14,6 +14,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LaPingvino/lexington/production"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
@@ -79,12 +81,12 @@ func found(w *MainWindow) []string {
 	_, bt, ps := w.breakdownNowFound()
 	var out []string
 	for _, p := range ps {
-		if p.lost {
-			out = append(out, p.element.Name+"@lost")
+		if p.Lost {
+			out = append(out, p.Element.Name+"@lost")
 			continue
 		}
-		line, col := bt.lineCol(p.start)
-		out = append(out, p.element.Name+"@"+string(bt.runes[p.start:p.end])+"@"+itoa(line)+":"+itoa(col))
+		line, col := bt.LineCol(p.Start)
+		out = append(out, p.Element.Name+"@"+string(bt.Runes[p.Start:p.End])+"@"+itoa(line)+":"+itoa(col))
 	}
 	return out
 }
@@ -264,7 +266,7 @@ func TestBreakdownStored(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var f breakdownFile
+	var f production.Breakdown
 	if err := json.Unmarshal(data, &f); err != nil || f.Version != 1 || len(f.Tags) != 1 || f.Elements[0].Category != "Props" {
 		t.Fatalf("%v %s", err, data)
 	}
@@ -310,11 +312,11 @@ func TestBreakdownInBundle(t *testing.T) {
 	}
 	// a word of the bundle's script, in a scene
 	_, bt, _ := w.breakdownNowFound()
-	if len(bt.scenes) == 0 {
+	if len(bt.Scenes) == 0 {
 		t.Skip("the bundle's script has no scene")
 	}
-	wd := bt.words[len(bt.words)-1]
-	w.textEditor.Select(wd.start, wd.end)
+	wd := bt.Words[len(bt.Words)-1]
+	w.textEditor.Select(wd.Start, wd.End)
 	w.tagSelectionAs("Props")
 	b, _, err := readBundle(p)
 	if err != nil {
@@ -479,8 +481,8 @@ func TestBreakdownScenesAlign(t *testing.T) {
 		t.Fatal(err)
 	}
 	f, bt, ps := w.breakdownNowFound()
-	if len(bt.scenes) != len(rep.Scenes) {
-		t.Errorf("%d scenes in the text, %d in the report", len(bt.scenes), len(rep.Scenes))
+	if len(bt.Scenes) != len(rep.Scenes) {
+		t.Errorf("%d scenes in the text, %d in the report", len(bt.Scenes), len(rep.Scenes))
 	}
 	got := map[string]string{}
 	for _, sh := range prodSheets(f, ps, bt, rep) {
@@ -495,7 +497,7 @@ func TestBreakdownScenesAlign(t *testing.T) {
 	short := rep
 	short.Scenes = append([]lexreport.Scene{}, rep.Scenes[:1]...)
 	short.Scenes = append(short.Scenes, rep.Scenes[2:]...)
-	if m := reportScenes(bt, &short); m[0] != 0 || m[1] != -1 || m[2] != 1 || m[3] != 2 {
+	if m := production.ReportScenes(bt, &short); m[0] != 0 || m[1] != -1 || m[2] != 1 || m[3] != 2 {
 		t.Errorf("by number %v", m)
 	}
 }
@@ -530,14 +532,14 @@ func TestBreakdownFDX(t *testing.T) {
 	}
 	bt := readBdText(text2, nil)
 	got := map[string]string{}
-	for _, p := range bt.place(&tags) {
-		if p.lost {
-			t.Errorf("lost %+v", p.tag)
+	for _, p := range bt.Place(&tags) {
+		if p.Lost {
+			t.Errorf("lost %+v", p.Tag)
 			continue
 		}
-		line, _ := bt.lineCol(p.start)
+		line, _ := bt.LineCol(p.Start)
 		l := strings.TrimSpace(strings.Split(text2, "\n")[line])
-		got[p.element.Category+":"+p.element.Name] += l[:min(len(l), 8)] + ";"
+		got[p.Element.Category+":"+p.Element.Name] += l[:min(len(l), 8)] + ";"
 	}
 	for k, v := range map[string]string{"Props:revolver": "Anna put;", "Animals:dog": "The taxi;", "Puppets:dog": "The taxi;",
 		"Cast Members:ANNA": "ANNA;", "Cast Members:TOM": "TOM;"} {
@@ -583,9 +585,9 @@ func TestBreakdownFDXMultiLine(t *testing.T) {
 	}
 	bt := readBdText(text2, nil)
 	var got []string
-	for _, p := range bt.place(&tags) {
-		if !p.lost && p.element.Category != lex.CastCategory {
-			got = append(got, string(bt.runes[p.start:p.end]))
+	for _, p := range bt.Place(&tags) {
+		if !p.Lost && p.Element.Category != lex.CastCategory {
+			got = append(got, string(bt.Runes[p.Start:p.End]))
 		}
 	}
 	slices.Sort(got)
@@ -606,12 +608,12 @@ func TestBreakdownFlattened(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, bt, _ := w.breakdownNowFound()
-	if len(bt.scenes) == 0 {
+	if len(bt.Scenes) == 0 {
 		t.Fatal("the bundle's script has no scene")
 	}
-	wd := bt.words[len(bt.words)-1]
-	word := string(bt.runes[wd.start:wd.end])
-	w.textEditor.Select(wd.start, wd.end)
+	wd := bt.Words[len(bt.Words)-1]
+	word := string(bt.Runes[wd.Start:wd.End])
+	w.textEditor.Select(wd.Start, wd.End)
 	w.tagSelectionAs("Props")
 	to := filepath.Join(filepath.Dir(p), "Script.fountain")
 	saveAsPlain(t, w, to, flattenKept)
@@ -635,6 +637,8 @@ func TestBreakdownFlattened(t *testing.T) {
 // Beat's tags: ranges in UTF-16 units of the text before its block (an
 // emoji before them counts two), read while its Text Length is the
 // text's; read once.
+// Beat's tags are read when the script is opened, once
+// (production.BeatBreakdown reads them: Lexington's tests).
 func TestBeatTags(t *testing.T) {
 	body := "INT. CAFÉ - DAY\n\nZoë 🙂 drops the cup.\n\nEXT. ROAD - NIGHT\n\nA truck.\n"
 	units := func(s string) int {
@@ -650,24 +654,9 @@ func TestBeatTags(t *testing.T) {
 	cup := units(body[:strings.Index(body, "cup")])
 	truck := units(body[:strings.Index(body, "truck")])
 	block := func(length int) string {
-		return "\n" + beatMarker + ` {"Text Length":` + itoaPlain(length) + `,"Tags":[{"range":[` + itoaPlain(cup) + `,3],"type":"prop","definition":"d1"},` +
+		return "\n" + production.BeatMarker + ` {"Text Length":` + itoaPlain(length) + `,"Tags":[{"range":[` + itoaPlain(cup) + `,3],"type":"prop","definition":"d1"},` +
 			`{"range":[` + itoaPlain(truck) + `,5],"type":"vehicle","definition":"d2"}],"TagDefinitions":[{"type":"prop","name":"cup","id":"d1"},` +
-			`{"type":"vehicle","name":"truck","id":"d2"}]} ` + beatEnd + "\n"
-	}
-	f, n, why := beatBreakdown(body+block(units(body)), nil)
-	if why != "" || n != 2 {
-		t.Fatalf("%d tags, %q", n, why)
-	}
-	bt := readBdText(body, nil)
-	var got []string
-	for _, p := range bt.place(&f) {
-		got = append(got, p.element.Category+":"+string(bt.runes[p.start:p.end]))
-	}
-	if strings.Join(got, ",") != "Props:cup,Vehicles:truck" {
-		t.Errorf("found %v", got)
-	}
-	if _, _, why := beatBreakdown(body+"More.\n"+block(units(body)), nil); why == "" {
-		t.Error("read though the text changed")
+			`{"type":"vehicle","name":"truck","id":"d2"}]} ` + production.BeatEnd + "\n"
 	}
 	// opened: read, and once only
 	w, p := scriptWindow(t, body+block(units(body)))
@@ -803,7 +792,7 @@ func TestBreakdownStageNarrow(t *testing.T) {
 }
 
 // prodSheets are the breakdown sheets as the Reports make them.
-func prodSheets(f *breakdownFile, ps []placed, bt *bdText, rep lexreport.Report) []lexreport.Sheet {
-	r, bd := productionReport(f, ps, bt, rep)
+func prodSheets(f *production.Breakdown, ps []production.Placed, bt *production.Text, rep lexreport.Report) []lexreport.Sheet {
+	r, bd := production.ReportWith(f, ps, bt, rep)
 	return r.Sheets(bd)
 }

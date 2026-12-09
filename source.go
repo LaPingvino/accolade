@@ -9,6 +9,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/LaPingvino/lexington/textfrag"
+
 	"github.com/LaPingvino/lexington/fountain"
 
 	"github.com/LaPingvino/lexington/prose"
@@ -62,7 +64,7 @@ func passagesOf(src string) []passage {
 		if vis == plain {
 			vis = plain // the same string
 		}
-		out = append(out, passage{Index: len(out), Kind: kind, Level: level, Markdown: md, Plain: plain, Shown: vis, Words: normWords(plain)})
+		out = append(out, passage{Index: len(out), Kind: kind, Level: level, Markdown: md, Plain: plain, Shown: vis, Words: textfrag.Words(plain)})
 	}
 	for _, b := range doc.Blocks {
 		switch b.Kind {
@@ -98,15 +100,6 @@ func showsOtherwise(bs []*prose.Block) bool {
 	return false
 }
 
-// normWords is text's words as links compare them: in lower case, with
-// only letters and digits ("Don’t" is "dont", the quotes and the
-// punctuation go; a dash or an ellipsis parts words).
-func normWords(text string) []string {
-	var words []string
-	scanWords(text, func(w string, _, _ int) { words = append(words, w) })
-	return words
-}
-
 // textWord is a word of a text as normWords reads it, and where it is
 // in the text: runes [Start, End).
 type textWord struct {
@@ -117,38 +110,8 @@ type textWord struct {
 // wordsAt are text's words (normWords) with their places in it.
 func wordsAt(text string) []textWord {
 	var out []textWord
-	scanWords(text, func(w string, start, end int) { out = append(out, textWord{w, start, end}) })
+	textfrag.ScanWords(text, func(w string, start, end int) { out = append(out, textWord{w, start, end}) })
 	return out
-}
-
-// scanWords tells each of text's words (normWords) to f, with its
-// first rune and the rune after its last.
-func scanWords(text string, f func(word string, start, end int)) {
-	var w strings.Builder
-	start, at, last := -1, 0, 0
-	flush := func() {
-		if w.Len() > 0 {
-			f(w.String(), start, last+1)
-			w.Reset()
-		}
-		start = -1
-	}
-	for _, r := range text {
-		switch {
-		case unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.Is(unicode.Mn, r):
-			if start < 0 {
-				start = at
-			}
-			w.WriteRune(unicode.ToLower(r))
-			last = at
-		case strings.ContainsRune(`'’‘‛ʼ"“”„«»‹›`, r), r == '*' || r == '_' || r == '`':
-			// inside a word: part of it (don't); quotes and emphasis marks
-		default:
-			flush()
-		}
-		at++
-	}
-	flush()
 }
 
 // sourceLink is a [[from: …]] note in the script, or one directive of
@@ -725,9 +688,9 @@ func sectionsFromSource(text string, starts []string, hs []sourceHeading, m *sou
 	used := map[int]bool{} // sections taken
 	for i, h := range hs {
 		at[i] = -1
-		key := strings.Join(normWords(h.Text), " ")
+		key := strings.Join(textfrag.Words(h.Text), " ")
 		for j, s := range sections {
-			if !used[j] && strings.Join(normWords(s.Text), " ") == key {
+			if !used[j] && strings.Join(textfrag.Words(s.Text), " ") == key {
 				used[j], at[i] = true, s.Line
 				break
 			}

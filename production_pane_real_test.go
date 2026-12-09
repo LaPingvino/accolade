@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/LaPingvino/lexington/production"
 )
 
 // The counts follow the marks, which wait for typing to pause: never per
@@ -68,8 +70,8 @@ func TestScheduleFollowsAfterPause(t *testing.T) {
 	p := prodPane(t, w)
 	w.addShootDay()
 	_, bt, pl := w.scheduleFound()
-	w.changeSchedule(func(f *scheduleFile, _ *bdText, _ schedPlaced) bool {
-		f.move(bt, pl, 0, 0, 0, "")
+	w.changeSchedule(func(f *production.Schedule, _ *production.Text, _ production.Placement) bool {
+		f.Move(bt, pl, 0, 0, 0, "")
 		return true
 	})
 	p.refresh()

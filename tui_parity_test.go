@@ -17,6 +17,7 @@ import (
 	"github.com/LaPingvino/lexington/cli"
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"
+	"github.com/LaPingvino/lexington/production"
 	"github.com/LaPingvino/lexington/versions"
 )
 
@@ -155,9 +156,9 @@ func parityFiles(t *testing.T, dir string) map[string]string {
 	// a script with Beat's tags in its block
 	body := "INT. KITCHEN - DAY\n\nA cup on the table. A truck outside.\n"
 	cup, truck := strings.Index(body, "cup"), strings.Index(body, "truck")
-	put("beat.fountain", body+"\n"+beatMarker+` {"Text Length":`+itoaPlain(len(body))+`,"Tags":[{"range":[`+itoaPlain(cup)+`,3],"type":"prop","definition":"d1"},`+
+	put("beat.fountain", body+"\n"+production.BeatMarker+` {"Text Length":`+itoaPlain(len(body))+`,"Tags":[{"range":[`+itoaPlain(cup)+`,3],"type":"prop","definition":"d1"},`+
 		`{"range":[`+itoaPlain(truck)+`,5],"type":"vehicle","definition":"d2"}],"TagDefinitions":[{"type":"prop","name":"cup","id":"d1"},`+
-		`{"type":"vehicle","name":"truck","id":"d2"}]} `+beatEnd+"\n")
+		`{"type":"vehicle","name":"truck","id":"d2"}]} `+production.BeatEnd+"\n")
 
 	pdf := filepath.Join(dir, "film.pdf")
 	if err := exportAs("INT. A - DAY\n\nAction here.\n\nANNA\nHello.\n", pdf, "pdf", exportJob{}); err != nil {

@@ -391,13 +391,13 @@ func TestTUIStripboardBothFrontEnds(t *testing.T) {
 	}
 	tuiType(m, "<A-Up>")
 	_, bt, p := scheduleFoundIn(ts)
-	day := p.scenesOf(0)
-	if len(day) != 2 || !strings.Contains(bt.scenes[day[0]].heading, "KITCHEN") {
+	day := p.ScenesOf(0)
+	if len(day) != 2 || !strings.Contains(bt.Scenes[day[0]].Heading, "KITCHEN") {
 		t.Fatalf("Day 1: %v", day)
 	}
 	tuiType(m, "z")
-	if _, _, p := scheduleFoundIn(ts); !strings.Contains(bt.scenes[p.scenesOf(0)[0]].heading, "BARN") {
-		t.Errorf("the board's Undo: %v (%s)", p.scenesOf(0), ts.status)
+	if _, _, p := scheduleFoundIn(ts); !strings.Contains(bt.Scenes[p.ScenesOf(0)[0]].Heading, "BARN") {
+		t.Errorf("the board's Undo: %v (%s)", p.ScenesOf(0), ts.status)
 	}
 
 	// the window's board, the same moves
@@ -407,8 +407,8 @@ func TestTUIStripboardBothFrontEnds(t *testing.T) {
 	moveStripIn(w, 2, 0, 1)
 	_, _, wp := scheduleFoundIn(w)
 	_, _, tp := scheduleFoundIn(ts)
-	if fmt.Sprint(wp.scenesOf(0)) != fmt.Sprint(tp.scenesOf(0)) || len(wbt.scenes) != len(bt.scenes) {
-		t.Errorf("the window's Day 1 %v, the terminal's %v", wp.scenesOf(0), tp.scenesOf(0))
+	if fmt.Sprint(wp.ScenesOf(0)) != fmt.Sprint(tp.ScenesOf(0)) || len(wbt.Scenes) != len(bt.Scenes) {
+		t.Errorf("the window's Day 1 %v, the terminal's %v", wp.ScenesOf(0), tp.ScenesOf(0))
 	}
 }
 
@@ -827,16 +827,16 @@ func TestTUIStripCommandsBothFrontEnds(t *testing.T) {
 	runCmd(w, "production.addDay")
 	_ = ts.runCommand(cmd("production.addDay"), "")
 	for _, sc := range []int{0, 2} {
-		moveStripIn(w, sc, 0, len(func() []int { _, _, p := scheduleFoundIn(w); return p.scenesOf(0) }()))
-		moveStripIn(ts, sc, 0, len(func() []int { _, _, p := scheduleFoundIn(ts); return p.scenesOf(0) }()))
+		moveStripIn(w, sc, 0, len(func() []int { _, _, p := scheduleFoundIn(w); return p.ScenesOf(0) }()))
+		moveStripIn(ts, sc, 0, len(func() []int { _, _, p := scheduleFoundIn(ts); return p.ScenesOf(0) }()))
 	}
 	ts.showStrips(-1, -1)
 	same := func(what string) {
 		t.Helper()
 		_, _, wp := scheduleFoundIn(w)
 		_, _, tp := scheduleFoundIn(ts)
-		if fmt.Sprint(wp.scenesOf(0)) != fmt.Sprint(tp.scenesOf(0)) {
-			t.Errorf("%s: the window's Day 1 %v, the terminal's %v", what, wp.scenesOf(0), tp.scenesOf(0))
+		if fmt.Sprint(wp.ScenesOf(0)) != fmt.Sprint(tp.ScenesOf(0)) {
+			t.Errorf("%s: the window's Day 1 %v, the terminal's %v", what, wp.ScenesOf(0), tp.ScenesOf(0))
 		}
 	}
 	on := func(sc int, words, id string) {
@@ -850,8 +850,8 @@ func TestTUIStripCommandsBothFrontEnds(t *testing.T) {
 		same(id)
 	}
 	on(2, "3 INT. KITCHEN", "strips.up")
-	if _, _, p := scheduleFoundIn(ts); p.scenesOf(0)[0] != 2 {
-		t.Errorf("the kitchen not up: %v (%s)", p.scenesOf(0), ts.status)
+	if _, _, p := scheduleFoundIn(ts); p.ScenesOf(0)[0] != 2 {
+		t.Errorf("the kitchen not up: %v (%s)", p.ScenesOf(0), ts.status)
 	}
 	on(0, "1 INT. BARN", "strips.unschedule")
 	on(2, "3 INT. KITCHEN", "strips.undo")

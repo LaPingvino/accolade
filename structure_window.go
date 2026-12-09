@@ -5,19 +5,19 @@ package main
 import (
 	"runtime"
 	"slices"
-
-	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/theme"
-	"github.com/LaPingvino/lexington/fountain"
-
 	"sort"
 	"strings"
 	"unicode/utf8"
 
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/theme"
+	"github.com/LaPingvino/lexington/fountain"
+	"github.com/LaPingvino/lexington/production"
+	"github.com/LaPingvino/lexington/syntax"
+
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 	"github.com/LaPingvino/accolade/internal/structure"
-	"github.com/LaPingvino/lexington/syntax"
 )
 
 // Structural moves in the window (internal/structure has the engine,
@@ -269,7 +269,7 @@ func moveEdit(before, after string, res structure.Result) extrasEdit {
 		return newStarts[res.Map[l]] + o - oldStarts[l]
 	}
 	var oldLines, newLines []int // the scenes' heading lines
-	var oldBt *bdText
+	var oldBt *production.Text
 	scene := func(i int) int {
 		if oldBt == nil {
 			return -1
@@ -280,14 +280,14 @@ func moveEdit(before, after string, res structure.Result) extrasEdit {
 		return slices.Index(newLines, res.Pos[oldLines[i]])
 	}
 	ed := extrasEdit{off: off, scene: scene}
-	ed.prepare = func(o, n *bdText) {
+	ed.prepare = func(o, n *production.Text) {
 		oldBt = o
 		oldLines, newLines = nil, nil
-		for _, s := range o.scenes {
-			oldLines = append(oldLines, s.line)
+		for _, s := range o.Scenes {
+			oldLines = append(oldLines, s.Line)
 		}
-		for _, s := range n.scenes {
-			newLines = append(newLines, s.line)
+		for _, s := range n.Scenes {
+			newLines = append(newLines, s.Line)
 		}
 	}
 	return ed

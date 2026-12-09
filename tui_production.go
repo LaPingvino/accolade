@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/LaPingvino/lexington/production"
+
 	lexreport "github.com/LaPingvino/lexington/report"
 	"github.com/LaPingvino/lexington/versions"
 )
@@ -22,7 +24,7 @@ import (
 
 // The terminal keeps a breakdown (breakdownFront).
 
-func (t *tuiSession) breakdownNowFound() (*breakdownFile, *bdText, []placed) {
+func (t *tuiSession) breakdownNowFound() (*production.Breakdown, *production.Text, []production.Placed) {
 	followSceneNumbersIn(t)
 	return t.breakdownFound(t.ed.Text())
 }
@@ -61,7 +63,7 @@ func tuiProductionRuns() map[string]func(t *tuiSession, arg string) error {
 		"production.nextScene": func(t *tuiSession, _ string) error { nextBreakdownSceneIn(t); return nil },
 		"production.sceneDone": func(t *tuiSession, _ string) error {
 			_, bt, _ := t.breakdownNowFound()
-			markSceneDoneIn(t, bt.sceneAt(t.ed.CursorOffset()))
+			markSceneDoneIn(t, bt.SceneAt(t.ed.CursorOffset()))
 			return nil
 		},
 		"production.reports":  func(t *tuiSession, _ string) error { return t.showReport("") },
@@ -98,12 +100,12 @@ func (t *tuiSession) tagArg(arg string) error {
 	}
 	_, bt, _ := t.breakdownNowFound()
 	start, end := t.ed.Buffer().Selection()
-	i, j := bt.wordRange(start, end)
+	i, j := bt.WordRange(start, end)
 	if i == j {
 		t.setStatus(T("Select the words to tag (or put the cursor in a word)"))
 		return nil
 	}
-	words := strings.Join(strings.Fields(string(bt.runes[bt.words[i].start:bt.words[j-1].end])), " ")
+	words := strings.Join(strings.Fields(string(bt.Runes[bt.Words[i].Start:bt.Words[j-1].End])), " ")
 	names = lastFirst(names, t.lastTagCategory)
 	choices := append(append([]string(nil), names...), T("A new category…"))
 	askerOf(t).askChoice(T("Tag %q as", words), choices, 0, func(c int) {
@@ -169,7 +171,7 @@ func (t *tuiSession) compareLastIssue() error {
 
 // reportsNow are the reports of the script as it is (laid out as
 // printed: said while it takes).
-func (t *tuiSession) reportsNow() (*reportData, error) {
+func (t *tuiSession) reportsNow() (*production.Reports, error) {
 	if t.markdown {
 		return nil, fmt.Errorf("%s", T("The reports are a screenplay's"))
 	}
@@ -200,32 +202,32 @@ func (t *tuiSession) showReport(kind string) error {
 
 // reportList lists rd's report kind: its summary, its columns' titles,
 // a row a line.
-func (t *tuiSession) reportList(rd *reportData, kind string) {
+func (t *tuiSession) reportList(rd *production.Reports, kind string) {
 	if t.settings != nil && t.settings.GetString("report-kind") != kind {
 		t.settings.SetString("report-kind", kind)
 		_ = t.settings.Save()
 	}
-	table, err := rd.tableOf(kind)
+	table, err := rd.Table(kind)
 	if err != nil {
 		t.setStatus(err.Error())
 		return
 	}
 	keys := T("k: another report · c: save as CSV · Escape: close")
-	if drawsPDF(kind) {
+	if production.DrawsPDF(kind) {
 		keys = T("k: another report · c: save as CSV · p: save as PDF · Escape: close")
 	}
 	l := &tuiList{title: T(reportLabel(kind)), keys: keys}
-	for _, line := range wrapRows(rd.summaryOf(kind), tuiWrap) {
+	for _, line := range wrapRows(summaryOf(rd, kind), tuiWrap) {
 		l.rows = append(l.rows, tuiRow{text: line})
 	}
 	l.rows = append(l.rows, tuiRow{})
 	for _, r := range reportLines(table) {
 		l.rows = append(l.rows, tuiRow{text: r})
 	}
-	l.at = min(len(l.rows)-1, len(wrapRows(rd.summaryOf(kind), tuiWrap))+1)
+	l.at = min(len(l.rows)-1, len(wrapRows(summaryOf(rd, kind), tuiWrap))+1)
 	save := func(ext string, data []byte) {
 		out := t.exportPath("", ext)
-		out = filepath.Join(filepath.Dir(out), fmt.Sprintf("%s - %s.%s", rd.title, T(reportLabel(kind)), ext))
+		out = filepath.Join(filepath.Dir(out), fmt.Sprintf("%s - %s.%s", rd.Title, T(reportLabel(kind)), ext))
 		if err := writeFileAtomic(out, data); err != nil {
 			t.setStatus(err.Error())
 			return
@@ -257,11 +259,11 @@ func (t *tuiSession) reportList(rd *reportData, kind string) {
 			save("csv", b.Bytes())
 			return true
 		case 'p':
-			if !drawsPDF(kind) {
+			if !production.DrawsPDF(kind) {
 				t.setStatus(T("This report is a table: c saves it as CSV"))
 				return true
 			}
-			data, _, err := rd.pdfOf(kind)
+			data, _, err := rd.PDF(kind)
 			if err != nil {
 				t.setStatus(err.Error())
 				return true
@@ -328,7 +330,7 @@ func (t *tuiSession) exportICS(arg string) error {
 		return err
 	}
 	var b bytes.Buffer
-	skipped, err := lexreport.WriteICS(&b, rd.rep, rd.sched, lexreport.ICSOptions{Title: rd.title, UIDDomain: "accolade.kiefte.eu"})
+	skipped, err := lexreport.WriteICS(&b, rd.Report, rd.Schedule, lexreport.ICSOptions{Title: rd.Title, UIDDomain: "accolade.kiefte.eu"})
 	if err != nil {
 		return err
 	}
@@ -339,7 +341,7 @@ func (t *tuiSession) exportICS(arg string) error {
 	}
 	out := t.exportPath(arg, "ics")
 	if strings.TrimSpace(arg) == "" {
-		out = filepath.Join(filepath.Dir(out), T("%s - shoot days.ics", rd.title))
+		out = filepath.Join(filepath.Dir(out), T("%s - shoot days.ics", rd.Title))
 	}
 	if err := os.WriteFile(out, b.Bytes(), 0o644); err != nil {
 		return err

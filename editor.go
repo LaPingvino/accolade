@@ -3,11 +3,12 @@
 package main
 
 import (
+	"strings"
+	"unicode"
+
 	"fyne.io/fyne/v2"
 	"github.com/LaPingvino/accolade/internal/structure"
 	"github.com/LaPingvino/lexington/rules"
-	"strings"
-	"unicode"
 
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"

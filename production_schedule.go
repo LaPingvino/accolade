@@ -55,7 +55,7 @@ func (p *productionPane) showSchedule(text string) {
 	f, bt, pl := w.scheduleFound()
 	eighths := w.sceneEighths()
 	rows, flagged := scheduleStageRows(f, bt, pl, eighths, func(sc int) stripFlag { return w.flagOf(f, bt, pl, sc) })
-	p.count.SetText(scheduleCountLine(pl.count(bt, eighths), flagged, len(pl.lost)))
+	p.count.SetText(scheduleCountLine(pl.Count(bt, eighths), flagged, len(pl.Lost)))
 	var key strings.Builder
 	fmt.Fprintf(&key, "schedule\x00%v\x00", eighths != nil)
 	for _, r := range rows {

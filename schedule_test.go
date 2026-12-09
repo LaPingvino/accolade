@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LaPingvino/lexington/production"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/driver/desktop"
@@ -70,10 +72,10 @@ func board(t *testing.T, w *MainWindow) *stripboardView {
 func days(w *MainWindow) []string {
 	_, bt, p := w.scheduleFound()
 	var out []string
-	for d := range p.days {
+	for d := range p.Days {
 		var names []string
-		for _, sc := range p.scenesOf(d) {
-			names = append(names, strings.ToLower(strings.Fields(bt.scenes[sc].heading)[1]))
+		for _, sc := range p.ScenesOf(d) {
+			names = append(names, strings.ToLower(strings.Fields(bt.Scenes[sc].Heading)[1]))
 		}
 		out = append(out, strings.Join(names, ","))
 	}
@@ -84,8 +86,8 @@ func days(w *MainWindow) []string {
 func sceneWith(t *testing.T, w *MainWindow, h string) int {
 	t.Helper()
 	_, bt, _ := w.scheduleFound()
-	for i, s := range bt.scenes {
-		if s.heading == h {
+	for i, s := range bt.Scenes {
+		if s.Heading == h {
 			return i
 		}
 	}
@@ -170,8 +172,8 @@ func TestScheduleOrder(t *testing.T) {
 	e := w.sceneEighths()
 	_, _, p := w.scheduleFound()
 	want := e[0] + e[3]
-	if dayLength(p.scenesOf(0), e) != want {
-		t.Errorf("day 1: %v", dayLength(p.scenesOf(0), e))
+	if production.DayLength(p.ScenesOf(0), e) != want {
+		t.Errorf("day 1: %v", production.DayLength(p.ScenesOf(0), e))
 	}
 	found := false
 	for _, o := range sb.list.Objects {
@@ -266,8 +268,8 @@ func TestScheduleAnchors(t *testing.T) {
 		t.Helper()
 		_, bt, p := w.scheduleFound()
 		var got []string
-		for _, sc := range p.scenesOf(0) {
-			got = append(got, bt.sceneStart(sc))
+		for _, sc := range p.ScenesOf(0) {
+			got = append(got, bt.SceneStart(sc))
 		}
 		if strings.Join(got, "|") != "the garden in the sun anna hangs the|tom lights a lamp spiders everywhere and a" {
 			t.Errorf("%s: %q", what, got)
@@ -288,7 +290,7 @@ func TestScheduleAnchors(t *testing.T) {
 	check("heading changed")
 	// stored after the lock: the number, then the heading too changed
 	_, _, p := w.scheduleFound()
-	sb.selectScene(p.scenesOf(0)[0], false)
+	sb.selectScene(p.ScenesOf(0)[0], false)
 	sb.shift(1)
 	sb.shift(-1)
 	replaceText(t, w, "EXT. GARDEN - DAY #5#", "EXT. BACK GARDEN - DAY #5#")
@@ -299,14 +301,14 @@ func TestScheduleAnchors(t *testing.T) {
 	w.textEditor.SetText(text[:i] + text[j:])
 	sb.update()
 	_, _, p = w.scheduleFound()
-	if len(p.lost) != 1 || len(p.scenesOf(0)) != 1 || !strings.Contains(sb.count.Text, "1 lost strip") {
-		t.Errorf("lost %v, day %v, %q", p.lost, p.scenesOf(0), sb.count.Text)
+	if len(p.Lost) != 1 || len(p.ScenesOf(0)) != 1 || !strings.Contains(sb.count.Text, "1 lost strip") {
+		t.Errorf("lost %v, day %v, %q", p.Lost, p.ScenesOf(0), sb.count.Text)
 	}
 	if f := w.scheduleNow(); len(f.Days[0].Strips) != 2 {
 		t.Errorf("the lost strip not kept: %+v", f.Days[0].Strips)
 	}
 	// a move on the day keeps it
-	sb.selectScene(p.scenesOf(0)[0], false)
+	sb.selectScene(p.ScenesOf(0)[0], false)
 	sb.moveSelected(0, 0)
 	if f := w.scheduleNow(); len(f.Days[0].Strips) != 2 {
 		t.Errorf("the lost strip dropped by a move: %+v", f.Days[0].Strips)
@@ -319,12 +321,12 @@ func TestScheduleTwice(t *testing.T) {
 	board(t, w)
 	_, bt, _ := w.scheduleFound()
 	f := w.scheduleNow()
-	f.Days = []schedDay{{ID: "a", Strips: []schedStrip{bt.stripOf(0, "")}}, {ID: "b", Strips: []schedStrip{bt.stripOf(0, ""), bt.stripOf(1, "")}}}
-	p := f.place(bt)
-	if p.dups != 1 || p.dayOf[0] != 0 || p.dayOf[1] != 1 || len(p.lost) != 0 {
+	f.Days = []production.Day{{ID: "a", Strips: []production.Strip{bt.StripOf(0, "")}}, {ID: "b", Strips: []production.Strip{bt.StripOf(0, ""), bt.StripOf(1, "")}}}
+	p := f.Place(bt)
+	if p.Dups != 1 || p.DayOf[0] != 0 || p.DayOf[1] != 1 || len(p.Lost) != 0 {
 		t.Errorf("%+v", p)
 	}
-	f.prune(bt)
+	f.Prune(bt)
 	if len(f.Days[1].Strips) != 1 {
 		t.Errorf("not pruned: %+v", f.Days[1].Strips)
 	}
@@ -397,7 +399,7 @@ func TestScheduleStored(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var f scheduleFile
+	var f production.Schedule
 	if err := json.Unmarshal(data, &f); err != nil || f.Version != 1 || len(f.Days) != 1 || f.Days[0].Call != "07:00" ||
 		f.Days[0].Date != "2026-12-01" || len(f.Days[0].Strips) != 1 || f.Days[0].Strips[0].Heading != "ext garden night" ||
 		f.Days[0].Strips[0].Sum == "" || f.Days[0].Strips[0].Start == "" {
@@ -413,7 +415,7 @@ func TestScheduleStored(t *testing.T) {
 	if got := days(w); len(got) != 1 || got[0] != "garden" {
 		t.Errorf("read again: %v", got)
 	}
-	if next := w.scheduleNow(); next.newDay() != 1 || next.Days[1].Date != "2026-12-02" {
+	if next := w.scheduleNow(); next.NewDay() != 1 || next.Days[1].Date != "2026-12-02" {
 		t.Errorf("the next day's date %q", next.Days[1].Date)
 	}
 	w.schedule.key = "" // that day was not written: read again
@@ -859,35 +861,5 @@ func TestStripboardPoolCastKeys(t *testing.T) {
 	menuItemByLabel(t, w, "Move Up").Action()
 	if got := days(w)[0]; got != "garden,kitchen" {
 		t.Errorf("Alt+Up through the menu: %q", got)
-	}
-}
-
-// A scheduled scene's words are the page's: a source link or a note put
-// in or edited is no change, nor a strip summed when the words had them
-// (before they were left out); a word of the script is.
-func TestScheduleSumSkipsNotes(t *testing.T) {
-	text := "INT. KITCHEN - NIGHT\n\n[[from: \"Anna opened the door.\"]]\n\nAnna opens the door. [[slower]]\n"
-	bt := readBdText(text, nil)
-	f := scheduleFile{Days: []schedDay{{Strips: []schedStrip{bt.stripOf(0, "")}}}}
-	old := scheduleFile{Days: []schedDay{{Strips: []schedStrip{bt.stripOf(0, "")}}}}
-	old.Days[0].Strips[0].Sum = wordsSum(bt.scenes[0].key.Heading, wordsIn(bt.runes, 0, len(bt.runes)))
-	if bt.sceneStart(0) != "anna opens the door" {
-		t.Errorf("start %q", bt.sceneStart(0))
-	}
-	changed := func(f scheduleFile, text string) bool {
-		bt := readBdText(text, nil)
-		c, _ := f.changed(bt, f.place(bt), 0)
-		return c
-	}
-	if changed(old, text) {
-		t.Error("summed with the notes, as before: changed")
-	}
-	for _, edit := range []string{text, strings.Replace(text, "Anna opened", "She opened", 1), strings.Replace(text, "slower", "faster", 1)} {
-		if changed(f, edit) {
-			t.Errorf("changed: %q", edit)
-		}
-	}
-	if edit := strings.Replace(text, "opens the door", "opens the window", 1); !changed(f, edit) {
-		t.Error("a word of the script: not changed")
 	}
 }

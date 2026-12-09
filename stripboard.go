@@ -16,6 +16,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
+	"github.com/LaPingvino/lexington/production"
 	lexreport "github.com/LaPingvino/lexington/report"
 )
 
@@ -60,8 +61,8 @@ type stripboardView struct {
 	of       docKey // the script it shows (state.go)
 
 	// found as last shown
-	bt   *bdText
-	p    schedPlaced
+	bt   *production.Text
+	p    production.Placement
 	pool []int
 }
 
@@ -128,8 +129,8 @@ func (w *MainWindow) showStripboard(d, sc int) {
 		sb.shownKey = ""
 	}
 	f, bt, p := w.scheduleFound() // its day unfolded
-	if sc >= 0 && sc < len(bt.scenes) && p.dayOf[sc] >= 0 {
-		sb.unfold(f, p.dayOf[sc])
+	if sc >= 0 && sc < len(bt.Scenes) && p.DayOf[sc] >= 0 {
+		sb.unfold(f, p.DayOf[sc])
 	}
 	sb.unfold(f, d)
 	sb.update()
@@ -158,30 +159,30 @@ func (sb *stripboardView) update() {
 	f, bt, p := w.scheduleFound()
 	sb.bt, sb.p = bt, p
 	sb.of = w.scriptKey()
-	sb.pool = f.pool(bt, p, sb.measuredStrips())
-	if sb.selected >= len(bt.scenes) || (sb.selected >= 0 && bt.scenes[sb.selected].omitted && p.dayOf[sb.selected] < 0) {
+	sb.pool = f.Unscheduled(bt, p, sb.measuredStrips())
+	if sb.selected >= len(bt.Scenes) || (sb.selected >= 0 && bt.Scenes[sb.selected].Omitted && p.DayOf[sb.selected] < 0) {
 		sb.selected = -1
 	}
 	flagged := 0
 	var key strings.Builder
 	fmt.Fprintf(&key, "%v|%v|%d|%s|", w.narrow, w.scheduleMeasured(), sb.selected, f.Pool)
 	for d, day := range f.Days {
-		fmt.Fprintf(&key, "D%s|%s|%s|%s|%v|", day.ID, day.Date, day.Call, day.Notes, p.days[d])
-		for _, sc := range p.scenesOf(d) {
+		fmt.Fprintf(&key, "D%s|%s|%s|%s|%v|", day.ID, day.Date, day.Call, day.Notes, p.Days[d])
+		for _, sc := range p.ScenesOf(d) {
 			if fl := w.flagOf(f, bt, p, sc); fl.changed {
 				flagged++
 				fmt.Fprintf(&key, "f%d%s|", sc, fl.in)
 			}
 		}
 	}
-	fmt.Fprintf(&key, "P%v|L%d|Z%v|", sb.pool, len(p.lost), sb.folded)
-	for i, s := range bt.scenes {
-		fmt.Fprintf(&key, "%s %s %v|", s.label, s.heading, s.omitted)
+	fmt.Fprintf(&key, "P%v|L%d|Z%v|", sb.pool, len(p.Lost), sb.folded)
+	for i, s := range bt.Scenes {
+		fmt.Fprintf(&key, "%s %s %v|", s.Label, s.Heading, s.Omitted)
 		if st := w.stripOfScene(i); st != nil {
 			fmt.Fprintf(&key, "%d %v %v %v|", st.Eighths, st.Exterior, st.Night, st.CastNumbers)
 		}
 	}
-	sb.count.SetText(scheduleCountLine(p.count(bt, w.sceneEighths()), flagged, len(p.lost)))
+	sb.count.SetText(scheduleCountLine(p.Count(bt, w.sceneEighths()), flagged, len(p.Lost)))
 	if k := key.String(); k != sb.shownKey {
 		sb.shownKey = k
 		sb.rebuild(f, bt, p)
@@ -198,7 +199,7 @@ func (sb *stripboardView) measuredStrips() []*lexreport.Strip {
 }
 
 // rebuild makes the board's rows again.
-func (sb *stripboardView) rebuild(f *scheduleFile, bt *bdText, p schedPlaced) {
+func (sb *stripboardView) rebuild(f *production.Schedule, bt *production.Text, p production.Placement) {
 	w := sb.w
 	sb.narrow = w.narrow
 	focused := -1
@@ -217,10 +218,10 @@ func (sb *stripboardView) rebuild(f *scheduleFile, bt *bdText, p schedPlaced) {
 		sb.targets = append(sb.targets, stripTarget{obj: s, day: day, at: at, halves: true})
 	}
 	for d, day := range f.Days {
-		scenes := p.scenesOf(d)
+		scenes := p.ScenesOf(d)
 		total := T("measuring…")
 		if eighths != nil {
-			total = lengthText(dayLength(scenes, eighths))
+			total = lengthText(production.DayLength(scenes, eighths))
 		}
 		folded := sb.folded[day.ID]
 		h := newDayHeader(sb, d, day, folded, len(scenes), total)
@@ -256,10 +257,10 @@ func (sb *stripboardView) rebuild(f *scheduleFile, bt *bdText, p schedPlaced) {
 	for k, sc := range sb.pool {
 		addStrip(sc, -1, k)
 	}
-	if len(sb.pool) == 0 && len(bt.scenes) > 0 {
+	if len(sb.pool) == 0 && len(bt.Scenes) > 0 {
 		sb.list.Add(note(T("Every scene is on a day.")))
 	}
-	for _, s := range p.lost {
+	for _, s := range p.Lost {
 		s := s
 		where := s.Scene
 		if where == "" {
@@ -276,13 +277,13 @@ func (sb *stripboardView) rebuild(f *scheduleFile, bt *bdText, p schedPlaced) {
 // follow works out what the Stripboard tab's commands can do now (the
 // selected strip's moves, its flag, the board's undo) and shows it on the
 // ribbon.
-func (sb *stripboardView) follow(f *scheduleFile, bt *bdText, p schedPlaced) {
+func (sb *stripboardView) follow(f *production.Schedule, bt *production.Text, p production.Placement) {
 	w := sb.w
 	sel := sb.selected
 	st := stripState{selected: sel >= 0, day: -1, days: len(f.Days), measured: w.scheduleMeasured(), undo: w.schedule.undo != nil}
 	if sel >= 0 {
-		st.day = p.dayOf[sel]
-		st.up = st.day > 0 || (st.day == 0 && p.at[sel] > 0) || (st.day < 0 && len(f.Days) > 0 && len(sb.pool) > 0 && sb.pool[0] == sel)
+		st.day = p.DayOf[sel]
+		st.up = st.day > 0 || (st.day == 0 && p.At[sel] > 0) || (st.day < 0 && len(f.Days) > 0 && len(sb.pool) > 0 && sb.pool[0] == sel)
 		st.down = st.day >= 0
 		st.flag = w.flagOf(f, bt, p, sel).changed
 	}
@@ -316,11 +317,11 @@ func (sb *stripboardView) selectScene(sc int, focus bool) {
 func (sb *stripboardView) order() []int {
 	var out []int
 	f := sb.w.scheduleNow()
-	for d := range sb.p.days {
+	for d := range sb.p.Days {
 		if d < len(f.Days) && sb.folded[f.Days[d].ID] {
 			continue
 		}
-		out = append(out, sb.p.scenesOf(d)...)
+		out = append(out, sb.p.ScenesOf(d)...)
 	}
 	return append(out, sb.pool...)
 }
@@ -367,7 +368,7 @@ func (sb *stripboardView) moveScene(sc, d, at int) {
 func (sb *stripboardView) afterMove(sc int) {
 	sb.shownKey = ""
 	sb.update()
-	if d := sb.p.dayOf[sc]; d >= 0 && sb.unfold(sb.w.scheduleNow(), d) {
+	if d := sb.p.DayOf[sc]; d >= 0 && sb.unfold(sb.w.scheduleNow(), d) {
 		sb.update()
 	}
 	sb.selected = -1
@@ -379,10 +380,10 @@ func (sb *stripboardView) afterMove(sc int) {
 // unscheduled, not where it is (a day's end).
 func (sb *stripboardView) moveItems(sc int) []*fyne.MenuItem {
 	var items []*fyne.MenuItem
-	day := sb.p.dayOf[sc]
-	for d := range sb.p.days {
+	day := sb.p.DayOf[sc]
+	for d := range sb.p.Days {
 		if d != day {
-			items = append(items, fyne.NewMenuItem(T("Day %d", d+1), func() { sb.moveScene(sc, d, len(sb.p.scenesOf(d))) }))
+			items = append(items, fyne.NewMenuItem(T("Day %d", d+1), func() { sb.moveScene(sc, d, len(sb.p.ScenesOf(d))) }))
 		}
 	}
 	if day >= 0 {
@@ -433,7 +434,7 @@ func (sb *stripboardView) fold(d int, on bool) {
 	}
 	if on {
 		sb.folded[f.Days[d].ID] = true
-		if sb.selected >= 0 && sb.p.dayOf[sb.selected] == d {
+		if sb.selected >= 0 && sb.p.DayOf[sb.selected] == d {
 			sb.selected = -1 // out of sight: no strip to act on unseen
 		}
 	} else {
@@ -453,7 +454,7 @@ func (sb *stripboardView) foldAll(on bool) {
 			delete(sb.folded, f.Days[d].ID)
 		}
 	}
-	if on && sb.selected >= 0 && sb.p.dayOf[sb.selected] >= 0 {
+	if on && sb.selected >= 0 && sb.p.DayOf[sb.selected] >= 0 {
 		sb.selected = -1
 	}
 	sb.shownKey = ""
@@ -461,7 +462,7 @@ func (sb *stripboardView) foldAll(on bool) {
 }
 
 // unfold unfolds day d of f if it is folded, reporting whether it was.
-func (sb *stripboardView) unfold(f *scheduleFile, d int) bool {
+func (sb *stripboardView) unfold(f *production.Schedule, d int) bool {
 	if d < 0 || d >= len(f.Days) || !sb.folded[f.Days[d].ID] {
 		return false
 	}
@@ -475,14 +476,14 @@ func (sb *stripboardView) unfold(f *scheduleFile, d int) bool {
 func (sb *stripboardView) group(by string) {
 	day := -1
 	if sb.selected >= 0 {
-		day = sb.p.dayOf[sb.selected]
+		day = sb.p.DayOf[sb.selected]
 	}
 	groupDayIn(sb.w, day, by, sb.measuredStrips())
 }
 
 // poolInScriptOrder lists the unscheduled in script order again.
 func (sb *stripboardView) poolInScriptOrder() {
-	sb.w.changeSchedule(func(f *scheduleFile, _ *bdText, _ schedPlaced) bool {
+	sb.w.changeSchedule(func(f *production.Schedule, _ *production.Text, _ production.Placement) bool {
 		f.Pool = ""
 		return true
 	})
@@ -496,13 +497,13 @@ func (sb *stripboardView) checkSelected() {
 }
 
 // removeLost asks, then takes a lost strip away.
-func (sb *stripboardView) removeLost(s schedStrip) {
+func (sb *stripboardView) removeLost(s production.Strip) {
 	w := sb.w
 	showConfirmDialog(T("Remove the Lost Strip?"), T("Its scene is no longer in the script. Remove the strip?"), func(ok bool) {
 		if !ok {
 			return
 		}
-		w.changeSchedule(func(f *scheduleFile, _ *bdText, _ schedPlaced) bool {
+		w.changeSchedule(func(f *production.Schedule, _ *production.Text, _ production.Placement) bool {
 			for d := range f.Days {
 				for k, x := range f.Days[d].Strips {
 					if x == s {
@@ -518,10 +519,10 @@ func (sb *stripboardView) removeLost(s schedStrip) {
 
 // openScene shows a scene in the editor.
 func (sb *stripboardView) openScene(sc int) {
-	if sc < 0 || sb.bt == nil || sc >= len(sb.bt.scenes) {
+	if sc < 0 || sb.bt == nil || sc >= len(sb.bt.Scenes) {
 		return
 	}
-	sb.w.goToLine(sb.bt.scenes[sc].line) // the script's tab to the front, the board's kept
+	sb.w.goToLine(sb.bt.Scenes[sc].Line) // the script's tab to the front, the board's kept
 }
 
 // scrollTo scrolls the board so that obj is in sight.
@@ -575,7 +576,7 @@ func (sb *stripboardView) dragging(_ int, self fyne.CanvasObject, pos fyne.Posit
 // dropped moves the strip of scene sc where it was dropped.
 func (sb *stripboardView) dropped(sc int, self fyne.CanvasObject, pos fyne.Position) {
 	day, at, ok := sb.dropAt(self, pos)
-	if ok && sb.p.dayOf[sc] == day && day >= 0 && at > sb.p.at[sc] {
+	if ok && sb.p.DayOf[sc] == day && day >= 0 && at > sb.p.At[sc] {
 		at-- // below itself: its own place taken out first
 	}
 	if ok {
@@ -637,11 +638,11 @@ func cell(width float32, o fyne.CanvasObject) fyne.CanvasObject {
 
 func newStripWidget(sb *stripboardView, sc int, st *lexreport.Strip, flag stripFlag) *stripWidget {
 	bt := sb.bt
-	scene := bt.scenes[sc]
+	scene := bt.Scenes[sc]
 	s := &stripWidget{sb: sb, sc: sc}
 	s.dragged = dragged{board: sb, i: sc, self: s}
 	hex := "#FFFFFF"
-	ie, dn, length, cast, loc, colour := "", "", "…", "", scene.heading, "white"
+	ie, dn, length, cast, loc, colour := "", "", "…", "", scene.Heading, "white"
 	if st != nil {
 		colour, hex = st.Colour()
 		ie, dn, length, loc = st.IE(), st.DN(), st.Eighths.String(), st.Location
@@ -654,7 +655,7 @@ func newStripWidget(sb *stripboardView, sc int, st *lexreport.Strip, flag stripF
 			dn += "*" // from the scene before
 		}
 	}
-	if scene.omitted {
+	if scene.Omitted {
 		loc, length = T("OMITTED: take it off the day"), "0"
 	}
 	r, g, b, _ := parseHexRGB(hex)
@@ -668,10 +669,10 @@ func newStripWidget(sb *stripboardView, sc int, st *lexreport.Strip, flag stripF
 		l.Truncation = fyne.TextTruncateEllipsis
 		return l
 	}
-	num := label(scene.label, true)
+	num := label(scene.Label, true)
 	var content fyne.CanvasObject
 	if sb.w.narrow { // a phone: two lines, the grip a finger drags it by
-		first := label(scene.label+" · "+ie+" · "+loc, true)
+		first := label(scene.Label+" · "+ie+" · "+loc, true)
 		second := label(strings.Join(nonEmpty(dn, length+" pg", castText(cast)), " · "), false)
 		s.grip = newStripGrip(s)
 		content = container.NewBorder(nil, nil, nil, s.grip, container.NewVBox(first, second))
@@ -689,7 +690,7 @@ func newStripWidget(sb *stripboardView, sc int, st *lexreport.Strip, flag stripF
 	s.body = container.NewStack(paper,
 		container.NewThemeOverride(container.New(&tightPad{}, content), paperTheme{inVariant(fyne.CurrentApp().Settings().Theme(), theme.VariantLight)}),
 		s.frame)
-	s.label = T("Scene %s, %s %s %s, %s, %s pages, cast %s, %s strip", scene.label, ie, loc, dn, scene.heading, length, cmpOr(cast, "none"), colour)
+	s.label = T("Scene %s, %s %s %s, %s, %s pages, cast %s, %s strip", scene.Label, ie, loc, dn, scene.Heading, length, cmpOr(cast, "none"), colour)
 	if flag.changed {
 		s.label += ", " + flag.text()
 	}
@@ -946,7 +947,7 @@ func (sb *stripboardView) edgeScroll(s *stripWidget, pos fyne.Position) {
 // newDayHeader is a day's head: its number, date, call and notes, a
 // button folding it to this band (its scenes and length said on it) and
 // one to edit it.
-func newDayHeader(sb *stripboardView, d int, day schedDay, folded bool, scenes int, total string) fyne.CanvasObject {
+func newDayHeader(sb *stripboardView, d int, day production.Day, folded bool, scenes int, total string) fyne.CanvasObject {
 	title := widget.NewLabelWithStyle(dayLabel(d, day), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	title.Truncation = fyne.TextTruncateEllipsis
 	icon, name := theme.MenuDropDownIcon(), T("Fold Day %d", d+1)

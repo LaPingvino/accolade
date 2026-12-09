@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/LaPingvino/lexington/textfrag"
+
 	"github.com/LaPingvino/lexington/lex"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
@@ -82,7 +84,7 @@ func (l *learner) took(s *suggestion, i int, takes []takenCue) {
 		return
 	}
 	t := takes[i]
-	t.from, t.words = s, normWords(t.Text)
+	t.from, t.words = s, textfrag.Words(t.Text)
 	l.taken = append(l.taken, t)
 	if len(l.taken) > maxTaken {
 		l.taken = l.taken[len(l.taken)-maxTaken:]
@@ -122,7 +124,7 @@ func blocksIn(lines []string, from, to int) []dialogueBlock {
 		j := i + 1
 		for ; j < len(lines) && !blankAt(lines, j); j++ {
 			if t := strings.TrimSpace(lines[j]); !strings.HasPrefix(t, "(") {
-				ws = append(ws, normWords(stripNotes(t))...)
+				ws = append(ws, textfrag.Words(stripNotes(t))...)
 			}
 		}
 		b.last = j - 1
@@ -345,7 +347,7 @@ func findTaken(lines []string, t takenCue) (cue string, cueLine, at int) {
 		if strings.TrimSpace(ln) == "" || !strings.ContainsAny(ln, " ") {
 			continue
 		}
-		if overlap(t.words, normWords(ln)) >= 0.6 {
+		if overlap(t.words, textfrag.Words(ln)) >= 0.6 {
 			if c, cl := over(i); c != "" || cl < i {
 				return c, cl, i
 			}

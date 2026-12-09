@@ -237,8 +237,8 @@ func tagLine(w *MainWindow, name string) int {
 	w.updateBreakdown()
 	_, bt, ps := w.breakdownNowFound()
 	for _, p := range ps {
-		if p.element.Name == name && !p.lost {
-			line, _ := bt.lineCol(p.start)
+		if p.Element.Name == name && !p.Lost {
+			line, _ := bt.LineCol(p.Start)
 			return line
 		}
 	}
@@ -272,7 +272,7 @@ func TestRenumberKeepsTagsAndStrips(t *testing.T) {
 			t.Errorf("%s: the tag on line %d, not %d", what, got, line())
 		}
 		f, bt, p := w.scheduleFound()
-		got := p.scenesOf(0)
+		got := p.ScenesOf(0)
 		if len(got) != 2 || got[0] != 0 || got[1] != 3 {
 			t.Errorf("%s: day 1 %v", what, got)
 		}
@@ -280,12 +280,12 @@ func TestRenumberKeepsTagsAndStrips(t *testing.T) {
 			t.Errorf("%s: the strip's number %q, not %q", what, s.Scene, num)
 		}
 		for _, sc := range got {
-			if changed, _ := f.changed(bt, p, sc); changed {
+			if changed, _ := f.Changed(bt, p, sc); changed {
 				t.Errorf("%s: scene %d flagged as changed", what, sc)
 			}
 		}
 		bf := w.breakdownNow()
-		if bf.Tags[0].Scene != num || !bf.isDone(bt.scenes[3]) || bf.isDone(bt.scenes[0]) {
+		if bf.Tags[0].Scene != num || !bf.IsDone(bt.Scenes[3]) || bf.IsDone(bt.Scenes[0]) {
 			t.Errorf("%s: tag %+v, done %+v", what, bf.Tags[0], bf.Done)
 		}
 	}
@@ -475,14 +475,14 @@ func TestRenumberDropsOmittedKeys(t *testing.T) {
 			t.Errorf("%s: the cellar's tag moved to the house at night", what)
 		}
 		f, bt, p := w.scheduleFound()
-		for _, sc := range p.scenesOf(0) {
-			if slices.Contains(others, bt.scenes[sc].line) {
-				t.Errorf("%s: the cellar's strip moved to %q (%+v)", what, bt.scenes[sc].heading, f.Days[0].Strips)
+		for _, sc := range p.ScenesOf(0) {
+			if slices.Contains(others, bt.Scenes[sc].Line) {
+				t.Errorf("%s: the cellar's strip moved to %q (%+v)", what, bt.Scenes[sc].Heading, f.Days[0].Strips)
 			}
 		}
-		for _, s := range bt.scenes {
-			if slices.Contains(others, s.line) && w.breakdownNow().isDone(s) {
-				t.Errorf("%s: %q marked done", what, s.heading)
+		for _, s := range bt.Scenes {
+			if slices.Contains(others, s.Line) && w.breakdownNow().IsDone(s) {
+				t.Errorf("%s: %q marked done", what, s.Heading)
 			}
 		}
 	}
@@ -521,7 +521,7 @@ func TestFollowThroughDuplicateNumbers(t *testing.T) {
 		t.Errorf("retyped: strip %q, tag %q", s, tag)
 	}
 	_, _, p := w.scheduleFound()
-	if got := p.scenesOf(0); len(got) != 1 || got[0] != 1 {
+	if got := p.ScenesOf(0); len(got) != 1 || got[0] != 1 {
 		t.Errorf("retyped: the strip on %v", got)
 	}
 	// a number twice, then Renumber
@@ -532,11 +532,11 @@ func TestFollowThroughDuplicateNumbers(t *testing.T) {
 		t.Fatalf("renumbered:\n%s", w.textEditor.Text())
 	}
 	_, bt, p := w.scheduleFound()
-	if got := p.scenesOf(0); len(got) != 1 || got[0] != 1 {
+	if got := p.ScenesOf(0); len(got) != 1 || got[0] != 1 {
 		t.Errorf("renumbered: the strip on %v", got)
 	}
 	bf := w.breakdownNow()
-	if !bf.isDone(bt.scenes[0]) || bf.isDone(bt.scenes[1]) || bf.isDone(bt.scenes[2]) {
+	if !bf.IsDone(bt.Scenes[0]) || bf.IsDone(bt.Scenes[1]) || bf.IsDone(bt.Scenes[2]) {
 		t.Errorf("done marks %+v", bf.Done)
 	}
 	if got := tagLine(w, "revolver"); got != editorLineWith(t, w, "The revolver is gone") {

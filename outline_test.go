@@ -5,13 +5,14 @@ package main
 import (
 	"image/color"
 
+	"strings"
+	"testing"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
-	"strings"
-	"testing"
 )
 
 const outlineScript = `Title: T

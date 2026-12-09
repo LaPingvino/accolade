@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/LaPingvino/lexington/production"
 )
 
 // The breakdown edited together: a's tags reach b, who joined with none;
@@ -94,7 +96,10 @@ func TestScheduleTogether(t *testing.T) {
 		waitFor(t, "both moves on both", func() bool { return strings.Join(days(w), "|") == "shed,kitchen|garden" })
 	}
 	// a day taken away: its strips to the pool on both
-	a.changeSchedule(func(f *scheduleFile, _ *bdText, _ schedPlaced) bool { f.removeDay(1); return true })
+	a.changeSchedule(func(f *production.Schedule, _ *production.Text, _ production.Placement) bool {
+		f.RemoveDay(1)
+		return true
+	})
 	waitFor(t, "b without day 2", func() bool { return strings.Join(days(b), "|") == "shed,kitchen" })
 }
 

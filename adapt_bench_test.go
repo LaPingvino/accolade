@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/LaPingvino/lexington/prose"
+	"github.com/LaPingvino/lexington/textfrag"
 )
 
 // The adaptation benchmark: public-domain pairs of a story and a period
@@ -358,7 +359,7 @@ func scriptPassages(script string, starts []string) ([]passage, []int) {
 			}
 			plain := strings.Join(cur, " ")
 			cur = nil
-			if ws := normWords(plain); len(ws) > 0 {
+			if ws := textfrag.Words(plain); len(ws) > 0 {
 				ps = append(ps, passage{Index: len(ps), Kind: prose.Para, Plain: plain, Words: ws})
 				sceneOf = append(sceneOf, k)
 			}

@@ -7,6 +7,8 @@ import (
 	"maps"
 	"slices"
 	"strings"
+
+	"github.com/LaPingvino/lexington/production"
 )
 
 // The breakdown shared while editing together (docs/COLLAB.md, question
@@ -28,7 +30,7 @@ import (
 const breakdownMap = "breakdown"
 
 // bdEntries are a breakdown's keys and values in the shared map.
-func bdEntries(f *breakdownFile) map[string]string {
+func bdEntries(f *production.Breakdown) map[string]string {
 	out := map[string]string{}
 	put := func(kind string, key, v any) {
 		k, _ := json.Marshal(key)
@@ -55,8 +57,8 @@ func bdEntries(f *breakdownFile) map[string]string {
 
 // bdFromEntries is the breakdown the shared map holds, in its keys'
 // order (the same on every peer).
-func bdFromEntries(m map[string]string) breakdownFile {
-	f := breakdownFile{Version: 1}
+func bdFromEntries(m map[string]string) production.Breakdown {
+	f := production.Breakdown{Version: 1}
 	for _, k := range slices.Sorted(maps.Keys(m)) {
 		kind, key, ok := strings.Cut(k, " ")
 		if !ok {
@@ -64,27 +66,27 @@ func bdFromEntries(m map[string]string) breakdownFile {
 		}
 		switch kind {
 		case "c":
-			var c bdCategory
+			var c production.Category
 			if json.Unmarshal([]byte(m[k]), &c) == nil {
 				f.Categories = append(f.Categories, c)
 			}
 		case "e":
-			var e bdElement
+			var e production.Element
 			if json.Unmarshal([]byte(m[k]), &e) == nil {
 				f.Elements = append(f.Elements, e)
 			}
 		case "t":
-			var t bdTag
+			var t production.Tag
 			if json.Unmarshal([]byte(key), &t) == nil {
 				f.Tags = append(f.Tags, t)
 			}
 		case "d":
-			var d bdSceneKey
+			var d production.SceneKey
 			if json.Unmarshal([]byte(key), &d) == nil {
 				f.Done = append(f.Done, d)
 			}
 		case "n":
-			var n bdNamed
+			var n production.Named
 			if json.Unmarshal([]byte(key), &n) == nil {
 				f.NotIntroduced = append(f.NotIntroduced, n)
 			}
@@ -94,7 +96,7 @@ func bdFromEntries(m map[string]string) breakdownFile {
 	// its own id): the first id is the element, the other's tags its own
 	same := map[string]string{} // id → the id it is the same as
 	first := map[string]string{}
-	var elements []bdElement
+	var elements []production.Element
 	for _, e := range f.Elements {
 		k := strings.ToLower(e.Category + "\x00" + e.Name)
 		if id, ok := first[k]; ok {
@@ -107,7 +109,7 @@ func bdFromEntries(m map[string]string) breakdownFile {
 	if len(same) > 0 {
 		f.Elements = elements
 		seen := map[string]bool{}
-		var tags []bdTag
+		var tags []production.Tag
 		for _, t := range f.Tags {
 			if id, ok := same[t.Element]; ok {
 				t.Element = id
@@ -149,12 +151,12 @@ func joinExtras(h sharer) {
 	}
 	if !s.session.HasMap(breakdownMap) {
 		if w.breakdownNow(); w.breakdown.err == nil {
-			w.breakdown.file = breakdownFile{Version: 1}
+			w.breakdown.file = production.Breakdown{Version: 1}
 		}
 	}
 	if !s.session.HasMap(scheduleMap) {
 		if w.scheduleNow(); w.schedule.err == nil {
-			w.schedule.file, w.schedule.undo = scheduleFile{Version: 1, Days: []schedDay{}}, nil
+			w.schedule.file, w.schedule.undo = production.Schedule{Version: 1, Days: []production.Day{}}, nil
 		}
 	}
 	takeSharedBreakdown(h)
@@ -163,7 +165,7 @@ func joinExtras(h sharer) {
 
 // shareBreakdownChange gives the shared map what a change of this
 // window's breakdown changed (saveBreakdown).
-func (w *docFile) shareBreakdownChange(f *breakdownFile) {
+func (w *docFile) shareBreakdownChange(f *production.Breakdown) {
 	s := w.shared
 	if s == nil || w.markdown || s.followOnly { // a viewer shares nothing (tableread_follow.go)
 		return
@@ -206,7 +208,7 @@ func takeSharedBreakdown(h sharer) {
 }
 
 // sameBreakdown reports whether two breakdowns hold the same.
-func sameBreakdown(a, b *breakdownFile) bool { return maps.Equal(bdEntries(a), bdEntries(b)) }
+func sameBreakdown(a, b *production.Breakdown) bool { return maps.Equal(bdEntries(a), bdEntries(b)) }
 
 // The schedule shared (the same way): a key per shoot day (its date, call
 // and notes, and its place among the days) and one per strip, by its
@@ -266,7 +268,7 @@ func placesBetween(had []float64, ok []bool) []float64 {
 
 // schedEntries are a schedule's keys and values in the shared map, its
 // places kept from was (the map as it is) where they still hold.
-func schedEntries(f *scheduleFile, was map[string]string) map[string]string {
+func schedEntries(f *production.Schedule, was map[string]string) map[string]string {
 	out := map[string]string{}
 	if f.Pool != "" {
 		out["p"] = f.Pool
@@ -284,8 +286,8 @@ func schedEntries(f *scheduleFile, was map[string]string) map[string]string {
 		}
 		return 0, false
 	}
-	dayKey := func(d schedDay) string { return "y " + d.ID }
-	stripKey := func(s schedStrip) string { k, _ := json.Marshal(s.bdSceneKey); return "s " + string(k) }
+	dayKey := func(d production.Day) string { return "y " + d.ID }
+	stripKey := func(s production.Strip) string { k, _ := json.Marshal(s.SceneKey); return "s " + string(k) }
 	var dh []float64
 	var dok []bool
 	for _, d := range f.Days {
@@ -313,8 +315,8 @@ func schedEntries(f *scheduleFile, was map[string]string) map[string]string {
 }
 
 // schedFromEntries is the schedule the shared map holds.
-func schedFromEntries(m map[string]string) scheduleFile {
-	f := scheduleFile{Version: 1, Days: []schedDay{}, Pool: m["p"]}
+func schedFromEntries(m map[string]string) production.Schedule {
+	f := production.Schedule{Version: 1, Days: []production.Day{}, Pool: m["p"]}
 	type at struct {
 		at  float64
 		key string
@@ -331,7 +333,7 @@ func schedFromEntries(m map[string]string) scheduleFile {
 	var days []at
 	dayAt := map[string]schedDayEntry{}
 	strips := map[string][]at{}
-	stripOf := map[string]schedStrip{}
+	stripOf := map[string]production.Strip{}
 	for k, v := range m {
 		kind, key, _ := strings.Cut(k, " ")
 		switch kind {
@@ -343,17 +345,17 @@ func schedFromEntries(m map[string]string) scheduleFile {
 			}
 		case "s":
 			var e schedStripEntry
-			var sk bdSceneKey
+			var sk production.SceneKey
 			if json.Unmarshal([]byte(v), &e) == nil && json.Unmarshal([]byte(key), &sk) == nil {
 				strips[e.Day] = append(strips[e.Day], at{e.At, key})
-				stripOf[key] = schedStrip{bdSceneKey: sk, Start: e.Start, Sum: e.Sum, Set: e.Set}
+				stripOf[key] = production.Strip{SceneKey: sk, Start: e.Start, Sum: e.Sum, Set: e.Set}
 			}
 		}
 	}
 	slices.SortFunc(days, less)
 	for _, d := range days {
 		e := dayAt[d.key]
-		day := schedDay{ID: d.key, Date: e.Date, Call: e.Call, Notes: e.Notes, Strips: []schedStrip{}}
+		day := production.Day{ID: d.key, Date: e.Date, Call: e.Call, Notes: e.Notes, Strips: []production.Strip{}}
 		ss := strips[d.key]
 		slices.SortFunc(ss, less)
 		for _, s := range ss {
@@ -382,7 +384,7 @@ func (w *docFile) shareScheduleAnew() {
 
 // shareScheduleChange gives the shared map what a change of this window's
 // schedule changed (writeSchedule).
-func (w *docFile) shareScheduleChange(f *scheduleFile) {
+func (w *docFile) shareScheduleChange(f *production.Schedule) {
 	s := w.shared
 	if s == nil || w.markdown || s.followOnly { // a viewer shares nothing (tableread_follow.go)
 		return

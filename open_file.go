@@ -15,6 +15,7 @@ import (
 
 	lb "github.com/LaPingvino/lexington/bundle"
 	"github.com/LaPingvino/lexington/lex"
+	"github.com/LaPingvino/lexington/production"
 	"github.com/LaPingvino/lexington/rules"
 	"github.com/LaPingvino/lexington/versions"
 )
@@ -38,10 +39,10 @@ type opened struct {
 	imported          bool
 	source, from      string
 	suggested         string
-	sets              []lex.RevisionSet // a Final Draft file's revisions, oldest first
-	marks             []versions.Mark   // and the marks on its text
-	tags              breakdownFile     // breakdown tags it came with (Celtx's, Final Draft's, Beat's)
-	tagsFrom, tagsWhy string            // whose tags; why Beat's could not be read
+	sets              []lex.RevisionSet    // a Final Draft file's revisions, oldest first
+	marks             []versions.Mark      // and the marks on its text
+	tags              production.Breakdown // breakdown tags it came with (Celtx's, Final Draft's, Beat's)
+	tagsFrom, tagsWhy string               // whose tags; why Beat's could not be read
 	// said is what the status line says of it, a sentence each
 	said []string
 	// a PDF's: its readings in doubt noted (import notes), a speech and
@@ -133,9 +134,13 @@ func (w *docFile) readFile(path string, pdf pdfRead) (opened, error) {
 	case s.ownFormat != "" && !layered(s.carried).hasFormat(s.ownFormat):
 		r.said = append(r.said, T("This script's format, %s, is not here: it is shown as a screenplay", s.ownFormat))
 	}
-	if !s.markdown && strings.Contains(s.text, beatMarker) { // Beat's tags (breakdown_io.go)
+	if !s.markdown && strings.Contains(s.text, production.BeatMarker) { // Beat's tags (breakdown_io.go)
 		conf := layered(s.carried)
-		r.tags, _, r.tagsWhy = beatBreakdown(s.text, conf.starts(w.languageFor(conf, s.lang)))
+		var err error
+		r.tags, _, err = production.BeatBreakdown(s.text, breakdownScript(s.text, conf.starts(w.languageFor(conf, s.lang))))
+		if err != nil {
+			r.tagsWhy = err.Error() // untranslated, as before
+		}
 		r.tagsFrom = "Beat"
 	}
 	return r, nil
@@ -365,12 +370,12 @@ func (w *docFile) keepOpened(text string, r opened, src []byte, warn bool) (stri
 // mergeBreakdown adds o's tags to the script's breakdown, written where
 // its extras are; how many were added. A breakdown that cannot be read
 // is never written over.
-func (w *docFile) mergeBreakdown(o breakdownFile) (int, error) {
+func (w *docFile) mergeBreakdown(o production.Breakdown) (int, error) {
 	f, err := readBreakdown(w.extrasHome())
 	if err != nil {
 		return 0, err
 	}
-	n := f.merge(o)
+	n := f.Merge(o)
 	if n == 0 {
 		return 0, nil
 	}

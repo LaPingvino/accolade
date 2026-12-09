@@ -7,6 +7,10 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/LaPingvino/lexington/production"
+
+	"github.com/LaPingvino/lexington/textfrag"
+
 	"github.com/LaPingvino/lexington/lex"
 	lexreport "github.com/LaPingvino/lexington/report"
 )
@@ -58,7 +62,7 @@ type stageRow struct {
 	elem     string
 	wi, wj   int
 	category string
-	lost     bdTag
+	lost     production.Tag
 }
 
 // goRow is a row that goes to line.
@@ -73,22 +77,22 @@ func rangeRow(text, cat string, start, end int) stageRow {
 
 // breakdownCountLine is the stage's count: how much is broken down, the
 // lost tags.
-func breakdownCountLine(f *breakdownFile, bt *bdText, ps []placed) string {
-	prog := f.progress(bt)
+func breakdownCountLine(f *production.Breakdown, bt *production.Text, ps []production.Placed) string {
+	prog := f.Progress(bt)
 	lost := 0
 	for _, x := range ps {
-		if x.lost {
+		if x.Lost {
 			lost++
 		}
 	}
 	var parts []string
 	switch {
-	case prog.total == 0:
+	case prog.Total == 0:
 		parts = append(parts, T("No scenes to break down yet"))
-	case prog.done == prog.total:
-		parts = append(parts, T("100% broken down"), TN(prog.total, "%d scene", "%d scenes"))
+	case prog.Done == prog.Total:
+		parts = append(parts, T("100% broken down"), TN(prog.Total, "%d scene", "%d scenes"))
 	default:
-		parts = append(parts, T("%d%% broken down", prog.percent()), T("%s to go", TN(prog.total-prog.done, "%d scene", "%d scenes")))
+		parts = append(parts, T("%d%% broken down", prog.Percent()), T("%s to go", TN(prog.Total-prog.Done, "%d scene", "%d scenes")))
 	}
 	if lost > 0 {
 		parts = append(parts, TN(lost, "%d lost tag", "%d lost tags"))
@@ -100,17 +104,17 @@ func breakdownCountLine(f *breakdownFile, bt *bdText, ps []placed) string {
 // scene, its cast and location, its elements by category, the
 // suggestions, the lost tags (rs: its report, nil while measuring;
 // numbers: the cast's numbers).
-func breakdownStageRows(f *breakdownFile, bt *bdText, ps []placed, sc int, rs *lexreport.Scene, numbers map[string]int) []stageRow {
+func breakdownStageRows(f *production.Breakdown, bt *production.Text, ps []production.Placed, sc int, rs *lexreport.Scene, numbers map[string]int) []stageRow {
 	if sc < 0 {
 		return []stageRow{{kind: stageNote, text: T("No scenes yet: a breakdown lists each scene's cast and elements.")}}
 	}
-	s := bt.scenes[sc]
-	title := T("Scene %s", s.label)
-	if f.isDone(s) {
+	s := bt.Scenes[sc]
+	title := T("Scene %s", s.Label)
+	if f.IsDone(s) {
 		title += T(" · done")
 	}
 	out := []stageRow{{kind: stageCaption, text: title}}
-	head := s.heading
+	head := s.Heading
 	if rs != nil {
 		head += " · " + rs.Eighths.String()
 		if rs.Eighths.Pages() == 0 {
@@ -121,8 +125,8 @@ func breakdownStageRows(f *breakdownFile, bt *bdText, ps []placed, sc int, rs *l
 	} else {
 		head += T(" · measuring…")
 	}
-	out = append(out, goRow(head, "", s.line))
-	if s.omitted {
+	out = append(out, goRow(head, "", s.Line))
+	if s.Omitted {
 		return append(out, stageRow{kind: stageNote, text: T("OMITTED: nothing to break down.")})
 	}
 	if rs != nil && rs.Location != "" {
@@ -130,7 +134,7 @@ func breakdownStageRows(f *breakdownFile, bt *bdText, ps []placed, sc int, rs *l
 		if more := strings.Join(slices.DeleteFunc([]string{rs.Place, rs.Time}, func(x string) bool { return x == "" }), ", "); more != "" {
 			where += " (" + more + ")"
 		}
-		out = append(out, goRow(T("Location: %s", where), "Location", s.line))
+		out = append(out, goRow(T("Location: %s", where), "Location", s.Line))
 	}
 
 	// the cast: who speaks (the cues), then who is tagged
@@ -143,21 +147,21 @@ func breakdownStageRows(f *breakdownFile, bt *bdText, ps []placed, sc int, rs *l
 			if n := numbers[name]; n > 0 {
 				label = strconv.Itoa(n) + " " + label
 			}
-			castRows = append(castRows, goRow(label, lex.CastCategory, s.line))
+			castRows = append(castRows, goRow(label, lex.CastCategory, s.Line))
 		}
 	}
 	// who is introduced in capitals in the action (breakdown_cast.go)
-	in, counts := f.introducedIn(bt, sc)
+	in, counts := f.IntroducedIn(bt, sc)
 	for k, x := range in {
-		if seen[x.name] {
+		if seen[x.Name] {
 			continue
 		}
-		seen[x.name] = true
-		r := rangeRow(T("%s (introduced)", x.name), lex.CastCategory, x.start, x.end)
-		r.own, r.ownLabel, r.ownTip, r.name, r.scene = ownNotCast, T("Not Cast Here"), T("Not this scene's cast: %s", x.name), x.name, sc
+		seen[x.Name] = true
+		r := rangeRow(T("%s (introduced)", x.Name), lex.CastCategory, x.Start, x.End)
+		r.own, r.ownLabel, r.ownTip, r.name, r.scene = ownNotCast, T("Not Cast Here"), T("Not this scene's cast: %s", x.Name), x.Name, sc
 		if !counts[k] {
-			r.text, r.own, r.ownLabel, r.ownTip = T("%s (introduced, not counted)", x.name), ownCount, T("Count as Cast"), T("Count %s as this scene's cast", x.name)
-		} else if n := numbers[x.name]; n > 0 {
+			r.text, r.own, r.ownLabel, r.ownTip = T("%s (introduced, not counted)", x.Name), ownCount, T("Count as Cast"), T("Count %s as this scene's cast", x.Name)
+		} else if n := numbers[x.Name]; n > 0 {
 			r.text = strconv.Itoa(n) + " " + r.text
 		}
 		castRows = append(castRows, r)
@@ -167,13 +171,13 @@ func breakdownStageRows(f *breakdownFile, bt *bdText, ps []placed, sc int, rs *l
 	tagged := map[string]bool{} // the elements tagged in the scene
 	for k := range ps {
 		x := ps[k]
-		if x.lost || x.scene != sc {
+		if x.Lost || x.Scene != sc {
 			continue
 		}
-		tagged[x.element.ID] = true
-		c, _ := f.category(x.element.Category)
+		tagged[x.Element.ID] = true
+		c, _ := f.CategoryOf(x.Element.Category)
 		if c.Name == lex.CastCategory {
-			name := castName(x.element.shown())
+			name := production.CastName(x.Element.Shown())
 			if seen[name] {
 				continue
 			}
@@ -182,14 +186,14 @@ func breakdownStageRows(f *breakdownFile, bt *bdText, ps []placed, sc int, rs *l
 			if n := numbers[name]; n > 0 {
 				label = strconv.Itoa(n) + " " + name
 			}
-			castRows = append(castRows, rangeRow(label, lex.CastCategory, x.start, x.end))
+			castRows = append(castRows, rangeRow(label, lex.CastCategory, x.Start, x.End))
 			continue
 		}
 		if _, ok := groups[c.Name]; !ok {
 			order = append(order, c.Name)
 		}
-		r := rangeRow(x.element.shown(), c.Name, x.start, x.end)
-		r.own, r.ownLabel, r.ownTip, r.elem = ownRename, T("Rename…"), T("Rename “%s”", x.element.shown()), x.element.ID
+		r := rangeRow(x.Element.Shown(), c.Name, x.Start, x.End)
+		r.own, r.ownLabel, r.ownTip, r.elem = ownRename, T("Rename…"), T("Rename “%s”", x.Element.Shown()), x.Element.ID
 		groups[c.Name] = append(groups[c.Name], r)
 	}
 	out = append(out, stageRow{kind: stageCaption, text: T("Cast Members")})
@@ -201,7 +205,7 @@ func breakdownStageRows(f *breakdownFile, bt *bdText, ps []placed, sc int, rs *l
 		out = append(out, stageRow{kind: stageNote, text: T("Introduced: named in capitals in the action, a character the script knows. Not Cast Here leaves one out of this scene's cast.")})
 	}
 	rank := map[string]int{}
-	for i, c := range f.categories() {
+	for i, c := range f.AllCategories() {
 		rank[c.Name] = i
 	}
 	slices.SortStableFunc(order, func(a, b string) int { return rank[a] - rank[b] })
@@ -215,19 +219,19 @@ func breakdownStageRows(f *breakdownFile, bt *bdText, ps []placed, sc int, rs *l
 
 	// suggestions: elements tagged elsewhere whose words this scene has
 	var sugg []stageRow
-	lo, hi := bt.sceneWords(sc)
+	lo, hi := bt.SceneWords(sc)
 	for _, e := range f.Elements {
 		if tagged[e.ID] {
 			continue
 		}
-		c, _ := f.category(e.Category)
+		c, _ := f.CategoryOf(e.Category)
 		if c.Name == lex.CastCategory {
 			continue
 		}
-		want := normWords(e.Name)
+		want := textfrag.Words(e.Name)
 		for i := lo; len(want) > 0 && i+len(want) <= hi; i++ {
-			if bt.wordsAt(i, want) {
-				r := stageRow{kind: stageItem, text: T("Tag “%s” here (%s)", e.shown(), c.Name), cat: c.Name, line: -1, day: -2, scene: -1,
+			if bt.WordsAt(i, want) {
+				r := stageRow{kind: stageItem, text: T("Tag “%s” here (%s)", e.Shown(), c.Name), cat: c.Name, line: -1, day: -2, scene: -1,
 					own: ownTagHere, wi: i, wj: i + len(want), category: e.Category}
 				sugg = append(sugg, r)
 				break
@@ -242,15 +246,15 @@ func breakdownStageRows(f *breakdownFile, bt *bdText, ps []placed, sc int, rs *l
 	// lost tags, anywhere
 	var lost []stageRow
 	for _, x := range ps {
-		if !x.lost {
+		if !x.Lost {
 			continue
 		}
-		where := x.tag.Scene
+		where := x.Tag.Scene
 		if where == "" {
-			where = strings.ToUpper(x.tag.Heading)
+			where = strings.ToUpper(x.Tag.Heading)
 		}
-		lost = append(lost, stageRow{kind: stageItem, text: T("Lost: “%s” (%s), scene %s: its words are gone", x.words, x.element.Category, where),
-			line: -1, day: -2, scene: -1, own: ownLost, lost: x.tag})
+		lost = append(lost, stageRow{kind: stageItem, text: T("Lost: “%s” (%s), scene %s: its words are gone", x.Words, x.Element.Category, where),
+			line: -1, day: -2, scene: -1, own: ownLost, lost: x.Tag})
 	}
 	if len(lost) > 0 {
 		out = append(out, stageRow{kind: stageCaption, text: T("Lost tags (a tap removes one)")})
@@ -262,14 +266,14 @@ func breakdownStageRows(f *breakdownFile, bt *bdText, ps []placed, sc int, rs *l
 // scheduleStageRows are the Schedule stage's rows: the shoot days, the
 // strips changed since they were scheduled (flag tells), the strips
 // lost; eighths nil while measuring. flagged is how many are.
-func scheduleStageRows(f *scheduleFile, bt *bdText, pl schedPlaced, eighths []lex.Eighths, flag func(sc int) stripFlag) (out []stageRow, flagged int) {
+func scheduleStageRows(f *production.Schedule, bt *production.Text, pl production.Placement, eighths []lex.Eighths, flag func(sc int) stripFlag) (out []stageRow, flagged int) {
 	type flaggedStrip struct {
 		sc, day int
 		flag    stripFlag
 	}
 	var flags []flaggedStrip
 	for d := range f.Days {
-		for _, sc := range pl.scenesOf(d) {
+		for _, sc := range pl.ScenesOf(d) {
 			if fl := flag(sc); fl.changed {
 				flags = append(flags, flaggedStrip{sc, d, fl})
 			}
@@ -280,10 +284,10 @@ func scheduleStageRows(f *scheduleFile, bt *bdText, pl schedPlaced, eighths []le
 	}
 	out = append(out, stageRow{kind: stageCaption, text: T("Shoot days")})
 	for d, day := range f.Days {
-		scenes := pl.scenesOf(d)
+		scenes := pl.ScenesOf(d)
 		parts := []string{dayLabel(d, day), TN(len(scenes), "%d scene", "%d scenes")}
 		if eighths != nil {
-			parts = append(parts, lengthText(dayLength(scenes, eighths)))
+			parts = append(parts, lengthText(production.DayLength(scenes, eighths)))
 		} else {
 			parts = append(parts, T("measuring…"))
 		}
@@ -299,22 +303,22 @@ func scheduleStageRows(f *scheduleFile, bt *bdText, pl schedPlaced, eighths []le
 			out = append(out, stageRow{kind: stageItem, text: label, ink: x.flag.in, line: -1, day: x.day, scene: x.sc})
 		}
 	}
-	if len(pl.lost) > 0 {
-		out = append(out, stageRow{kind: stageNote, text: T("%s lost: their scenes are gone (the stripboard lists them).", TN(len(pl.lost), "%d strip", "%d strips"))})
+	if len(pl.Lost) > 0 {
+		out = append(out, stageRow{kind: stageNote, text: T("%s lost: their scenes are gone (the stripboard lists them).", TN(len(pl.Lost), "%d strip", "%d strips"))})
 	}
 	return out, len(flags)
 }
 
 // flagOfIn is scene sc's strip's flag: changed since it was scheduled,
 // and in which revision where the schedule's measures are of text.
-func flagOfIn(d *docFile, text string, f *scheduleFile, bt *bdText, p schedPlaced, sc int) stripFlag {
-	changed, since := f.changed(bt, p, sc)
+func flagOfIn(d *docFile, text string, f *production.Schedule, bt *production.Text, p production.Placement, sc int) stripFlag {
+	changed, since := f.Changed(bt, p, sc)
 	if !changed {
 		return stripFlag{}
 	}
 	var in string
 	if d.schedule.rep != nil && sameString(d.schedule.measuredFor, text) {
-		in = sceneChangedIn(bt, sc, d.schedule.marks, since, d.revisionOrder())
+		in = production.SceneChangedIn(bt, sc, d.schedule.marks, since, d.revisionOrder())
 	}
 	return stripFlag{true, in}
 }
@@ -325,32 +329,32 @@ func flagOfIn(d *docFile, text string, f *scheduleFile, bt *bdText, p schedPlace
 // action as its cast, or not (breakdown_cast.go).
 func setIntroducedIn(s breakdownFront, name string, sc int, cast bool) {
 	f, bt, _ := s.breakdownNowFound()
-	if sc < 0 || sc >= len(bt.scenes) {
+	if sc < 0 || sc >= len(bt.Scenes) {
 		return
 	}
-	f.setIntroduced(name, bt.scenes[sc], cast)
+	f.SetIntroduced(name, bt.Scenes[sc], cast)
 	s.saveBreakdown()
 	if cast {
-		s.setStatus(T("%s counts as cast in scene %s", name, bt.scenes[sc].label))
+		s.setStatus(T("%s counts as cast in scene %s", name, bt.Scenes[sc].Label))
 	} else {
-		s.setStatus(T("%s is not cast in scene %s", name, bt.scenes[sc].label))
+		s.setStatus(T("%s is not cast in scene %s", name, bt.Scenes[sc].Label))
 	}
 }
 
 // setElementShortIn gives an element its short name ("": the words).
 func setElementShortIn(s breakdownFront, id, short string) {
 	f, _, _ := s.breakdownNowFound()
-	if !f.setShort(id, short) {
+	if !f.SetShort(id, short) {
 		return
 	}
 	s.saveBreakdown()
-	if e, ok := f.element(id); ok {
-		s.setStatus(T("Renamed to %q", e.shown()))
+	if e, ok := f.Element(id); ok {
+		s.setStatus(T("Renamed to %q", e.Shown()))
 	}
 }
 
 // removeLostTagIn takes a lost tag away.
-func removeLostTagIn(s breakdownFront, t bdTag) {
+func removeLostTagIn(s breakdownFront, t production.Tag) {
 	f, _, _ := s.breakdownNowFound()
 	for k, x := range f.Tags {
 		if x == t {
@@ -358,16 +362,16 @@ func removeLostTagIn(s breakdownFront, t bdTag) {
 			break
 		}
 	}
-	f.pruneElements()
+	f.PruneElements()
 	s.saveBreakdown()
 }
 
 // tagWordsAsIn tags words [i, j) of the text as found now as category.
 func tagWordsAsIn(s breakdownFront, i, j int, category string) {
 	_, bt, _ := s.breakdownNowFound()
-	if j > len(bt.words) {
+	if j > len(bt.Words) {
 		return
 	}
-	s.scriptEditor().Select(bt.words[i].start, bt.words[j-1].end)
+	s.scriptEditor().Select(bt.Words[i].Start, bt.Words[j-1].End)
 	tagSelectionIn(s, category, "")
 }

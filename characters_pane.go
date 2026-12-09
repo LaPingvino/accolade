@@ -8,6 +8,8 @@ import (
 	"image/color"
 	"strings"
 
+	"github.com/LaPingvino/lexington/production"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
@@ -215,7 +217,7 @@ func (p *charactersPane) readCast(text string) {
 	}
 	p.castBusy = true
 	job := w.layoutJob()
-	f, bt, ps := w.breakdownNowFound() // the cast numbers as Production's (breakdown_cast.go)
+	f, bt, ps := w.breakdownNowFound() // the cast numbers as Production's (production.ReportWith)
 	file := *f
 	inBackground(func() map[string]int {
 		r, err := scriptReport(text, job)
@@ -223,8 +225,8 @@ func (p *charactersPane) readCast(text string) {
 			return nil
 		}
 		out := map[string]int{}
-		if sameString(bt.text, text) {
-			r, bd := productionReport(&file, ps, bt, r)
+		if sameString(bt.Content, text) {
+			r, bd := production.ReportWith(&file, ps, bt, r)
 			for name, n := range r.CastNumbers(bd) {
 				out[charKey(name)] = n
 			}

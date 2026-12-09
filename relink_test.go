@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LaPingvino/lexington/textfrag"
+
 	"fyne.io/fyne/v2"
 
 	"github.com/LaPingvino/accolade/internal/editor"
@@ -77,7 +79,7 @@ func TestRelinkLengthens(t *testing.T) {
 	old := passagesOf(sourceStory)
 	at := passageNamed(t, old, "She opened")
 	d, _ := fragmentFor(newLinkMatcher(old), wholeSpan(at, at))
-	script := "INT. HOUSE - NIGHT\n\n" + fragmentNote("", []textDirective{d}) + "\n"
+	script := "INT. HOUSE - NIGHT\n\n" + fragmentNote("", []textfrag.Directive{d}) + "\n"
 	story := strings.Replace(sourceStory, "## Chapter 1\n", "## Chapter 1\n\nShe waited for the rain.\n", 1)
 	nw := passagesOf(story)
 	if mt := newLinkMatcher(nw).matchRef(linkRef{Dir: d}); mt.Kind != linkAmbiguous {
@@ -108,7 +110,7 @@ func TestRelinkImpossible(t *testing.T) {
 	if !unique {
 		t.Fatal("not unique to start with")
 	}
-	script := "INT. HOUSE - NIGHT\n\n" + fragmentNote("", []textDirective{d}) + "\n"
+	script := "INT. HOUSE - NIGHT\n\n" + fragmentNote("", []textfrag.Directive{d}) + "\n"
 	twice := passagesOf(story + "\n" + story)
 	if edits, c, _, _ := relinkFixes(script, old, twice); len(edits) != 0 {
 		t.Fatalf("alike: %+v %v", c, edits)
@@ -147,7 +149,7 @@ func TestRelinkWeakLeavesScript(t *testing.T) {
 	lm := newLinkMatcher(old)
 	for _, p := range []int{2, 3} {
 		d, _ := fragmentFor(lm, wholeSpan(p, p))
-		script.WriteString(fragmentNote("", []textDirective{d}) + "\n\n")
+		script.WriteString(fragmentNote("", []textfrag.Directive{d}) + "\n\n")
 	}
 	text := script.String()
 	edits, c, _, g := relinkFixes(text, old, nw)
@@ -216,7 +218,7 @@ func TestRelinkRewordedRun(t *testing.T) {
 	var script strings.Builder
 	for k := range old {
 		d, _ := fragmentFor(lm, wholeSpan(k, k))
-		script.WriteString(fragmentNote("", []textDirective{d}) + "\n\n")
+		script.WriteString(fragmentNote("", []textfrag.Directive{d}) + "\n\n")
 	}
 	text := script.String()
 	edits, c, _, g := relinkFixes(text, old, nw)
@@ -269,7 +271,7 @@ func TestRelinkAnotherSource(t *testing.T) {
 	script.WriteString("INT. HOUSE - DAY\n\n")
 	for k := range 10 { // half-adapted: the first ten passages linked
 		d, _ := fragmentFor(lm, wholeSpan(k, k))
-		script.WriteString(fragmentNote("", []textDirective{d}) + "\n\n")
+		script.WriteString(fragmentNote("", []textfrag.Directive{d}) + "\n\n")
 	}
 	w, p := sourceWindow(t, script.String(), story)
 	w.sourcePane().follow()
@@ -428,7 +430,7 @@ func TestAlignPassages(t *testing.T) {
 // nearly reports whether a passage's words are b's, or nearly (as a
 // near link finds them: a quarter of them edited).
 func nearly(a, b string) bool {
-	wa, wb := normWords(a), normWords(b)
+	wa, wb := textfrag.Words(a), textfrag.Words(b)
 	limit := max(1, len(wa)/4)
 	return prefixDistance(wa, wb, limit) <= limit || prefixDistance(wb, wa, limit) <= limit // either way, as a near link's words
 }
@@ -486,7 +488,7 @@ func TestRelinkProperty(t *testing.T) {
 		var linkIDs []int
 		for i := range ps {
 			if d, unique := fragmentFor(lm, wholeSpan(i, i)); unique {
-				script.WriteString(fragmentNote("", []textDirective{d}) + "\n\n")
+				script.WriteString(fragmentNote("", []textfrag.Directive{d}) + "\n\n")
 				linkIDs = append(linkIDs, paras[i].id)
 			}
 		}
