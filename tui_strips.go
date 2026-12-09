@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/LaPingvino/lexington/production"
+
 	"github.com/LaPingvino/lexington/lex"
 	lexreport "github.com/LaPingvino/lexington/report"
 )
@@ -95,10 +97,10 @@ func (t *tuiSession) boardEnv(e *cmdEnv) {
 	if at := b.list.at; at >= 0 && at < len(b.rows) && b.rows[at].scene >= 0 {
 		sc := b.rows[at].scene
 		st.selected, st.day = true, b.rows[at].day
-		st.up = st.day > 0 || st.day == 0 && p.at[sc] > 0 || st.day < 0 && len(f.Days) > 0
+		st.up = st.day > 0 || st.day == 0 && p.At[sc] > 0 || st.day < 0 && len(f.Days) > 0
 		st.down = st.day >= 0
 		_, bt, _ := scheduleFoundIn(t)
-		st.flag, _ = f.changed(bt, p, sc)
+		st.flag, _ = f.Changed(bt, p, sc)
 	} else if at >= 0 && at < len(b.rows) {
 		st.day = b.rows[at].day
 	}
@@ -175,7 +177,7 @@ func (t *tuiSession) boardDo(id string) error {
 			dd := days[i]
 			at := 0
 			if dd >= 0 {
-				at = len(p.scenesOf(dd))
+				at = len(p.ScenesOf(dd))
 			}
 			moveStripIn(t, r.scene, dd, at)
 			again(stripMovedSaid(t, r.scene), r.scene, -1)
@@ -204,7 +206,7 @@ func (t *tuiSession) boardDo(id string) error {
 	case "strips.open":
 		if needStrip() {
 			t.list = nil
-			t.goToLine(bt.scenes[r.scene].line)
+			t.goToLine(bt.Scenes[r.scene].Line)
 		}
 	case "strips.close":
 		t.list = nil
@@ -225,7 +227,7 @@ func (t *tuiSession) showStrips(sc, d int) {
 	}
 	strips := t.measuredStrips()
 	f, bt, p := scheduleFoundIn(t)
-	eighths := make([]lex.Eighths, len(bt.scenes))
+	eighths := make([]lex.Eighths, len(bt.Scenes))
 	for i, s := range strips {
 		if s != nil && i < len(eighths) {
 			eighths[i] = s.Eighths
@@ -233,13 +235,13 @@ func (t *tuiSession) showStrips(sc, d int) {
 	}
 	flagged := 0
 	for dd := range f.Days {
-		for _, s := range p.scenesOf(dd) {
-			if ch, _ := f.changed(bt, p, s); ch {
+		for _, s := range p.ScenesOf(dd) {
+			if ch, _ := f.Changed(bt, p, s); ch {
 				flagged++
 			}
 		}
 	}
-	l := &tuiList{title: cmd("production.stripboard").labelIn(t.cmdEnv()) + " · " + scheduleCountLine(p.count(bt, eighths), flagged, len(p.lost)),
+	l := &tuiList{title: cmd("production.stripboard").labelIn(t.cmdEnv()) + " · " + scheduleCountLine(p.Count(bt, eighths), flagged, len(p.Lost)),
 		keys: T("Alt+Up/Down: move · m: to a day · u: unschedule · c: checked · a: add a day · e: edit the day · g: group · f: fold the days · z: undo · Enter: go there")}
 	var rows []stripRow
 	strip := func(s, day int) {
@@ -255,20 +257,20 @@ func (t *tuiSession) showStrips(sc, d int) {
 			}
 		}
 		if day >= 0 {
-			if ch, _ := f.changed(bt, p, s); ch {
+			if ch, _ := f.Changed(bt, p, s); ch {
 				text += "  ! " + T("Changed since scheduled: check")
 			}
 		}
 		if s == sc {
 			l.at = len(l.rows)
 		}
-		line := bt.scenes[s].line
+		line := bt.Scenes[s].Line
 		rows = append(rows, stripRow{day, s})
 		l.rows = append(l.rows, tuiRow{text: text, act: func() { t.goToLine(line) }})
 	}
 	for dd, day := range f.Days {
-		scenes := p.scenesOf(dd)
-		head := dayLabel(dd, day) + " · " + TN(len(scenes), "%d scene", "%d scenes") + " · " + lengthText(dayLength(scenes, eighths))
+		scenes := p.ScenesOf(dd)
+		head := dayLabel(dd, day) + " · " + TN(len(scenes), "%d scene", "%d scenes") + " · " + lengthText(production.DayLength(scenes, eighths))
 		if day.Notes != "" {
 			head += " · " + day.Notes
 		}
@@ -287,7 +289,7 @@ func (t *tuiSession) showStrips(sc, d int) {
 			strip(s, dd)
 		}
 	}
-	pool := f.pool(bt, p, strips)
+	pool := f.Unscheduled(bt, p, strips)
 	rows = append(rows, stripRow{-1, -1})
 	l.rows = append(l.rows, tuiRow{text: T("Unscheduled") + " · " + TN(len(pool), "%d scene", "%d scenes")})
 	for _, s := range pool {

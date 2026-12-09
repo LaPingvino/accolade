@@ -11,11 +11,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LaPingvino/lexington/production"
+
 	"github.com/LaPingvino/lexington/lex"
 	lexreport "github.com/LaPingvino/lexington/report"
 )
 
-// The schedule in the window (schedule.go has the file and the anchors):
+// The schedule in the window (production.Schedule has the file and the anchors):
 // read once per script, written at each change (Undo on the stripboard
 // takes the last change back; the text's Undo does not), and measured in
 // the background once per text while the stripboard or the Schedule stage
@@ -25,9 +27,9 @@ import (
 // scheduleState is the script's schedule and what it was measured with.
 type scheduleState struct {
 	key  string // what the file was read for (breakdownKey)
-	file scheduleFile
+	file production.Schedule
 	err  error
-	undo *scheduleFile // the file before the last change on the board
+	undo *production.Schedule // the file before the last change on the board
 
 	measuredFor string // the text measured
 	pendingFor  string // the text being measured
@@ -46,7 +48,7 @@ type scheduleState struct {
 }
 
 // scheduleNow is the script's schedule, read again if need be.
-func (w *docFile) scheduleNow() *scheduleFile {
+func (w *docFile) scheduleNow() *production.Schedule {
 	if key := w.breakdownKey(); w.schedule.key != key {
 		f, err := readSchedule(w.extrasHome())
 		// measured again too (another script, or a new issue's marks); a
@@ -57,10 +59,10 @@ func (w *docFile) scheduleNow() *scheduleFile {
 }
 
 // scheduleFound is the schedule and its strips as found in the text now.
-func (w *MainWindow) scheduleFound() (*scheduleFile, *bdText, schedPlaced) {
+func (w *MainWindow) scheduleFound() (*production.Schedule, *production.Text, production.Placement) {
 	f := w.scheduleNow()
 	_, bt, _ := w.breakdownNowFound()
-	return f, bt, f.place(bt)
+	return f, bt, f.Place(bt)
 }
 
 // scheduleFront is a session that keeps a breakdown and a schedule.
@@ -72,12 +74,12 @@ type scheduleFront interface {
 
 // changeSchedule changes the schedule (change says whether it did) and
 // writes it, keeping the one before for the board's Undo.
-func (w *MainWindow) changeSchedule(change func(f *scheduleFile, bt *bdText, p schedPlaced) bool) bool {
+func (w *MainWindow) changeSchedule(change func(f *production.Schedule, bt *production.Text, p production.Placement) bool) bool {
 	return changeScheduleIn(w, change)
 }
 
 // changeScheduleIn is changeSchedule in either front end.
-func changeScheduleIn(s scheduleFront, change func(f *scheduleFile, bt *bdText, p schedPlaced) bool) bool {
+func changeScheduleIn(s scheduleFront, change func(f *production.Schedule, bt *production.Text, p production.Placement) bool) bool {
 	w := s.doc()
 	f, bt, p := scheduleFoundIn(s)
 	if err := w.schedule.err; err != nil { // never written over what could not be read
@@ -90,7 +92,7 @@ func changeScheduleIn(s scheduleFront, change func(f *scheduleFile, bt *bdText, 
 	if !change(f, bt, p) {
 		return false
 	}
-	f.prune(bt)
+	f.Prune(bt)
 	w.schedule.undo = &before
 	s.writeSchedule()
 	return true
@@ -134,7 +136,7 @@ func (w *docFile) keepSchedule(write func(rel string, v any) error) error {
 	f := w.scheduleNow()
 	f.Version = 1
 	if f.Days == nil {
-		f.Days = []schedDay{}
+		f.Days = []production.Day{}
 	}
 	err := write(scheduleName, f)
 	if err != nil {
@@ -144,11 +146,11 @@ func (w *docFile) keepSchedule(write func(rel string, v any) error) error {
 	return err
 }
 
-func cloneSchedule(f scheduleFile) scheduleFile {
+func cloneSchedule(f production.Schedule) production.Schedule {
 	out := f
-	out.Days = make([]schedDay, len(f.Days))
+	out.Days = make([]production.Day, len(f.Days))
 	for i, d := range f.Days {
-		d.Strips = append([]schedStrip{}, d.Strips...)
+		d.Strips = append([]production.Strip{}, d.Strips...)
 		out.Days[i] = d
 	}
 	return out
@@ -214,17 +216,17 @@ type scheduleMeasure struct {
 
 // measureScheduleOf measures text (laid out as job prints it) with its
 // breakdown: the reports' scenes, the strips, all issues' marks.
-func measureScheduleOf(text string, job exportJob, file *breakdownFile, bt *bdText, ps []placed, chain *revisionChain, lang string) scheduleMeasure {
+func measureScheduleOf(text string, job exportJob, file *production.Breakdown, bt *production.Text, ps []production.Placed, chain *revisionChain, lang string) scheduleMeasure {
 	var m scheduleMeasure
 	r, err := scriptReport(text, job)
 	if err != nil {
 		r = lexreport.Report{}
 	}
-	r, m.bd = productionReport(file, ps, bt, r)
+	r, m.bd = production.ReportWith(file, ps, bt, r)
 	m.rep = &r
-	m.toReport = reportScenes(bt, &r)
+	m.toReport = production.ReportScenes(bt, &r)
 	all := r.Strips(m.bd, lexreport.StripOptions{Lang: lang})
-	m.strips = make([]*lexreport.Strip, len(bt.scenes))
+	m.strips = make([]*lexreport.Strip, len(bt.Scenes))
 	for i, k := range m.toReport {
 		if k >= 0 && k < len(all) {
 			m.strips[i] = &all[k]
@@ -239,12 +241,12 @@ func measureScheduleOf(text string, job exportJob, file *breakdownFile, bt *bdTe
 }
 
 // took takes measure m of text as the schedule's.
-func (s *scheduleState) took(text string, bt *bdText, m scheduleMeasure) {
+func (s *scheduleState) took(text string, bt *production.Text, m scheduleMeasure) {
 	s.measuredFor, s.pendingFor = text, ""
 	s.rep, s.toReport, s.strips, s.breakdown, s.marks, s.set = m.rep, m.toReport, m.strips, m.bd, m.marks, m.set
-	heads := make([]int, len(bt.scenes))
-	for i, sc := range bt.scenes {
-		heads[i] = sc.line
+	heads := make([]int, len(bt.Scenes))
+	for i, sc := range bt.Scenes {
+		heads[i] = sc.Line
 	}
 	s.lens = map[string]int{}
 	for i, key := range headingKeys(strings.Split(text, "\n"), heads) {
@@ -288,7 +290,7 @@ type stripFlag struct {
 	in      string // the revision it changed in ("" none known)
 }
 
-func (w *MainWindow) flagOf(f *scheduleFile, bt *bdText, p schedPlaced, sc int) stripFlag {
+func (w *MainWindow) flagOf(f *production.Schedule, bt *production.Text, p production.Placement, sc int) stripFlag {
 	return flagOfIn(&w.docFile, w.textEditor.Text(), f, bt, p, sc)
 }
 
@@ -312,7 +314,7 @@ func (w *MainWindow) scheduleTitle() string {
 // report it is of (measured now if need be).
 func (w *MainWindow) lexScheduleFor(rep *lexreport.Report) lexreport.Schedule {
 	f, bt, p := scheduleFoundIn(w)
-	return f.lexSchedule(p, reportScenes(bt, rep))
+	return f.ReportSchedule(p, production.ReportScenes(bt, rep))
 }
 
 // exportICS saves the shoot days as an .ics file (the browser downloads
@@ -369,9 +371,9 @@ func (w *MainWindow) icsOf(r *lexreport.Report) ([]byte, int, error) {
 }
 
 // dayLabel is a day's head: "Day 2 · Tue 1 Dec · Call 07:00".
-func dayLabel(i int, d schedDay) string {
+func dayLabel(i int, d production.Day) string {
 	parts := []string{T("Day %d", i+1)}
-	if t := d.date(); !t.IsZero() {
+	if t := d.Time(); !t.IsZero() {
 		parts = append(parts, t.Format("Mon 2 Jan 2006"))
 	}
 	if d.Call != "" {
@@ -391,12 +393,12 @@ func lengthText(e lex.Eighths) string {
 
 // scheduleCountLine is the Schedule stage's count: "18 of 87 scenes on a
 // day · 3 days".
-func scheduleCountLine(c schedCount, flagged, lost int) string {
-	parts := []string{T("%d of %s on a day", c.scheduled, TN(c.total, "%d scene", "%d scenes")), TN(c.days, "%d day", "%d days")}
-	if c.total == 0 {
+func scheduleCountLine(c production.ScheduleCount, flagged, lost int) string {
+	parts := []string{T("%d of %s on a day", c.Scheduled, TN(c.Total, "%d scene", "%d scenes")), TN(c.Days, "%d day", "%d days")}
+	if c.Total == 0 {
 		parts[0] = T("No scenes to schedule yet")
-	} else if c.measured { // the scenes' pages as Export lays them out: the script's, OMITTED ones having none
-		parts[0] += " " + T("(%s of %s pages)", c.scheduledLen.String(), c.length.String())
+	} else if c.Measured { // the scenes' pages as Export lays them out: the script's, OMITTED ones having none
+		parts[0] += " " + T("(%s of %s pages)", c.ScheduledLength.String(), c.Length.String())
 	}
 	if flagged > 0 {
 		parts = append(parts, T("%s to check", TN(flagged, "%d changed scene", "%d changed scenes")))
@@ -408,7 +410,7 @@ func scheduleCountLine(c schedCount, flagged, lost int) string {
 }
 
 // sceneName is a scene as the board names it: "12 INT. KITCHEN - NIGHT".
-func sceneName(bt *bdText, sc int) string {
-	s := bt.scenes[sc]
-	return cmp.Or(s.label, fmt.Sprint(sc+1)) + " " + s.heading
+func sceneName(bt *production.Text, sc int) string {
+	s := bt.Scenes[sc]
+	return cmp.Or(s.Label, fmt.Sprint(sc+1)) + " " + s.Heading
 }

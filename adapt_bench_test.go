@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LaPingvino/lexington/textfrag"
+
 	"github.com/LaPingvino/accolade/internal/prose"
 )
 
@@ -358,7 +360,7 @@ func scriptPassages(script string, starts []string) ([]passage, []int) {
 			}
 			plain := strings.Join(cur, " ")
 			cur = nil
-			if ws := normWords(plain); len(ws) > 0 {
+			if ws := textfrag.Words(plain); len(ws) > 0 {
 				ps = append(ps, passage{Index: len(ps), Kind: prose.Para, Plain: plain, Words: ws})
 				sceneOf = append(sceneOf, k)
 			}

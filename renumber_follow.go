@@ -4,12 +4,14 @@ package main
 
 import (
 	"slices"
+
+	"github.com/LaPingvino/lexington/production"
 )
 
 // The breakdown and the schedule follow the scene numbers.
 //
 // A breakdown tag, a scene marked done and a strip name their scene by its
-// number first (bdSceneKey), and those are kept beside the script, outside
+// number first (production.SceneKey), and those are kept beside the script, outside
 // its undo. When the numbers change and nothing else does (Lock, Unlock's
 // Remove, Renumber, and Undo or Redo of any of them: the same headings in
 // the same order, OMITTED ones aside), each old number is renamed to the
@@ -46,7 +48,7 @@ func sceneSignature(text string, starts []string) (heads, nums, omitted []string
 			omitted = append(omitted, h.num)
 			continue
 		}
-		heads = append(heads, bdHeadingKey(h.bare(starts)))
+		heads = append(heads, production.HeadingKey(h.bare(starts)))
 		nums = append(nums, h.num)
 	}
 	return heads, nums, omitted
@@ -179,7 +181,7 @@ func (w *docFile) followNumbersIn(text string, anyway bool) {
 		}
 		nth[heads[i]]++
 	}
-	w.renameScenes(old.text, text, starts, func(k *bdSceneKey) bool {
+	w.renameScenes(old.text, text, starts, func(k *production.SceneKey) bool {
 		if k.Scene == "" {
 			if n, ok := given[place{k.Heading, k.Nth}]; ok {
 				k.Scene = n
@@ -201,7 +203,7 @@ func (w *docFile) followNumbersIn(text string, anyway bool) {
 // one not found, or a scene marked done, by rename (old number → new,
 // else heading and which of those it is). The texts before and after, for
 // finding them and for the strips' words.
-func (w *docFile) renameScenes(before, after string, starts []string, rename func(*bdSceneKey) bool) {
+func (w *docFile) renameScenes(before, after string, starts []string, rename func(*production.SceneKey) bool) {
 	var tagsChanged, stripsChanged bool
 	bf := w.breakdownNow()
 	hasTags := w.breakdown.err == nil && (len(bf.Tags) > 0 || len(bf.Done) > 0)
@@ -212,28 +214,28 @@ func (w *docFile) renameScenes(before, after string, starts []string, rename fun
 	}
 	oldBt, newBt := readBdText(before, starts), readBdText(after, starts)
 	// each old scene's place in the new text, OMITTED ones aside
-	pos := make([]int, len(oldBt.scenes))
+	pos := make([]int, len(oldBt.Scenes))
 	var kept []int
-	for j, sc := range newBt.scenes {
-		if !sc.omitted {
+	for j, sc := range newBt.Scenes {
+		if !sc.Omitted {
 			kept = append(kept, j)
 		}
 	}
 	k := 0
-	for i, sc := range oldBt.scenes {
+	for i, sc := range oldBt.Scenes {
 		pos[i] = -1
-		if !sc.omitted && k < len(kept) {
+		if !sc.Omitted && k < len(kept) {
 			pos[i] = kept[k]
 			k++
 		}
 	}
 	// renumbered sets a key found in old scene sc to the number it has now
-	renumbered := func(key *bdSceneKey, sc int) bool {
+	renumbered := func(key *production.SceneKey, sc int) bool {
 		if sc < 0 || pos[sc] < 0 { // not found: only a number is renamed (a heading's place may be stale)
 			return key.Scene != "" && rename(key)
 		}
-		n := newBt.scenes[pos[sc]].key.Scene
-		if n == oldBt.scenes[sc].key.Scene || n == key.Scene {
+		n := newBt.Scenes[pos[sc]].Key.Scene
+		if n == oldBt.Scenes[sc].Key.Scene || n == key.Scene {
 			return false
 		}
 		key.Scene = n
@@ -241,12 +243,12 @@ func (w *docFile) renameScenes(before, after string, starts []string, rename fun
 	}
 	if hasTags {
 		changed := false
-		for i, p := range oldBt.place(bf) {
-			sc := p.scene
-			if p.lost {
+		for i, p := range oldBt.Place(bf) {
+			sc := p.Scene
+			if p.Lost {
 				sc = -1
 			}
-			changed = renumbered(&bf.Tags[i].bdSceneKey, sc) || changed
+			changed = renumbered(&bf.Tags[i].SceneKey, sc) || changed
 		}
 		for i := range bf.Done {
 			changed = rename(&bf.Done[i]) || changed
@@ -257,19 +259,19 @@ func (w *docFile) renameScenes(before, after string, starts []string, rename fun
 	if !hasStrips {
 		return
 	}
-	follow := func(f *scheduleFile) bool {
-		p := f.place(oldBt)
+	follow := func(f *production.Schedule) bool {
+		p := f.Place(oldBt)
 		changed := false
 		for d := range f.Days {
 			for k := range f.Days[d].Strips {
 				st := &f.Days[d].Strips[k]
-				sc := p.days[d][k]
-				changed = renumbered(&st.bdSceneKey, sc) || changed
+				sc := p.Days[d][k]
+				changed = renumbered(&st.SceneKey, sc) || changed
 				if sc < 0 {
 					continue
 				}
-				if j := pos[sc]; j >= 0 && st.Sum != "" && st.Sum == oldBt.sceneSum(sc) {
-					if sum := newBt.sceneSum(j); sum != st.Sum {
+				if j := pos[sc]; j >= 0 && st.Sum != "" && st.Sum == oldBt.SceneSum(sc) {
+					if sum := newBt.SceneSum(j); sum != st.Sum {
 						st.Sum, changed = sum, true
 					}
 				}

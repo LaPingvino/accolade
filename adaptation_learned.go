@@ -8,6 +8,8 @@ import (
 	"sync"
 	"unicode/utf8"
 
+	"github.com/LaPingvino/lexington/textfrag"
+
 	"github.com/LaPingvino/accolade/internal/storyread"
 )
 
@@ -171,7 +173,7 @@ func splitList(s string) []string {
 }
 
 // nameKey is a name's words, for comparing: case and punctuation aside.
-func wordsKey(s string) string { return strings.Join(normWords(s), " ") }
+func wordsKey(s string) string { return strings.Join(textfrag.Words(s), " ") }
 
 // parseLearned reads the block's learned sections, leniently.
 func parseLearned(inside string) learned {
@@ -306,7 +308,7 @@ func (l *learned) dropNot(name string) {
 // placeKey is a place's words without a leading article, as storyread
 // matches them ("the house" is HOUSE).
 func placeKey(place string) string {
-	f := normWords(place)
+	f := textfrag.Words(place)
 	for len(f) > 1 && leadingArticles[f[0]] {
 		f = f[1:]
 	}

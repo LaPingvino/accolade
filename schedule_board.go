@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LaPingvino/lexington/production"
+
 	lexreport "github.com/LaPingvino/lexington/report"
 )
 
@@ -20,8 +22,8 @@ import (
 // addShootDayIn adds a day at the end.
 func addShootDayIn(s scheduleFront) {
 	var n int
-	changeScheduleIn(s, func(f *scheduleFile, _ *bdText, _ schedPlaced) bool {
-		n = f.newDay()
+	changeScheduleIn(s, func(f *production.Schedule, _ *production.Text, _ production.Placement) bool {
+		n = f.NewDay()
 		return true
 	})
 	s.setStatus(T("Day %d added: drag strips onto it, or select one and Move to Day %d", n+1, n+1))
@@ -31,11 +33,11 @@ func addShootDayIn(s scheduleFront) {
 // before its at-th strip; whether it moved.
 func moveStripIn(s scheduleFront, sc, d, at int) bool {
 	set := s.doc().currentSet()
-	return changeScheduleIn(s, func(f *scheduleFile, bt *bdText, p schedPlaced) bool {
-		if p.dayOf[sc] == d && (d < 0 || p.at[sc] == at) {
+	return changeScheduleIn(s, func(f *production.Schedule, bt *production.Text, p production.Placement) bool {
+		if p.DayOf[sc] == d && (d < 0 || p.At[sc] == at) {
 			return false
 		}
-		f.move(bt, p, sc, d, at, set)
+		f.Move(bt, p, sc, d, at, set)
 		return true
 	})
 }
@@ -44,31 +46,31 @@ func moveStripIn(s scheduleFront, sc, d, at int) bool {
 // unscheduled in their order (strips: as measured, nil not yet).
 func shiftStripIn(s scheduleFront, sc, dir int, strips []*lexreport.Strip) bool {
 	set := s.doc().currentSet()
-	return changeScheduleIn(s, func(f *scheduleFile, bt *bdText, p schedPlaced) bool {
-		return f.shift(bt, p, sc, dir, set, f.pool(bt, p, strips))
+	return changeScheduleIn(s, func(f *production.Schedule, bt *production.Text, p production.Placement) bool {
+		return f.Shift(bt, p, sc, dir, set, f.Unscheduled(bt, p, strips))
 	})
 }
 
 // stripMovedSaid says where scene sc's strip is now.
 func stripMovedSaid(s scheduleFront, sc int) string {
 	_, bt, p := scheduleFoundIn(s)
-	if sc < 0 || sc >= len(bt.scenes) {
+	if sc < 0 || sc >= len(bt.Scenes) {
 		return ""
 	}
-	if d := p.dayOf[sc]; d >= 0 {
-		return T("Scene %s on Day %d", bt.scenes[sc].label, d+1)
+	if d := p.DayOf[sc]; d >= 0 {
+		return T("Scene %s on Day %d", bt.Scenes[sc].Label, d+1)
 	}
-	return T("Scene %s unscheduled", bt.scenes[sc].label)
+	return T("Scene %s unscheduled", bt.Scenes[sc].Label)
 }
 
 // groupDayIn sorts day (-1: the unscheduled) by location or cast, once.
 func groupDayIn(s scheduleFront, day int, by string, strips []*lexreport.Strip) {
-	changeScheduleIn(s, func(f *scheduleFile, _ *bdText, p schedPlaced) bool {
+	changeScheduleIn(s, func(f *production.Schedule, _ *production.Text, p production.Placement) bool {
 		if day < 0 {
 			f.Pool = by
 			return true
 		}
-		f.sortDay(p, day, by, strips)
+		f.SortDay(p, day, by, strips)
 		return true
 	})
 	what := T("the unscheduled")
@@ -81,20 +83,20 @@ func groupDayIn(s scheduleFront, day int, by string, strips []*lexreport.Strip) 
 // checkStripIn takes scene sc's strip's change flag away.
 func checkStripIn(s scheduleFront, sc int) {
 	set := s.doc().currentSet()
-	changeScheduleIn(s, func(f *scheduleFile, bt *bdText, p schedPlaced) bool {
-		f.check(bt, p, sc, set)
+	changeScheduleIn(s, func(f *production.Schedule, bt *production.Text, p production.Placement) bool {
+		f.Check(bt, p, sc, set)
 		return true
 	})
 }
 
 // setDayIn sets a day's date, call and notes, or removes it.
 func setDayIn(s scheduleFront, d int, date, call, notes string, remove bool) {
-	changeScheduleIn(s, func(f *scheduleFile, _ *bdText, _ schedPlaced) bool {
+	changeScheduleIn(s, func(f *production.Schedule, _ *production.Text, _ production.Placement) bool {
 		if d >= len(f.Days) {
 			return false
 		}
 		if remove {
-			f.removeDay(d)
+			f.RemoveDay(d)
 			return true
 		}
 		if h, m, ok := lexreport.ParseCall(call); ok {

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/LaPingvino/lexington/textfrag"
+
 	"fyne.io/fyne/v2"
 
 	"github.com/LaPingvino/accolade/internal/editor"
@@ -328,12 +330,12 @@ func (w *MainWindow) moveLinkToGuess(c editor.Chip) {
 			}
 		}
 	}
-	dirs := make([]textDirective, len(refs))
+	dirs := make([]textfrag.Directive, len(refs))
 	file := ""
 	for k, r := range refs {
 		dirs[k] = r.Dir
 		if r.Old {
-			dirs[k] = textDirective{Start: r.Quote}
+			dirs[k] = textfrag.Directive{Start: r.Quote}
 		}
 		file = r.File
 		if g, has := w.linkGuesses[r.rawKey()]; has && g.Target {

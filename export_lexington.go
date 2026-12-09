@@ -13,6 +13,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/LaPingvino/lexington/production"
+
 	"github.com/LaPingvino/lexington/cli"
 	"github.com/LaPingvino/lexington/fdr"
 	"github.com/LaPingvino/lexington/fdx"
@@ -297,7 +299,7 @@ func importFDXRevised(r io.Reader, lang rules.Language) (text string, sets []lex
 
 // importFDXTagged is importFDXRevised with the document's breakdown tags
 // as Accolade's (breakdown_io.go).
-func importFDXTagged(r io.Reader, lang rules.Language) (text string, sets []lex.RevisionSet, marks []importedMark, tags breakdownFile, err error) {
+func importFDXTagged(r io.Reader, lang rules.Language) (text string, sets []lex.RevisionSet, marks []importedMark, tags production.Breakdown, err error) {
 	data, err := io.ReadAll(r)
 	if err != nil {
 		return "", nil, nil, tags, err
@@ -312,7 +314,7 @@ func importFDXTagged(r io.Reader, lang rules.Language) (text string, sets []lex.
 	if len(sets) > 0 {
 		marks = marksOnText(screenplay, text)
 	}
-	tags, _ = fdxBreakdown(data, text, englishScenes)
+	tags, _ = production.FDXBreakdown(data, text, breakdownScript(text, englishScenes))
 	if lock, err := fdx.ParseLockedPages(bytes.NewReader(data)); err == nil && lock != nil {
 		start, end, block := withProductionBlock(text, withPageLock("", &pageLock{lock: lock}))
 		runes := []rune(text)
@@ -326,7 +328,7 @@ func importFDXTagged(r io.Reader, lang rules.Language) (text string, sets []lex.
 // Final Draft's FDX of it (its revision sets and marks, scene numbers,
 // dual dialogue, script notes, the title page and locked pages), which
 // is read the same way.
-func importFDRTagged(r io.Reader, lang rules.Language) (text string, sets []lex.RevisionSet, marks []importedMark, tags breakdownFile, err error) {
+func importFDRTagged(r io.Reader, lang rules.Language) (text string, sets []lex.RevisionSet, marks []importedMark, tags production.Breakdown, err error) {
 	data, err := io.ReadAll(r)
 	if err != nil {
 		return "", nil, nil, tags, err

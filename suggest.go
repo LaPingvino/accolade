@@ -10,6 +10,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/LaPingvino/lexington/textfrag"
+
 	"github.com/LaPingvino/lexington/lex"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
@@ -115,7 +117,7 @@ func offersOf(ps []passage, lang, script string, r *storyread.Reading) *sourceOf
 					}
 				}
 			}
-			ws := normWords(op.Text)
+			ws := textfrag.Words(op.Text)
 			if len(ws) == 0 {
 				continue
 			}
@@ -551,7 +553,7 @@ func (sg *suggester) sceneOf(s *sourcePane, line int, head bool) *sceneCtx {
 	}
 	var all []string
 	for _, raw := range body {
-		ws := normWords(stripNotes(raw))
+		ws := textfrag.Words(stripNotes(raw))
 		if len(ws) == 0 {
 			continue
 		}

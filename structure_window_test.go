@@ -224,8 +224,8 @@ func TestStructureFollowsExtras(t *testing.T) {
 	sb.moveSelected(0, 1)
 	knife := func() int { // the knife's kitchen's index
 		_, bt, _ := w.scheduleFound()
-		for i, s := range bt.scenes {
-			if strings.Contains(string(bt.runes[s.start:s.end]), "knife") {
+		for i, s := range bt.Scenes {
+			if strings.Contains(string(bt.Runes[s.Start:s.End]), "knife") {
 				return i
 			}
 		}
@@ -241,16 +241,16 @@ func TestStructureFollowsExtras(t *testing.T) {
 			t.Errorf("%s: the revolver's tag on line %d, not %d", what, got, want)
 		}
 		f, bt, p := w.scheduleFound()
-		if got := p.scenesOf(0); !slices.Equal(got, []int{1 - k, k}) {
+		if got := p.ScenesOf(0); !slices.Equal(got, []int{1 - k, k}) {
 			t.Errorf("%s: day 1 %v (the knife is scene %d)", what, got, k)
 		}
-		for _, sc := range p.scenesOf(0) {
-			if changed, _ := f.changed(bt, p, sc); changed {
+		for _, sc := range p.ScenesOf(0) {
+			if changed, _ := f.Changed(bt, p, sc); changed {
 				t.Errorf("%s: scene %d flagged as changed", what, sc)
 			}
 		}
 		bf := w.breakdownNow()
-		if !bf.isDone(bt.scenes[k]) || bf.isDone(bt.scenes[1-k]) {
+		if !bf.IsDone(bt.Scenes[k]) || bf.IsDone(bt.Scenes[1-k]) {
 			t.Errorf("%s: done %+v", what, bf.Done)
 		}
 	}

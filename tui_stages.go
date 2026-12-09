@@ -6,6 +6,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 
 	"github.com/LaPingvino/lexington/lex"
+	"github.com/LaPingvino/lexington/production"
 	lexreport "github.com/LaPingvino/lexington/report"
 )
 
@@ -63,17 +64,17 @@ func (t *tuiSession) showBreakdownStage() {
 		return
 	}
 	f, bt, ps := t.breakdownNowFound()
-	sc := bt.sceneAt(t.ed.CursorOffset())
-	if sc < 0 && len(bt.scenes) > 0 {
+	sc := bt.SceneAt(t.ed.CursorOffset())
+	if sc < 0 && len(bt.Scenes) > 0 {
 		sc = 0
 	}
 	var rs *lexreport.Scene
 	numbers := map[string]int{}
 	if rep := t.stageReport(); sc >= 0 {
-		if k := reportScenes(bt, rep)[sc]; k >= 0 && k < len(rep.Scenes) {
+		if k := production.ReportScenes(bt, rep)[sc]; k >= 0 && k < len(rep.Scenes) {
 			rs = &rep.Scenes[k]
 		}
-		r, bd := productionReport(f, ps, bt, *rep)
+		r, bd := production.ReportWith(f, ps, bt, *rep)
 		numbers = r.CastNumbers(bd)
 	}
 	rows := breakdownStageRows(f, bt, ps, sc, rs, numbers)
@@ -118,14 +119,14 @@ func (t *tuiSession) showScheduleStage() {
 	strips := t.measuredStrips()
 	f, bt, pl := scheduleFoundIn(t)
 	text := t.ed.Text()
-	eighths := make([]lex.Eighths, len(bt.scenes))
+	eighths := make([]lex.Eighths, len(bt.Scenes))
 	for i, s := range strips {
 		if s != nil && i < len(eighths) {
 			eighths[i] = s.Eighths
 		}
 	}
 	rows, flagged := scheduleStageRows(f, bt, pl, eighths, func(sc int) stripFlag { return flagOfIn(&t.docFile, text, f, bt, pl, sc) })
-	l := &tuiList{title: cmd("production.schedule").labelIn(t.cmdEnv()) + " · " + scheduleCountLine(pl.count(bt, eighths), flagged, len(pl.lost))}
+	l := &tuiList{title: cmd("production.schedule").labelIn(t.cmdEnv()) + " · " + scheduleCountLine(pl.Count(bt, eighths), flagged, len(pl.Lost))}
 	t.stageList(l, rows, t.showScheduleStage)
 	l.hints = append(l.hints, tuiKeyHint{"a", cmd("production.addDay").ribbonLabelIn(t.cmdEnv())})
 	own := l.more
@@ -189,12 +190,12 @@ func (t *tuiSession) stageList(l *tuiList, rows []stageRow, again func()) {
 			again()
 		case ownRename:
 			bf, _, _ := t.breakdownNowFound()
-			e, ok := bf.element(r.elem)
+			e, ok := bf.Element(r.elem)
 			if !ok {
 				return true
 			}
 			t.list = nil
-			t.ask(T("Rename Element")+" ("+e.Name+"):", e.shown(), nil, func(short string) {
+			t.ask(T("Rename Element")+" ("+e.Name+"):", e.Shown(), nil, func(short string) {
 				setElementShortIn(t, r.elem, short)
 				said := t.status
 				again()
@@ -253,11 +254,11 @@ func (t *tuiSession) tagSpans(colours bool) []tuiTagSpan {
 	f, _, ps := t.breakdownFound(text)
 	out := []tuiTagSpan{}
 	for _, x := range ps {
-		if x.lost {
+		if x.Lost {
 			continue
 		}
-		sp := tuiTagSpan{start: x.start, end: x.end, colour: tcell.ColorDefault}
-		if c, ok := f.category(x.element.Category); ok && colours {
+		sp := tuiTagSpan{start: x.Start, end: x.End, colour: tcell.ColorDefault}
+		if c, ok := f.CategoryOf(x.Element.Category); ok && colours {
 			if r, g, b, ok := parseHexRGB(c.Color); ok {
 				sp.colour = tcell.NewRGBColor(int32(r), int32(g), int32(b))
 			}

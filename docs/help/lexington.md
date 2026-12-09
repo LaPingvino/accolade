@@ -145,7 +145,7 @@ Made from Lexington's own list, so none is missing. `-i` and `-o` default to sta
 
 ### Reports instead of the script
 
-- `-report string` — Write a report as CSV instead of the script: scenes (number, heading, page, length in eighths, who speaks), locations, characters or cast (numbered by size); with -to html (or OUT a .html) as a page to print. Pages are measured as -e and -page print them.
+- `-report string` — Write a report as CSV instead of the script: scenes (number, heading, page, length in eighths, who speaks), locations, characters or cast (numbered by size); breakdown (the breakdown sheets), elements, oneliner or dood (Day Out of Days) of an .accolade's breakdown and shooting schedule (else Beat's tags); ics, its shoot days as a calendar. With -to html (or OUT a .html) as a page to print; breakdown, oneliner and dood with -to pdf (or OUT a .pdf) as Accolade prints them. A Fountain script's cast is who speaks and who is introduced in capitals in the action. Pages are measured as -e and -page print them.
 - `-lengths` — Write each scene's page and length in eighths into the FDX (SceneProperties Page and Length), measured as -e and -page print them.
 
 <!-- /flags -->

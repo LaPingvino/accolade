@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/LaPingvino/lexington/production"
+
 	"github.com/LaPingvino/lexington/celtx"
 	"github.com/LaPingvino/lexington/cli"
 	"github.com/LaPingvino/lexington/rules"
@@ -71,28 +73,28 @@ func readOtherFormat(path string, lang rules.Language) (string, error) {
 // to be read in lang, with its tags (breakdown_io.go) as Accolade's and
 // the format its kind is laid out in ("" the screenplay's): what
 // Lexington reads of it (cli's readCeltx and celtxDefaults).
-func readCeltx(path string, lang rules.Language) (string, breakdownFile, string, error) {
+func readCeltx(path string, lang rules.Language) (string, production.Breakdown, string, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return "", breakdownFile{}, "", err
+		return "", production.Breakdown{}, "", err
 	}
 	p, err := celtx.Open(data)
 	if err != nil {
-		return "", breakdownFile{}, "", fmt.Errorf(T("could not read the Celtx project: %w"), err)
+		return "", production.Breakdown{}, "", fmt.Errorf(T("could not read the Celtx project: %w"), err)
 	}
 	sc, err := p.Script("")
 	if err != nil {
-		return "", breakdownFile{}, "", fmt.Errorf(T("could not read the Celtx project: %w"), err)
+		return "", production.Breakdown{}, "", fmt.Errorf(T("could not read the Celtx project: %w"), err)
 	}
 	s, set, byRow, err := p.Read(sc)
 	if err != nil {
-		return "", breakdownFile{}, "", fmt.Errorf(T("could not read the Celtx project: %w"), err)
+		return "", production.Breakdown{}, "", fmt.Errorf(T("could not read the Celtx project: %w"), err)
 	}
 	text, err := writeFountain(s, lang)
 	if err != nil {
-		return "", breakdownFile{}, "", err
+		return "", production.Breakdown{}, "", err
 	}
-	tags, _ := celtxBreakdown(s, set, byRow, text, englishScenes)
+	tags, _ := production.CeltxBreakdown(s, set, byRow, text, breakdownScript(text, englishScenes))
 	return text, tags, sc.Format, nil
 }
 

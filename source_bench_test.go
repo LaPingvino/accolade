@@ -15,6 +15,7 @@ package main
 
 import (
 	"github.com/LaPingvino/accolade/internal/storyread"
+	"github.com/LaPingvino/lexington/textfrag"
 
 	"bytes"
 	"fmt"
@@ -215,7 +216,7 @@ func BenchmarkMatchFragmentMiss(b *testing.B) {
 	ps := passagesOf(md)
 	lm := newLinkMatcher(ps)
 	lm.index()
-	for name, d := range map[string]textDirective{
+	for name, d := range map[string]textfrag.Directive{
 		"common": {Start: "the"},
 		"no end": {Start: "the", End: "four words not there"},
 		"near":   {Start: "zzz qqq xxx yyy www vvv uuu ttt"},

@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LaPingvino/lexington/production"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
@@ -54,10 +56,10 @@ scene numbers: locked, 10A
 `
 
 // introducedNames are the names introduced, "scene:NAME", in order.
-func introducedNames(bt *bdText) []string {
+func introducedNames(bt *production.Text) []string {
 	var out []string
-	for _, in := range bt.introducedCast() {
-		out = append(out, bt.scenes[in.scene].label+":"+in.name)
+	for _, in := range bt.IntroducedCast() {
+		out = append(out, bt.Scenes[in.Scene].Label+":"+in.Name)
 	}
 	return out
 }
@@ -70,8 +72,8 @@ func TestIntroducedCast(t *testing.T) {
 	if want := []string{"1:ANNA", "1:THE WAITER", "1:BOB"}; !slices.Equal(got, want) {
 		t.Errorf("introduced %v, want %v", got, want)
 	}
-	if in := bt.introducedCast(); len(in) > 0 && string(bt.runes[in[0].start:in[0].end]) != "ANNA" {
-		t.Errorf("ANNA's place: %q", string(bt.runes[in[0].start:in[0].end]))
+	if in := bt.IntroducedCast(); len(in) > 0 && string(bt.Runes[in[0].Start:in[0].End]) != "ANNA" {
+		t.Errorf("ANNA's place: %q", string(bt.Runes[in[0].Start:in[0].End]))
 	}
 	// on the second line of an action paragraph
 	two := "INT. CAFE - DAY\n\nThe door opens\nand in comes TOM, wet.\n\nINT. HALL - DAY\n\nTOM\nHi.\n"
@@ -104,8 +106,8 @@ func TestIntroducedCastInReports(t *testing.T) {
 		t.Fatal(err)
 	}
 	f, bt, ps := w.breakdownNowFound()
-	sheet := func(f *breakdownFile) []string {
-		r, bd := productionReport(f, ps, bt, rep)
+	sheet := func(f *production.Breakdown) []string {
+		r, bd := production.ReportWith(f, ps, bt, rep)
 		for _, sh := range r.Sheets(bd) {
 			if sh.ID() == "1" {
 				return sh.Cast
@@ -116,7 +118,7 @@ func TestIntroducedCastInReports(t *testing.T) {
 	if got := sheet(f); !slices.Equal(got, []string{"1 ANNA", "2 BOB", "3 THE WAITER"}) {
 		t.Errorf("scene 1's cast %v", got)
 	}
-	r, bd := productionReport(f, ps, bt, rep)
+	r, bd := production.ReportWith(f, ps, bt, rep)
 	for _, c := range r.Characters {
 		if c.Name == "ANNA" && (!slices.Equal(c.Scenes, []string{"1", "3"}) || c.First != "1") {
 			t.Errorf("ANNA's scenes %v, first %s", c.Scenes, c.First)
@@ -228,7 +230,7 @@ func TestElementShortName(t *testing.T) {
 	id := f.Elements[0].ID
 	w.setElementShort(id, "  Crowd ")
 	f = w.breakdownNow()
-	if e := f.Elements[0]; e.Short != "Crowd" || e.Name != "crowd has sprung out of the earth" || e.shown() != "Crowd" {
+	if e := f.Elements[0]; e.Short != "Crowd" || e.Name != "crowd has sprung out of the earth" || e.Shown() != "Crowd" {
 		t.Fatalf("element %+v", e)
 	}
 	if got := found(w); len(got) != 1 || !strings.Contains(got[0], "@crowd has sprung out of the earth@") {
@@ -266,23 +268,23 @@ func TestElementShortName(t *testing.T) {
 		t.Logf("other case kept: %+v", e)
 	}
 	w.setElementShort(id, "")
-	if e := w.breakdownNow().Elements[0]; e.Short != "" || e.shown() != e.Name {
+	if e := w.breakdownNow().Elements[0]; e.Short != "" || e.Shown() != e.Name {
 		t.Errorf("cleared: %+v", e)
 	}
 	// Tag Selection… with a name
 	selectWords(t, w, "gate", 0)
 	w.tagSelectionNamed("Set Dressing", "Gate")
-	if e, ok := w.breakdownNow().elementByShown("Gate"); !ok || e.Name != "gate" {
+	if e, ok := elementByShown(w.breakdownNow(), "Gate"); !ok || e.Name != "gate" {
 		t.Errorf("tagged with a name: %+v", w.breakdownNow().Elements)
 	}
 }
 
 // elementByShown is the element shown as name.
-func (f *breakdownFile) elementByShown(name string) (bdElement, bool) {
+func elementByShown(f *production.Breakdown, name string) (production.Element, bool) {
 	for _, e := range f.Elements {
-		if e.shown() == name {
+		if e.Shown() == name {
 			return e, true
 		}
 	}
-	return bdElement{}, false
+	return production.Element{}, false
 }

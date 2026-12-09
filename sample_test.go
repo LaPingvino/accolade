@@ -13,6 +13,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LaPingvino/lexington/production"
+
+	"github.com/LaPingvino/lexington/textfrag"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
 
@@ -108,7 +112,7 @@ func makeSample(t *testing.T) []byte {
 		if !unique {
 			t.Fatalf("passages %d-%d: no link tells them apart", i, j)
 		}
-		at, insert, _ := insertLink(e.Text(), from, fragmentNote("", []textDirective{d}), w.sceneStarts())
+		at, insert, _ := insertLink(e.Text(), from, fragmentNote("", []textfrag.Directive{d}), w.sceneStarts())
 		e.Replace(at, at, insert)
 	}
 
@@ -219,8 +223,8 @@ func makeSample(t *testing.T) []byte {
 	w.addShootDay()
 	_, bt, _ := w.scheduleFound()
 	day := map[int][]int{} // the scenes by the day they are shot
-	for i, sc := range bt.scenes {
-		switch h := strings.ToLower(sc.heading); {
+	for i, sc := range bt.Scenes {
+		switch h := strings.ToLower(sc.Heading); {
 		case strings.Contains(h, "omitted"):
 		case strings.Contains(h, "zhigalov"):
 			day[1] = append(day[1], i)
@@ -461,27 +465,27 @@ var sampleFeatures = []struct {
 	}},
 	{"an element with a short name", func(w *MainWindow) error {
 		f := w.breakdownNow()
-		return want(slices.ContainsFunc(f.Elements, func(e bdElement) bool { return e.shown() == "Crowd" && e.Name != "Crowd" }), "%+v", f.Elements)
+		return want(slices.ContainsFunc(f.Elements, func(e production.Element) bool { return e.Shown() == "Crowd" && e.Name != "Crowd" }), "%+v", f.Elements)
 	}},
 	{"cast introduced in capitals", func(w *MainWindow) error {
 		_, bt, _ := w.breakdownNowFound()
 		var got []string
-		for _, in := range bt.introducedCast() {
-			got = append(got, bt.scenes[in.scene].label+":"+in.name)
+		for _, in := range bt.IntroducedCast() {
+			got = append(got, bt.Scenes[in.Scene].Label+":"+in.Name)
 		}
 		return want(slices.Contains(got, "1:OTCHUMYELOV") && slices.Contains(got, "1:YELDYRIN"), "%v", got)
 	}},
 	{"a lost breakdown tag", func(w *MainWindow) error {
 		w.updateBreakdown()
 		_, _, ps := w.breakdownNowFound()
-		if !slices.ContainsFunc(ps, func(p placed) bool { return p.lost && p.element.Name == "basket" }) {
+		if !slices.ContainsFunc(ps, func(p production.Placed) bool { return p.Lost && p.Element.Name == "basket" }) {
 			return fmt.Errorf("none lost")
 		}
 		// on the script's words, never in a link's quote
 		links := parseLinks(w.textEditor.Text())
 		for _, p := range ps {
-			if !p.lost && slices.ContainsFunc(links, func(l sourceLink) bool { return p.start < l.End && l.Start < p.end }) {
-				return fmt.Errorf("%q found in a link", p.element.Name)
+			if !p.Lost && slices.ContainsFunc(links, func(l sourceLink) bool { return p.Start < l.End && l.Start < p.End }) {
+				return fmt.Errorf("%q found in a link", p.Element.Name)
 			}
 		}
 		return nil
@@ -489,7 +493,7 @@ var sampleFeatures = []struct {
 	{"a schedule over two days", func(w *MainWindow) error {
 		w.measureSchedule()
 		f, _, p := w.scheduleFound()
-		return want(len(f.Days) == 2 && len(p.days) == 2 && len(p.days[0]) > 0 && len(p.days[1]) > 0, "%d days", len(f.Days))
+		return want(len(f.Days) == 2 && len(p.Days) == 2 && len(p.Days[0]) > 0 && len(p.Days[1]) > 0, "%d days", len(f.Days))
 	}},
 	{"Source in the Middle: the source as a middle tab", func(w *MainWindow) error {
 		w.sourceInMiddle()

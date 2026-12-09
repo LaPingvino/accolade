@@ -25,8 +25,8 @@ func (t *tuiSession) showCards(title string) {
 	if !t.markdown {
 		_, _, ps := t.breakdownFound(t.ed.Text())
 		for _, p := range ps {
-			if !p.lost && p.scene >= 0 {
-				tags[p.scene] = append(tags[p.scene], p.element.Category+": "+p.words)
+			if !p.Lost && p.Scene >= 0 {
+				tags[p.Scene] = append(tags[p.Scene], p.Element.Category+": "+p.Words)
 			}
 		}
 	}

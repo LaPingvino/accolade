@@ -9,6 +9,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/LaPingvino/lexington/production"
+
 	"github.com/LaPingvino/accolade/internal/editor/syntax"
 )
 
@@ -97,7 +99,7 @@ func countScript(text string, starts []string) scriptCounts {
 	st := &c.stats
 	lines := strings.Split(text, "\n")
 	bones := boneyardLines(lines)
-	printed := strings.Split(string(printedRunes([]rune(text))), "\n") // notes blanked, line for line
+	printed := strings.Split(string(production.PrintedRunes([]rune(text))), "\n") // notes blanked, line for line
 	rows := 0
 	blank := true // the line before was blank: a run of them prints as one
 	for i, k := range syntax.ClassifyIn(lines, starts, dialectForStarts(starts)) {

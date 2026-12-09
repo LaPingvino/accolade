@@ -4,6 +4,8 @@ package main
 
 import (
 	"slices"
+
+	"github.com/LaPingvino/lexington/textfrag"
 )
 
 // Adaptation > Update Source Links: the old form's links and block entries
@@ -31,12 +33,12 @@ func updateLinksEdits(text string, lm *linkMatcher) (edits []linkEdit, updated, 
 		}
 		note := links[a:b]
 		a = b
-		var dirs []textDirective
+		var dirs []textfrag.Directive
 		changed := false
 		for _, l := range note {
 			dir := l.Ref.Dir
 			if l.Ref.Old {
-				dir = textDirective{Start: l.Ref.Quote}
+				dir = textfrag.Directive{Start: l.Ref.Quote}
 			}
 			if mt := lm.matchRef(l.Ref); l.Ref.Bad == "" && (mt.Kind == linkNear || l.Ref.Old && mt.Kind == linkFound) {
 				if d, unique := fragmentFor(lm, mt.span()); unique {

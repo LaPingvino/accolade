@@ -423,7 +423,7 @@ func TestRenumberStrategyFollows(t *testing.T) {
 			t.Errorf("%s: the strip's number %q, not %q", what, s.Scene, num)
 		}
 		bf := w.breakdownNow()
-		if bf.Tags[0].Scene != num || !bf.isDone(bt.scenes[3]) {
+		if bf.Tags[0].Scene != num || !bf.IsDone(bt.Scenes[3]) {
 			t.Errorf("%s: tag %+v, done %+v", what, bf.Tags[0], bf.Done)
 		}
 	}

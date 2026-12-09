@@ -11,6 +11,8 @@ import (
 	"unicode/utf8"
 	"unsafe"
 
+	"github.com/LaPingvino/lexington/textfrag"
+
 	"github.com/LaPingvino/lexington/fountain"
 
 	"github.com/LaPingvino/accolade/internal/prose"
@@ -290,7 +292,7 @@ func parseCutEntry(s string) (cutMark, bool) {
 	if s == "" {
 		return cutMark{}, false
 	}
-	return cutMark{Quote: s, Nth: nth, Words: normWords(s), Ref: linkRef{Old: true, Quote: s}}, len(normWords(s)) > 0
+	return cutMark{Quote: s, Nth: nth, Words: textfrag.Words(s), Ref: linkRef{Old: true, Quote: s}}, len(textfrag.Words(s)) > 0
 }
 
 // splitCutEntries parts what follows "cut:" on its line: several

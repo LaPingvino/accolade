@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LaPingvino/lexington/textfrag"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/test"
@@ -364,7 +366,7 @@ func TestPassageLines(t *testing.T) {
 	}
 }
 
-func normLine(s string) string { return strings.Join(normWords(s), " ") }
+func normLine(s string) string { return strings.Join(textfrag.Words(s), " ") }
 
 // typeShortcut is s typed with the keyboard where it is: the focused
 // widget's first (the editors hand the menu's keys on), else the menu's,

@@ -21,12 +21,12 @@ func foundIn(d *docFile, text string) []string {
 	_, bt, ps := d.breakdownFound(text)
 	var out []string
 	for _, p := range ps {
-		if p.lost {
-			out = append(out, p.element.Name+"@lost")
+		if p.Lost {
+			out = append(out, p.Element.Name+"@lost")
 			continue
 		}
-		line, col := bt.lineCol(p.start)
-		out = append(out, p.element.Name+"@"+string(bt.runes[p.start:p.end])+"@"+itoa(line)+":"+itoa(col))
+		line, col := bt.LineCol(p.Start)
+		out = append(out, p.Element.Name+"@"+string(bt.Runes[p.Start:p.End])+"@"+itoa(line)+":"+itoa(col))
 	}
 	return out
 }

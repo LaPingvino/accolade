@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LaPingvino/lexington/production"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
@@ -339,8 +341,8 @@ func (v *tableReadView) update() {
 
 // trTagger is a front end the Table Read finds its tags in.
 type trTagger interface {
-	breakdownNowFound() (*breakdownFile, *bdText, []placed)
-	scheduleNow() *scheduleFile
+	breakdownNowFound() (*production.Breakdown, *production.Text, []production.Placed)
+	scheduleNow() *production.Schedule
 }
 
 // tableReadTagsIn are the tags to pick by: the breakdown's elements, the
@@ -356,16 +358,16 @@ func tableReadTagsIn(s *trScript, w trTagger, extras bool) *trTags {
 	if extras {
 		f, bt, ps := w.breakdownNowFound()
 		sceneOf := func(bdScene int) (int, bool) {
-			if bdScene < 0 || bdScene >= len(bt.scenes) {
+			if bdScene < 0 || bdScene >= len(bt.Scenes) {
 				return 0, false
 			}
-			i, ok := byLine[bt.scenes[bdScene].line]
+			i, ok := byLine[bt.Scenes[bdScene].Line]
 			return i, ok
 		}
 		if sf := w.scheduleNow(); len(sf.Days) > 0 {
-			p := sf.place(bt)
-			for d := range p.days {
-				for _, sc := range p.scenesOf(d) {
+			p := sf.Place(bt)
+			for d := range p.Days {
+				for _, sc := range p.ScenesOf(d) {
 					if i, ok := sceneOf(sc); ok {
 						tags.add(fmt.Sprintf("day:%d", d), T("Shoot day %d", d+1), i)
 					}
@@ -373,18 +375,18 @@ func tableReadTagsIn(s *trScript, w trTagger, extras bool) *trTags {
 			}
 		}
 		_ = f
-		var els []placed
+		var els []production.Placed
 		for _, p := range ps {
-			if !p.lost {
+			if !p.Lost {
 				els = append(els, p)
 			}
 		}
-		slices.SortStableFunc(els, func(a, b placed) int {
-			return strings.Compare(a.element.Category+"\x00"+a.element.Name, b.element.Category+"\x00"+b.element.Name)
+		slices.SortStableFunc(els, func(a, b production.Placed) int {
+			return strings.Compare(a.Element.Category+"\x00"+a.Element.Name, b.Element.Category+"\x00"+b.Element.Name)
 		})
 		for _, p := range els {
-			if i, ok := sceneOf(p.scene); ok {
-				tags.add("el:"+p.element.ID, p.element.Category+": "+p.element.Name, i)
+			if i, ok := sceneOf(p.Scene); ok {
+				tags.add("el:"+p.Element.ID, p.Element.Category+": "+p.Element.Name, i)
 			}
 		}
 	}

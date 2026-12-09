@@ -48,10 +48,13 @@ func tuiRevisionRuns() map[string]func(t *tuiSession, arg string) error {
 				keepFindingIn(t, it)
 			}
 		}),
-		"revision.takeTheirs":   func(t *tuiSession, _ string) error { t.onDiff(T("Take Theirs"), takeTheirsIn); return nil },
-		"revision.keepMine":     func(t *tuiSession, _ string) error { t.onDiff(T("Keep Mine"), keepMineIn); return nil },
-		"revision.removeDone":   func(t *tuiSession, _ string) error { removeDoneIn(t, t.scriptItems(t.ed.Text()), nil); return nil },
-		"revision.restoreScene": func(t *tuiSession, _ string) error { restoreSceneCutsIn(t, t.scriptItems(t.ed.Text()), nil); return nil },
+		"revision.takeTheirs": func(t *tuiSession, _ string) error { t.onDiff(T("Take Theirs"), takeTheirsIn); return nil },
+		"revision.keepMine":   func(t *tuiSession, _ string) error { t.onDiff(T("Keep Mine"), keepMineIn); return nil },
+		"revision.removeDone": func(t *tuiSession, _ string) error { removeDoneIn(t, t.scriptItems(t.ed.Text()), nil); return nil },
+		"revision.restoreScene": func(t *tuiSession, _ string) error {
+			restoreSceneCutsIn(t, t.scriptItems(t.ed.Text()), nil)
+			return nil
+		},
 		"revision.show.import": func(t *tuiSession, _ string) error {
 			t.openHide[openImport] = !t.openHide[openImport]
 			t.saidShown(cmd("revision.show.import"), !t.openHide[openImport])

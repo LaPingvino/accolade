@@ -7,6 +7,8 @@ import (
 	"image/color"
 	"strings"
 
+	"github.com/LaPingvino/lexington/production"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
@@ -18,7 +20,7 @@ import (
 	"github.com/LaPingvino/lexington/lex"
 )
 
-// The breakdown in the window (breakdown.go has the file and the
+// The breakdown in the window (production.Breakdown has the file and the
 // anchors): tagging the words selected (Production > Tag Selection…, the
 // editor's right click or long press, the Production pane's Tag button),
 // Untag, the tagged words drawn in their category's colour and
@@ -29,12 +31,12 @@ import (
 // text.
 type breakdownState struct {
 	key  string // what the file was read for (breakdownKey)
-	file breakdownFile
+	file production.Breakdown
 	err  error
 
 	text   string // the text the tags were found in
-	bt     *bdText
-	placed []placed
+	bt     *production.Text
+	placed []production.Placed
 	inks   map[int][]editor.Ink // in the categories' own colours
 
 	shown   map[int][]editor.Ink // as drawn: mixed with the theme's text colour
@@ -51,7 +53,7 @@ func (w *docFile) breakdownKey() string {
 }
 
 // breakdownNow is the script's breakdown, read again if need be.
-func (w *docFile) breakdownNow() *breakdownFile {
+func (w *docFile) breakdownNow() *production.Breakdown {
 	if key := w.breakdownKey(); w.breakdown.key != key {
 		f, err := readBreakdown(w.extrasHome())
 		w.breakdown = breakdownState{key: key, file: f, err: err}
@@ -85,17 +87,17 @@ func (w *MainWindow) updateBreakdown() {
 		return
 	}
 	file := *f
-	file.Tags = append([]bdTag(nil), f.Tags...)
+	file.Tags = append([]production.Tag(nil), f.Tags...)
 	w.breakdownRun++
 	run := w.breakdownRun
 	type found struct {
-		bt     *bdText
-		placed []placed
+		bt     *production.Text
+		placed []production.Placed
 		inks   map[int][]editor.Ink
 	}
 	inBackground(func() found {
 		bt := readBdText(text, starts)
-		ps := bt.place(&file)
+		ps := bt.Place(&file)
 		return found{bt, ps, inksOf(bt, &file, ps, func(c lex.TagCategory) color.Color {
 			if r, g, b, ok := parseHexRGB(c.Color); ok {
 				return color.NRGBA{R: r, G: g, B: b, A: 0xff}
@@ -115,7 +117,7 @@ func (w *MainWindow) updateBreakdown() {
 
 // breakdownNowFound is the breakdown found in the text as it is now
 // (found at once if the last finding is of another text).
-func (w *MainWindow) breakdownNowFound() (*breakdownFile, *bdText, []placed) {
+func (w *MainWindow) breakdownNowFound() (*production.Breakdown, *production.Text, []production.Placed) {
 	text := w.textEditor.Text()
 	if w.breakdown.bt == nil || !sameString(w.breakdown.text, text) {
 		w.followSceneNumbers()
@@ -125,11 +127,11 @@ func (w *MainWindow) breakdownNowFound() (*breakdownFile, *bdText, []placed) {
 
 // breakdownFound is the breakdown found in text (found at once if the
 // last finding is of another text).
-func (w *docFile) breakdownFound(text string) (*breakdownFile, *bdText, []placed) {
+func (w *docFile) breakdownFound(text string) (*production.Breakdown, *production.Text, []production.Placed) {
 	f := w.breakdownNow()
 	if w.breakdown.bt == nil || !sameString(w.breakdown.text, text) {
 		bt := readBdText(text, w.sceneStarts())
-		w.breakdown.text, w.breakdown.bt, w.breakdown.placed = text, bt, bt.place(f)
+		w.breakdown.text, w.breakdown.bt, w.breakdown.placed = text, bt, bt.Place(f)
 	}
 	return f, w.breakdown.bt, w.breakdown.placed
 }
@@ -238,12 +240,12 @@ func (w *MainWindow) untagSelection() {
 }
 
 // tagsAt are the tags placed over the cursor or selection.
-func (w *MainWindow) tagsAt() []placed {
+func (w *MainWindow) tagsAt() []production.Placed {
 	_, _, ps := w.breakdownNowFound()
 	start, end := w.textEditor.Buffer().Selection()
-	var out []placed
+	var out []production.Placed
 	for _, p := range ps {
-		if !p.lost && ((start == end && p.start <= start && start <= p.end) || (start != end && p.end > start && p.start < end)) {
+		if !p.Lost && ((start == end && p.Start <= start && start <= p.End) || (start != end && p.End > start && p.Start < end)) {
 			out = append(out, p)
 		}
 	}
@@ -276,12 +278,12 @@ func (w *MainWindow) untagHereItems() []*fyne.MenuItem {
 	}
 	var items []*fyne.MenuItem
 	for _, p := range w.tagsAt() {
-		items = append(items, fyne.NewMenuItem(T("Untag %q (%s)", p.element.shown(), p.element.Category), func() {
+		items = append(items, fyne.NewMenuItem(T("Untag %q (%s)", p.Element.Shown(), p.Element.Category), func() {
 			f := w.breakdownNow()
-			if f.untag(w.breakdown.bt, p.start, p.end) > 0 {
+			if f.Untag(w.breakdown.bt, p.Start, p.End) > 0 {
 				w.saveBreakdown()
 			}
-		}), fyne.NewMenuItem(T("Rename %q…", p.element.shown()), func() { w.renameElement(p.element.ID) }))
+		}), fyne.NewMenuItem(T("Rename %q…", p.Element.Shown()), func() { w.renameElement(p.Element.ID) }))
 	}
 	return items
 }
@@ -290,12 +292,12 @@ func (w *MainWindow) untagHereItems() []*fyne.MenuItem {
 // and reports give it (empty: the words tagged).
 func (w *MainWindow) renameElement(id string) {
 	f := w.breakdownNow()
-	e, ok := f.element(id)
+	e, ok := f.Element(id)
 	if !ok {
 		return
 	}
 	entry := widget.NewEntry()
-	entry.SetText(e.shown())
+	entry.SetText(e.Shown())
 	entry.SetPlaceHolder(e.Name)
 	d := dialog.NewForm(T("Rename Element"), T("Rename"), T("Cancel"), []*widget.FormItem{
 		widget.NewFormItem(T("Name"), entry),
@@ -315,7 +317,7 @@ func (w *MainWindow) renameElement(id string) {
 func (w *MainWindow) setElementShort(id, short string) { setElementShortIn(w, id, short) }
 
 // setIntroduced counts a name introduced in capitals in a scene's action
-// as its cast, or not (breakdown_cast.go).
+// as its cast, or not (production.Breakdown.SetIntroduced).
 func (w *MainWindow) setIntroduced(name string, sc int, cast bool) {
 	setIntroducedIn(w, name, sc, cast)
 }
@@ -328,8 +330,7 @@ func (w *MainWindow) clipboard() fyne.Clipboard {
 	return nil
 }
 
-// ownCategoryColours are the colours new categories get, in turn.
-var ownCategoryColours = []string{"#C71585", "#2F4F4F", "#FF8C00", "#4B0082", "#556B2F", "#8B008B", "#00688B"}
+// production.OwnCategoryColours are the colours new categories get, in turn.
 
 // tagPicker is the category picker of Tag Selection…: a filter (or a new
 // category's name) and the categories, the last used first. A tap tags.
@@ -352,12 +353,12 @@ func (w *MainWindow) showTagPicker() {
 	}
 	_, bt, _ := w.breakdownNowFound()
 	start, end := w.textEditor.Buffer().Selection()
-	i, j := bt.wordRange(start, end)
+	i, j := bt.WordRange(start, end)
 	if i == j {
 		w.setStatus(T("Select the words to tag (or put the cursor in a word)"))
 		return
 	}
-	tp := &tagPicker{w: w, words: string(bt.runes[bt.words[i].start:bt.words[j-1].end])}
+	tp := &tagPicker{w: w, words: string(bt.Runes[bt.Words[i].Start:bt.Words[j-1].End])}
 	tp.filter = widget.NewEntry()
 	tp.filter.SetPlaceHolder(T("Filter, or a new category's name"))
 	tp.filter.OnChanged = func(string) { tp.fill() }
@@ -385,7 +386,7 @@ func (tp *tagPicker) fill() {
 	f := tp.w.breakdownNow()
 	q := strings.ToLower(strings.TrimSpace(tp.filter.Text))
 	var objs []fyne.CanvasObject
-	cats := f.categories()
+	cats := f.AllCategories()
 	if last := tp.w.lastTagCategory; last != "" { // the last used first
 		for k, c := range cats {
 			if c.Name == last {

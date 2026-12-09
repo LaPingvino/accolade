@@ -4,6 +4,7 @@ package main
 
 import (
 	"github.com/LaPingvino/lexington/fountain"
+	"github.com/LaPingvino/lexington/production"
 
 	"runtime"
 	"slices"
@@ -270,7 +271,7 @@ func moveEdit(before, after string, res structure.Result) extrasEdit {
 		return newStarts[res.Map[l]] + o - oldStarts[l]
 	}
 	var oldLines, newLines []int // the scenes' heading lines
-	var oldBt *bdText
+	var oldBt *production.Text
 	scene := func(i int) int {
 		if oldBt == nil {
 			return -1
@@ -281,14 +282,14 @@ func moveEdit(before, after string, res structure.Result) extrasEdit {
 		return slices.Index(newLines, res.Pos[oldLines[i]])
 	}
 	ed := extrasEdit{off: off, scene: scene}
-	ed.prepare = func(o, n *bdText) {
+	ed.prepare = func(o, n *production.Text) {
 		oldBt = o
 		oldLines, newLines = nil, nil
-		for _, s := range o.scenes {
-			oldLines = append(oldLines, s.line)
+		for _, s := range o.Scenes {
+			oldLines = append(oldLines, s.Line)
 		}
-		for _, s := range n.scenes {
-			newLines = append(newLines, s.line)
+		for _, s := range n.Scenes {
+			newLines = append(newLines, s.Line)
 		}
 	}
 	return ed
