@@ -792,6 +792,7 @@ func withoutLinks(text string) string {
 // script; Live Preview shows the source, and the script's tab in front
 // takes it away (a screenplay's preview is its pages).
 func TestMiddleExVimPreview(t *testing.T) {
+	holdUI(t) // the closed source's PDF preview finishes in the background: in turn, not beside the test (-race, CI 2026-12-09)
 	w, _ := sourceWindow(t, sourceScript, sourceStory)
 	script := w.textEditor.Text()
 	w.openMiddle("source")

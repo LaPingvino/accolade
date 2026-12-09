@@ -230,16 +230,16 @@ func TestMarkdownExportDialog(t *testing.T) {
 	}
 }
 
-// A PDF of a document Accolade's own PDF cannot print as written (CJK,
-// which its fonts have not got), made by Chromium (when there is one; it cannot run
+// A PDF of a document Accolade's own PDF cannot print as written (a
+// character no font on the computer has), made by Chromium (when there is one; it cannot run
 // in some sandboxes, as for TestBrowserPDF).
 func TestBrowserPDFMarkdown(t *testing.T) {
 	if localBrowser() == "" {
 		t.Skip("no Chromium browser")
 	}
-	text := storyDraft + "\n日本語の文章。\n"
+	text := storyDraft + "\nA character no font has: \U0002FFFD.\n"
 	if markdownPDFMissing(text, nil) == "" {
-		t.Fatal("Accolade's PDF prints Japanese prose now: give this test a document it cannot")
+		t.Skip("a font here has U+2FFFD: no document Accolade's own PDF cannot print")
 	}
 	out := filepath.Join(t.TempDir(), "story.pdf")
 	if err := exportMarkdown(text, "Story", out, "pdf"); err != nil {
