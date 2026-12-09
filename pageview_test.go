@@ -439,8 +439,10 @@ func TestMarkdownPDFNative(t *testing.T) {
 	if m := markdownPDFMissing("# שלום\n\nעולם\n", nil); m != "" {
 		t.Errorf("Hebrew prose: %q", m)
 	}
-	if m := markdownPDFMissing("# 日本語\n", nil); m == "" {
-		t.Error("Japanese prose prints")
+	// what no font on the computer has is refused (Japanese prints when a
+	// font has it: the PDF takes it, glyph by glyph)
+	if m := markdownPDFMissing("# \U0002FFFD\n", nil); m == "" {
+		t.Error("a character no font has prints")
 	}
 }
 

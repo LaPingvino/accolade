@@ -58,6 +58,9 @@ func TestParseJoin(t *testing.T) {
 // its name, files stay files.
 func TestIsJoinArg(t *testing.T) {
 	key, _ := collab.NewKey()
+	for strings.HasPrefix(key.String(), "-") { // a bare key with a dash first is --join's (below)
+		key, _ = collab.NewKey()
+	}
 	ks := key.String()
 	none := func(string) bool { return false }
 	all := func(string) bool { return true }

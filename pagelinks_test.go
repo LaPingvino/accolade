@@ -359,18 +359,38 @@ func TestPDFLinksInAReader(t *testing.T) {
 	if err := json.Unmarshal(out, &j); err != nil || len(j.QPDF) < 2 {
 		t.Fatalf("qpdf's JSON: %v", err)
 	}
-	var objects map[string]struct {
-		Value struct {
-			Annots []struct {
-				A *struct {
-					URI string `json:"/URI"`
-				} `json:"/A"`
-				Dest []any `json:"/Dest"`
-			} `json:"/Annots"`
-		} `json:"value"`
+	// an annotation is written in its page or as an object of its own
+	// ("5 0 R"), as any writer may
+	type annot struct {
+		A *struct {
+			URI string `json:"/URI"`
+		} `json:"/A"`
+		Dest []any `json:"/Dest"`
 	}
-	if err := json.Unmarshal(j.QPDF[1], &objects); err != nil {
+	var raw map[string]struct {
+		Value json.RawMessage `json:"value"`
+	}
+	if err := json.Unmarshal(j.QPDF[1], &raw); err != nil {
 		t.Fatal(err)
+	}
+	annots := func(page string) []annot {
+		var v struct {
+			Annots []json.RawMessage `json:"/Annots"`
+		}
+		json.Unmarshal(raw["obj:"+page].Value, &v)
+		var as []annot
+		for _, r := range v.Annots {
+			var ref string
+			if json.Unmarshal(r, &ref) == nil {
+				r = raw["obj:"+ref].Value
+			}
+			var a annot
+			if err := json.Unmarshal(r, &a); err != nil {
+				t.Fatal(err)
+			}
+			as = append(as, a)
+		}
+		return as
 	}
 	pageOf := map[string]int{}
 	for i, p := range j.Pages {
@@ -378,7 +398,7 @@ func TestPDFLinksInAReader(t *testing.T) {
 	}
 	var got, want []string
 	for i, p := range j.Pages {
-		for _, a := range objects["obj:"+p.Object].Value.Annots {
+		for _, a := range annots(p.Object) {
 			if a.A != nil {
 				got = append(got, fmt.Sprintf("%d %s", i+1, strings.TrimPrefix(a.A.URI, "u:")))
 			} else if len(a.Dest) > 3 {
