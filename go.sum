@@ -10,6 +10,10 @@ github.com/LaPingvino/fyne/v2 v2.8.2-0.20261202232346-169e152b7e38 h1:uchkRSIqlE
 github.com/LaPingvino/fyne/v2 v2.8.2-0.20261202232346-169e152b7e38/go.mod h1:VzPfCFW/BNpw/B4LxARIBWZaSEvQxdsqrv0LpWRo+mM=
 github.com/LaPingvino/glfw-js v0.4.1-0.20261130023602-79e1e69f3306 h1:LsIwmXPijYIcW7Rt05FBbfh4A9InQLghCgoy91Wyw5I=
 github.com/LaPingvino/glfw-js v0.4.1-0.20261130023602-79e1e69f3306/go.mod h1:SDchsFZh4n7nVuBoiowOhOgIBdz+qUQVeC1w9fe2yVU=
+github.com/LaPingvino/inquire v0.1.0 h1:UE3C6XsnpghGk9vmSx9VMxYBgRDbxHjEsUPRaiE3lqw=
+github.com/LaPingvino/inquire v0.1.0/go.mod h1:mgodFtnqPHY4l1hTNbF1PNCpJ2yZvwWcusjcMiYyS7g=
+github.com/LaPingvino/lexington v1.81.0 h1:uWlQjF7WyNCUNplYWczUffFIemL7LIwyIMnt3RVKu6w=
+github.com/LaPingvino/lexington v1.81.0/go.mod h1:MKAYVW0Qw0zHyP6KJC9+jcDToNVLn7Jn4PPo7maxFk4=
 github.com/anthonynsimon/bild v0.14.0 h1:IFRkmKdNdqmexXHfEU7rPlAmdUZ8BDZEGtGHDnGWync=
 github.com/anthonynsimon/bild v0.14.0/go.mod h1:hcvEAyBjTW69qkKJTfpcDQ83sSZHxwOunsseDfeQhUs=
 github.com/boombuler/barcode v1.0.0/go.mod h1:paBWMcWSl3LHKBqUq+rly7CNSldXjb2rDl3JlRe0mD8=
