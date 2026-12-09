@@ -164,15 +164,13 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 	}
 }
 
-// tuiPDF is the Lexington line for a PDF of the script.
-const tuiPDF = "lexington -i {in} -o {stem}.pdf"
-
 // tuiExportPDF is the terminal's own way to the pages: the PDF written
 // beside the script, to open in a PDF viewer (the preview, Print).
 const tuiExportPDF = ":export pdf"
 
-// tuiWindowOnly are the window's commands, with the Lexington line that
-// does it where one does.
+// tuiWindowOnly are the window's commands, with the line that does it
+// where one does (the terminal's, or Lexington's). docs/TUI.md lists
+// them by why (TestTUIDocWindowOnly).
 var tuiWindowOnly = map[string]string{
 	// File
 	"file.newWindow": "", "file.newEmptyWindow": "",

@@ -11,7 +11,7 @@ import (
 	"github.com/LaPingvino/accolade/internal/storyread"
 )
 
-// Linking from the source, in either front end (docs/TUI.md, area 8):
+// Linking from the source, in either front end (docs/TUI.md, Adaptation):
 // what Link Selection Here, New Scene from Selection, Show in the
 // Source, Go to the Script, Link Up, the guesses, Update Source Links and
 // Source Headings as Sections do to the script, on a sourceState and the

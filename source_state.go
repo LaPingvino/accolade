@@ -9,7 +9,7 @@ import (
 	"github.com/LaPingvino/accolade/internal/storyread"
 )
 
-// The source's state in either front end (docs/TUI.md, area 8), as the
+// The source's state in either front end (docs/TUI.md, Adaptation), as the
 // Table Read's is (tableread_state.go): the source read, its passages and
 // how they are laid out to read, the script's links matched against them
 // and its parts (adapt_tree.go), and what the cursor's part adapts. The

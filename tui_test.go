@@ -5,10 +5,12 @@
 package main
 
 import (
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -338,6 +340,61 @@ func TestTUIMarks(t *testing.T) {
 			if strings.Contains(c.tui.cli, "{in}") && !strings.Contains(way, "film.fountain") {
 				t.Errorf("%s: the Lexington line has no file: %q", c.id, way)
 			}
+		}
+	}
+}
+
+// docs/TUI.md's list of the window's commands is tuiWindowOnly, both
+// ways, each with its way out where it has one, and its counts are the
+// registry's: the page cannot go stale unnoticed.
+func TestTUIDocWindowOnly(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("docs", "TUI.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := string(b)
+	_, sect, ok := strings.Cut(doc, "<!-- window-only: begin -->")
+	sect, _, ok2 := strings.Cut(sect, "<!-- window-only: end -->")
+	if !ok || !ok2 {
+		t.Fatal("docs/TUI.md: no window-only markers")
+	}
+	ids := regexp.MustCompile("`([a-z]+\\.[A-Za-z.]+)`")
+	named := map[string]string{} // id: its paragraph
+	for _, para := range strings.Split(sect, "\n\n") {
+		for _, m := range ids.FindAllStringSubmatch(para, -1) {
+			if _, twice := named[m[1]]; twice {
+				t.Errorf("docs/TUI.md names %s twice", m[1])
+			}
+			named[m[1]] = para
+		}
+	}
+	for id, cli := range tuiWindowOnly {
+		para, ok := named[id]
+		switch {
+		case !ok:
+			t.Errorf("%s is the window's (tuiWindowOnly) but not in docs/TUI.md's list", id)
+		case cli != "" && !strings.Contains(para, cli):
+			t.Errorf("docs/TUI.md: %s's way out %q is not said with it", id, cli)
+		}
+	}
+	for id := range named {
+		if _, ok := tuiWindowOnly[id]; !ok {
+			t.Errorf("docs/TUI.md lists %s as the window's, but tuiWindowOnly has it not", id)
+		}
+	}
+	in, all := 0, len(commands().commands)
+	for _, c := range commands().commands {
+		if c.inTUI() {
+			in++
+		}
+	}
+	flat := strings.Join(strings.Fields(doc), " ")
+	for _, want := range []string{
+		fmt.Sprintf("Of the registry's %d commands, %d run in the terminal and %d are the window's", all, in, all-in),
+		fmt.Sprintf("## What stays the window's (%d)", all-in),
+	} {
+		if !strings.Contains(flat, want) {
+			t.Errorf("docs/TUI.md does not say %q", want)
 		}
 	}
 }

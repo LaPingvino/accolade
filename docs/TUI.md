@@ -1,313 +1,255 @@
-# The terminal's dialogs, and what still needs the window
+# The terminal (`accolade --tui`)
 
-`accolade --tui` gives every command of the registry its own way, or
-says where it is in the window (tui_marks.go; TestTUIMarks keeps each
-one decided). At 0.26.1 that was 162 commands running in the terminal
-and 261 the window's. Joop, trying it (2026-12-06): "one of the parts
-that doesn't work yet is e.g. the rename one, which is a bit unfortunate
-because that is pretty critical… we lack some UI for that." The rename
-was the window's only because its input was a Fyne dialog: the work
-itself is text and files. This note ranks the 261 by how much a writer
-needs them in a terminal session, and says how the dialogs reach the
-terminal.
+What the terminal front end does today, how it is built, and which
+commands stay the window's and why. The user's page is
+[help/tui.md](help/tui.md); the history of how it got here is in git.
 
-## The ranking (0.26.1's window-only commands)
+Of the registry's 423 commands, 340 run in the terminal and 83 are the
+window's. TestTUIMarks logs the count and fails on a command that is
+not decided; TestTUIDocWindowOnly keeps the list at the end of this
+page equal to `tuiWindowOnly`, and this line's numbers right.
 
-**Critical** — a writer working only in a terminal is stuck or wrong
-without them:
+## How a command reaches the terminal (tui_marks.go)
 
-- Characters: `chars.rename` (Rename Everywhere), `chars.merge`,
-  `chars.alias`, `chars.not`, and a way to choose the character
-  (`view.characters`, a list in the terminal).
-- The file: `file.rename`, `file.undoRename`.
-- The script's language and the defaults: `format.language`,
-  `set.defaultLanguage`, `set.newLanguage`, `set.newFormat`.
-- Scene numbers: `format.numberScenes`, `production.lockNumbers`,
-  `production.unlockNumbers`, `production.renumber`, `production.omit`,
-  `production.restore`.
-- The title page: `file.titlePage`, `titlepage.add.*` (8),
-  `titlepage.toScript`.
-- `file.mergeChanges` (a copy edited elsewhere: Highland, Final Draft).
-- `app.preferences`: its basics — editor keys, auto-indent, auto-save.
+Every command of the registry is marked one of three ways:
 
-**Useful** — a terminal does them well, they wait for time:
+- **A session's run** (`command.sess`): the command works on a
+  `session`, so it runs in the terminal as it is — the same code as the
+  window's.
+- **The terminal's own way** (`tuiRuns` and the `tui*Runs` maps of
+  tui_forms.go, tui_rename.go, tui_revision.go, tui_versions.go,
+  tui_production.go, tui_strips.go, tui_tableread.go, tui_folds.go,
+  tui_writing.go, tui_source.go, tui_stages.go): a list in place of a
+  pane, the bottom line or the asker in place of a dialog. What the
+  command does is shared code; only the drawing is the terminal's.
+- **The window's** (`tuiWindowOnly`): the terminal's menu keeps it,
+  marked "(in the window)", and giving it says where it is in the
+  window (`tuiWayOut`: its menu path, else its ribbon tab and group, else
+  the palette) and, where one does the job, the terminal's or
+  Lexington's line (`:export pdf` for the preview and Print).
 
-- Writing: `write.character`, `write.newCharacter`, `write.place`,
-  `write.newScene`, `write.unsortedNote`, `md.table`, `edit.fixLines`,
-  `fixup.*`.
-- Characters' places: `chars.nextCue`, `chars.previousCue`,
-  `chars.scenes`, `chars.note`.
-- Structure moves: `structure.*` (15) and `:move` — they carry the
-  breakdown, schedule and numbers with them.
-- Folding: `view.foldHere`, `view.foldSections`, `view.headingsOnly`,
-  `view.unfoldAll`, `view.openAlone`, `view.showAll`, `view.nextPart`,
-  `view.previousPart`, `view.dialogueOnly`.
-- Production as text: `production.issue`, `production.withdraw`,
-  `production.lockPages`, `production.unlockPages`,
-  `production.revisedPages`, `production.tag`, `production.untag`,
-  `production.showTags`, `production.nextScene`, `production.sceneDone`,
-  `production.sheets`, `production.reports`, `production.oneLiner`,
-  `production.dood`, `production.ics`, `production.addDay`.
-- Versions: `versions.*` (8 of them), `set.draftsSide`,
-  `set.compareLines`; the Revision tab's other items (`revision.*`, 21).
-- `file.addSettings`, `file.startScreenplay`, `file.newStructure`,
-  `file.exportBoards`, `file.print` (a PDF to print). `file.pageSetup`
-  runs since tuipagesetup: see below.
-- The adaptation's text side: `source.choose`, `source.link`,
-  `source.linkUp`, `source.linkGuess`, `source.update`, `source.lock`,
-  `source.unlock`, `source.learned`, `source.saveAs`,
-  `source.keepInside`.
+The help pages and cheat sheets (`help.page.*`, `help.cheat-*`) all run,
+shown as text. A new command panics at start-up if it is marked twice
+or for no command, and fails TestTUIMarks if it is not marked at all.
 
-**Truly the window's** — a picture, a pane beside the text, or the
-window itself:
+## What runs, by area
 
-- The cards' looks (`cards.*`: grid, timeline, lanes, zoom), the stripboard (`strips.*`,
-  `production.stripboard`, `production.schedule`), the preview and page
-  view (`preview.*`, `view.preview`), the Table Read's full screen
-  and following (`tableread.fullscreen`, `tableread.follow*`; the rest
-  of it runs in the terminal since tuirest2), storyboards
-  (`write.storyboardFrame`, `write.newFrame`, `write.editFrame`,
-  `file.importStoryboarder`), Compare's side by side (`compare.*`), the
-  timeline strip, the source beside the script (`source.show`,
-  `source.openAlone`, `source.goScene`, `source.next`,
-  `source.previous`, `source.sections`, `source.middle`,
-  `source.relinkFromHere`, `source.newScene`, `view.source`).
-- The window's own looks and layout: `view.zoom*`, `view.fullscreen`,
-  the panes and dock (`view.pane*`, `view.mid*`, `view.stages`, `view.ribbonLock`,
-  `view.topRow*`, `view.keyTips`, `view.tip`), `set.theme`,
-  `set.textLarger`, `set.textSmaller`, `set.statusBar`, `set.ribbon`,
-  `set.font`, `set.toolbar`, `set.tips`, `set.quickRow`, `set.suggest`,
-  `format.color`, `write.formatBlocks`, `write.elementKind`,
-  `file.newWindow`, `file.newEmptyWindow`, the panes' closers
-  (`chars.close`), `view.characters`'s pane, `view.references`,
-  `view.changes`, `view.production`, `view.timelineStrip`.
-- Sharing (`file.share`, `file.join`, `session.*`): the terminal's
-  collaboration is its own branch (tuicollab).
+- **Files:** new, open (`:e`, Recent, a folder, the samples), save and
+  Save As, Rename and Undo Rename, imports of every format the window
+  reads (FDX, FDR, Celtx, Fade In, Trelby, KIT Scenarist, OPML, PDF as
+  screenplay or Markdown with OCR, pandoc), every export (`:export`,
+  Writer's and Shooting Version, Clean Fountain, Treatment, Outline,
+  OTIO), Page Setup as a list of its sections (tui_pagesetup.go), New
+  from Structure, Add to My Settings.
+- **Writing:** the editor keys (Standard, Vim, Helix), Find and Replace,
+  the clipboard, selections and their structure (`select.*`), Markdown's
+  commands (`md.*`), the writing pickers (Character Name…, Inside or
+  Outside…, New Character, New Scene…, New Unsorted Note, Table…),
+  Include, markers, structures, Fix Lines Like This… and the Fix-Up
+  tab, the Title Page and its Add.
+- **Structure and folding:** every `structure.*` move and `:move` /
+  `:swap` (the breakdown, schedule and numbers move along), Outline and
+  Cards as lists, folding, Open Alone and its parts (tui_folds.go).
+- **Characters:** the list, Rename Everywhere, Merge Into, Add Alias,
+  Not a Character, cues, scenes, a character's note.
+- **Format and language:** script format, Script Language…, the
+  languages and formats of new scripts, scene numbers (Number, Lock,
+  Unlock, Renumber, Omit, Restore), the settings the exports print with.
+- **Revision and versions:** the Revision tab's items and F8 stepping,
+  import notes, Where the Beats Land; versions (save, list, compare as a
+  word diff, Changes Since, Continue from Here, the style, Line by
+  Line), Import as Version…, Add a Document…, Edit Relations File…,
+  Merge Changes… (PDFs too), Record as Sent Out….
+- **Production:** issue and withdraw, lock and unlock pages, Revised
+  Pages, tags and Show Tagged Words, Break Down… and Schedule… as the
+  stages' rows (tui_stages.go), the stripboard as a table of days and
+  strips (tui_strips.go), the reports as tables or PDF, shoot days as
+  `.ics`.
+- **Adaptation:** the source in the side pane or full screen, linking
+  from it (select, link here, new scene, guess, Link Up, headings to
+  sections, what was learned), Choose Source…, Save Source As…, Keep
+  Source in the Script, Update Source Links, Lock/Unlock Source, Relink
+  From Here, Start a Screenplay from This Source.
+- **The Table Read:** scene by scene as text, no audio
+  (tui_tableread.go): the pick, narrator and tints.
+- **Together:** Edit Together (Share, or Share and record as sent out),
+  Join, the links, Follow and Stop Following, Leave; the info row says
+  who is here and where. The sent-out hand-off (collab_handoff.go,
+  0.27.0) reaches the terminal as a status line naming
+  `:record-as-sent-out`, which opens Record as Sent Out… with the peer
+  and the snapshot they saved filled in. Saves and exports through `:w`,
+  Save and the export commands announce the save to the peers
+  (`saySaved`). The shared source and the Table Read's follow link stay
+  the window's (collab_source.go works on the window).
+- **Help:** every help page and cheat sheet, About, the palette as the
+  command line, the menu bar (F10 or F9), Report a Problem and Online
+  Help (the address said on the bottom line).
 
 ## Asking in both front ends (ask.go)
 
 A command that asks something builds what it asks — a text with its
-default and check, a choice, yes/no/cancel, a small form — and gives it
-to the session's asker (`askerOf`); the asker gathers the answer and
-calls back. The window's asker shows Fyne dialogs (ask_window.go: the
-choice is the Versions view's filterSelect past a few options); the
-terminal's draws the same on its bottom line and lists (tui_ask.go),
-keyboard only and plain text. What the answer does is one function for
-both, so Rename Everywhere renames the same in either.
+default and check, a choice, yes/no/cancel, a small form (`askForm`:
+fields of `askText`, `askChoice`, `askCheck` and `askNote`, a `live`
+hook that rewrites notes as the fields change, a `back` for where a
+cancelled form returns) — and gives it to its session's asker
+(`askerOf`), which gathers the answer and calls back. The window's
+asker shows Fyne dialogs (ask_window.go); the terminal's draws the same
+on its bottom line and as lists (tui_ask.go), keyboard only, plain
+text. What the answer does is one function for both, so Rename
+Everywhere renames the same in either, and a test can drive a command
+in both front ends and compare what was kept (the `…BothFrontEnds`
+tests).
 
-The terminal's primitives are its own, not tview's. tview (on tcell,
-like the terminal) has InputField, List, Modal and Form, but its widgets
-take tcell events and want their own focus and drawing, while the
-terminal's state and keys (tui_ui.go) are kept apart from tcell
-(tui_term.go) so they build for the browser too and the tests type
-keys without a screen. The bottom line and the lists already were a
-prompt and a list; the four primitives are a few functions on them,
-and the editor's key handling is untouched.
+In the terminal: a text is typed on the bottom line, a wrong one said
+in front of it; a choice is a list that typing narrows; yes/no/cancel a
+list of the answers, the first letter taking one; a form one row a
+field, then OK and Cancel, Ctrl+S taking it from anywhere and a wrong
+field keeping it open with the cursor on it.
 
-## Where it stands (tuilast, 2026-12-07)
+Why the terminal's primitives are its own and not tview's: tview (on
+tcell, like the terminal) has InputField, List, Modal and Form, but its
+widgets take tcell events and want their own focus and drawing, while
+the terminal's state and keys (tui_ui.go) are kept apart from tcell
+(tui_term.go) so they build for the browser too (tui_js.go) and the
+tests type keys without a screen. The bottom line and the lists already
+were a prompt and a list; the asker is a few functions on them, and the
+editor's key handling is untouched.
 
-Of the registry's 423 commands, 340 run in the terminal and 83 are the
-window's (295 and 128 after tuiside; 291 and 132 after tuipagesetup; 290 and 133 after tuirest2; 257 and 166 after tuirest; 213 and 210 at 0.26.2; 162 and 261
-at 0.26.1). TestTUIMarks logs the count. Each came in through code
-shared with the window, the window keeping its own drawing.
+## The screen, the side pane and the keys
 
-What came in on tuilast (TestTUILinkFromSourceBothFrontEnds,
-TestTUILinkUpBothFrontEnds, TestTUISourceLockBothFrontEnds,
-TestTUISourceInsideBothFrontEnds, TestTUIStripCommandsBothFrontEnds,
-TestTUIStagesBothFrontEnds, TestTUIBeatsBothFrontEnds,
-TestTUIEditHistoryBothFrontEnds,
-TestTUIImportVersionAndMergePDFBothFrontEnds,
-TestTUIExtraCommandsBothFrontEnds):
+From the top: the file's name (`[+]` with changes), the text at its
+format's page columns, the info row (keys mode, element, line and
+column, who is here), the keys row, the bottom line (what happened, or
+what a command asks).
 
-- **Linking from the source** (`source_links.go`, `tui_source.go`):
-  a row of the source's list is the source's cursor; `v` (or Shift with
-  ↑↓) selects rows word for word (kept when the keyboard returns to the
-  script), `k` links it here, `a` makes a scene of it, `s` shows the
-  cursor's part in the source, `o` / Enter goes to the script, `O` opens
-  it alone, `g` guesses a scene's link, `L` runs Link Up the Script…,
-  `h` turns source headings into sections, `l` lists what Accolade
-  learned (`x` forgets). Choose Source…, Save Source As…, Keep Source in
-  the Script, Update Source Links, Next/Previous Difference, Lock/Unlock
-  Source, Relink From Here and Start a Screenplay from This Source all
-  run through the window's code; Source in the Middle stays the
-  window's.
-- **Stripboard commands as menu items** (`tui_strips.go`): with the
-  stripboard in front (`boardEnv`), the Stripboard tab's commands run
-  from the menu and command line on the board's cursor (`f` folds days
-  to their heads).
-- **Production stages and Show Tagged Words** (`production_stages.go`,
-  `tui_stages.go`): Break Down… and Schedule… list the same rows the
-  window's pane draws (Enter goes, `x` does a row's own action, `n`/`d`/`t`
-  step, mark done, tag; `a` adds a day); Show Tagged Words underlines
-  tagged words in their category's colour.
-- **Where the Beats Land** (`beat_place.go`, `tui_revision.go`):
-  `beatsRows` and `offStep` shared with the window; the terminal lays
-  the pages out on demand, lists sections and ranges (`n`/`p` for
-  Next/Previous Off), and runs Next/Previous Section Off Its Range.
-- **Versions & PDF merge** (`versions_front.go`, `tui_versions.go`,
-  `tui_versions_import.go`, `tui_merge.go`): Edit Relations File…
-  edits `history.toml` line by line (`o` insert, `d` delete, `s`/`Ctrl+S`
-  validates and saves); Merge Changes… accepts PDFs (kept as a received
-  version, revised-pages review when applicable, then merged); Import as
-  Version… and Add a Document… share `receivedReader`, `orderReceived`,
-  `importReceived` and `pagesOver` with the window.
-- **Remaining widget-free commands** (`tui_forms.go`, `tui_commands.go`):
-  Expand and Shrink Selection, Character Note (`chars.note`), New from
-  Structure, Export Storyboard Timeline (OTIO)… and Add to My Settings….
+**The side pane** (tui_side.go) is the window's dock the terminal's
+way: a screenplay is about 60 columns and a terminal often twice that.
+When the terminal fits the script's columns, a rule and `tuiSideMin`
+(32) columns — 94 for a 61-column screenplay, 105 for Markdown's 72 —
+a list shows beside the script (`tuiLayoutOf`); narrower, the lists
+open full screen. The kinds (`sideKinds`) are the dock's ids where the
+dock has the pane — outline, cards, notes, importNotes, characters,
+source — and revision, versions, compare; `:side kind` opens one in
+either front end (the window shows its dock pane). They are the
+full-screen lists, made by the same functions. The pane follows the
+cursor (`tuiList.here`, marked ▸), is made again once typing pauses
+(`followPause`), never on a keystroke, and keeps a list a key opened
+over its own (a version's comparison, a character's commands: Escape
+back). Questions stay full screen. The kind open is kept in
+`tui-side-pane`.
 
-What came in on tuiside (TestTUISideLayout, TestTUISideFollows,
-TestTUISideFocus, TestTUISideKinds, TestTUISideTyping,
-TestTUISourceBesideBothFrontEnds, TestTUIKeyHints,
-TestOpenAlonePagesOnBothFrontEnds):
+**Keys:**
 
-- **The side pane** (tui_side.go), the window's dock the terminal's
-  way. The script is laid out at its format's page columns (the
-  editor's PageColumns, and the line numbers'); a terminal at least
-  that, a rule and tuiSideMin (32) wide — 94 columns for a 61-column
-  screenplay, 105 for Markdown's 72 — shows a list in the rest
-  (tuiLayoutOf). The lists are the full-screen ones, made by the same
-  functions: showList puts a list in the pane while the pane's kind is
-  being made, or while a key in the pane acts (its own list again: in
-  its place, the row kept; another, a version's comparison or a
-  character's commands: over it, Escape back); questions (tui_ask.go's
-  lists) stay full screen. A list says where the cursor is (tuiList.here:
-  the scene, the item, the character's cue, the passages lit), marked
-  ▸ and followed while the pane has not the keyboard; with it, the
-  bottom line says the row. The list is made again once typing pauses
-  (followPause, the window's source pane's), never on a keystroke; a
-  cursor move only asks here. The kinds are the dock's ids where it has
-  the pane (outline, cards, notes, importNotes, characters, source) and
-  revision, versions, compare; `:side kind` in both front ends (the
-  window shows its dock pane, or runs the list's command), F6 (Next
-  Pane) between script and pane, View > Side Panes in and out; the one
-  open is kept in tui-side-pane, the dock keeping no panes open.
-- **The source beside the script** (area 8 of the ranking, its reading
-  side): the source's state is the window pane's no more (source_state.go,
-  a sourceState the pane embeds: the source read, its passages laid out,
-  the links' model, the script's parts, what a part lights, litFor);
-  the terminal lists the passages wrapped to the pane, marks those the
-  cursor's part adapts and says where (the pane's where line, the same
-  words: TestTUISourceBesideBothFrontEnds), Enter going to the deepest
-  part that uses a passage. Linking (Link Selection Here, New Scene from
-  Selection, Link Up …) stays the window's.
+- **F1** the keys of where the keyboard is (writing, the pane, a list,
+  the menu, a question, a part open alone), then the help page.
+- **F6** (`view.nextPane`) between the script and the pane; `:side`
+  too; Escape back to the script; **q** in the pane, `:side off` or
+  View > Side Panes closes it.
+- **F8** / **Shift+F8** the next and previous open item (the Revision
+  tab's Next and Previous).
+- **F10** or **F9** the menu bar, made from the registry's menus.
+- **:** (Escape with the standard keys) the command line: every
+  command's ex name, vim's, Tab completion, history.
+- **Ctrl** keys: the window's shortcuts of commands that run here;
+  Ctrl+Q closes.
 - **The keys row** (tui_hints.go): the keys that matter where the
-  keyboard is, from the registry's labels and keys (keyOf: an F or Ctrl
-  key, vim's z key, else the ex name) and the lists' own (tuiList.hints),
-  shrunk to fit, off by Preferences (tui-key-hints). F1 lists them in
-  full, with the Ctrl keys that run here, over this help page, from any
-  list or the pane too.
-- **Open Alone is no dead end:** the info row says "Open alone: …",
-  the keys row Show All and Page Down/Up; Page Down on the part's last
-  row goes to the next part, Page Up on its first to the one before
-  (the editor's OnPageEdge, zm.pageEdge: the window's too).
+  keyboard is, from the registry's labels and keys (`keyOf`: an F or
+  Ctrl key, vim's z key, else the ex name) and the lists' own
+  (`tuiList.hints`), shrunk to fit; off with `tui-key-hints`.
+- **In the pane's lists:** Enter acts as full screen; the open items
+  take d Done, r Restore, x Dismiss, k Keep, e Edit, t Take Theirs,
+  m Keep Mine; the source's list v select, k link here, a new scene,
+  s show the part, o / Enter go, O open alone, g guess, L Link Up,
+  h headings to sections, l learned (x forgets).
 
-What came in on tuipagesetup:
+## What stays the window's (83)
 
-- **File > Page Setup…** (tui_pagesetup.go): every setting of the
-  window's dialog, as a list of its sections — the script format, the
-  paper and template, the title page and scenes (template, scene
-  numbers, CONTINUEDs, storyboard frames), colours, page breaks, the
-  header and footer, dual dialogue (the name once, the parenthetical
-  over its column, the shared parenthetical, what follows (CONT'D)),
-  revision marks once issued — each row saying what is set, Enter
-  opening its form. A form starts from the page setup as it is, changes
-  only its fields, and Save keeps it at once through storePageSetup, as
-  the window's OK does; Escape goes back to the sections. Defaults asks,
-  then puts it back as it starts (defaultPageSetup, the window's
-  Defaults too). The script's own {{HEADER}} or {{FOOTER}} is shown and
-  changed in the script, the setting left (editPageTexts, shared). A
-  Markdown document's Page Setup is one form, kept by mdPageSetup's
-  writeTo, the window's too. The choices are the Page tab's (pageOpt),
-  the page breaks' through paginationOf/paginationValue, shared with the
-  dialog; TestPageSetupBothFrontEnds sets everything in each front end
-  and compares the page setup kept and the PDF's pages and paper.
-- askForm has a back: where a cancelled form goes in the terminal.
+Grouped by why; each with what the terminal gives instead. The ids are
+checked against `tuiWindowOnly` by TestTUIDocWindowOnly, both ways.
 
-What came in on tuirest:
+<!-- window-only: begin -->
 
-- **Merge Changes** (tui_merge.go over merge.go's mergeIn and the
-  mergeState's choices): the copy's file typed, its base found among the
-  versions, theirs listed by scene, each `[Take]`/`[Leave]`/`[Edit]`;
-  t or Enter takes, l leaves, e edits a conflict's text on the bottom
-  line (lines between ⏎), a takes the scene, m merges (the script kept
-  as a draft first, one undo step, a new draft) and offers what is left.
-  A PDF is merged in the window (it is read back and kept as a version
-  first).
-- **The Revision tab's items** (revision_items.go, tui_revision.go):
-  F8 steps through the window's items now (findings and the kinds shown
-  included); Done, Restore, Dismiss (a finding kept dismissed where the
-  setting says), Keep, Edit (the text on the bottom line), Take Theirs
-  and Keep Mine (the window's diffStep, Undo of Keep Mine followed),
-  Remove Done To-dos, Restore Cuts in This Scene, the Show filters,
-  Notes Meant Printed, Dismissed in Doc.
-- **Versions** (versions_front.go, a versionsFront: the window writes
-  the store through its queue, the terminal at once): Continue from
-  Here (its Undo moves the head back), Changes Since, the style, Line by
-  Line.
-- **Production as text** (issue_ask.go, breakdown_tags.go,
-  reports_data.go, tui_production.go): Issue Draft… and Record as Sent
-  Out… as forms, Withdraw asked, an issue's Undo and Redo following the
-  store; Lock and Unlock Pages; the Revised Pages PDF; Compare with the
-  Last Issue; Tag Selection (`:tag props`, or the categories listed, the
-  last used first, or a new one), Untag, Next Scene, Mark Scene Done;
-  the reports as tables (k another, c CSV, p the PDF Lexington draws),
-  the shoot days as .ics.
-- **The stripboard** (schedule_board.go, tui_strips.go): the days with
-  their strips (length, INT/EXT, D/N, cast), then the unscheduled;
-  Alt+Up/Down moves a strip, m to a day, u unschedules, c checks a
-  changed one, a adds a day, e edits the day (the window's Edit Day… is
-  that form too), g groups by location or cast, z is the board's Undo.
+**Pages as pictures** — the terminal writes the pages instead:
+`:export pdf`, to open in a PDF viewer (the command line it says).
 
-What came in on tuirest2 (TestTUIWritingPickersBothFrontEnds,
-TestTUITableBothFrontEnds, TestTUIFixLinesBothFrontEnds,
-TestTUIFoldingBothFrontEnds, TestTUITableReadBothFrontEnds run each in
-both front ends):
+- `view.preview`, `file.print`, and the preview's own: `preview.fit`,
+  `preview.actual`, `preview.zoomIn`, `preview.zoomOut`,
+  `preview.previousPage`, `preview.nextPage`, `preview.openViewer`,
+  `preview.pageSetup`, `preview.text`, `preview.pages`,
+  `preview.refresh`, `preview.follow`, `preview.close` → `:export pdf`
 
-- **The writing pickers** (writing_ask.go, tui_writing.go): Character
-  Name… and Inside or Outside… are one list of rows for both
-  (characterPicks, placePicks: the window's menus, the terminal's
-  lists); New Character and Table… are the asker's forms in both;
-  New Scene… keeps its form in the window, the terminal asks the same
-  draft (newSceneDraftIn) field by field, the heading it makes said
-  under them and a heading that does not read asked again; New Scene
-  from Beat goes to the beat, then the same; New Unsorted Note asks the
-  note on the bottom line (addUnsortedIn, the Notes pane's too).
-- **Fix Lines and the Fix-Up tab** (fixup_model.go, tui_writing.go):
-  Fix Lines Like This… is a Fyne-free model now (the example, the rule
-  proposed or learnt from Change It To, its words, count and changes,
-  Apply, the corrections there are) which the window's dialog shows;
-  the terminal shows it as a list: Change it to on the bottom line, the
-  correction's fields as a form, the changes previewed, Keep it with
-  the script, a to apply, c to copy to My Corrections, d to remove, the
-  script's own, mine and the ready-made ones to load. The Fix-Up tab's
-  state is the document's (docFile.fixupFrom), so an import in the
-  terminal has it too: its corrections applied again (asked), Check for
-  Garbled Text, Read with OCR Again… (the language chosen from a list),
-  Done Fixing; a re-import offers the corrections it carried.
-- **Folding and Open Alone** (tui_folds.go): the folds
-  (editor_folds.go, block_folds.go) take a front end (foldHost), and
-  Open Alone (zoom.go) a zoomHost, its state the document's: the
-  headless editor lays folded lines out as the window's does, a folded
-  heading drawn with " …" after it, Accolade's blocks as their one-line
-  summaries, the cursor kept out of what is hidden; Fold Here, Fold
-  Sections, Headings Only, Unfold All, Open Alone, Zoom In and Out, Show
-  All, Next and Previous Part, Dialogue Only, Hide Title Page; vim's z
-  keys, Tab at a heading's start. The part open alone is named on the
-  info row (Script › Act One › Scene 1), from the names the window's
-  breadcrumb shows.
-- **The Table Read** (tableread_state.go, tui_tableread.go): its state
-  (the script as read, the pick, the scene, narrator, tints) is shared;
-  the terminal steps through it scene by scene as text, no audio: the
-  heading, the narrator's mark where narration starts, each cue with a
-  letter for its actor's tint, the speech under it, the transitions to
-  the right; → or Space and ← step, p picks (from, to, a character's
-  scenes, a tag's: the window's panel as a form), n and t switch the
-  narrator and the tints, Enter on a line goes there in the script.
-  Full screen and following another screen stay the window's.
+**Drawn views** — a picture of the story, not text. The terminal's
+cards are the Cards list (View > Cards, `:side cards`); storyboard
+frames are kept and exported (`:export`, OTIO), not drawn.
 
-Window-only by nature (the 83 remaining): new windows, the preview and
-page view (`:export pdf` and the file), Print, scene/section colours,
-the cards' grid and timeline looks, storyboard frame drawing and
-importing, the window's looks, panes and bars (`source.middle`,
-`view.production`, `chars.close`, `set.draftsSide`), Compare's side by
-side, the Table Read's full screen and following another screen.
+- The cards' grid, timeline and lanes: `cards.grid`, `cards.timeline`,
+  `cards.lanesCharacters`, `cards.lanesTags`, `cards.zoomIn`,
+  `cards.zoomOut`, `cards.foldSynopses`, `cards.groupSection`,
+  `cards.groupColor`, `cards.groupCharacter`, `cards.groupTag`,
+  `cards.makeOrder`, `cards.newScene`, `cards.open`, `cards.tapSelect`,
+  `cards.tapJump`, `cards.tapOpen`, `cards.close`
+- `view.timelineStrip`
+- Storyboard frames: `write.storyboardFrame`, `write.newFrame`,
+  `write.editFrame`, `file.importStoryboarder`
+
+**Two things side by side** — the terminal shows one column and a pane.
+Compare is the Versions list's word diff (`:side compare`, d to step
+through with F8); the source is in the side pane (`:side source`).
+
+- Compare's view: `compare.previous`, `compare.next`, `compare.take`,
+  `compare.leave`, `compare.takeScene`, `compare.merge`,
+  `compare.stepThrough`, `compare.close`
+- `set.draftsSide`, `source.middle`
+
+**The Table Read's screen** — the terminal reads it scene by scene
+(View > Table Read); full screen and following another screen are the
+window's.
+
+- `tableread.fullscreen`, `tableread.follow`, `tableread.followLink`
+
+**Windows** — the terminal is one screen: another document is `:e`, or
+another terminal.
+
+- `file.newWindow`, `file.newEmptyWindow`, `view.fullscreen`
+
+**The window's looks, bars and panes** — settings with no meaning in a
+terminal, which has its own font, size and colours.
+
+- Looks: `set.theme`, `set.font`, `set.textLarger`, `set.textSmaller`
+- Bars and rows: `set.statusBar`, `set.ribbon`, `set.toolbar`,
+  `set.tips`, `set.quickRow`, `view.keyTips`, `view.ribbonLock`,
+  `view.topRowAdd`, `view.topRowReset`, `view.tip`,
+  `write.elementKind`, `write.formatBlocks`
+- The dock and the middle: `view.paneTop`, `view.paneBottom`,
+  `view.paneMiddle`, `view.paneSide`, `view.midNext`, `view.midPrev`,
+  `chars.close`
+
+**Not yet in the terminal** — text at heart, each could be a list or a
+choice; they wait, not by nature.
+
+- `view.production` (the Production pane; Break Down… and Schedule…
+  run as lists), `view.stages` (the Stages… dialog), `view.changes`
+  (the Changes pane), `view.references` (a Markdown document's
+  citations), `format.color` (a choice of colour for the scene or
+  section), `set.suggest` (the source's suggestion while writing, a
+  ghost line Tab takes)
+
+<!-- window-only: end -->
+
+## Design reasons that still hold
+
+- **Parity is not the aim; the work is shared.** Each command reaches
+  the terminal through the code the window uses (a model, the asker, a
+  session's run), the window keeping its own drawing. A writer in a
+  terminal is never stuck — rename, numbers, title page, merge,
+  preferences all run — but pictures stay pictures.
+- **Plain text, keyboard only.** Nothing is said by a picture alone,
+  so a screen reader reads the terminal as it reads any terminal;
+  colours mark what words already say.
+- **Typing is never slowed.** The side pane and the following lists are
+  made once typing pauses; a cursor move only asks where it is.
+- **Questions full screen.** A question takes the whole screen even
+  with the pane open, so it is never half seen beside the script.
+- **Decided, not forgotten.** Every command is marked; a new one fails
+  TestTUIMarks until it runs or is placed among the window's with a way
+  out.

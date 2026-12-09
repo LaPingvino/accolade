@@ -14,7 +14,7 @@ import (
 
 // The window's commands that ask something, given in the terminal through
 // its asker (ask.go, tui_ask.go): the question built and the answer taken
-// by the same code as the window's dialogs. docs/TUI.md ranks them.
+// by the same code as the window's dialogs. docs/TUI.md lists them by area.
 
 // tuiFormRuns are the commands the terminal gives through its asker
 // (applyTUIMarks takes them with tuiRuns).
