@@ -58,7 +58,17 @@ A line is marked for ADR with a reason and notes. The mark belongs to the timing
 the writing), so it never shows up in the script's exports. Marking from the script view (a key, a menu item,
 the ribbon) and from the cue sheet are the same command.
 
-### 4. Reports and exports
+### 4. The ADR sheet is a page layout, like AV
+
+Joop, 2026-12-10: an ADR sheet as used in animation (Dan Povenmire's) looks a lot like the AV format: columns
+side by side, read across. So beside the report table there is an **ADR layout**, built on the AV preset
+(`rules/presets/av.toml`) and its two-column page code: the left column the cue and timecodes (in, out,
+duration), the right the character and the line, a narrow column for the reason and takes. It is a page format
+like AV: shown in the editor's page view, printed and exported as PDF the way an AV script is, the line still
+editable in place (it is the script's line). The column set and widths are the report's columns, so the table
+and the page are one thing, shown two ways.
+
+### 5. Reports and exports
 
 - **ADR cue sheet:** a report kind with columns cue, reel, character, in, out, duration, line as shot, line to
   record, reason, notes, take; the cue number pattern is a setting (`{initials} {reel}-{n:03}`), the reel length
@@ -72,7 +82,7 @@ the ribbon) and from the cue sheet are the same command.
 - **Subtitles → script:** importing an SRT or VTT without a script makes a draft screenplay: speakers from voice
   tags or dashes, scene breaks suggested at long gaps, the doubtful ones as import notes.
 
-### 5. Where the code goes
+### 6. Where the code goes
 
 - **Lexington:** timing formats (read SRT, VTT, Audacity labels, CSV; write SRT and VTT), the matcher on a
   script's lines (moved from Accolade's adaptation code where needed), the ADR and spotting reports, `lexington
