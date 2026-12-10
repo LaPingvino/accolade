@@ -12,7 +12,9 @@ import (
 	"fyne.io/fyne/v2"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/inquire/prose"
+	"github.com/LaPingvino/inquire/markdown"
+	"github.com/LaPingvino/inquire/model"
+	"github.com/LaPingvino/inquire/plaintext"
 	"github.com/LaPingvino/inquire/syntax"
 )
 
@@ -162,7 +164,7 @@ func noteText(text, label string) string {
 			}
 			body = append(body, strings.TrimSpace(c))
 		}
-		s := strings.Join(strings.Fields(prose.FromMarkdown(strings.Join(body, "\n")).Plain()), " ")
+		s := strings.Join(strings.Fields(plaintext.Plain(&model.Doc{Blocks: storyBlocks(markdown.Blocks(strings.Join(body, "\n"), false))})), " ")
 		if r := []rune(s); len(r) > 100 { // a tip is a line
 			s = string(r[:99]) + "…"
 		}

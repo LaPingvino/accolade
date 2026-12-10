@@ -18,7 +18,7 @@ import (
 	"github.com/LaPingvino/lexington/lex"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/inquire/prose"
+	"github.com/LaPingvino/inquire/model"
 )
 
 // The outline (View > Outline) lists the structure of the document in
@@ -384,7 +384,7 @@ func (o *outlinePanel) sourceItems(text string) []outlineItem {
 		if lines[i] < 0 {
 			continue // not found in the text as it is (being typed)
 		}
-		if p.Kind == prose.Heading {
+		if p.Kind == model.Heading {
 			section = p.Level
 			items = append(items, outlineItem{Line: lines[i], Text: p.Plain, Level: p.Level})
 			continue

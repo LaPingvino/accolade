@@ -17,7 +17,7 @@ import (
 
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/inquire/prose"
+	"github.com/LaPingvino/inquire/model"
 )
 
 // The source to read and choose from (source_pane.go), and the two ways
@@ -278,14 +278,14 @@ func (s *sourcePane) lightHere(k int) {
 func spanLabel(ps []passage, st *sourceText, sp srcSpan) string {
 	head := func(p int) string {
 		for q := p; q >= 0; q-- {
-			if ps[q].Kind == prose.Heading {
+			if ps[q].Kind == model.Heading {
 				return shortQuote(ps[q].Plain)
 			}
 		}
 		return ""
 	}
 	a, b := head(sp.First), head(sp.Last)
-	fromHeading := sp.From == 0 && ps[sp.First].Kind == prose.Heading // a chapter, or chapters, whole
+	fromHeading := sp.From == 0 && ps[sp.First].Kind == model.Heading // a chapter, or chapters, whole
 	var where string
 	switch {
 	case a != "" && a != b && b != "":

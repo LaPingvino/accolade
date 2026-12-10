@@ -21,7 +21,7 @@ import (
 	"fyne.io/fyne/v2/lang"
 
 	"github.com/LaPingvino/accolade/internal/editor"
-	"github.com/LaPingvino/inquire/prose"
+	"github.com/LaPingvino/inquire/formats"
 	"github.com/LaPingvino/lexington/msgs"
 )
 
@@ -632,7 +632,7 @@ func fyneLanguage(tag string) {
 func init() {
 	editor.Translate = func(s string) string { return T(s) }
 	msgs.Translate, msgs.TranslateN = T, TN
-	prose.Generator = "Accolade"
+	formats.SetGenerator("Accolade")
 }
 
 // TL marks an interface string that is translated where it is shown,

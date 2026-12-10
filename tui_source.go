@@ -14,7 +14,7 @@ import (
 
 	"github.com/mattn/go-runewidth"
 
-	"github.com/LaPingvino/inquire/prose"
+	"github.com/LaPingvino/inquire/model"
 )
 
 // Linking from the source in the terminal (docs/TUI.md): the source's
@@ -745,7 +745,7 @@ func (t *tuiSession) showSourceList() {
 		first[p] = len(l.rows)
 		for _, w := range tuiWrapSpans(shown, cols) {
 			text := w.text
-			if ps.Kind == prose.Heading {
+			if ps.Kind == model.Heading {
 				text = strings.ToUpper(text)
 			}
 			row := len(l.rows)

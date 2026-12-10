@@ -14,7 +14,6 @@ package main
 // pane), the work put off or into the background apart.
 
 import (
-	"bytes"
 	"fmt"
 	"math/rand"
 	"os"
@@ -26,7 +25,9 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
-	"github.com/LaPingvino/inquire/prose"
+	"github.com/LaPingvino/inquire/markdown"
+	"github.com/LaPingvino/inquire/model"
+	"github.com/LaPingvino/inquire/plaintext"
 	"github.com/LaPingvino/lexington/textfrag"
 
 	"github.com/LaPingvino/accolade/internal/storyread"
@@ -294,29 +295,29 @@ func BenchmarkComputeStats(b *testing.B) {
 // Choose Source's conversions, the novel as each kind of file.
 func BenchmarkToMarkdown(b *testing.B) {
 	md, _ := benchFixture()
-	doc := prose.FromMarkdown(md)
-	var docx, odt bytes.Buffer
-	if err := doc.WriteDOCX(&docx); err != nil {
+	docx, err := mdPageSetup{}.Write("docx", md, "", nil, proseFonts())
+	if err != nil {
 		b.Fatal(err)
 	}
-	if err := doc.WriteODT(&odt); err != nil {
+	odt, err := mdPageSetup{}.Write("odt", md, "", nil, proseFonts())
+	if err != nil {
 		b.Fatal(err)
 	}
 	var html strings.Builder
 	html.WriteString("<html><body>")
-	for _, bl := range doc.Blocks {
+	for _, bl := range storyBlocks(markdown.Blocks(md, false)) {
 		tag := "p"
-		if bl.Kind == prose.Heading {
+		if bl.Kind == model.Heading {
 			tag = "h2"
 		}
-		fmt.Fprintf(&html, "<%s>%s</%s>\n", tag, (&prose.Doc{Blocks: []*prose.Block{bl}}).Plain(), tag)
+		fmt.Fprintf(&html, "<%s>%s</%s>\n", tag, strings.TrimSpace(plaintext.Plain(&model.Doc{Blocks: []*model.Block{bl}})), tag)
 	}
 	html.WriteString("</body></html>")
 	dir := b.TempDir()
 	for _, f := range []struct {
 		name string
 		data []byte
-	}{{"novel.docx", docx.Bytes()}, {"novel.odt", odt.Bytes()}, {"novel.html", []byte(html.String())}} {
+	}{{"novel.docx", docx}, {"novel.odt", odt}, {"novel.html", []byte(html.String())}} {
 		p := filepath.Join(dir, f.name)
 		os.WriteFile(p, f.data, 0o644)
 		b.Run(filepath.Ext(f.name)[1:], func(b *testing.B) {

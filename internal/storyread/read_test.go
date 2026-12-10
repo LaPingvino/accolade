@@ -11,7 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LaPingvino/inquire/prose"
+	"github.com/LaPingvino/inquire/markdown"
+	"github.com/LaPingvino/inquire/model"
+	"github.com/LaPingvino/inquire/plaintext"
 )
 
 // passagesFrom reads Markdown as the source pane gives it (source.go's
@@ -24,23 +26,37 @@ func passagesFrom(md string) []Passage {
 		}
 	}
 	var out []Passage
-	for _, b := range prose.FromMarkdown(md).Blocks {
-		text := func(bs []*prose.Block) string {
-			return strings.TrimSpace((&prose.Doc{Blocks: bs}).Plain())
+	all := markdown.Blocks(md, false)
+	var notes []*model.Block
+	for _, b := range all {
+		if b.Kind == model.Footnote {
+			notes = append(notes, b)
+		}
+	}
+	for _, b := range all {
+		text := func(bs []*model.Block) string {
+			return strings.TrimSpace(plaintext.Plain(&model.Doc{Blocks: append(append([]*model.Block(nil), bs...), notes...)}))
 		}
 		switch b.Kind {
-		case prose.List:
+		case model.List:
 			for _, it := range b.Children {
 				out = append(out, Passage{Kind: DashItem, Text: text(it.Children)})
 			}
-		case prose.Heading:
-			out = append(out, Passage{Kind: Heading, Level: b.Level, Text: text([]*prose.Block{b})})
-		case prose.Rule:
+		case model.Heading:
+			out = append(out, Passage{Kind: Heading, Level: b.Level, Text: text([]*model.Block{b})})
+		case model.Break:
 			out = append(out, Passage{Kind: Break})
-		case prose.Quote:
+		case model.Quote:
 			out = append(out, Passage{Text: text(b.Children)})
+		case model.Pause: // a line ". . ." of the story
+			out = append(out, Passage{Text: ". . ."})
+		case model.Footnote, model.Raw: // the notes come with the text referring to them
+		case model.Code:
+			if !strings.HasPrefix(b.Lang, "=") { // raw HTML is not shown
+				out = append(out, Passage{Text: text([]*model.Block{b})})
+			}
 		default:
-			out = append(out, Passage{Text: text([]*prose.Block{b})})
+			out = append(out, Passage{Text: text([]*model.Block{b})})
 		}
 	}
 	return out

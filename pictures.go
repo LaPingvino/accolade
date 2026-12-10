@@ -24,11 +24,12 @@ import (
 	"fyne.io/fyne/v2/widget"
 	lb "github.com/LaPingvino/lexington/bundle"
 	"github.com/LaPingvino/lexington/mddoc"
+	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
+	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/text"
 
 	"github.com/LaPingvino/inquire/images"
-	"github.com/LaPingvino/inquire/prose"
 )
 
 // The document's pictures (Lexington's images): a Markdown document's
@@ -93,6 +94,11 @@ func richMarkdown(md string, pics *images.Loader) []widget.RichTextSegment {
 	return segs
 }
 
+// imageMarkdown is the goldmark the pictures are found with: GitHub's
+// Markdown (tables, strikethrough, autolinks) and footnotes, as Fyne's
+// rich text and the document read it, so the order is theirs.
+var imageMarkdown = goldmark.New(goldmark.WithExtensions(extension.GFM, extension.Footnote))
+
 // markdownImages are the pictures in Markdown, in the order Fyne's rich
 // text has them (the document's).
 func markdownImages(md string) []mdImage {
@@ -100,7 +106,7 @@ func markdownImages(md string) []mdImage {
 		return nil
 	}
 	src := []byte(md)
-	root := prose.Markdown.Parser().Parse(text.NewReader(src))
+	root := imageMarkdown.Parser().Parse(text.NewReader(src))
 	var out []mdImage
 	_ = ast.Walk(root, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if img, ok := n.(*ast.Image); ok && entering {

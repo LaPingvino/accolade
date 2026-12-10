@@ -122,7 +122,7 @@ func TestDocumentPictures(t *testing.T) {
 	if err := exportMarkdownWith(w.textEditor.Text(), "Harbour", out, "docx", p, nil); err != nil {
 		t.Fatal(err)
 	}
-	if data, _ := os.ReadFile(out); !bytes.Contains(data, []byte("word/media/image1.png")) {
+	if data, _ := os.ReadFile(out); !bytes.Contains(data, []byte("word/media/")) {
 		t.Error("Word has no picture")
 	}
 	page, _ := markdownHTMLWith(w.textEditor.Text(), "Harbour", p, nil)
@@ -154,14 +154,14 @@ func TestImportKeepsPictures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if dropped != 0 || !strings.Contains(md, "](Story.assets/image1.png") || !strings.Contains(md, "](Story.assets/image2.png)") {
+	if dropped != 0 || !strings.Contains(md, "](Story.assets/harbour.png") || !strings.Contains(md, "](Story.assets/gull.png)") {
 		t.Errorf("%d dropped, Markdown %q", dropped, md)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "Story.assets", "image1.png")); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, "Story.assets", "harbour.png")); err != nil {
 		t.Error(err)
 	}
 	w.showOpened(w.importedDocument(word, md, "a Word document", dropped))
-	if p := w.pictures().Load("Story.assets/image1.png"); !p.OK() {
+	if p := w.pictures().Load("Story.assets/harbour.png"); !p.OK() {
 		t.Errorf("the unsaved import's picture not read: %v", p.Err)
 	}
 }

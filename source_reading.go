@@ -13,7 +13,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/accolade/internal/storyread"
-	"github.com/LaPingvino/inquire/prose"
+	"github.com/LaPingvino/inquire/model"
 )
 
 // What the source shows (docs/ADAPTATION.md, step 5): the picked
@@ -69,11 +69,11 @@ func storyPassages(ps []passage) []storyread.Passage {
 	for i, p := range ps {
 		sp := storyread.Passage{Text: p.Plain}
 		switch p.Kind {
-		case prose.Heading:
+		case model.Heading:
 			sp.Kind, sp.Level = storyread.Heading, p.Level
-		case prose.Rule:
+		case model.Break:
 			sp.Kind = storyread.Break
-		case prose.Item:
+		case model.Item:
 			if strings.HasPrefix(strings.TrimSpace(p.Markdown), "-") {
 				sp.Kind = storyread.DashItem
 			}

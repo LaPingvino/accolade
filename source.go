@@ -13,7 +13,9 @@ import (
 
 	"github.com/LaPingvino/lexington/fountain"
 
-	"github.com/LaPingvino/inquire/prose"
+	"github.com/LaPingvino/inquire/cite"
+	"github.com/LaPingvino/inquire/mdtext"
+	"github.com/LaPingvino/inquire/model"
 )
 
 // A screenplay's source (docs/ADAPTATION.md, step 3): the story it is
@@ -36,29 +38,31 @@ import (
 // passage is a piece of the source to adapt.
 type passage struct {
 	Index    int
-	Kind     prose.Kind // Para, Heading, Quote, Item, Code, Table, Rule
+	Kind     model.Kind // Para, Heading, Quote, Item, Code, Table, Break
 	Level    int        // a heading's
 	Markdown string     // as shown
 	Plain    string     // its text, without formatting
-	Shown    string     // its text as its web page shows it, block by block (prose.Doc.Shown; Plain's if the same)
+	Shown    string     // its text as its web page shows it, block by block (passageText; Plain's if the same)
 	Words    []string   // Plain's words, normalised (normWords)
 }
 
 // linkable: a break (* * *) is no passage to adapt.
-func (p passage) linkable() bool { return p.Kind != prose.Rule && len(p.Words) > 0 }
+func (p passage) linkable() bool { return p.Kind != model.Break && len(p.Words) > 0 }
 
-// passagesOf the source's Markdown (its front matter and notes left out).
+// passagesOf the source's Markdown (its front matter and notes left out):
+// their text and words as their key reads them (source_key.go), their
+// Markdown the model's.
 func passagesOf(src string) []passage {
-	doc := prose.FromMarkdown(markdownBody(src))
+	body := markdownBody(src)
+	ms := markdownOfKeys(body)
 	var out []passage
-	add := func(kind prose.Kind, level int, shown, text []*prose.Block) {
-		md := strings.TrimSpace((&prose.Doc{Blocks: shown}).Markdown())
-		plain := strings.TrimSpace((&prose.Doc{Blocks: text}).Plain())
+	add := func(kind model.Kind, level int, text []*keyBlock, md string) {
+		plain := strings.TrimSpace(passageText(text, false))
 		vis := plain
-		if showsOtherwise(text) {
-			vis = strings.TrimSpace((&prose.Doc{Blocks: text}).Shown())
+		if keyShowsOtherwise(text) {
+			vis = strings.TrimSpace(passageText(text, true))
 		}
-		if kind == prose.Rule {
+		if kind == model.Break {
 			md, plain, vis = "* * *", "", ""
 		}
 		if vis == plain {
@@ -66,38 +70,156 @@ func passagesOf(src string) []passage {
 		}
 		out = append(out, passage{Index: len(out), Kind: kind, Level: level, Markdown: md, Plain: plain, Shown: vis, Words: textfrag.Words(plain)})
 	}
-	for _, b := range doc.Blocks {
-		switch b.Kind {
-		case prose.List: // each item is a passage
-			for i, it := range b.Children {
-				one := *b
-				one.Children = []*prose.Block{it}
-				one.Start = max(b.Start, 1) + i
-				add(prose.Item, 0, []*prose.Block{&one}, it.Children)
+	for _, b := range keyBlocks(body) {
+		switch b.kind {
+		case model.List: // each item is a passage
+			for i, it := range b.children {
+				add(model.Item, 0, it.children, ms.item(b, i))
 			}
-		case prose.Quote:
-			add(b.Kind, 0, []*prose.Block{b}, b.Children)
+		case model.Quote:
+			add(b.kind, 0, b.children, ms.block(b))
 		default:
-			add(b.Kind, b.Level, []*prose.Block{b}, []*prose.Block{b})
+			add(b.kind, b.level, []*keyBlock{b}, ms.block(b))
 		}
 	}
 	return out
 }
 
-// showsOtherwise reports whether blocks' page shows other text than
-// their Plain: a link's target, a footnote, a list or a table in them.
-func showsOtherwise(bs []*prose.Block) bool {
-	for _, b := range bs {
-		if b.Kind == prose.List || b.Kind == prose.Table || showsOtherwise(b.Children) {
-			return true
-		}
-		for _, sp := range b.Spans {
-			if sp.Note != nil || (sp.Link != "" && sp.Link != sp.Text) {
-				return true
-			}
+// passageMarkdown finds a key block's Markdown: the model's block it is
+// in, written again, else its own lines as written.
+type passageMarkdown struct {
+	src   string
+	bs    []*model.Block          // the model's top-level blocks but its footnotes, in their order
+	notes map[string]*model.Block // the footnotes, by label
+}
+
+func markdownOfKeys(body string) *passageMarkdown {
+	m := &passageMarkdown{src: body, notes: map[string]*model.Block{}}
+	for _, b := range storyBlocks(mdtext.Parse(body, mdtext.Options{}).Blocks) {
+		switch {
+		case b.Kind == model.Footnote:
+			m.notes[b.Label] = b
+		case b.Src.End > b.Src.Start:
+			m.bs = append(m.bs, b)
 		}
 	}
-	return false
+	return m
+}
+
+// in is the model's block a key block is in, whole (-1: none such; a
+// fenced div's blocks are each a passage of their own, its own lines).
+func (m *passageMarkdown) in(k *keyBlock) int {
+	if k.from < 0 {
+		return -1
+	}
+	i, _ := slices.BinarySearchFunc(m.bs, k.from, func(b *model.Block, at int) int {
+		switch {
+		case b.Src.End <= at:
+			return -1
+		case b.Src.Start > at:
+			return 1
+		}
+		return 0
+	})
+	end := k.from + len(strings.TrimRight(m.src[k.from:max(k.end, k.from)], " \t\r\n")) // (a code block's last line ends in its line break)
+	if i >= len(m.bs) || m.bs[i].Src.Start > k.from || m.bs[i].Src.End < end || m.bs[i].Kind == model.Div {
+		return -1
+	}
+	return i
+}
+
+// block is a top-level key block's Markdown.
+func (m *passageMarkdown) block(k *keyBlock) string {
+	if i := m.in(k); i >= 0 && m.bs[i].Kind == k.kind {
+		return m.write([]*model.Block{m.bs[i]})
+	}
+	return m.raw(k)
+}
+
+// item is the Markdown of the ith item of a key list: its list with it
+// alone, numbered as it is, its mark "-" or "1." (a dialogue's dash:
+// storyPassages).
+func (m *passageMarkdown) item(list *keyBlock, i int) string {
+	if j := m.in(list); j >= 0 && m.bs[j].Kind == model.List && len(m.bs[j].Children) == len(list.children) {
+		b := m.bs[j]
+		one := *b
+		one.Children = []*model.Block{b.Children[i]}
+		one.Start = max(b.Start, 1) + i
+		one.Marker, one.Loose = "", false
+		return m.write([]*model.Block{&one})
+	}
+	return m.raw(list.children[i])
+}
+
+// write is blocks as portable Markdown, the notes they refer to after
+// them.
+func (m *passageMarkdown) write(bs []*model.Block) string {
+	return strings.TrimSpace(mdtext.WriteWith(m.withNotes(bs), mdtext.WriteOptions{}))
+}
+
+// raw is a key block's Markdown as written, its lines whole.
+func (m *passageMarkdown) raw(k *keyBlock) string {
+	if k.from < 0 || k.end < k.from || k.end > len(m.src) {
+		return ""
+	}
+	from := strings.LastIndexByte(m.src[:k.from], '\n') + 1
+	return strings.TrimSpace(m.src[from:k.end])
+}
+
+// storyBlocks are a story's Markdown's blocks (markdown.Blocks, not a
+// presentation's) as a story has them: a line ". . ." is a line of the
+// story, a paragraph's hanging mark (a bibliography's entry,
+// cite.EntryMark) not its text; a line break in a code span a space.
+func storyBlocks(bs []*model.Block) []*model.Block {
+	model.Walk(bs, func(b, _ *model.Block) bool {
+		switch {
+		case b.Kind == model.Pause:
+			*b = model.Block{Kind: model.Para, Inlines: []model.Inline{model.T(". . .")}, Src: b.Src}
+		case b.Kind == model.Para && len(b.Inlines) > 0 && b.Inlines[0].Kind == model.Text &&
+			strings.HasPrefix(b.Inlines[0].Text, cite.EntryMark):
+			b.Inlines[0].Text = strings.TrimPrefix(b.Inlines[0].Text, cite.EntryMark)
+			if b.Inlines[0].Text == "" {
+				b.Inlines = b.Inlines[1:]
+			}
+		}
+		return true
+	})
+	model.WalkInlines(bs, func(in *model.Inline) {
+		if in.Kind == model.CodeSpan {
+			in.Text = strings.ReplaceAll(in.Text, "\n", " ")
+		}
+	})
+	return bs
+}
+
+// withNotes are blocks and the footnotes they refer to, after them
+// (notes in notes too), as their Markdown has them.
+func (m *passageMarkdown) withNotes(bs []*model.Block) []*model.Block {
+	if len(m.notes) == 0 {
+		return bs
+	}
+	out := slices.Clip(bs)
+	seen := map[string]bool{}
+	refs := func(bs []*model.Block) []string {
+		var labels []string
+		model.WalkInlines(bs, func(in *model.Inline) {
+			if in.Kind == model.NoteRef {
+				labels = append(labels, in.Text)
+			}
+		})
+		return labels
+	}
+	queue := refs(bs)
+	for len(queue) > 0 {
+		l := queue[0]
+		queue = queue[1:]
+		if n := m.notes[l]; n != nil && !seen[l] {
+			seen[l] = true
+			out = append(out, n)
+			queue = append(queue, refs(n.Children)...)
+		}
+	}
+	return out
 }
 
 // textWord is a word of a text as normWords reads it, and where it is
@@ -625,11 +747,11 @@ func sourceHeadings(ps []passage) []sourceHeading {
 	var out []sourceHeading
 	var lm *linkMatcher
 	for i, p := range ps {
-		if p.Kind != prose.Heading || p.Plain == "" {
+		if p.Kind != model.Heading || p.Plain == "" {
 			continue
 		}
 		j := i
-		for j+1 < len(ps) && !(ps[j+1].Kind == prose.Heading && max(ps[j+1].Level, 1) <= max(p.Level, 1)) {
+		for j+1 < len(ps) && !(ps[j+1].Kind == model.Heading && max(ps[j+1].Level, 1) <= max(p.Level, 1)) {
 			j++
 		}
 		if lm == nil {

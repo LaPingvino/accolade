@@ -14,7 +14,7 @@ import (
 
 	"github.com/LaPingvino/lexington/layout"
 
-	"github.com/LaPingvino/inquire/prose"
+	"github.com/LaPingvino/inquire/model"
 )
 
 const sourceStory = `---
@@ -76,12 +76,12 @@ func passageNamed(t *testing.T, ps []passage, opening string) int {
 // its front matter left out.
 func TestPassages(t *testing.T) {
 	ps := passagesOf(sourceStory)
-	var kinds []prose.Kind
+	var kinds []model.Kind
 	for _, p := range ps {
 		kinds = append(kinds, p.Kind)
 	}
-	want := []prose.Kind{prose.Heading, prose.Heading, prose.Para, prose.Para, prose.Item, prose.Item,
-		prose.Para, prose.Heading, prose.Para, prose.Para}
+	want := []model.Kind{model.Heading, model.Heading, model.Para, model.Para, model.Item, model.Item,
+		model.Para, model.Heading, model.Para, model.Para}
 	if !slices.Equal(kinds, want) {
 		t.Fatalf("kinds %v, want %v", kinds, want)
 	}

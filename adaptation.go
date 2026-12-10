@@ -15,7 +15,7 @@ import (
 
 	"github.com/LaPingvino/lexington/fountain"
 
-	"github.com/LaPingvino/inquire/prose"
+	"github.com/LaPingvino/inquire/model"
 )
 
 // What the adaptation keeps in the script (docs/ADAPTATION.md, steps 4
@@ -487,7 +487,7 @@ func cutAt(c cutMark, mt linkMatch) cutSpan {
 
 // counted reports whether a passage is the story's text: not a heading
 // or a break.
-func (p passage) counted() bool { return p.linkable() && p.Kind != prose.Heading }
+func (p passage) counted() bool { return p.linkable() && p.Kind != model.Heading }
 
 // noteRun is a note in a line: [[…]], a link among them.
 var noteRun = regexp.MustCompile(`\[\[[^\]]*\]\]`)
@@ -495,7 +495,7 @@ var noteRun = regexp.MustCompile(`\[\[[^\]]*\]\]`)
 // chapterOf is the source heading passage p is under (-1: none).
 func chapterOf(ps []passage, p int) int {
 	for i := p - 1; i >= 0; i-- {
-		if ps[i].Kind == prose.Heading && ps[i].Plain != "" {
+		if ps[i].Kind == model.Heading && ps[i].Plain != "" {
 			return i
 		}
 	}

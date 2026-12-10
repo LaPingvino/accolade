@@ -8,14 +8,11 @@
 package main
 
 import (
-	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/LaPingvino/inquire/prose"
 )
 
 func realPaths(t *testing.T) {
@@ -78,12 +75,8 @@ func TestChooseAndImportInBackground(t *testing.T) {
 	holdUI(t)
 	w, _ := sourceWindow(t, sourceScript, sourceStory)
 	realPaths(t)
-	var b bytes.Buffer
-	if err := prose.FromMarkdown("# Novel\n\nIt was day.\n").WriteDOCX(&b); err != nil {
-		t.Fatal(err)
-	}
 	docx := filepath.Join(t.TempDir(), "novel.docx")
-	os.WriteFile(docx, b.Bytes(), 0o644)
+	os.WriteFile(docx, docxOf(t, "# Novel\n\nIt was day.\n"), 0o644)
 
 	w.chooseSourceFile(docx)
 	waitFor(t, "the source", func() bool { return w.sourceRef().Origin == sourceKept })

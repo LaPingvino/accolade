@@ -13,7 +13,7 @@ import (
 
 	"github.com/LaPingvino/inquire/canvas"
 	"github.com/LaPingvino/inquire/cite"
-	"github.com/LaPingvino/inquire/prose"
+	"github.com/LaPingvino/inquire/typeset"
 )
 
 // A Markdown document's PDF, written by Accolade itself (Lexington's prose,
@@ -27,8 +27,8 @@ import (
 // proseFonts are the PDF's text face: Noto Sans, Fyne's own (SIL Open
 // Font License 1.1, which lets it be embedded), in its four styles; code
 // is in Courier Badi, Lexington's (OFL too).
-func proseFonts() prose.PDFFonts {
-	return prose.PDFFonts{
+func proseFonts() typeset.PDFFonts {
+	return typeset.PDFFonts{
 		Regular: theme.DefaultTextFont().Content(), Bold: theme.DefaultTextBoldFont().Content(),
 		Italic: theme.DefaultTextItalicFont().Content(), BoldItalic: theme.DefaultTextBoldItalicFont().Content(),
 	}

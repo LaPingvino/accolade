@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LaPingvino/inquire/prose"
+	"github.com/LaPingvino/inquire/model"
 )
 
 // chameleonStory is the sample's source, Chekhov's chameleon.
@@ -200,13 +200,13 @@ func TestChapterLinksOnNovels(t *testing.T) {
 		lm := newLinkMatcher(ps)
 		k, linked := 0, 0
 		for i, p := range ps {
-			if p.Kind != prose.Heading || p.Plain == "" {
+			if p.Kind != model.Heading || p.Plain == "" {
 				continue
 			}
 			h := hs[k]
 			k++
 			j := i
-			for j+1 < len(ps) && !(ps[j+1].Kind == prose.Heading && max(ps[j+1].Level, 1) <= max(p.Level, 1)) {
+			for j+1 < len(ps) && !(ps[j+1].Kind == model.Heading && max(ps[j+1].Level, 1) <= max(p.Level, 1)) {
 				j++
 			}
 			if h.Link == "" {

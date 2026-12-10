@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
-	"github.com/LaPingvino/inquire/prose"
+	"github.com/LaPingvino/inquire/model"
 	"github.com/LaPingvino/inquire/syntax"
 )
 
@@ -38,7 +38,7 @@ func sourceTitle(md, name string) string {
 		}
 	}
 	for _, p := range passagesOf(md) {
-		if p.Kind == prose.Heading && p.Level == 1 && p.Plain != "" {
+		if p.Kind == model.Heading && p.Level == 1 && p.Plain != "" {
 			return p.Plain
 		}
 	}

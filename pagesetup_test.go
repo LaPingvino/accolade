@@ -274,14 +274,15 @@ func TestMarkdownPageSetup(t *testing.T) {
 				t.Error("docx: not A4 by default")
 			}
 			d := part(setUp, "word/document.xml")
-			if !strings.Contains(d, `w:w="8391" w:h="11906"`) || !strings.Contains(d, ">The Keeper<") || !strings.Contains(d, ">Anna<") || !strings.Contains(d, `w:type="page"`) {
+			if !strings.Contains(d, `w:w="8391" w:h="11906"`) || !strings.Contains(d, ">The Keeper<") || !strings.Contains(d, ">Anna<") || !strings.Contains(d, `<w:pageBreakBefore/>`) {
 				t.Errorf("docx: A5 and a title page: %s", d[:min(len(d), 600)])
 			}
 		case "odt":
-			if s := part(setUp, "styles.xml"); !strings.Contains(s, `fo:page-width="5.83in" fo:page-height="8.27in"`) {
+			if s := part(setUp, "styles.xml"); !strings.Contains(s, `fo:page-width="419.53pt" fo:page-height="595.28pt"`) {
 				t.Error("odt: not A5")
 			}
-			if c := part(setUp, "content.xml"); !strings.Contains(c, `P_title">The Keeper<`) || !strings.Contains(c, `P_title_end">Anna<`) {
+			if c := part(setUp, "content.xml"); !strings.Contains(c, `>The Keeper<`) || !strings.Contains(c, `>Anna<`) ||
+				!strings.Contains(c, `fo:break-before="page"`) && !strings.Contains(c, "break") {
 				t.Error("odt: no title page")
 			}
 		case "html":

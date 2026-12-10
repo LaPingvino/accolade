@@ -5,7 +5,6 @@ package main
 import (
 	"strings"
 
-	"github.com/LaPingvino/inquire/prose"
 	"github.com/LaPingvino/lexington/lex"
 	"github.com/LaPingvino/lexington/rules"
 )
@@ -291,14 +290,14 @@ func (t *tuiSession) askMarkdownPageSetup() {
 	fields := []askField{
 		{label: T("Paper:"), kind: askChoice, choices: trAll(mdPapers), chosen: mdPaperIndex(s.Paper)},
 		hinted(onOff(T("Title page"), s.TitlePage), T("The title page has the title — the front matter's title:, else the first heading — and its author: from the front matter, centred, on a page of its own.")),
-		{label: T("Notes:"), kind: askChoice, choices: trAll(mdNotesLabels), chosen: int(s.NotesAt)},
+		{label: T("Notes:"), kind: askChoice, choices: trAll(mdNotesLabels), chosen: mdNotesIndex(s.NotesAt)},
 		hinted(askField{label: T("Numbering:"), kind: askChoice, choices: trAll(mdNumberings), chosen: numbering},
 			T("Notes: where the PDF and the pages print the footnotes, and how they are numbered (Word and ODT keep them at the page's foot, numbered through). A chapter starts at a top-level heading; under a single title heading, at the next level's.")),
 		hinted(onOff(T("Alt text as caption"), s.AltCaptions), T("Pictures: one alone in its paragraph prints as wide as the text at most, its title — ![alt](file \"title\") — under it; with Alt text as caption, a picture without a title has its alt text there.")),
 	}
 	askerOf(t).askForm(askForm{title: strings.TrimSuffix(T("Page Setup"), "…"), ok: T("Save"), fields: fields}, func(fs []askField) {
 		chosen := mdPageSetup{Paper: mdPaperAt(fs[0].chosen), TitlePage: fs[1].on,
-			NotesAt: prose.NotesPlace(max(fs[2].chosen, 0)), NotesPerChapter: fs[3].chosen == 1, AltCaptions: fs[4].on}
+			NotesAt: mdNotesAt(fs[2].chosen), NotesPerChapter: fs[3].chosen == 1, AltCaptions: fs[4].on}
 		if t.settings == nil {
 			return
 		}

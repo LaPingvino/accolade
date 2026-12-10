@@ -20,7 +20,6 @@ import (
 	"fyne.io/fyne/v2/driver/desktop"
 
 	"github.com/LaPingvino/inquire/canvas"
-	"github.com/LaPingvino/inquire/prose"
 )
 
 // mdLinksDoc has links of every kind: an address, a script's (not
@@ -302,7 +301,7 @@ func TestMarkdownPageSetupNotes(t *testing.T) {
 		w.settings.SetString(mdNotesPref, "")
 		w.settings.SetBoolean(mdNotesPerChapterPref, false)
 	})
-	if s := w.markdownPageSetup(); s.NotesAt != prose.NotesAtPageFoot || s.NotesPerChapter {
+	if s := w.markdownPageSetup(); s.NotesAt != "" || s.NotesPerChapter {
 		t.Errorf("the default %+v", s)
 	}
 	p := w.newMarkdownPageSetup(nil)
@@ -315,15 +314,15 @@ func TestMarkdownPageSetupNotes(t *testing.T) {
 	capture(t, w.fyneWindow.Canvas(), "pagesetup-markdown-notes.png")
 	p.ok.OnTapped()
 	got := w.markdownPageSetup()
-	if got.NotesAt != prose.NotesAtChapterEnd || !got.NotesPerChapter {
+	if got.NotesAt != "chapter" || !got.NotesPerChapter {
 		t.Errorf("saved %+v", got)
 	}
 	if s := w.markdownPageSummary(); !strings.Contains(s, "notes after each chapter · notes numbered by chapter") {
 		t.Errorf("the line %q", s)
 	}
-	doc := got.Doc("# Book\n\n## One\n\nA.[^1]\n\n## Two\n\nB.[^2]\n\n[^1]: x\n[^2]: y\n", "Book", nil)
-	if doc.NotesAt != prose.NotesAtChapterEnd || !doc.NotesPerChapter {
-		t.Errorf("the document's %v %v", doc.NotesAt, doc.NotesPerChapter)
+	doc, err := got.Bundle("pdf", "# Book\n\n## One\n\nA.[^1]\n\n## Two\n\nB.[^2]\n\n[^1]: x\n[^2]: y\n", "Book", nil)
+	if err != nil || doc.Layout.Page.Notes != "chapter" || !doc.Layout.Page.NotesPerChapter {
+		t.Errorf("the document's %v %v (%v)", doc.Layout.Page.Notes, doc.Layout.Page.NotesPerChapter, err)
 	}
 	q := w.newMarkdownPageSetup(nil)
 	if q.notes.Selected != "After each chapter" || q.numbering.Selected != "Again in each chapter" {

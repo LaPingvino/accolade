@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/LaPingvino/inquire/prose"
+	"github.com/LaPingvino/inquire/model"
 )
 
 // The source as the pane shows it to read and to choose from: its
@@ -42,15 +42,15 @@ func sourceTextOf(ps []passage) *sourceText {
 			write("\n\n")
 		}
 		switch p.Kind {
-		case prose.Heading:
+		case model.Heading:
 			write(strings.Repeat("#", max(p.Level, 1)) + " ")
-		case prose.Quote:
+		case model.Quote:
 			write("> ")
-		case prose.Item:
+		case model.Item:
 			write("- ")
 		}
 		shown := p.shown()
-		if p.Kind == prose.Rule {
+		if p.Kind == model.Break {
 			shown = "* * *"
 		}
 		st.at[i], st.lines[i] = n, line

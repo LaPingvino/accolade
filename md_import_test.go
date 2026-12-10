@@ -14,8 +14,6 @@ import (
 	"testing"
 
 	"github.com/phpdave11/gofpdf"
-
-	"github.com/LaPingvino/inquire/prose"
 )
 
 // storyDraft is a story draft of our own, to import and export.
@@ -111,11 +109,7 @@ func TestMarkdownExportsText(t *testing.T) {
 // unsaved, named after it; images left out are counted.
 func TestImportDOCX(t *testing.T) {
 	src := filepath.Join(t.TempDir(), "chapter.docx")
-	var b bytes.Buffer
-	if err := prose.FromMarkdown("# Chapter\n\nIt *rained*.\n").WriteDOCX(&b); err != nil {
-		t.Fatal(err)
-	}
-	os.WriteFile(src, b.Bytes(), 0o644)
+	os.WriteFile(src, docxOf(t, "# Chapter\n\nIt *rained*.\n"), 0o644)
 	w, _ := newDialogTestWindow(t)
 	w.importDocument(src)
 	if !w.markdown || w.textEditor.Text() != "# Chapter\n\nIt *rained*.\n" {
@@ -177,7 +171,7 @@ func TestImportDocAndRTF(t *testing.T) {
 			t.Errorf("story.doc: no %q in\n%s", want, r.text)
 		}
 	}
-	if r.from != T("a Word 97–2003 document") || len(r.said) == 0 || !strings.Contains(r.said[0], "pictures") {
+	if r.from != T("a Word 97–2003 document") || len(r.said) == 0 || !strings.Contains(r.said[0], "not read") {
 		t.Errorf("from %q, said %q", r.from, r.said)
 	}
 	w.importDocument(doc)
@@ -336,4 +330,14 @@ func TestBrowserPDFMarkdown(t *testing.T) {
 	if !bytes.HasPrefix(b, []byte("%PDF")) {
 		t.Error("not a PDF")
 	}
+}
+
+// docxOf is Markdown as a Word document, as Accolade exports one.
+func docxOf(t testing.TB, md string) []byte {
+	t.Helper()
+	b, err := mdPageSetup{}.Write("docx", md, "", nil, proseFonts())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
 }

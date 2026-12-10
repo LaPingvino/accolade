@@ -12,8 +12,6 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 	"github.com/LaPingvino/lexington/mddoc"
-
-	"github.com/LaPingvino/inquire/prose"
 )
 
 // A Markdown document's page setup (pagesetup.go has a screenplay's): the
@@ -38,8 +36,8 @@ const (
 // last read (nil: as written), its body markdownBody.
 type mdPageSetup = mddoc.Setup
 
-// mdNotesPlaces are the notes' places as kept, in prose.NotesPlace's
-// order, and as Page Setup says them.
+// mdNotesPlaces are the notes' places as kept (mddoc.Setup.NotesAt's
+// values), and as Page Setup says them, in the same order.
 var (
 	mdNotesPlaces = mddoc.NotesPlaces
 	mdNotesLabels = []string{TL("At the foot of the page"), TL("After each chapter"), TL("After the text")}
@@ -65,9 +63,21 @@ func (w *docFile) markdownPageSetup() mdPageSetup {
 		NotesPerChapter: w.settings.GetBoolean(mdNotesPerChapterPref), AltCaptions: w.settings.GetBoolean(mdAltCaptionsPref),
 		Pics: w.pictures()}
 	if i := slices.Index(mdNotesPlaces, w.settings.GetString(mdNotesPref)); i > 0 {
-		p.NotesAt = prose.NotesPlace(i)
+		p.NotesAt = mdNotesPlaces[i]
 	}
 	return p
+}
+
+// mdNotesIndex is the choice of mdNotesPlaces (and mdNotesLabels) a
+// notes' place is (0, at the page's foot, if none of them).
+func mdNotesIndex(at string) int { return max(slices.Index(mdNotesPlaces, at), 0) }
+
+// mdNotesAt is the notes' place chosen as the ith of mdNotesLabels.
+func mdNotesAt(i int) string {
+	if i <= 0 || i >= len(mdNotesPlaces) {
+		return mdNotesPlaces[0]
+	}
+	return mdNotesPlaces[i]
 }
 
 // writePageSetup puts the page setup p in the settings s: the window's Page Setup
@@ -75,7 +85,7 @@ func (w *docFile) markdownPageSetup() mdPageSetup {
 func writePageSetup(p mdPageSetup, s *Settings) {
 	s.SetString(mdPaperPref, p.Paper)
 	s.SetBoolean(mdTitlePagePref, p.TitlePage)
-	s.SetString(mdNotesPref, mdNotesPlaces[p.NotesAt])
+	s.SetString(mdNotesPref, mdNotesAt(mdNotesIndex(p.NotesAt)))
 	s.SetBoolean(mdNotesPerChapterPref, p.NotesPerChapter)
 	s.SetBoolean(mdAltCaptionsPref, p.AltCaptions)
 }
@@ -112,10 +122,10 @@ func (w *MainWindow) markdownPageSummary() string {
 	if p.TitlePage {
 		s = T("%s · title page", paper)
 	}
-	switch p.NotesAt { // the notes only when not at the page's foot, numbered through
-	case prose.NotesAtChapterEnd:
+	switch mdNotesIndex(p.NotesAt) { // the notes only when not at the page's foot, numbered through
+	case 1:
 		s += T(" · notes after each chapter")
-	case prose.NotesAtEnd:
+	case 2:
 		s += T(" · notes after the text")
 	}
 	if p.NotesPerChapter {
@@ -158,7 +168,7 @@ func (w *MainWindow) newMarkdownPageSetup(done func()) *mdPageSetupDlg {
 	p.paper.SetSelected(T(mdPapers[mdPaperIndex(s.Paper)]))
 	p.titlePage.SetChecked(s.TitlePage)
 	p.notes = widget.NewSelect(trAll(mdNotesLabels), nil)
-	p.notes.SetSelected(T(mdNotesLabels[s.NotesAt]))
+	p.notes.SetSelected(T(mdNotesLabels[mdNotesIndex(s.NotesAt)]))
 	p.numbering = widget.NewSelect(trAll(mdNumberings), nil)
 	p.numbering.SetSelected(T(mdNumberings[0]))
 	if s.NotesPerChapter {
@@ -173,7 +183,7 @@ func (w *MainWindow) newMarkdownPageSetup(done func()) *mdPageSetupDlg {
 	cancel := widget.NewButton(T("Cancel"), func() { p.d.Hide() })
 	p.ok = widget.NewButton(T("OK"), func() {
 		chosen := mdPageSetup{Paper: mdPaperAt(slices.Index(mdPapers, fromUI(p.paper.Selected))), TitlePage: p.titlePage.Checked,
-			NotesAt: prose.NotesPlace(max(slices.Index(mdNotesLabels, fromUI(p.notes.Selected)), 0)), NotesPerChapter: fromUI(p.numbering.Selected) == mdNumberings[1],
+			NotesAt: mdNotesAt(slices.Index(mdNotesLabels, fromUI(p.notes.Selected))), NotesPerChapter: fromUI(p.numbering.Selected) == mdNumberings[1],
 			AltCaptions: p.captions.Checked}
 		w.changeSetting(pageSetupPref, func(s *Settings) { writePageSetup(chosen, s) })
 		p.d.Hide()
