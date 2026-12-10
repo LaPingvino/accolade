@@ -20,20 +20,22 @@ import (
 )
 
 // File > Import (docs/ADAPTATION.md, step 2): a story, an article, a book
-// into a new Markdown document, to adapt. Word, OpenDocument, web pages
-// and PDFs are read by Accolade itself (Lexington's prose, Lexington's pdfin
-// for PDFs), in the browser too; with pandoc on the computer, File >
-// Import with pandoc reads what pandoc reads (EPUB, RTF, LaTeX ...).
+// into a new Markdown document, to adapt. Word (.docx and 97–2003 .doc),
+// OpenDocument, RTF, EPUB, FictionBook and web pages are read by
+// Accolade itself (InQuire's format registry, through Lexington's
+// mddoc), PDFs by Lexington's pdfin, in the browser too; with pandoc on
+// the computer, File > Import with pandoc reads what only pandoc reads
+// (LaTeX, Org, reStructuredText ...).
 
 // importExtensions are the files Import reads itself.
-var importExtensions = []string{".docx", ".odt", ".html", ".htm", ".xhtml", ".pdf", ".txt", ".md", ".markdown"}
+var importExtensions = slices.Concat(mddoc.Reads, []string{".pdf", ".txt", ".md", ".markdown"})
 
 // pandocFormats are the files Import with pandoc offers, and pandoc's
-// names for them.
+// names for them: what Accolade does not read itself (InQuire reads a
+// LaTeX file only if it is Beamer slides).
 var pandocFormats = map[string]string{
-	".epub": "epub", ".rtf": "rtf", ".tex": "latex", ".latex": "latex", ".docx": "docx", ".odt": "odt",
-	".html": "html", ".htm": "html", ".org": "org", ".rst": "rst", ".fb2": "fb2", ".textile": "textile",
-	".dbk": "docbook", ".typ": "typst", ".md": "markdown", ".txt": "markdown",
+	".tex": "latex", ".latex": "latex", ".org": "org", ".rst": "rst", ".textile": "textile",
+	".dbk": "docbook", ".typ": "typst",
 }
 
 // pandocExtensions are pandocFormats' extensions, in order.
@@ -61,24 +63,32 @@ func toMarkdown(path string) (md string, dropped int, from string, err error) {
 // the Markdown links it from. A web page's pictures beside it are
 // copied too; one on the web stays a link, never fetched.
 func toMarkdownSaving(path string, save func(name string, data []byte) (string, error)) (md string, dropped int, from string, err error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return "", 0, "", err
-	}
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".docx":
 		from = T("a Word document")
+	case ".doc":
+		from = T("a Word 97–2003 document")
 	case ".odt":
 		from = T("an OpenDocument text")
+	case ".rtf":
+		from = T("an RTF document")
+	case ".epub":
+		from = T("an EPUB book")
+	case ".fb2":
+		from = T("a FictionBook")
 	case ".html", ".htm", ".xhtml":
 		from = T("a web page")
 	case ".txt", ".md", ".markdown":
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return "", 0, "", err
+		}
 		text, _ := decodeScript(data)
 		return text, 0, T("a text file"), nil
 	default:
 		return "", 0, "", errors.New(T("Accolade does not read %s files itself", filepath.Ext(path)))
 	}
-	md, dropped, err = mddoc.ReadFile(path, save) // Lexington's
+	md, dropped, err = mddoc.ReadFile(path, save) // InQuire's formats, through Lexington's mddoc
 	if err != nil {
 		return "", 0, "", err
 	}

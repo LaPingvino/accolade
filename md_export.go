@@ -22,10 +22,11 @@ import (
 
 // Export for a Markdown document (docs/ADAPTATION.md, step 2): a web
 // page, Word, OpenDocument, a PDF and the Markdown as written, made by
-// Accolade itself (Lexington's prose, goldmark), in the browser too; a PDF
+// Accolade itself (InQuire's prose, goldmark), EPUB, RTF, FictionBook and
+// LaTeX by InQuire's format registry, in the browser too; a PDF
 // of what Accolade's cannot print yet (CJK: letters its fonts have not
 // got) through a browser (headless Chromium on the computer, else the
-// print dialog's Save as PDF); with pandoc on the computer, what pandoc writes too. A
+// print dialog's Save as PDF); with pandoc on the computer, what only pandoc writes too. A
 // screenplay's Export is the other dialog (export_dialog.go), unchanged.
 
 // mdExportFormat is a format a Markdown document is exported to.
@@ -41,15 +42,24 @@ var builtinMarkdownExports = []mdExportFormat{
 	{id: "pdf", label: "PDF", ext: "pdf"},
 	{id: "md", label: TL("Markdown (as written)"), ext: "md"},
 	{id: "txt", label: TL("Plain text"), ext: "txt"},
+	// InQuire's format registry (Lexington's mddoc), no pandoc
+	{id: "epub", label: TL("E-book (EPUB)"), ext: "epub"},
+	{id: "rtf", label: TL("Rich Text (RTF)"), ext: "rtf"},
+	{id: "fb2", label: TL("FictionBook (FB2)"), ext: "fb2"},
+	{id: "latex", label: TL("LaTeX"), ext: "tex"},
 }
 
+// pandocMarkdownExports are what only pandoc writes.
 var pandocMarkdownExports = []mdExportFormat{
-	{id: "pandoc-epub", label: TL("EPUB (pandoc)"), ext: "epub", pandoc: "epub"},
-	{id: "pandoc-rtf", label: TL("RTF (pandoc)"), ext: "rtf", pandoc: "rtf"},
-	{id: "pandoc-latex", label: TL("LaTeX (pandoc)"), ext: "tex", pandoc: "latex"},
-	{id: "pandoc-docx", label: TL("Word (DOCX, pandoc)"), ext: "docx", pandoc: "docx"},
-	{id: "pandoc-odt", label: TL("OpenDocument (ODT, pandoc)"), ext: "odt", pandoc: "odt"},
 	{id: "pandoc-org", label: TL("Org mode (pandoc)"), ext: "org", pandoc: "org"},
+	{id: "pandoc-rst", label: TL("reStructuredText (pandoc)"), ext: "rst", pandoc: "rst"},
+	{id: "pandoc-asciidoc", label: TL("AsciiDoc (pandoc)"), ext: "adoc", pandoc: "asciidoc"},
+}
+
+// pandocExportsNow are the formats once exported with pandoc that
+// Accolade writes itself now, by their old ids (a setting may name one).
+var pandocExportsNow = map[string]string{
+	"pandoc-epub": "epub", "pandoc-rtf": "rtf", "pandoc-latex": "latex", "pandoc-docx": "docx", "pandoc-odt": "odt",
 }
 
 // markdownExports are the formats offered: Accolade's own, and pandoc's
@@ -63,6 +73,9 @@ func markdownExports() []mdExportFormat {
 }
 
 func markdownExportByLabel(label string) mdExportFormat {
+	if id, ok := pandocExportsNow[label]; ok {
+		label = id
+	}
 	list := markdownExports()
 	for _, f := range list {
 		if f.label == label || f.id == label {
@@ -206,7 +219,7 @@ func newMarkdownExportDialog(w *MainWindow) *markdownExportDialog {
 		ed.dirRow.Hide()
 	}
 	if !inBrowser && !hasPandoc() {
-		hint := wrappedLabel(T("With pandoc installed, EPUB, RTF, LaTeX and more are offered too."))
+		hint := wrappedLabel(T("With pandoc installed, Org mode, reStructuredText and AsciiDoc are offered too."))
 		hint.Importance = widget.LowImportance
 		form.Add(hint)
 	}
@@ -237,11 +250,15 @@ func (ed *markdownExportDialog) formatChanged() {
 	base := strings.TrimSuffix(ed.w.scriptName(), filepath.Ext(ed.w.scriptName()))
 	ed.name.SetText(base + "." + f.ext)
 	notes := map[string]string{
-		"html": T("A web page, as the preview shows the document."),
-		"docx": T("Headings, quotes and lists in Word's own styles, footnotes as footnotes: restyle them in Word or LibreOffice."),
-		"odt":  T("Headings, quotes and lists in LibreOffice's own styles, footnotes as footnotes."),
-		"md":   T("The document as it is, a copy of the .md file."),
-		"txt":  T("The text without Markdown's marks: headings, paragraphs and lists, footnotes at the end."),
+		"html":  T("A web page, as the preview shows the document."),
+		"docx":  T("Headings, quotes and lists in Word's own styles, footnotes as footnotes: restyle them in Word or LibreOffice."),
+		"odt":   T("Headings, quotes and lists in LibreOffice's own styles, footnotes as footnotes."),
+		"md":    T("The document as it is, a copy of the .md file."),
+		"txt":   T("The text without Markdown's marks: headings, paragraphs and lists, footnotes at the end."),
+		"epub":  T("An e-book for any reader: chapters by the headings, pictures and notes in it, titled from the front matter."),
+		"rtf":   T("Rich Text for any word processor: headings, emphasis, lists, quotes, tables and footnotes."),
+		"fb2":   T("A FictionBook e-book: sections by the headings, notes and pictures in it."),
+		"latex": T("A LaTeX article to typeset: headings, emphasis, lists, quotes, tables and footnotes."),
 	}
 	note := notes[f.id]
 	if f.pandoc != "" {

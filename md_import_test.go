@@ -134,8 +134,95 @@ func TestImportHTMLAndText(t *testing.T) {
 	if err != nil || md != "## Two\n\nA **bold** <!-- image left out: x --> move.\n" || dropped != 1 {
 		t.Errorf("%q, %d, %v", md, dropped, err)
 	}
-	if _, _, _, err := toMarkdown(filepath.Join(dir, "a.epub")); err == nil {
-		t.Error("an EPUB read without pandoc")
+	if _, _, _, err := toMarkdown(filepath.Join(dir, "a.org")); err == nil {
+		t.Error("Org mode read without pandoc")
+	}
+}
+
+// noPandoc leaves pandoc and Calibre off the PATH, and pandocPath
+// finds none: what InQuire reads and writes needs neither.
+func noPandoc(t *testing.T) {
+	t.Helper()
+	t.Setenv("PATH", t.TempDir())
+	old := pandocPath
+	pandocPath = func() string { return "" }
+	t.Cleanup(func() { pandocPath = old })
+}
+
+// File > Import reads a Word 97–2003 file (testdata/import/story.doc:
+// storyDraft, saved as .doc by LibreOffice) and RTF itself, without
+// pandoc, into a new Markdown document; the status line says what a .doc
+// keeps out.
+func TestImportDocAndRTF(t *testing.T) {
+	noPandoc(t)
+	for _, ext := range []string{".doc", ".rtf", ".epub", ".fb2"} {
+		if !slices.Contains(importExtensions, ext) {
+			t.Errorf("Import does not offer %s", ext)
+		}
+	}
+	w, _ := newDialogTestWindow(t)
+	doc := filepath.Join(t.TempDir(), "story.doc")
+	data, err := os.ReadFile(filepath.Join("testdata", "import", "story.doc"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(doc, data, 0o644)
+	r, err := readDocument(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"# The Lighthouse Keeper", "## One", "*west*", "**hard and grey**", "- a brass compass",
+		"The sea gives back", "[^1]: Not even the fishermen went out."} {
+		if !strings.Contains(r.text, want) {
+			t.Errorf("story.doc: no %q in\n%s", want, r.text)
+		}
+	}
+	if r.from != T("a Word 97–2003 document") || len(r.said) == 0 || !strings.Contains(r.said[0], "pictures") {
+		t.Errorf("from %q, said %q", r.from, r.said)
+	}
+	w.importDocument(doc)
+	if !w.markdown || !strings.Contains(w.textEditor.Text(), "The Lighthouse Keeper") || w.suggestedName != "story.md" {
+		t.Errorf("imported: markdown %v, name %q", w.markdown, w.suggestedName)
+	}
+
+	rtf := filepath.Join(t.TempDir(), "chapter.rtf")
+	os.WriteFile(rtf, []byte(`{\rtf1\ansi{\fonttbl{\f0 Times;}}{\pard\b Chapter\b0\par}{\pard It \i rained\i0 .\par}}`), 0o644)
+	md, dropped, from, err := toMarkdown(rtf)
+	if err != nil || md != "**Chapter**\n\nIt *rained*.\n" || dropped != 0 || from != T("an RTF document") {
+		t.Errorf("chapter.rtf: %q, %d, %q, %v", md, dropped, from, err)
+	}
+}
+
+// Markdown goes out as EPUB, RTF and FictionBook (InQuire's, no pandoc)
+// and comes back in through Import as it was.
+func TestMarkdownEbooksRoundTrip(t *testing.T) {
+	noPandoc(t)
+	for old, now := range pandocExportsNow { // a setting of before
+		if markdownExportByLabel(old).id != now {
+			t.Errorf("%s is not %s now", old, now)
+		}
+	}
+	for _, f := range []string{"epub", "rtf", "fb2"} {
+		if markdownExportByLabel(f).id != f {
+			t.Errorf("%s: not offered without pandoc", f)
+		}
+		out := filepath.Join(t.TempDir(), "story."+f)
+		if err := exportMarkdown(storyDraft, "The Lighthouse Keeper", out, f); err != nil {
+			t.Fatal(err)
+		}
+		md, dropped, _, err := toMarkdown(out)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{"The Lighthouse Keeper", "## One", "*west*", "**hard and grey**", "- a brass compass",
+			"> The sea gives back what it takes.", "Not even the fishermen"} {
+			if !strings.Contains(md, want) {
+				t.Errorf("%s came back without %q:\n%s", f, want, md)
+			}
+		}
+		if dropped != 0 || strings.Contains(md, "writer's") {
+			t.Errorf("%s: %d dropped, or the notes block written:\n%s", f, dropped, md)
+		}
 	}
 }
 
@@ -197,17 +284,17 @@ func TestWithPandoc(t *testing.T) {
 		t.Error("no Import with pandoc")
 	}
 	dir := t.TempDir()
-	epub := filepath.Join(dir, "story.epub")
-	if err := exportMarkdown(storyDraft, "The Lighthouse Keeper", epub, "pandoc-epub"); err != nil {
+	org := filepath.Join(dir, "story.org")
+	if err := exportMarkdown(storyDraft, "The Lighthouse Keeper", org, "pandoc-org"); err != nil {
 		t.Fatal(err)
 	}
-	md, err := pandocToMarkdown(epub)
+	md, err := pandocToMarkdown(org)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{"The Lighthouse Keeper", "*west*", "**hard and grey**", "Not even the fishermen"} {
 		if !strings.Contains(md, want) {
-			t.Errorf("the EPUB came back without %q:\n%s", want, md)
+			t.Errorf("the Org file came back without %q:\n%s", want, md)
 		}
 	}
 }

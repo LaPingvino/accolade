@@ -15,6 +15,7 @@ import (
 
 	lb "github.com/LaPingvino/lexington/bundle"
 	"github.com/LaPingvino/lexington/lex"
+	"github.com/LaPingvino/lexington/mddoc"
 	"github.com/LaPingvino/lexington/production"
 	"github.com/LaPingvino/lexington/rules"
 	"github.com/LaPingvino/lexington/versions"
@@ -284,6 +285,9 @@ func (w *docFile) importedDocument(path, md, from string, dropped int) opened {
 	say := T("Imported from %s. To adapt it: Start a Screenplay, on the toolbar", from)
 	if dropped > 0 {
 		say += T("; %s left out, marked <!-- image left out --> in the text", TN(dropped, "%d object", "%d objects"))
+	}
+	if lost := mddoc.LeftOut(path); lost != "" { // a .doc's pictures leave no mark to count
+		say += T("; not read from this kind of file: %s", lost)
 	}
 	r.said = []string{say}
 	return r

@@ -110,12 +110,14 @@ File > Open… (in the browser: Open from Your Computer…) also takes these. Th
 
 File > Import as Markdown… turns a document into a Markdown document, ready to use as a story source:
 
-- **Word (.docx)** and **OpenDocument (.odt)** — headings, lists, quotes, tables, bold, italic, strikethrough, links and footnotes; images are left out, with a comment where they were.
+- **Word (.docx)**, **OpenDocument (.odt)**, **RTF (.rtf)** — headings, lists, quotes, tables, bold, italic, strikethrough, links and footnotes; pictures are saved in a folder beside the file (`Name.assets/`), and one that cannot be is left out, with a comment where it was.
+- **Word 97–2003 (.doc)** — the text, headings, lists, tables and footnotes; its pictures, headers and footers, comments and text boxes are not read yet, and the status line says so.
+- **E-books: EPUB (.epub)** and **FictionBook (.fb2)**.
 - **Web pages (.html, .htm, .xhtml).**
 - **PDF** — read as prose, with OCR for scanned pages as above.
 - **Text (.txt, .md, .markdown).**
 
-File > Import with pandoc… (desktop, with pandoc installed) reads many more: EPUB, RTF, LaTeX, Org, reStructuredText, FictionBook, Textile, DocBook, Typst, and DOCX, ODT and HTML too.
+All of them are read by InQuire, Accolade's document engine, in the browser too. File > Import with pandoc… (desktop, with pandoc installed) reads what only pandoc reads: LaTeX, Org, reStructuredText, Textile, DocBook and Typst.
 
 ## Exporting a screenplay
 
@@ -126,7 +128,8 @@ File > Export… (Ctrl+E) writes:
 - **Final Draft (FDX)** and **Final Draft 5–7 (FDR)** — see [Coming from Final Draft](final-draft.md#saving-for-final-draft).
 - **Fountain (as written)** — a copy of the file; **Fountain (rewritten by Lexington)** — tidied, every element marked; **Plain text**.
 - **LaTeX** and **Lexington's own (lex)**.
-- With other programs installed: PDF through HTML (wkhtmltopdf), PDF through LaTeX, EPUB, RTF, Markdown, reStructuredText and other text formats (pandoc), Kindle and other e-book formats (Calibre). A format that needs a missing program says so.
+- **EPUB**, **FictionBook (FB2)**, **RTF** and **Markdown**, written by InQuire, no other program needed.
+- With other programs installed: PDF through HTML (wkhtmltopdf), PDF through LaTeX, reStructuredText, Org and other text formats (pandoc), Kindle and other e-book formats (Calibre). A format that needs a missing program says so.
 
 The dialog has the format, the folder and the file name, and what part of the script: only the scenes with a tag or colour, or one character's sides. How the pages look is File > Page Setup…'s, which the dialog shows in a line with a Page Setup… button.
 
@@ -172,7 +175,8 @@ In a Markdown document, File > Export… offers:
 - **Word (DOCX)** and **OpenDocument (ODT)**, with real lists and footnotes in the programs' own styles;
 - **PDF**, written by Accolade: headings, emphasis, links, lists, quotes, code, tables and footnotes (at the end), the text in Noto Sans and code in Courier Badi, page numbers at the foot; a document with text read right to left (Hebrew, Arabic) or characters those fonts have not got (Chinese, Japanese…) is made with Chromium if it is installed, else through the print dialog's Save as PDF;
 - **Markdown (as written)** and **Plain text**;
-- with pandoc on the desktop: EPUB, RTF, LaTeX, Org mode, and DOCX and ODT made by pandoc.
+- **E-book (EPUB)**, **Rich Text (RTF)**, **FictionBook (FB2)** and **LaTeX**, written by InQuire with the pictures and footnotes, citing as the PDF and Word do, in the browser too;
+- with pandoc on the desktop: Org mode, reStructuredText and AsciiDoc.
 
 A document's Page Setup (File > Page Setup…) has its paper (by default A4 in Word, ODT and PDF, the printer's for the web page) and a title page: the front matter's `title:`, else the first heading, and its `author:`, centred on a page of its own. Export, Print and Live Preview use it. Live Preview's **Pages** (beside **Text** at its top) shows the PDF's pages, made again a moment after the typing stops.
 
@@ -190,7 +194,7 @@ The browser version is the same program, with these differences:
 - **Files:** Open takes a file from the browser's file picker; Save, Save As and every export hand the file to the browser as a download. The script you are working on is kept in the browser, to come back to after a reload.
 - **Formats:** .fountain, .spmd, .txt, .md, .markdown, .highland, .accolade, .textpack, .fdx, .fdr, .fdt and .pdf open. A .textbundle folder does not.
 - **No OCR:** scanned pages of a PDF are left out; the desktop app reads them.
-- **No other programs:** nothing that needs pandoc, Calibre, LaTeX or wkhtmltopdf. Import with pandoc… is not there.
+- **No other programs:** nothing that needs pandoc, Calibre, LaTeX or wkhtmltopdf (EPUB, RTF and FictionBook are Accolade's own, so they are there). Import with pandoc… is not there.
 - **PDF of a Markdown document** goes through the browser's print dialog.
 - **No folder beside a file:** a bundle saved as .fountain keeps its drafts in Accolade's kept data, or leaves them out.
 - **One window:** New Window is not there.

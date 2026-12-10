@@ -223,7 +223,7 @@ With a source, every part of the structure can carry the stretch of the story it
 
 ## Printing
 
-The PDF, Print, Word, ODT, HTML and Final Draft exports leave sections and synopses out, and notes too, so the structure can stay in the script while you write the scenes. To have it on paper or to share it, export a Treatment (PDF or Word: the structure alone, see below), an Outline (OPML), Fountain (as written), or one of the text formats made with pandoc (Markdown, RTF, Org…), which keep it; Export Clean Fountain… asks whether to keep the sections and synopses.
+The PDF, Print, Word, ODT, HTML and Final Draft exports leave sections and synopses out, and notes too, so the structure can stay in the script while you write the scenes. To have it on paper or to share it, export a Treatment (PDF or Word: the structure alone, see below), an Outline (OPML), Fountain (as written), or one of the text formats (Markdown, RTF, EPUB; Org and the rest with pandoc), which keep it; Export Clean Fountain… asks whether to keep the sections and synopses.
 
 ## OPML: Outlines In and Out
 

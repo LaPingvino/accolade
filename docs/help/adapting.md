@@ -12,9 +12,9 @@ The source is a story in Markdown. Its paragraphs, headings, quotes and list ite
 
 ### Choosing a source
 
-Adaptation > Choose Source… takes a story as Markdown (.md, .markdown), plain text (.txt), Word (.docx), OpenDocument (.odt) or a web page (.html). Accolade converts it to Markdown and keeps that copy for the script, so the script finds it again after a rename or Save As.
+Adaptation > Choose Source… takes a story as Markdown (.md, .markdown), plain text (.txt), Word (.docx, .doc), OpenDocument (.odt), RTF (.rtf), an e-book (.epub, .fb2) or a web page (.html). Accolade converts it to Markdown and keeps that copy for the script, so the script finds it again after a rename or Save As.
 
-A story you have as PDF, EPUB or another format: open it with File > Import as Markdown… (or Import with pandoc… on the desktop), save it as .md, then choose that.
+A story you have as PDF or another format: open it with File > Import as Markdown… (or Import with pandoc… on the desktop), save it as .md, then choose that.
 
 A screenplay is a source too, when the script was made from it (a conversion to fix up): Choose Source… takes a Fountain file, a Final Draft file (.fdx) or a screenplay's PDF, and the Source pane then compares instead of adapting. See Fixing an Imported Script, "Against its source".
 

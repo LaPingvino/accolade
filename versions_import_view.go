@@ -20,6 +20,7 @@ import (
 	lb "github.com/LaPingvino/lexington/bundle"
 	"github.com/LaPingvino/lexington/versions"
 
+	"github.com/LaPingvino/lexington/mddoc"
 	"github.com/LaPingvino/lexington/overlay"
 )
 
@@ -84,13 +85,13 @@ func (w *MainWindow) importVersionsWith(paths []string, preset func(iv *versionI
 }
 
 // slowToRead tells whether a file is read in the background: a PDF,
-// a screenplay's Final Draft file, a document's Word, ODT or HTML (none
-// of them read as Merge Changes… reads a copy); the others are read at
-// once.
+// a screenplay's Final Draft file, a document's Word, ODT, RTF, EPUB,
+// FictionBook or HTML (none of them read as Merge Changes… reads a
+// copy); the others are read at once.
 func slowToRead(path string, markdown bool) bool {
 	ext := strings.ToLower(filepath.Ext(path))
 	if markdown {
-		return slices.Contains([]string{".pdf", ".docx", ".odt", ".html", ".htm", ".xhtml"}, ext)
+		return ext == ".pdf" || slices.Contains(mddoc.Reads, ext)
 	}
 	return ext == ".pdf" || ext == ".fdx" || isFDRFile(path)
 }

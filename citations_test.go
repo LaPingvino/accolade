@@ -5,7 +5,6 @@ package main
 import (
 	"image/png"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -297,22 +296,17 @@ func TestCiteExport(t *testing.T) {
 	if c, _ := w.citeInputsFor("No citations.").CiteExport("No citations."); c.On() {
 		t.Error("a document citing nothing cites")
 	}
-	if _, err := exec.LookPath("pandoc"); err != nil {
-		t.Skip("no pandoc")
-	}
+	// LaTeX is InQuire's: cited as Accolade's own exports cite, no pandoc
 	text = "---\nnocite: |\n  @goethe08\n---\n\n# Essay\n\nAs [@goedel31, p. 3] shows, and @knuth84 says. It costs $5 or $6.\n"
-	c, err = w.citeInputsFor(text).CiteExport(text)
-	if err != nil {
-		t.Fatal(err)
-	}
+	t.Setenv("PATH", t.TempDir())
 	out := filepath.Join(dir, "essay.tex")
-	if err := exportMarkdownWith(text, "Essay", out, "pandoc-latex", mdPageSetup{Cite: c}, nil); err != nil {
+	if err := exportMarkdownDoc(text, "Essay", out, markdownExportByLabel("latex"), mdPageSetup{}, nil, w.citeInputsFor(text)); err != nil {
 		t.Fatal(err)
 	}
 	data, _ := os.ReadFile(out)
 	for _, want := range []string{"(Gödel 1931, 3)", "Knuth (1984)", "Monatshefte", "Faust", `\$5 or \$6`} { // Faust: nocite's
 		if !strings.Contains(string(data), want) {
-			t.Errorf("the LaTeX has no %q", want)
+			t.Errorf("the LaTeX has no %q:\n%s", want, data)
 		}
 	}
 }

@@ -20,6 +20,8 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/accolade/internal/editor"
+
+	"github.com/LaPingvino/lexington/mddoc"
 )
 
 // The source pane: the Notes pane's other tab (View > Source), the
@@ -639,7 +641,7 @@ func (w *MainWindow) sourcePane() *sourcePane {
 // chooseSource is Adaptation > Choose Source…: a story to be the script's
 // source, kept by Accolade (source_file.go) and remembered for it.
 func (w *MainWindow) chooseSource() {
-	exts := append([]string{".md", ".markdown", ".txt", ".docx", ".odt", ".html", ".htm", ".xhtml"}, screenplaySourceExts...)
+	exts := slices.Concat([]string{".md", ".markdown", ".txt"}, mddoc.Reads, screenplaySourceExts)
 	w.chooseFile(exts, func(path string) { w.chooseSourceFile(path) })
 }
 

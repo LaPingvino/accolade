@@ -22,7 +22,9 @@ Built in, so the browser version has them as well:
 - HTML into Markdown.
 - Markdown to HTML (goldmark), and to DOCX, ODT and PDF through Lexington's writers in a prose mode.
 
-pandoc, when installed on the desktop, adds the rest (EPUB, RTF, LaTeX …).
+- RTF, Word 97–2003 (.doc), EPUB and FictionBook into Markdown, and Markdown out as EPUB, RTF, FictionBook and LaTeX, through InQuire's format registry (Lexington's `mddoc`).
+
+pandoc, when installed on the desktop, adds the rest (LaTeX in, Org, reStructuredText …).
 
 ## 3. The source pane and its links
 

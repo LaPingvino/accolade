@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/LaPingvino/lexington/lex"
+	"github.com/LaPingvino/lexington/mddoc"
 	"github.com/LaPingvino/lexington/overlay"
 	"github.com/LaPingvino/lexington/pdfin"
 	"github.com/LaPingvino/lexington/versions"
@@ -128,7 +129,7 @@ func (rr receivedReader) read(ctx context.Context, path string) (*receivedFile, 
 	switch {
 	case rr.markdown && ext == ".pdf":
 		f.Text, _, err = importProsePDF(ctx, path, rr.ocrLang, rr.ocrText, nil)
-	case rr.markdown && slices.Contains([]string{".docx", ".odt", ".html", ".htm", ".xhtml"}, ext):
+	case rr.markdown && slices.Contains(mddoc.Reads, ext):
 		f.Text, _, _, err = toMarkdownSaving(path, func(string, []byte) (string, error) { return "", errNoPictures })
 	case rr.outside == nil && (rr.markdown || ext != ".pdf" && ext != ".fdx" && !isFDRFile(path)):
 		err = errors.New(T("not a file this document reads"))

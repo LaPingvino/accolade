@@ -94,6 +94,8 @@ func extFormat(ext string) (name, kind string) {
 		return T("Plain text"), kindNovel
 	case ".docx":
 		return T("Word (DOCX)"), kindNovel
+	case ".doc":
+		return T("Word 97–2003 (DOC)"), kindNovel
 	case ".odt":
 		return T("OpenDocument (ODT)"), kindNovel
 	case ".html", ".htm", ".xhtml":
