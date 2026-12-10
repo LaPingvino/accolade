@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"github.com/LaPingvino/inquire/pdfread"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -12,7 +13,6 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/widget"
-	"github.com/LaPingvino/lexington/pdfin"
 	"golang.org/x/text/language"
 	"golang.org/x/text/language/display"
 )
@@ -102,11 +102,11 @@ type pdfPages struct{ scanned, garbled, pages int }
 // pdfPagesOf counts a PDF's scanned and garbled pages (nothing to read
 // with OCR if it cannot be read).
 func pdfPagesOf(path string) pdfPages {
-	layers, err := pdfin.TextLayers(path)
+	layers, err := pdfread.TextLayers(path)
 	if err != nil {
 		return pdfPages{}
 	}
-	n := pdfPages{garbled: pdfin.CountGarbled(layers), pages: len(layers)}
+	n := pdfPages{garbled: pdfread.CountGarbled(layers), pages: len(layers)}
 	for _, l := range layers {
 		if l.Quality.Lines == 0 {
 			n.scanned++

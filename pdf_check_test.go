@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"github.com/LaPingvino/inquire/pdfread"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,7 +13,6 @@ import (
 	"github.com/LaPingvino/lexington/cli"
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/pdf"
-	"github.com/LaPingvino/lexington/pdfin"
 )
 
 func TestPDFWarning(t *testing.T) {
@@ -45,7 +45,7 @@ func TestChinesePDF(t *testing.T) {
 	if err := exportAs(script, out, "pdf", job); err != nil {
 		t.Fatal(err)
 	}
-	pages, err := pdfin.Pages(out)
+	pages, err := pdfread.Pages(out)
 	if err != nil {
 		t.Fatal(err)
 	}

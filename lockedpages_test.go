@@ -7,6 +7,7 @@ package main
 
 import (
 	"fmt"
+	"github.com/LaPingvino/inquire/pdfread"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -18,7 +19,6 @@ import (
 	"fyne.io/fyne/v2"
 
 	"github.com/LaPingvino/lexington/lex"
-	"github.com/LaPingvino/lexington/pdfin"
 )
 
 // pagesScript is some six pages: scenes of action and a speech, each
@@ -54,7 +54,7 @@ func pdfLabels(t *testing.T, w *MainWindow, job exportJob) []string {
 	if err := exportAs(w.textEditor.Text(), file, "pdf", job); err != nil {
 		t.Fatal(err)
 	}
-	pages, err := pdfin.Pages(file)
+	pages, err := pdfread.Pages(file)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +180,7 @@ func revisedOnly(t *testing.T, w *MainWindow) []string {
 	if err := exportAs(w.textEditor.Text(), file, "pdf", pdfJob(w, true)); err != nil {
 		t.Fatal(err)
 	}
-	pages, err := pdfin.Pages(file)
+	pages, err := pdfread.Pages(file)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -361,7 +361,7 @@ func pdfLabelsAll(t *testing.T, w *MainWindow, job exportJob) ([]string, int) {
 	if err := exportAs(w.textEditor.Text(), file, "pdf", job); err != nil {
 		t.Fatal(err)
 	}
-	pages, err := pdfin.Pages(file)
+	pages, err := pdfread.Pages(file)
 	if err != nil {
 		t.Fatal(err)
 	}

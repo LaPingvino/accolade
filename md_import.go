@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"github.com/LaPingvino/inquire/pdfread"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,8 +16,6 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/dialog"
 	"github.com/LaPingvino/lexington/mddoc"
-
-	"github.com/LaPingvino/lexington/pdfin"
 )
 
 // File > Import (docs/ADAPTATION.md, step 2): a story, an article, a book
@@ -133,14 +132,14 @@ func pandocToMarkdown(path string) (string, error) {
 // with OCR in ocrLang, and the scans whose text looks garbled too if
 // ocrText. skipped are the pages that could not be read.
 func importProsePDF(ctx context.Context, path, ocrLang string, ocrText bool, progress func(done, pages int)) (md string, skipped []string, err error) {
-	opts := pdfin.Options{Context: ctx, Progress: progress, Skipped: func(page int, err error) {
+	opts := pdfread.Options{Context: ctx, Progress: progress, Skipped: func(page int, err error) {
 		skipped = append(skipped, T("page %d: %v", page, err))
 	}}
 	if ocr, done := pdfOCR(ocrLang); ocr != nil {
 		defer done()
 		opts.OCR, opts.OCRText = ocr, ocrText
 	}
-	p, err := pdfin.ReadProseFile(path, opts)
+	p, err := pdfread.ReadProseFile(path, opts)
 	if err != nil {
 		return "", skipped, err
 	}

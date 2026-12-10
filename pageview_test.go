@@ -3,6 +3,7 @@
 package main
 
 import (
+	"github.com/LaPingvino/inquire/pdfread"
 	"image"
 	"image/png"
 	"os"
@@ -18,7 +19,6 @@ import (
 	"github.com/LaPingvino/inquire/canvas"
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/pdf"
-	"github.com/LaPingvino/lexington/pdfin"
 	lexreport "github.com/LaPingvino/lexington/report"
 )
 
@@ -201,7 +201,7 @@ func TestPageViewMatchesThePDF(t *testing.T) {
 	w := newTestWindow(t, pageViewScript)
 	w.fyneWindow.Resize(fyne.NewSize(1100, 760))
 	v := previewAndWait(t, w)
-	ps, err := pdfin.Pages(v.pdfPath)
+	ps, err := pdfread.Pages(v.pdfPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -362,7 +362,7 @@ func TestReportPDFInPageView(t *testing.T) {
 	if !w.pagesVisible || w.pages == nil || len(w.pages.d.Pages) == 0 {
 		t.Fatal("the sheets are not shown")
 	}
-	ps, err := pdfin.Pages(w.pages.pdfPath)
+	ps, err := pdfread.Pages(w.pages.pdfPath)
 	if err != nil || len(ps) != len(w.pages.d.Pages) {
 		t.Errorf("the PDF has %d pages (%v), the view %d", len(ps), err, len(w.pages.d.Pages))
 	}
@@ -430,7 +430,7 @@ func TestMarkdownPDFNative(t *testing.T) {
 	if !strings.Contains(string(data), "/Producer") || strings.Contains(string(data), "Skia") {
 		t.Error("not Accolade's PDF")
 	}
-	pages, err := pdfin.Pages(out)
+	pages, err := pdfread.Pages(out)
 	if err != nil {
 		t.Fatal(err)
 	}

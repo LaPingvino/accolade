@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"github.com/LaPingvino/inquire/pdfread"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,7 +18,6 @@ import (
 	"github.com/LaPingvino/lexington/versions"
 
 	"github.com/LaPingvino/lexington/lex"
-	"github.com/LaPingvino/lexington/pdfin"
 )
 
 // The WGA's order (lex.RevisionName): White, Blue … Cherry, then Second
@@ -280,7 +280,7 @@ func TestRevisionExports(t *testing.T) {
 	if err := exportAs(w.textEditor.Text(), full, "pdf", job); err != nil {
 		t.Fatal(err)
 	}
-	pages, err := pdfin.Pages(full)
+	pages, err := pdfread.Pages(full)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -307,7 +307,7 @@ func TestRevisionExports(t *testing.T) {
 	if err := exportAs(w.textEditor.Text(), only, "pdf", job); err != nil {
 		t.Fatal(err)
 	}
-	if p, err := pdfin.Pages(only); err != nil || len(p) != 1 {
+	if p, err := pdfread.Pages(only); err != nil || len(p) != 1 {
 		t.Errorf("revised pages only: %d pages (%v)", len(p), err)
 	}
 

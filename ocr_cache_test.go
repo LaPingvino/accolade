@@ -4,14 +4,13 @@ package main
 
 import (
 	"context"
+	"github.com/LaPingvino/inquire/pdfread"
 	"image"
 	"os"
 	"path/filepath"
 	"sync/atomic"
 	"testing"
 	"time"
-
-	"github.com/LaPingvino/lexington/pdfin"
 )
 
 // countingOCR reads every page as one line, counting the pages it read.
@@ -36,7 +35,7 @@ func useCountingOCR(t *testing.T) *atomic.Int32 {
 	var calls atomic.Int32
 	engine, dir := ocrEngineFor, ocrCacheDir
 	cache := t.TempDir()
-	ocrEngineFor = func(lang string) (pdfin.OCR, string, func()) {
+	ocrEngineFor = func(lang string) (pdfread.OCR, string, func()) {
 		return countingOCR{&calls}, "counting -l " + lang, func() {}
 	}
 	ocrCacheDir = func() string { return cache }

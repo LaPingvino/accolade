@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"github.com/LaPingvino/inquire/pdfread"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,7 +14,6 @@ import (
 	"fyne.io/fyne/v2"
 
 	"github.com/LaPingvino/inquire/canvas"
-	"github.com/LaPingvino/lexington/pdfin"
 )
 
 // Page Setup's choices for a speech and its translation side by side
@@ -173,7 +173,7 @@ func TestPageSetupDualNamesInThePreview(t *testing.T) {
 // pdfText is the text of a PDF's pages.
 func pdfText(t *testing.T, path string) string {
 	t.Helper()
-	pages, err := pdfin.Pages(path)
+	pages, err := pdfread.Pages(path)
 	if err != nil {
 		t.Fatal(err)
 	}

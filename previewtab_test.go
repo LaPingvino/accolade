@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"github.com/LaPingvino/inquire/pdfread"
 	"math/rand/v2"
 	"os"
 	"strings"
@@ -13,7 +14,6 @@ import (
 	"fyne.io/fyne/v2"
 	"github.com/LaPingvino/inquire/canvas"
 	"github.com/LaPingvino/lexington/pdf"
-	"github.com/LaPingvino/lexington/pdfin"
 )
 
 // featureScript is a made-up feature-length screenplay (some 110 pages):
@@ -230,7 +230,7 @@ func TestPreviewFreshPDF(t *testing.T) {
 	if !done || v.pdfStale || v.pdfPath == old {
 		t.Fatalf("fresh PDF: done %v, stale %v, %s", done, v.pdfStale, v.pdfPath)
 	}
-	ps, err := pdfin.Pages(v.pdfPath)
+	ps, err := pdfread.Pages(v.pdfPath)
 	if err != nil || len(ps) != len(v.d.Pages) {
 		t.Fatalf("the PDF has %d pages (%v), the view %d", len(ps), err, len(v.d.Pages))
 	}

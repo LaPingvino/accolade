@@ -4,6 +4,7 @@ package main
 
 import (
 	"archive/zip"
+	"github.com/LaPingvino/inquire/pdfread"
 	"io"
 	"os"
 	"path/filepath"
@@ -13,7 +14,6 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
-	"github.com/LaPingvino/lexington/pdfin"
 )
 
 const setupScript = "Title: The Barn\nAuthor: Anna\n\n===\n\n# Act One [[blue]]\n\nINT. BARN - DAY\n\nRain falls.\n\nANNA\nHello.\n"
@@ -115,7 +115,7 @@ func TestPageSetupPrintAndPreview(t *testing.T) {
 		t.Helper()
 		w.previewPDF()
 		v := waitPages()
-		ps, err := pdfin.Pages(v.pdfPath)
+		ps, err := pdfread.Pages(v.pdfPath)
 		if err != nil {
 			t.Fatal(err)
 		}

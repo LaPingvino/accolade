@@ -6,6 +6,7 @@ package main
 
 import (
 	"fmt"
+	"github.com/LaPingvino/inquire/pdfread"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -13,8 +14,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/LaPingvino/lexington/pdfin"
 )
 
 // pagedScript is a script of several pages: a title page, scenes with
@@ -64,9 +63,9 @@ func tuiPick(t *testing.T, m *tuiTerm, field, option string) {
 }
 
 // pdfPrint is what a PDF prints: each page's lines, and each page's size.
-func pdfPrint(t *testing.T, path string) (pages [][]pdfin.PageLine, sizes []string) {
+func pdfPrint(t *testing.T, path string) (pages [][]pdfread.PageLine, sizes []string) {
 	t.Helper()
-	pages, err := pdfin.Pages(path)
+	pages, err := pdfread.Pages(path)
 	if err != nil {
 		t.Fatal(err)
 	}

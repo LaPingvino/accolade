@@ -3,11 +3,10 @@
 package main
 
 import (
+	"github.com/LaPingvino/inquire/pdfread"
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/LaPingvino/lexington/pdfin"
 )
 
 // Page Setup's page breaks: the format's by default, all, none or some
@@ -81,7 +80,7 @@ func TestExportPaginationMore(t *testing.T) {
 		if err := exportAs(b.String(), out, "pdf", exportJob{format: "default", pagination: pagination}); err != nil {
 			t.Fatal(err)
 		}
-		pages, err := pdfin.Pages(out)
+		pages, err := pdfread.Pages(out)
 		if err != nil {
 			t.Fatal(err)
 		}

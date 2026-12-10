@@ -6,13 +6,13 @@ package main
 
 import (
 	"context"
+	"github.com/LaPingvino/inquire/pdfread"
 	"os/exec"
 	"runtime/debug"
 	"strings"
 	"sync"
 
 	"github.com/LaPingvino/lexington/ocrwasm"
-	"github.com/LaPingvino/lexington/pdfin"
 )
 
 // ocrEngine is the OCR scanned pages are read with in lang (Lexington's
@@ -20,8 +20,8 @@ import (
 // it has it), else the built-in one (slower, English only); engine names
 // it, its version and the language it reads (the cache's key: pdfOCR);
 // done frees it.
-func ocrEngine(lang string) (ocr pdfin.OCR, engine string, done func()) {
-	if t, ok := pdfin.InstalledTesseract(); ok {
+func ocrEngine(lang string) (ocr pdfread.OCR, engine string, done func()) {
+	if t, ok := pdfread.InstalledTesseract(); ok {
 		if lang != "" && lang != "en" {
 			t.UseLanguage(lang)
 		}
@@ -72,7 +72,7 @@ func lexingtonVersion() string {
 // ocrLanguages are the languages scanned pages can be read in, and whether
 // tesseract reads them (the built-in OCR only reads English).
 func ocrLanguages() ([]string, bool) {
-	if t, ok := pdfin.InstalledTesseract(); ok {
+	if t, ok := pdfread.InstalledTesseract(); ok {
 		return t.Languages(), true
 	}
 	return []string{"en"}, false
@@ -82,7 +82,7 @@ func ocrLanguages() ([]string, bool) {
 // the languages it reads, if it is installed (else the built-in one,
 // English only).
 var ocrInstalled = func() (version string, langs []string, tesseract bool) {
-	if t, ok := pdfin.InstalledTesseract(); ok {
+	if t, ok := pdfread.InstalledTesseract(); ok {
 		return tesseractVersion(t.Path), t.Languages(), true
 	}
 	return "", []string{"en"}, false

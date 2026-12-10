@@ -5,6 +5,7 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"github.com/LaPingvino/inquire/pdfread"
 	"io"
 	"os"
 	"os/exec"
@@ -14,7 +15,6 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
-	"github.com/LaPingvino/lexington/pdfin"
 
 	"github.com/LaPingvino/inquire/cite"
 )
@@ -84,7 +84,7 @@ func TestCiteStyleRenderings(t *testing.T) {
 	if err := exportMarkdownWith(citeStyleText, "Essay", out, "pdf", page, nil); err != nil {
 		t.Fatal(err)
 	}
-	pages, err := pdfin.Pages(out)
+	pages, err := pdfread.Pages(out)
 	if err != nil {
 		t.Fatal(err)
 	}

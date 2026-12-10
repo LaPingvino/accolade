@@ -5,6 +5,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"github.com/LaPingvino/inquire/pdfread"
 	"hash/fnv"
 	"math"
 	"os"
@@ -14,7 +15,6 @@ import (
 	"unicode"
 
 	lb "github.com/LaPingvino/lexington/bundle"
-	"github.com/LaPingvino/lexington/pdfin"
 
 	"github.com/LaPingvino/lexington/scriptdiff"
 )
@@ -44,7 +44,7 @@ const sourcePagesExtra = productionDir + "source-pages.txt"
 // layoutPages are a PDF's pages as text in their layout: a line at its
 // indent (ten characters an inch, as a script's Courier), blank lines
 // where the page leaves room, pages apart by a form feed line.
-func layoutPages(ps [][]pdfin.PageLine) string {
+func layoutPages(ps [][]pdfread.PageLine) string {
 	left := math.Inf(1)
 	for _, p := range ps {
 		for _, l := range p {
@@ -72,7 +72,7 @@ func layoutPages(ps [][]pdfin.PageLine) string {
 // pdfPagesText is the pages of the PDF at path as layoutPages has them,
 // "" if it has none to read.
 func pdfPagesText(path string) string {
-	ps, err := pdfin.Pages(path)
+	ps, err := pdfread.Pages(path)
 	if err != nil {
 		return ""
 	}

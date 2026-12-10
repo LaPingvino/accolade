@@ -8,6 +8,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"fmt"
+	"github.com/LaPingvino/inquire/pdfread"
 	"hash"
 	"image"
 	"io/fs"
@@ -16,8 +17,6 @@ import (
 	"slices"
 	"sync"
 	"time"
-
-	"github.com/LaPingvino/lexington/pdfin"
 )
 
 // OCR reads a scanned page in seconds; a PDF read again (as Markdown
@@ -29,7 +28,7 @@ import (
 // kept is OCR's own output, not what Lexington makes of it, so a reading
 // as prose or as a screenplay, and a later Lexington's, both use it.
 type cachedOCR struct {
-	ocr    pdfin.OCR
+	ocr    pdfread.OCR
 	engine string // the engine, its version and language: part of the key
 }
 
@@ -38,7 +37,7 @@ var ocrEngineFor = ocrEngine
 
 // pdfOCR reads scanned pages in lang (Lexington's code, "" English), a
 // page read before from the cache; nil if there is no OCR. done frees it.
-func pdfOCR(lang string) (pdfin.OCR, func()) {
+func pdfOCR(lang string) (pdfread.OCR, func()) {
 	ocr, engine, done := ocrEngineFor(lang)
 	if ocr == nil {
 		return nil, nil
@@ -75,7 +74,7 @@ func (c cachedOCR) HOCR(ctx context.Context, img image.Image) (string, error) {
 // HOCRAt reads img at dpi if the OCR can be told it (tesseract), else as
 // it reads it; a page read before comes from the cache.
 func (c cachedOCR) HOCRAt(ctx context.Context, img image.Image, dpi float64) (string, error) {
-	r, at := c.ocr.(pdfin.ResolutionOCR)
+	r, at := c.ocr.(pdfread.ResolutionOCR)
 	if !at || dpi <= 0 {
 		dpi = 0
 	}
