@@ -101,7 +101,7 @@ func TestCiteStyleRenderings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n := strings.Count(string(html), `<p class="csl-entry">`); n != 3 {
+	if n := strings.Count(string(html), `<p class="Bibliography">`); n != 3 || !strings.Contains(string(html), "text-indent:-") {
 		t.Errorf("the web page has %d entries, want 3", n)
 	}
 	hasAll(t, "the web page", string(html), []string{"(Gödel 1931, 173–175)", "<em>Faust</em>"})
@@ -116,9 +116,14 @@ func TestCiteStyleRenderings(t *testing.T) {
 			t.Fatal(err)
 		}
 		data, _ := os.ReadFile(f)
+		// the entries in the Bibliography style, which hangs
 		x := zipText(t, data, map[string]string{"docx": "word/document.xml", "odt": "content.xml"}[id])
-		if !strings.Contains(x, "(Gödel 1931, 173–175)") || !strings.Contains(x, map[string]string{"docx": `w:hanging="720"`, "odt": "P_hanging"}[id]) {
-			t.Errorf("%s: no citation or no hanging indent", id)
+		st := zipText(t, data, map[string]string{"docx": "word/styles.xml", "odt": "styles.xml"}[id])
+		if !strings.Contains(x, "(Gödel 1931, 173–175)") || strings.Count(x, `"Bibliography"`) != 3 {
+			t.Errorf("%s: no citation, or the entries not in the Bibliography style", id)
+		}
+		if !strings.Contains(st, map[string]string{"docx": `w:hanging="720"`, "odt": `text-indent="-36pt"`}[id]) {
+			t.Errorf("%s: the Bibliography style does not hang", id)
 		}
 		if _, err := exec.LookPath("pandoc"); err != nil {
 			continue

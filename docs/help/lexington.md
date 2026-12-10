@@ -19,7 +19,7 @@ It writes the formats below; the output format comes from the file name, or `-to
 
 <!-- formats -->
 
-- **Its own:** PDF (`pdf`), HTML (`html`), Word (DOCX) (`docx`), OpenDocument (ODT) (`odt`), Final Draft (FDX) (`fdx`), Final Draft 5–7 (FDR) (`fdr`), Fade In (`fadein`), Open Screenplay Format (OSF) (`osf`), Trelby (`trelby`), KIT Scenarist (`kitsp`), Celtx (`celtx`), Fountain (`fountain`), LaTeX (`latex`), Lexington's own (lex) (`lex`), EPUB (`epub`), FictionBook (FB2) (`fb2`), Rich Text (RTF) (`rtf`), Markdown (`markdown`).
+- **Its own:** PDF (`pdf`), HTML (`html`), Word (DOCX) (`docx`), OpenDocument (ODT) (`odt`), Word 97–2003 (DOC) (`doc`), Final Draft (FDX) (`fdx`), Final Draft 5–7 (FDR) (`fdr`), Fade In (`fadein`), Open Screenplay Format (OSF) (`osf`), Trelby (`trelby`), KIT Scenarist (`kitsp`), Celtx (`celtx`), Fountain (`fountain`), LaTeX (`latex`), Lexington's own (lex) (`lex`), EPUB (`epub`), FictionBook (FB2) (`fb2`), Rich Text (RTF) (`rtf`), Markdown (`markdown`).
 - **With other programs installed:** PDF through HTML (`htmlpdf`), with wkhtmltopdf; PDF through LaTeX (`latexpdf`), with LaTeX; Kindle (AZW3) (`azw3`), with Calibre; Mobipocket (MOBI) (`mobi`), with Calibre; Mobipocket (PRC) (`prc`), with Calibre; eReader (PDB) (`pdb`), with Calibre; Sony Reader (LRF) (`lrf`), with Calibre; Microsoft Reader (LIT) (`lit`), with Calibre; reStructuredText (`rst`), with pandoc; Pandoc JSON (`json`), with pandoc; Pandoc native (`native`), with pandoc; Manual page (`man`), with pandoc; Textile (`textile`), with pandoc; MediaWiki (`mediawiki`), with pandoc; Org mode (`org`), with pandoc; AsciiDoc (`asciidoc`), with pandoc.
 
 <!-- /formats -->
@@ -43,7 +43,7 @@ Made from Lexington's own list, so none is missing. `-i` and `-o` default to sta
 ### Formats in and out
 
 - `-from string` — Input file type: fountain, fdx, fdr, pdf, fadein, osf, trelby, kitsp, celtx, lex, opml, text (default: as the input's name, else its content, says).
-- `-to string` — Output file type. Choose from pdf, html, docx, odt, fdx, fdr, fadein, osf, trelby, kitsp, celtx, fountain, latex, lex, epub, fb2, rtf, markdown, or external formats requiring other programs: htmlpdf, latexpdf, azw3, mobi, prc, pdb, lrf, lit, rst, json, native, man, textile, mediawiki, org, asciidoc.
+- `-to string` — Output file type. Choose from pdf, html, docx, odt, doc, fdx, fdr, fadein, osf, trelby, kitsp, celtx, fountain, latex, lex, epub, fb2, rtf, markdown, or external formats requiring other programs: htmlpdf, latexpdf, azw3, mobi, prc, pdb, lrf, lit, rst, json, native, man, textile, mediawiki, org, asciidoc.
 - `-template string` — Path to a custom template file (e.g., for HTML, FDX, or LaTeX output).
 - `-mode value` — How Trelby, Celtx, Fade In, OSF and Final Draft get what they have no place for: roundtrip (the default), as Fountain's markers (**bold**, BOB ^, > THE END <) and the boneyard as notes (/* … */), which read back as they were; clean, only what that program shows as its own, to hand on (emphasis it cannot style dropped, dual dialogue as two speeches, centred text as its centring or action, no boneyard); or full, roundtrip with Accolade's end blocks (/* Notes, /* Source, …) as notes too, so that the whole file comes back.
 - `-osfversion string` — The Open Screenplay Format version osf and fadein are written in: 5.0 (the default, Fade In 5's), 4.0, 2.0 or 1.2.
