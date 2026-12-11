@@ -170,6 +170,16 @@ Made from Lexington's own list, so none is missing. `-i` and `-o` default to sta
 - `-report string` — Write a report as CSV instead of the script: scenes (number, heading, page, length in eighths, who speaks), locations, characters or cast (numbered by size); breakdown (the breakdown sheets), elements, oneliner or dood (Day Out of Days) of an .accolade's breakdown and shooting schedule (else Beat's tags); ics, its shoot days as a calendar. With -to html (or OUT a .html) as a page to print; breakdown, oneliner and dood with -to pdf (or OUT a .pdf) as Accolade prints them. A Fountain script's cast is who speaks and who is introduced in capitals in the action. Pages are measured as -e and -page print them.
 - `-lengths` — Write each scene's page and length in eighths into the FDX (SceneProperties Page and Length), measured as -e and -page print them.
 
+### Timing: ADR cue sheets, spotting lists and subtitles
+
+- `-timing string` — The timing of the script's cut: SRT, WebVTT, Audacity labels (start⇥end⇥text) or CSV (start,end,text[,character][,reason][,notes]; a header row names the columns), or a timing layer -to timing wrote. Its lines are matched to the script's, in order; -to says what to write: adr (the lines to record again: those with a reason, and those the script has changed), spotting (every line), as csv, html or pdf (-to adr.pdf, or the output's name says); srt or vtt, subtitles of the script's text at the cut's times (-to film.srt: as a file's name says it; the file is OUT); timing, the match as JSON for Accolade. How the lines matched (added, ambiguous, cut) is said as it runs.
+- `-fps string` — With -timing: the frame rate of the timecodes: 23.976, 24, 25, 29.97df, 29.97, 30, 50, 59.94df, 59.94 (default 24; df: drop-frame).
+- `-cue string` — With -timing: how ADR cues are numbered: {initials} (JOHN: JOH), {name}, {reel}, {n} (the line's number among those the rest gives the same text), {n:03} with zeros (default {initials} {reel}-{n:03}).
+- `-reel string` — With -timing: how long a reel runs, for the reel column and {reel}: 20m, 1200 (seconds) or 00:20:00:00 (default: one reel).
+- `-sublength int` — With -timing and -to srt or vtt: the most characters a subtitle's line takes (default 42); longer lines are reported, never cut.
+- `-subspeed float` — With -timing and -to srt or vtt: the most characters a second a subtitle asks to be read at (default 17); faster ones are reported.
+- `-sdh` — With -timing: match the action lines too (subtitles for the deaf and hard of hearing: [a gull cries]).
+
 <!-- /flags -->
 
 ## Examples

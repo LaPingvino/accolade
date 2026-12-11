@@ -365,8 +365,11 @@ func lexFormatsMoves(name, golden string) string {
 	lines := strings.Split(golden, "\n")
 	var out []string
 	for _, l := range lines {
-		out = append(out, l)
 		text := strings.TrimLeft(l, " ")
+		if text == "AV script (two-column)" { // Lexington 1.86's ADR sheet, before it
+			out = append(out, l[:len(l)-len(text)]+"ADR cue sheet (three columns)")
+		}
+		out = append(out, l)
 		for _, a := range after {
 			if text == a[0] || strings.HasPrefix(text, a[0]+" (") {
 				out = append(out, l[:len(l)-len(text)]+a[1])

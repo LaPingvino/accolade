@@ -10,10 +10,10 @@ github.com/LaPingvino/fyne/v2 v2.8.2-0.20261202232346-169e152b7e38 h1:uchkRSIqlE
 github.com/LaPingvino/fyne/v2 v2.8.2-0.20261202232346-169e152b7e38/go.mod h1:VzPfCFW/BNpw/B4LxARIBWZaSEvQxdsqrv0LpWRo+mM=
 github.com/LaPingvino/glfw-js v0.4.1-0.20261130023602-79e1e69f3306 h1:LsIwmXPijYIcW7Rt05FBbfh4A9InQLghCgoy91Wyw5I=
 github.com/LaPingvino/glfw-js v0.4.1-0.20261130023602-79e1e69f3306/go.mod h1:SDchsFZh4n7nVuBoiowOhOgIBdz+qUQVeC1w9fe2yVU=
-github.com/LaPingvino/inquire v0.5.2 h1:xh3u8RcFKT9nIrhetkLqEXyYsn2jSMn8HHbxLjyx9+4=
-github.com/LaPingvino/inquire v0.5.2/go.mod h1:NpmTP6nFe87pck2Y5Vngm43ix3dzmKRjqXW53ttNa2Q=
-github.com/LaPingvino/lexington v1.85.1 h1:KjdI9JvycsxV2ZXr4PztcF+HdXF42MXkoW0rROR3vJ4=
-github.com/LaPingvino/lexington v1.85.1/go.mod h1:SdOaWgwX4CKIueegkoMRAPPb2XmpxOvDPla3itTPDXY=
+github.com/LaPingvino/inquire v0.6.0 h1:YQ4emoAZpOOoxvzJ3XNSszFYAWj5Qz7FuJ3rIh68tXY=
+github.com/LaPingvino/inquire v0.6.0/go.mod h1:NpmTP6nFe87pck2Y5Vngm43ix3dzmKRjqXW53ttNa2Q=
+github.com/LaPingvino/lexington v1.86.0 h1:2tTE1adSYFTXJT9Lb7wOIhZWLgvRM1wPoRUQ/Wvc+jg=
+github.com/LaPingvino/lexington v1.86.0/go.mod h1:rxNKStemg7TXimEErobiVGwMytuXIri97Q20B4sHvx8=
 github.com/anthonynsimon/bild v0.14.0 h1:IFRkmKdNdqmexXHfEU7rPlAmdUZ8BDZEGtGHDnGWync=
 github.com/anthonynsimon/bild v0.14.0/go.mod h1:hcvEAyBjTW69qkKJTfpcDQ83sSZHxwOunsseDfeQhUs=
 github.com/boombuler/barcode v1.0.0/go.mod h1:paBWMcWSl3LHKBqUq+rly7CNSldXjb2rDl3JlRe0mD8=
