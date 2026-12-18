@@ -40,6 +40,12 @@ type MainWindow struct {
 	// docFile is the document's file and the keys' state: what a
 	// terminal's session has too (doc_file.go)
 	docFile
+	// opened: a file was opened in this window this session, outside
+	// restore's own load of the kept draft's file: restore leaves an
+	// opened file alone (restore, below). restoring: restore itself is
+	// loading that file, which is not an opening.
+	opened     bool
+	restoring  bool
 	fyneWindow fyne.Window
 	app        *Application
 	// inTitlePage: the cursor is in the title page (the Title Page tab):
@@ -579,6 +585,9 @@ func (w *MainWindow) LoadFile(filePath string) error {
 	w.hideOpenedAs() // another file: a PDF's shows it again
 	if isPDF(filePath) {
 		w.openPDF(filePath)
+		if !w.restoring {
+			w.opened = true
+		}
 		return nil
 	}
 	// all read before anything changes: a file that cannot be read
@@ -588,6 +597,9 @@ func (w *MainWindow) LoadFile(filePath string) error {
 		return err
 	}
 	w.showOpened(r)
+	if !w.restoring {
+		w.opened = true
+	}
 	return nil
 }
 
@@ -1260,18 +1272,29 @@ func (w *MainWindow) draft() kept {
 }
 
 // restore puts a kept script back: its file again, if it still has it,
-// with the changes not saved.
+// with the changes not saved. A file opened in this session comes
+// first: the kept draft is not painted over it (an .fdr reads
+// synchronously and is in the editor before restore runs; a PDF reads
+// in the background and only ever landed after it).
 func (w *MainWindow) restore(d kept) {
+	if w.opened {
+		return
+	}
 	// the views follow at the end (state.go)
 	defer w.scriptChange()()
 	w.newDocument()
-	if d.File != "" && w.LoadFile(d.File) == nil {
-		if d.Text != w.textEditor.Text() {
-			w.textEditor.SetText(d.Text)
-			w.checkLooseReading()
+	if d.File != "" {
+		w.restoring = true
+		err := w.LoadFile(d.File)
+		w.restoring = false
+		if err == nil {
+			if d.Text != w.textEditor.Text() {
+				w.textEditor.SetText(d.Text)
+				w.checkLooseReading()
+			}
+			w.setStatus(T("Your script, as this browser kept it"))
+			return
 		}
-		w.setStatus(T("Your script, as this browser kept it"))
-		return
 	}
 	w.setLanguage(d.Language)
 	w.setMarkdown(d.Markdown)

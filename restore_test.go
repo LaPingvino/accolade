@@ -5,6 +5,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -23,6 +24,26 @@ func TestRestoreKeepsLanguage(t *testing.T) {
 	w.restore(kept{Text: "ИНТ. ДОМ - ДЕНЬ\n", Language: "ru", File: "/gone.fountain", Name: "dom.ru.fountain"})
 	if w.language != "ru" || w.textEditor.Text() != "ИНТ. ДОМ - ДЕНЬ\n" || w.suggestedName != "dom.ru.fountain" {
 		t.Errorf("not saved: %q %q %q", w.language, w.textEditor.Text(), w.suggestedName)
+	}
+}
+
+// A file opened in this session is not painted over by a kept draft
+// restored after it: an .fdr reads synchronously, so the opened file is
+// already in the editor when restore runs, and restore leaves it alone
+// (a PDF, read in the background, only ever landed after restore).
+func TestRestoreLeavesOpenedFile(t *testing.T) {
+	w, _ := newDialogTestWindow(t)
+	file := lexingtonFDR(t)
+	if err := w.LoadFile(file); err != nil {
+		t.Fatal(err)
+	}
+	opened := w.textEditor.Text()
+	if opened == "" || strings.Contains(opened, "KEPT DRAFT") {
+		t.Fatalf("the .fdr did not open: %q", opened)
+	}
+	w.restore(kept{Text: "INT. KEPT DRAFT - PLACEHOLDER\n", File: file})
+	if got := w.textEditor.Text(); got != opened {
+		t.Errorf("restore painted the kept draft over the opened file, leaving:\n%s", got)
 	}
 }
 
