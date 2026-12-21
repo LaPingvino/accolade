@@ -76,13 +76,13 @@ func TestMain(m *testing.M) {
 	}
 	os.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	// no phones looked for or answered (phone_transfer.go): a dialog opened
-	// by a test sees none, and waits until it is closed
+	// by a test finds nothing and touches nothing until it is closed. The
+	// search never comes back on its own: the keyboard audit hides dialogs
+	// without their OnClosed, and a search that came back would refresh
+	// its list from its own goroutine during later tests (a race).
 	phoneDiscover = func(ctx context.Context, wait time.Duration) ([]quickshare.Device, error) {
-		select {
-		case <-ctx.Done():
-		case <-time.After(wait):
-		}
-		return nil, nil
+		<-ctx.Done()
+		return nil, ctx.Err()
 	}
 	phoneServe = func(ctx context.Context, r *quickshare.Receiver) error { <-ctx.Done(); return nil }
 	code := m.Run()
