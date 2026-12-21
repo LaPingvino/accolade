@@ -186,6 +186,7 @@ pdf_check.go "Export HTML and print it from a browser (Save as PDF) instead."
 pdf_check.go "Print it instead (File > Print…), and choose Save as PDF in the print dialog."
 pictures.go *
 phone_transfer.go "Documents"
+phone_transfer.go "Send to Phone: %v"
 preferences_dialog.go "English"
 preferences_dialog.go "dark mode"
 preferences_dialog.go "heading pattern"

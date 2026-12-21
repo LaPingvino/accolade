@@ -27,6 +27,13 @@ import (
 	"github.com/LaPingvino/quickshare"
 )
 
+// The network side, swapped for stand-ins by the tests (testmain_test.go):
+// a dialog the keyboard audit opens must not look for phones or answer them.
+var (
+	phoneDiscover = quickshare.Discover
+	phoneServe    = func(ctx context.Context, r *quickshare.Receiver) error { return r.Serve(ctx) }
+)
+
 // phoneName is how this machine shows on a phone.
 func phoneName() string { return "Accolade" }
 
@@ -115,7 +122,7 @@ func (w *MainWindow) ReceiveFromPhone() {
 		},
 	}
 	go func() {
-		if err := r.Serve(ctx); err != nil {
+		if err := phoneServe(ctx, r); err != nil {
 			uiDo(func() {
 				d.Hide()
 				showErrorDialog(err, w.fyneWindow)
@@ -210,11 +217,25 @@ func (w *MainWindow) SendToPhone() {
 
 	go func() { // look again every few seconds until one is chosen
 		for ctx.Err() == nil && !chosen.Load() {
-			found, err := quickshare.Discover(ctx, 3*time.Second)
-			if err != nil || ctx.Err() != nil || chosen.Load() {
+			found, err := phoneDiscover(ctx, 3*time.Second)
+			if err != nil {
+				log.Printf("Send to Phone: %v", err)
+				select { // not at once again: the network may be down a while
+				case <-ctx.Done():
+				case <-time.After(3 * time.Second):
+				}
+				continue
+			}
+			if ctx.Err() != nil || chosen.Load() {
 				continue
 			}
 			uiDo(func() {
+				// the dialog gone without its OnClosed (the window closed
+				// under it): stop looking
+				if fyne.CurrentApp().Driver().CanvasForObject(list) == nil {
+					cancel()
+					return
+				}
 				if chosen.Load() {
 					return
 				}

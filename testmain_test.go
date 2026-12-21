@@ -3,13 +3,16 @@
 package main
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"fyne.io/fyne/v2"
+	"github.com/LaPingvino/quickshare"
 )
 
 // TestMain: the tests start in the Rigid style (versions_style.go): the
@@ -72,6 +75,16 @@ func TestMain(m *testing.M) {
 		return env
 	}
 	os.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	// no phones looked for or answered (phone_transfer.go): a dialog opened
+	// by a test sees none, and waits until it is closed
+	phoneDiscover = func(ctx context.Context, wait time.Duration) ([]quickshare.Device, error) {
+		select {
+		case <-ctx.Done():
+		case <-time.After(wait):
+		}
+		return nil, nil
+	}
+	phoneServe = func(ctx context.Context, r *quickshare.Receiver) error { <-ctx.Done(); return nil }
 	code := m.Run()
 	os.RemoveAll(data)
 	os.RemoveAll(home)
