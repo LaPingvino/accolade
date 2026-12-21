@@ -32,6 +32,7 @@ var keyEnvs = []struct {
 	{"the ribbon, Smart", cmdEnv{ribbon: true, smart: true, topEdited: true}},
 	{"the ribbon, Fixed", cmdEnv{ribbon: true}},
 	{"with pandoc", cmdEnv{pandoc: true}},
+	{"kiosk mode", cmdEnv{kiosk: true}},
 	{"an import to fix", cmdEnv{fixup: true, fixupPDF: true, fixupRules: true}},
 	{"the title page", cmdEnv{titlePage: true}},
 	{"a character", cmdEnv{characters: true, character: true}},

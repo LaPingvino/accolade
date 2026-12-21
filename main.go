@@ -415,6 +415,8 @@ func (app *Application) quit() {
 func main() {
 	// --gui: the window, whatever the terminal (front_end.go)
 	args, gui := withoutFlag(os.Args[1:], "--gui", "-gui")
+	// --kiosk: the only program on a writing machine (kiosk.go)
+	args, kioskMode = withoutFlag(args, "--kiosk", "-kiosk")
 	// --join <link>, or a shared script's link where a file would go
 	// (join_link.go)
 	args, join := joinArgs(args, fileExists)
@@ -585,6 +587,9 @@ const accoladeUsage = `Accolade: a screenwriting app (Fountain, Markdown, .accol
                            standard keys, F10 for the menu, : for commands
                            (:help tui tells more)
   accolade --gui [file]    the window, whatever the terminal
+  accolade --kiosk [file]  as the only program on a writing machine (a kiosk
+                           session): adds a phone as the way in and out
+                           (File > Receive from Phone, Send to Phone)
   accolade --join [link]   join a shared script by its link or key (with --tui,
                            in this terminal); alone, it asks for the link.
                            A link where the file would go joins too: the web

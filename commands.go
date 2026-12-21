@@ -35,6 +35,7 @@ import (
 type cmdEnv struct {
 	markdown bool // a Markdown document, not a screenplay
 	browser  bool // the WebAssembly build: one window, no programs run
+	kiosk    bool // accolade --kiosk: the only program on a writing machine (kiosk.go)
 	pandoc   bool // pandoc is there to import more formats
 	source   bool // the screenplay has a source (Adaptation)
 	locked   bool // its scene numbers are locked (Production)
@@ -112,7 +113,7 @@ type cmdEnv struct {
 
 // cmdEnv is the window's.
 func (w *MainWindow) cmdEnv() cmdEnv {
-	e := cmdEnv{markdown: w.markdown, browser: inBrowser, pandoc: hasPandoc()}
+	e := cmdEnv{markdown: w.markdown, browser: inBrowser, kiosk: kioskMode, pandoc: hasPandoc()}
 	if w.textEditor != nil && !w.markdown {
 		text := w.textEditor.Text()
 		e.source = w.sourceRef().Origin != sourceNone
@@ -631,6 +632,11 @@ func newRegistry() *registry {
 			icon: theme.DocumentIcon, when: screenplayOnly, run: func(w *MainWindow) { w.reportErr(func() error { return w.exExport("treatment-pdf") })() }},
 		pageSetupCommand(), // how it prints (pagesetup.go)
 		&command{id: "file.print", label: "Print…", icon: theme.DocumentPrintIcon, keys: []fyne.Shortcut{shortcut(fyne.KeyP, 0)}, run: (*MainWindow).print},
+		// a phone as the way in and out, in kiosk mode (phone_transfer.go)
+		&command{id: "file.receivePhone", label: "Receive from Phone…", ribbonLabel: "Receive", tip: "Receive a script from a phone with Quick Share", icon: theme.DownloadIcon, when: kioskOnly,
+			keywords: []string{"quick share", "nearby share", "android"}, run: (*MainWindow).ReceiveFromPhone},
+		&command{id: "file.sendPhone", label: "Send to Phone…", ribbonLabel: "Send", tip: "Send the script to a phone with Quick Share", icon: theme.UploadIcon, when: kioskOnly,
+			keywords: []string{"quick share", "nearby share", "android"}, run: (*MainWindow).SendToPhone},
 		// found by its settings' words too: the interface's language, which
 		// someone in a language they cannot read looks for in English
 		&command{id: "app.preferences", label: "Preferences…", tip: "Preferences", keys: []fyne.Shortcut{shortcut(fyne.KeyComma, 0)}, icon: theme.SettingsIcon,
@@ -1020,6 +1026,7 @@ func newRegistry() *registry {
 			at("file.open"), at("file.openFolder"), at("file.recent"), at("file.openSample"), at("file.newStructure"), at("file.newFromPDF"), at("file.mergeChanges"), at("versions.import"), at("versions.addDocument"), at("file.import"), at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importPandoc"), at("file.importStoryboarder"), at("file.startScreenplay"),
 			sep(), at("file.save"), at("file.saveAs"), at("file.rename"), at("file.undoRename"), at("file.addSettings"),
 			sep(), at("file.export"), at("file.exportPDF"), at("file.exportWriter"), at("file.exportShooting"), at("file.exportClean"), at("file.exportBoards"), at("file.exportOutline"), at("file.exportTreatment"), at("file.pageSetup"), at("file.print"),
+			sep(), at("file.receivePhone"), at("file.sendPhone"),
 			// Fyne appends Quit (Ctrl+Q) to the first menu itself.
 		}},
 		{title: "Edit", homes: []home{
@@ -1449,6 +1456,8 @@ func ribbonLayout() []ribbonTab {
 				more: outputMore},
 			// a document's, without Clean Fountain: Print small over Page Setup, so the tab fits
 			{title: "Output", when: markdownEnv, homes: []home{big("file.export"), at("file.print"), at("file.pageSetup")}, more: outputMore},
+			// kiosk mode: a phone as the way in and out (phone_transfer.go)
+			{title: "Phone", when: kioskOnly, homes: []home{big("file.receivePhone"), big("file.sendPhone")}},
 			// a source to adapt: the Adaptation tab once there is one
 			{title: "Adapt", when: noSource, homes: []home{big("source.choose")}},
 			{title: "Adapt", homes: []home{big("file.startScreenplay")}},

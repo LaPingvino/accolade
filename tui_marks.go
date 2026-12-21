@@ -175,7 +175,8 @@ const tuiExportPDF = ":export pdf"
 var tuiWindowOnly = map[string]string{
 	// File
 	"file.newWindow": "", "file.newEmptyWindow": "",
-	"file.print": tuiExportPDF,
+	"file.print":        tuiExportPDF,
+	"file.receivePhone": "", "file.sendPhone": "", // kiosk mode's (phone_transfer.go)
 
 	// Edit
 	// Format, writing
