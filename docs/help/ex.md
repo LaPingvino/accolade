@@ -134,6 +134,8 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:export-treatment** — The sections, scenes' headings, synopses and notes as a document to read: PDF or Word (File > Export Treatment (PDF, Word)) (screenplay)
 - **:page-setup** — File > Page Setup
 - **:print** — File > Print
+- **:receive-from-phone** — File > Receive from Phone (not in the browser)
+- **:send-to-phone** — File > Send to Phone (not in the browser)
 - **:import-as-version** — File > Import as Version
 - **:add-document** — File > Add a Document
 - **:new-from-structure** `item` — File > New from Structure

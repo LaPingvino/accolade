@@ -87,7 +87,7 @@ func (w *MainWindow) ReceiveFromPhone() {
 		Logf: log.Printf,
 		Accept: func(o *quickshare.Offer) bool {
 			answer := make(chan bool, 1)
-			fyne.Do(func() {
+			uiDo(func() {
 				showConfirmDialog(fmt.Sprintf(T("Accept from %s?"), o.From), offerText(o), func(ok bool) { answer <- ok }, w.fyneWindow)
 			})
 			select {
@@ -98,7 +98,7 @@ func (w *MainWindow) ReceiveFromPhone() {
 			}
 		},
 		Done: func(rc *quickshare.Received) {
-			fyne.Do(func() {
+			uiDo(func() {
 				d.Hide() // one transfer, then this machine is no longer visible
 				var names []string
 				for _, f := range rc.Files {
@@ -116,7 +116,7 @@ func (w *MainWindow) ReceiveFromPhone() {
 	}
 	go func() {
 		if err := r.Serve(ctx); err != nil {
-			fyne.Do(func() {
+			uiDo(func() {
 				d.Hide()
 				showErrorDialog(err, w.fyneWindow)
 			})
@@ -184,15 +184,15 @@ func (w *MainWindow) SendToPhone() {
 			Name: phoneName(),
 			Logf: log.Printf,
 			PIN: func(pin string) {
-				fyne.Do(func() { status.SetText(fmt.Sprintf(T("PIN %s: accept on the phone."), pin)) })
+				uiDo(func() { status.SetText(fmt.Sprintf(T("PIN %s: accept on the phone."), pin)) })
 			},
 			Progress: func(sent, total int64) {
-				fyne.Do(func() { status.SetText(fmt.Sprintf(T("Sending… %s of %s"), byteSize(sent), byteSize(total))) })
+				uiDo(func() { status.SetText(fmt.Sprintf(T("Sending… %s of %s"), byteSize(sent), byteSize(total))) })
 			},
 		}
 		go func() {
 			err := s.Send(ctx, dev, path)
-			fyne.Do(func() {
+			uiDo(func() {
 				switch {
 				case ctx.Err() != nil:
 				case err == quickshare.ErrRejected:
@@ -214,7 +214,7 @@ func (w *MainWindow) SendToPhone() {
 			if err != nil || ctx.Err() != nil || chosen.Load() {
 				continue
 			}
-			fyne.Do(func() {
+			uiDo(func() {
 				if chosen.Load() {
 					return
 				}
