@@ -50,6 +50,7 @@ var funLines = map[string][]funLine{
 		{run: funSamplePDF, also: []string{"file.importPDFMarkdown", "file.newFromPDF", "fixup.", "source.next", "source.previous"},
 			line: "Open any screenplay PDF and keep writing: Accolade reads it back into a script (try it on the sample's, printed by Lexington)"},
 		{run: "file.openSample", line: "Open the sample, Chekhov's chameleon half adapted, and break whatever you like"},
+		{run: "file.receivePhone", also: []string{"file.sendPhone"}, line: "In kiosk mode, send a script from your phone with Quick Share, and send it back when you're done"},
 		{run: "file.new", also: []string{"file.newEmpty", "file.newWindow", "file.newEmptyWindow", "set.newLanguage", "set.defaultLanguage"},
 			line: "Start a script in the language you write in: New brings a scene of its own"},
 		{run: "format.language", also: []string{"format.rtl"}, line: "Write in Hebrew, Arabic, Japanese or Esperanto: the cues and headings follow the language"},

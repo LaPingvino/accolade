@@ -44,6 +44,8 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Export Treatment (PDF, Word)… | `file.exportTreatment` |  |  |  |  | :export-treatment |
 | Page Setup… | `file.pageSetup` |  |  |  | F G | :page-setup |
 | Print… | `file.print` | Ctrl+P | Cmd+P | Ctrl+P | F 3 | :print |
+| Receive from Phone… | `file.receivePhone` |  |  | — |  | :receive-from-phone |
+| Send to Phone… | `file.sendPhone` |  |  | — |  | :send-to-phone |
 | Preferences… | `app.preferences` | Ctrl+, | Cmd+, | Ctrl+, | E 5 | :preferences |
 | Undo | `edit.undo` | Ctrl+Z |  |  | E U | :undo |
 | Redo | `edit.redo` | Ctrl+Shift+Z | Cmd+Shift+Z | Ctrl+Shift+Z | E R | :redo |
@@ -446,7 +448,7 @@ The browser's are Chromium's reserved commands (chrome/browser/ui/accelerator_ta
 
 ## Clashes, per mode and platform
 
-None: TestNoKeyClashes looks at every state of the window with commands of its own (screenplay, Markdown, screenplay, adapting and in production, the source in the middle, the stripboard, the cards, the cards' timeline, the pages, Markdown's Live Preview, the ribbon, Smart, the ribbon, Fixed, with pandoc, an import to fix, the title page, a character, a shared script, Compare, merging, the differences from a version, the Table Read, a phone, a format with buttons of its own), on each platform, and fails on two commands with one key, a command with a key its platform keeps, and a command with a key vim's or helix's normal mode takes (vim: Ctrl+R, Alt+J, Alt+K, Alt+H, Alt+L, Shift+Alt+J, Shift+Alt+K, Shift+Alt+H, Shift+Alt+L; helix: Ctrl+R, Alt+J, Alt+K, Alt+H, Alt+L, Shift+Alt+J, Shift+Alt+K, Shift+Alt+H, Shift+Alt+L, Alt+S, Alt+,, Alt+\`, Shift+Alt+\`; the menus' shortcuts are seen first, so such a command would take the key from the mode). TestModeKeysDocumented types every key in each mode and fails on one that does something without a line in the modes' table (vim_keys.go), which the help pages are made from.
+None: TestNoKeyClashes looks at every state of the window with commands of its own (screenplay, Markdown, screenplay, adapting and in production, the source in the middle, the stripboard, the cards, the cards' timeline, the pages, Markdown's Live Preview, the ribbon, Smart, the ribbon, Fixed, with pandoc, kiosk mode, an import to fix, the title page, a character, a shared script, Compare, merging, the differences from a version, the Table Read, a phone, a format with buttons of its own), on each platform, and fails on two commands with one key, a command with a key its platform keeps, and a command with a key vim's or helix's normal mode takes (vim: Ctrl+R, Alt+J, Alt+K, Alt+H, Alt+L, Shift+Alt+J, Shift+Alt+K, Shift+Alt+H, Shift+Alt+L; helix: Ctrl+R, Alt+J, Alt+K, Alt+H, Alt+L, Shift+Alt+J, Shift+Alt+K, Shift+Alt+H, Shift+Alt+L, Alt+S, Alt+,, Alt+\`, Shift+Alt+\`; the menus' shortcuts are seen first, so such a command would take the key from the mode). TestModeKeysDocumented types every key in each mode and fails on one that does something without a line in the modes' table (vim_keys.go), which the help pages are made from.
 
 Found and fixed by this audit:
 

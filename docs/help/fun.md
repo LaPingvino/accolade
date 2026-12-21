@@ -6,6 +6,7 @@ Made from Accolade's own list of commands, so nothing is left out. In the app ea
 
 - Open any screenplay PDF and keep writing: Accolade reads it back into a script (try it on the sample's, printed by Lexington) (Import PDF as Screenplay) — **Ctrl+O, or drop it on the window**
 - Open the sample, Chekhov's chameleon half adapted, and break whatever you like (Open Sample)
+- In kiosk mode, send a script from your phone with Quick Share, and send it back when you're done (Receive from Phone)
 - Start a script in the language you write in: New brings a scene of its own (New) — **Ctrl+N**
 - Write in Hebrew, Arabic, Japanese or Esperanto: the cues and headings follow the language (Script Language)
 - Write a TV series (Write > Script: TV series): Act and End of Act number themselves, in the script's language (Format Blocks)
