@@ -1399,7 +1399,8 @@ var ribbonLabels = map[string]string{
 	// File (the browser's Open and Save say more in their menu items)
 	"file.open": TL("Open"), "file.save": TL("Save"),
 	"file.newEmpty": TL("Empty"), "file.newMarkdown": TL("Markdown"), "file.newWindow": TL("Window"), "file.newEmptyWindow": TL("Empty Window"),
-	"file.recent": TL("Recent"), "file.openSample": TL("Sample"), "file.import": TL("Import"), "file.importPDFScreenplay": TL("PDF as Screenplay"), "file.importPDFMarkdown": TL("PDF as Markdown"), "file.importPandoc": TL("pandoc"), // beside Import; Close and Quit need the room (the tab fits 992 px)
+	"file.recent": TL("Recent"), "file.openSample": TL("Sample"), "file.import": TL("Import"), "file.importPDFScreenplay": TL("PDF as Screenplay"), "file.importPDFMarkdown": TL("PDF as Markdown"), "file.importPandoc": TL("W/ pandoc"), // beside Import; Close and Quit need the room (the tab fits 992 px)
+	"file.undoRename":  TL("Undo"), // beside Rename; W/ pandoc needs the room
 	"file.exportClean": TL("Clean Fountain"), "file.exportWriter": TL("Writer's Version"), "file.exportShooting": TL("Shooting"), "file.pageSetup": TL("Page Setup"),
 	"source.choose": TL("Choose Source"), "file.startScreenplay": TL("Start Screenplay"),
 	// Write

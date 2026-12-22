@@ -192,10 +192,11 @@ func ribbonMoves(name, golden string) string {
 		}
 	}
 	// Close and Quit on the File tab (commands.go): icons in a row in
-	// Save's group after Undo Rename; With pandoc shortened to pandoc
-	// for the room (the tab fits 992 px)
+	// Save's group after Undo Rename; With pandoc shortened to W/ pandoc
+	// and Undo Rename to Undo for the room (the tab fits 992 px)
 	if strings.HasSuffix(name, "-file") {
-		golden = strings.Replace(golden, "  S With pandoc ", "  S pandoc ", 1)
+		golden = strings.Replace(golden, "  S With pandoc ", "  S W/ pandoc ", 1)
+		golden = strings.Replace(golden, "  S Undo Rename ", "  S Undo ", 1)
 		golden = strings.Replace(golden, "name=Undo Rename · No rename to take back\n",
 			"name=Undo Rename · No rename to take back\n"+
 				"  T Close icon=foreground_cancel.svg name=Close (Ctrl+W)\n"+
