@@ -637,6 +637,16 @@ func newRegistry() *registry {
 			keywords: []string{"quick share", "nearby share", "android"}, run: (*MainWindow).ReceiveFromPhone},
 		&command{id: "file.sendPhone", label: "Send to Phone…", ribbonLabel: "Send", tip: "Send the script to a phone with Quick Share", icon: theme.UploadIcon, when: kioskOnly,
 			keywords: []string{"quick share", "nearby share", "android"}, run: (*MainWindow).SendToPhone},
+		// closing: this window (as its own close button, and :q), or the
+		// whole app (Fyne's own Quit item, Ctrl+Q, ends the File menu;
+		// Quit the command is the ribbon's and the palette's). The
+		// browser has one window and no quitting: desktop only.
+		&command{id: "file.close", label: "Close", tip: "Close this window", icon: theme.CancelIcon, when: desktopOnly,
+			keys: []fyne.Shortcut{shortcut(fyne.KeyW, 0)}, keywords: []string{"close window", "exit"},
+			run: func(w *MainWindow) { w.quitDoc(false) }},
+		&command{id: "app.quit", label: "Quit", tip: "Quit Accolade", icon: theme.LogoutIcon, when: desktopOnly,
+			keywords: []string{"exit", "close app"},
+			run:      func(w *MainWindow) { fyne.CurrentApp().Quit() }},
 		// found by its settings' words too: the interface's language, which
 		// someone in a language they cannot read looks for in English
 		&command{id: "app.preferences", label: "Preferences…", tip: "Preferences", keys: []fyne.Shortcut{shortcut(fyne.KeyComma, 0)}, icon: theme.SettingsIcon,
@@ -1027,6 +1037,7 @@ func newRegistry() *registry {
 			sep(), at("file.save"), at("file.saveAs"), at("file.rename"), at("file.undoRename"), at("file.addSettings"),
 			sep(), at("file.export"), at("file.exportPDF"), at("file.exportWriter"), at("file.exportShooting"), at("file.exportClean"), at("file.exportBoards"), at("file.exportOutline"), at("file.exportTreatment"), at("file.pageSetup"), at("file.print"),
 			sep(), at("file.receivePhone"), at("file.sendPhone"),
+			sep(), at("file.close"),
 			// Fyne appends Quit (Ctrl+Q) to the first menu itself.
 		}},
 		{title: "Edit", homes: []home{
@@ -1388,7 +1399,7 @@ var ribbonLabels = map[string]string{
 	// File (the browser's Open and Save say more in their menu items)
 	"file.open": TL("Open"), "file.save": TL("Save"),
 	"file.newEmpty": TL("Empty"), "file.newMarkdown": TL("Markdown"), "file.newWindow": TL("Window"), "file.newEmptyWindow": TL("Empty Window"),
-	"file.recent": TL("Recent"), "file.openSample": TL("Sample"), "file.import": TL("Import"), "file.importPDFScreenplay": TL("PDF as Screenplay"), "file.importPDFMarkdown": TL("PDF as Markdown"), "file.importPandoc": TL("With pandoc"),
+	"file.recent": TL("Recent"), "file.openSample": TL("Sample"), "file.import": TL("Import"), "file.importPDFScreenplay": TL("PDF as Screenplay"), "file.importPDFMarkdown": TL("PDF as Markdown"), "file.importPandoc": TL("pandoc"), // beside Import; Close and Quit need the room (the tab fits 992 px)
 	"file.exportClean": TL("Clean Fountain"), "file.exportWriter": TL("Writer's Version"), "file.exportShooting": TL("Shooting"), "file.pageSetup": TL("Page Setup"),
 	"source.choose": TL("Choose Source"), "file.startScreenplay": TL("Start Screenplay"),
 	// Write
@@ -1451,7 +1462,10 @@ func ribbonLayout() []ribbonTab {
 				more: []home{at("file.newStructure"), at("file.newFromPDF"), at("file.newEmptyWindow")}}, // (Empty Window: Shift+Alt and New)
 			{title: "Open", homes: []home{big("file.open"), at("file.recent"), at("file.import"), at("file.importPandoc")},
 				more: []home{at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importStoryboarder"), at("file.openFolder"), at("versions.import")}},
-			{title: "Save", homes: []home{big("file.save"), at("file.saveAs"), at("file.rename"), at("file.undoRename")}},
+			// Close and Quit ride in Save's group as icons in a row:
+			// labelled, they make the tab wider than 992 px
+			{title: "Save", homes: []home{big("file.save"), at("file.saveAs"), at("file.rename"), at("file.undoRename"),
+				tool("file.close"), tool("app.quit")}},
 			{title: "Output", when: noMarkdown, homes: []home{big("file.export"), big("file.print"), at("file.exportWriter"), at("file.exportClean"), at("file.pageSetup")},
 				more: outputMore},
 			// a document's, without Clean Fountain: Print small over Page Setup, so the tab fits

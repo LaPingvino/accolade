@@ -348,7 +348,7 @@ func TestCommandsGolden(t *testing.T) {
 	}
 	for name, s := range got {
 		base := name
-		want := addDocumentMoves(base, lexFormatsMoves(base, caseMoves(base, importVersionMoves(base, roleGoneMoves(base, importNotesMoves(base, pageTabMoves(base, zoomMoves(base, freeSpanMoves(base, versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base)))))))))))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
+		want := closeQuitMoves(base, addDocumentMoves(base, lexFormatsMoves(base, caseMoves(base, importVersionMoves(base, roleGoneMoves(base, importNotesMoves(base, pageTabMoves(base, zoomMoves(base, freeSpanMoves(base, versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base))))))))))))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
 		want = onThisSystem(want)
 		if s != want {
 			t.Errorf("%s differs from the golden (with the Adaptation, Help and regrouping moves):\n%s", name, lineDiff(want, s))
@@ -1459,4 +1459,26 @@ func sortedWith(golden, line string) string {
 	lines := append(strings.Split(strings.TrimRight(golden, "\n"), "\n"), line)
 	slices.Sort(lines)
 	return strings.Join(lines, "\n") + "\n"
+}
+
+// closeQuitMoves: File > Close (Ctrl+W) ends the File menu, before
+// Fyne's own Quit; its shortcut in the shortcut lists. Quit the
+// command is the ribbon's and palette's only (commands.go), so no
+// menu or shortcut line for it.
+func closeQuitMoves(name, golden string) string {
+	switch {
+	case strings.HasPrefix(name, "menu-"):
+		return strings.Replace(golden, "# Edit\n", "  ---\n  Close [Primary+W]\n# Edit\n", 1)
+	case strings.HasPrefix(name, "shortcuts-"):
+		if strings.Contains(golden, "Primary+U = Underline\n") {
+			return strings.Replace(golden, "Primary+U = Underline\n", "Primary+U = Underline\nPrimary+W = Close\n", 1)
+		}
+		return strings.Replace(golden, "Shift+F3 = Cycle Case\n", "Primary+W = Close\nShift+F3 = Cycle Case\n", 1) // a Markdown document's: no Underline
+	case strings.HasPrefix(name, "fullscreen-"):
+		if strings.Contains(golden, "Primary+U\n") {
+			return strings.Replace(golden, "Primary+U\n", "Primary+U\nPrimary+W\n", 1)
+		}
+		return strings.Replace(golden, "Shift+F3\n", "Primary+W\nShift+F3\n", 1)
+	}
+	return golden
 }

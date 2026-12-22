@@ -204,6 +204,7 @@ var exNames = map[string]string{
 	"file.saveAs":       "save-as",
 	"file.rename":       "rename-file",
 	"app.palette":       "palette",
+	"app.quit":          "quit-app", // :quit is the line command (close the window)
 	"app.preferences":   "preferences",
 	"preview.pageSetup": "preview-page-setup",
 	"preview.text":      "preview-text",

@@ -4,7 +4,7 @@ What the terminal front end does today, how it is built, and which
 commands stay the window's and why. The user's page is
 [help/tui.md](help/tui.md); the history of how it got here is in git.
 
-Of the registry's 425 commands, 340 run in the terminal and 85 are the
+Of the registry's 427 commands, 340 run in the terminal and 87 are the
 window's. TestTUIMarks logs the count and fails on a command that is
 not decided; TestTUIDocWindowOnly keeps the list at the end of this
 page equal to `tuiWindowOnly`, and this line's numbers right.
@@ -162,7 +162,7 @@ back). Questions stay full screen. The kind open is kept in
   s show the part, o / Enter go, O open alone, g guess, L Link Up,
   h headings to sections, l learned (x forgets).
 
-## What stays the window's (85)
+## What stays the window's (87)
 
 Grouped by why; each with what the terminal gives instead. The ids are
 checked against `tuiWindowOnly` by TestTUIDocWindowOnly, both ways.
@@ -211,6 +211,7 @@ window's.
 another terminal.
 
 - `file.newWindow`, `file.newEmptyWindow`, `view.fullscreen`
+- Closing: `file.close`, `app.quit` → `:q`
 
 **The window's looks, bars and panes** — settings with no meaning in a
 terminal, which has its own font, size and colours.

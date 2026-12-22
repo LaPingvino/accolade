@@ -23,7 +23,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Import Storyboarder Boards… | `file.importStoryboarder` |  |  |  |  | :import-storyboarder-boards |
 | Import PDF as Screenplay… | `file.importPDFScreenplay` |  |  |  |  | :import-pdf-as-screenplay |
 | Import PDF as Markdown… | `file.importPDFMarkdown` |  |  |  |  | :import-pdf-as-markdown |
-| Import with pandoc… | `file.importPandoc` |  |  | — | F T | :import-with-pandoc |
+| Import with pandoc… | `file.importPandoc` |  |  | — | F D | :import-with-pandoc |
 | Start a Screenplay from This Source | `file.startScreenplay` |  |  |  |  | :start-screenplay-from-this-source |
 | Save | `file.save` | Ctrl+S | Cmd+S | Ctrl+S | F V | :write |
 | Save As… | `file.saveAs` | Ctrl+Shift+S | Cmd+Shift+S | Ctrl+Shift+S | F 1 | :save-as |
@@ -39,13 +39,15 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Export… | `file.export` | Ctrl+E | Cmd+E | Ctrl+E | F X | :export |
 | Export as PDF… | `file.exportPDF` |  |  |  |  | :export-as-pdf |
 | Export Storyboard Timeline (OTIO)… | `file.exportBoards` |  |  |  |  | :export-storyboard-timeline-otio |
-| Export Clean Fountain… | `file.exportClean` |  |  |  | F C | :export-clean-fountain |
+| Export Clean Fountain… | `file.exportClean` |  |  |  | F F | :export-clean-fountain |
 | Export Outline (OPML) — for Workflowy, OmniOutliner… | `file.exportOutline` |  |  |  |  | :export-outline |
 | Export Treatment (PDF, Word)… | `file.exportTreatment` |  |  |  |  | :export-treatment |
 | Page Setup… | `file.pageSetup` |  |  |  | F G | :page-setup |
-| Print… | `file.print` | Ctrl+P | Cmd+P | Ctrl+P | F 3 | :print |
+| Print… | `file.print` | Ctrl+P | Cmd+P | Ctrl+P | F T | :print |
 | Receive from Phone… | `file.receivePhone` |  |  | — |  | :receive-from-phone |
 | Send to Phone… | `file.sendPhone` |  |  | — |  | :send-to-phone |
+| Close | `file.close` | Ctrl+W | Cmd+W | — | F C | :close |
+| Quit | `app.quit` |  |  | — | F Q | :quit-app |
 | Preferences… | `app.preferences` | Ctrl+, | Cmd+, | Ctrl+, | E 5 | :preferences |
 | Undo | `edit.undo` | Ctrl+Z |  |  | E U | :undo |
 | Redo | `edit.redo` | Ctrl+Shift+Z | Cmd+Shift+Z | Ctrl+Shift+Z | E R | :redo |
@@ -401,7 +403,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Lock Source | `source.lock` |  |  |  |  | :lock-source |
 | Unlock Source | `source.unlock` |  |  |  |  | :unlock-source |
 | Relink From Here… | `source.relinkFromHere` |  |  |  |  | :relink-from-here |
-| Export Writer's Version… | `file.exportWriter` |  |  |  | F 4 | :export-writer |
+| Export Writer's Version… | `file.exportWriter` |  |  |  | F 3 | :export-writer |
 | Export Shooting Version… | `file.exportShooting` |  |  |  |  | :export-shooting |
 | Table Read | `view.tableRead` |  |  |  | C T | :table-read |
 | Previous Scene Read | `tableread.previous` |  |  |  |  | :table-read-previous |
