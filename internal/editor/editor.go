@@ -56,6 +56,7 @@ type ScriptEditor struct {
 	// OnKeyUp, if set, sees each key let go (Alt alone: the ribbon's key
 	// tips); OnFocusLost the keyboard going elsewhere
 	OnKeyUp     func(k *fyne.KeyEvent)
+	OnKeyDown   func(k *fyne.KeyEvent) // every key pressed, modifiers too (the key log)
 	OnFocusLost func()
 	// OnTaggedStep, when set, is asked before a tagged step (TagLastStep)
 	// is undone (redo false) or redone, by any way in (a menu, Ctrl+Z,
@@ -1870,6 +1871,9 @@ func (e *ScriptEditor) ShiftHeld() bool { return e.shift }
 func (e *ScriptEditor) KeyDown(k *fyne.KeyEvent) {
 	if k.Name == desktop.KeyShiftLeft || k.Name == desktop.KeyShiftRight {
 		e.shift = true
+	}
+	if e.OnKeyDown != nil {
+		e.OnKeyDown(k)
 	}
 }
 

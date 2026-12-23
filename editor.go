@@ -128,6 +128,7 @@ func attachVim(w *MainWindow, e *editor.ScriptEditor, script bool) *vim {
 	}
 	onKey, onShortcut, onRune := e.OnKey, e.OnShortcut, e.OnRune
 	e.OnKey = func(k *fyne.KeyEvent) bool {
+		logKey("typed key %s", k.Name)
 		if w != nil {
 			w.tipInput() // no tip while typing (tips.go)
 		}
@@ -144,19 +145,22 @@ func attachVim(w *MainWindow, e *editor.ScriptEditor, script bool) *vim {
 		return onKey(k)
 	}
 	e.OnShortcut = func(s fyne.Shortcut) bool {
+		logKey("shortcut %s", s.ShortcutName())
 		if w != nil && w.menuShortcut(s) {
 			return true
 		}
 		return onShortcut(s)
 	}
 	e.OnRune = func(r rune) bool {
+		logKey("character %q", r)
 		if w != nil {
 			w.tipInput()
 		}
 		return onRune(r)
 	}
+	e.OnKeyDown = func(k *fyne.KeyEvent) { logKey("down %s", k.Name) }
 	if w != nil { // Alt let go alone: the ribbon's key tips (ribbon.go)
-		e.OnKeyUp = func(k *fyne.KeyEvent) { w.altUp(k.Name) }
+		e.OnKeyUp = func(k *fyne.KeyEvent) { logKey("up %s", k.Name); w.altUp(k.Name) }
 		e.OnFocusLost = w.altCancel
 	}
 	return vi

@@ -440,6 +440,7 @@ func (w *MainWindow) setupShortcuts() {
 // Shift+F6 for the panes; commands.go); it reports whether it took the key.
 func (w *MainWindow) keyPreview(key fyne.KeyName, mod fyne.KeyModifier) bool {
 	keyArrived()
+	logKey("pressed %s", (&desktop.CustomShortcut{KeyName: key, Modifier: mod}).ShortcutName())
 	if t, ok := w.fyneWindow.Canvas().Focused().(*dockTab); ok && key == fyne.KeyF10 && mod == fyne.KeyModifierShift {
 		t.showMenu(fyne.Position{}) // a dock tab's menu (dock.go)
 		return true
@@ -448,7 +449,52 @@ func (w *MainWindow) keyPreview(key fyne.KeyName, mod fyne.KeyModifier) bool {
 	if key == fyne.KeyTab { // the focus moves: a dialog's scroll follows it (keyboard.go)
 		w.tabScrolls()
 	}
-	return w.previewKey(key, mod)
+	return w.previewKey(key, mod) || w.menuChord(key, mod)
+}
+
+// menuChord runs the command of a chord (Ctrl+W, Ctrl+Shift+F) where the
+// ribbon replaces the menu bar, before the focused widget sees it. The
+// menu bar's own keys go through Fyne's menu; without one they went to
+// the focused widget first and on to the canvas only if it had none, so a
+// widget that took shortcuts and kept them lost every chord (Joop, on the
+// kiosk: no chord did anything, Alt's key tips did). A dialog keeps its
+// keys, and a text field its copy, paste, undo and select all.
+func (w *MainWindow) menuChord(key fyne.KeyName, mod fyne.KeyModifier) bool {
+	if w.menuShortcuts == nil || mod&(fyne.KeyModifierControl|fyne.KeyModifierAlt|fyne.KeyModifierSuper) == 0 {
+		return false
+	}
+	c := w.fyneWindow.Canvas()
+	if c.Overlays().Top() != nil {
+		return false
+	}
+	if textChord(key, mod) && c.Focused() != w.textEditor {
+		return false
+	}
+	sc := &desktop.CustomShortcut{KeyName: key, Modifier: mod}
+	m, ok := w.menuShortcuts[sc.ShortcutName()]
+	if !ok {
+		return false
+	}
+	logKey("ran %s", sc.ShortcutName())
+	m.action()
+	return true
+}
+
+// textChord: a chord a text field answers itself (copy, cut, paste, undo,
+// redo, select all, and their Insert and Delete forms).
+func textChord(key fyne.KeyName, mod fyne.KeyModifier) bool {
+	switch mod {
+	case fyne.KeyModifierShortcutDefault:
+		switch key {
+		case fyne.KeyC, fyne.KeyX, fyne.KeyV, fyne.KeyZ, fyne.KeyY, fyne.KeyA, fyne.KeyInsert:
+			return true
+		}
+	case fyne.KeyModifierShortcutDefault | fyne.KeyModifierShift:
+		return key == fyne.KeyZ
+	case fyne.KeyModifierShift:
+		return key == fyne.KeyInsert || key == fyne.KeyDelete
+	}
+	return false
 }
 
 func (w *MainWindow) setupCallbacks() {
@@ -1963,7 +2009,7 @@ func (w *MainWindow) refreshMenu() {
 				continue
 			}
 			action := item.Action
-			c.AddShortcut(item.Shortcut, func(fyne.Shortcut) { action() })
+			c.AddShortcut(item.Shortcut, func(s fyne.Shortcut) { logKey("window shortcut %s", s.ShortcutName()); action() })
 			w.menuShortcuts[item.Shortcut.ShortcutName()] = menuShortcut{item.Shortcut, action}
 		}
 	}
