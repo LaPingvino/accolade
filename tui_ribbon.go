@@ -11,8 +11,8 @@ import (
 // The terminal's ribbon (accolade --tui with the Ribbon look, the
 // window's setting): F10 opens it over the top of the screen, as the menu
 // bar opens, made from the window's ribbon (ribbonLayout) as the menu is
-// made from its menus. Its tabs that apply in a row, the Commands and ☰
-// Menus of the window's tab row after them; under them the chosen tab's
+// made from its menus. Its tabs that apply in a row, the Commands and
+// Menus (☰) of the window's tab row after them; under them the chosen tab's
 // groups, "Group: Button · Button ⋯ │ Group: …", as many to a row as fit.
 // The labels are the ribbon's short ones (the group says the rest), each
 // said in full on the status line, with its key and where it is if it is
@@ -195,14 +195,14 @@ func (t *tuiSession) ribbonView() tuiRibbonView {
 			continue
 		}
 		name := c.ribbonLabelIn(env)
-		if c.id == "view.menu" {
-			name = "☰ " + T("Menus")
+		if c.id == "view.menu" { // the window's ☰ (Menus…), in words
+			name = T("Menus")
 		}
 		v.items = append(v.items, tuiRibbonItem{name: name, c: c})
 	}
 	labels, titles := make([]string, len(v.items)), make([]string, v.tabs)
 	for i, it := range v.items {
-		labels[i] = strings.TrimPrefix(it.name, "☰ ")
+		labels[i] = it.name
 		if i < v.tabs {
 			titles[i] = it.title
 		}
@@ -588,7 +588,7 @@ func (t *tuiSession) ribbonPress(b *tuiRibbonButton) {
 		return
 	}
 	env := t.cmdEnv()
-	l := &tuiList{title: b.name, ask: true, hints: []tuiKeyHint{{"Enter", T("OK")}}}
+	l := &tuiList{title: b.name, ask: true}
 	for _, c := range b.more {
 		text := strings.TrimSuffix(c.labelIn(env), "…")
 		if k := tuiKeyOf(c); k != "" && c.inTUI() {

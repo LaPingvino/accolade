@@ -169,14 +169,16 @@ back). Questions stay full screen. The kind open is kept in
 With the Ribbon look — the window's setting, so a writer who chose it
 there finds it here — F10 opens the ribbon over the top of the screen,
 as the menu bar opens; View > Ribbon (`set.ribbon`) and Preferences >
-Look turn it on and off here too, and Ribbon Key Tips (`view.keyTips`,
-`:key-tips`) opens it with either look. It is made from the window's
+Look turn it on and off here too, and Ribbon Key Tips (`view.keyTips`;
+`:ribbon-key-tips`, offered with the Ribbon look as in the window)
+opens it. It is made from the window's
 ribbon as the menu is made from the menus — `ribbonLayout()`, each tab's
 and group's `when`, the Production tab's stage group, Markdown's group
 titles, the ribbon labels, each group's `more` — nothing by hand:
 
 - **The tab row** replaces the title row: the tabs that apply, then
-  the window's tab-row end that runs here (Commands, ☰ Menus), scrolled
+  the window's tab-row end that runs here (Commands, and its ☰ as
+  Menus, in words), scrolled
   to the chosen one (‹ › where more are). Contextual tabs come forward
   as in the window (Fix-Up, the Session, the Stripboard); the
   Characters tab stays where it is, the characters being always at hand

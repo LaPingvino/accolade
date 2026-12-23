@@ -1085,7 +1085,7 @@ func (m *tuiTerm) drawMenu() (cx, cy int) {
 }
 
 // drawRibbonTabs draws the ribbon's tab row on the top row: the tabs,
-// then Commands and ☰ Menus, the chosen tab bold, the row scrolled so
+// then Commands and Menus, the chosen tab bold, the row scrolled so
 // the item the keyboard is on is in sight; it gives where that item is.
 func (m *tuiTerm) drawRibbonTabs(v *tuiRibbonView) (cx int) {
 	r := m.t.ribbon
@@ -1121,9 +1121,13 @@ func (m *tuiTerm) drawRibbonTabs(v *tuiRibbonView) (cx int) {
 			style = tuiBar.Bold(true)
 		}
 		if i == v.tabs && i > 0 {
-			m.putClipped(xs[i]-off-runewidth.StringWidth(tuiRibbonBar)+1, 0, strings.TrimSpace(tuiRibbonBar), tuiBar, w)
+			m.putClipped(xs[i]-off-1, 0, strings.TrimSpace(tuiRibbonBar), tuiBar, w)
 		}
-		m.putTip(xs[i]-off, 0, " "+it.shown()+" ", 1+tipAt(it.name, it.tip), style, w)
+		tip := tipAt(it.name, it.tip)
+		if tip >= 0 {
+			tip++ // after the space before it
+		}
+		m.putTip(xs[i]-off, 0, " "+it.shown()+" ", tip, style, w)
 	}
 	if off > 0 {
 		m.s.SetContent(0, 0, '‹', nil, tuiBar)

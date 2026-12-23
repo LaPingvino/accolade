@@ -42,7 +42,7 @@ func TestTUIRibbon(t *testing.T) {
 		t.Fatal("F10 with the Ribbon look: no ribbon")
 	}
 	top := screenText(s)[0]
-	for _, want := range []string{T("File"), T("Write"), T("View"), "☰", T("Menus")} {
+	for _, want := range []string{T("File"), T("Write"), T("View"), " " + T("Menus")} {
 		if !strings.Contains(top, want) {
 			t.Errorf("the tab row has no %q: %q", want, top)
 		}
@@ -119,7 +119,7 @@ func TestTUIRibbonRuns(t *testing.T) {
 }
 
 // The key tips are the window's: a tab's letter shows its buttons, a
-// button's gives it; Commands and ☰ Menus have theirs.
+// button's gives it; Commands and Menus have theirs.
 func TestTUIRibbonKeyTips(t *testing.T) {
 	m, _ := newRibbonTUI(t, "INT. BARN - DAY\n\nRain.\n", 120, 30)
 	tuiType(m, "<F10>")
@@ -156,7 +156,7 @@ func TestTUIRibbonKeyTips(t *testing.T) {
 	if m.t.ribbon != nil || m.t.list == nil {
 		t.Errorf("key tip %s: Statistics not shown", stats)
 	}
-	// ☰ Menus by its key tip opens the menu bar
+	// Menus by its key tip opens the menu bar
 	m.t.list = nil
 	tuiType(m, "<F10>")
 	v = m.t.ribbonView()
@@ -166,7 +166,7 @@ func TestTUIRibbonKeyTips(t *testing.T) {
 		}
 	}
 	if m.t.menu == nil {
-		t.Error("☰ Menus' key tip did not open the menu bar")
+		t.Error("Menus' key tip did not open the menu bar")
 	}
 }
 
@@ -287,5 +287,60 @@ func TestTUIRibbonLook(t *testing.T) {
 	}
 	if !found {
 		t.Error("Preferences has no Look")
+	}
+}
+
+// A contextual tab comes forward as its context comes (Fix-Up after an
+// import), and the tab chosen before is chosen again as it goes.
+func TestTUIRibbonContextual(t *testing.T) {
+	m, _ := newRibbonTUI(t, "INT. BARN - DAY\n\nRain.\n", 120, 30)
+	tuiType(m, "<F10>")
+	m.t.ribbonTab = "File"
+	tuiType(m, "<Esc>")
+	m.t.fixupFrom = "barn.fdx"
+	tuiType(m, "<F10>")
+	if m.t.ribbonTab != "Fix-Up" {
+		t.Fatalf("after an import the ribbon opened on %q, not Fix-Up", m.t.ribbonTab)
+	}
+	tuiType(m, "<Esc>")
+	m.t.fixupFrom = ""
+	tuiType(m, "<F10>")
+	if m.t.ribbonTab != "File" {
+		t.Errorf("Fix-Up gone: the ribbon opened on %q, not File", m.t.ribbonTab)
+	}
+}
+
+// ↑↓ go between the rows of buttons and back up to the tabs; on a
+// narrow terminal the tab row scrolls to the item chosen.
+func TestTUIRibbonRowsAndScroll(t *testing.T) {
+	m, s := newRibbonTUI(t, "INT. BARN - DAY\n\nRain.\n", 80, 24)
+	tuiType(m, "<F10>")
+	m.t.ribbonTab = "File"
+	tuiType(m, "<Down>")
+	v := m.t.ribbonView()
+	_, spots, rows := v.layout(80, runewidth.StringWidth)
+	if rows < 2 {
+		t.Fatalf("File at 80 columns: %d row", rows)
+	}
+	tuiType(m, "<Down>")
+	if got := spots[m.t.ribbon.btn].row; got != 1 {
+		t.Errorf("Down: on row %d", got)
+	}
+	tuiType(m, "<Up>")
+	if got := spots[m.t.ribbon.btn].row; got != 0 || m.t.ribbon.onTabs {
+		t.Errorf("Up: on row %d (tabs %v)", got, m.t.ribbon.onTabs)
+	}
+	tuiType(m, "<Up>")
+	if !m.t.ribbon.onTabs {
+		t.Error("Up from the first row: not on the tab row")
+	}
+	if strings.Contains(screenText(s)[0], " "+T("Menus")) {
+		t.Fatal("80 columns: Menus in sight already; the test needs a narrower terminal")
+	}
+	for i := 0; i < 20 && !strings.Contains(m.t.status, T("Menus")); i++ {
+		tuiType(m, "<Right>")
+	}
+	if top := screenText(s)[0]; !strings.HasSuffix(top, " "+T("Menus")) || !strings.HasPrefix(top, "‹") {
+		t.Errorf("Menus chosen but not in sight: %q", top)
 	}
 }
