@@ -38,6 +38,8 @@ func (t *tuiSession) keyHints() []tuiKeyHint {
 			h = append(h, tuiKeyHint{"Tab", T("Complete")})
 		}
 		return h
+	case t.ribbon != nil:
+		return []tuiKeyHint{{"←→", T("Choose")}, {"Enter", T("OK")}, {"↑↓", T("Tabs and buttons")}, {"abc", T("Key tips")}, {"Esc", T("Back")}, {"F9", short("view.menu")}}
 	case t.menu != nil:
 		return []tuiKeyHint{{"↑↓", T("Choose")}, {"Enter", T("OK")}, {"←→", T("Menus")}, {"Esc", T("Close")}}
 	case t.list != nil:
@@ -64,11 +66,18 @@ func (t *tuiSession) keyHints() []tuiKeyHint {
 	if commands.key != ":" {
 		quit.key = commands.key + " q"
 	}
-	h = append(h, help, quit, tuiKeyHint{"F10", short("view.menu")}, commands, tuiKeyHint{"F8", short("revision.next")})
+	menus := tuiKeyHint{"F10", short("view.menu")}
+	if t.ribbonLook() { // F10 the ribbon, F9 the menu bar (tui_ribbon.go)
+		menus.label = T("Ribbon")
+	}
+	h = append(h, help, quit, menus, commands, tuiKeyHint{"F8", short("revision.next")})
 	if t.side != nil && t.sideFits {
 		h = append(h, tuiKeyHint{"F6", T(cmd("view.nextPane").label)})
 	} else if t.sideFits {
 		h = append(h, tuiKeyHint{"F6", T("Side Panes")})
+	}
+	if t.ribbonLook() {
+		h = append(h, tuiKeyHint{"F9", short("view.menu")})
 	}
 	return h
 }
@@ -163,7 +172,7 @@ func (t *tuiSession) showKeys() {
 	before := t.list
 	writing := t.list == nil && t.line == nil && (t.side == nil || !t.side.focus)
 	hints := t.keyHints()
-	t.menu, t.line = nil, nil
+	t.menu, t.line, t.ribbon = nil, nil, nil
 	t.showHelpPage("tui")
 	if t.list == nil {
 		return
@@ -194,4 +203,18 @@ func (t *tuiSession) showKeys() {
 	if before != nil {
 		l.esc = func() { t.list = before }
 	}
+}
+
+// tuiHint is the first status line: the ways in.
+func tuiHint(t *tuiSession) string {
+	if t.ribbonLook() {
+		if t.editorKeys() == "standard" {
+			return T("F10: the ribbon · F9: the menu · F1: help · Escape: the command line (:q quits)")
+		}
+		return T("F10: the ribbon · F9: the menu · F1: help · : the command line (:q quits)")
+	}
+	if t.editorKeys() == "standard" {
+		return T("F10: the menu · F1: help · Escape: the command line (:q quits)")
+	}
+	return T("F10: the menu · F1: help · : the command line (:q quits)")
 }

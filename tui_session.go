@@ -46,6 +46,13 @@ type tuiSession struct {
 	line *tuiLine
 	menu *tuiMenu
 	list *tuiList
+	// ribbon: the ribbon open (F10 with the Ribbon look, tui_ribbon.go);
+	// ribbonTab its tab chosen last, ribbonCtx the contextual tabs shown
+	// as it looked last, ribbonBefore the tab before one came forward
+	ribbon       *tuiRibbon
+	ribbonTab    string
+	ribbonCtx    map[string]bool
+	ribbonBefore string
 	// exVisual are the lines visual mode gave the ex line, -1 none
 	exVisual [2]int
 	// search is the last search, for Find Next and n
@@ -443,6 +450,7 @@ func (t *tuiSession) cmdEnv() cmdEnv {
 	if t.settings != nil {
 		e.fontSize = t.settings.GetInt("font-size")
 	}
+	e.ribbon = t.ribbonLook() // the look chosen: F10 opens the ribbon (tui_ribbon.go)
 	return e
 }
 

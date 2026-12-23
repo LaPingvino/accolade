@@ -1111,13 +1111,14 @@ func keyTipsFor(labels []string) []string {
 // which keeps P).
 var tipsLast = map[string]bool{"Versions": true, "Page": true}
 
-// tabKeyTips are keyTipsFor labels (the tabs' first, then the rest's),
-// the tabs of tipsLast choosing last.
-func tabKeyTips(labels []string, tabs []*ribbonTabButton) []string {
+// tabKeyTips are keyTipsFor labels (the tabs' first, titled titles,
+// then the rest's), the tabs of tipsLast choosing last: the window's
+// ribbon and the terminal's (tui_ribbon.go).
+func tabKeyTips(labels []string, titles []string) []string {
 	var order []int
 	for _, last := range []bool{false, true} {
 		for i := range labels {
-			if (i < len(tabs) && tipsLast[tabs[i].title]) == last {
+			if (i < len(titles) && tipsLast[titles[i]]) == last {
 				order = append(order, i)
 			}
 		}
@@ -1187,7 +1188,11 @@ func (r *ribbonBar) assignTips(level int) {
 		for _, b := range r.rowButtons { // the desktop's Quick row
 			labels = append(labels, b.label)
 		}
-		tips := tabKeyTips(labels, tabs)
+		titles := make([]string, len(tabs))
+		for i, t := range tabs {
+			titles[i] = t.title
+		}
+		tips := tabKeyTips(labels, titles)
 		for i, t := range tabs {
 			t.setTip(tips[i])
 		}

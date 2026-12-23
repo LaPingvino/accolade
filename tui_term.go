@@ -271,14 +271,6 @@ func newTUITerm(s tcell.Screen, t *tuiSession) *tuiTerm {
 	return m
 }
 
-// tuiHint is the first status line: the ways in.
-func tuiHint(t *tuiSession) string {
-	if t.editorKeys() == "standard" {
-		return T("F10: the menu · F1: help · Escape: the command line (:q quits)")
-	}
-	return T("F10: the menu · F1: help · : the command line (:q quits)")
-}
-
 // bodyRows is how many rows the text (or a list) has.
 func (m *tuiTerm) bodyRows() int { return m.layout().body }
 
@@ -374,6 +366,16 @@ func (m *tuiTerm) key(k tuiKey) {
 			t.setStatus(t.menuSaid())
 		}
 		return
+	case t.ribbon != nil: // the ribbon (tui_ribbon.go)
+		w, _ := m.s.Size()
+		t.ribbonKey(k, w, runewidth.StringWidth)
+		switch { // unless a key tip said something
+		case t.ribbon != nil && t.status == "":
+			t.setStatus(t.ribbonSaid())
+		case t.menu != nil && t.status == "": // F9
+			t.setStatus(t.menuSaid())
+		}
+		return
 	case t.list != nil:
 		t.listKey(k, m.bodyRows()-2)
 		if l := t.list; l != nil && t.status == "" { // unless the list said something
@@ -399,7 +401,10 @@ func (m *tuiTerm) key(k tuiKey) {
 			t.setStatus(err.Error())
 		}
 		return
-	case k.name == "F10" || k.name == "F9":
+	case k.name == "F10": // the ribbon with the Ribbon look, else the menu bar
+		t.openMenuOrRibbon()
+		return
+	case k.name == "F9":
 		t.openMenu()
 		t.setStatus(t.menuSaid())
 		return
@@ -558,8 +563,11 @@ func (m *tuiTerm) draw() {
 	t.ed.SetColumns(max(lay.textCols, 10))
 	t.ed.SetPageRows(lay.body)
 	t.followSide()
-	// the title row, or the menu bar
-	if t.menu != nil {
+	// the title row, or the menu bar (the ribbon's tab row is drawn with
+	// its groups, over the text: drawRibbon)
+	switch {
+	case t.ribbon != nil:
+	case t.menu != nil:
 		x := 0
 		for i, d := range t.menu.menus {
 			style := tuiBar
@@ -569,7 +577,7 @@ func (m *tuiTerm) draw() {
 			x = m.put(x, 0, " "+d.title+" ", style)
 		}
 		m.fill(x, 0, tuiBar)
-	} else {
+	default:
 		title := "Accolade · " + m.fileName()
 		if t.hasChanges {
 			title += " [+]"
@@ -592,6 +600,9 @@ func (m *tuiTerm) draw() {
 	}
 	if t.menu != nil {
 		cx, cy = m.drawMenu()
+	}
+	if t.ribbon != nil {
+		cx, cy = m.drawRibbon()
 	}
 	// the info row: the keys' mode, the element, the place; the keys
 	// that matter now under it
@@ -1071,4 +1082,131 @@ func (m *tuiTerm) drawMenu() (cx, cy int) {
 		}
 	}
 	return cx, cy
+}
+
+// drawRibbonTabs draws the ribbon's tab row on the top row: the tabs,
+// then Commands and ☰ Menus, the chosen tab bold, the row scrolled so
+// the item the keyboard is on is in sight; it gives where that item is.
+func (m *tuiTerm) drawRibbonTabs(v *tuiRibbonView) (cx int) {
+	r := m.t.ribbon
+	w, _ := m.s.Size()
+	at := r.item
+	if !r.onTabs {
+		at = v.chosen
+	}
+	// the items' columns, a bar before the ends
+	xs := make([]int, len(v.items))
+	x := 0
+	for i, it := range v.items {
+		if i == v.tabs && i > 0 {
+			x += runewidth.StringWidth(tuiRibbonBar) - 1
+		}
+		xs[i] = x
+		x += runewidth.StringWidth(" " + it.shown() + " ")
+	}
+	off := 0
+	if at >= 0 && at < len(xs) {
+		end := xs[at] + runewidth.StringWidth(" "+v.items[at].shown()+" ")
+		if end > w-1 {
+			off = end - (w - 1)
+		}
+	}
+	m.fill(0, 0, tuiBar)
+	for i, it := range v.items {
+		style := tuiBar
+		switch {
+		case r.onTabs && i == r.item:
+			style = tuiPlain
+		case i == v.chosen:
+			style = tuiBar.Bold(true)
+		}
+		if i == v.tabs && i > 0 {
+			m.putClipped(xs[i]-off-runewidth.StringWidth(tuiRibbonBar)+1, 0, strings.TrimSpace(tuiRibbonBar), tuiBar, w)
+		}
+		m.putTip(xs[i]-off, 0, " "+it.shown()+" ", 1+tipAt(it.name, it.tip), style, w)
+	}
+	if off > 0 {
+		m.s.SetContent(0, 0, '‹', nil, tuiBar)
+	}
+	if x-off > w {
+		m.s.SetContent(w-1, 0, '›', nil, tuiBar)
+	}
+	if at >= 0 && at < len(xs) {
+		return xs[at] - off
+	}
+	return 0
+}
+
+// drawRibbon draws the chosen tab's groups under the tab row, over the
+// text, and gives where the cursor goes: on the button or tab chosen.
+func (m *tuiTerm) drawRibbon() (cx, cy int) {
+	t := m.t
+	r := t.ribbon
+	v := t.ribbonView()
+	w, _ := m.s.Size()
+	tabX := m.drawRibbonTabs(&v)
+	caps, spots, rows := v.layout(w, runewidth.StringWidth)
+	rows = min(rows, max(m.bodyRows(), 1))
+	for y := 1; y <= rows; y++ {
+		m.fill(0, y, tuiBar)
+	}
+	for gi, g := range v.groups {
+		c := caps[gi]
+		if c.row >= rows {
+			continue
+		}
+		if gi > 0 {
+			bar := strings.TrimSpace(tuiRibbonBar)
+			if bx := c.x - 2; bx > 0 {
+				m.putClipped(bx, 1+c.row, bar, tuiBar, w)
+			}
+		}
+		m.putClipped(c.x, 1+c.row, g.caption+":", tuiBar.Bold(true), w)
+	}
+	cx, cy = tabX, 0
+	for i, b := range v.buttons {
+		s := spots[i]
+		if s.row >= rows {
+			continue
+		}
+		style := tuiBar
+		if b.c != nil && !b.c.inTUI() {
+			style = tuiBar.Dim(true)
+		}
+		if !r.onTabs && i == r.btn {
+			style = tuiPlain
+			cx, cy = s.x, 1+s.row
+		}
+		if i > 0 && v.buttons[i-1].group == b.group && spots[i-1].row == s.row {
+			m.putClipped(s.x-runewidth.StringWidth(tuiRibbonDot)+1, 1+s.row, "·", tuiBar, w)
+		}
+		m.putTip(s.x, 1+s.row, b.shown(), tipAt(b.label, b.tip), style, w)
+	}
+	return cx, cy
+}
+
+// putClipped writes s at x, y in style, the columns before 0 and from
+// w on left out.
+func (m *tuiTerm) putClipped(x, y int, s string, style tcell.Style, w int) {
+	for _, r := range s {
+		if x >= 0 && x < w {
+			m.s.SetContent(x, y, r, nil, style)
+		}
+		x += max(runewidth.RuneWidth(r), 1)
+	}
+}
+
+// putTip writes s as putClipped does, its rune at tip (-1: none)
+// underlined: a key tip's letter.
+func (m *tuiTerm) putTip(x, y int, s string, tip int, style tcell.Style, w int) {
+	for i, r := range []rune(s) {
+		st := style
+		if i == tip {
+			st = st.Underline(true)
+		}
+		if x >= 0 && x < w {
+			m.s.SetContent(x, y, r, nil, st)
+		}
+		x += max(runewidth.RuneWidth(r), 1)
+	}
 }

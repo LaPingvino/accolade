@@ -4,7 +4,7 @@ What the terminal front end does today, how it is built, and which
 commands stay the window's and why. The user's page is
 [help/tui.md](help/tui.md); the history of how it got here is in git.
 
-Of the registry's 427 commands, 342 run in the terminal and 85 are the
+Of the registry's 427 commands, 344 run in the terminal and 83 are the
 window's. TestTUIMarks logs the count and fails on a command that is
 not decided; TestTUIDocWindowOnly keeps the list at the end of this
 page equal to `tuiWindowOnly`, and this line's numbers right.
@@ -82,7 +82,7 @@ or for no command, and fails TestTUIMarks if it is not marked at all.
   (`saySaved`). The shared source and the Table Read's follow link stay
   the window's (collab_source.go works on the window).
 - **Help:** every help page and cheat sheet, About, the palette as the
-  command line, the menu bar (F10 or F9), Report a Problem and Online
+  command line, the menu bar (F10 or F9) and the ribbon (F10 with the Ribbon look), Report a Problem and Online
   Help (the address said on the bottom line).
 
 ## Asking in both front ends (ask.go)
@@ -147,7 +147,9 @@ back). Questions stay full screen. The kind open is kept in
   View > Side Panes closes it.
 - **F8** / **Shift+F8** the next and previous open item (the Revision
   tab's Next and Previous).
-- **F10** or **F9** the menu bar, made from the registry's menus.
+- **F10** the menu bar, made from the registry's menus; with the Ribbon
+  look (`look` = `ribbon`, the window's setting: Preferences > Look,
+  View > Ribbon) the ribbon (below). **F9** is always the menu bar.
 - **:** (Escape with the standard keys) the command line: every
   command's ex name, vim's, Tab completion, history.
 - **Ctrl** keys: the window's shortcuts of commands that run here;
@@ -162,7 +164,45 @@ back). Questions stay full screen. The kind open is kept in
   s show the part, o / Enter go, O open alone, g guess, L Link Up,
   h headings to sections, l learned (x forgets).
 
-## What stays the window's (85)
+## The ribbon (tui_ribbon.go)
+
+With the Ribbon look — the window's setting, so a writer who chose it
+there finds it here — F10 opens the ribbon over the top of the screen,
+as the menu bar opens; View > Ribbon (`set.ribbon`) and Preferences >
+Look turn it on and off here too, and Ribbon Key Tips (`view.keyTips`,
+`:key-tips`) opens it with either look. It is made from the window's
+ribbon as the menu is made from the menus — `ribbonLayout()`, each tab's
+and group's `when`, the Production tab's stage group, Markdown's group
+titles, the ribbon labels, each group's `more` — nothing by hand:
+
+- **The tab row** replaces the title row: the tabs that apply, then
+  the window's tab-row end that runs here (Commands, ☰ Menus), scrolled
+  to the chosen one (‹ › where more are). Contextual tabs come forward
+  as in the window (Fix-Up, the Session, the Stripboard); the
+  Characters tab stays where it is, the characters being always at hand
+  in the terminal (`tuiRibbonStays`).
+- **The groups** follow, over the text: "Group: Button · Button ⋯ │
+  Group: …", as many groups to a row as fit, a group too wide going on
+  in the next row. A button of the window's is marked ↗; a group's ⋯
+  (the window's launcher) opens a list of its `more` commands, Escape
+  back to it. Homes that are window widgets, not commands (the Quick
+  tab, the format's own buttons, the title template, the page count,
+  the people here) are left out: `tuiRibbonWindowHomes`, kept complete
+  by TestTUIRibbonHomes. A screenplay's elements are their commands.
+- **Keys:** ←→ along the row, ↓ from the tab row to its buttons, ↑↓
+  between rows of buttons and back up to the tabs, Tab / Shift+Tab to
+  the next or previous group, Home / End, Enter or Space gives it
+  (through `runCommand`, as the menu: a window's command says where it
+  is), Escape from the buttons to the tabs and then out, F10 out, F9 to
+  the menu bar. The key tips are the window's (`keyTipsFor`,
+  `tabKeyTips`): a letter on each tab shows its buttons, a letter on a
+  button gives it; the letter is underlined in the label, or put after
+  it in brackets where the label has it not.
+- **Said:** the status line says where the keyboard is — the tab, or
+  "Tab > Group > the full label (its Ctrl key)", "in the window" for
+  the window's, the key tip, n/N — and the cursor sits on the item.
+
+## What stays the window's (83)
 
 Grouped by why; each with what the terminal gives instead. The ids are
 checked against `tuiWindowOnly` by TestTUIDocWindowOnly, both ways.
@@ -217,8 +257,8 @@ another terminal.
 terminal, which has its own font, size and colours.
 
 - Looks: `set.theme`, `set.font`, `set.textLarger`, `set.textSmaller`
-- Bars and rows: `set.statusBar`, `set.ribbon`, `set.toolbar`,
-  `set.tips`, `set.quickRow`, `view.keyTips`, `view.ribbonLock`,
+- Bars and rows: `set.statusBar`, `set.toolbar`,
+  `set.tips`, `set.quickRow`, `view.ribbonLock`,
   `view.topRowAdd`, `view.topRowReset`, `view.tip`,
   `write.elementKind`, `write.formatBlocks`
 - The dock and the middle: `view.paneTop`, `view.paneBottom`,

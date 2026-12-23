@@ -108,8 +108,11 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 		"help.about":           func(t *tuiSession, _ string) error { t.setStatus(versionLine()); return nil },
 		"app.palette":          func(t *tuiSession, _ string) error { t.askEx(""); return nil },
 		"view.menu":            func(t *tuiSession, _ string) error { t.openMenu(); return nil },
-		"set.editorKeys":       func(t *tuiSession, arg string) error { return t.cycleKeys(arg) },
-		"set.lineNumbers":      func(t *tuiSession, _ string) error { t.toggleLineNumbers(); return nil },
+		// the ribbon (tui_ribbon.go): its key tips, and the look
+		"view.keyTips":    func(t *tuiSession, _ string) error { t.openRibbon(); t.setStatus(t.ribbonSaid()); return nil },
+		"set.ribbon":      func(t *tuiSession, _ string) error { return t.flipLook() },
+		"set.editorKeys":  func(t *tuiSession, arg string) error { return t.cycleKeys(arg) },
+		"set.lineNumbers": func(t *tuiSession, _ string) error { t.toggleLineNumbers(); return nil },
 		// the settings the terminal's exports print with (the window's others
 		// are its looks)
 		"set.continueds": func(t *tuiSession, _ string) error { return t.flipSetting(cmd("set.continueds"), continuedsPref) },
@@ -194,14 +197,13 @@ var tuiWindowOnly = map[string]string{
 	// View
 	"view.preview":       tuiExportPDF,
 	"view.timelineStrip": "", "view.fullscreen": "",
-	"view.keyTips":    "",
 	"view.references": "", "view.changes": "", "view.paneTop": "", "view.paneBottom": "",
 	"view.paneMiddle": "", "view.paneSide": "", "view.midNext": "", "view.midPrev": "", "view.stages": "",
 	"view.ribbonLock": "", "view.topRowAdd": "", "view.topRowReset": "", "view.tip": "",
 	// Help
 
 	// Settings
-	"set.theme": "", "set.textLarger": "", "set.textSmaller": "", "set.statusBar": "", "set.ribbon": "",
+	"set.theme": "", "set.textLarger": "", "set.textSmaller": "", "set.statusBar": "",
 	"set.suggest": "",
 	"set.font":    "", "set.toolbar": "", "set.tips": "", "set.quickRow": "",
 

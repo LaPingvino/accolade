@@ -158,8 +158,9 @@ func paneButton(w *MainWindow, id string) *widget.Button {
 
 // scriptStage is the script's production stage (Lock until it has an
 // issue, then Revise, Break down once tagging began, Schedule once a
-// shoot day is made), with its revisions and whether it was issued.
-func (w *MainWindow) scriptStage() (stage int, chain *revisionChain, issued bool) {
+// shoot day is made), with its revisions and whether it was issued: the
+// window's and the terminal's (its ribbon's Production tab).
+func (w *docFile) scriptStage() (stage int, chain *revisionChain, issued bool) {
 	chain, err := w.revisionChainNow()
 	issued = err == nil && chain != nil && len(chain.issues) > 0
 	stage = stageLock
