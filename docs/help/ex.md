@@ -136,6 +136,8 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:print** — File > Print
 - **:receive-from-phone** — File > Receive from Phone (not in the browser)
 - **:send-to-phone** — File > Send to Phone (not in the browser)
+- **:close** — File > Close (not in the browser)
+- **:quit-app** — File > Save > Quit (not in the browser)
 - **:import-as-version** — File > Import as Version
 - **:add-document** — File > Add a Document
 - **:new-from-structure** `item` — File > New from Structure

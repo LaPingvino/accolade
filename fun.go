@@ -152,6 +152,7 @@ var funQuiet = []string{
 	"edit.cut", "edit.copy", "edit.paste", "edit.selectAll", "format.bold", "format.italic", "format.underline",
 	"view.documentType", "view.nextPane", "view.previousPane", "view.dock", "view.help",
 	"view.paneTop", "view.paneBottom", "view.paneMiddle", "view.paneSide", "view.midNext", "view.midPrev",
+	"file.close", "app.quit",
 	"help.",
 }
 
