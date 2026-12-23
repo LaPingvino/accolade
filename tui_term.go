@@ -891,6 +891,12 @@ func (m *tuiTerm) drawList() (cx, cy int) {
 		m.put(0, 2, l.keys, tuiQuiet)
 		y0 = 3
 	}
+	if l.say != nil { // how far it is (Send to Phone's, tui_phone.go), as the side pane's
+		if say := l.say(); say != "" {
+			m.put(0, y0, say, tuiQuiet)
+			y0++
+		}
+	}
 	room := max(m.bodyRows()-(y0-1), 1)
 	if l.at < m.listTop {
 		m.listTop = l.at

@@ -32,6 +32,9 @@ import (
 var (
 	phoneDiscover = quickshare.Discover
 	phoneServe    = func(ctx context.Context, r *quickshare.Receiver) error { return r.Serve(ctx) }
+	phoneSend     = func(ctx context.Context, s *quickshare.Sender, dev quickshare.Device, path string) error {
+		return s.Send(ctx, dev, path)
+	}
 )
 
 // phoneName is how this machine shows on a phone.
@@ -198,7 +201,7 @@ func (w *MainWindow) SendToPhone() {
 			},
 		}
 		go func() {
-			err := s.Send(ctx, dev, path)
+			err := phoneSend(ctx, s, dev, path)
 			uiDo(func() {
 				switch {
 				case ctx.Err() != nil:
@@ -252,13 +255,20 @@ func (w *MainWindow) SendToPhone() {
 // phoneCopy writes the script as it is on screen to a file of its own
 // (named like the script) for sending; cleanup removes it.
 func (w *MainWindow) phoneCopy() (path string, cleanup func(), err error) {
+	return phoneCopyOf(w.currentFile, w.markdown, w.textEditor.Text())
+}
+
+// phoneCopyOf writes text to a file of its own for sending, named like
+// the script's file (current) with Fountain's or Markdown's extension;
+// cleanup removes it. The window's and the terminal's (tui_phone.go).
+func phoneCopyOf(current string, markdown bool, text string) (path string, cleanup func(), err error) {
 	name := "Script"
-	if w.currentFile != "" {
-		base := filepath.Base(w.currentFile)
+	if current != "" {
+		base := filepath.Base(current)
 		name = strings.TrimSuffix(base, filepath.Ext(base))
 	}
 	ext := ".fountain"
-	if w.markdown {
+	if markdown {
 		ext = ".md"
 	}
 	dir, err := os.MkdirTemp("", "accolade-phone-")
@@ -266,7 +276,7 @@ func (w *MainWindow) phoneCopy() (path string, cleanup func(), err error) {
 		return "", nil, err
 	}
 	path = filepath.Join(dir, name+ext)
-	if err := os.WriteFile(path, []byte(w.textEditor.Text()), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 		os.RemoveAll(dir)
 		return "", nil, err
 	}

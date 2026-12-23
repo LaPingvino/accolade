@@ -426,7 +426,7 @@ func (t *tuiSession) quitDoc(force bool) {
 // cmdEnv is what the commands' rules look at, as a terminal has it: a
 // screenplay or Markdown, its locks; nothing of the window's views.
 func (t *tuiSession) cmdEnv() cmdEnv {
-	e := cmdEnv{markdown: t.markdown, pandoc: hasPandoc(), editorKeys: t.editorKeys(), renamed: t.canUndoRename(), brought: !t.carried.empty()}
+	e := cmdEnv{markdown: t.markdown, kiosk: kioskMode, pandoc: hasPandoc(), editorKeys: t.editorKeys(), renamed: t.canUndoRename(), brought: !t.carried.empty()}
 	tuiCharactersEnv(&e)
 	t.sessionEnv(&e)                                    // shared: the Session menu (session_tab.go)
 	t.fixupEnv(&e, t.ed.Text())                         // the Fix-Up tab's (contextual.go)

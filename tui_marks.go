@@ -58,6 +58,8 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 		"collab.compare":     func(t *tuiSession, _ string) error { return t.showVersions(true) },
 		"file.export":        func(t *tuiSession, arg string) error { return t.exportArg(arg) },
 		"file.exportPDF":     func(t *tuiSession, arg string) error { return t.exportArg(strings.TrimSpace("pdf " + arg)) },
+		"file.receivePhone":  func(t *tuiSession, _ string) error { return t.receiveFromPhone() }, // kiosk mode's (tui_phone.go)
+		"file.sendPhone":     func(t *tuiSession, _ string) error { return t.sendToPhone() },
 		"preview.savePDF":    func(t *tuiSession, arg string) error { return t.exportArg(strings.TrimSpace("pdf " + arg)) },
 		"file.exportOutline": func(t *tuiSession, arg string) error { return t.exportArg(strings.TrimSpace("opml " + arg)) },
 		"file.exportTreatment": func(t *tuiSession, arg string) error {
@@ -176,8 +178,7 @@ var tuiWindowOnly = map[string]string{
 	// File
 	"file.newWindow": "", "file.newEmptyWindow": "",
 	"file.close": ":q", "app.quit": ":q",
-	"file.print":        tuiExportPDF,
-	"file.receivePhone": "", "file.sendPhone": "", // kiosk mode's (phone_transfer.go)
+	"file.print": tuiExportPDF,
 
 	// Edit
 	// Format, writing
