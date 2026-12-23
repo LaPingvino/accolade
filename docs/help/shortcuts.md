@@ -30,6 +30,7 @@ Ctrl is Cmd on a Mac. This page is made from Accolade's own list of commands, so
 - **Save As** — Ctrl+Shift+S
 - **Export** — Ctrl+E
 - **Print** — Ctrl+P
+- **Close** — Ctrl+W (not in the browser)
 
 ## Edit menu
 

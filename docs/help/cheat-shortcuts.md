@@ -21,6 +21,7 @@ Ctrl is Cmd on a Mac. All of them: [Keyboard Shortcuts](shortcuts.md).
 - **Ctrl+Shift+S** Save As
 - **Ctrl+E** Export
 - **Ctrl+P** Print
+- **Ctrl+W** Close
 
 ## Edit
 

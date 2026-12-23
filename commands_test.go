@@ -181,7 +181,7 @@ func TestCommandRulesPerMode(t *testing.T) {
 	}
 }
 
-// The browser build's menus: one window (no New Window), no pandoc; the
+// The browser build's menus: one window (no New Window, no Close), no pandoc; the
 // rest as the desktop's.
 func TestBrowserMenus(t *testing.T) {
 	w := newTestWindow(t, "")
@@ -190,7 +190,7 @@ func TestBrowserMenus(t *testing.T) {
 	if !slices.Equal(menuTitles(browserBar), []string{"File", "Edit", "Format", "Page", "Adaptation", "Production", "Versions", "Collaboration", "View", "Help"}) {
 		t.Errorf("browser menus %q", menuTitles(browserBar))
 	}
-	gone := []string{"New Window", "New Empty Window", "Open Bundle Folder…", "Import with pandoc…"}
+	gone := []string{"New Window", "New Empty Window", "Open Bundle Folder…", "Import with pandoc…", "Close"}
 	file := labelsOf(desktopBar, "File")
 	for _, l := range gone {
 		if !slices.Contains(file, l) {
@@ -202,6 +202,9 @@ func TestBrowserMenus(t *testing.T) {
 		if !slices.Contains(gone, l) {
 			want = append(want, l)
 		}
+	}
+	for len(want) > 0 && want[len(want)-1] == "---" { // a section left empty (Close's) takes its separator along
+		want = want[:len(want)-1]
 	}
 	if got := labelsOf(browserBar, "File"); !slices.Equal(got, want) {
 		t.Errorf("browser File %q, want %q", got, want)
