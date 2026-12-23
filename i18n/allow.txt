@@ -76,6 +76,11 @@ editor.go "FADE OUT."
 editor.go "FADE OUT:"
 editor.go "FADE TO BLACK."
 editor.go "THE END"
+editor.go "character %q"
+editor.go "down %s"
+editor.go "shortcut %s"
+editor.go "typed key %s"
+editor.go "up %s"
 editor_theme.go *
 ex_help.go *
 ex_table.go "Accolade's commands"
@@ -137,6 +142,7 @@ issue_ask.go "2 Jan 2006"
 issue_undo.go "2 Jan 2006"
 keyboard.go *
 keyboard_help.go *
+keylog.go *
 language_picker.go "Deutsch (Fraktur)"
 language_picker.go "Kurdî (Kurmancî)"
 language_picker.go "Latina"
@@ -378,3 +384,6 @@ window.go "JOHN sits at a desk, typing on a laptop. He looks frustrated."
 window.go "January 2, 2006"
 window.go "This screenplay isn't writing itself."
 window.go "Title: UNTITLED SCREENPLAY"
+window.go "pressed %s"
+window.go "ran %s"
+window.go "window shortcut %s"

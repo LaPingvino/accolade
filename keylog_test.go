@@ -14,6 +14,9 @@ import (
 // shortcuts no longer keeps them. A text field keeps its copy and paste, a
 // dialog its keys; with the menu bar, Fyne's menu has them.
 func TestMenuChordInRibbon(t *testing.T) {
+	if nativeMenus {
+		t.Skip("the native menu bar has the chords (macOS): no ribbon in its place")
+	}
 	holdUI(t)
 	w := newTestWindow(t, "INT. BARN - DAY\n\nRain.\n")
 	ctrlShift := fyne.KeyModifierShortcutDefault | fyne.KeyModifierShift
