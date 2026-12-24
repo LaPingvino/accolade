@@ -105,7 +105,7 @@ Ctrl is Cmd on a Mac. All of them: [Keyboard Shortcuts](shortcuts.md).
 - **Ctrl+Shift+H** Changes
 - **Ctrl+PgDn** Next Middle Tab
 - **Ctrl+PgUp** Previous Middle Tab
-- **Ctrl+Shift+F, Alt+Enter** Fullscreen
+- **Ctrl+Shift+F, F11, Alt+Enter** Fullscreen
 
 ## Help
 

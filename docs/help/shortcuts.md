@@ -114,7 +114,7 @@ Ctrl is Cmd on a Mac. This page is made from Accolade's own list of commands, so
 - **Changes** — Ctrl+Shift+H
 - **Next Middle Tab** — Ctrl+PgDn (in the browser Alt+PgDn)
 - **Previous Middle Tab** — Ctrl+PgUp (in the browser Alt+PgUp)
-- **Fullscreen** — Ctrl+Shift+F, Alt+Enter
+- **Fullscreen** — Ctrl+Shift+F, F11, Alt+Enter
 
 ## Help menu
 

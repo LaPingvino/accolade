@@ -546,6 +546,10 @@ func (w *MainWindow) applyEditorSettings() {
 	// the script editor always wraps at the window width (screenplays are
 	// laid out in columns)
 	w.textEditor.SetLineNumbers(w.settings.GetBoolean("show-line-numbers"))
+	w.textEditor.Typewriter = w.settings.GetBoolean(typewriterPref)
+	for _, d := range w.openDocs() {
+		d.ed.Typewriter = w.textEditor.Typewriter
+	}
 	setVisible(w.headerArea, w.settings.GetBoolean("toolbar-visible"))
 	w.applyLook() // the header's rows or the ribbon
 	// other editor keys (Preferences, the ribbon, the palette): the

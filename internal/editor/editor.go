@@ -159,6 +159,9 @@ type ScriptEditor struct {
 	OnSecondaryTapped func(at fyne.Position)
 	// OnShiftTab handles Shift+Tab, and reports whether it did.
 	OnShiftTab func() bool
+	// Typewriter keeps the cursor's line in the middle of the view as it
+	// moves (NewScroll, NewPageScroll): typewriter scrolling.
+	Typewriter bool
 	// PageColumns, when set, is the page's width (NewPageScroll's columns).
 	PageColumns int
 	// OnCursorChanged is called when the cursor or selection moves.
@@ -2149,9 +2152,14 @@ func NewScroll(e *ScriptEditor) *container.Scroll {
 
 // NewPageScroll is NewScroll with the text in a centred column at most
 // columns characters wide (plus the line number gutter), like a page;
-// the margins scroll too.
+// the margins scroll too. Below the last line it scrolls a screen further
+// less a line (Joop: typing at the end, the line typed sat at the bottom
+// edge, under the status bar), so the line written can come up to the top.
 func NewPageScroll(e *ScriptEditor, columns int) *container.Scroll {
-	return newScroll(e, newPage(e, columns))
+	p := newPage(e, columns)
+	s := newScroll(e, p)
+	p.layout.tail = func() float32 { return max(s.Size().Height-e.cellHeight()-p.layout.top(), 0) }
+	return s
 }
 
 // page holds the editor's column; a click in the margins beside it goes
@@ -2160,10 +2168,12 @@ type page struct {
 	widget.BaseWidget
 	e       *ScriptEditor
 	content *fyne.Container
+	layout  *pageLayout
 }
 
 func newPage(e *ScriptEditor, columns int) *page {
-	p := &page{e: e, content: container.New(&pageLayout{e: e, columns: columns}, e)}
+	l := &pageLayout{e: e, columns: columns}
+	p := &page{e: e, content: container.New(l, e), layout: l}
 	p.ExtendBaseWidget(p)
 	return p
 }
@@ -2194,15 +2204,25 @@ func newScroll(e *ScriptEditor, content fyne.CanvasObject) *container.Scroll {
 	s.OnScrolled = func(fyne.Position) { inView() }
 	e.onView = inView
 	e.onCursorMoved = func(p fyne.Position, h float32) {
+		p.Y += e.Position().Y // the editor's place in the page: under its top margin
 		view := s.Size().Height
 		y := s.Offset.Y
 		switch {
+		case e.Typewriter && view > 0: // the line in the middle
+			if y = p.Y + h/2 - view/2; math.Abs(float64(y-s.Offset.Y)) < 1 {
+				return
+			}
 		case p.Y < y:
 			y = p.Y
 		case p.Y+h > y+view:
 			y = p.Y + h - view
 		default:
 			return
+		}
+		// the text grew (a line typed at the end): the content its new
+		// height first, or the scroll stops at the old end
+		if c := s.Content; c.Size().Height < c.MinSize().Height {
+			c.Resize(fyne.NewSize(c.Size().Width, c.MinSize().Height))
 		}
 		s.ScrollToOffset(fyne.NewPos(s.Offset.X, max(y, 0)))
 		inView()
@@ -2215,6 +2235,15 @@ func newScroll(e *ScriptEditor, content fyne.CanvasObject) *container.Scroll {
 type pageLayout struct {
 	e       *ScriptEditor
 	columns int
+	// tail is the room below the last line (NewPageScroll); nil: none
+	tail func() float32
+}
+
+func (l *pageLayout) tailRoom() float32 {
+	if l.tail == nil {
+		return 0
+	}
+	return l.tail()
 }
 
 func (l *pageLayout) width(avail float32) float32 {
@@ -2231,7 +2260,7 @@ func (l *pageLayout) top() float32 { return 3 * theme.Padding() }
 
 func (l *pageLayout) Layout(objects []fyne.CanvasObject, size fyne.Size) {
 	w := l.width(size.Width)
-	l.e.Resize(fyne.NewSize(w, max(size.Height-l.top(), l.e.MinSize().Height)))
+	l.e.Resize(fyne.NewSize(w, max(size.Height-l.top()-l.tailRoom(), l.e.MinSize().Height)))
 	l.e.Move(fyne.NewPos((size.Width-w)/2, l.top()))
 	if l.e.onView != nil {
 		l.e.onView() // the rows in view, at the new size
@@ -2239,7 +2268,7 @@ func (l *pageLayout) Layout(objects []fyne.CanvasObject, size fyne.Size) {
 }
 
 func (l *pageLayout) MinSize([]fyne.CanvasObject) fyne.Size {
-	return l.e.MinSize().Add(fyne.NewSize(0, l.top()))
+	return l.e.MinSize().Add(fyne.NewSize(0, l.top()+l.tailRoom()))
 }
 
 var (

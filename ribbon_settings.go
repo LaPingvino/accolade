@@ -101,6 +101,11 @@ func textSize(id, label string, step int, ic fyne.Resource) *command {
 		}}
 }
 
+// typewriterPref: typewriter scrolling, the line written kept in the
+// middle of the screen (Joop, 2026-12-24); the window's editors and the
+// terminal's.
+const typewriterPref = "typewriter-scrolling"
+
 // settingCommands are the preferences changed while working.
 func settingCommands() []*command {
 	lookRibbon := toggleSetting("set.ribbon", T("Ribbon"), lookPref, ribbonIcon, nil)
@@ -147,7 +152,9 @@ func settingCommands() []*command {
 			w.setStatus(T("Toolbar hidden: View > Toolbar shows it again"))
 		}
 	})
-	return append(cs, editorKeysCommand(), fontCommand(), newLanguageCommand(), defaultLanguageCommand(), toolbar, numbers, draftsSideBySideCommand(), compareByLineCommand())
+	typewriter := toggleSetting("set.typewriter", T("Typewriter Scrolling"), typewriterPref, typewriterIcon, nil)
+	typewriter.tip = "Keep the line you write in the middle of the screen"
+	return append(cs, typewriter, editorKeysCommand(), fontCommand(), newLanguageCommand(), defaultLanguageCommand(), toolbar, numbers, draftsSideBySideCommand(), compareByLineCommand())
 }
 
 // editorKeysChoices are the editor's keys, as Preferences names them, and

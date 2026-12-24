@@ -202,6 +202,12 @@ func ribbonMoves(name, golden string) string {
 				"  T Close icon=foreground_cancel.svg name=Close (Ctrl+W)\n"+
 				"  T Quit icon=foreground_logout.svg name=Quit\n", 1)
 	}
+	// Typewriter Scrolling (ribbon_settings.go): an icon beside Fullscreen
+	// in View's Window group
+	if strings.HasSuffix(name, "-view") {
+		golden = strings.Replace(golden, "name=Fullscreen (Ctrl+Shift+F)\n",
+			"name=Fullscreen (Ctrl+Shift+F)\n  T Typewriter Scrolling icon=foreground_typewriter.svg name=Typewriter Scrolling\n", 1)
+	}
 	return golden
 }
 

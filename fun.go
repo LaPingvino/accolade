@@ -78,6 +78,7 @@ var funLines = map[string][]funLine{
 		{run: "view.tip", also: []string{"set.tips"}, line: "Ask the status bar for a tip about where the cursor is (View > Show > More)"},
 		{run: "view.keyTips", also: []string{"set.ribbon", "view.ribbonLock", "set.quickRow", "view.topRowAdd", "view.topRowReset", "set.toolbar", "view.menu"},
 			line: "Show a key on every ribbon button and never reach for the mouse"},
+		{run: "set.typewriter", line: "Turn on Typewriter Scrolling, beside Fullscreen in View, and the line you write stays in the middle of the screen"},
 		{run: "set.theme", also: []string{"set.textLarger", "set.textSmaller", "set.font", "set.lineNumbers", "set.statusBar"}, line: "Try another theme, or larger text for a long night"},
 	},
 	"Rewriting": {
@@ -310,6 +311,9 @@ func (w *MainWindow) NewFromPDF() {
 // The drop line: while the window holds nothing of its own, a calm line
 // over the status bar says a PDF can be dropped on it.
 
+// dropLineGonePref: the drop line put away with its ×.
+const dropLineGonePref = "drop-line-gone"
+
 // dropLineText is its text: the browser has no drop (Open a PDF… is there).
 func dropLineText() string {
 	if inBrowser {
@@ -324,7 +328,18 @@ func (w *MainWindow) newDropLine() *fyne.Container {
 	l.Truncation = fyne.TextTruncateEllipsis
 	open := widget.NewButton(T("Open a PDF…"), w.NewFromPDF)
 	open.Importance = widget.LowImportance
-	w.dropLine = border(nil, nil, nil, open, l)
+	// × puts it away for good (Joop: it came back at every start, with
+	// no way to say no); Help > Fun Things to Try still says it
+	closeLine := widget.NewButtonWithIcon("", theme.CancelIcon(), func() {
+		if w.settings != nil {
+			w.settings.SetBoolean(dropLineGonePref, true)
+			_ = w.settings.Save()
+		}
+		w.dropLine.Hide()
+	})
+	closeLine.Importance = widget.LowImportance
+	fyne.SetAccessibleLabel(closeLine, T("Close"))
+	w.dropLine = border(nil, nil, nil, hbox(open, closeLine), l)
 	w.dropLine.Hide()
 	return w.dropLine
 }
@@ -335,7 +350,8 @@ func (w *MainWindow) refreshDropLine() {
 	if w.dropLine == nil {
 		return
 	}
-	empty := w.currentFile == "" && w.shared == nil && w.fixupFrom == "" && w.textEditor.Text() == w.filledWith
+	empty := w.currentFile == "" && w.shared == nil && w.fixupFrom == "" && w.textEditor.Text() == w.filledWith &&
+		(w.settings == nil || !w.settings.GetBoolean(dropLineGonePref))
 	if empty == w.dropLine.Visible() {
 		return
 	}

@@ -972,7 +972,7 @@ func newRegistry() *registry {
 		&command{id: "view.statistics", label: "Statistics…", icon: res(statisticsIcon), when: screenplayOnly, run: (*MainWindow).showStatistics},
 		// Alt+Enter too, as in many programs
 		&command{id: "view.fullscreen", label: "Fullscreen", tip: "Full screen, without distractions", icon: theme.ViewFullScreenIcon,
-			keys: []fyne.Shortcut{shortcut(fyne.KeyF, fyne.KeyModifierShift), plainKey(fyne.KeyReturn, fyne.KeyModifierAlt), plainKey(fyne.KeyEnter, fyne.KeyModifierAlt)},
+			keys: []fyne.Shortcut{shortcut(fyne.KeyF, fyne.KeyModifierShift), plainKey(fyne.KeyF11, 0), plainKey(fyne.KeyReturn, fyne.KeyModifierAlt), plainKey(fyne.KeyEnter, fyne.KeyModifierAlt)},
 			run:  (*MainWindow).toggleFullscreen},
 		&command{id: "view.documentType", label: "Document Type", icon: theme.FileIcon, submenu: func(w *MainWindow) *fyne.Menu { return w.documentTypeMenu().ChildMenu }},
 		// the ribbon's ☰: the menus as the menu bar has them (ribbon.go)
@@ -1100,7 +1100,7 @@ func newRegistry() *registry {
 			{label: "Structure", sub: structureMenu()}, at("view.timelineStrip"), sep()},
 			dockHomes()...), // the side dock's panes together, and its own (dock.go)
 			// the way to the ribbon from the menus (Joop: it was nowhere here)
-			sep(), at("set.ribbon"), at("view.statistics"), at("view.stages"), at("view.fullscreen"), at("set.toolbar"), at("view.ribbonLock"), at("set.quickRow"),
+			sep(), at("set.ribbon"), at("view.statistics"), at("view.stages"), at("view.fullscreen"), at("set.typewriter"), at("set.toolbar"), at("view.ribbonLock"), at("set.quickRow"),
 			at("view.topRowAdd"), at("view.topRowReset"),
 			sep(), at("view.documentType"),
 		)},
@@ -1596,7 +1596,7 @@ func ribbonLayout() []ribbonTab {
 				at("view.dialogueOnly"), at("view.hideTitlePage")},
 				more: []home{at("view.showAll"), at("view.zoomIn")}},
 			// the document's type, chosen once a script, under its More
-			{title: "Window", homes: []home{at("view.fullscreen"), at("set.ribbon"), at("set.theme"),
+			{title: "Window", homes: []home{at("view.fullscreen"), tool("set.typewriter"), at("set.ribbon"), at("set.theme"),
 				tool("set.textSmaller"), tool("set.textLarger"), tool("set.font")},
 				more: []home{at("view.documentType"), at("set.toolbar"), at("set.quickRow"), at("view.topRowAdd"), at("view.topRowReset")}},
 		}},

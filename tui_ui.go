@@ -570,6 +570,22 @@ func (t *tuiSession) toggleLineNumbers() {
 	}
 }
 
+// toggleTypewriter turns typewriter scrolling on or off: the cursor's
+// row kept in the middle of the text (drawText), as the window's.
+func (t *tuiSession) toggleTypewriter() {
+	if t.settings == nil {
+		return
+	}
+	on := !t.settings.GetBoolean(typewriterPref)
+	t.settings.SetBoolean(typewriterPref, on)
+	_ = t.settings.Save()
+	if on {
+		t.setStatus(T("Typewriter scrolling on: the line you write stays in the middle"))
+	} else {
+		t.setStatus(T("Typewriter scrolling off"))
+	}
+}
+
 // runExCommand runs a command of the ex line that is not a line
 // command: the terminal's own, the registry's that run here, else it
 // says where it is in the window.

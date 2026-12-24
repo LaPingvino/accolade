@@ -113,6 +113,7 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 		"set.ribbon":      func(t *tuiSession, _ string) error { return t.flipLook() },
 		"set.editorKeys":  func(t *tuiSession, arg string) error { return t.cycleKeys(arg) },
 		"set.lineNumbers": func(t *tuiSession, _ string) error { t.toggleLineNumbers(); return nil },
+		"set.typewriter":  func(t *tuiSession, _ string) error { t.toggleTypewriter(); return nil },
 		// the settings the terminal's exports print with (the window's others
 		// are its looks)
 		"set.continueds": func(t *tuiSession, _ string) error { return t.flipSetting(cmd("set.continueds"), continuedsPref) },

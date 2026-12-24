@@ -132,6 +132,7 @@ func newDoc(w *MainWindow, kind docKind) *document {
 	if w.settings != nil {
 		family, size = w.settings.GetString("font-family"), w.settings.GetInt("font-size")
 		d.ed.SetLineNumbers(w.settings.GetBoolean("show-line-numbers"))
+		d.ed.Typewriter = w.settings.GetBoolean(typewriterPref)
 	}
 	d.view = container.NewThemeOverride(editor.NewPageScroll(d.ed, 0), newEditorTheme(family, size))
 	d.ed.SetOffstage(true) // out of sight until shown (docsOnStage)

@@ -356,6 +356,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:line-numbers** — View > Show > More… > Line Numbers
 - **:status-bar** — View > Show > More… > Status Bar
 - **:ribbon** — View > Ribbon
+- **:typewriter-scrolling** — View > Typewriter Scrolling
 - **:font** `item` — View > Window > Font
 - **:toolbar** — View > Toolbar
 - **:tip** — A tip for where the cursor is, in the status bar (View > Show > More… > Show a Tip)

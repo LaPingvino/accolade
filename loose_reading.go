@@ -43,6 +43,7 @@ type noticeRow struct {
 	text               *widget.Label
 	primary, secondary *widget.Button
 	third              *widget.Button // hidden for a question of two answers
+	close              *widget.Button // × in its corner: put away unanswered
 }
 
 // noticeAnswer is one of a notice's buttons.
@@ -60,9 +61,14 @@ func (w *MainWindow) newNoticeRow() *fyne.Container {
 	n.secondary = widget.NewButton("", nil)
 	n.third = widget.NewButton("", nil)
 	n.third.Hide()
+	// × puts the notice away without answering it (Joop: the PDF's notice
+	// stayed over the text); what it was about stays where it was noted
+	n.close = widget.NewButtonWithIcon("", theme.CancelIcon(), w.hideNotice)
+	n.close.Importance = widget.LowImportance
+	fyne.SetAccessibleLabel(n.close, T("Close"))
 	n.box = container.NewVBox(
 		widget.NewSeparator(),
-		n.text,
+		container.NewBorder(nil, nil, nil, container.NewVBox(n.close), n.text),
 		newFlowBox(n.primary, n.third, n.secondary), // three wrap on a narrow window
 	)
 	n.box.Hide()

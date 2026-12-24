@@ -25,12 +25,13 @@ Made from Accolade's own list of commands, so nothing is left out. In the app ea
 - Fill the title page in as a form (Title Page) — **Ctrl+Shift+T**
 - Write the treatment or the novel next door in Markdown, footnotes and citations included (New Markdown Document)
 - Let the source suggest the next line while you write; Tab takes it (Suggest from the Source While Writing)
-- Go full screen and let the rest of the world fall away (Fullscreen) — **Ctrl+Shift+F, Alt+Enter**
+- Go full screen and let the rest of the world fall away (Fullscreen) — **Ctrl+Shift+F, F11, Alt+Enter**
 - Write with Vim or Helix keys, if your fingers want them (Editor Keys)
 - Forget the menus: a few letters find any command (Command Palette) — **Ctrl+K, F1**
 - Select every character cue at once, or every note or parenthetical, and type at all of them (with Helix keys: % then s @cue) (Select All Character Cues)
 - Ask the status bar for a tip about where the cursor is (View > Show > More) (Show a Tip)
 - Show a key on every ribbon button and never reach for the mouse (Ribbon Key Tips) — **F10**
+- Turn on Typewriter Scrolling, beside Fullscreen in View, and the line you write stays in the middle of the screen (Typewriter Scrolling)
 - Try another theme, or larger text for a long night (Theme)
 
 ## Rewriting

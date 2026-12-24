@@ -182,7 +182,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Hide Title Page | `view.hideTitlePage` |  |  |  | V I | :hide-title-page |
 | Timeline Strip | `view.timelineStrip` |  |  |  | V R | :timeline-strip |
 | Statistics… | `view.statistics` |  |  |  | V T | :statistics |
-| Fullscreen | `view.fullscreen` | Ctrl+Shift+F, Alt+Enter, Alt+Enter | Cmd+Shift+F, Option+Enter, Option+Enter | Ctrl+Shift+F, Alt+Enter, Alt+Enter | V 1 | :fullscreen |
+| Fullscreen | `view.fullscreen` | Ctrl+Shift+F, F11, Alt+Enter, Alt+Enter | Cmd+Shift+F, F11, Option+Enter, Option+Enter | Ctrl+Shift+F, F11, Alt+Enter, Alt+Enter | V 1 | :fullscreen |
 | Document Type | `view.documentType` |  |  |  |  | :document-type |
 | Menus… | `view.menu` |  |  |  |  | :menus |
 | Next Pane | `view.nextPane` | F6 | F6 | F6 |  | :next-pane |
@@ -269,6 +269,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Revision Marks Since | `set.revisionMarks` |  |  |  | P K | :revision-marks-since |
 | A New Scene's Number | `set.lettering` |  |  |  | P L | :new-scenes-number |
 | CONTINUED Where a Scene Breaks | `set.continueds` |  |  |  | G C | :continued-where-scene-breaks |
+| Typewriter Scrolling | `set.typewriter` |  |  |  | V Y | :typewriter-scrolling |
 | Editor Keys | `set.editorKeys` |  |  |  | E K | :editor-keys |
 | Font | `set.font` |  |  |  | V 2 | :font |
 | Language for New Scripts | `set.newLanguage` |  |  |  | F I | :language-for-new-scripts |

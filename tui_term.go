@@ -707,6 +707,9 @@ func (m *tuiTerm) drawText() (cx, cy int) {
 	body := m.bodyRows()
 	cur := t.ed.CursorOffset()
 	cr, cc := v.Layout.RowCol(cur)
+	if t.settings != nil && t.settings.GetBoolean(typewriterPref) { // typewriter scrolling: the row in the middle
+		m.top = max(cr-body/2, 0)
+	}
 	if cr < m.top {
 		m.top = cr
 	}
