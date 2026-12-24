@@ -78,6 +78,7 @@ The window's breakdown tags and shooting schedule come to the terminal as they c
 A command that asks something asks it here as the window's dialog does, in plain text:
 
 - **A name or a line:** on the bottom line, what it is now typed in to change; Enter takes it, Escape gives nothing. A wrong one is said in front of it, and the line stays.
+- **The bottom line's keys** are a shell's (readline's): **Ctrl+A** and **Ctrl+E** the start and the end, **Ctrl+B** and **Ctrl+F** a character, **Alt+B** and **Alt+F** (or Ctrl+Left and Ctrl+Right) a word, **Ctrl+W** or **Alt+Backspace** cuts the word before, **Alt+D** the word on, **Ctrl+K** to the end, **Ctrl+U** to the start, **Ctrl+Y** puts back what was cut, **Ctrl+T** swaps two characters, **Ctrl+P** and **Ctrl+N** go through the commands given before, and **Ctrl+D** on an empty line closes it.
 - **A choice:** a list, the one now marked `*`. Typing narrows it to the rows holding every word typed; Backspace widens it again, Escape clears what was typed, then closes.
 - **Yes, no or cancel:** a list of the answers under the question; Enter on one, or its first letter.
 - **A form:** one row a field, `Label: value`, then OK and Cancel. Enter changes the field chosen — its text on the bottom line, its choice in a list, a check on or off (Space too) — and on OK takes the form; **Ctrl+S** takes it from anywhere. A field that is wrong keeps the form open with the cursor on it, and says why.

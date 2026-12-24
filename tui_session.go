@@ -44,8 +44,10 @@ type tuiSession struct {
 	// what is open over the text: the bottom line (ex, a prompt, the
 	// search), the menu (F10), a list (scenes, notes, versions …)
 	line *tuiLine
-	menu *tuiMenu
-	list *tuiList
+	// lineKill is what Ctrl+K, Ctrl+U or Ctrl+W last cut from the line, for Ctrl+Y
+	lineKill []rune
+	menu     *tuiMenu
+	list     *tuiList
 	// ribbon: the ribbon open (F10 with the Ribbon look, tui_ribbon.go);
 	// ribbonTab its tab chosen last, ribbonCtx the contextual tabs shown
 	// as it looked last, ribbonBefore the tab before one came forward

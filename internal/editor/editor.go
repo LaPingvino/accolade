@@ -11,6 +11,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"runtime"
 	"slices"
 	"sort"
 	"strconv"
@@ -2092,6 +2093,80 @@ func (e *ScriptEditor) pageRows() int {
 	return max(int(e.Size().Height/e.cellHeight())-1, 1)
 }
 
+// wordKey runs the keys every text editor has (Joop: missing): Ctrl+←/→
+// a word on, Ctrl+Backspace/Delete the word before or on, Ctrl+Home/End
+// the text's start or end; with Shift they select. On a Mac Option is
+// the words' and Cmd+↑/↓ the ends'. False: not one of them.
+func (e *ScriptEditor) wordKey(name fyne.KeyName, mod fyne.KeyModifier) bool {
+	shift := mod&fyne.KeyModifierShift != 0
+	mod &^= fyne.KeyModifierShift
+	words, ends := fyne.KeyModifierControl, fyne.KeyModifierControl
+	if runtime.GOOS == "darwin" {
+		words, ends = fyne.KeyModifierAlt, fyne.KeyModifierSuper
+	}
+	cur := e.buf.Cursor()
+	to := -1
+	switch {
+	case mod == words && (name == fyne.KeyLeft || name == fyne.KeyBackspace):
+		to = e.wordEdge(cur, -1)
+	case mod == words && (name == fyne.KeyRight || name == fyne.KeyDelete):
+		to = e.wordEdge(cur, 1)
+	case mod == ends && (name == fyne.KeyHome || runtime.GOOS == "darwin" && name == fyne.KeyUp):
+		to = 0
+	case mod == ends && (name == fyne.KeyEnd || runtime.GOOS == "darwin" && name == fyne.KeyDown):
+		to = e.buf.Len()
+	default:
+		return false
+	}
+	e.goalCol = -1
+	if name == fyne.KeyBackspace || name == fyne.KeyDelete {
+		if e.ReadOnly || shift {
+			return true
+		}
+		if e.buf.HasSelection() {
+			e.deleteAt(name == fyne.KeyBackspace)
+		} else {
+			e.buf.Replace(min(cur, to), max(cur, to), "")
+		}
+		e.changed(true)
+		return true
+	}
+	e.buf.SetCursor(to, shift)
+	e.changed(false)
+	return true
+}
+
+// wordEdge is the next word's edge from off going dir: back to the start
+// of the word before, on to the end of the word after (spaces and marks
+// between skipped), as text editors move by words.
+func (e *ScriptEditor) wordEdge(off, dir int) int {
+	text := []rune(e.buf.Text())
+	isWord := func(i int) bool {
+		if i < 0 || i >= len(text) {
+			return false
+		}
+		r := text[i]
+		return unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsMark(r) || r == 0x200C || r == 0x200D || r == '\''
+	}
+	i := min(max(off, 0), len(text))
+	if dir < 0 {
+		for i > 0 && !isWord(i-1) {
+			i--
+		}
+		for i > 0 && isWord(i-1) {
+			i--
+		}
+		return i
+	}
+	for i < len(text) && !isWord(i) {
+		i++
+	}
+	for i < len(text) && isWord(i) {
+		i++
+	}
+	return i
+}
+
 // TypedShortcut handles clipboard, select all, undo and redo.
 func (e *ScriptEditor) TypedShortcut(s fyne.Shortcut) {
 	if e.OnShortcut != nil && e.OnShortcut(s) {
@@ -2110,6 +2185,9 @@ func (e *ScriptEditor) TypedShortcut(s fyne.Shortcut) {
 				return
 			}
 		}
+	}
+	if cs, ok := s.(*desktop.CustomShortcut); ok && e.wordKey(cs.KeyName, cs.Modifier) {
+		return
 	}
 	if e.ReadOnly {
 		switch s.(type) {

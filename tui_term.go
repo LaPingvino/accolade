@@ -475,6 +475,14 @@ func (m *tuiTerm) editorKey(k tuiKey) {
 	if !ok {
 		return
 	}
+	if k.ctrl && k.name != "Tab" && k.name != "Backtab" { // Ctrl+←/→, Ctrl+Home/End, Ctrl+Backspace: the editor's (wordKey)
+		mod := fyne.KeyModifierControl
+		if k.shift {
+			mod |= fyne.KeyModifierShift
+		}
+		e.TypedShortcut(&desktop.CustomShortcut{KeyName: name, Modifier: mod})
+		return
+	}
 	shift := k.shift || k.name == "Backtab"
 	if shift {
 		e.KeyDown(&fyne.KeyEvent{Name: desktop.KeyShiftLeft})

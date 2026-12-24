@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/driver/desktop"
@@ -1330,9 +1331,18 @@ func (l *tuiList) movedFrom(was int, k tuiKey) {
 	l.moved(l.at, k.shift)
 }
 
-// lineKey is a key while the bottom line asks.
+// lineKey is a key while the bottom line asks. Besides the arrows it has
+// readline's keys (Joop: the terminal lacked them): Ctrl+A/E start and
+// end, Ctrl+B/F and Alt+B/F (or Ctrl+←/→) a character or a word, Ctrl+D
+// the character on, Ctrl+H the one before, Ctrl+W and Alt+Backspace the
+// word before, Alt+D the word on, Ctrl+K to the end, Ctrl+U to the
+// start, Ctrl+Y what those last cut, Ctrl+T the two characters swapped,
+// Ctrl+P/N the history.
 func (t *tuiSession) lineKey(k tuiKey) {
 	l := t.line
+	if t.readlineKey(l, k) {
+		return
+	}
 	switch k.name {
 	case "Esc":
 		t.line = nil
@@ -1373,11 +1383,6 @@ func (t *tuiSession) lineKey(k tuiKey) {
 			t.lineHistory(k.name == "Up")
 		}
 	case "":
-		if k.ctrl && k.r == 'u' {
-			l.text, l.cur = l.text[l.cur:], 0
-			l.edited()
-			return
-		}
 		if k.ctrl || k.alt || k.r == 0 {
 			return
 		}
@@ -1385,6 +1390,91 @@ func (t *tuiSession) lineKey(k tuiKey) {
 		l.cur++
 		l.edited()
 	}
+}
+
+// readlineKey runs readline's keys on the line (lineKey); false: not one.
+func (t *tuiSession) readlineKey(l *tuiLine, k tuiKey) bool {
+	word := func(from, step int) int { // the next word's edge from from, going step
+		i := from
+		if step < 0 {
+			for i > 0 && unicode.IsSpace(l.text[i-1]) {
+				i--
+			}
+			for i > 0 && !unicode.IsSpace(l.text[i-1]) {
+				i--
+			}
+			return i
+		}
+		for i < len(l.text) && unicode.IsSpace(l.text[i]) {
+			i++
+		}
+		for i < len(l.text) && !unicode.IsSpace(l.text[i]) {
+			i++
+		}
+		return i
+	}
+	cut := func(from, to int) { // the text from..to, kept for Ctrl+Y
+		if from >= to {
+			return
+		}
+		t.lineKill = append([]rune(nil), l.text[from:to]...)
+		l.text = append(l.text[:from:from], l.text[to:]...)
+		l.cur = from
+		l.edited()
+	}
+	switch {
+	case k.ctrl && k.name == "Left", k.alt && k.name == "Left", k.alt && k.name == "" && k.r == 'b':
+		l.cur = word(l.cur, -1)
+	case k.ctrl && k.name == "Right", k.alt && k.name == "Right", k.alt && k.name == "" && k.r == 'f':
+		l.cur = word(l.cur, 1)
+	case k.alt && k.name == "Backspace", k.ctrl && k.name == "" && k.r == 'w':
+		cut(word(l.cur, -1), l.cur)
+	case k.alt && k.name == "" && k.r == 'd':
+		cut(l.cur, word(l.cur, 1))
+	case !k.ctrl || k.name != "":
+		return false
+	case k.r == 'a':
+		l.cur = 0
+	case k.r == 'e':
+		l.cur = len(l.text)
+	case k.r == 'b':
+		l.cur = max(l.cur-1, 0)
+	case k.r == 'f':
+		l.cur = min(l.cur+1, len(l.text))
+	case k.r == 'd':
+		if len(l.text) == 0 { // as a shell: Ctrl+D on an empty line leaves it
+			t.lineKey(tuiKey{name: "Esc"})
+			return true
+		}
+		if l.cur < len(l.text) {
+			l.text = append(l.text[:l.cur], l.text[l.cur+1:]...)
+			l.edited()
+		}
+	case k.r == 'k':
+		cut(l.cur, len(l.text))
+	case k.r == 'u':
+		cut(0, l.cur)
+	case k.r == 'y':
+		if len(t.lineKill) > 0 {
+			l.text = append(l.text[:l.cur:l.cur], append(append([]rune(nil), t.lineKill...), l.text[l.cur:]...)...)
+			l.cur += len(t.lineKill)
+			l.edited()
+		}
+	case k.r == 't':
+		if l.cur > 0 && len(l.text) > 1 {
+			i := min(l.cur, len(l.text)-1)
+			l.text[i-1], l.text[i] = l.text[i], l.text[i-1]
+			l.cur = i + 1
+			l.edited()
+		}
+	case k.r == 'p', k.r == 'n':
+		if l.ex {
+			t.lineHistory(k.r == 'p')
+		}
+	default:
+		return false
+	}
+	return true
 }
 
 // edited: what was typed changed; Tab completes it afresh.

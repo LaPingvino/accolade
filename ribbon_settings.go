@@ -87,7 +87,13 @@ func choiceSetting(id, label, key string, ic fyne.Resource, choices [][2]string,
 // textSize is a command making the editor's text a point larger or
 // smaller.
 func textSize(id, label string, step int, ic fyne.Resource) *command {
-	return &command{id: id, label: label, icon: res(ic), editing: false,
+	// Ctrl+= (Ctrl++ on a keypad) and Ctrl+-, as text is made larger and
+	// smaller everywhere (Joop: an obvious key missing)
+	keys := []fyne.Shortcut{shortcut(fyne.KeyEqual, 0), shortcut(fyne.KeyPlus, 0)}
+	if step < 0 {
+		keys = []fyne.Shortcut{shortcut(fyne.KeyMinus, 0)}
+	}
+	return &command{id: id, label: label, icon: res(ic), editing: false, keys: keys,
 		enabled: func(e cmdEnv) bool {
 			if step > 0 {
 				return e.fontSize < maxFontSize

@@ -16,6 +16,7 @@ Ctrl is Cmd on a Mac. This page is made from Accolade's own list of commands, so
 - **Tab** at a heading's start — fold or unfold it; **Shift+Tab** — all
 - **Ctrl+Z** — undo; **Ctrl+Y** — redo
 - **Ctrl+A** — select all; **Ctrl+C**, **Ctrl+X**, **Ctrl+V** — copy, cut, paste
+- **Ctrl+Left**, **Ctrl+Right** — a word back or on; **Ctrl+Backspace**, **Ctrl+Delete** — the word before or after; **Ctrl+Home**, **Ctrl+End** — the script's start or end; with **Shift** they select (on a Mac Option for the words, Cmd+Up and Cmd+Down for the ends)
 - **Ctrl+Tab**, **Ctrl+Shift+Tab** — out of the editor to the next or previous field (the browser keeps these for its tabs: there **F6** goes to the panes)
 - **Ctrl+Q** — quit (not in the browser)
 
@@ -126,6 +127,8 @@ Ctrl is Cmd on a Mac. This page is made from Accolade's own list of commands, so
 - **Next Pane** — F6
 - **Previous Pane** — Shift+F6
 - **Ribbon Key Tips** — F10
+- **Larger Text** — Ctrl+=, Ctrl++
+- **Smaller Text** — Ctrl+-
 - **Next Open Item** — F8
 - **Previous Open Item** — Shift+F8
 

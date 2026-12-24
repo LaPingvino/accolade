@@ -199,6 +199,7 @@ func writingKeys(env cmdEnv, both bool) []string {
 		"- **Tab** at a heading's start — fold or unfold it; **Shift+Tab** — all",
 		"- **Ctrl+Z** — undo; **Ctrl+Y** — redo",
 		"- **Ctrl+A** — select all; **Ctrl+C**, **Ctrl+X**, **Ctrl+V** — copy, cut, paste",
+		"- **Ctrl+Left**, **Ctrl+Right** — a word back or on; **Ctrl+Backspace**, **Ctrl+Delete** — the word before or after; **Ctrl+Home**, **Ctrl+End** — the script's start or end; with **Shift** they select (on a Mac Option for the words, Cmd+Up and Cmd+Down for the ends)",
 		"- **Ctrl+Tab**, **Ctrl+Shift+Tab** — out of the editor to the next or previous field (the browser keeps these for its tabs: there **F6** goes to the panes)",
 	)
 	if !env.browser {

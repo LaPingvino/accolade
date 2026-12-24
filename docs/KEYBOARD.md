@@ -260,8 +260,8 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Online Help | `help.online` |  |  |  |  | :online-help |
 | Report a Problem… | `help.report` |  |  |  |  | :report-problem |
 | Theme | `set.theme` |  |  |  | V H | :theme |
-| Larger Text | `set.textLarger` |  |  |  | V G | :larger-text |
-| Smaller Text | `set.textSmaller` |  |  |  | V M | :smaller-text |
+| Larger Text | `set.textLarger` | Ctrl+=, Ctrl++ | Cmd+=, Cmd++ | Ctrl+=, Ctrl++ | V G | :larger-text |
+| Smaller Text | `set.textSmaller` | Ctrl+- | Cmd+- | Ctrl+- | V M | :smaller-text |
 | Line Numbers | `set.lineNumbers` |  |  |  |  | :line-numbers |
 | Status Bar | `set.statusBar` |  |  |  |  | :status-bar |
 | Ribbon | `set.ribbon` |  |  |  | V B | :ribbon |

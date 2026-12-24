@@ -207,6 +207,9 @@ func ribbonMoves(name, golden string) string {
 	if strings.HasSuffix(name, "-view") {
 		golden = strings.Replace(golden, "name=Fullscreen (Ctrl+Shift+F)\n",
 			"name=Fullscreen (Ctrl+Shift+F)\n  T Typewriter Scrolling icon=foreground_typewriter.svg name=Typewriter Scrolling\n", 1)
+		// Ctrl+= and Ctrl+- for the text's size, in their names
+		golden = strings.Replace(golden, "name=Smaller Text\n", "name=Smaller Text (Ctrl+-)\n", 1)
+		golden = strings.Replace(golden, "name=Larger Text\n", "name=Larger Text (Ctrl+=)\n", 1)
 	}
 	return golden
 }

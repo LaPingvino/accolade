@@ -3,11 +3,13 @@
 package editor
 
 import (
+	"runtime"
 	"strings"
 	"testing"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/test"
 )
 
@@ -61,5 +63,42 @@ func TestPageScrollTypewriter(t *testing.T) {
 	mid := e.CursorPosition().Y + e.Position().Y + e.cellHeight()/2 - offset
 	if d := mid - view/2; d > e.cellHeight() || d < -e.cellHeight() {
 		t.Errorf("the line %.0f from the middle of the view (%.0f)", d, view)
+	}
+}
+
+// Ctrl+←/→, Ctrl+Backspace/Delete and Ctrl+Home/End, as in every editor.
+func TestWordKeys(t *testing.T) {
+	if runtime.GOOS == "darwin" {
+		t.Skip("a Mac's are Option and Cmd")
+	}
+	e := newEditor(t, "One two's three.\nFour", 40)
+	ctrl := func(name fyne.KeyName, shift bool) {
+		mod := fyne.KeyModifierControl
+		if shift {
+			mod |= fyne.KeyModifierShift
+		}
+		e.TypedShortcut(&desktop.CustomShortcut{KeyName: name, Modifier: mod})
+	}
+	ctrl(fyne.KeyRight, false)
+	ctrl(fyne.KeyRight, false)
+	if e.CursorOffset() != 9 {
+		t.Fatalf("Ctrl+→ twice: at %d", e.CursorOffset())
+	}
+	ctrl(fyne.KeyLeft, true)
+	if e.SelectedText() != "two's" {
+		t.Fatalf("Ctrl+Shift+←: %q selected", e.SelectedText())
+	}
+	ctrl(fyne.KeyEnd, false)
+	if e.CursorOffset() != len(e.Text()) {
+		t.Fatalf("Ctrl+End: at %d", e.CursorOffset())
+	}
+	ctrl(fyne.KeyBackspace, false)
+	if e.Text() != "One two's three.\n" {
+		t.Fatalf("Ctrl+Backspace: %q", e.Text())
+	}
+	ctrl(fyne.KeyHome, false)
+	ctrl(fyne.KeyDelete, false)
+	if e.Text() != " two's three.\n" || e.CursorOffset() != 0 {
+		t.Fatalf("Ctrl+Home, Ctrl+Delete: %q at %d", e.Text(), e.CursorOffset())
 	}
 }
