@@ -199,7 +199,10 @@ func TestClickInMarginPlacesCursor(t *testing.T) {
 	if got := e.CursorOffset(); got != len("first line\n") {
 		t.Errorf("click left of the second line: cursor at %d, want its start", got)
 	}
-	test.TapCanvas(w.Canvas(), fyne.NewPos(s.Size().Width-2, e.Position().Y+e.cellHeight()/2))
+	// the right margin's middle: its edge has the scroll bar (the page
+	// scrolls on past the last line, so even two lines have one)
+	right := e.Position().X + e.Size().Width
+	test.TapCanvas(w.Canvas(), fyne.NewPos((right+s.Size().Width)/2, e.Position().Y+e.cellHeight()/2))
 	if got := e.CursorOffset(); got != len("first line") {
 		t.Errorf("click right of the first line: cursor at %d, want its end", got)
 	}
