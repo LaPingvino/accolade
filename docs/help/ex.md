@@ -382,6 +382,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:new-scenes-number** `item` — Page > Numbers > More… > A New Scene's Number (screenplay)
 - **:continued-where-scene-breaks** — Page > CONTINUED Where a Scene Breaks (screenplay)
 - **:number-scenes-in-exports** — Page > Number the Scenes in Exports (screenplay)
+- **:no-scene-numbers-in-exports** — Page > No Scene Numbers in Exports (screenplay)
 - **:paper** `item` — Page > Paper (screenplay)
 - **:print-title-page** — Page > Print the Title Page (screenplay)
 - **:title-page-template** `item` — Page > Title Page Template (screenplay)

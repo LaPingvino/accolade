@@ -276,6 +276,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Script's Language for New Scripts by Default | `set.defaultLanguage` |  |  |  |  | :scripts-language-for-new-scripts-by-default |
 | Toolbar | `set.toolbar` |  |  |  |  | :toolbar |
 | Number the Scenes in Exports | `set.sceneNumbers` |  |  |  | G N | :number-scenes-in-exports |
+| No Scene Numbers in Exports | `set.noSceneNumbers` |  |  |  |  | :no-scene-numbers-in-exports |
 | Compare Versions Side by Side | `set.draftsSide` |  |  |  | S B | :compare-versions-side-by-side |
 | Compare Versions Line by Line | `set.compareLines` |  |  |  |  | :compare-versions-line-by-line |
 | Show a Tip | `view.tip` |  |  |  |  | :tip |

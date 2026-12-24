@@ -117,7 +117,7 @@ func TestPageSetupBothFrontEnds(t *testing.T) {
 	p.paperSelect.SetSelected("A5")
 	p.templateEntry.SetText("/t/mine.fdx")
 	p.titleTemplateSelect.SetSelected(names[1])
-	p.sceneNumbersCheck.SetChecked(true)
+	p.sceneNumbersSelect.SetSelected(T("Number every scene"))
 	p.continuedsCheck.SetChecked(true)
 	p.framesCheck.SetChecked(true)
 	p.colorsCheck.SetChecked(true)
@@ -145,6 +145,9 @@ func TestPageSetupBothFrontEnds(t *testing.T) {
 	dv, wv := reflect.ValueOf(defaults), reflect.ValueOf(want)
 	for i := range dv.NumField() {
 		name := dv.Type().Field(i).Name
+		if name == "noSceneNumbers" { // one choice with numberScenes: Number every scene leaves it off
+			continue
+		}
 		if same := fmt.Sprint(dv.Field(i)) == fmt.Sprint(wv.Field(i)); same != (name == "titlePage") {
 			t.Errorf("the window's %s: %v, by default %v (the test sets every setting but the title page)", name, wv.Field(i), dv.Field(i))
 		}
@@ -194,7 +197,7 @@ func TestPageSetupBothFrontEnds(t *testing.T) {
 
 	section("Title page and scenes")
 	tuiPick(t, m, "Title page:", names[1])
-	check("Number the scenes not numbered")
+	tuiPick(t, m, "Scene numbers:", "Number every scene")
 	check("CONTINUED where a scene breaks")
 	check("Print storyboard frames")
 	// Escape goes back to the sections, nothing kept
@@ -205,7 +208,7 @@ func TestPageSetupBothFrontEnds(t *testing.T) {
 	}
 	section("Title page and scenes")
 	tuiPick(t, m, "Title page:", names[1])
-	check("Number the scenes not numbered")
+	tuiPick(t, m, "Scene numbers:", "Number every scene")
 	check("CONTINUED where a scene breaks")
 	check("Print storyboard frames")
 	save()

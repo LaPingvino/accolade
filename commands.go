@@ -1062,7 +1062,7 @@ func newRegistry() *registry {
 		{title: "Page", when: screenplayOnly, homes: []home{
 			at("format.scriptFormat"), at("page.paper"), at("page.breaks"),
 			sep(), at("page.titlePage"), at("page.titleTemplate"),
-			sep(), at("set.sceneNumbers"), at("set.continueds"), at("page.more"),
+			sep(), at("set.sceneNumbers"), at("set.noSceneNumbers"), at("set.continueds"), at("page.more"),
 			sep(), at("page.revisions"), at("page.colors"), at("page.colorStyle"),
 			sep(), at("page.nameOnce"), at("page.sideParen"), at("page.paren"), at("page.dualContd"),
 			sep(), at("file.pageSetup"),
@@ -1506,7 +1506,7 @@ func ribbonLayout() []ribbonTab {
 		{title: "Page", groups: []ribbonGroup{
 			{title: "Format", when: noMarkdown, homes: []home{big("format.scriptFormat"), at("page.paper"), at("page.breaks")}},
 			{title: "Title Page", when: noMarkdown, homes: []home{at("page.titlePage"), at("page.titleTemplate"), atShort("file.titlePage", T("Edit"))}},
-			{title: "Numbers", when: noMarkdown, homes: []home{at("set.sceneNumbers"), at("set.continueds"), at("page.more")}, more: []home{at("set.lettering")}},
+			{title: "Numbers", when: noMarkdown, homes: []home{at("set.sceneNumbers"), at("set.continueds"), at("page.more")}, more: []home{at("set.noSceneNumbers"), at("set.lettering")}},
 			{title: "Marks", when: noMarkdown, homes: []home{at("page.revisions"), at("page.colors"), at("page.colorStyle")}, more: []home{at("set.revisionMarks")}},
 			{title: "Translations", when: noMarkdown, homes: []home{at("page.nameOnce"), at("page.sideParen"), at("page.paren")}, more: []home{at("page.dualContd")}},
 			// (Print is the File tab's, beside Export)

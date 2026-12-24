@@ -44,8 +44,8 @@ func TestPageScrollFollowsTheEnd(t *testing.T) {
 	typeLines(e, 60)
 	offset, view := at()
 	cur := e.CursorPosition().Y + e.Position().Y
-	if cur < offset || cur+e.cellHeight() > offset+view+0.5 {
-		t.Fatalf("the cursor's line at %.0f–%.0f, the view %.0f–%.0f", cur, cur+e.cellHeight(), offset, offset+view)
+	if cur < offset || cur+(1+scrollLines)*e.cellHeight() > offset+view+0.5 {
+		t.Fatalf("the cursor's line at %.0f–%.0f, the view %.0f–%.0f: not %d lines from its bottom", cur, cur+e.cellHeight(), offset, offset+view, scrollLines)
 	}
 	room := s.Content.MinSize().Height - e.MinSize().Height
 	if room < view-2*e.cellHeight() {
@@ -56,7 +56,7 @@ func TestPageScrollFollowsTheEnd(t *testing.T) {
 // Typewriter scrolling keeps the line typed in the middle.
 func TestPageScrollTypewriter(t *testing.T) {
 	e, _, at := pageScroll(t, strings.Repeat("Line.\n", 80), 300)
-	e.Typewriter = true
+	e.SetTypewriter(true)
 	e.SetCursorOffset(len(e.Text()) / 2)
 	typeLines(e, 3)
 	offset, view := at()
@@ -108,5 +108,21 @@ func TestPageScrollShortHasNoRoom(t *testing.T) {
 	e, s, _ := pageScroll(t, "INT. BARN - DAY\n\nRain.\n", 300)
 	if room := s.Content.MinSize().Height - e.MinSize().Height; room > 3*e.cellHeight() {
 		t.Errorf("a short script has %.0f of room below it", room)
+	}
+}
+
+// In typewriter scrolling even a new script's first line stands in the
+// middle: the page has room above it.
+func TestPageScrollTypewriterFirstLine(t *testing.T) {
+	e, _, at := pageScroll(t, "INT. BARN - DAY\n", 300)
+	e.SetTypewriter(true)
+	offset, view := at()
+	mid := e.CursorPosition().Y + e.Position().Y + e.cellHeight()/2 - offset
+	if d := mid - view/2; d > e.cellHeight() || d < -e.cellHeight() {
+		t.Errorf("the first line %.0f from the middle of the view (%.0f)", d, view)
+	}
+	e.SetTypewriter(false)
+	if e.Position().Y > 50 {
+		t.Errorf("typewriter off: the text still starts at %.0f", e.Position().Y)
 	}
 }

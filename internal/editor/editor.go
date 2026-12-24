@@ -160,9 +160,11 @@ type ScriptEditor struct {
 	OnSecondaryTapped func(at fyne.Position)
 	// OnShiftTab handles Shift+Tab, and reports whether it did.
 	OnShiftTab func() bool
-	// Typewriter keeps the cursor's line in the middle of the view as it
-	// moves (NewScroll, NewPageScroll): typewriter scrolling.
-	Typewriter bool
+	// typewriter keeps the cursor's line in the middle of the view as it
+	// moves (NewScroll, NewPageScroll): typewriter scrolling; SetTypewriter.
+	typewriter bool
+	// onTypewriter lays the page out again when it is switched (NewPageScroll)
+	onTypewriter func()
 	// PageColumns, when set, is the page's width (NewPageScroll's columns).
 	PageColumns int
 	// OnCursorChanged is called when the cursor or selection moves.
@@ -2167,6 +2169,27 @@ func (e *ScriptEditor) wordEdge(off, dir int) int {
 	return i
 }
 
+// SetTypewriter turns typewriter scrolling on or off: the cursor's line
+// kept in the middle of the view. In a page (NewPageScroll) the page has
+// room above its first line and below its last, so that even a new
+// script's first line can stand in the middle (Joop: "it can fake the
+// top", only in typewriter mode).
+func (e *ScriptEditor) SetTypewriter(on bool) {
+	if e.typewriter == on {
+		return
+	}
+	e.typewriter = on
+	if e.onTypewriter != nil {
+		e.onTypewriter()
+	}
+	if on && e.onCursorMoved != nil {
+		e.onCursorMoved(e.CursorPosition(), e.cellHeight())
+	}
+}
+
+// Typewriter reports whether typewriter scrolling is on.
+func (e *ScriptEditor) Typewriter() bool { return e.typewriter }
+
 // TypedShortcut handles clipboard, select all, undo and redo.
 func (e *ScriptEditor) TypedShortcut(s fyne.Shortcut) {
 	if e.OnShortcut != nil && e.OnShortcut(s) {
@@ -2239,9 +2262,14 @@ func NewPageScroll(e *ScriptEditor, columns int) *container.Scroll {
 	s := newScroll(e, p)
 	// only once the text reaches the bottom: a script shorter than the
 	// window gets no room and no scroll bar (Joop), a longer one a screen
+	p.layout.view = func() float32 { return s.Size().Height }
+	e.onTypewriter = func() {
+		s.Content.Refresh()
+		s.Refresh()
+	}
 	p.layout.tail = func() float32 {
 		view, top := s.Size().Height, p.layout.top()
-		if e.MinSize().Height+top+e.cellHeight() <= view {
+		if !e.typewriter && e.MinSize().Height+top+(1+scrollLines)*e.cellHeight() <= view {
 			return 0
 		}
 		return max(view-e.cellHeight()-top, 0)
@@ -2276,6 +2304,15 @@ func (p *page) Tapped(ev *fyne.PointEvent) {
 	p.e.Tapped(&fyne.PointEvent{Position: at, AbsolutePosition: ev.AbsolutePosition})
 }
 
+// scrollLines is how many lines the scroll keeps between the cursor's
+// line and the view's edge (Joop: the last line stuck to the status bar),
+// as vim's scrolloff.
+const scrollLines = 2
+
+// headroom is that room for lines h high in a view that high: less in a
+// view too low for it.
+func headroom(h, view float32) float32 { return max(min(scrollLines*h, (view-h)/2), 0) }
+
 func newScroll(e *ScriptEditor, content fyne.CanvasObject) *container.Scroll {
 	s := container.NewVScroll(content)
 	// the part of the editor in view; a screen's height until the
@@ -2295,14 +2332,14 @@ func newScroll(e *ScriptEditor, content fyne.CanvasObject) *container.Scroll {
 		view := s.Size().Height
 		y := s.Offset.Y
 		switch {
-		case e.Typewriter && view > 0: // the line in the middle
+		case e.typewriter && view > 0: // the line in the middle
 			if y = p.Y + h/2 - view/2; math.Abs(float64(y-s.Offset.Y)) < 1 {
 				return
 			}
-		case p.Y < y:
-			y = p.Y
-		case p.Y+h > y+view:
-			y = p.Y + h - view
+		case p.Y-headroom(h, view) < y:
+			y = p.Y - headroom(h, view)
+		case p.Y+h+headroom(h, view) > y+view:
+			y = p.Y + h + headroom(h, view) - view
 		default:
 			return
 		}
@@ -2324,6 +2361,9 @@ type pageLayout struct {
 	columns int
 	// tail is the room below the last line (NewPageScroll); nil: none
 	tail func() float32
+	// view is the scroll's height (NewPageScroll), for typewriter
+	// scrolling's room above the first line; nil: none
+	view func() float32
 }
 
 func (l *pageLayout) tailRoom() float32 {
@@ -2342,8 +2382,15 @@ func (l *pageLayout) width(avail float32) float32 {
 	return min(w, avail)
 }
 
-// top is the space above the first line.
-func (l *pageLayout) top() float32 { return 3 * theme.Padding() }
+// top is the space above the first line: in typewriter scrolling enough
+// for the first line to stand in the middle.
+func (l *pageLayout) top() float32 {
+	top := 3 * theme.Padding()
+	if l.e.typewriter && l.view != nil {
+		top = max(top, (l.view()-l.e.cellHeight())/2)
+	}
+	return top
+}
 
 func (l *pageLayout) Layout(objects []fyne.CanvasObject, size fyne.Size) {
 	w := l.width(size.Width)

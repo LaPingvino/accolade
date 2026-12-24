@@ -143,6 +143,19 @@ func TestExportDocuments(t *testing.T) {
 	}
 }
 
+// None leaves every scene number out of the print: the script's own and
+// a locked script's (Joop: they could not be turned off).
+func TestExportJobNoSceneNumbers(t *testing.T) {
+	text := "INT. ONE - DAY #1#\n\nHi.\n\nINT. TWO - DAY #7# [[a note]]\n\nHo.\n"
+	for _, j := range []exportJob{{noSceneNumbers: true}, {noSceneNumbers: true, numberScenes: true}} {
+		for _, l := range j.script(text) {
+			if l.Type == lex.TypeScene && strings.Contains(l.Contents, "#") {
+				t.Errorf("a number printed: %q", l.Contents)
+			}
+		}
+	}
+}
+
 // The Export dialog's script options: without the title page, scenes
 // numbered after the last given number.
 func TestExportJobScript(t *testing.T) {

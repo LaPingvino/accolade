@@ -118,7 +118,16 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 		// are its looks)
 		"set.continueds": func(t *tuiSession, _ string) error { return t.flipSetting(cmd("set.continueds"), continuedsPref) },
 		"set.sceneNumbers": func(t *tuiSession, _ string) error {
+			if t.settings != nil && !t.settings.GetBoolean("fountain-scene-numbers") {
+				t.settings.SetBoolean(noSceneNumbersPref, false) // numbering every scene is not leaving them out
+			}
 			return t.flipSetting(cmd("set.sceneNumbers"), "fountain-scene-numbers")
+		},
+		"set.noSceneNumbers": func(t *tuiSession, _ string) error {
+			if t.settings != nil && !t.settings.GetBoolean(noSceneNumbersPref) {
+				t.settings.SetBoolean("fountain-scene-numbers", false)
+			}
+			return t.flipSetting(cmd("set.noSceneNumbers"), noSceneNumbersPref)
 		},
 		"set.revisionMarks": func(t *tuiSession, arg string) error {
 			return t.chooseSetting(cmd("set.revisionMarks"), revisionMarksPref, [][2]string{{"last", revisionMarkChoices[0]}, {"all", revisionMarkChoices[1]}}, arg)

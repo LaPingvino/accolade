@@ -48,7 +48,7 @@ func TestPageSetupOnePlace(t *testing.T) {
 	}{
 		{"paper", "pdf", func(p *pageSetupDlg) { p.paperSelect.SetSelected("A5") }, nil},
 		{"title page", "pdf", func(p *pageSetupDlg) { p.includeTitlePageCheck.SetChecked(false) }, nil},
-		{"scene numbers", "html", func(p *pageSetupDlg) { p.sceneNumbersCheck.SetChecked(true) }, nil},
+		{"scene numbers", "html", func(p *pageSetupDlg) { p.sceneNumbersSelect.SetSelected(T("Number every scene")) }, nil},
 		{"continueds", "pdf", func(p *pageSetupDlg) { p.continuedsCheck.SetChecked(true) }, nil},
 		{"colours", "html", func(p *pageSetupDlg) {
 			p.colorsCheck.SetChecked(true)
@@ -213,11 +213,11 @@ func TestPageSetupFollowsRibbon(t *testing.T) {
 	r.selectTab("Production")
 	buttonOf(r, "set.sceneNumbers").press()
 	p := w.newPageSetup("pdf", nil)
-	if !p.sceneNumbersCheck.Checked {
+	if p.chosenSceneNumbers() != "all" {
 		t.Error("Scene Numbers on the ribbon: not in Page Setup")
 	}
 	p.continuedsCheck.SetChecked(true)
-	p.sceneNumbersCheck.SetChecked(false)
+	p.sceneNumbersSelect.SetSelected(T("As written"))
 	p.ok()
 	r.refresh()
 	if !buttonOf(r, "set.continueds").checked || buttonOf(r, "set.sceneNumbers").checked {

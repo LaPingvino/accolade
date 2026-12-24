@@ -86,6 +86,7 @@ func (s *Settings) loadDefaults() {
 
 		// Fountain-specific settings
 		"fountain-scene-numbers": false,
+		noSceneNumbersPref:       false,
 		// a locked script's new scenes: 10A after 10, or A11 before 11
 		// (production.go, lex.NumberStyle)
 		"scene-number-style": "10A",

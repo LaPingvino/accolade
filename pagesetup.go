@@ -43,21 +43,24 @@ const (
 // pageSetup is what the printed page looks like, as the settings have
 // it (the script format is the script's own: scriptFormatKey).
 type pageSetup struct {
-	paper         string // "page-size": "" the script format's, else letter, a4, a5
-	titlePage     bool
-	numberScenes  bool // the scenes that have no number
-	continueds    bool // (CONTINUED) where a scene breaks over pages
-	colors        bool // headings and sections in their notes' colors
-	colorStyle    lex.ColorStyle
-	colorBlock    bool // a marker, background or text color over the whole block
-	colorTint     bool // a line's block tinted
-	colorPatterns bool // a line's bar patterned
-	pagination    string
-	revisions     bool // the revision marks, once issued
-	revisedOnly   bool
-	pageColours   bool // the changed pages on their colour's paper
-	template      string
-	frames        bool // the storyboard frames under their lines (PDF; storyboard.go)
+	paper        string // "page-size": "" the script format's, else letter, a4, a5
+	titlePage    bool
+	numberScenes bool // the scenes that have no number
+	// noSceneNumbers: no scene numbers printed at all, the script's own
+	// and a locked script's too (Joop: there was no way to turn them off)
+	noSceneNumbers bool
+	continueds     bool // (CONTINUED) where a scene breaks over pages
+	colors         bool // headings and sections in their notes' colors
+	colorStyle     lex.ColorStyle
+	colorBlock     bool // a marker, background or text color over the whole block
+	colorTint      bool // a line's block tinted
+	colorPatterns  bool // a line's bar patterned
+	pagination     string
+	revisions      bool // the revision marks, once issued
+	revisedOnly    bool
+	pageColours    bool // the changed pages on their colour's paper
+	template       string
+	frames         bool // the storyboard frames under their lines (PDF; storyboard.go)
 	// header and footer, as Highland writes them ("Title | %p."), for a
 	// script without its own {{HEADER}} or {{FOOTER}} (highland_directives.go)
 	header, footer string
@@ -78,31 +81,55 @@ type pageSetup struct {
 	dualContd string
 }
 
+// noSceneNumbersPref: print no scene numbers (pageSetup.noSceneNumbers).
+const noSceneNumbersPref = "print-no-scene-numbers"
+
+// sceneNumberChoices are Page Setup's ways with the scene numbers: as
+// the script has them, every scene numbered, none.
+var sceneNumberChoices = []pageOpt{{value: "", label: TL("As written")}, {value: "all", label: TL("Number every scene")}, {value: "none", label: TL("None")}}
+
+// sceneNumbers is the page setup's way with them, as sceneNumberChoices.
+func (p pageSetup) sceneNumbers() string {
+	switch {
+	case p.noSceneNumbers:
+		return "none"
+	case p.numberScenes:
+		return "all"
+	}
+	return ""
+}
+
+// setSceneNumbers sets it, a sceneNumberChoices value.
+func (p *pageSetup) setSceneNumbers(v string) {
+	p.numberScenes, p.noSceneNumbers = v == "all", v == "none"
+}
+
 // pageSetupOf is the page setup the settings s have.
 func pageSetupOf(s *Settings) pageSetup {
 	return pageSetup{
-		paper:         s.GetString("page-size"),
-		titlePage:     s.GetBoolean("include-title-page"),
-		numberScenes:  s.GetBoolean("fountain-scene-numbers"),
-		continueds:    s.GetBoolean(continuedsPref),
-		colors:        s.GetBoolean("export-colors"),
-		colorStyle:    lex.ColorStyle(s.GetString("export-color-style")),
-		colorBlock:    s.GetBoolean("export-color-block"),
-		colorTint:     s.GetBoolean("export-color-tint"),
-		colorPatterns: s.GetBoolean("export-color-patterns"),
-		pagination:    s.GetString("export-pagination"),
-		revisions:     s.GetBoolean("export-revisions"),
-		revisedOnly:   s.GetBoolean(revisedOnlyPref),
-		pageColours:   s.GetBoolean("export-page-colours"),
-		template:      s.GetString(templatePref),
-		frames:        s.GetBoolean(framesPref),
-		header:        s.GetString(headerPref),
-		footer:        s.GetString(footerPref),
-		titleTemplate: s.GetString(titleTemplatePref),
-		dualNames:     lexSettings.DualNames,
-		parenMerge:    lexSettings.ParenMerge,
-		sideParen:     lexSettings.SideParen,
-		dualContd:     dualContdValue(lexSettings.DualContd),
+		paper:          s.GetString("page-size"),
+		titlePage:      s.GetBoolean("include-title-page"),
+		numberScenes:   s.GetBoolean("fountain-scene-numbers"),
+		noSceneNumbers: s.GetBoolean(noSceneNumbersPref),
+		continueds:     s.GetBoolean(continuedsPref),
+		colors:         s.GetBoolean("export-colors"),
+		colorStyle:     lex.ColorStyle(s.GetString("export-color-style")),
+		colorBlock:     s.GetBoolean("export-color-block"),
+		colorTint:      s.GetBoolean("export-color-tint"),
+		colorPatterns:  s.GetBoolean("export-color-patterns"),
+		pagination:     s.GetString("export-pagination"),
+		revisions:      s.GetBoolean("export-revisions"),
+		revisedOnly:    s.GetBoolean(revisedOnlyPref),
+		pageColours:    s.GetBoolean("export-page-colours"),
+		template:       s.GetString(templatePref),
+		frames:         s.GetBoolean(framesPref),
+		header:         s.GetString(headerPref),
+		footer:         s.GetString(footerPref),
+		titleTemplate:  s.GetString(titleTemplatePref),
+		dualNames:      lexSettings.DualNames,
+		parenMerge:     lexSettings.ParenMerge,
+		sideParen:      lexSettings.SideParen,
+		dualContd:      dualContdValue(lexSettings.DualContd),
 	}
 }
 
@@ -110,7 +137,8 @@ func pageSetupOf(s *Settings) pageSetup {
 func (p pageSetup) writeTo(s *Settings) {
 	s.SetString("page-size", p.paper)
 	s.SetBoolean("include-title-page", p.titlePage)
-	s.SetBoolean("fountain-scene-numbers", p.numberScenes)
+	s.SetBoolean("fountain-scene-numbers", p.numberScenes && !p.noSceneNumbers)
+	s.SetBoolean(noSceneNumbersPref, p.noSceneNumbers)
 	s.SetBoolean(continuedsPref, p.continueds)
 	s.SetBoolean("export-colors", p.colors)
 	s.SetString("export-color-style", string(p.colorStyle))
@@ -197,24 +225,25 @@ func (w *docFile) layoutJobOf(p pageSetup) exportJob {
 	conf := w.lex()
 	conf.DualNames = p.dualNames // the script's (not a layer: Lexington's can only switch it on)
 	return exportJob{
-		format:        w.scriptFormatKey(),
-		conf:          conf,
-		page:          p.paper,
-		omitTitlePage: !p.titlePage,
-		numberScenes:  p.numberScenes,
-		colors:        p.colors,
-		colorStyle:    p.colorStyle,
-		colorBlock:    p.colorBlock,
-		colorTint:     p.colorTint,
-		colorPatterns: p.colorPatterns,
-		pagination:    p.pagination,
-		scenes:        w.sceneHeaders(),
-		language:      w.language,
-		continueds:    p.continueds,
-		header:        p.header,
-		footer:        p.footer,
-		includeFrom:   w.currentFile,
-		titleTemplate: w.validTitleTemplate(p.titleTemplate),
+		format:         w.scriptFormatKey(),
+		conf:           conf,
+		page:           p.paper,
+		omitTitlePage:  !p.titlePage,
+		numberScenes:   p.numberScenes,
+		noSceneNumbers: p.noSceneNumbers,
+		colors:         p.colors,
+		colorStyle:     p.colorStyle,
+		colorBlock:     p.colorBlock,
+		colorTint:      p.colorTint,
+		colorPatterns:  p.colorPatterns,
+		pagination:     p.pagination,
+		scenes:         w.sceneHeaders(),
+		language:       w.language,
+		continueds:     p.continueds,
+		header:         p.header,
+		footer:         p.footer,
+		includeFrom:    w.currentFile,
+		titleTemplate:  w.validTitleTemplate(p.titleTemplate),
 	}
 }
 
@@ -231,7 +260,7 @@ func (w *docFile) outputJob(p pageSetup, format, text string, part func(*exportJ
 // writer's draft's: no revision marks, locked pages, breakdown, nor
 // scene numbers made for scenes without.
 func (w *docFile) writerJob(p pageSetup, format, text string, part func(*exportJob)) exportJob {
-	p.revisions, p.revisedOnly, p.numberScenes = false, false, false
+	p.revisions, p.revisedOnly, p.numberScenes = false, false, false // (noSceneNumbers stays: the writer may not want them either)
 	return w.layersJob(p, format, text, part, false)
 }
 
@@ -402,7 +431,9 @@ func (w *MainWindow) pageSummary(p pageSetup, format string) string {
 		} else {
 			parts = append(parts, T("no title page"))
 		}
-		if p.numberScenes {
+		if p.noSceneNumbers {
+			parts = append(parts, T("no scene numbers"))
+		} else if p.numberScenes {
 			parts = append(parts, T("scenes numbered"))
 		}
 		if p.colors {
@@ -531,7 +562,7 @@ type pageSetupDlg struct {
 
 	includeTitlePageCheck *widget.Check
 	titleTemplateSelect   *widget.Select // the title page's template
-	sceneNumbersCheck     *widget.Check
+	sceneNumbersSelect    *widget.Select
 	continuedsCheck       *widget.Check
 	framesCheck           *widget.Check
 	colorsCheck           *widget.Check
@@ -596,7 +627,11 @@ func (w *MainWindow) newPageSetup(format string, done func()) *pageSetupDlg {
 
 	p.includeTitlePageCheck = widget.NewCheck(T("Title page"), func(bool) { p.enable() })
 	p.titleTemplateSelect = w.newTitleTemplateSelect(nil)
-	p.sceneNumbersCheck = widget.NewCheck(T("Number the scenes not numbered"), nil)
+	var numberLabels []string
+	for _, o := range sceneNumberChoices {
+		numberLabels = append(numberLabels, T(o.label))
+	}
+	p.sceneNumbersSelect = widget.NewSelect(numberLabels, nil)
 	p.continuedsCheck = widget.NewCheck(T("CONTINUED where a scene breaks"), nil)
 	p.framesCheck = widget.NewCheck(T("Print storyboard frames ([[board: …]]) under their lines"), nil)
 	p.colorsCheck = widget.NewCheck(T("Colours: headings in their notes' colours"), func(bool) { p.enable() })
@@ -657,7 +692,7 @@ func (p *pageSetupDlg) show() {
 		objs = append(objs, labelled(T("Paper:"), p.paperSelect))
 	}
 	if a.script {
-		objs = append(objs, p.includeTitlePageCheck, labelled(T("Title page:"), p.titleTemplateSelect), p.sceneNumbersCheck)
+		objs = append(objs, p.includeTitlePageCheck, labelled(T("Title page:"), p.titleTemplateSelect), labelled(T("Scene numbers:"), p.sceneNumbersSelect))
 	}
 	if a.continueds { // (the PDF's)
 		objs = append(objs, p.continuedsCheck, p.framesCheck, p.dualBox)
@@ -720,7 +755,11 @@ func (p *pageSetupDlg) load(s pageSetup) {
 	p.paperSelect.SetSelected(T(documentPageLabel(s.paper)))
 	p.includeTitlePageCheck.SetChecked(s.titlePage)
 	p.w.selectTitleTemplate(p.titleTemplateSelect, s.titleTemplate)
-	p.sceneNumbersCheck.SetChecked(s.numberScenes)
+	for _, o := range sceneNumberChoices {
+		if o.value == s.sceneNumbers() {
+			p.sceneNumbersSelect.SetSelected(T(o.label))
+		}
+	}
 	p.continuedsCheck.SetChecked(s.continueds)
 	p.colorsCheck.SetChecked(s.colors)
 	p.colorStyleSelect.SetSelected(T(colorStyleLabel(string(s.colorStyle))))
@@ -741,31 +780,42 @@ func (p *pageSetupDlg) load(s pageSetup) {
 	p.enable()
 }
 
+// chosenSceneNumbers is the scene numbers' choice, a sceneNumberChoices value.
+func (p *pageSetupDlg) chosenSceneNumbers() string {
+	for _, o := range sceneNumberChoices {
+		if T(o.label) == p.sceneNumbersSelect.Selected {
+			return o.value
+		}
+	}
+	return ""
+}
+
 // chosen is the page setup as the dialog shows it.
 func (p *pageSetupDlg) chosen() pageSetup {
 	return pageSetup{
-		paper:         chosenPaper(fromUI(p.paperSelect.Selected)),
-		titlePage:     p.includeTitlePageCheck.Checked,
-		numberScenes:  p.sceneNumbersCheck.Checked,
-		continueds:    p.continuedsCheck.Checked,
-		colors:        p.colorsCheck.Checked,
-		colorStyle:    p.chosenColorStyle(),
-		colorBlock:    p.colorBlockCheck.Checked,
-		colorTint:     p.colorTintCheck.Checked,
-		colorPatterns: p.colorPatternsCheck.Checked,
-		pagination:    p.chosenPagination(),
-		revisions:     p.revisionsCheck.Checked,
-		revisedOnly:   p.revisedOnlyCheck.Checked,
-		pageColours:   p.pageColoursCheck.Checked,
-		template:      strings.TrimSpace(p.templateEntry.Text),
-		frames:        p.framesCheck.Checked,
-		header:        p.settingText(p.headerEntry, p.headerOwn, headerPref),
-		footer:        p.settingText(p.footerEntry, p.footerOwn, footerPref),
-		titleTemplate: p.w.chosenTitleTemplate(p.titleTemplateSelect),
-		dualNames:     p.dualNamesCheck.Checked,
-		parenMerge:    p.chosenParenMerge(),
-		sideParen:     p.sideParenCheck.Checked,
-		dualContd:     p.chosenDualContd(),
+		paper:          chosenPaper(fromUI(p.paperSelect.Selected)),
+		titlePage:      p.includeTitlePageCheck.Checked,
+		numberScenes:   p.chosenSceneNumbers() == "all",
+		noSceneNumbers: p.chosenSceneNumbers() == "none",
+		continueds:     p.continuedsCheck.Checked,
+		colors:         p.colorsCheck.Checked,
+		colorStyle:     p.chosenColorStyle(),
+		colorBlock:     p.colorBlockCheck.Checked,
+		colorTint:      p.colorTintCheck.Checked,
+		colorPatterns:  p.colorPatternsCheck.Checked,
+		pagination:     p.chosenPagination(),
+		revisions:      p.revisionsCheck.Checked,
+		revisedOnly:    p.revisedOnlyCheck.Checked,
+		pageColours:    p.pageColoursCheck.Checked,
+		template:       strings.TrimSpace(p.templateEntry.Text),
+		frames:         p.framesCheck.Checked,
+		header:         p.settingText(p.headerEntry, p.headerOwn, headerPref),
+		footer:         p.settingText(p.footerEntry, p.footerOwn, footerPref),
+		titleTemplate:  p.w.chosenTitleTemplate(p.titleTemplateSelect),
+		dualNames:      p.dualNamesCheck.Checked,
+		parenMerge:     p.chosenParenMerge(),
+		sideParen:      p.sideParenCheck.Checked,
+		dualContd:      p.chosenDualContd(),
 	}
 }
 

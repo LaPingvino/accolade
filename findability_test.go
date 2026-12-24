@@ -179,7 +179,7 @@ func findTable() []findSetting {
 			{"Title Page tab > Template (the cursor in the title page)", func(t *testing.T, w *MainWindow) bool { return groupHas("Title Page", "Template", titleTemplateHome) }},
 			inPageSetup("pdf", func(p *pageSetupDlg) fyne.CanvasObject { return p.titleTemplateSelect }), inPalette("title page template", "page.titleTemplate")}},
 		{"Scene numbers in print", []findRoute{onRibbon("Page", "Numbers", "set.sceneNumbers"), onRibbon("Production", "Options", "set.sceneNumbers"),
-			inMenu("Page", "set.sceneNumbers"), inPageSetup("pdf", func(p *pageSetupDlg) fyne.CanvasObject { return p.sceneNumbersCheck }),
+			inMenu("Page", "set.sceneNumbers"), inPageSetup("pdf", func(p *pageSetupDlg) fyne.CanvasObject { return p.sceneNumbersSelect }),
 			inPrefs("scene numbers", pageSetupPref), inPalette("print scene numbers", "set.sceneNumbers")}},
 		{"CONTINUED where a scene breaks", []findRoute{onRibbon("Page", "Numbers", "set.continueds"), onRibbon("Production", "Options", "set.continueds"),
 			inMenu("Page", "set.continueds"), inPageSetup("pdf", func(p *pageSetupDlg) fyne.CanvasObject { return p.continuedsCheck }),

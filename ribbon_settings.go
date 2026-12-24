@@ -153,6 +153,27 @@ func settingCommands() []*command {
 	}
 	numbers := toggleSetting("set.sceneNumbers", T("Number the Scenes in Exports"), "fountain-scene-numbers", sceneNumbersIcon, nil)
 	numbers.when = screenplayOnly // (the Page tab's too)
+	numbers.run = func(w *MainWindow) { // numbering every scene is not leaving them all out
+		w.changeSetting("fountain-scene-numbers", func(s *Settings) {
+			on := !s.GetBoolean("fountain-scene-numbers")
+			s.SetBoolean("fountain-scene-numbers", on)
+			if on {
+				s.SetBoolean(noSceneNumbersPref, false)
+			}
+		})
+	}
+	noNumbers := toggleSetting("set.noSceneNumbers", T("No Scene Numbers in Exports"), noSceneNumbersPref, noSceneNumbersIcon, nil)
+	noNumbers.when = screenplayOnly
+	noNumbers.tip = "Print no scene numbers, not even the script's own or a locked script's"
+	noNumbers.run = func(w *MainWindow) {
+		w.changeSetting(noSceneNumbersPref, func(s *Settings) {
+			on := !s.GetBoolean(noSceneNumbersPref)
+			s.SetBoolean(noSceneNumbersPref, on)
+			if on {
+				s.SetBoolean("fountain-scene-numbers", false)
+			}
+		})
+	}
 	toolbar := toggleSetting("set.toolbar", T("Toolbar"), "toolbar-visible", toolbarIcon, func(w *MainWindow) {
 		if !w.settings.GetBoolean("toolbar-visible") {
 			w.setStatus(T("Toolbar hidden: View > Toolbar shows it again"))
@@ -160,7 +181,7 @@ func settingCommands() []*command {
 	})
 	typewriter := toggleSetting("set.typewriter", T("Typewriter Scrolling"), typewriterPref, typewriterIcon, nil)
 	typewriter.tip = "Keep the line you write in the middle of the screen"
-	return append(cs, typewriter, editorKeysCommand(), fontCommand(), newLanguageCommand(), defaultLanguageCommand(), toolbar, numbers, draftsSideBySideCommand(), compareByLineCommand())
+	return append(cs, typewriter, editorKeysCommand(), fontCommand(), newLanguageCommand(), defaultLanguageCommand(), toolbar, numbers, noNumbers, draftsSideBySideCommand(), compareByLineCommand())
 }
 
 // editorKeysChoices are the editor's keys, as Preferences names them, and
@@ -463,7 +484,7 @@ func (pd *PreferencesDialog) followSetting(key string) {
 		}
 	case sceneNumberStylePref:
 		pd.sceneLettersSelect.SetSelected(T(sceneLettering(lex.ParseNumberStyle(s.GetString(key)))))
-	case continuedsPref, "fountain-scene-numbers", pageSetupPref:
+	case continuedsPref, "fountain-scene-numbers", noSceneNumbersPref, pageSetupPref:
 		pd.showPageSetup()
 	case "editor-keys":
 		pd.keysSelect.SetSelected(T((&docFile{settings: s}).editorKeys()))

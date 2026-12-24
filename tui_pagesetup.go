@@ -76,14 +76,15 @@ func (t *tuiSession) tuiPageSections() []tuiPageSection {
 			fields: func(t *tuiSession, p pageSetup) []askField {
 				return []askField{onOff(T("Title page"), p.titlePage),
 					hinted(optField(T("Title page:"), titleChoices(&t.docFile), t.validTitleTemplate(p.titleTemplate)), T("With %s", T("Title page"))),
-					onOff(T("Number the scenes not numbered"), p.numberScenes),
+					optField(T("Scene numbers:"), sceneNumberChoices, p.sceneNumbers()),
 					hinted(onOff(T("CONTINUED where a scene breaks"), p.continueds), pdf),
 					hinted(onOff(T("Print storyboard frames ([[board: …]]) under their lines"), p.frames), pdf)}
 			},
 			take: func(t *tuiSession, p *pageSetup, fs []askField) {
 				p.titlePage = fs[0].on
 				p.titleTemplate = optValue(titleChoices(&t.docFile), fs[1])
-				p.numberScenes, p.continueds, p.frames = fs[2].on, fs[3].on, fs[4].on
+				p.setSceneNumbers(optValue(sceneNumberChoices, fs[2]))
+				p.continueds, p.frames = fs[3].on, fs[4].on
 			}},
 		{title: TL("Colours"),
 			fields: func(t *tuiSession, p pageSetup) []askField {

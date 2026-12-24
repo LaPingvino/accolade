@@ -53,20 +53,21 @@ func writeFountain(sp lex.Screenplay, lang rules.Language) (string, error) {
 // suggestion or Letter), a template for the formats that take one, and
 // what to do with the script.
 type exportJob struct {
-	record        *canvas.Drawing // a PDF's pages as drawn, filled by the export (the page view)
-	format        string
-	page          string
-	template      string
-	omitTitlePage bool           // leave the title page out
-	numberScenes  bool           // number the scenes that have no number
-	scenes        []string       // the script language's scene headings (nil: English)
-	language      string         // the script's language: its direction for a line with none of its own ("": English)
-	colors        bool           // headings and sections in their notes' colors
-	colorStyle    lex.ColorStyle // how they show ("": Lexington's, a line in the margin)
-	colorBlock    bool           // a marker, background or text color over the whole block, not the heading
-	colorTint     bool           // a line's block lightly tinted
-	colorPatterns bool           // a line's bar in its color's pattern (for color blindness)
-	pagination    string         // page breaks: Lexington's -pagination ("": the format's)
+	record         *canvas.Drawing // a PDF's pages as drawn, filled by the export (the page view)
+	format         string
+	page           string
+	template       string
+	omitTitlePage  bool           // leave the title page out
+	numberScenes   bool           // number the scenes that have no number
+	noSceneNumbers bool           // print no scene numbers at all
+	scenes         []string       // the script language's scene headings (nil: English)
+	language       string         // the script's language: its direction for a line with none of its own ("": English)
+	colors         bool           // headings and sections in their notes' colors
+	colorStyle     lex.ColorStyle // how they show ("": Lexington's, a line in the margin)
+	colorBlock     bool           // a marker, background or text color over the whole block, not the heading
+	colorTint      bool           // a line's block lightly tinted
+	colorPatterns  bool           // a line's bar in its color's pattern (for color blindness)
+	pagination     string         // page breaks: Lexington's -pagination ("": the format's)
 
 	// the filters, which compose: the scenes and sections with one of the
 	// tags (lex.FilterTags), then a character's sides (lex.Sides, in mode
@@ -241,7 +242,13 @@ func (j exportJob) script(content string) lex.Screenplay {
 	}
 	// a locked script's numbers are always shown: a scene written last
 	// may not have its number yet (production.go)
-	if l := sceneLockOf(content); l.locked {
+	if j.noSceneNumbers { // none, whatever the script or its lock has
+		for i := range s {
+			if s[i].Type == lex.TypeScene {
+				s[i].Contents = lex.WithSceneNumber(s[i].Contents, "")
+			}
+		}
+	} else if l := sceneLockOf(content); l.locked {
 		s = lex.NumberScenes(s, lex.NumberOptions{Locked: true, Style: l.style})
 	} else if j.numberScenes {
 		s = lex.NumberScenes(s, lex.NumberOptions{})
