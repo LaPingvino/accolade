@@ -102,3 +102,11 @@ func TestWordKeys(t *testing.T) {
 		t.Fatalf("Ctrl+Home, Ctrl+Delete: %q at %d", e.Text(), e.CursorOffset())
 	}
 }
+
+// A script shorter than the window gets no room below it, so no scroll bar.
+func TestPageScrollShortHasNoRoom(t *testing.T) {
+	e, s, _ := pageScroll(t, "INT. BARN - DAY\n\nRain.\n", 300)
+	if room := s.Content.MinSize().Height - e.MinSize().Height; room > 3*e.cellHeight() {
+		t.Errorf("a short script has %.0f of room below it", room)
+	}
+}

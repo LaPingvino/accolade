@@ -2230,13 +2230,22 @@ func NewScroll(e *ScriptEditor) *container.Scroll {
 
 // NewPageScroll is NewScroll with the text in a centred column at most
 // columns characters wide (plus the line number gutter), like a page;
-// the margins scroll too. Below the last line it scrolls a screen further
-// less a line (Joop: typing at the end, the line typed sat at the bottom
-// edge, under the status bar), so the line written can come up to the top.
+// the margins scroll too. Once the text reaches the window's bottom it
+// scrolls a screen further below the last line, less a line (Joop: typing
+// at the end, the line typed sat at the bottom edge, under the status
+// bar), so the line written can come up to the top.
 func NewPageScroll(e *ScriptEditor, columns int) *container.Scroll {
 	p := newPage(e, columns)
 	s := newScroll(e, p)
-	p.layout.tail = func() float32 { return max(s.Size().Height-e.cellHeight()-p.layout.top(), 0) }
+	// only once the text reaches the bottom: a script shorter than the
+	// window gets no room and no scroll bar (Joop), a longer one a screen
+	p.layout.tail = func() float32 {
+		view, top := s.Size().Height, p.layout.top()
+		if e.MinSize().Height+top+e.cellHeight() <= view {
+			return 0
+		}
+		return max(view-e.cellHeight()-top, 0)
+	}
 	return s
 }
 
