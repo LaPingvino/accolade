@@ -181,7 +181,8 @@ func TestCommandRulesPerMode(t *testing.T) {
 	}
 }
 
-// The browser build's menus: one window (no New Window, no Close), no pandoc; the
+// The browser build's menus: one window (no New Window, no Close), no pandoc, no
+// phone (Quick Share wants sockets); the
 // rest as the desktop's.
 func TestBrowserMenus(t *testing.T) {
 	w := newTestWindow(t, "")
@@ -190,7 +191,7 @@ func TestBrowserMenus(t *testing.T) {
 	if !slices.Equal(menuTitles(browserBar), []string{"File", "Edit", "Format", "Page", "Adaptation", "Production", "Versions", "Collaboration", "View", "Help"}) {
 		t.Errorf("browser menus %q", menuTitles(browserBar))
 	}
-	gone := []string{"New Window", "New Empty Window", "Open Bundle Folder…", "Import with pandoc…", "Close"}
+	gone := []string{"New Window", "New Empty Window", "Open Bundle Folder…", "Import with pandoc…", "Receive from Phone…", "Send to Phone…", "Close"}
 	file := labelsOf(desktopBar, "File")
 	for _, l := range gone {
 		if !slices.Contains(file, l) {

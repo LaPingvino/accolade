@@ -632,10 +632,11 @@ func newRegistry() *registry {
 			icon: theme.DocumentIcon, when: screenplayOnly, run: func(w *MainWindow) { w.reportErr(func() error { return w.exExport("treatment-pdf") })() }},
 		pageSetupCommand(), // how it prints (pagesetup.go)
 		&command{id: "file.print", label: "Print…", icon: theme.DocumentPrintIcon, keys: []fyne.Shortcut{shortcut(fyne.KeyP, 0)}, run: (*MainWindow).print},
-		// a phone as the way in and out, in kiosk mode (phone_transfer.go)
-		&command{id: "file.receivePhone", label: "Receive from Phone…", ribbonLabel: "Receive", tip: "Receive a script from a phone with Quick Share", icon: theme.DownloadIcon, when: kioskOnly,
+		// a phone as the way in and out (phone_transfer.go): large on kiosk
+		// mode's ribbon, else behind Open's and Output's ⋯, and in the tray (tray.go)
+		&command{id: "file.receivePhone", label: "Receive from Phone…", ribbonLabel: "Receive", tip: "Receive a script from a phone with Quick Share", icon: theme.DownloadIcon, when: desktopOnly,
 			keywords: []string{"quick share", "nearby share", "android"}, run: (*MainWindow).ReceiveFromPhone},
-		&command{id: "file.sendPhone", label: "Send to Phone…", ribbonLabel: "Send", tip: "Send the script to a phone with Quick Share", icon: theme.UploadIcon, when: kioskOnly,
+		&command{id: "file.sendPhone", label: "Send to Phone…", ribbonLabel: "Send", tip: "Send the script to a phone with Quick Share", icon: theme.UploadIcon, when: desktopOnly,
 			keywords: []string{"quick share", "nearby share", "android"}, run: (*MainWindow).SendToPhone},
 		// closing: this window (as its own close button, and :q), or the
 		// whole app (Fyne's own Quit item, Ctrl+Q, ends the File menu;
@@ -1449,7 +1450,7 @@ var panesMore = []string{"view.production", "view.help", "view.dock", "view.impo
 // the script format's own buttons and its list.
 func ribbonLayout() []ribbonTab {
 	// the exports for another use than the script's own (File > Output's launcher)
-	outputMore := []home{at("file.exportPDF"), at("file.exportShooting"), at("file.exportTreatment"), at("file.exportOutline"), at("file.exportBoards")}
+	outputMore := []home{at("file.exportPDF"), at("file.exportShooting"), at("file.exportTreatment"), at("file.exportOutline"), at("file.exportBoards"), at("file.sendPhone")}
 	noSource := func(e cmdEnv) bool { return !e.markdown && !e.source }
 	noMarkdown := func(e cmdEnv) bool { return !e.markdown }
 	markdownEnv := func(e cmdEnv) bool { return e.markdown }
@@ -1462,7 +1463,7 @@ func ribbonLayout() []ribbonTab {
 				at("set.newLanguage"), at("set.newFormat"), at("file.openSample")}, // "New in: English", "New as: Screenplay": the language and format they start in; the sample to try things on
 				more: []home{at("file.newStructure"), at("file.newFromPDF"), at("file.newEmptyWindow")}}, // (Empty Window: Shift+Alt and New)
 			{title: "Open", homes: []home{big("file.open"), at("file.recent"), at("file.import"), at("file.importPandoc")},
-				more: []home{at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importStoryboarder"), at("file.openFolder"), at("versions.import")}},
+				more: []home{at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importStoryboarder"), at("file.openFolder"), at("versions.import"), at("file.receivePhone")}},
 			// Close and Quit ride in Save's group as icons in a row:
 			// labelled, they make the tab wider than 992 px
 			{title: "Save", homes: []home{big("file.save"), at("file.saveAs"), at("file.rename"), at("file.undoRename"),

@@ -1450,6 +1450,9 @@ func (w *MainWindow) updateTitle() {
 		title = "• " + title
 	}
 	w.fyneWindow.SetTitle(title)
+	if w.app != nil {
+		w.app.refreshTray(false) // tray.go
+	}
 	if w.headerBar != nil {
 		name := strings.TrimSuffix(title, " - Accolade")
 		if name == "Accolade" {

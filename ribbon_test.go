@@ -1124,7 +1124,7 @@ func TestGroupLauncher(t *testing.T) {
 			ids = append(ids, x.c.id)
 		}
 	}
-	if want := []string{"file.exportPDF", "file.exportShooting", "file.exportTreatment", "file.exportOutline", "file.exportBoards"}; !slices.Equal(ids, want) {
+	if want := []string{"file.exportPDF", "file.exportShooting", "file.exportTreatment", "file.exportOutline", "file.exportBoards", "file.sendPhone"}; !slices.Equal(ids, want) {
 		t.Errorf("More Output's commands: %q, want %q", ids, want)
 	}
 	if f, ok := c.Focused().(*ribbonButton); !ok || f.c == nil || f.c.id != "file.exportPDF" {

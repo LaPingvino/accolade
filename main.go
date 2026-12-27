@@ -21,7 +21,6 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
-	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 	"github.com/LaPingvino/lexington/cli"
@@ -50,6 +49,8 @@ type Application struct {
 	tomlEditors []*tomlEditor
 	// startJoin is the shared script the command line joins (join_link.go)
 	startJoin startJoin
+	// trayNames are the scripts the tray's menu names (tray.go)
+	trayNames []string
 }
 
 func NewApplication() *Application {
@@ -72,32 +73,8 @@ func NewApplication() *Application {
 func (app *Application) setupMetadata() {}
 
 func (app *Application) setupLifecycle() {
-	app.fyneApp.SetIcon(nil) // TODO: Set app icon
-
-	// Setup global shortcuts
-	if deskApp, ok := app.fyneApp.(desktop.App); ok {
-		deskApp.SetSystemTrayMenu(app.createSystemTrayMenu())
-	}
-}
-
-func (app *Application) createSystemTrayMenu() *fyne.Menu {
-	newWindow := fyne.NewMenuItem(T("New Window"), func() {
-		app.newWindow()
-	})
-
-	preferences := fyne.NewMenuItem(T("Preferences"), func() {
-		app.showPreferences()
-	})
-
-	about := fyne.NewMenuItem(T("About"), func() {
-		app.showAbout()
-	})
-
-	quit := fyne.NewMenuItem(T("Quit"), func() {
-		app.quit()
-	})
-
-	return fyne.NewMenu(T("Accolade"), newWindow, fyne.NewMenuItemSeparator(), preferences, about, fyne.NewMenuItemSeparator(), quit)
+	app.fyneApp.SetIcon(fyne.NewStaticResource("Icon.png", iconPNG))
+	app.setTray() // tray.go
 }
 
 func (app *Application) Run(args []string) {
@@ -205,6 +182,8 @@ func (app *Application) newWindow() *MainWindow {
 		}
 	}
 
+	app.refreshTray(false) // tray.go
+
 	// Set up window close handler
 	window.fyneWindow.SetOnClosed(func() {
 		app.onWindowClosed(window)
@@ -242,6 +221,7 @@ func (app *Application) onWindowClosed(window *MainWindow) {
 	}
 
 	// If no windows left (no .toml editor either), quit
+	app.refreshTray(false) // tray.go
 	if len(app.windows) == 0 && len(app.tomlEditors) == 0 {
 		app.fyneApp.Quit()
 	}

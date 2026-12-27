@@ -7,8 +7,9 @@ package main
 // Scripts in and out through a phone, with Google's Quick Share
 // (github.com/LaPingvino/quickshare): Receive from Phone makes this
 // machine visible to phones on the network and saves what they send;
-// Send to Phone sends the script as it is on screen. Kiosk mode's, where
-// no desktop gives a way to move files (kiosk.go).
+// Send to Phone sends the script as it is on screen. In front in kiosk
+// mode, where no desktop gives a way to move files (kiosk.go); elsewhere
+// in the tray (tray.go) and behind the File tab's ⋯.
 
 import (
 	"context"

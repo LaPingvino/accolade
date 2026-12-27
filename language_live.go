@@ -8,7 +8,6 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
-	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/widget"
 )
@@ -50,9 +49,7 @@ func (app *Application) switchLanguage(tag string) {
 	for _, w := range app.windows {
 		w.languageChanged(old, flipped)
 	}
-	if deskApp, ok := app.fyneApp.(desktop.App); ok && !inBrowser {
-		deskApp.SetSystemTrayMenu(app.createSystemTrayMenu())
-	}
+	app.refreshTray(true) // tray.go
 	for _, e := range app.tomlEditors {
 		if e.win != nil {
 			retranslate(e.win.Content(), old, flipped)

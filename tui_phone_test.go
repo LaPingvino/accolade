@@ -41,13 +41,13 @@ func phoneKiosk(t *testing.T) {
 	t.Cleanup(func() { kioskMode = was })
 }
 
-// Send to Phone in a terminal: in kiosk mode only; the phones found are
+// Send to Phone in a terminal: in kiosk mode or not; the phones found are
 // listed, Enter on one sends the script as it is on screen, the PIN and
 // the end said.
 func TestTUISendToPhone(t *testing.T) {
 	m, s := newTestTUI(t, "INT. BARN - DAY\n\nRain.\n", "standard", 80, 24)
-	if cmd("file.sendPhone").applies(m.t.cmdEnv()) {
-		t.Error("Send to Phone outside kiosk mode")
+	if !cmd("file.sendPhone").applies(m.t.cmdEnv()) {
+		t.Error("no Send to Phone outside kiosk mode")
 	}
 	phoneKiosk(t)
 	if !cmd("file.sendPhone").applies(m.t.cmdEnv()) {
