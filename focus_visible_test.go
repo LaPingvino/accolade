@@ -105,6 +105,7 @@ func invisibleFocus(c fyne.Canvas) []string {
 
 // Everything Tab reaches shows that it has the focus.
 func TestFocusIsVisible(t *testing.T) {
+	longTest(t)
 	if raceDetector {
 		// Under -race on CI's Linux runner the search bar's and outline's
 		// focus never shows in the captures (2026-11-20, even after waiting

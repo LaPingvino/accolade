@@ -243,6 +243,7 @@ func TestDockKeyboard(t *testing.T) {
 // tabs in front of each row, the hide buttons, the panes; on a phone the
 // sheet's row too.
 func TestDockFocusVisible(t *testing.T) {
+	longTest(t)
 	if raceDetector {
 		t.Skip("pixel capture of focus: checked by the runs without -race (as TestFocusIsVisible)")
 	}

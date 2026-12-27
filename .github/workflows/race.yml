@@ -1,0 +1,52 @@
+name: Race detector
+
+# The whole suite under -race takes some 40 minutes, so not on every push:
+# each night if main changed that day, for a release's tag, and by hand
+# (Actions > Race detector > Run workflow, on any branch).
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: race-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  race:
+    name: Race detector (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Anything new since last night?
+        id: new
+        run: |
+          if [ "${{ github.event_name }}" = schedule ] && [ -z "$(git log -1 --since='25 hours ago' --format=%h)" ]; then
+            echo "nothing new: no run"
+          else
+            echo "run=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-go@v7
+        if: steps.new.outputs.run
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install Fyne build dependencies
+        if: steps.new.outputs.run
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev wayland-protocols poppler-utils
+
+      - name: Test with the race detector
+        if: steps.new.outputs.run
+        env:
+          CGO_ENABLED: "1"
+        run: go test -count=1 -timeout 60m -race -skip 'Focus(Is)?Visible$' ./... # the root package alone peaks at ~1.5 GB under -race, the others at most 225 MB (measured locally; past 9 GB before the Fyne shaper fix)

@@ -603,6 +603,7 @@ func TestUndoRenameKeepsOthersSettings(t *testing.T) {
 
 // Everything Tab reaches in both dialogs shows its focus.
 func TestSaveAsFocusVisible(t *testing.T) {
+	longTest(t)
 	if raceDetector {
 		t.Skip("pixel capture of focus: checked by the runs without -race")
 	}

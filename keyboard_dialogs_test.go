@@ -316,6 +316,7 @@ var focusDialogs = []string{"production.renumber", "production.unlockNumbers", "
 // a desktop and a phone (the views and panes are TestFocusIsVisible's
 // and TestDockFocusVisible's).
 func TestDialogsFocusVisible(t *testing.T) {
+	longTest(t)
 	if raceDetector {
 		t.Skip("pixel capture of focus: checked by the runs without -race (as TestFocusIsVisible)")
 	}

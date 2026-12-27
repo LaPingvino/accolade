@@ -709,6 +709,7 @@ func TestStripboardNarrow(t *testing.T) {
 
 // Everything Tab reaches on the board shows its focus.
 func TestStripboardFocusVisible(t *testing.T) {
+	longTest(t)
 	holdUI(t)
 	if raceDetector {
 		t.Skip("pixel capture of focus: checked by the runs without -race")

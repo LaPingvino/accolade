@@ -485,6 +485,7 @@ func TestProductionPaneScreenshots(t *testing.T) {
 
 // Everything Tab reaches in the pane shows its focus.
 func TestProductionFocusVisible(t *testing.T) {
+	longTest(t)
 	holdUI(t)
 	if raceDetector {
 		t.Skip("pixel capture of focus: checked by the runs without -race")

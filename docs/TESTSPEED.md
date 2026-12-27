@@ -211,3 +211,24 @@ not changed here):
 Also seen, in Lexington (changes go there first): `pdf.AddFont` parses
 the fonts again for every report and measure (`charactersPane.read` →
 `scriptReport` → `PDFWriter.Measure`), ~3–5 s over the run.
+
+## CI, 2026-12-27
+
+An hour or more a push, measured from the runs of 21 to 24 December:
+
+| job | step | before |
+|---|---|---|
+| Windows | Test | 30 to 71 min, of which 10 are the tests |
+| Linux | Test | 3 to 6 min |
+| Linux | race detector | 22 to 40 min |
+| macOS | Test | 9 to 16 min |
+| each | the focus tests | 1 to 3 min |
+
+- The rest of Windows' Test comes after or around the tests, and the focus
+  step, the same program with `-count=1`, has none of it: without the flag
+  Go keeps a result for a next run and looks at every file the tests
+  touched to do so. `-count=1` now.
+- The race detector has a workflow of its own (race.yml): each night main
+  changed, for a release's tag, and by hand.
+- The focus tests are off by default on a developer's machine
+  (`ACCOLADE_LONG=1`, long_test.go); CI runs them on every push.

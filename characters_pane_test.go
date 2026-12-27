@@ -515,6 +515,7 @@ func TestDockSheetOneRow(t *testing.T) {
 // character opened (its buttons and fields); on a phone, the sheet's row
 // with every pane shown, its More button and each tab the arrows reach.
 func TestCharactersFocusVisible(t *testing.T) {
+	longTest(t)
 	if raceDetector {
 		t.Skip("pixel capture of focus: checked by the runs without -race (as TestFocusIsVisible)")
 	}

@@ -8,7 +8,16 @@ so `main` gets nothing that has not passed the whole suite.
 Run the whole suite, as CI does, not only the tests near the change:
 
     go vet -tags accessibility ./...
-    go test -timeout 45m -tags accessibility ./...
+    go test -count=1 -timeout 45m -tags accessibility ./...
+
+A few long tests (that the focus is visible, pixel by pixel) are off by
+default; for a change to a dialog, a pane, a widget or the theme, run them
+too, as CI always does:
+
+    ACCOLADE_LONG=1 go test -count=1 -run 'Focus(Is)?Visible$' .
+
+The race detector runs at night and for releases (race.yml); start it by
+hand on a branch that changes background work.
 
 Many checks look at the whole repository, not at your package: every
 command (its TUI mark, Fun line, keyboard reach), every interface string,

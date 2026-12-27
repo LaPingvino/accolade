@@ -335,6 +335,7 @@ func isShown(w *MainWindow, o fyne.CanvasObject) bool {
 // Everything Tab reaches over the pages shows that it has the focus, the
 // pages too (a frame), on the desktop and on a phone.
 func TestPageViewFocusVisible(t *testing.T) {
+	longTest(t)
 	if raceDetector {
 		t.Skip("pixel capture of focus: checked by the runs without -race (as TestFocusIsVisible)")
 	}

@@ -660,6 +660,7 @@ func TestRibbonKeyboard(t *testing.T) {
 
 // Every tab and button shows when it has the focus.
 func TestRibbonFocusVisible(t *testing.T) {
+	longTest(t)
 	w, _ := scriptWindow(t, revScript)
 	ribbonOnFor(t, w)
 	w.fyneWindow.Resize(fyne.NewSize(1200, 700))
