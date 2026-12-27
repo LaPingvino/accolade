@@ -75,6 +75,9 @@ func TestMain(m *testing.M) {
 		return env
 	}
 	os.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	// Lexington's settings were read before all this, as the program started,
+	// from the real home: again, from the empty one (settings_random_test.go)
+	reloadLexingtonSettings()
 	// no phones looked for or answered (phone_transfer.go): a dialog opened
 	// by a test finds nothing and touches nothing until it is closed. The
 	// search never comes back on its own: the keyboard audit hides dialogs

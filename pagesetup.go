@@ -117,7 +117,7 @@ func pageSetupOf(s *Settings) pageSetup {
 		colorBlock:     s.GetBoolean("export-color-block"),
 		colorTint:      s.GetBoolean("export-color-tint"),
 		colorPatterns:  s.GetBoolean("export-color-patterns"),
-		pagination:     s.GetString("export-pagination"),
+		pagination:     keptPagination(s.GetString("export-pagination")),
 		revisions:      s.GetBoolean("export-revisions"),
 		revisedOnly:    s.GetBoolean(revisedOnlyPref),
 		pageColours:    s.GetBoolean("export-page-colours"),

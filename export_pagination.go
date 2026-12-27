@@ -22,6 +22,16 @@ var paginationChoices = []struct{ label, value string }{
 	{TL("Some:"), "some"},
 }
 
+// keptPagination is the setting's value, the script format's own for one
+// Lexington does not know (a settings file edited by hand, or another
+// version's): it would stop every export.
+func keptPagination(value string) string {
+	if _, err := rules.ParsePagination(value); err != nil {
+		return ""
+	}
+	return value
+}
+
 // paginationWidgets makes the page breaks' choice and its parts.
 func (p *pageSetupDlg) paginationWidgets() fyne.CanvasObject {
 	var labels []string
