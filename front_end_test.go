@@ -35,6 +35,8 @@ func TestChooseTUI(t *testing.T) {
 		{"macOS over ssh", frontEnv{goos: "darwin", getenv: env("SSH_CONNECTION", "10.0.0.2 5000 10.0.0.1 22"), terminal: true}, true, true},
 		{"macOS over ssh with X", frontEnv{goos: "darwin", getenv: env("SSH_TTY", "/dev/ttys001", "DISPLAY", "localhost:10.0"), terminal: true}, false, false},
 		{"windows over ssh, piped", frontEnv{goos: "windows", getenv: env("SSH_TTY", "x"), terminal: false}, false, true},
+		{"plan 9, in rio", frontEnv{goos: "plan9", getenv: env(), terminal: true, displayWorks: works}, false, false},
+		{"plan 9, no screen", frontEnv{goos: "plan9", getenv: env(), terminal: true, displayWorks: refused}, true, true},
 		{"windows desktop", frontEnv{goos: "windows", getenv: env(), terminal: true}, false, false},
 	} {
 		tui, say := chooseTUI(c.e)

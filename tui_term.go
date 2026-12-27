@@ -62,6 +62,10 @@ func startsInTerminal(tui, gui bool) (bool, string) {
 // DISPLAY takes a connection: its socket, or X's TCP port (an SSH
 // session's forwarded one), tried for a moment.
 func displayReachable() bool {
+	if runtime.GOOS == "plan9" { // rio's window, or the screen itself
+		_, err := os.Stat("/dev/draw/new")
+		return err == nil
+	}
 	dial := func(network, addr string) bool {
 		c, err := net.DialTimeout(network, addr, 2*time.Second)
 		if err == nil {

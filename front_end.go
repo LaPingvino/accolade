@@ -40,6 +40,8 @@ func chooseTUI(e frontEnv) (bool, string) {
 	case "darwin", "windows": // a display always, but not to an SSH session
 		usable = display || e.getenv("SSH_CONNECTION") == "" && e.getenv("SSH_TTY") == ""
 	case "js", "android", "ios":
+	case "plan9": // no variable names it: /dev/draw is there or it is not
+		usable = e.displayWorks == nil || e.displayWorks()
 	default:
 		usable = display && (e.displayWorks == nil || e.displayWorks())
 	}

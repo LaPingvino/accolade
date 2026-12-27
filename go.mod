@@ -81,6 +81,6 @@ require (
 	golang.org/x/time v0.14.0 // indirect
 )
 
-replace fyne.io/fyne/v2 => github.com/LaPingvino/fyne/v2 v2.8.2-0.20261221002451-a69e65e769b3 // filekinds a69e65e7 (on 169e152b): a menu scrolls its active item into view, so the keyboard reaches a clamped menu's last items (Quit)
+replace fyne.io/fyne/v2 => github.com/LaPingvino/fyne/v2 v2.8.2-0.20261227234358-66e074e942ca // plan9-gdi 66e074e9 (on filekinds a69e65e7): Plan 9, Windows without OpenGL (tag gdi), the tray's menu set last stays
 
 replace github.com/fyne-io/glfw-js => github.com/LaPingvino/glfw-js v0.4.1-0.20261130023602-79e1e69f3306 // null-context 79e1e69
