@@ -1,6 +1,6 @@
 # Accolade
 
-**Try it in your browser:** [lapingvino.github.io/accolade](https://lapingvino.github.io/accolade/), the same editor, with nothing to install; your scripts stay on your computer.
+**Try it in your browser:** [lapingvino.github.io/accolade/web](https://lapingvino.github.io/accolade/web/), the same editor, with nothing to install; your scripts stay on your computer.
 
 ![The script with the ribbon, its pages beside it](screenshots/main.png)
 *Writing: the ribbon over the script, its pages beside it in the preview, following each edit.*

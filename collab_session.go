@@ -33,7 +33,7 @@ import (
 // join, send and take edits, see who is here and leave through this code.
 
 // webVersion is the published web version, the link's page from the desktop.
-const webVersion = "https://lapingvino.github.io/accolade/"
+const webVersion = "https://lapingvino.github.io/accolade/web/"
 
 // shareLink is the link for a key: the web version's page (in the
 // browser this page itself, wherever it is served); the desktop app

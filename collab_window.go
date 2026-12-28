@@ -324,7 +324,7 @@ func (w *MainWindow) sharedKey() collab.Key {
 // joinDialog joins a shared script by its link or key.
 func (w *MainWindow) joinDialog() {
 	entry := widget.NewEntry()
-	entry.SetPlaceHolder(T("https://lapingvino.github.io/accolade/#k=…"))
+	entry.SetPlaceHolder(T("https://lapingvino.github.io/accolade/web/#k=…"))
 	dialog.ShowForm(T("Join a Shared Script"), T("Join"), T("Cancel"),
 		[]*widget.FormItem{widget.NewFormItem(T("Link or key"), entry)}, func(ok bool) {
 			if ok {

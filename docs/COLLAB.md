@@ -18,7 +18,7 @@ necessary"), so the decisions below were made, and the first part built, without
   - `Network`: peers find each other through public WebTorrent trackers and talk over WebRTC data channels
     (pion on the desktop, the browser's own in the web version).
 - **collab_window.go** ties a window to a Session. Collaboration > Edit Together… makes a key and shows the link
-  `https://lapingvino.github.io/accolade/#k=<key>`. The fragment never goes to a server. Join a Shared Script…
+  `https://lapingvino.github.io/accolade/web/#k=<key>`. The fragment never goes to a server. Join a Shared Script…
   takes the link or the bare key. The web version opened with `#k=` joins by itself.
 - The editor's change goes to the Doc as ops (`shareEdit`). A peer's ops change the editor where they apply, and the
   cursor moves with the text (`applyRemote`). Each change goes into the window's Changes history under the

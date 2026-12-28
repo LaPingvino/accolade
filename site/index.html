@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accolade — a Fountain screenplay editor</title>
+<meta name="description" content="Accolade is a distraction-free Fountain editor for screenwriters: native on Windows, Linux and macOS, in the terminal, and in your browser. Your scripts stay on your computer.">
+<link rel="icon" href="web/icon-192.png">
+<style>
+:root { color-scheme: light dark; --bg:#fdfcf9; --fg:#1c1a17; --muted:#5c564c; --accent:#b23c06; --card:#f3efe6; --line:#ddd5c4; }
+@media (prefers-color-scheme: dark) { :root { --bg:#171512; --fg:#ece7dc; --muted:#a89f8f; --accent:#f0834c; --card:#221f1a; --line:#3a352c; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.55 Georgia, 'Times New Roman', serif; }
+main { max-width: 62rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+h1 { font-size: clamp(2.4rem, 7vw, 4rem); margin: 1rem 0 .25rem; letter-spacing:.01em; }
+h2 { font-size: 1.6rem; margin: 2.5rem 0 .75rem; }
+.tagline { font-size: clamp(1.15rem, 3vw, 1.45rem); color: var(--muted); margin: 0 0 1.5rem; max-width: 42rem; }
+.actions { display:flex; flex-wrap:wrap; gap:.75rem; margin: 1.5rem 0; }
+.actions a { font-family: system-ui, sans-serif; font-weight:600; text-decoration:none; padding:.8rem 1.3rem; border-radius:.6rem; border:2px solid var(--accent); color:var(--accent); }
+.actions a.primary { background:var(--accent); color:#fff; }
+@media (prefers-color-scheme: dark) { .actions a.primary { color:#171512; } }
+img.shot { width:100%; height:auto; border:1px solid var(--line); border-radius:.6rem; }
+figure { margin: 1.5rem 0; }
+figcaption { color: var(--muted); font-style: italic; margin-top:.4rem; }
+.grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap:1rem; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:.6rem; padding:1rem 1.1rem; }
+.card h3 { margin:.1rem 0 .4rem; font-size:1.1rem; }
+.card p { margin:0; color:var(--muted); }
+.video { position:relative; aspect-ratio:16/9; background:#000; border-radius:.6rem; overflow:hidden; }
+.video button { position:absolute; inset:0; width:100%; border:0; background:#1c1a17; color:#f5efe2; font:600 1.1rem system-ui, sans-serif; cursor:pointer; }
+.video iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+table.downloads { width:100%; border-collapse:collapse; font-family:system-ui, sans-serif; font-size:.98rem; }
+table.downloads td, table.downloads th { text-align:left; padding:.55rem .5rem; border-bottom:1px solid var(--line); }
+a { color: var(--accent); }
+footer { margin-top:3rem; color:var(--muted); border-top:1px solid var(--line); padding-top:1rem; }
+.small { color:var(--muted); font-size:.95rem; }
+</style>
+<script>
+// Shared-script links made before the web version moved under /web/
+// carry their key in the fragment of this page: hand them on.
+if (location.hash.startsWith("#k=")) location.replace("web/" + location.hash);
+</script>
+</head>
+<body>
+<main>
+<h1>Accolade</h1>
+<p class="tagline">A distraction-free Fountain editor for screenwriters. Write the script as plain text; Accolade keeps its pages, structure and production beside it. Your scripts stay on your computer.</p>
+<div class="actions">
+<a class="primary" href="web/">Try it in your browser</a>
+<a href="#download">Download</a>
+<a href="help/">Help</a>
+<a href="https://github.com/LaPingvino/accolade">GitHub</a>
+</div>
+
+<figure>
+<img class="shot" src="screenshots/main.png" alt="Accolade writing view: the ribbon over the script, its formatted pages beside it">
+<figcaption>Writing: the ribbon over the script, its pages beside it in the preview, following each edit.</figcaption>
+</figure>
+
+<h2>See it</h2>
+<div class="video" id="video">
+<button type="button" id="video-play">▶ Watch Accolade in use (YouTube)</button>
+</div>
+<p class="small">The video loads from YouTube only when you press play.</p>
+
+<h2>What it does</h2>
+<div class="grid">
+<div class="card"><h3>Fountain first</h3><p>Your script is plain Fountain text — readable in any editor, decades from now. Accolade colours each element, previews the printed page, and exports PDF, HTML and Final Draft (FDX), and imports them back, scanned PDFs included.</p></div>
+<div class="card"><h3>Structure beside the script</h3><p>Scenes on cards with their synopses, grouped in sequences, the outline beside. Move parts of the script as units and it stays well-formed.</p></div>
+<div class="card"><h3>Adapting a story</h3><p>The source story as Markdown beside the script, the passages a scene was made from lit. Markdown documents get the same editor, outline and pages.</p></div>
+<div class="card"><h3>Production</h3><p>Breakdown and shooting schedule kept beside the script, found again in the text by their words however it was edited since.</p></div>
+<div class="card"><h3>Everywhere you write</h3><p>Native on Windows, Linux and macOS, a full terminal version for SSH and small screens, and this web version — the same editor, nothing to install.</p></div>
+<div class="card"><h3>Your language, your direction</h3><p>Scene headings in your language's words, right-to-left scripts in the editor and on the page, and a Table Read that reads the scene line by line.</p></div>
+<div class="card"><h3>Write together</h3><p>Edit Together shares a script by link; the key travels in the link's fragment and never goes to a server.</p></div>
+<div class="card"><h3>Keyboard, your way</h3><p>Standard, Vim and Helix key bindings, an ex command line whose options complete and are documented to read, and a cheat sheet for every mode.</p></div>
+</div>
+
+<figure>
+<img class="shot" src="screenshots/structure.png" alt="Accolade structure view: scene cards with synopses and the outline">
+<figcaption>Structure: the scenes on cards with their synopses, grouped in sequences, the outline beside.</figcaption>
+</figure>
+<figure>
+<img class="shot" src="screenshots/script-ar.png" alt="A script in Arabic, right to left, in the editor and on the page">
+<figcaption>A script in Arabic, right to left, in the editor and on the page.</figcaption>
+</figure>
+
+<h2 id="download">Download</h2>
+<p id="release-line">The latest release, for every platform:</p>
+<table class="downloads">
+<thead><tr><th>Platform</th><th>Download</th><th>Size</th></tr></thead>
+<tbody id="downloads">
+<tr><td colspan="3">Loading the latest release… if this stays, <a href="https://github.com/LaPingvino/accolade/releases/latest">get it on GitHub</a>.</td></tr>
+</tbody>
+</table>
+<p class="small">On Arch Linux, Accolade is in the AUR as <a href="https://aur.archlinux.org/packages/accolade">accolade</a>. Every release, with its notes, is on <a href="https://github.com/LaPingvino/accolade/releases">GitHub releases</a>. Accolade is free software under the MIT licence or the GNU GPL version 3 or later, as you choose.</p>
+
+<footer>
+<p><a href="web/">Web version</a> · <a href="help/">Help</a> · <a href="https://github.com/LaPingvino/accolade">Source on GitHub</a> · <a href="https://github.com/LaPingvino/accolade/issues">Report a problem</a></p>
+</footer>
+</main>
+<script>
+// The one place the video is named.
+const YOUTUBE_VIDEO_ID = "TfWi1agan10";
+document.getElementById("video-play").addEventListener("click", () => {
+  const f = document.createElement("iframe");
+  f.src = "https://www.youtube-nocookie.com/embed/" + YOUTUBE_VIDEO_ID + "?autoplay=1&rel=0";
+  f.title = "Accolade in use (YouTube)";
+  f.allow = "accelerometer; autoplay; encrypted-media; picture-in-picture";
+  f.allowFullscreen = true;
+  document.getElementById("video").replaceChildren(f);
+});
+
+// Downloads always name the latest release's own assets.
+const LABELS = [
+  [/Setup\.exe$/, "Windows — installer"],
+  [/windows.*portable/, "Windows — portable zip"],
+  [/macos-arm64/, "macOS — Apple silicon"],
+  [/macos-amd64/, "macOS — Intel"],
+  [/\.AppImage$/, "Linux — AppImage"],
+  [/linux.*\.tar\.xz$/, "Linux — tarball"],
+  [/plan9/, "Plan 9"],
+];
+fetch("https://api.github.com/repos/LaPingvino/accolade/releases/latest")
+  .then(r => r.json())
+  .then(rel => {
+    document.getElementById("release-line").textContent =
+      "The latest release is " + rel.tag_name + ", for every platform:";
+    const rows = [];
+    for (const [re, label] of LABELS) {
+      const a = rel.assets.find(x => re.test(x.name));
+      if (a) rows.push(`<tr><td>${label}</td><td><a href="${a.browser_download_url}">${a.name}</a></td><td>${(a.size/1048576).toFixed(0)} MB</td></tr>`);
+    }
+    if (rows.length) document.getElementById("downloads").innerHTML = rows.join("");
+  })
+  .catch(() => {});
+</script>
+</body>
+</html>
