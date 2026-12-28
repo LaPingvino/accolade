@@ -91,12 +91,12 @@ type vim struct {
 	cueSel               [2]int // helix: the cue mic or mac selected last (from, to)
 	visualUnit           [3]int // vim: the unit vas selected (kind, anchor, visual cursor)
 	lastVisual           [3]int // vim: the last visual selection (mode, anchor, visual cursor), for gv
-	// exKept is the visual selection ':' kept for the command line, and
-	// exKeptAt its start: the line put away with nothing done to it,
-	// the next key finds it as it was and drops it, the cursor at its
-	// start, as vim's (gv brings it back)
-	exKept   []buffer.Span
-	exKeptAt int
+	// exKept is the visual selection ':' kept for the command line,
+	// exKeptAt its start and exKeptRev the text's revision then: the
+	// next key drops what is left of it, as vim's (gv brings it back)
+	exKept    []buffer.Span
+	exKeptAt  int
+	exKeptRev uint64
 	// blockCol is block visual's wanted column (vim's curswant): j and k
 	// keep it through a short line, and the block's edge is there
 	blockCol    int
@@ -220,19 +220,33 @@ func (v *vim) key(k *fyne.KeyEvent) bool {
 	return false // arrows and the like do what they do
 }
 
-// dropKept drops the selection ':' kept (exKept) if it is still as it
-// was: the command line put away, or a command that left it so. A
-// selection changed since (a command's, the mouse's, Shift+keys') stays.
+// dropKept drops the selection ':' kept (exKept), as vim's normal mode
+// has none: still as it was (the command line put away), the cursor at
+// its start; after a command that changed the text (:bold, :cut left a
+// caret a row), at the first of what it left. A selection made since
+// with the text as it was (Shift+keys, the mouse, a command that
+// selects) stays, for the next command or operator.
 func (v *vim) dropKept() {
 	kept := v.exKept
 	if kept == nil {
 		return
 	}
 	v.exKept = nil
-	if v.mode != vimNormal || !slices.Equal(v.e.Buffer().Spans(), kept) {
+	b := v.e.Buffer()
+	if v.mode != vimNormal {
 		return
 	}
-	v.e.Navigate(func(b *buffer.Buffer) { b.SetCursor(min(v.exKeptAt, b.Len()), false) })
+	spans := b.Spans()
+	switch {
+	case slices.Equal(spans, kept):
+		v.e.Navigate(func(b *buffer.Buffer) { b.SetCursor(min(v.exKeptAt, b.Len()), false) })
+	case b.Rev() != v.exKeptRev && (len(spans) > 1 || b.HasSelection()):
+		at := spans[0].Start()
+		for _, sp := range spans {
+			at = min(at, sp.Start())
+		}
+		v.e.Navigate(func(b *buffer.Buffer) { b.SetCursor(at, false) })
+	}
 }
 
 // blockWanted reports whether Ctrl+V is vim's blockwise visual here
@@ -918,7 +932,7 @@ func (v *vim) visualKey(r rune) {
 		t := []rune(v.e.Text())
 		lines := v.visualLines(t)
 		v.lastVisual = [3]int{int(v.mode), v.anchor, v.vcur}
-		v.exKept, v.exKeptAt = v.e.Buffer().Spans(), min(v.anchor, v.vcur)
+		v.exKept, v.exKeptAt, v.exKeptRev = v.e.Buffer().Spans(), min(v.anchor, v.vcur), v.e.Buffer().Rev()
 		if v.mode == vimVisualBlock {
 			for _, sp := range v.exKept {
 				v.exKeptAt = min(v.exKeptAt, sp.Start())
