@@ -15,7 +15,8 @@ translation is fine and a regional variant need not repeat its parent.
 ```
 
 - `draft: true` = machine-drafted, waiting for a native speaker's
-  check; the switcher says so.
+  check. The page's translate section says so; the switcher never
+  does — a language is named as itself, not as a draft.
 - Keep `%s` where English has it; product names stay as they are.
 - Match the app's words: `i18n/<tag>.toml` at the repo root is the
   interface in the same language.

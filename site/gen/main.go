@@ -149,7 +149,10 @@ func render(tmpl string, strings_ map[string]string, special map[string]string) 
 const siteBase = "https://lapingvino.github.io/accolade/"
 
 // switcher is the language menu: a details element, no JavaScript.
-// hrefFor names another language's page relative to this one.
+// hrefFor names another language's page relative to this one. A
+// language is named as itself, full stop: that its translation is
+// machine-drafted (Meta.Draft) is said in the translate section and
+// the i18n README, never in the language's name.
 func switcher(locales map[string]*locale, tags []string, current string, hrefFor func(tag string) string) string {
 	var b strings.Builder
 	cur := locales[current]
@@ -161,12 +164,8 @@ func switcher(locales map[string]*locale, tags []string, current string, hrefFor
 		if t == current {
 			curAttr = ` aria-current="true"`
 		}
-		draft := ""
-		if l.Meta.Draft {
-			draft = " · draft"
-		}
-		fmt.Fprintf(&b, `<a href="%s" hreflang="%s" lang="%s"%s>%s%s</a>`,
-			hrefFor(t), t, t, curAttr, html.EscapeString(l.Meta.Name), draft)
+		fmt.Fprintf(&b, `<a href="%s" hreflang="%s" lang="%s"%s>%s</a>`,
+			hrefFor(t), t, t, curAttr, html.EscapeString(l.Meta.Name))
 	}
 	b.WriteString(`</div></details>`)
 	return b.String()

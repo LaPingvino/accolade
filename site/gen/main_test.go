@@ -72,6 +72,12 @@ func TestRenderEveryLocale(t *testing.T) {
 			if !strings.Contains(string(b), "langswitch") {
 				t.Errorf("%s %s: no language switcher", tag, page)
 			}
+			// A language is named as itself in the switcher: its
+			// machine-drafted status belongs in the translate
+			// section, never in the language's name.
+			if strings.Contains(string(b), "· draft</a>") {
+				t.Errorf("%s %s: switcher marks a language draft", tag, page)
+			}
 		}
 	}
 	ar, _ := os.ReadFile(filepath.Join(out, "ar", "index.html"))
