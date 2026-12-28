@@ -13,21 +13,45 @@ import (
 
 // WriteSite writes every page and cheat sheet as a web page into dir
 // (<slug>.html; index.html the contents), for the given version of
-// Accolade: what the browser version publishes at /help/.
+// Accolade: what the browser version publishes at /help/. Every
+// interface language gets its own folder (dir/<tag>/), translated
+// where a translation exists and visibly English where not yet.
 func WriteSite(dir, version string) error {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
-	for _, p := range All() {
-		page, err := HTML(p, version, false)
-		if err != nil {
+	for _, lang := range SiteLanguages {
+		d := dir
+		if lang != "en" {
+			d = filepath.Join(dir, lang)
+		}
+		if err := os.MkdirAll(d, 0o755); err != nil {
 			return err
 		}
-		if err := os.WriteFile(filepath.Join(dir, p.Slug+".html"), page, 0o644); err != nil {
-			return err
+		for _, slug := range append(append([]string{}, pageSlugs...), cheatSlugs...) {
+			p, _ := GetIn(slug, lang)
+			page, err := HTMLIn(p, version, false, lang)
+			if err != nil {
+				return err
+			}
+			if err := os.WriteFile(filepath.Join(d, slug+".html"), page, 0o644); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
+}
+
+// FountainSheetBody is the cheat sheet's body HTML, for the site
+// generator's /fountain/ pages in every language.
+func FountainSheetBody() (string, error) {
+	p := must("cheat-fountain")
+	body, err := Body(p)
+	if err != nil {
+		return "", err
+	}
+	body = helpHrefRE.ReplaceAllString(body, `href="../help/$1"`)
+	if i := strings.Index(body, "<h2"); i >= 0 {
+		body = body[i:]
+	}
+	return body, nil
 }
 
 var helpHrefRE = regexp.MustCompile(`href="([a-z0-9-]+\.html[^"]*)"`)

@@ -47,6 +47,10 @@ type Page struct {
 	Title    string
 	Cheat    bool // a cheat sheet: one screen, printable as a card
 	Markdown string
+	Lang     string // the language shown ("en" unless GetIn found a translation)
+	// Translated is false when English is shown for another language:
+	// the fallback is visible, never silent.
+	Translated bool
 }
 
 // The pages in the order the Help menu and the contents list them.
@@ -420,31 +424,82 @@ func swatches(s string) string {
 // the version it is for; as a card (card), a cheat sheet to print on one
 // page.
 func HTML(p Page, version string, card bool) ([]byte, error) {
+	lang := p.Lang
+	if lang == "" {
+		lang = "en"
+	}
+	return HTMLIn(p, version, card, lang)
+}
+
+// HTMLIn is HTML for a reader of lang: the contents in lang, a language
+// switcher, and a visible note when the page itself fell back to
+// English. Online, English lives at help/, other languages at
+// help/<tag>/.
+func HTMLIn(p Page, version string, card bool, lang string) ([]byte, error) {
 	body, err := Body(p)
 	if err != nil {
 		return nil, err
 	}
 	var b bytes.Buffer
 	esc := html.EscapeString
-	fmt.Fprintf(&b, "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">\n"+
+	dir := "ltr"
+	if RTL(lang) {
+		dir = "rtl"
+	}
+	fmt.Fprintf(&b, "<!doctype html>\n<html lang=\"%s\" dir=\"%s\"><head><meta charset=\"utf-8\">\n"+
 		"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"+
-		"<title>%s · Accolade Help</title>\n<style>%s</style>\n</head>\n", esc(p.Title), style)
+		"<title>%s · Accolade Help</title>\n<style>%s</style>\n</head>\n", lang, dir, esc(p.Title), style)
 	if card {
 		fmt.Fprintf(&b, "<body class=\"card\">\n<main>\n%s</main>\n<footer>Accolade %s · %s</footer>\n</body></html>\n",
 			body, esc(version), esc(URL(p.Slug, "", "")))
 		return b.Bytes(), nil
 	}
-	b.WriteString("<body>\n<nav><a class=\"home\" href=\"../\">Accolade</a> · <a class=\"home\" href=\"index.html\">Help</a>\n<ul>")
-	for _, q := range Pages()[1:] {
+	up := "../" // from help/ to the site root
+	langHref := func(t string) string {
+		if lang == "en" {
+			if t == "en" {
+				return p.Slug + ".html"
+			}
+			return t + "/" + p.Slug + ".html"
+		}
+		if t == "en" {
+			return "../" + p.Slug + ".html"
+		}
+		return "../" + t + "/" + p.Slug + ".html"
+	}
+	if lang != "en" {
+		up = "../../"
+	}
+	fmt.Fprintf(&b, "<body>\n<nav><a class=\"home\" href=\"%s\">Accolade</a> · <a class=\"home\" href=\"index.html\">Help</a>\n", up)
+	b.WriteString("<p class=\"langs\">🌐 ")
+	for i, t := range SiteLanguages {
+		if i > 0 {
+			b.WriteString(" · ")
+		}
+		cur := ""
+		if t == lang {
+			cur = ` aria-current="true"`
+		}
+		fmt.Fprintf(&b, "<a href=\"%s\" hreflang=\"%s\" lang=\"%s\"%s>%s</a>",
+			langHref(t), t, t, cur, esc(LanguageName[t]))
+	}
+	b.WriteString("</p>\n<ul>")
+	for _, q := range PagesIn(lang)[1:] {
 		fmt.Fprintf(&b, "<li><a href=\"%s.html\"%s>%s</a></li>", q.Slug, current(p, q), esc(q.Title))
 	}
 	b.WriteString("</ul>\n<p class=\"group\">Cheat sheets</p><ul>")
-	for _, q := range Cheats() {
+	for _, q := range CheatsIn(lang) {
 		fmt.Fprintf(&b, "<li><a href=\"%s.html\"%s>%s</a></li>", q.Slug, current(p, q), esc(q.Title))
 	}
-	fmt.Fprintf(&b, "</ul>\n<p><a href=\"../fountain/\">Fountain cheat sheet</a></p>\n<p><a href=\"../\">Open Accolade in the browser</a></p></nav>\n<main>\n"+
-		"<p class=\"version\" id=\"version\" data-version=\"%s\">This is the help for Accolade %s.</p>\n%s</main>\n"+
-		"<script>%s</script>\n</body></html>\n", esc(version), esc(version), body, versionScript)
+	note := ""
+	if !p.Translated && lang != "en" {
+		note = "<p class=\"version\">This page is not translated yet, so it is shown in English. " +
+			"Translations are welcome: <a href=\"" + Issues + "\">send one to the bug tracker</a>, " +
+			"in any plain format.</p>\n"
+	}
+	fmt.Fprintf(&b, "</ul>\n<p><a href=\"%sfountain/\">Fountain cheat sheet</a></p>\n<p><a href=\"%s\">Open Accolade in the browser</a></p></nav>\n<main>\n"+
+		"<p class=\"version\" id=\"version\" data-version=\"%s\">This is the help for Accolade %s.</p>\n%s%s</main>\n"+
+		"<script>%s</script>\n</body></html>\n", up, up, esc(version), esc(version), note, body, versionScript)
 	return b.Bytes(), nil
 }
 

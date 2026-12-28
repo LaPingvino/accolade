@@ -135,7 +135,10 @@ func TestSite(t *testing.T) {
 				file = name
 			}
 			if _, ok := pages[file]; !ok {
-				t.Errorf("%s: link %q to no page", name, h)
+				// A language switcher link: the file must exist.
+				if _, err := os.Stat(filepath.Join(dir, file)); err != nil {
+					t.Errorf("%s: link %q to no page", name, h)
+				}
 			} else if anchor != "" && !ids[file][anchor] {
 				t.Errorf("%s: link %q to no id", name, h)
 			}

@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{lang}}" dir="{{dir}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Accolade — a Fountain screenplay editor</title>
-<meta name="description" content="Accolade is a distraction-free Fountain editor for screenwriters: native on Windows, Linux, macOS and Plan 9, in the terminal, and in your browser. Your scripts stay on your computer.">
-<link rel="icon" href="web/icon-192.png">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="icon" href="{{root}}web/icon-192.png">
+{{hreflang}}
 <style>
 /* Material Design 3 styling, hand-written for this one static page:
    colour roles, type scale, elevation, shape. No framework, no CDN. */
@@ -116,102 +117,120 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--primary); outlin
 footer { margin-top:3rem; color:var(--on-surface-variant); border-top:1px solid var(--outline-variant); padding-top:1rem; font-size:.875rem; }
 .small { color:var(--on-surface-variant); font-size:.875rem; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } * { transition:none !important; } }
+.langswitch{position:relative}
+.langswitch summary{list-style:none;cursor:pointer;color:var(--on-surface-variant);font-size:.875rem;font-weight:500;padding:.5rem .75rem;border-radius:999px;white-space:nowrap}
+.langswitch summary::-webkit-details-marker{display:none}
+@media (max-width:36rem){.langswitch .langname{display:none}}
+.langswitch summary:hover{background:var(--surface-container-high);color:var(--on-surface)}
+.langswitch .menu{position:absolute;inset-inline-end:0;top:calc(100% + .5rem);background:var(--surface);border-radius:1rem;box-shadow:var(--elev3);padding:.5rem;min-width:13rem;max-height:70vh;overflow:auto;z-index:20}
+.langswitch .menu a{display:block;padding:.45rem .75rem;border-radius:.5rem;color:var(--on-surface);text-decoration:none;font-size:.9375rem}
+.langswitch .menu a:hover{background:var(--surface-container-high)}
+.langswitch .menu a[aria-current]{font-weight:700;color:var(--primary)}
+[dir=rtl] .badges,[dir=rtl] .actions{flex-direction:row}
 </style>
 <script>
 // Shared-script links made before the web version moved under /web/
 // carry their key in the fragment of this page: hand them on.
-if (location.hash.startsWith("#k=")) location.replace("web/" + location.hash);
+if (location.hash.startsWith("#k=")) location.replace("{{root}}web/" + location.hash);
 </script>
 </head>
 <body>
 <div class="appbar"><div class="appbar-inner">
-<a class="brand" href="./" aria-label="Accolade home"><span class="mark" aria-hidden="true">A</span><span class="title">Accolade</span></a>
+<a class="brand" href="{{root}}" aria-label="{{home}}"><span class="mark" aria-hidden="true">A</span><span class="title">Accolade</span></a>
 <nav>
-<a href="web/">Web version</a>
-<a class="tonal" href="#download">Download</a>
-<a class="hide-small" href="fountain/">Fountain cheat sheet</a>
-<a class="hide-small" href="help/">Help</a>
+<a href="{{root}}web/">{{nav.web}}</a>
+<a class="tonal" href="#download">{{download.file}}</a>
+<a class="hide-small" href="{{root}}fountain/">{{help.cheat.h}}</a>
+<a class="hide-small" href="{{root}}help/">{{nav.help}}</a>
+{{switcher}}
 <a class="hide-small" href="https://github.com/LaPingvino/accolade">GitHub</a>
 </nav>
 </div></div>
 <header class="hero">
 <div class="hero-inner">
 <div>
-<span class="chip">Fountain-first screenwriting</span>
+<span class="chip">{{chip}}</span>
 <h1>Accolade</h1>
-<p class="tagline">A distraction-free Fountain editor for screenwriters. Write the script as plain text; Accolade keeps its pages, structure and production beside it. Your scripts stay on your computer.</p>
+<p class="tagline">{{tagline}}</p>
 <ul class="badges">
-<li>Windows · Linux · macOS · Plan 9</li>
-<li>Terminal &amp; browser</li>
-<li>Right-to-left scripts</li>
-<li>Free software</li>
+<li>{{badge.platforms}}</li>
+<li>{{badge.terminal}}</li>
+<li>{{badge.rtl}}</li>
+<li>{{badge.free}}</li>
 </ul>
 <div class="actions">
-<a class="primary" href="web/">Try it in your browser</a>
-<a class="tonal" href="#download">Download</a>
-<a class="outlined" href="fountain/">Fountain cheat sheet</a>
+<a class="primary" href="{{root}}web/">{{try}}</a>
+<a class="tonal" href="#download">{{download.file}}</a>
+<a class="outlined" href="{{root}}fountain/">{{help.cheat.h}}</a>
 </div>
 </div>
 <div>
 <div class="video" id="video">
-<button type="button" id="video-play"><span class="play" aria-hidden="true">▶</span><br>Watch Accolade in use (YouTube)</button>
+<button type="button" id="video-play"><span class="play" aria-hidden="true">▶</span><br>{{video.watch}}</button>
 </div>
-<p class="small">The video loads from YouTube only when you press play.</p>
+<p class="small">{{video.note}}</p>
 </div>
 </div>
 </header>
 <main>
 
 <figure class="hero-shot">
-<img class="shot" src="screenshots/main.png" alt="Accolade writing view: the ribbon over the script, its formatted pages beside it">
-<figcaption>Writing: the ribbon over the script, its pages beside it in the preview, following each edit.</figcaption>
+<img class="shot" src="{{root}}screenshots/main.png" alt="{{shot.main.alt}}">
+<figcaption>{{shot.main.caption}}</figcaption>
 </figure>
 
-<h2>What it does</h2>
+<h2>{{what}}</h2>
 <div class="grid">
-<div class="card"><h3>Fountain first</h3><p>Your script is plain Fountain text — readable in any editor, decades from now. Accolade colours each element, previews the printed page, and exports PDF, HTML and Final Draft (FDX), and imports them back, scanned PDFs included.</p><a class="more" href="fountain/">Fountain cheat sheet →</a> · <a class="more" href="help/fountain.html">Fountain reference</a></div>
-<div class="card"><h3>Structure beside the script</h3><p>Scenes on cards with their synopses, grouped in sequences, the outline beside. Move parts of the script as units and it stays well-formed.</p><a class="more" href="help/structure.html">Structure help →</a></div>
-<div class="card"><h3>Adapting a story</h3><p>The source story as Markdown beside the script, the passages a scene was made from lit. Markdown documents get the same editor, outline and pages.</p><a class="more" href="help/adapting.html">Adapting help →</a></div>
-<div class="card"><h3>Production</h3><p>Breakdown and shooting schedule kept beside the script, found again in the text by their words however it was edited since.</p><a class="more" href="help/production.html">Production help →</a></div>
-<div class="card"><h3>Everywhere you write</h3><p>Native on Windows, Linux and macOS, a full terminal version for SSH and small screens, and this web version — the same editor, nothing to install. Yes, really: a Plan 9 build (amd64) with every release — and ReactOS (32-bit Windows, basically) is on the way: the 32-bit fixes live on a branch, not in a download yet xD</p><a class="more" href="help/tui.html">Accolade in a terminal →</a></div>
-<div class="card"><h3>Your language, your direction</h3><p>Scene headings in your language's words, right-to-left scripts in the editor and on the page, and a Table Read that reads the scene line by line.</p><a class="more" href="help/table-read.html">The Table Read →</a></div>
-<div class="card"><h3>Write together</h3><p>Edit Together shares a script by link; the key travels in the link's fragment and never goes to a server.</p><a class="more" href="help/together.html">Writing together →</a></div>
-<div class="card"><h3>Keyboard, your way</h3><p>Standard, Vim and Helix key bindings, an ex command line whose options complete and are documented to read, and a cheat sheet for every mode.</p><a class="more" href="help/vim.html">Vim &amp; Helix modes →</a> · <a class="more" href="help/ex.html">Ex commands</a></div>
+<div class="card"><h3>{{card.fountain.h}}</h3><p>{{card.fountain.p}}</p><a class="more" href="{{root}}fountain/">{{card.fountain.more}}</a> · <a class="more" href="{{root}}help/fountain.html">{{card.fountain.ref}}</a></div>
+<div class="card"><h3>{{card.structure.h}}</h3><p>{{card.structure.p}}</p><a class="more" href="{{root}}help/structure.html">{{card.structure.more}}</a></div>
+<div class="card"><h3>{{card.adapting.h}}</h3><p>{{card.adapting.p}}</p><a class="more" href="{{root}}help/adapting.html">{{card.adapting.more}}</a></div>
+<div class="card"><h3>{{card.production.h}}</h3><p>{{card.production.p}}</p><a class="more" href="{{root}}help/production.html">{{card.production.more}}</a></div>
+<div class="card"><h3>{{card.everywhere.h}}</h3><p>{{card.everywhere.p}}</p><a class="more" href="{{root}}help/tui.html">{{card.everywhere.more}}</a></div>
+<div class="card"><h3>{{card.language.h}}</h3><p>{{card.language.p}}</p><a class="more" href="{{root}}help/table-read.html">{{card.language.more}}</a></div>
+<div class="card"><h3>{{card.together.h}}</h3><p>{{card.together.p}}</p><a class="more" href="{{root}}help/together.html">{{card.together.more}}</a></div>
+<div class="card"><h3>{{card.keyboard.h}}</h3><p>{{card.keyboard.p}}</p><a class="more" href="{{root}}help/vim.html">{{card.keyboard.more}}</a> · <a class="more" href="{{root}}help/ex.html">{{card.keyboard.ex}}</a></div>
 </div>
 
 <figure>
-<img class="shot" src="screenshots/structure.png" alt="Accolade structure view: scene cards with synopses and the outline">
-<figcaption>Structure: the scenes on cards with their synopses, grouped in sequences, the outline beside.</figcaption>
+<img class="shot" src="{{root}}screenshots/structure.png" alt="{{shot.structure.alt}}">
+<figcaption>{{shot.structure.caption}}</figcaption>
 </figure>
 <figure>
-<img class="shot" src="screenshots/script-ar.png" alt="A script in Arabic, right to left, in the editor and on the page">
-<figcaption>A script in Arabic, right to left, in the editor and on the page.</figcaption>
+<img class="shot" src="{{root}}screenshots/script-ar.png" alt="{{shot.ar.alt}}">
+<figcaption>{{shot.ar.caption}}</figcaption>
 </figure>
 
-<h2>Help, where you need it</h2>
+<h2>{{help.h}}</h2>
 <div class="help-grid">
-<a href="fountain/"><strong>Fountain cheat sheet</strong><span>Every element on one page, to print and keep beside the script.</span></a>
-<a href="help/fun.html"><strong>Fun things to try</strong><span>A line for every feature — the PDF import first.</span></a>
-<a href="help/final-draft.html"><strong>Coming from Final Draft</strong><span>Tab and Enter as you know them, FDX in and out.</span></a>
-<a href="help/fixing-imports.html"><strong>Fixing an imported script</strong><span>Every line of a kind set right at once.</span></a>
-<a href="help/shortcuts.html"><strong>Keyboard shortcuts</strong><span>Every shortcut, for screenplays and Markdown.</span></a>
-<a href="help/ex.html"><strong>Ex commands</strong><span>The : line, whose options complete and are documented to read.</span></a>
-<a href="help/formats.html"><strong>File formats</strong><span>What Accolade opens, saves, imports and exports.</span></a>
-<a href="help/"><strong>All the help</strong><span>Every page, also in the app beside your script.</span></a>
+<a href="{{root}}fountain/"><strong>{{help.cheat.h}}</strong><span>{{help.cheat.p}}</span></a>
+<a href="{{root}}help/fun.html"><strong>{{help.fun.h}}</strong><span>{{help.fun.p}}</span></a>
+<a href="{{root}}help/final-draft.html"><strong>{{help.fd.h}}</strong><span>{{help.fd.p}}</span></a>
+<a href="{{root}}help/fixing-imports.html"><strong>{{help.fixing.h}}</strong><span>{{help.fixing.p}}</span></a>
+<a href="{{root}}help/shortcuts.html"><strong>{{help.shortcuts.h}}</strong><span>{{help.shortcuts.p}}</span></a>
+<a href="{{root}}help/ex.html"><strong>{{card.keyboard.ex}}</strong><span>{{help.ex.p}}</span></a>
+<a href="{{root}}help/formats.html"><strong>{{help.formats.h}}</strong><span>{{help.formats.p}}</span></a>
+<a href="{{root}}help/"><strong>{{help.all.h}}</strong><span>{{help.all.p}}</span></a>
 </div>
 
-<h2 id="download">Download</h2>
-<p id="release-line">The latest release, for every platform:</p>
+<h2 id="download">{{download.file}}</h2>
+<p id="release-line">{{download.latest}}</p>
 <table class="downloads">
-<thead><tr><th>Platform</th><th>Download</th><th>Size</th></tr></thead>
+<thead><tr><th>{{download.platform}}</th><th>{{download.file}}</th><th>{{download.size}}</th></tr></thead>
 <tbody id="downloads">
-<tr><td colspan="3">Loading the latest release… if this stays, <a href="https://github.com/LaPingvino/accolade/releases/latest">get it on GitHub</a>.</td></tr>
+<tr><td colspan="3">{{download.loading}}</td></tr>
 </tbody>
 </table>
-<p class="small">ReactOS needs the 32-bit Windows build, which isn't shipped yet — the fixes are in progress on a branch, so there's no ReactOS download for now. FreeBSD and friends we don't build for (yet) — who knows, if you pick it up and package it, tell us and we'll link it here. On Arch Linux, Accolade is in the AUR as <a href="https://aur.archlinux.org/packages/accolade">accolade</a>. Every release, with its notes, is on <a href="https://github.com/LaPingvino/accolade/releases">GitHub releases</a>. Accolade is free software under the MIT licence or the GNU GPL version 3 or later, as you choose.</p>
+<p class="small">{{download.note}}</p>
+<p class="small"><a href="https://aur.archlinux.org/packages/accolade">AUR: accolade</a> · <a href="https://github.com/LaPingvino/accolade/releases">GitHub releases</a></p>
 
+<h2>{{translate.h}}</h2>
+<p>{{translate.p}}</p>
+<div class="actions">
+<a class="outlined" href="{{root}}i18n/en.txt">{{translate.list}}</a>
+<a class="tonal" href="https://github.com/LaPingvino/accolade/issues/new?title=Translation%3A+&amp;labels=translation">{{translate.send}}</a>
+</div>
 <footer>
-<p><a href="web/">Web version</a> · <a href="fountain/">Fountain cheat sheet</a> · <a href="help/">Help</a> · <a href="https://github.com/LaPingvino/accolade">Source on GitHub</a> · <a href="https://github.com/LaPingvino/accolade/issues">Report a problem</a></p>
+<p><a href="{{root}}web/">{{nav.web}}</a> · <a href="{{root}}fountain/">{{help.cheat.h}}</a> · <a href="{{root}}help/">{{nav.help}}</a> · <a href="https://github.com/LaPingvino/accolade">{{footer.source}}</a> · <a href="https://github.com/LaPingvino/accolade/issues">{{footer.report}}</a></p>
 </footer>
 </main>
 <script>
@@ -227,20 +246,21 @@ document.getElementById("video-play").addEventListener("click", () => {
 });
 
 // Downloads always name the latest release's own assets.
+const I18N = {{jsstrings}};
 const LABELS = [
-  [/Setup\.exe$/, "Windows — installer"],
-  [/windows.*portable/, "Windows — portable zip"],
-  [/macos-arm64/, "macOS — Apple silicon"],
-  [/macos-amd64/, "macOS — Intel"],
-  [/\.AppImage$/, "Linux — AppImage"],
-  [/linux.*\.tar\.xz$/, "Linux — tarball"],
-  [/plan9/, "Plan 9"],
+  [/Setup\.exe$/, I18N["dl.windows.installer"]],
+  [/windows.*portable/, I18N["dl.windows.portable"]],
+  [/macos-arm64/, I18N["dl.macos.arm"]],
+  [/macos-amd64/, I18N["dl.macos.intel"]],
+  [/\.AppImage$/, I18N["dl.linux.appimage"]],
+  [/linux.*\.tar\.xz$/, I18N["dl.linux.tarball"]],
+  [/plan9/, I18N["dl.plan9"]],
 ];
 fetch("https://api.github.com/repos/LaPingvino/accolade/releases/latest")
   .then(r => r.json())
   .then(rel => {
     document.getElementById("release-line").textContent =
-      "The latest release is " + rel.tag_name + ", for every platform:";
+      I18N["download.latest.is"].replace("%s", rel.tag_name);
     const rows = [];
     for (const [re, label] of LABELS) {
       const a = rel.assets.find(x => re.test(x.name));

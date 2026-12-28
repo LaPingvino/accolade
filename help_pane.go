@@ -40,9 +40,13 @@ var openWebPage = func(address string) {
 // helpPage is page slug as the app shows it: the keyboard shortcuts made
 // from the registry for the window's mode, the others as written.
 func (w *MainWindow) helpPage(slug string) (help.Page, bool) {
-	p, ok := help.Get(slug)
+	p, ok := help.GetIn(slug, uiLanguage())
 	if !ok {
 		return p, false
+	}
+	if p.Translated && uiLanguage() != "en" {
+		return p, true // a translated page as written; the made-from-code
+		// pages below are English until their generators speak the language
 	}
 	env := cmdEnv{markdown: w.editorMarkdown(), browser: inBrowser, editorKeys: w.editorKeys()} // the keys of what the main editor holds
 	switch slug {
