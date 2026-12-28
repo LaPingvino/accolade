@@ -17,6 +17,7 @@ Line commands take a range of lines before their name; without one they act on t
 - `12` a line, `.` the cursor's, `$` the last, `%` all of them, `'<,'>` the lines last selected in visual mode
 - `/pattern/` the next line that matches, `?pattern?` the one before; each with `+n` or `-n` after it
 - `from,to` the lines between; `:12` alone goes to line 12
+- After `'<,'>` (':' from a visual or multiple selection) the list offers the line commands and every command that applies to the selection: the case commands, bold, italic and underline, `:element`, `:heading`, `:tag`, Fix Lines within the selection, the structural moves of its units
 - Patterns are vim's: `\(` `\)` groups, `\|` or, `\<` `\>` a word's ends, `\c` any case; `\v` takes Go's syntax as it is
 
 ## Lines
@@ -187,7 +188,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:lowercase** — The selection (or the line) in lower case (Edit > Change Case > lowercase)
 - **:sentence-case** — The selection (or the line) with a capital at each sentence's start, the names as the script writes them: for a line left in capitals (Edit > Change Case > Sentence case)
 - **:title-case** — A capital at each word's start but the short words inside (of, the); names as the script writes them (Edit > Change Case > Title Case)
-- **:cycle-case** — Edit > Change Case > Cycle Case
+- **:cycle-case** — The case in turn: capitals to Sentence case, then lowercase, then UPPERCASE (Edit > Change Case > Cycle Case)
 - **:script-language** `item` — Edit > Script Language. Options: `ar` (العربية (ar)), `de` (Deutsch (de)), `en` (English (en)), `eo` (esperanto (eo)), `fr` (français (fr)), `he` (עברית (he)), `hi` (Hindi (hi)), `hi-Deva` (Hindi (Devanagari, hi-Deva)), `hi-Latn` (Hindi (Latin, hi-Latn)), `it` (italiano (it)), `ja` (日本語 (ja)), `ko` (한국어 (ko)), `nl` (Nederlands (nl)), `ru` (русский (ru)), `tok` (toki pona (tok)), `zh` (中文 (zh)) (screenplay)
 - **:editor-keys** `item` — Edit > Settings > Editor Keys. Options: `standard` (Standard), `vim` (Vim), `helix` (Helix)
 - **:scripts-language-for-new-scripts-by-default** — Edit > Script's Language for New Scripts by Default (screenplay)

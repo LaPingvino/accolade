@@ -133,9 +133,9 @@ func exWindowCommands() []*exCmd {
 			desc: T("Open a file (in a new window if this one has work of its own); without one, the Open dialog"), group: exGroupFiles, keywords: "open"},
 		{name: "help", short: "h", usage: "[command or page]", arg: argHelp, run: (*MainWindow).exHelp,
 			desc: T("This list in the Help tab; :h scene the line on :scene; :h fountain a help page"), group: exGroupHelp, keywords: "commands"},
-		{name: "element", short: "el", usage: "name", arg: argElement, argReq: true, run: (*MainWindow).exElement,
+		{name: "element", short: "el", usage: "name", arg: argElement, argReq: true, ranged: true, run: (*MainWindow).exElement,
 			desc: T("Make the cursor's line an element: :element action, :el character…"), group: exGroupWriting, keywords: "format"},
-		{name: "heading", usage: "[0-6]", arg: argHeading, run: (*MainWindow).exHeading,
+		{name: "heading", usage: "[0-6]", arg: argHeading, ranged: true, run: (*MainWindow).exHeading,
 			desc: T("A Markdown line's heading level (0: normal text); without one, the picker"), group: exGroupWriting},
 		{name: "side", usage: "[outline|cards|notes|import-notes|revision|characters|versions|compare|source|off]", arg: argSide, run: (*MainWindow).exSide,
 			desc: T("A list beside the script: the outline, the cards, the notes … ; off takes it away. Without one, from the script to the pane and back (F6)"), group: exGroupFiles, keywords: "pane dock panel"},
@@ -156,7 +156,7 @@ func exWindowCommands() []*exCmd {
 			desc: T("Swap two runs of scenes or two sections (#Name): their links, tags and locked numbers go with them"), group: exGroupProd, keywords: "move scenes sections"},
 		{name: "issue", run: (*MainWindow).exIssue, id: "production.issue",
 			desc: T("Issue a draft: the Issue Draft dialog"), group: exGroupProd},
-		{name: "tag", usage: "category", arg: argCategory, argReq: true, run: (*MainWindow).exTag, id: "production.tag",
+		{name: "tag", usage: "category", arg: argCategory, argReq: true, ranged: true, run: (*MainWindow).exTag, id: "production.tag",
 			desc: T("Tag the selection (or the word at the cursor) in a breakdown category: :tag props"), group: exGroupProd},
 		{name: "draft", usage: "[name]", run: (*MainWindow).exDraft, id: "file.saveDraft",
 			desc: T("Save a draft now, by that name (Draft n without one)"), group: exGroupProd, keywords: "save"},
@@ -343,6 +343,26 @@ func newExTable() *exTable {
 	return t
 }
 
+// exSelectionIDs are the registry commands that apply to the
+// selection (every selection there is, or the selected lines): after
+// '<,'> completion offers them beside the line commands, so a visual
+// or multiple selection can be given a case, emphasis, an element, a
+// tag, Fix Lines within it, a structural move of its units.
+var exSelectionIDs = map[string]bool{
+	"edit.caseUpper": true, "edit.caseLower": true, "edit.caseSentence": true,
+	"edit.caseTitle": true, "edit.caseCycle": true,
+	"format.bold": true, "format.italic": true, "format.underline": true,
+	"format.rtl": true, "edit.fixLines": true,
+	"edit.cut": true, "edit.copy": true,
+	"structure.up": true, "structure.down": true, "structure.promote": true,
+	"structure.demote": true, "structure.intoPrev": true, "structure.intoNext": true,
+	"structure.barf": true, "structure.slurp": true, "structure.transpose": true,
+	"structure.raise": true, "structure.lower": true,
+	"structure.expand": true, "structure.shrink": true,
+	"md.strike": true, "md.code": true, "md.codeBlock": true,
+	"md.bullets": true, "md.numbers": true, "md.tasks": true, "md.quote": true,
+}
+
 // exRegistryCmd is a registry command as an ex command (nil: none).
 func exRegistryCmd(c *command) *exCmd {
 	name, ok := exNames[c.id]
@@ -355,7 +375,8 @@ func exRegistryCmd(c *command) *exCmd {
 	if name == "" || c.id == "edit.undo" { // :undo is the line command
 		return nil
 	}
-	ec := &exCmd{name: name, desc: exDesc(c), group: exGroupMenus, keywords: exKeywords[c.id], id: c.id}
+	ec := &exCmd{name: name, desc: exDesc(c), group: exGroupMenus, keywords: exKeywords[c.id], id: c.id,
+		ranged: exSelectionIDs[c.id]}
 	if c.submenu != nil || c.choices != nil {
 		ec.arg, ec.argReq, ec.usage = argItems, true, "item"
 	}

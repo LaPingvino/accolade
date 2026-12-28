@@ -80,7 +80,7 @@ func (v *vim) multiKey(r rune) bool {
 	switch r {
 	case 'd', 'c':
 		s := b.Spans()[0]
-		v.reg, v.regLine = string([]rune(v.e.Text())[s.Start():s.End()]), false
+		v.reg, v.regLine, v.regBlock = string([]rune(v.e.Text())[s.Start():s.End()]), false, false
 		v.e.Edit(func(b *buffer.Buffer) {
 			b.EditSpans(func(s buffer.Span) (int, int, string) { return s.Start(), s.End(), "" })
 		})
@@ -104,7 +104,7 @@ func (v *vim) multiKey(r rune) bool {
 		return true
 	case 'y':
 		s := b.Spans()[0]
-		v.reg, v.regLine = string([]rune(v.e.Text())[s.Start():s.End()]), false
+		v.reg, v.regLine, v.regBlock = string([]rune(v.e.Text())[s.Start():s.End()]), false, false
 		return true
 	}
 	return false

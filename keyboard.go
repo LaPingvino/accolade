@@ -184,7 +184,7 @@ func keptKeysOn(p keyPlatform) []keptKey {
 // menu bar's shortcuts are looked at first (commands.go), so a command
 // with one of these keys would take it from the mode.
 var modeShortcuts = map[string][]string{
-	"vim":   {"Ctrl+R", "Alt+J", "Alt+K", "Alt+H", "Alt+L", "Shift+Alt+J", "Shift+Alt+K", "Shift+Alt+H", "Shift+Alt+L"},
+	"vim":   {"Ctrl+R", "Ctrl+V", "Alt+J", "Alt+K", "Alt+H", "Alt+L", "Shift+Alt+J", "Shift+Alt+K", "Shift+Alt+H", "Shift+Alt+L"},
 	"helix": {"Ctrl+R", "Alt+J", "Alt+K", "Alt+H", "Alt+L", "Shift+Alt+J", "Shift+Alt+K", "Shift+Alt+H", "Shift+Alt+L", "Alt+S", "Alt+,", "Alt+`", "Shift+Alt+`"},
 }
 

@@ -423,7 +423,7 @@ func caseCommands() []*command {
 			keywords: []string{"capitals", "caps lock", "all caps", "fix case", "change case"}},
 		{id: "edit.caseTitle", label: "Title Case", ex: "title-case", icon: icon, editing: true, sess: run(caseTitle),
 			tip: "A capital at each word's start but the short words inside (of, the); names as the script writes them", keywords: []string{"capitalize", "change case"}},
-		{id: "edit.caseCycle", label: "Cycle Case", icon: icon, editing: true, sess: cycleCase,
+		{id: "edit.caseCycle", label: "Cycle Case", ex: "cycle-case", icon: icon, editing: true, sess: cycleCase,
 			keys: []fyne.Shortcut{plainKey(fyne.KeyF3, fyne.KeyModifierShift)},
 			tip:  "The case in turn: capitals to Sentence case, then lowercase, then UPPERCASE", keywords: []string{"case", "capitals", "caps"}},
 	}
@@ -470,6 +470,19 @@ func (v *vim) applyCase(c caseChange, from, to int, lines bool) {
 // visualCase is U u ~ (and gU gu g~ gS) in visual mode: the selection.
 func (v *vim) visualCase(r rune) {
 	c, _ := caseOp(r)
+	if v.mode == vimVisualBlock {
+		t := []rune(v.e.Text())
+		var spans [][2]int
+		at := len(t)
+		for _, sp := range v.blockSpans(t) {
+			spans = append(spans, [2]int{sp.Start(), sp.End()})
+			at = min(at, sp.Start())
+		}
+		v.setMode(vimNormal)
+		recase(v.e, spans, c, v.caseRead, v.say)
+		v.e.Navigate(func(b *buffer.Buffer) { b.SetCursor(min(at, b.Len()), false) })
+		return
+	}
 	from, to := v.selection([]rune(v.e.Text()))
 	v.applyCase(c, from, to, false)
 }

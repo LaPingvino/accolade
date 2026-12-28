@@ -151,7 +151,7 @@ Preferences > Look & Keys > Editor keys gives the editor vim's or helix's keys; 
 - **i a** — insert before / after the cursor (helix: the selection's start / end)
 - **I A** — insert at the line's first character / its end
 - **o O** — a new line below / above, inserting
-- **v V** — visual mode by characters / by lines; again: back to normal
+- **v V Ctrl+V** — visual mode by characters / by lines / by block; another of them switches, the same again: back to normal (a count: lines, characters or columns)
 
 #### Moving
 
@@ -204,6 +204,11 @@ Preferences > Look & Keys > Editor keys gives the editor vim's or helix's keys; 
 #### Selecting
 
 - **a motion in visual mode** — extends the selection; then d x y c act on it
+- **p P in visual mode** — the register over the selection (p leaves what was selected in the register, P keeps it)
+- **J in visual mode** — join the selected lines
+- **o in visual mode** — the selection's other end: extend from there
+- **gv** — the last visual selection again
+- **I A in block visual** — type at the block's left / right on every line (c changes the block on every line; a short line is not padded)
 - **vas viS …** — the scene or section as the selection, line by line
 
 #### Search and commands

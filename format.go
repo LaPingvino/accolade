@@ -17,36 +17,59 @@ import (
 // current line, moving lines. Each change is one undo step.
 
 // toggleEmphasis puts Fountain's emphasis marker (** bold, * italic,
-// _ underline) around the selection, or takes it away if it is there
-// already; without a selection it types the pair with the cursor between.
+// _ underline) around every selection there is, or takes it away
+// where it is there already; without a selection it types the pair
+// with the cursor between.
 func toggleEmphasis(e *editor.ScriptEditor, marker string) {
 	e.Edit(func(b *buffer.Buffer) {
 		b.Group(func() {
-			start, end := b.Selection()
-			n := len([]rune(marker))
-			sel := b.Slice(start, end)
-			if sel == "" {
+			spans := b.Spans()
+			if len(spans) == 1 && spans[0].Start() == spans[0].End() {
+				start := spans[0].Start()
 				b.Insert(marker + marker)
-				b.SetCursor(start+n, false)
+				b.SetCursor(start+len([]rune(marker)), false)
 				return
 			}
-			// the marker inside the selection, or just around it
-			if len([]rune(sel)) >= 2*n && strings.HasPrefix(sel, marker) && strings.HasSuffix(sel, marker) &&
-				!(marker == "*" && strings.HasPrefix(sel, "**") != strings.HasPrefix(sel, "***")) {
-				inner := string([]rune(sel)[n : len([]rune(sel))-n])
-				b.Replace(start, end, inner)
-				b.Select(start, start+len([]rune(inner)))
-				return
+			n := len([]rune(marker))
+			type edit struct {
+				from, to int
+				text     string
+				sel      [2]int
 			}
-			if start >= n && end+n <= b.Len() && b.Slice(start-n, start) == marker && b.Slice(end, end+n) == marker &&
-				!(marker == "*" && start > n && b.Slice(start-n-1, start-n) == "*" && !(start > n+1 && b.Slice(start-n-2, start-n-1) == "*")) {
-				b.Replace(end, end+n, "")
-				b.Replace(start-n, start, "")
-				b.Select(start-n, end-n)
-				return
+			var edits []edit
+			for _, sp := range spans {
+				start, end := sp.Start(), sp.End()
+				sel := b.Slice(start, end)
+				switch {
+				case len([]rune(sel)) >= 2*n && strings.HasPrefix(sel, marker) && strings.HasSuffix(sel, marker) &&
+					!(marker == "*" && strings.HasPrefix(sel, "**") != strings.HasPrefix(sel, "***")):
+					inner := string([]rune(sel)[n : len([]rune(sel))-n])
+					edits = append(edits, edit{start, end, inner, [2]int{start, start + len([]rune(inner))}})
+				case start >= n && end+n <= b.Len() && b.Slice(start-n, start) == marker && b.Slice(end, end+n) == marker &&
+					!(marker == "*" && start > n && b.Slice(start-n-1, start-n) == "*" && !(start > n+1 && b.Slice(start-n-2, start-n-1) == "*")):
+					edits = append(edits, edit{start - n, end + n, sel, [2]int{start - n, end - n}})
+				default:
+					edits = append(edits, edit{start, end, marker + sel + marker, [2]int{start + n, end + n}})
+				}
 			}
-			b.Replace(start, end, marker+sel+marker)
-			b.Select(start+n, end+n)
+			// the last first, so an edit moves only what is after it;
+			// the selections kept, shifted by the edits before them
+			slices.SortFunc(edits, func(a, b edit) int { return b.from - a.from })
+			for _, ed := range edits {
+				b.Replace(ed.from, ed.to, ed.text)
+			}
+			var kept []buffer.Span
+			for _, ed := range edits {
+				shift := 0
+				for _, o := range edits {
+					if o.from < ed.from {
+						shift += len([]rune(o.text)) - (o.to - o.from)
+					}
+				}
+				kept = append(kept, buffer.Span{Anchor: ed.sel[0] + shift, Cursor: ed.sel[1] + shift})
+			}
+			slices.Reverse(kept)
+			b.SetSpans(kept)
 		})
 	})
 }
@@ -137,30 +160,56 @@ func setLineElement(e *editor.ScriptEditor, element string, starts []string) {
 // directionMarks are the marks that set a line's direction (editor.RTL).
 const directionMarks = "\u200E\u200F"
 
-// toggleDirection turns the line with the cursor around: right to left if
-// it read left to right, and back. A mark at its start says so when its
-// letters would not (an Arabic line starting with a name in Latin).
+// toggleDirection turns the selected lines (the cursor's, without a
+// selection) around: right to left if they read left to right, and
+// back. A mark at a line's start says so when its letters would not
+// (an Arabic line starting with a name in Latin).
 func toggleDirection(e *editor.ScriptEditor) {
 	e.Edit(func(b *buffer.Buffer) {
 		b.Group(func() {
-			cur := b.Cursor()
-			line, _ := b.Position(cur)
-			start, end := b.LineStart(line), b.LineEnd(line)
-			text := b.Slice(start, end)
-			bare := strings.TrimLeft(text, directionMarks)
-			want := !e.LineRTL(text)
-			to := bare
-			if e.LineRTL(bare) != want {
-				to = string(editor.LRM) + bare
-				if want {
-					to = string(editor.RLM) + bare
+			lines := selectedLineSet(b)
+			first := b.Slice(b.LineStart(lines[0]), b.LineEnd(lines[0]))
+			want := !e.LineRTL(first)
+			for i := len(lines) - 1; i >= 0; i-- {
+				start, end := b.LineStart(lines[i]), b.LineEnd(lines[i])
+				text := b.Slice(start, end)
+				bare := strings.TrimLeft(text, directionMarks)
+				to := bare
+				if e.LineRTL(bare) != want {
+					to = string(editor.LRM) + bare
+					if want {
+						to = string(editor.RLM) + bare
+					}
+				}
+				if to != text {
+					b.Replace(start, end, to)
 				}
 			}
-			b.Replace(start, end, to)
-			shift := len([]rune(to)) - len([]rune(text))
-			b.SetCursor(max(cur+shift, start), false)
 		})
 	})
+}
+
+// selectedLineSet is every line a selection touches (the cursor's
+// without one), in order, each once. A selection ending at a line's
+// start leaves that line.
+func selectedLineSet(b *buffer.Buffer) []int {
+	seen := map[int]bool{}
+	var lines []int
+	for _, sp := range b.Spans() {
+		first, _ := b.Position(sp.Start())
+		last, _ := b.Position(sp.End())
+		if sp.End() > sp.Start() && last > first && sp.End() == b.LineStart(last) {
+			last--
+		}
+		for i := first; i <= last; i++ {
+			if !seen[i] {
+				seen[i] = true
+				lines = append(lines, i)
+			}
+		}
+	}
+	slices.Sort(lines)
+	return lines
 }
 
 // moveLines moves the line with the cursor, or the selected lines, one
@@ -213,10 +262,17 @@ func markLineElement(s session, element string) {
 	if e == nil {
 		return
 	}
+	// every selected line, the cursor's without a selection
+	for _, line := range selectedLineSet(e.Buffer()) {
+		markLineElementAt(s, element, line)
+	}
+}
+
+func markLineElementAt(s session, element string, line int) {
+	e := s.scriptEditor()
 	d := s.dialect()
 	text := e.Text()
 	lines := strings.Split(text, "\n")
-	line, _ := e.Buffer().Position(e.CursorOffset())
 	if line < len(lines) && elementSample(s, line, lines[line], element) {
 		return
 	}

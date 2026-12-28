@@ -14,7 +14,7 @@ The screenplay's own: a **scene** is a text object (`as`, `is`), so is a **secti
 - **i a** — insert before / after the cursor (helix: the selection's start / end)
 - **I A** — insert at the line's first character / its end
 - **o O** — a new line below / above, inserting
-- **v V** — visual mode by characters / by lines; again: back to normal
+- **v V Ctrl+V** — visual mode by characters / by lines / by block; another of them switches, the same again: back to normal (a count: lines, characters or columns)
 
 ### Moving
 
@@ -67,6 +67,11 @@ The screenplay's own: a **scene** is a text object (`as`, `is`), so is a **secti
 ### Selecting
 
 - **a motion in visual mode** — extends the selection; then d x y c act on it
+- **p P in visual mode** — the register over the selection (p leaves what was selected in the register, P keeps it)
+- **J in visual mode** — join the selected lines
+- **o in visual mode** — the selection's other end: extend from there
+- **gv** — the last visual selection again
+- **I A in block visual** — type at the block's left / right on every line (c changes the block on every line; a short line is not padded)
 - **vas viS …** — the scene or section as the selection, line by line
 
 ### Search and commands
@@ -87,7 +92,7 @@ The screenplay's own: a **scene** is a text object (`as`, `is`), so is a **secti
 
 ### Not there
 
-Vim mode is not a full Vim: marks (m and ' with a letter: m is the structure's move), named registers (" and a letter: one register), macros (q, @), . after a change made in visual mode, %, * #, n N (the search bar's Find Next and Find Previous, Ctrl+G, do that), the paragraph objects (ip ap: the screenplay's ad aa aB stand in), block visual (Ctrl+V), > <, g? (rot13), and :set; Title Case is :title-case.
+Vim mode is not a full Vim: marks (m and ' with a letter: m is the structure's move), named registers (" and a letter: one register), macros (q, @), . after a change made in visual mode, %, * #, n N (the search bar's Find Next and Find Previous, Ctrl+G, do that), the paragraph objects (ip ap: the screenplay's ad aa aB stand in), > < (indent is the format's: an element's place), g? (rot13), and :set; Title Case is :title-case.
 
 ## Helix
 

@@ -32,8 +32,11 @@ type fixModel struct {
 	// none); change is Change It To's text, learned what it found
 	example     string
 	exampleLine int
-	change      string
-	learned     string
+	// within are the selected lines the rule applies in (opened with
+	// a selection: Fix Lines within it); nil: the whole script
+	within  [][2]int
+	change  string
+	learned string
 	// rule is the correction in the editor; scriptIndex the script's own
 	// it is (from 0), -1 none
 	rule        rules.Correction
@@ -59,10 +62,35 @@ type fixModel struct {
 func newFixModel(s session) *fixModel {
 	line, at := cursorLineIn(s.scriptEditor())
 	m := &fixModel{s: s, example: strings.TrimSpace(line), exampleLine: at, scriptIndex: -1, sameOn: true}
+	if e := s.scriptEditor(); e != nil && e.Buffer().HasSelection() {
+		for _, l := range selectedLineSet(e.Buffer()) {
+			if n := len(m.within); n > 0 && m.within[n-1][1] == l-1 {
+				m.within[n-1][1] = l
+			} else {
+				m.within = append(m.within, [2]int{l, l})
+			}
+		}
+	}
 	m.change = m.example
 	if p := s.prefs(); p != nil {
 		m.keep = !p.GetBoolean(fixRememberPref) // on unless switched off
 	}
+	if m.within != nil {
+		m.keep = false // a rule for the selection: keeping it would fix the whole script next time
+		// the example is the selection's first line with text: the
+		// cursor may be at its far end
+		e := s.scriptEditor()
+		for _, r := range m.within {
+			for l := r[0]; l <= r[1]; l++ {
+				if line := e.Buffer().Line(l); strings.TrimSpace(line) != "" {
+					m.example, m.exampleLine = strings.TrimSpace(line), l
+					m.change = m.example
+					goto proposed
+				}
+			}
+		}
+	}
+proposed:
 	m.propose()
 	return m
 }
@@ -171,7 +199,26 @@ func (m *fixModel) update() {
 		return
 	}
 	m.changes, m.matched = res.Changes, res.Matched
+	if m.within != nil {
+		m.changes, m.matched = nil, nil
+		for _, l := range res.Matched {
+			if m.inWithin(l) {
+				m.matched = append(m.matched, l)
+			}
+		}
+		for _, ch := range res.Changes {
+			if m.inWithin(ch.Line) {
+				m.changes = append(m.changes, ch)
+			}
+		}
+	}
 	switch {
+	case m.within != nil && len(m.matched) == 0:
+		m.count = T("No line in the selection matches.")
+	case m.within != nil && len(m.changes) == len(m.matched):
+		m.count = T("%s in the selection, lit in the script.", matchCount(len(m.matched)))
+	case m.within != nil:
+		m.count = T("%s in the selection, lit in the script; %d of them change.", matchCount(len(m.matched)), len(m.changes))
 	case len(res.Matched) == 0:
 		m.count = T("No line matches.")
 	case len(res.Changes) == len(res.Matched):
@@ -200,6 +247,17 @@ func (m *fixModel) setKeep(on bool) {
 	}
 }
 
+// inWithin reports whether line is in the selection Fix Lines was
+// opened with.
+func (m *fixModel) inWithin(line int) bool {
+	for _, r := range m.within {
+		if line >= r[0] && line <= r[1] {
+			return true
+		}
+	}
+	return false
+}
+
 // apply makes the rule's change in one undo step, keeps the rule if
 // asked and uses the format that keeps the page as it was if asked: what
 // it did, said; false if the rule is not one to apply.
@@ -208,7 +266,27 @@ func (m *fixModel) apply() (string, bool) {
 	if c.Validate() != nil {
 		return "", false
 	}
-	n := applyCorrectionsIn(m.s, []rules.Correction{c}, m.keep, m.scriptIndex)
+	var n int
+	if m.within == nil {
+		n = applyCorrectionsIn(m.s, []rules.Correction{c}, m.keep, m.scriptIndex)
+	} else {
+		e := m.s.scriptEditor()
+		text := e.Text()
+		run, err := runCorrection(text, m.lang(), c)
+		if err != nil {
+			return "", false
+		}
+		on := make([]bool, len(run.changes))
+		for k, ch := range run.changes {
+			on[k] = m.inWithin(ch.Line)
+			if on[k] {
+				n++
+			}
+		}
+		if n > 0 || m.keep {
+			writeCorrectedIn(e, text, run.with(on), []rules.Correction{c}, m.keep, m.scriptIndex)
+		}
+	}
 	kept := ""
 	if m.keep {
 		kept = T("; the correction is kept in the script's Fix-Up block")

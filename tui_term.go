@@ -426,6 +426,8 @@ func (m *tuiTerm) key(k tuiKey) {
 	case k.name == "Esc" && t.editorKeys() == "standard":
 		t.askEx("") // the standard keys' way to the command line (vim's and helix's is :)
 		return
+	case k.ctrl && k.r == 'v' && t.vim != nil && t.vim.blockWanted():
+		// Ctrl+V is blockwise visual, not paste: the editor's, below
 	case k.ctrl && k.r != 0:
 		env := t.cmdEnv()
 		for _, c := range m.keys[k.r] { // the one of the key that applies (Ctrl+1: an element, or a heading)
@@ -451,8 +453,14 @@ func (m *tuiTerm) editorKey(k tuiKey) {
 			e.TypedShortcut(&fyne.ShortcutRedo{})
 		case 'a':
 			e.TypedShortcut(&fyne.ShortcutSelectAll{})
-		case 'c', 'x', 'v':
-			m.t.clipboard(k.r == 'x', k.r == 'v')
+		case 'v':
+			if m.t.vim != nil && m.t.vim.blockWanted() {
+				e.TypedShortcut(&desktop.CustomShortcut{KeyName: fyne.KeyV, Modifier: fyne.KeyModifierControl})
+			} else {
+				m.t.clipboard(false, true)
+			}
+		case 'c', 'x':
+			m.t.clipboard(k.r == 'x', false)
 		default:
 			e.TypedShortcut(&desktop.CustomShortcut{KeyName: fyne.KeyName(strings.ToUpper(string(k.r))), Modifier: fyne.KeyModifierControl})
 		}

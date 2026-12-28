@@ -32,6 +32,7 @@ func exHelpPage() string {
 		"- `12` a line, `.` the cursor's, `$` the last, `%` all of them, `'<,'>` the lines last selected in visual mode\n" +
 		"- `/pattern/` the next line that matches, `?pattern?` the one before; each with `+n` or `-n` after it\n" +
 		"- `from,to` the lines between; `:12` alone goes to line 12\n" +
+		"- After `'<,'>` (':' from a visual or multiple selection) the list offers the line commands and every command that applies to the selection: the case commands, bold, italic and underline, `:element`, `:heading`, `:tag`, Fix Lines within the selection, the structural moves of its units\n" +
 		"- Patterns are vim's: `\\(` `\\)` groups, `\\|` or, `\\<` `\\>` a word's ends, `\\c` any case; `\\v` takes Go's syntax as it is\n")
 	groups := []string{exGroupLines, exGroupMoves, exGroupProd, exGroupFiles, exGroupWriting, exGroupHelp}
 	for _, g := range groups {

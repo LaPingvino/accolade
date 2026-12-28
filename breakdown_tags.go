@@ -25,49 +25,70 @@ type breakdownFront interface {
 	goToLine(line int)
 }
 
-// tagSelectionIn tags the words selected (or at the cursor) as an
-// element of category, given the short name short for the lists and
-// reports ("": as it is, the words if new).
+// tagSelectionIn tags the words selected (every selection there is;
+// or at the cursor) as an element of category, given the short name
+// short for the lists and reports ("": as it is, the words if new).
 func tagSelectionIn(f breakdownFront, category, short string) {
 	e0 := f.scriptEditor()
 	if f.isMarkdown() || e0 == nil {
 		return
 	}
 	bf, bt, _ := f.breakdownNowFound()
-	start, end := e0.Buffer().Selection()
-	i, j := bt.WordRange(start, end)
-	if i == j && bt.InNote(start, end) {
-		f.setStatus(T("Tags go on the script's words, not a note's or a source link's"))
-		return
+	tagged, renamedAny := 0, false
+	var lastShown, lastCategory, lastScene string
+	for _, sp := range e0.Buffer().Spans() {
+		start, end := sp.Start(), sp.End()
+		i, j := bt.WordRange(start, end)
+		if i == j {
+			continue
+		}
+		if bt.SceneOf[i] < 0 {
+			continue
+		}
+		if l1, _ := bt.LineCol(bt.Words[i].Start); func() bool { l2, _ := bt.LineCol(bt.Words[j-1].Start); return l1 != l2 }() {
+			continue // tag words on one line
+		}
+		e, added := bf.TagWords(bt, i, j, category)
+		renamed := strings.TrimSpace(short) != "" && bf.SetShort(e.ID, short)
+		if el, ok := bf.Element(e.ID); ok {
+			e = el
+		}
+		f.doc().lastTagCategory = e.Category
+		lastShown, lastCategory = e.Shown(), e.Category
+		lastScene = bt.Scenes[bt.SceneOf[i]].Label
+		if added {
+			tagged++
+		}
+		renamedAny = renamedAny || renamed
 	}
-	if i == j {
-		f.setStatus(T("Select the words to tag (or put the cursor in a word)"))
-		return
-	}
-	if bt.SceneOf[i] < 0 {
-		f.setStatus(T("Tags go in a scene: these words are before the first"))
-		return
-	}
-	if l1, _ := bt.LineCol(bt.Words[i].Start); func() bool { l2, _ := bt.LineCol(bt.Words[j-1].Start); return l1 != l2 }() {
-		f.setStatus(T("Tag words on one line"))
-		return
-	}
-	e, added := bf.TagWords(bt, i, j, category)
-	renamed := strings.TrimSpace(short) != "" && bf.SetShort(e.ID, short)
-	if el, ok := bf.Element(e.ID); ok {
-		e = el
-	}
-	f.doc().lastTagCategory = e.Category
-	if !added && !renamed {
-		f.setStatus(T("%q is tagged as %s here already", e.Shown(), e.Category))
-		return
-	}
-	f.saveBreakdown()
-	scene := bt.Scenes[bt.SceneOf[i]].Label
-	if added {
-		f.setStatus(T("Tagged %q as %s in scene %s", e.Shown(), e.Category, scene))
-	} else {
-		f.setStatus(T("Renamed to %q", e.Shown()))
+	switch {
+	case tagged == 1:
+		f.saveBreakdown()
+		f.setStatus(T("Tagged %q as %s in scene %s", lastShown, lastCategory, lastScene))
+	case tagged > 1:
+		f.saveBreakdown()
+		f.setStatus(T("Tagged %s as %s", TN(tagged, "%d selection", "%d selections"), lastCategory))
+	case renamedAny:
+		f.saveBreakdown()
+		f.setStatus(T("Renamed to %q", lastShown))
+	default:
+		// nothing tagged: say why, for the primary selection
+		start, end := e0.Buffer().Selection()
+		i, j := bt.WordRange(start, end)
+		switch {
+		case i == j && bt.InNote(start, end):
+			f.setStatus(T("Tags go on the script's words, not a note's or a source link's"))
+		case i == j:
+			f.setStatus(T("Select the words to tag (or put the cursor in a word)"))
+		case bt.SceneOf[i] < 0:
+			f.setStatus(T("Tags go in a scene: these words are before the first"))
+		default:
+			if l1, _ := bt.LineCol(bt.Words[i].Start); func() bool { l2, _ := bt.LineCol(bt.Words[j-1].Start); return l1 != l2 }() {
+				f.setStatus(T("Tag words on one line"))
+			} else {
+				f.setStatus(T("%q is tagged as %s here already", lastShown, lastCategory))
+			}
+		}
 	}
 }
 
@@ -79,8 +100,11 @@ func untagSelectionIn(f breakdownFront) {
 		return
 	}
 	bf, bt, _ := f.breakdownNowFound()
-	start, end := e.Buffer().Selection()
-	if n := bf.Untag(bt, start, end); n > 0 {
+	n := 0
+	for _, sp := range e.Buffer().Spans() {
+		n += bf.Untag(bt, sp.Start(), sp.End())
+	}
+	if n > 0 {
 		f.saveBreakdown()
 		f.setStatus(T("Untagged %s", TN(n, "%d tag", "%d tags")))
 		return

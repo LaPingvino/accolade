@@ -54,7 +54,7 @@ func runExIn(s session, cmd string, visual [2]int) {
 	}
 	e.Navigate(func(b *buffer.Buffer) { b.SetCursor(b.LineStart(min(res.line, b.LineCount()-1)), false) })
 	if v := s.mainVim(); res.yank != "" && v != nil {
-		v.reg, v.regLine = res.yank, true
+		v.reg, v.regLine, v.regBlock = res.yank, true, false
 	}
 	if res.msg != "" {
 		s.setStatus(res.msg)

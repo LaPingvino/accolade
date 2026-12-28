@@ -34,7 +34,7 @@ var modeKeys = []modeKey{
 	{"both", "Modes", "i a", "insert before / after the cursor (helix: the selection's start / end)", []string{"i", "a"}},
 	{"both", "Modes", "I A", "insert at the line's first character / its end", []string{"I", "A"}},
 	{"both", "Modes", "o O", "a new line below / above, inserting", []string{"o", "O"}},
-	{"vim", "Modes", "v V", "visual mode by characters / by lines; again: back to normal", []string{"v", "V"}},
+	{"vim", "Modes", "v V Ctrl+V", "visual mode by characters / by lines / by block; another of them switches, the same again: back to normal (a count: lines, characters or columns)", []string{"v", "V"}},
 	{"helix", "Modes", "v", "select mode: motions extend the selection; again: back", []string{"v"}},
 
 	// Moving
@@ -92,6 +92,11 @@ var modeKeys = []modeKey{
 
 	// Selecting
 	{"vim", "Selecting", "a motion in visual mode", "extends the selection; then d x y c act on it", []string{"vj"}},
+	{"vim", "Selecting", "p P in visual mode", "the register over the selection (p leaves what was selected in the register, P keeps it)", []string{"vjp", "vjP"}},
+	{"vim", "Selecting", "J in visual mode", "join the selected lines", []string{"VjJ"}},
+	{"vim", "Selecting", "o in visual mode", "the selection's other end: extend from there", []string{"vjo"}},
+	{"vim", "Selecting", "gv", "the last visual selection again", []string{"gv"}},
+	{"vim", "Selecting", "I A in block visual", "type at the block's left / right on every line (c changes the block on every line; a short line is not padded)", nil},
 	{"vim", "Selecting", "vas viS …", "the scene or section as the selection, line by line", nil},
 	{"helix", "Selecting", "x", "the line; again: the next one too", []string{"x"}},
 	{"helix", "Selecting", "%", "everything", []string{"%"}},
@@ -126,7 +131,7 @@ var modeKeys = []modeKey{
 var modeUnsupported = map[string]string{
 	"vim": "marks (m and ' with a letter: m is the structure's move), named registers (\" and a letter: one register), macros (q, @), " +
 		". after a change made in visual mode, %, * #, n N (the search bar's Find Next and Find Previous, Ctrl+G, do that), the paragraph objects (ip ap: the screenplay's ad aa aB stand in), " +
-		"block visual (Ctrl+V), > <, g? (rot13), and :set; Title Case is :title-case",
+		"> < (indent is the format's: an element's place), g? (rot13), and :set; Title Case is :title-case",
 	"helix": "goto mode beyond gg (g and a letter: the outline's, as vim's), space mode, match mode beyond mi and ma with s and S (mm, ms), " +
 		"registers, macros, repeat (. and Alt+.), n N (the search bar does that), the tree-sitter objects (a function, a class); Title Case is :title-case",
 }
