@@ -127,7 +127,7 @@ func TestSite(t *testing.T) {
 	for name, b := range pages {
 		for _, m := range hrefRE.FindAllStringSubmatch(b, -1) {
 			h := m[1]
-			if strings.HasPrefix(h, "https://") || h == "../" {
+			if strings.HasPrefix(h, "https://") || h == "../" || h == "../fountain/" {
 				continue
 			}
 			file, anchor, _ := strings.Cut(h, "#")
@@ -207,5 +207,27 @@ func TestSnippetPlain(t *testing.T) {
 	}
 	if got := snippet("Use `[[todo: x]]` and `](`.\n", "todo"); !strings.Contains(got, "[[todo: x]]") {
 		t.Errorf("code kept: %q", got)
+	}
+}
+
+// The /fountain/ page is the cheat sheet itself, made from the same
+// Markdown: its examples are there, its help links go up and over.
+func TestFountainCheatSheetPage(t *testing.T) {
+	dir := t.TempDir()
+	if err := WriteFountainCheatSheet(dir, "v9.9.9"); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(dir, "index.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(b)
+	for _, want := range []string{"INT. KITCHEN - NIGHT", "Fountain syntax", "../help/fountain.html", "../help/cheat-blocks.html", "v9.9.9"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("fountain page: no %q", want)
+		}
+	}
+	if strings.Contains(s, "%!") {
+		t.Errorf("fountain page: format error in it")
 	}
 }

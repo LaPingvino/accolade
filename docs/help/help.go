@@ -442,7 +442,7 @@ func HTML(p Page, version string, card bool) ([]byte, error) {
 	for _, q := range Cheats() {
 		fmt.Fprintf(&b, "<li><a href=\"%s.html\"%s>%s</a></li>", q.Slug, current(p, q), esc(q.Title))
 	}
-	fmt.Fprintf(&b, "</ul>\n<p><a href=\"../\">Open Accolade in the browser</a></p></nav>\n<main>\n"+
+	fmt.Fprintf(&b, "</ul>\n<p><a href=\"../fountain/\">Fountain cheat sheet</a></p>\n<p><a href=\"../\">Open Accolade in the browser</a></p></nav>\n<main>\n"+
 		"<p class=\"version\" id=\"version\" data-version=\"%s\">This is the help for Accolade %s.</p>\n%s</main>\n"+
 		"<script>%s</script>\n</body></html>\n", esc(version), esc(version), body, versionScript)
 	return b.Bytes(), nil
