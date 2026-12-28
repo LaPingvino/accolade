@@ -111,7 +111,12 @@ func TestFileArg(t *testing.T) {
 // to --tui, a key starting with a dash, a link where the file would go;
 // Lexington's options and files untouched.
 func TestJoinArgs(t *testing.T) {
+	// a key alone joins only when it can't be a flag: one in 64 starts with
+	// a dash (base64url), and then --join is the way (dashKey below)
 	key, _ := collab.NewKey()
+	for strings.HasPrefix(key.String(), "-") {
+		key, _ = collab.NewKey()
+	}
 	link := shareLink(key)
 	dashKey := "-" + key.String()[1:]
 	none := func(string) bool { return false }
