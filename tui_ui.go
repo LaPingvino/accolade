@@ -544,6 +544,11 @@ func (t *tuiSession) cycleKeys(arg string) error {
 		}
 		keys = order[(i+1)%len(order)]
 	}
+	for _, c := range editorKeysChoices { // its label too, as Tab lists it
+		if strings.EqualFold(arg, c[1]) || strings.EqualFold(arg, T(c[1])) {
+			keys = c[0]
+		}
+	}
 	known := false
 	for _, o := range order {
 		known = known || o == keys
@@ -832,10 +837,10 @@ func (t *tuiSession) keepImportNote() error {
 }
 
 // showTakes lists the alternatives of the import note at the cursor.
-func (t *tuiSession) showTakes() error {
+func (t *tuiSession) takesList() (*tuiList, error) {
 	n, ok := t.importNoteHere()
 	if !ok {
-		return noImportNote(cmd("revision.take").labelIn(t.cmdEnv()))
+		return nil, noImportNote(cmd("revision.take").labelIn(t.cmdEnv()))
 	}
 	l := &tuiList{title: doubtWords(n)}
 	for a, alt := range n.Alternatives {
@@ -850,8 +855,7 @@ func (t *tuiSession) showTakes() error {
 			t.setStatus(err.Error())
 		}
 	}})
-	t.showList(l)
-	return nil
+	return l, nil
 }
 
 // showImportNotes lists the import notes: Enter goes to one, 1–9 take
@@ -1044,7 +1048,7 @@ func wordDiffText(r scriptdiff.Row) string {
 
 // showRecent lists the files opened last that still exist (Open
 // Recent's); Enter opens one, the last row clears the list.
-func (t *tuiSession) showRecent() {
+func (t *tuiSession) recentList() *tuiList {
 	l := &tuiList{title: cmd("file.recent").labelIn(t.cmdEnv())}
 	for _, p := range t.recentFiles() {
 		l.rows = append(l.rows, tuiRow{text: p, act: func() {
@@ -1058,17 +1062,17 @@ func (t *tuiSession) showRecent() {
 	} else {
 		l.rows = append(l.rows, tuiRow{text: T("Clear List"), act: func() { t.clearRecent(); t.list = nil }})
 	}
-	t.showList(l)
+	return l
 }
 
 // showCheats lists the cheat sheets; Enter shows one.
-func (t *tuiSession) showCheats() {
+func (t *tuiSession) cheatsList() *tuiList {
 	l := &tuiList{title: cmd("help.cheats").labelIn(t.cmdEnv())}
 	for _, p := range help.CheatsFor(t.markdown) {
 		slug := p.Slug
 		l.rows = append(l.rows, tuiRow{text: T(p.Title), act: func() { t.showHelpPage(slug) }})
 	}
-	t.showList(l)
+	return l
 }
 
 // showHelpPage shows a help page to read; its links to other pages are
@@ -1529,17 +1533,108 @@ func (t *tuiSession) exCtx() exCtx {
 	} else if wd, err := os.Getwd(); err == nil {
 		ctx.dir = wd
 	}
-	ctx.items = func(id string) []string {
-		if id == "session.follow" && t.shared != nil { // who is here (tui_collab.go)
-			var out []string
-			for _, p := range t.shared.session.Here() {
-				out = append(out, p.Name)
-			}
-			return out
+	ctx.refs = exRefChoicesIn(t)
+	ctx.categories = tagCategoryNamesIn(t)
+	ctx.items = t.exItems
+	return ctx
+}
+
+// exItems are a command's options in the terminal: its choices (the
+// same list its submenu or picker offers), a list command's rows, who
+// is here to follow, the characters. What Tab lists after its name.
+func (t *tuiSession) exItems(id string) []exChoice {
+	if id == "session.follow" && t.shared != nil { // who is here (tui_collab.go)
+		var out []exChoice
+		for _, p := range t.shared.session.Here() {
+			out = append(out, exChoice{text: p.Name, label: p.Name})
 		}
+		return out
+	}
+	if rc := commands().byID[id]; rc != nil && rc.choices != nil {
+		var out []exChoice
+		for _, o := range rc.choices(&t.docFile) {
+			text := o.value
+			if text == "" {
+				text = T(o.label)
+			}
+			out = append(out, exChoice{text: text, label: T(o.label), desc: T(o.short)})
+		}
+		return out
+	}
+	if l := t.listFor(id); l != nil {
+		var out []exChoice
+		for _, r := range l.rows {
+			if r.act != nil && r.text != "" {
+				out = append(out, exChoice{text: r.text, label: r.text})
+			}
+		}
+		return out
+	}
+	if id == "versions.since" {
+		labels, _, _, err := sinceOptions(t)
+		if err != nil {
+			return nil
+		}
+		var out []exChoice
+		for _, l := range labels {
+			out = append(out, exChoice{text: l, label: l})
+		}
+		return out
+	}
+	if id == "chars.scenes" {
+		var out []exChoice
+		for _, c := range charactersOf(t).chars {
+			out = append(out, exChoice{text: c.Name, label: c.Name})
+		}
+		return out
+	}
+	return nil
+}
+
+// listFor is the list a list command shows in the terminal, by command
+// id (nil: not one, or nothing to list now).
+func (t *tuiSession) listFor(id string) *tuiList {
+	switch id {
+	case "file.recent":
+		return t.recentList()
+	case "file.openSample":
+		return t.samplesList()
+	case "file.newStructure":
+		return t.newStructureList()
+	case "write.insertStructure":
+		return t.structuresList()
+	case "help.cheats":
+		return t.cheatsList()
+	case "revision.beats":
+		return t.beatsList()
+	case "revision.take":
+		l, _ := t.takesList()
+		return l
+	}
+	return nil
+}
+
+// pickList shows l, or with arg runs the row arg names (its text, or
+// the best it begins or matches, as Tab completes it).
+func (t *tuiSession) pickList(name, arg string, l *tuiList) error {
+	if strings.TrimSpace(arg) == "" {
+		t.showList(l)
 		return nil
 	}
-	return ctx
+	var choices []exChoice
+	rows := map[string]*tuiRow{}
+	for i := range l.rows {
+		if l.rows[i].act != nil && l.rows[i].text != "" {
+			choices = append(choices, exChoice{text: l.rows[i].text, label: l.rows[i].text})
+			rows[l.rows[i].text] = &l.rows[i]
+		}
+	}
+	m := exFilter(choices, arg)
+	if len(m) == 0 {
+		return fmt.Errorf(T(":%s has no %q (Tab lists them)"), name, arg)
+	}
+	rows[m[0].text].act()
+	return nil
 }
 
 // tuiKeyOf is c's key as the terminal gives it ("Ctrl+S"): a Ctrl and a

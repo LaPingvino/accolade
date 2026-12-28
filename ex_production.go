@@ -550,8 +550,12 @@ func (w *MainWindow) exDraft(arg string) error {
 }
 
 // exRefChoices are the scenes and sections to complete a reference with.
-func (w *MainWindow) exRefChoices() []exChoice {
-	r, err := w.scriptRefs()
+func (w *MainWindow) exRefChoices() []exChoice { return exRefChoicesIn(w) }
+
+// exRefChoicesIn are the scenes and sections completion offers, in any
+// session (the window's, a terminal's).
+func exRefChoicesIn(s session) []exChoice {
+	r, err := scriptRefsIn(s)
 	if err != nil {
 		return nil
 	}

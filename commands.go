@@ -253,6 +253,11 @@ type command struct {
 	iconFor func(w *MainWindow) fyne.Resource
 	// submenu, if set, is made when the menu is (Open Recent)
 	submenu func(w *MainWindow) *fyne.Menu
+	// choices, if set, are the options its argument takes (value and
+	// label): what the ':' line completes after its name and the Ex
+	// Commands page lists, in the window and the terminal alike, from
+	// the same list its submenu or picker offers
+	choices func(w *docFile) []pageOpt
 	// ex is its name on vim's command line where the label's would not
 	// do (:slurp; the ex completion takes it before the label's)
 	ex string
@@ -710,7 +715,7 @@ func newRegistry() *registry {
 	}
 	add(
 		&command{id: "format.rtl", label: "Right to Left Line", icon: func() fyne.Resource { return rtlIcon }, editing: true, sess: func(s session) { toggleDirection(s.writeEditor()) }},
-		&command{id: "format.language", label: "Script Language…", icon: func() fyne.Resource { return languageIcon }, when: screenplayOnly, run: (*MainWindow).pickLanguage},
+		&command{id: "format.language", label: "Script Language…", icon: func() fyne.Resource { return languageIcon }, when: screenplayOnly, choices: languageChoices, run: (*MainWindow).pickLanguage},
 		&command{id: "format.color", label: "Scene or Section Color…", text: "Color", tip: "Color of the scene or section", icon: theme.ColorPaletteIcon,
 			keys: []fyne.Shortcut{shortcut(fyne.KeyL, fyne.KeyModifierShift)}, when: screenplayOnly, pick: (*MainWindow).pickColorHere},
 		&command{id: "format.bold", label: "Bold", keys: []fyne.Shortcut{shortcut(fyne.KeyB, 0)}, icon: func() fyne.Resource { return boldIcon }, editing: true, sess: emphasis("**")},
@@ -760,7 +765,7 @@ func newRegistry() *registry {
 			tip:     "The scene numbers in the headings, kept in step with the scenes' order: in the heading's words where its form has a number (场景12, 12.), else as #12#",
 			checked: func(w *MainWindow) bool { return w.textEditor != nil && w.numbersInHeadings(w.textEditor.Text()) },
 			run:     (*MainWindow).toggleNumbersInHeadings},
-		&command{id: "write.place", label: "Inside or Outside…", text: "INT./EXT.", tip: "INT./EXT.", icon: theme.HomeIcon, when: scriptEditing, pick: (*MainWindow).pickPlace},
+		&command{id: "write.place", label: "Inside or Outside…", text: "INT./EXT.", tip: "INT./EXT.", icon: theme.HomeIcon, when: scriptEditing, choices: placeChoices, pick: (*MainWindow).pickPlace},
 		&command{id: "write.character", label: "Character Name…", text: "Character", tip: "Character", icon: theme.AccountIcon, when: scriptEditing, pick: (*MainWindow).pickCharacter},
 		&command{id: "write.elementKind", label: "Elements as a list or as buttons", icon: theme.ViewRestoreIcon, when: scriptEditing,
 			run: func(w *MainWindow) {
@@ -975,7 +980,9 @@ func newRegistry() *registry {
 		&command{id: "view.fullscreen", label: "Fullscreen", tip: "Full screen, without distractions", icon: theme.ViewFullScreenIcon,
 			keys: []fyne.Shortcut{shortcut(fyne.KeyF, fyne.KeyModifierShift), plainKey(fyne.KeyF11, 0), plainKey(fyne.KeyReturn, fyne.KeyModifierAlt), plainKey(fyne.KeyEnter, fyne.KeyModifierAlt)},
 			run:  (*MainWindow).toggleFullscreen},
-		&command{id: "view.documentType", label: "Document Type", icon: theme.FileIcon, submenu: func(w *MainWindow) *fyne.Menu { return w.documentTypeMenu().ChildMenu }},
+		&command{id: "view.documentType", label: "Document Type", icon: theme.FileIcon, choices: func(*docFile) []pageOpt {
+			return []pageOpt{{"screenplay", TL("Screenplay"), TL("Screenplay")}, {"markdown", TL("Markdown"), TL("Markdown")}}
+		}, submenu: func(w *MainWindow) *fyne.Menu { return w.documentTypeMenu().ChildMenu }},
 		// the ribbon's ☰: the menus as the menu bar has them (ribbon.go)
 		&command{id: "view.menu", label: "Menus…", tip: "All the menus", icon: theme.MenuIcon, pick: (*MainWindow).showMenusAt},
 		// F6 and Shift+F6: the next or previous pane (editor, outline,

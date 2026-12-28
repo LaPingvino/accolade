@@ -19,8 +19,8 @@ func exHelpPage() string {
 	t := exCommands()
 	var b strings.Builder
 	b.WriteString("# Ex Commands\n\n")
-	b.WriteString("With vim's or helix's keys (Preferences > Look & Keys > Editor keys), **:** opens the command line at the window's foot. " +
-		"This page is made from Accolade's own table of its commands, so none is missing; `:help` opens it, `:h` and a command's name at that command's part.\n\n")
+	b.WriteString("With vim's or helix's keys (Preferences > Look & Keys > Editor keys), **:** opens the command line at the window's foot; in the terminal (accolade --tui) the same line is there with any keys. " +
+		"This page is made from Accolade's own table of its commands, so none is missing, and a command's options are listed with it, so they can be read here without Tab; `:help` opens it, `:h` and a command's name at that command's part.\n\n")
 	b.WriteString("## Finding a command\n\n")
 	b.WriteString("- As you type, a list above the line shows the commands it may be, each with what it does: those it begins first, then those with its letters in order (`:lsh` finds `:link-selection-here`). An empty line lists the most useful ones.\n" +
 		"- **Tab** writes the chosen one in and goes on to the next; **Shift+Tab** back. A command alone in the list is taken, and what it takes listed: scene headings for `:scene`, elements for `:element`, formats for `:export`, files and folders for `:w` and `:e`, a menu's items for a command with a submenu (`:theme`, `:recent`).\n" +
@@ -115,6 +115,9 @@ func exHelpLine(c *exCmd) string {
 		line += " `" + c.usage + "`"
 	}
 	line += " — " + c.desc
+	if opts := exOptions(c); opts != "" {
+		line += ". Options: " + opts
+	}
 	if rc := commands().byID[c.id]; rc != nil && !c.line() && contextualHome(c.id) != "" {
 		line += " (while the " + contextualHome(c.id) + " tab is there)" // its rules look at that context alone
 	} else if rc != nil && !c.line() {
@@ -152,6 +155,91 @@ func exHelpLine(c *exCmd) string {
 		}
 	}
 	return line + "\n"
+}
+
+// exOptions is what c takes after its name, readable without Tab: a
+// choice command's options from the same list completion offers, and
+// for a dynamic argument what it is.
+func exOptions(c *exCmd) string {
+	if rc := commands().byID[c.id]; rc != nil && rc.choices != nil && !c.line() {
+		var opts []string
+		for _, o := range rc.choices(&docFile{}) {
+			switch {
+			case o.value == "":
+				opts = append(opts, T(o.label))
+			case T(o.label) == o.value:
+				opts = append(opts, "`"+o.value+"`")
+			default:
+				opts = append(opts, "`"+o.value+"` ("+T(o.label)+")")
+			}
+		}
+		return strings.Join(opts, ", ")
+	}
+	switch c.arg {
+	case argFile:
+		return "a file's path"
+	case argScene:
+		return "a scene's number or heading, or a section's heading"
+	case argElement:
+		var names []string
+		for _, el := range toolbarElements {
+			names = append(names, "`"+exElementName(el)+"`")
+		}
+		return strings.Join(names, ", ")
+	case argHeading:
+		return "`0` (normal text) to `6`"
+	case argExport:
+		var ids []string
+		for _, f := range exportFormatList() {
+			ids = append(ids, "`"+f.id+"`")
+		}
+		return strings.Join(ids, ", ") + "; a Markdown document: " + func() string {
+			var m []string
+			for _, f := range markdownExports() {
+				m = append(m, "`"+f.id+"`")
+			}
+			return strings.Join(m, ", ")
+		}()
+	case argHelp:
+		return "a command's name or a help page (the pages are listed under Help below)"
+	case argCategory:
+		return "a breakdown category's name, as the script's breakdown has them"
+	case argSide:
+		var names []string
+		for _, k := range sideKinds() {
+			names = append(names, "`"+sideName(k.id)+"`")
+		}
+		return strings.Join(names, ", ") + ", `off`"
+	case argUnlock:
+		return "`keep` (the numbers stay in the script), `remove` (the numbers the lock wrote go)"
+	case argItems:
+		// a list command's items are the script's or the machine's own:
+		// say what they are, Tab and the command's own list show them
+		switch c.id {
+		case "file.recent":
+			return "a recent file, or `Clear List`"
+		case "file.openSample":
+			return "a sample script's name"
+		case "file.newStructure", "write.insertStructure":
+			var names []string
+			for _, s := range structureTemplates {
+				names = append(names, s.name)
+			}
+			return strings.Join(names, ", ")
+		case "versions.since":
+			return "`My Last Sent-Out Version`, or a version's name"
+		case "chars.scenes":
+			return "a character's name"
+		case "revision.take":
+			return "an alternative reading, or `Keep Reading`"
+		case "revision.beats":
+			return "a beat's place, as the list shows them"
+		case "session.follow":
+			return "who is here, by name"
+		}
+		return "its menu's items"
+	}
+	return ""
 }
 
 // contextualHome is the contextual ribbon tab id lives on first (Preview,

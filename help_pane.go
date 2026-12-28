@@ -408,7 +408,13 @@ func helpCommands() []*command {
 		out = append(out, &command{id: "help." + slug, label: p.Title, run: func(w *MainWindow) { w.showHelp(slug, "") }})
 	}
 	out = append(out,
-		&command{id: "help.cheats", label: "Cheat Sheets", submenu: func(w *MainWindow) *fyne.Menu {
+		&command{id: "help.cheats", label: "Cheat Sheets", choices: func(w *docFile) []pageOpt {
+			var out []pageOpt
+			for _, p := range help.CheatsFor(w.markdown) {
+				out = append(out, pageOpt{p.Slug, p.Title, p.Title})
+			}
+			return out
+		}, submenu: func(w *MainWindow) *fyne.Menu {
 			var items []*fyne.MenuItem
 			env := cmdEnv{markdown: w.editorMarkdown(), browser: inBrowser}
 			for _, p := range help.CheatsFor(w.editorMarkdown()) {

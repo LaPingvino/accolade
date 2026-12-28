@@ -51,8 +51,29 @@ func tuiVersionsRuns() map[string]func(t *tuiSession, arg string) error {
 			chooseVersionIn(t, cmd("versions.continue").labelIn(t.cmdEnv()), T("Continue"), func(d versions.Version) { askContinueIn(t, d) })
 			return nil
 		},
-		"versions.since": func(t *tuiSession, _ string) error {
-			chooseSinceIn(t, func(id string) { t.since = sinceChoice{key: t.storeKey(), id: id}; t.revisionGen++ })
+		"versions.since": func(t *tuiSession, arg string) error {
+			set := func(id string) { t.since = sinceChoice{key: t.storeKey(), id: id}; t.revisionGen++ }
+			if strings.TrimSpace(arg) == "" {
+				chooseSinceIn(t, set)
+				return nil
+			}
+			labels, ids, _, err := sinceOptions(t)
+			if err != nil {
+				return err
+			}
+			var choices []exChoice
+			for _, l := range labels {
+				choices = append(choices, exChoice{text: l, label: l})
+			}
+			m := exFilter(choices, arg)
+			if len(m) == 0 {
+				return fmt.Errorf(T(":%s has no %q (Tab lists them)"), "changes-since", arg)
+			}
+			for i, l := range labels {
+				if l == m[0].text {
+					set(ids[i])
+				}
+			}
 			return nil
 		},
 		"versions.style": func(t *tuiSession, arg string) error {

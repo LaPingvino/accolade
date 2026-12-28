@@ -356,7 +356,7 @@ func exRegistryCmd(c *command) *exCmd {
 		return nil
 	}
 	ec := &exCmd{name: name, desc: exDesc(c), group: exGroupMenus, keywords: exKeywords[c.id], id: c.id}
-	if c.submenu != nil {
+	if c.submenu != nil || c.choices != nil {
 		ec.arg, ec.argReq, ec.usage = argItems, true, "item"
 	}
 	if c.id == "file.export" {
@@ -478,8 +478,10 @@ type exCtx struct {
 	headings []outlineItem // the script's (or document's) scenes and sections
 	dir      string        // where a relative path is (the file's folder)
 	files    bool          // paths complete (not in the browser)
-	// items are a submenu command's items' labels
-	items func(id string) []string
+	// items are a submenu command's items, as choices (the window's
+	// from its submenu, the terminal's from the command's choices and
+	// its lists: tui_ui.go)
+	items func(id string) []exChoice
 	// refs are the script's scenes (labels) and sections (#Name);
 	// categories the breakdown's
 	refs       []exChoice
@@ -728,9 +730,7 @@ func (t *exTable) args(ctx exCtx, c *exCmd, arg string) []exChoice {
 		}
 	case argItems:
 		if ctx.items != nil {
-			for _, it := range ctx.items(c.id) {
-				all = append(all, exChoice{text: it, label: it})
-			}
+			all = ctx.items(c.id)
 		}
 	default:
 		return nil

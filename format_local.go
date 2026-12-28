@@ -386,7 +386,7 @@ func (w *MainWindow) newFileFormat() string {
 // newFormatCommand chooses the format of new scripts, on the File tab's
 // New group as "New as: Screenplay", beside New in:.
 func newFormatCommand() *command {
-	return &command{id: "set.newFormat", label: "Format for New Scripts", icon: theme.DocumentIcon,
+	return &command{id: "set.newFormat", label: "Format for New Scripts", icon: theme.DocumentIcon, choices: func(*docFile) []pageOpt { return formatChoices(machineLex()) },
 		tip: "The format File > New and New from Structure start a script in: the standard ones and your own",
 		ribbonLabelFor: func(w *MainWindow) string {
 			return T("New as: %s", cutName(T(machineLex().format(w.newFileFormat()).Name), 14))

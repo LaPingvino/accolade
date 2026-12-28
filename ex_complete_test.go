@@ -109,9 +109,9 @@ func exTestCtx(t *testing.T) exCtx {
 	return exCtx{
 		headings: outlineOf("# Act One\n\nINT. BARN - DAY\n\nRain.\n\nEXT. FIELD - NIGHT\n\nWind.\n", nil),
 		dir:      dir, files: true,
-		items: func(id string) []string {
+		items: func(id string) []exChoice {
 			if id == "set.theme" {
-				return []string{"System", "Light", "Dark"}
+				return []exChoice{{text: "System", label: "System"}, {text: "Light", label: "Light"}, {text: "Dark", label: "Dark"}}
 			}
 			return nil
 		},

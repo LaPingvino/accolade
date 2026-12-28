@@ -540,10 +540,10 @@ func (w *MainWindow) exCtx() exCtx {
 	}
 	ctx.refs = w.exRefChoices()
 	ctx.categories = w.tagCategoryNames()
-	ctx.items = func(id string) []string {
-		var out []string
+	ctx.items = func(id string) []exChoice {
+		var out []exChoice
 		for _, it := range w.exItems(id) {
-			out = append(out, it.Label)
+			out = append(out, exChoice{text: it.Label, label: it.Label})
 		}
 		return out
 	}

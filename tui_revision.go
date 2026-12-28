@@ -62,7 +62,7 @@ func tuiRevisionRuns() map[string]func(t *tuiSession, arg string) error {
 		},
 		"revision.notesMeantPrinted": func(t *tuiSession, _ string) error { notesMeantPrintedIn(t); return nil },
 		"revision.dismissInDoc":      func(t *tuiSession, _ string) error { t.flipDismissedPlace(); return nil },
-		"revision.beats":             func(t *tuiSession, _ string) error { t.showBeats(); return nil },
+		"revision.beats":             func(t *tuiSession, arg string) error { return t.pickList("where-beats-land", arg, t.beatsList()) },
 		"revision.nextOff":           func(t *tuiSession, _ string) error { t.stepOff(1); return nil },
 		"revision.previousOff":       func(t *tuiSession, _ string) error { t.stepOff(-1); return nil },
 	}
@@ -189,7 +189,7 @@ func (t *tuiSession) beatPlaces() ([]beatPlace, string, bool) {
 // showBeats is Revision > Where the Beats Land: the sections and where
 // they land, each going there with its advice; n and p step to the next
 // and previous section off its range.
-func (t *tuiSession) showBeats() {
+func (t *tuiSession) beatsList() *tuiList {
 	places, structure, ok := t.beatPlaces()
 	rows, notes := beatsRows(places, structure, ok)
 	l := &tuiList{title: cmd("revision.beats").labelIn(t.cmdEnv())}
@@ -229,7 +229,7 @@ func (t *tuiSession) showBeats() {
 			return false
 		}
 	}
-	t.showList(l)
+	return l
 }
 
 // stepOff is Next / Previous Section Off Its Range in the terminal.

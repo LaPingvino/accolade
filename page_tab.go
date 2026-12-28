@@ -70,7 +70,7 @@ func pageChoice(id, label, short, tip string, ic fyne.Resource, choices func(w *
 		}
 		return T("Some") // (the page breaks' parts: Page Setup's Some:)
 	}
-	return &command{id: id, label: label, tip: tip, icon: res(ic), when: screenplayOnly,
+	return &command{id: id, label: label, tip: tip, icon: res(ic), when: screenplayOnly, choices: choices,
 		ribbonLabelFor: func(w *MainWindow) string { return T(short, shown(&w.docFile)) },
 		tui: tuiMark{run: func(t *tuiSession, arg string) error {
 			return t.choose(T(label), choices(&t.docFile), get(&t.docFile, t.pageSetup()), arg, func(value string) error {
@@ -96,7 +96,10 @@ func pageChoice(id, label, short, tip string, ic fyne.Resource, choices func(w *
 // paperChoices are the paper's choices: the script format's (its
 // suggestion, named), Letter, A4, A5.
 func paperChoices(w *docFile) []pageOpt {
-	format := paperName(w.paperOf(""))
+	format := paperName(machineLex().format("").Page)
+	if w.settings != nil {
+		format = paperName(w.paperOf(""))
+	}
 	out := []pageOpt{{"", T("%s (the format's)", format), format}}
 	for _, p := range documentPages[1:] {
 		out = append(out, pageOpt{chosenPaper(p), p, p})

@@ -220,29 +220,35 @@ func headStepIn(f versionsFront, st *headStep, redo bool) bool {
 	return true
 }
 
-// chooseSinceIn is Changes Since: my last sent-out version, or one of
-// them all, as the version Flexible's marks count from.
-func chooseSinceIn(f versionsFront, set func(id string)) {
+// sinceOptions are Changes Since's options: labels, and the version id
+// each sets ("" my last sent-out), and which is chosen now.
+func sinceOptions(f versionsFront) (labels, ids []string, at int, err error) {
 	ds, err := f.doc().versionsNewest()
 	if err != nil {
-		showErrorIn(f, err)
-		return
+		return nil, nil, 0, err
 	}
 	chosen := f.doc().sinceID()
-	labels := []string{T("My Last Sent-Out Version")}
-	at := 0
+	labels, ids = []string{T("My Last Sent-Out Version")}, []string{""}
 	for i, d := range ds {
 		labels = append(labels, draftLabel(d))
+		ids = append(ids, d.ID)
 		if d.ID == chosen {
 			at = i + 1
 		}
 	}
+	return labels, ids, at, nil
+}
+
+// chooseSinceIn is Changes Since: my last sent-out version, or one of
+// them all, as the version Flexible's marks count from.
+func chooseSinceIn(f versionsFront, set func(id string)) {
+	labels, ids, at, err := sinceOptions(f)
+	if err != nil {
+		showErrorIn(f, err)
+		return
+	}
 	askerOf(f).askChoice(T("Changes Since"), labels, at, func(i int) {
-		if i == 0 {
-			set("")
-		} else {
-			set(ds[i-1].ID)
-		}
+		set(ids[i])
 		if d, ok := f.doc().sinceVersion(); ok {
 			f.setStatus(T("Since: %s", d.Name))
 		} else {

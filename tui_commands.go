@@ -82,7 +82,7 @@ func (t *tuiSession) importPDF(id, arg string, markdown bool) error {
 }
 
 // showSamples lists the samples; Enter opens a copy of one.
-func (t *tuiSession) showSamples() {
+func (t *tuiSession) samplesList() *tuiList {
 	l := &tuiList{title: cmd("file.openSample").labelIn(t.cmdEnv())}
 	open := func(copy func() (string, error)) func() {
 		return func() {
@@ -105,7 +105,7 @@ func (t *tuiSession) showSamples() {
 			return copySample(samplesDir(), langSampleName(s.title), "."+s.lang+typeFountain.ext, s.text)
 		})})
 	}
-	t.showList(l)
+	return l
 }
 
 // includeArg writes an include of the file arg names (Include File…).
@@ -248,17 +248,17 @@ func (t *tuiSession) pasteStructure() error {
 
 // showStructures lists the structures; Enter puts one's beats in
 // (Insert Beats / Structure).
-func (t *tuiSession) showStructures() {
+func (t *tuiSession) structuresList() *tuiList {
 	l := &tuiList{title: cmd("write.insertStructure").labelIn(t.cmdEnv())}
 	for _, s := range structureTemplates {
 		l.rows = append(l.rows, tuiRow{text: s.name, act: func() { insertStructureIn(t, structureText(s), s.name) }})
 	}
-	t.showList(l)
+	return l
 }
 
 // showNewStructure lists the structures; Enter starts a new script from
 // one (File > New from Structure).
-func (t *tuiSession) showNewStructure() {
+func (t *tuiSession) newStructureList() *tuiList {
 	l := &tuiList{title: cmd("file.newStructure").labelIn(t.cmdEnv())}
 	for _, s := range structureTemplates {
 		s := s
@@ -277,7 +277,7 @@ func (t *tuiSession) showNewStructure() {
 			t.confirm(T("You have unsaved changes. Create a new file anyway?"), start)
 		}})
 	}
-	t.showList(l)
+	return l
 }
 
 // exportBoardsArg is File > Export Storyboard Timeline (OTIO)…: writes
@@ -369,6 +369,40 @@ func settingOpts(choices [][2]string) []pageOpt {
 	var out []pageOpt
 	for _, c := range choices {
 		out = append(out, pageOpt{c[0], c[1], c[1]})
+	}
+	return out
+}
+
+// languageChoices are the languages with scene headings, as options:
+// the code typed, the name shown.
+func languageChoices(*docFile) []pageOpt {
+	var out []pageOpt
+	for _, l := range scriptLanguages() {
+		out = append(out, pageOpt{l, languageLabel(l), languageName(l)})
+	}
+	return out
+}
+
+// formatChoices are conf's script formats, as options.
+func formatChoices(conf lexConf) []pageOpt {
+	top, local := conf.formatSections()
+	var out []pageOpt
+	for _, p := range append(top, local...) {
+		out = append(out, pageOpt{p.Key, p.Name, p.Name})
+	}
+	return out
+}
+
+// placeChoices are the script language's inside/outside/both heading
+// words (INT., EXT., INT./EXT. in English), as options.
+func placeChoices(w *docFile) []pageOpt {
+	in, outside, both, ok := placeWords(w.sceneHeaders())
+	if !ok {
+		return nil
+	}
+	var out []pageOpt
+	for _, word := range []string{in, outside, both} {
+		out = append(out, pageOpt{word, word, word})
 	}
 	return out
 }

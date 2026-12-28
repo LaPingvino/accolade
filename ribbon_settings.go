@@ -66,7 +66,7 @@ func toggleSetting(id, label, key string, ic fyne.Resource, after func(w *MainWi
 // choiceSetting is a command whose submenu chooses a string setting's
 // value: choices are value and label.
 func choiceSetting(id, label, key string, ic fyne.Resource, choices [][2]string, after func(w *MainWindow, value string)) *command {
-	return &command{id: id, label: label, icon: res(ic),
+	return &command{id: id, label: label, icon: res(ic), choices: func(*docFile) []pageOpt { return settingOpts(choices) },
 		submenu: func(w *MainWindow) *fyne.Menu {
 			var items []*fyne.MenuItem
 			for _, c := range choices {
@@ -152,7 +152,7 @@ func settingCommands() []*command {
 		c.when = screenplayOnly
 	}
 	numbers := toggleSetting("set.sceneNumbers", T("Number the Scenes in Exports"), "fountain-scene-numbers", sceneNumbersIcon, nil)
-	numbers.when = screenplayOnly // (the Page tab's too)
+	numbers.when = screenplayOnly       // (the Page tab's too)
 	numbers.run = func(w *MainWindow) { // numbering every scene is not leaving them all out
 		w.changeSetting("fountain-scene-numbers", func(s *Settings) {
 			on := !s.GetBoolean("fountain-scene-numbers")
@@ -192,7 +192,7 @@ var editorKeysChoices = [][2]string{{"standard", TL("Standard")}, {"vim", TL("Vi
 // (switching while working is safe: applyEditorSettings starts their
 // state again and says which).
 func editorKeysCommand() *command {
-	return &command{id: "set.editorKeys", label: "Editor Keys", icon: res(keysIcon),
+	return &command{id: "set.editorKeys", label: "Editor Keys", icon: res(keysIcon), choices: func(*docFile) []pageOpt { return settingOpts(editorKeysChoices) },
 		submenu: func(w *MainWindow) *fyne.Menu {
 			var items []*fyne.MenuItem
 			for _, c := range editorKeysChoices {
@@ -226,7 +226,7 @@ var fontChoices = [][2]string{{"monospace", TL("Courier Badi (Screenplay)")}, {"
 // fontCommand chooses the editor's font, beside the text size; a chosen
 // font file shows as itself, and Font File… picks one.
 func fontCommand() *command {
-	return &command{id: "set.font", label: "Font", icon: res(fontIcon),
+	return &command{id: "set.font", label: "Font", icon: res(fontIcon), choices: func(*docFile) []pageOpt { return settingOpts(fontChoices) },
 		submenu: func(w *MainWindow) *fyne.Menu {
 			now := strings.TrimSpace(w.settings.GetString("font-family"))
 			choices := fontOptions(now)
@@ -286,7 +286,7 @@ func (w *MainWindow) newFileLanguage() string {
 // newLanguageCommand chooses the language of new scripts, on the File
 // tab's New group as "New in: English".
 func newLanguageCommand() *command {
-	return &command{id: "set.newLanguage", label: "Language for New Scripts", icon: res(languageIcon),
+	return &command{id: "set.newLanguage", label: "Language for New Scripts", icon: res(languageIcon), choices: languageChoices,
 		ribbonLabelFor: func(w *MainWindow) string {
 			name := []rune(languageName(w.newFileLanguage()))
 			if len(name) > 14 { // a language of one's own with a long name: the File tab still fits

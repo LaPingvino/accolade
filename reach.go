@@ -51,6 +51,7 @@ func reachCommands() []*command {
 			keywords: []string{"stage play", "comic", "radio", "teleplay", "sitcom", "layout"},
 			// the Page tab's picker: the format in use on it (format_local.go)
 			ribbonLabelFor: (*MainWindow).scriptFormatLabel,
+			choices:        func(w *docFile) []pageOpt { return formatChoices(w.lex()) },
 			submenu:        (*MainWindow).scriptFormatMenu},
 	}
 }

@@ -49,7 +49,7 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 		"file.newEmpty":      func(t *tuiSession, _ string) error { return t.newAsked(false, "") },
 		"file.newMarkdown":   func(t *tuiSession, _ string) error { return t.newAsked(true, "") },
 		"file.open":          func(t *tuiSession, arg string) error { return t.openArg(arg) },
-		"file.recent":        func(t *tuiSession, _ string) error { t.showRecent(); return nil },
+		"file.recent":        func(t *tuiSession, arg string) error { return t.pickList("recent", arg, t.recentList()) },
 		"file.save":          func(t *tuiSession, _ string) error { return t.saveAsked() },
 		"file.saveAs":        func(t *tuiSession, arg string) error { return t.saveAsArg(arg) },
 		"file.saveDraft":     func(t *tuiSession, arg string) error { return t.saveVersionArg(arg) },
@@ -73,10 +73,12 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 		"file.exportShooting": func(t *tuiSession, arg string) error { return t.exportVersion(arg, versionShooting) },
 		"file.exportClean":    func(t *tuiSession, arg string) error { return t.exportClean(arg) },
 		"file.exportBoards":   func(t *tuiSession, arg string) error { return t.exportBoardsArg(arg) },
-		"file.newStructure":   func(t *tuiSession, _ string) error { t.showNewStructure(); return nil },
-		"file.pageSetup":      func(t *tuiSession, _ string) error { t.askPageSetup(); return nil },
-		"edit.find":           func(t *tuiSession, arg string) error { return t.findArg(arg, false) },
-		"edit.findNext":       func(t *tuiSession, _ string) error { t.findAgain(false); return nil },
+		"file.newStructure": func(t *tuiSession, arg string) error {
+			return t.pickList("new-from-structure", arg, t.newStructureList())
+		},
+		"file.pageSetup": func(t *tuiSession, _ string) error { t.askPageSetup(); return nil },
+		"edit.find":      func(t *tuiSession, arg string) error { return t.findArg(arg, false) },
+		"edit.findNext":  func(t *tuiSession, _ string) error { t.findAgain(false); return nil },
 		"edit.findPrevious": func(t *tuiSession, _ string) error {
 			t.findAgain(true)
 			return nil
@@ -98,16 +100,22 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 			return nil
 		},
 		"revision.keepReading": func(t *tuiSession, _ string) error { return t.keepImportNote() },
-		"revision.take":        func(t *tuiSession, _ string) error { return t.showTakes() },
-		"revision.show.diffs":  func(t *tuiSession, _ string) error { return t.showVersions(true) },
-		"md.link":              func(t *tuiSession, _ string) error { t.askLink(false); return nil },
-		"md.image":             func(t *tuiSession, _ string) error { t.askLink(true); return nil },
-		"md.headings":          func(t *tuiSession, _ string) error { t.askEx("heading "); return nil },
-		"view.help":            func(t *tuiSession, _ string) error { t.showHelpPage("tui"); return nil },
-		"help.cheats":          func(t *tuiSession, _ string) error { t.showCheats(); return nil },
-		"help.about":           func(t *tuiSession, _ string) error { t.setStatus(versionLine()); return nil },
-		"app.palette":          func(t *tuiSession, _ string) error { t.askEx(""); return nil },
-		"view.menu":            func(t *tuiSession, _ string) error { t.openMenu(); return nil },
+		"revision.take": func(t *tuiSession, arg string) error {
+			l, err := t.takesList()
+			if err != nil {
+				return err
+			}
+			return t.pickList("take-alternative", arg, l)
+		},
+		"revision.show.diffs": func(t *tuiSession, _ string) error { return t.showVersions(true) },
+		"md.link":             func(t *tuiSession, _ string) error { t.askLink(false); return nil },
+		"md.image":            func(t *tuiSession, _ string) error { t.askLink(true); return nil },
+		"md.headings":         func(t *tuiSession, _ string) error { t.askEx("heading "); return nil },
+		"view.help":           func(t *tuiSession, _ string) error { t.showHelpPage("tui"); return nil },
+		"help.cheats":         func(t *tuiSession, arg string) error { return t.pickList("cheat-sheet", arg, t.cheatsList()) },
+		"help.about":          func(t *tuiSession, _ string) error { t.setStatus(versionLine()); return nil },
+		"app.palette":         func(t *tuiSession, _ string) error { t.askEx(""); return nil },
+		"view.menu":           func(t *tuiSession, _ string) error { t.openMenu(); return nil },
 		// the ribbon (tui_ribbon.go): its key tips, and the look
 		"view.keyTips":    func(t *tuiSession, _ string) error { t.openRibbon(); t.setStatus(t.ribbonSaid()); return nil },
 		"set.ribbon":      func(t *tuiSession, _ string) error { return t.flipLook() },
@@ -141,7 +149,7 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 				return t.replacing(func() error { return t.open(p) })
 			})
 		},
-		"file.openSample":          func(t *tuiSession, _ string) error { t.showSamples(); return nil },
+		"file.openSample":          func(t *tuiSession, arg string) error { return t.pickList("open-sample", arg, t.samplesList()) },
 		"file.import":              func(t *tuiSession, arg string) error { return t.importWith("file.import", arg, readDocument) },
 		"file.importPandoc":        func(t *tuiSession, arg string) error { return t.importWith("file.importPandoc", arg, readWithPandoc) },
 		"file.importPDFScreenplay": func(t *tuiSession, arg string) error { return t.importPDF("file.importPDFScreenplay", arg, false) },
@@ -150,7 +158,7 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 		// writing
 		"write.include":         func(t *tuiSession, arg string) error { return t.includeArg(arg) },
 		"write.marker":          func(t *tuiSession, arg string) error { return t.markerArg(arg) },
-		"write.insertStructure": func(t *tuiSession, _ string) error { t.showStructures(); return nil },
+		"write.insertStructure": func(t *tuiSession, arg string) error { return t.pickList("structure", arg, t.structuresList()) },
 		"edit.pasteStructure":   func(t *tuiSession, _ string) error { return t.pasteStructure() },
 		"set.everySectionBeat":  func(t *tuiSession, _ string) error { t.setStatus(t.flipEverySectionBeat()); return nil },
 		"view.documentType":     func(t *tuiSession, arg string) error { return t.documentType(arg) },

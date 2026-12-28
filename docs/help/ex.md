@@ -1,6 +1,6 @@
 # Ex Commands
 
-With vim's or helix's keys (Preferences > Look & Keys > Editor keys), **:** opens the command line at the window's foot. This page is made from Accolade's own table of its commands, so none is missing; `:help` opens it, `:h` and a command's name at that command's part.
+With vim's or helix's keys (Preferences > Look & Keys > Editor keys), **:** opens the command line at the window's foot; in the terminal (accolade --tui) the same line is there with any keys. This page is made from Accolade's own table of its commands, so none is missing, and a command's options are listed with it, so they can be read here without Tab; `:help` opens it, `:h` and a command's name at that command's part.
 
 ## Finding a command
 
@@ -34,7 +34,7 @@ Line commands take a range of lines before their name; without one they act on t
 - **:m[ove]** `address | [X..Y] after|before Z` — Move the lines to after a line: :m0 to the top, :m$ to the end, :m-2 up one, :m+1 down one; with after or before, scenes or sections: :move 3..5 after 9, :'<,'>move before #Act
 - **:t** `address` — Copy the lines to after a line (:t. doubles the line)
 - **:co[py]** `address` — Copy the lines to after a line, as :t
-- **:sc[ene]** `heading or number` — Go to a scene or section: its number, or its heading (Tab lists them)
+- **:sc[ene]** `heading or number` — Go to a scene or section: its number, or its heading (Tab lists them). Options: a scene's number or heading, or a section's heading
 - **:move-up** — Move the section, scene, speech or paragraph at the cursor (or the selected ones) up past the one before (View > Structure > Move Up)
 - **:move-down** — Move the section, scene, speech or paragraph at the cursor (or the selected ones) down past the next (View > Structure > Move Down)
 - **:promote** — Out: a section a level up, a scene out of its section, a speech's line out into action (View > Structure > Promote) (screenplay)
@@ -66,36 +66,36 @@ Moves are named `move-…-up` and `move-…-down`, so `:mo` lists them all; jump
 
 - **:renumber** `[keep LIST] [only LIST] [from X to Y] [fold|letters] [omitted drop|keep|runs]` — Renumber the scenes as Renumber Scenes… would, its choices typed: keep 5,12A keeps those, only 20-24 renumbers those alone, from X to Y a part; fold or keep letters; what OMITTED scenes do. Without choices, the dialog (screenplay)
 - **:lock** — Lock the scene numbers (every scene numbered) (screenplay)
-- **:unlock** `[keep|remove]` — Unlock the scene numbers: keep them in the script, or remove the ones the lock wrote; without either, the dialog that asks (screenplay)
+- **:unlock** `[keep|remove]` — Unlock the scene numbers: keep them in the script, or remove the ones the lock wrote; without either, the dialog that asks. Options: `keep` (the numbers stay in the script), `remove` (the numbers the lock wrote go) (screenplay)
 - **:omit** `[X..Y]` — Make the scenes OMITTED, their numbers kept (the cursor's without a range): one undo step (screenplay)
 - **:restore** `[X..Y]` — Bring OMITTED scenes back (the cursor's without a range): one undo step (screenplay)
 - **:swap** `X..Y with Z..W` — Swap two runs of scenes or two sections (#Name): their links, tags and locked numbers go with them (screenplay)
 - **:issue** — Issue a draft: the Issue Draft dialog (screenplay)
-- **:tag** `category` — Tag the selection (or the word at the cursor) in a breakdown category: :tag props (screenplay)
+- **:tag** `category` — Tag the selection (or the word at the cursor) in a breakdown category: :tag props. Options: a breakdown category's name, as the script's breakdown has them (screenplay)
 - **:draft** `[name]` — Save a draft now, by that name (Draft n without one)
 
 Scenes are named by their labels, in the script's order: a scene's number as written (`5`, `12A`, `I-1-A`), or in a script without numbers its place (`1`, `2`, `3`…; `(3)` names the third scene in a numbered one); `#Name` a section by the start of its heading; `.` the cursor's scene, `$` the last. `X..Y` runs from X to Y in the script's order (Y before X is an error, never swapped). Tab completes the labels and the words.
 
 ## Files and the window
 
-- **:w[rite]** `[file]` — Save; with a file, save as that file
-- **:wq** `[file]` — Save and close the window
-- **:x[it]** `[file]` — Save and close the window, as :wq
-- **:exi[t]** `[file]` — Save and close the window, as :wq
+- **:w[rite]** `[file]` — Save; with a file, save as that file. Options: a file's path
+- **:wq** `[file]` — Save and close the window. Options: a file's path
+- **:x[it]** `[file]` — Save and close the window, as :wq. Options: a file's path
+- **:exi[t]** `[file]` — Save and close the window, as :wq. Options: a file's path
 - **:q[uit]** — Close the window (asks to save first); :q! closes it without saving
-- **:e[dit]** `[file]` — Open a file (in a new window if this one has work of its own); without one, the Open dialog
-- **:side** `[outline|cards|notes|import-notes|revision|characters|versions|compare|source|off]` — A list beside the script: the outline, the cards, the notes … ; off takes it away. Without one, from the script to the pane and back (F6)
+- **:e[dit]** `[file]` — Open a file (in a new window if this one has work of its own); without one, the Open dialog. Options: a file's path
+- **:side** `[outline|cards|notes|import-notes|revision|characters|versions|compare|source|off]` — A list beside the script: the outline, the cards, the notes … ; off takes it away. Without one, from the script to the pane and back (F6). Options: `outline`, `cards`, `notes`, `import-notes`, `revision`, `characters`, `versions`, `compare`, `source`, `off`
 
 ## Writing
 
-- **:el[ement]** `name` — Make the cursor's line an element: :element action, :el character…
-- **:heading** `[0-6]` — A Markdown line's heading level (0: normal text); without one, the picker
+- **:el[ement]** `name` — Make the cursor's line an element: :element action, :el character…. Options: `scene-heading`, `action`, `character`, `parenthetical`, `dialogue`, `transition`, `centered`, `lyrics`
+- **:heading** `[0-6]` — A Markdown line's heading level (0: normal text); without one, the picker. Options: `0` (normal text) to `6`
 
 The elements: `scene-heading`, `action`, `character`, `parenthetical`, `dialogue`, `transition`, `centered`, `lyrics`.
 
 ## Help
 
-- **:h[elp]** `[command or page]` — This list in the Help tab; :h scene the line on :scene; :h fountain a help page
+- **:h[elp]** `[command or page]` — This list in the Help tab; :h scene the line on :scene; :h fountain a help page. Options: a command's name or a help page (the pages are listed under Help below)
 
 The pages: `index`, `fun`, `fountain`, `structure`, `final-draft`, `coming-from`, `adapting`, `fixing-imports`, `versions`, `production`, `merging`, `table-read`, `together`, `shortcuts`, `keyboard`, `formats`, `settings`, `lexington`, `vim`, `ex`, `tui`, `cheat-shortcuts`, `cheat-fountain`, `cheat-blocks`, `cheat-revisions`, `cheat-breakdown`, `cheat-dood`, `cheat-markdown`, `cheat-lexington`.
 
@@ -112,8 +112,8 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:new-markdown-document** — File > New Markdown Document
 - **:open** — File > Open
 - **:open-bundle-folder** — File > Open Bundle Folder (not in the browser)
-- **:recent** `item` — File > Open Recent
-- **:open-sample** `item` — File > Open Sample
+- **:recent** `item` — File > Open Recent. Options: a recent file, or `Clear List`
+- **:open-sample** `item` — File > Open Sample. Options: a sample script's name
 - **:import-as-markdown** — File > Import as Markdown
 - **:import-storyboarder-boards** — File > Import Storyboarder Boards (screenplay)
 - **:import-pdf-as-screenplay** — File > Import PDF as Screenplay
@@ -122,11 +122,11 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:start-screenplay-from-this-source** — File > Start a Screenplay from This Source (Markdown)
 - **:save** — File > Save
 - **:save-as** — File > Save As
-- **:rename-file** `[name]` — File > Rename
+- **:rename-file** `[name]` — File > Rename. Options: a file's path
 - **:undo-rename** — File > Undo Rename
 - **:add-to-my-settings** — File > Add to My Settings (not in the browser)
 - **:merge-changes** — File > Merge Changes
-- **:export** `[format]` — File > Export
+- **:export** `[format]` — File > Export. Options: `pdf`, `html`, `docx`, `odt`, `doc`, `fdx`, `fdr`, `text-fountain`, `txt`, `fadein`, `osf`, `trelby`, `kitsp`, `celtx`, `fountain`, `latex`, `lex`, `htmlpdf`, `latexpdf`, `epub`, `fb2`, `rtf`, `markdown`, `azw3`, `mobi`, `prc`, `pdb`, `lrf`, `lit`, `rst`, `json`, `native`, `man`, `textile`, `mediawiki`, `org`, `asciidoc`, `opml`, `treatment-pdf`, `treatment-docx`; a Markdown document: `html`, `docx`, `odt`, `pdf`, `md`, `txt`, `epub`, `rtf`, `fb2`, `latex`, `pandoc-org`, `pandoc-rst`, `pandoc-asciidoc`
 - **:export-as-pdf** — File > Export as PDF
 - **:export-storyboard-timeline-otio** — File > Export Storyboard Timeline (OTIO) (screenplay)
 - **:export-clean-fountain** — File > Export Clean Fountain (screenplay)
@@ -140,12 +140,12 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:quit-app** — File > Save > Quit (not in the browser)
 - **:import-as-version** — File > Import as Version
 - **:add-document** — File > Add a Document
-- **:new-from-structure** `item` — File > New from Structure
-- **:language-for-new-scripts** `item` — File > Language for New Scripts
+- **:new-from-structure** `item` — File > New from Structure. Options: Three Acts, Sequences, Hero's Journey, Story Circle, Kishōtenketsu, Beat Sheet (15 Beats), Freytag's Pyramid, Seven Key Steps, Six Stages, Beats First
+- **:language-for-new-scripts** `item` — File > Language for New Scripts. Options: `ar` (العربية (ar)), `de` (Deutsch (de)), `en` (English (en)), `eo` (esperanto (eo)), `fr` (français (fr)), `he` (עברית (he)), `hi` (Hindi (hi)), `hi-Deva` (Hindi (Devanagari, hi-Deva)), `hi-Latn` (Hindi (Latin, hi-Latn)), `it` (italiano (it)), `ja` (日本語 (ja)), `ko` (한국어 (ko)), `nl` (Nederlands (nl)), `ru` (русский (ru)), `tok` (toki pona (tok)), `zh` (中文 (zh))
 - **:export-writer** — The writer's draft as locked, without production's layers (File > Export Writer's Version) (screenplay)
 - **:export-shooting** — The shooting script: scene numbers, OMITTED, revisions (File > Export Shooting Version) (screenplay)
 - **:new-from-pdf** — File > New from a PDF
-- **:format-for-new-scripts** `item` — File > Format for New Scripts
+- **:format-for-new-scripts** `item` — File > Format for New Scripts. Options: `default` (Screenplay), `adr` (ADR cue sheet (three columns)), `av` (AV script (two-column)), `animation` (Animated half-hour), `bd` (Bande dessinée (European)), `comic` (Comic script (full script)), `continuite` (Continuité dialoguée (French)), `daytime` (Daytime serial), `drehbuch` (Drehbuch (German, place first)), `inverse` (Inverse (Character: text)), `sitcom` (Multi-camera sitcom), `musical` (Musical (stage and school)), `tv-drama` (One-hour TV drama), `radio` (Radio drama (BBC, hoorspel)), `screenplay-uk` (Screenplay (UK)), `scenario-fr` (Scénario (French, INT/JOUR)), `stageplay-uk` (Stage play (UK)), `stageplay` (Stage play (US)), `transcript` (Transcript), `uk-drama` (UK continuing drama), `uk-serial` (UK serial (double-spaced)), `uk-tv` (UK television drama (full stops)), `series` (TV series)
 
 ### Versions
 
@@ -154,11 +154,11 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:compare** — Versions > Compare
 - **:record-as-sent-out** — Versions > Record as Sent Out
 - **:continue-from-here** — Versions > Continue from Here
-- **:changes-since** `item` — Versions > Changes Since (screenplay)
+- **:changes-since** `item` — Versions > Changes Since. Options: `My Last Sent-Out Version`, or a version's name (screenplay)
 - **:edit-relations-file** — Versions > Edit Relations File
 - **:issue-revision** — Versions > Issue Revision (not in the browser)
 - **:lock-pages-rigid** — Each page keeps its number from now on: a page that grows goes on to an A-page (12A) (Versions > Lock Pages) (not in the browser)
-- **:versions-style** `item` — Versions > Versions Style (screenplay)
+- **:versions-style** `item` — Versions > Versions Style. Options: `flexible` (Flexible), `rigid` (Rigid) (screenplay)
 - **:compare-versions-side-by-side** — Versions > Compare > Compare Versions Side by Side
 
 ### Collaboration
@@ -188,8 +188,8 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:sentence-case** — The selection (or the line) with a capital at each sentence's start, the names as the script writes them: for a line left in capitals (Edit > Change Case > Sentence case)
 - **:title-case** — A capital at each word's start but the short words inside (of, the); names as the script writes them (Edit > Change Case > Title Case)
 - **:cycle-case** — Edit > Change Case > Cycle Case
-- **:script-language** — Edit > Script Language (screenplay)
-- **:editor-keys** `item` — Edit > Settings > Editor Keys
+- **:script-language** `item` — Edit > Script Language. Options: `ar` (العربية (ar)), `de` (Deutsch (de)), `en` (English (en)), `eo` (esperanto (eo)), `fr` (français (fr)), `he` (עברית (he)), `hi` (Hindi (hi)), `hi-Deva` (Hindi (Devanagari, hi-Deva)), `hi-Latn` (Hindi (Latin, hi-Latn)), `it` (italiano (it)), `ja` (日本語 (ja)), `ko` (한국어 (ko)), `nl` (Nederlands (nl)), `ru` (русский (ru)), `tok` (toki pona (tok)), `zh` (中文 (zh)) (screenplay)
+- **:editor-keys** `item` — Edit > Settings > Editor Keys. Options: `standard` (Standard), `vim` (Vim), `helix` (Helix)
 - **:scripts-language-for-new-scripts-by-default** — Edit > Script's Language for New Scripts by Default (screenplay)
 - **:select-cue** — Select every character cue in the selection (none: the whole script), to type at all of them (Edit > Clipboard > More… > Select All Character Cues) (screenplay)
 - **:select-speech** — Select every speech: cue, parentheticals and dialogue (each of a pair) in the selection (none: the whole script), to type at all of them (Edit > Clipboard > More… > Select All Speeches) (screenplay)
@@ -241,18 +241,18 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:footnote** — Format > Footnote (Markdown)
 - **:go-note** — Format > Go to Note or Reference (Markdown)
 - **:renumber-notes** — Format > Renumber Notes (Markdown)
-- **:structure** `item` — A structure's beats (sections and synopses) put in after the cursor's section (before the next # section), one undo step (Format > Insert Beats / Structure) (screenplay)
-- **:format-blocks** `item` — What the script's format inserts often: a TV series' acts, a comic's pages and panels, a play's blackouts (Format > Format Blocks) (screenplay; in a format with buttons of its own)
+- **:structure** `item` — A structure's beats (sections and synopses) put in after the cursor's section (before the next # section), one undo step (Format > Insert Beats / Structure). Options: Three Acts, Sequences, Hero's Journey, Story Circle, Kishōtenketsu, Beat Sheet (15 Beats), Freytag's Pyramid, Seven Key Steps, Six Stages, Beats First (screenplay)
+- **:format-blocks** `item` — What the script's format inserts often: a TV series' acts, a comic's pages and panels, a play's blackouts (Format > Format Blocks). Options: its menu's items (screenplay; in a format with buttons of its own)
 - **:note** — A note at the cursor, never printed: [[…]] (Markdown: <!-- … -->); [[todo: …]] makes it a to-do (Format > Add Note)
 - **:unsorted-note** — A note about the whole script, not tied to a place: kept at its end, listed in the Notes pane (Format > New Unsorted Note)
 - **:new-character** — A character written in at the cursor: their cue and a sample line to type over (Format > New Character) (screenplay)
 - **:section** — A section at the cursor (# Act One), not printed: the outline and the cards group the scenes under it (Format > Add Section) (screenplay)
 - **:synopsis** — A synopsis at the cursor (= …), not printed: under a heading or a section, the cards show it (Format > Add Synopsis) (screenplay)
-- **:script-format** `item` — Format > Script Format (screenplay)
+- **:script-format** `item` — Format > Script Format. Options: `default` (Screenplay), `adr` (ADR cue sheet (three columns)), `av` (AV script (two-column)), `animation` (Animated half-hour), `bd` (Bande dessinée (European)), `comic` (Comic script (full script)), `continuite` (Continuité dialoguée (French)), `daytime` (Daytime serial), `drehbuch` (Drehbuch (German, place first)), `inverse` (Inverse (Character: text)), `sitcom` (Multi-camera sitcom), `musical` (Musical (stage and school)), `tv-drama` (One-hour TV drama), `radio` (Radio drama (BBC, hoorspel)), `screenplay-uk` (Screenplay (UK)), `scenario-fr` (Scénario (French, INT/JOUR)), `stageplay-uk` (Stage play (UK)), `stageplay` (Stage play (US)), `transcript` (Transcript), `uk-drama` (UK continuing drama), `uk-serial` (UK serial (double-spaced)), `uk-tv` (UK television drama (full stops)), `series` (TV series) (screenplay)
 
 ### Write
 
-- **:inside-outside** — Write > Scene > Inside or Outside (screenplay)
+- **:inside-outside** `item` — Write > Scene > Inside or Outside. Options: `INT.`, `EXT.`, `INT./EXT.` (screenplay)
 - **:character-name** — Write > Scene > Character Name (screenplay)
 
 ### Adaptation
@@ -335,7 +335,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:timeline-strip** — A strip of the story over the script: where you are, its rhythm, who has been gone (View > Timeline Strip) (screenplay)
 - **:statistics** — View > Statistics (screenplay)
 - **:fullscreen** — View > Fullscreen
-- **:document-type** `item` — View > Document Type
+- **:document-type** `item` — View > Document Type. Options: `screenplay` (Screenplay), `markdown` (Markdown)
 - **:expand-selection** — Select the unit around the selection: the line, its speech, its scene, its section (View > Structure > Expand Selection) (screenplay)
 - **:shrink-selection** — Back to the selection before Expand Selection (View > Structure > Shrink Selection) (screenplay)
 - **:outline** — View > Outline
@@ -350,14 +350,14 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:side-panes** — View > Side Panes
 - **:next-middle-tab** — View > Next Middle Tab
 - **:previous-middle-tab** — View > Previous Middle Tab
-- **:theme** `item` — View > Window > Theme
+- **:theme** `item` — View > Window > Theme. Options: `system` (System), `light` (Light), `dark` (Dark), `sepia` (Sepia), `slate` (Slate), `contrast` (High Contrast), `pastel` (Pastel), `terminal` (Terminal), `custom` (Custom)
 - **:larger-text** — View > Window > Larger Text
 - **:smaller-text** — View > Window > Smaller Text
 - **:line-numbers** — View > Show > More… > Line Numbers
 - **:status-bar** — View > Show > More… > Status Bar
 - **:ribbon** — View > Ribbon
 - **:typewriter-scrolling** — View > Typewriter Scrolling
-- **:font** `item` — View > Window > Font
+- **:font** `item` — View > Window > Font. Options: `monospace` (Courier Badi (Screenplay)), `system` (System)
 - **:toolbar** — View > Toolbar
 - **:tip** — A tip for where the cursor is, in the status bar (View > Show > More… > Show a Tip)
 - **:tips-in-status-bar** — View > Show > More… > Tips in the Status Bar
@@ -372,29 +372,29 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 
 - **:palette** — Help > Command Palette
 - **:about** — Help > About Accolade
-- **:cheat-sheet** `item` — Help > Cheat Sheets
+- **:cheat-sheet** `item` — Help > Cheat Sheets. Options: `cheat-shortcuts` (Keyboard Shortcuts), `cheat-fountain` (Fountain Syntax), `cheat-blocks` (Accolade Blocks & Links), `cheat-revisions` (Revision Colours), `cheat-breakdown` (Breakdown Categories), `cheat-dood` (Day Out of Days Codes), `cheat-markdown` (Markdown Syntax), `cheat-lexington` (Lexington Flags)
 - **:online-help** — Help > Online Help
 - **:report-problem** — Help > Report a Problem
 
 ### Page
 
-- **:revision-marks-since** `item` — Page > Marks > More… > Revision Marks Since (screenplay)
-- **:new-scenes-number** `item` — Page > Numbers > More… > A New Scene's Number (screenplay)
+- **:revision-marks-since** `item` — Page > Marks > More… > Revision Marks Since. Options: `last` (The last issue (the current revision)), `all` (All issues, each in its colour) (screenplay)
+- **:new-scenes-number** `item` — Page > Numbers > More… > A New Scene's Number. Options: `10A` (10A, 10B (after 10)), `A11` (A11, B11 (before 11)) (screenplay)
 - **:continued-where-scene-breaks** — Page > CONTINUED Where a Scene Breaks (screenplay)
 - **:number-scenes-in-exports** — Page > Number the Scenes in Exports (screenplay)
 - **:no-scene-numbers-in-exports** — Page > No Scene Numbers in Exports (screenplay)
-- **:paper** `item` — Page > Paper (screenplay)
+- **:paper** `item` — Page > Paper. Options: Letter (the format's), `letter` (Letter), `a4` (A4), `a5` (A5) (screenplay)
 - **:print-title-page** — Page > Print the Title Page (screenplay)
-- **:title-page-template** `item` — Page > Title Page Template (screenplay)
+- **:title-page-template** `item` — Page > Title Page Template. Options: Standard, `bold` (Bold), `poster` (Poster) (screenplay)
 - **:speeches-split-with-more-and-contd** — Page > Speeches Split with (MORE) and (CONT'D) (screenplay)
-- **:page-breaks** `item` — Page > Page Breaks (screenplay)
+- **:page-breaks** `item` — Page > Page Breaks. Options: Script format's, `all` (All (as screenplay software)), `none` (None (as before)) (screenplay)
 - **:revision-marks-in-print** — Page > Revision Marks in Print (screenplay)
 - **:scene-colours-in-print** — Page > Scene Colours in Print (screenplay)
-- **:colour-style** `item` — Page > Colour Style (screenplay)
+- **:colour-style** `item` — Page > Colour Style. Options: `line` (Line in the margin), `marker` (Marker), `background` (Background), `text` (Text color) (screenplay)
 - **:translation-under-same-name** — Page > A Translation Under the Same Name (screenplay)
-- **:parenthetical-in-dual-dialogue** `item` — Page > Parenthetical in Dual Dialogue (screenplay)
+- **:parenthetical-in-dual-dialogue** `item` — Page > Parenthetical in Dual Dialogue. Options: In each column, `speaker` (Once across both, for a speech and its translation), `always` (Once across both, always) (screenplay)
 - **:parenthetical-over-its-column** — Page > Parenthetical Over Its Column (screenplay)
-- **:after-contd-in-dual** `item` — Page > After (CONT'D) in a Dual (screenplay)
+- **:after-contd-in-dual** `item` — Page > After (CONT'D) in a Dual. Options: `name` (Name only), Name and labels, `parens` (Name, labels and shared parentheticals) (screenplay)
 
 ### Compare
 
@@ -474,7 +474,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:character-note** — The character opened in the pane, their note to type in (kept in the character list at the document's end) (Characters > Notes > Their Note) (while the Characters tab is there)
 - **:next-cue** — The script's cursor on the character's next cue (Characters > Places > Next Cue) (while the Characters tab is there)
 - **:previous-cue** — The script's cursor on the character's cue before (Characters > Places > Previous Cue) (while the Characters tab is there)
-- **:their-scenes** `item` — The scenes the character speaks in: one to go to (Characters > Places > Their Scenes) (while the Characters tab is there)
+- **:their-scenes** `item` — The scenes the character speaks in: one to go to (Characters > Places > Their Scenes). Options: a character's name (while the Characters tab is there)
 - **:close-characters** — Characters > Close > Close Characters (while the Characters tab is there)
 
 ### Revision
@@ -483,7 +483,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:previous-item** — The open item before the cursor's, of the kinds shown (Revision > Step > Previous Open Item)
 - **:open-items** — Where the cursor is among the open items: the Notes pane lists them (Revision > Step > Open Items)
 - **:keep-finding** — The finding at the cursor written into the text as a revision note ([[revision: …]] at its line's end; in Markdown <!-- revision: … --> under its paragraph): saved with it, picked up later; an import note's reading kept as read, its note taken out (Revision > Item > Keep as Revision Note)
-- **:take-alternative** `item` — The import note at the cursor: one of its alternatives in place of the reading, its note taken out (or on every line like it, previewed); Keep keeps the reading. A difference from a version: its text taken in place of the script's (Take Theirs) (Revision > Item > Take Alternative) (screenplay)
+- **:take-alternative** `item` — The import note at the cursor: one of its alternatives in place of the reading, its note taken out (or on every line like it, previewed); Keep keeps the reading. A difference from a version: its text taken in place of the script's (Take Theirs) (Revision > Item > Take Alternative). Options: an alternative reading, or `Keep Reading` (screenplay)
 - **:take-theirs** — The difference at the cursor: the version's text in its place (a join or a split, all its pieces), what the script carries that the version has not kept; one undo step (Revision > Item > More… > Take Theirs) (not in the browser)
 - **:keep-mine** — The difference at the cursor set aside: the script stays as it is, Next no longer stops there (Undo brings it back) (Revision > Item > More… > Keep Mine) (not in the browser)
 - **:differences-from** — Step through the places the script differs from a version too: a version picked (a Markdown document's documents' too), form-only changes or not; or stop (Revision > Show > Differences From)
@@ -504,14 +504,14 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:show-beats** — Step through beats too: the Notes pane's filter, the same (Revision > Show > Show Beats)
 - **:show-revision-notes** — Step through revision notes too: the Notes pane's filter, the same (Revision > Show > Show Revision Notes)
 - **:show-findings** — Step through findings too: the Notes pane's filter, the same (Revision > Show > Show Findings)
-- **:where-beats-land** `item` — Each section's page and place in the script, beside its structure's usual range; each goes there (Revision > Beats > Where the Beats Land) (screenplay)
+- **:where-beats-land** `item` — Each section's page and place in the script, beside its structure's usual range; each goes there (Revision > Beats > Where the Beats Land). Options: a beat's place, as the list shows them (screenplay)
 - **:next-off-range** — The next section landing outside its structure's usual range, and what to do about it (Revision > Beats > Next Section Off Its Range) (screenplay)
 - **:previous-off-range** — The section before the cursor's landing outside its usual range (Revision > Beats > Previous Section Off Its Range) (screenplay)
 - **:every-section-beat** — On: every # section is a beat (in the Notes pane, the counts, the cards), marked [[beat]] or not. Off (the default): only sections marked [[beat]] and synopses standing on their own. The script's own, kept in its .accolade (Revision > Beats > More… > Every Section Is a Beat) (screenplay)
 
 ### Session
 
-- **:follow** `item` — Session > Follow (while the Session tab is there)
+- **:follow** `item` — Session > Follow. Options: who is here, by name (while the Session tab is there)
 - **:stop-following** — Session > Stop Following (while the Session tab is there)
 - **:copy-link** — Session > Copy the Link (while the Session tab is there)
 - **:leave-shared-script** — Session > Leave the Shared Script (while the Session tab is there)
@@ -526,5 +526,5 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:table-read-beside** — The storyboard's frames beside the lines they follow, each with its time (else between them) (Table Read > Storyboard Beside the Lines) (while the Table Read tab is there)
 - **:table-read-tints** — Each actor's lines in a colour of their own (Table Read > Actor Tints) (while the Table Read tab is there)
 - **:table-read-fullscreen** — The Table Read filling the screen (in the browser, the page: cast it with Chrome's Cast…) (Table Read > Table Read Full Screen) (while the Table Read tab is there)
-- **:table-read-follow** `item` — The Table Read goes where they are reading (the script shared: who is here) (Table Read > Follow in the Table Read) (while the Table Read tab is there)
+- **:table-read-follow** `item` — The Table Read goes where they are reading (the script shared: who is here) (Table Read > Follow in the Table Read). Options: its menu's items (while the Table Read tab is there)
 - **:table-read-close** — Table Read > Close Table Read (while the Table Read tab is there)
