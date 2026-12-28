@@ -131,9 +131,39 @@ jobs:
           name: macos-${{ matrix.arch }}
           path: dist/*
 
+  plan9:
+    needs: version
+    # no Plan 9 runner: cross-built without cgo (amd64 only until Lexington and
+    # Inquire build for 32-bit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Build
+        env:
+          CGO_ENABLED: "0"
+          GOOS: plan9
+          GOARCH: amd64
+          VERSION: "${{ needs.version.outputs.version }}"
+        run: |
+          d="Accolade-${VERSION}-plan9-amd64"
+          mkdir -p "$d" dist
+          go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o "$d/accolade" .
+          cp README.md LICENSING.md LICENSE-MIT AUTHORS Icon.png "$d/"
+          tar -czf "dist/$d.tar.gz" "$d"
+          # a Plan 9 amd64 a.out starts with 00 00 8a 97
+          [ "$(head -c4 "$d/accolade" | od -An -tx1 | tr -d ' ')" = 00008a97 ] || { echo "not a Plan 9 amd64 binary"; exit 1; }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plan9
+          path: dist/*
+
   release:
     if: github.ref_type == 'tag'
-    needs: [version, linux, windows, macos]
+    needs: [version, linux, windows, macos, plan9]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8
