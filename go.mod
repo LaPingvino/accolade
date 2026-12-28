@@ -81,6 +81,8 @@ require (
 	golang.org/x/time v0.14.0 // indirect
 )
 
-replace fyne.io/fyne/v2 => github.com/LaPingvino/fyne/v2 v2.8.2-0.20261227234358-66e074e942ca // develop 66e074e9: Plan 9, Windows without OpenGL (tag gdi), the tray's menu set last stays
+replace fyne.io/fyne/v2 => github.com/LaPingvino/fyne/v2 v2.8.2-0.20261228000335-71eb76047084 // develop 71eb7604: Plan 9 (file dialog too), Windows without OpenGL (tag gdi), the tray's menu set last stays
 
 replace github.com/fyne-io/glfw-js => github.com/LaPingvino/glfw-js v0.4.1-0.20261130023602-79e1e69f3306 // null-context 79e1e69
+
+replace github.com/pion/ice/v4 => github.com/LaPingvino/ice/v4 v4.4.9-0.20261228000229-36b6b2eb81a4 // Plan 9
