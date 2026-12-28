@@ -361,5 +361,7 @@ A Fountain script is plain text, so any editor can open it, and Accolade reads i
 
 - **Zed** — install the **Fountain** extension from Zed's Extensions panel (it is in Zed's official registry; source at [github.com/LaPingvino/zed-fountain](https://github.com/LaPingvino/zed-fountain)) for highlighting of headings, cues, dialogue, transitions and notes.
 - **Highland**, **Beat**, **Slugline**, **Fade In** — screenplay apps that open .fountain files.
+- **[Porcupine](https://porcupine.oli.digital/)** — a free screenwriting app in the browser; scripts are Fountain, kept in the browser's local storage.
+- **[Better Fountain](https://marketplace.visualstudio.com/items?itemName=piersdeseilligny.betterfountain)** — a Visual Studio Code extension for writing Fountain, with preview and export.
 
 Accolade's own blocks at the end travel with the file and other apps leave them alone. To hand a script on without them, use File > Export Clean Fountain… (see [File Formats](formats.md#clean-fountain)). When a copy edited elsewhere comes back, File > Merge Changes… brings in what changed (see [Merging Changes](merging.md)).
