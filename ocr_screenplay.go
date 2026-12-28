@@ -8,6 +8,7 @@ import (
 	"image"
 	"math"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -77,12 +78,21 @@ func (s screenplayOCR) correct(h string) string {
 		start, end int
 		text       string
 	}
-	var edits []edit
+	// one edit per word (the last word on it wins: a width-settled
+	// time over its digit-settled form), in document order — the
+	// passes of correctLine append in pass order, not document order,
+	// and applying those back-to-front would slice at stale offsets
+	byStart := map[int]edit{}
 	for _, line := range lines {
 		for _, e := range s.correctLine(line) {
-			edits = append(edits, edit{e.start, e.end, e.text})
+			byStart[e.start] = edit{e.start, e.end, e.text}
 		}
 	}
+	edits := make([]edit, 0, len(byStart))
+	for _, e := range byStart {
+		edits = append(edits, e)
+	}
+	slices.SortFunc(edits, func(a, b edit) int { return a.start - b.start })
 	// back to front, so offsets hold
 	for i := len(edits) - 1; i >= 0; i-- {
 		e := edits[i]
@@ -182,18 +192,51 @@ var ocrExtensions = map[string]string{
 // language), allowing the confusions OCR makes of them (1NT., lNT.,
 // INT without its dot).
 func (s screenplayOCR) isSlugline(ws []hocrWordAt) bool {
+	return s.sluglineStart(ws) >= 0
+}
+
+// sluglineStart is the index of the scene word: 0, or 1 behind a
+// left-margin scene number standing in the same line ("1 INT.
+// KITCHEN - DAY 1"); -1 when the line starts no scene heading.
+func (s screenplayOCR) sluglineStart(ws []hocrWordAt) int {
+	if len(ws) > 0 && s.isSceneWord(ws[0].text) {
+		return 0
+	}
+	if len(ws) > 1 && isSceneNumber(ws[0].text) && s.isSceneWord(ws[1].text) {
+		return 1
+	}
+	return -1
+}
+
+func (s screenplayOCR) isSceneWord(text string) bool {
 	scenes := s.scenes
 	if len(scenes) == 0 {
 		scenes = englishScenes
 	}
-	first := strings.TrimSuffix(strings.ToUpper(ws[0].text), ".")
-	first = strings.NewReplacer("1", "I", "l", "I", "|", "I").Replace(first)
+	// the confusions first, while l is still l: uppercasing first
+	// would turn lNT into LNT and the l→I rule could never fire
+	first := strings.NewReplacer("1", "I", "l", "I", "|", "I").Replace(text)
+	first = strings.TrimSuffix(strings.ToUpper(first), ".")
 	for _, sc := range scenes {
 		if first == strings.TrimSuffix(strings.ToUpper(sc), ".") {
 			return true
 		}
 	}
 	return false
+}
+
+// isSceneNumber: "1", "12", "#1#", "1." — a margin's number, not a word.
+func isSceneNumber(text string) bool {
+	t := strings.Trim(text, "#.")
+	if t == "" {
+		return false
+	}
+	for _, r := range t {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 // sluglineTimes is the closed set a slugline's time comes from
@@ -207,13 +250,17 @@ var sluglineTimes = []string{
 }
 
 func (s screenplayOCR) fixSlugline(ws []hocrWordAt, fix func(hocrWordAt, string)) {
-	// INT without its dot, 1NT. and kin: the heading word itself
-	if s.english && ws[0].conf < 95 {
-		first := strings.ToUpper(ws[0].text)
-		for _, sc := range []string{"INT.", "EXT.", "EST."} {
-			if editDistance(first, sc) == 1 {
-				fix(ws[0], sc)
-				break
+	// INT without its dot, 1NT., lNT and kin: the heading word
+	// itself, confusions combined (no dot and l for I at once)
+	if s.english {
+		if at := s.sluglineStart(ws); at >= 0 {
+			first := strings.NewReplacer("1", "I", "l", "I", "|", "I").Replace(ws[at].text)
+			first = strings.TrimSuffix(strings.ToUpper(first), ".")
+			for _, sc := range []string{"INT", "EXT", "EST"} {
+				if first == sc {
+					fix(ws[at], sc+".")
+					break
+				}
 			}
 		}
 	}
@@ -247,7 +294,7 @@ func (s screenplayOCR) fixSlugline(ws []hocrWordAt, fix func(hocrWordAt, string)
 	// the box fits it and confidence is low
 	best, dist := nearest(word, sluglineTimes)
 	switch {
-	case dist <= 2 && w.conf < 95:
+	case fuzzyOK(word, best, dist, w.conf):
 		fix(w, best)
 	case cw > 0 && w.conf >= 0 && w.conf < 80:
 		if fit, ok := bestFittingTime(w, cw); ok {
@@ -256,18 +303,24 @@ func (s screenplayOCR) fixSlugline(ws []hocrWordAt, fix func(hocrWordAt, string)
 	}
 }
 
-// fixSluglineDash: the dash before the time is one dash, however many
-// strokes OCR counted (—-, -—-, –).
+// fixSluglineDash: every dash of the slugline is one dash, however
+// many strokes OCR counted (—-, -—-, –): "INT. HOUSE - DESK -- DAY"
+// has two, and both are dashes.
 func (s screenplayOCR) fixSluglineDash(ws []hocrWordAt, fix func(hocrWordAt, string)) {
-	if dash := sluglineDash(ws); dash >= 0 {
-		fix(ws[dash], "-")
+	for i := 1; i+1 < len(ws); i++ {
+		if isDashWord(ws[i].text) {
+			fix(ws[i], "-")
+		}
 	}
 }
 
-// sluglineDash is the index of the slugline's dash word: a word of
-// dash strokes alone, not the first word, with a word after it.
+// sluglineDash is the index of the slugline's last dash word, the one
+// before the time: a word of dash strokes alone, not the first word,
+// with a word after it. The first dash of a multi-dash slugline
+// stands before a sub-location, and the time corrector must not run
+// on that (DESK is not DUSK).
 func sluglineDash(ws []hocrWordAt) int {
-	for i := 1; i+1 < len(ws); i++ {
+	for i := len(ws) - 2; i >= 1; i-- {
 		if isDashWord(ws[i].text) {
 			return i
 		}
@@ -295,7 +348,7 @@ func isDashWord(s string) bool {
 func charWidth(ws []hocrWordAt) float64 {
 	var widths []float64
 	for _, w := range ws {
-		if n := len([]rune(w.text)); n >= 3 && isAllLetters(strings.ToUpper(w.text)) && w.x1 > w.x0 {
+		if n := len([]rune(w.text)); n >= 3 && isAllLetters(strings.ToUpper(w.text)) && w.x1 > w.x0 && (w.conf < 0 || w.conf >= 80) {
 			widths = append(widths, (w.x1-w.x0)/float64(n))
 		}
 	}
@@ -318,18 +371,17 @@ func charWidth(ws []hocrWordAt) float64 {
 // whatever OCR read in it.
 func bestFittingTime(w hocrWordAt, cw float64) (string, bool) {
 	letters := (w.x1 - w.x0) / cw
-	best, bestOff := "", 1e9
+	best, close := "", 0
 	for _, t := range sluglineTimes {
-		off := letters - float64(len(t))
-		if off < 0 {
-			off = -off
-		}
-		if off < bestOff {
-			best, bestOff = t, off
+		if math.Abs(letters-float64(len(t))) < 0.5 {
+			best, close = t, close+1
 		}
 	}
-	// within half a letter, and the reading's own length is not
-	return best, bestOff < 0.5 && math.Abs(letters-float64(len([]rune(w.text)))) > 1
+	// exactly one time is that length (only DAY and CONTINUOUS are
+	// alone at theirs), and the reading's own length is not it:
+	// a four-letter box holds DUSK, DAWN, NOON or SAME, and width
+	// alone cannot choose among them
+	return best, close == 1 && math.Abs(letters-float64(len([]rune(w.text)))) > 1
 }
 
 // transitions: a line of its own, uppercase, ending TO: (or FADE
@@ -360,10 +412,10 @@ func fixTransition(ws []hocrWordAt, fix func(hocrWordAt, string)) {
 	for _, w := range ws {
 		word := strings.TrimSuffix(strings.ToUpper(w.text), ":")
 		word = strings.TrimSuffix(word, ".")
-		if contains(transitionWords, word) || w.conf >= 95 {
+		if contains(transitionWords, word) {
 			continue
 		}
-		if best, dist := nearest(word, transitionWords); dist <= 2 {
+		if best, dist := nearest(word, transitionWords); fuzzyOK(word, best, dist, w.conf) {
 			suffix := ""
 			if strings.HasSuffix(w.text, ":") {
 				suffix = ":"
@@ -373,6 +425,23 @@ func fixTransition(ws []hocrWordAt, fix func(hocrWordAt, string)) {
 			fix(w, best+suffix)
 		}
 	}
+}
+
+// fuzzyOK tells whether a fuzzy correction may fire: a known
+// confidence below sure, an edit small for the word's length (one
+// for three to five letters, two only from six), and never into a
+// two-letter word — every two-letter word is within two edits of TO
+// and IN, and PAN TO: is a transition we simply do not list. With
+// no confidence at all (the built-in OCR) there is no evidence a
+// reading is wrong, so no speculative correction.
+func fuzzyOK(word, best string, dist, conf int) bool {
+	if conf < 0 || conf >= 95 || len(word) < 3 || len(best) < 3 {
+		return false
+	}
+	if len(word) <= 5 {
+		return dist <= 1
+	}
+	return dist <= 2
 }
 
 func contains(set []string, s string) bool {
@@ -396,13 +465,21 @@ func isAllLetters(s string) bool {
 	return true
 }
 
-// nearest is the set's word closest to s, and its edit distance.
+// nearest is the set's word closest to s, and its edit distance;
+// a tie is no winner (distance huge), as width alone cannot choose
+// between DUSK and DAWN either.
 func nearest(s string, set []string) (string, int) {
-	best, dist := "", 1<<30
+	best, dist, ties := "", 1<<30, 0
 	for _, v := range set {
-		if d := editDistance(s, v); d < dist {
-			best, dist = v, d
+		switch d := editDistance(s, v); {
+		case d < dist:
+			best, dist, ties = v, d, 1
+		case d == dist:
+			ties++
 		}
+	}
+	if ties > 1 {
+		return best, 1 << 30
 	}
 	return best, dist
 }
