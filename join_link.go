@@ -70,13 +70,20 @@ func isJoinArg(arg string, exists func(string) bool) bool {
 		return strings.Contains(arg, "#k=") || strings.Contains(arg, "?k=")
 	case strings.Contains(arg, "#k="): // a link without its https:// (as before)
 		return exists == nil || !exists(arg)
-	case len(arg) == len(collab.Key{}.String()) && !strings.HasPrefix(arg, "-"):
-		if _, err := collab.ParseKey(arg); err != nil || strings.ContainsAny(arg, " \t\r\n") {
-			return false
-		}
+	case isBareKey(arg):
 		return exists == nil || !exists(arg)
 	}
 	return false
+}
+
+// isBareKey reports whether arg is a key alone. One in 64 starts with a
+// dash (base64url), and is a key all the same: no flag is that long.
+func isBareKey(arg string) bool {
+	if len(arg) != len(collab.Key{}.String()) || strings.ContainsAny(arg, " \t\r\n") {
+		return false
+	}
+	_, err := collab.ParseKey(arg)
+	return err == nil
 }
 
 // hasScheme reports whether s is a URL with the scheme (any case).
@@ -138,7 +145,7 @@ func joinArgs(args []string, exists func(string) bool) ([]string, startJoin) {
 		return rest, j
 	}
 	for _, a := range rest { // Lexington's command line: its own arguments
-		if strings.HasPrefix(a, "-") && !frontFlag(a) {
+		if strings.HasPrefix(a, "-") && !frontFlag(a) && !isBareKey(a) {
 			return rest, j
 		}
 	}

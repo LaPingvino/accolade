@@ -58,9 +58,6 @@ func TestParseJoin(t *testing.T) {
 // its name, files stay files.
 func TestIsJoinArg(t *testing.T) {
 	key, _ := collab.NewKey()
-	for strings.HasPrefix(key.String(), "-") { // a bare key with a dash first is --join's (below)
-		key, _ = collab.NewKey()
-	}
 	ks := key.String()
 	none := func(string) bool { return false }
 	all := func(string) bool { return true }
@@ -81,7 +78,9 @@ func TestIsJoinArg(t *testing.T) {
 		{"https://example.com/film.fountain", none, false},
 		{"/home/a/" + ks, none, false},
 		{ks[:42] + ".", none, false},
-		{"-" + ks[1:], none, false}, // a dash first: --join's
+		{"-" + ks[1:], none, true}, // a dash first: one key in 64
+		{"-" + ks[1:], all, false},
+		{"-" + ks[1:42], none, false},
 		{"", none, false},
 	} {
 		if got := isJoinArg(c.arg, c.exists); got != c.want {
@@ -111,12 +110,7 @@ func TestFileArg(t *testing.T) {
 // to --tui, a key starting with a dash, a link where the file would go;
 // Lexington's options and files untouched.
 func TestJoinArgs(t *testing.T) {
-	// a key alone joins only when it can't be a flag: one in 64 starts with
-	// a dash (base64url), and then --join is the way (dashKey below)
 	key, _ := collab.NewKey()
-	for strings.HasPrefix(key.String(), "-") {
-		key, _ = collab.NewKey()
-	}
 	link := shareLink(key)
 	dashKey := "-" + key.String()[1:]
 	none := func(string) bool { return false }
@@ -141,6 +135,12 @@ func TestJoinArgs(t *testing.T) {
 		{[]string{"accolade:garbage"}, []string{}, startJoin{true, "accolade:garbage"}},
 		{[]string{"file:///tmp/a%20b.fountain"}, []string{filepath.FromSlash("/tmp/a b.fountain")}, startJoin{}},
 		{[]string{"-i", key.String(), "-o", "x.pdf"}, []string{"-i", key.String(), "-o", "x.pdf"}, startJoin{}},
+		// one key in 64 starts with a dash: alone it joins all the same
+		{[]string{dashKey}, []string{}, startJoin{true, dashKey}},
+		{[]string{"a.fountain", dashKey}, []string{"a.fountain"}, startJoin{true, dashKey}},
+		{[]string{"--tui", dashKey}, []string{"--tui"}, startJoin{true, dashKey}},
+		{[]string{"-i", dashKey, "-o", "x.pdf"}, []string{"-i", dashKey, "-o", "x.pdf"}, startJoin{}},
+		{[]string{"-x"}, []string{"-x"}, startJoin{}},
 	} {
 		rest, j := joinArgs(c.args, none)
 		if !slices.Equal(rest, c.rest) || j != c.join {
