@@ -27,7 +27,7 @@ require (
 require (
 	fyne.io/systray v1.12.3-0.20260810170012-af4e8e793ec4 // indirect
 	github.com/FyshOS/fancyfs v0.0.1 // indirect
-	github.com/LaPingvino/atspi v0.0.0-20261009023205-ced351090bc6 // indirect
+	github.com/LaPingvino/atspi v0.0.0-20261228015002-ab13de2e7523 // indirect
 	github.com/LaPingvino/inquire v0.6.0
 	github.com/anthonynsimon/bild v0.14.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.2.0 // indirect
@@ -81,7 +81,7 @@ require (
 	golang.org/x/time v0.14.0 // indirect
 )
 
-replace fyne.io/fyne/v2 => github.com/LaPingvino/fyne/v2 v2.8.2-0.20261228012815-f625642c21ea // develop f625642c: the bundled fonts' symbols where the system has none (fold arrows), Plan 9's font folder, system fonts on Windows without LocalAppData
+replace fyne.io/fyne/v2 => github.com/LaPingvino/fyne/v2 v2.8.2-0.20261228133125-71f80815c8e9 // software-painter-robust 71f80815c: Plan 9 and ReactOS no longer crash on objects without a size, Plan 9 not stopped by a full terminal; the bundled fonts' symbols where the system has none (fold arrows), Plan 9's font folder, system fonts on Windows without LocalAppData
 
 replace github.com/fyne-io/glfw-js => github.com/LaPingvino/glfw-js v0.4.1-0.20261130023602-79e1e69f3306 // null-context 79e1e69
 
