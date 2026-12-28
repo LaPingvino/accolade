@@ -207,18 +207,55 @@ func (v *vim) key(k *fyne.KeyEvent) bool {
 	return false // arrows and the like do what they do
 }
 
-// shortcut handles Ctrl+R (redo) in normal mode.
 // blockWanted reports whether Ctrl+V is vim's blockwise visual here
 // (vim keys outside insert mode), not paste.
 func (v *vim) blockWanted() bool {
 	return v.active() && v.mode != vimInsert && !(v.helix != nil && v.helix())
 }
 
+// pasteFromCommand is a clipboard a Paste command gives (commandClip,
+// the terminal's pasteClip): that Paste pastes, in vim's normal mode
+// too, where the Ctrl+V key is block visual.
+type pasteFromCommand interface{ fromCommand() }
+
+// commandClip is the clipboard as the Paste command gives it (the
+// menu's, the ribbon's, the context menu's, the terminal's :paste).
+type commandClip struct{ fyne.Clipboard }
+
+func (commandClip) fromCommand() {}
+
+// keyPaste reports whether s is the Ctrl+V key's own Paste, as the
+// window's driver sends the key: a bare fyne.ShortcutPaste, not
+// Shift+Insert's (Secondary) nor a command's.
+func keyPaste(s fyne.Shortcut) bool {
+	p, ok := s.(*fyne.ShortcutPaste)
+	if !ok || p.Secondary {
+		return false
+	}
+	_, cmd := p.Clipboard.(pasteFromCommand)
+	return !cmd
+}
+
+// shortcut handles Ctrl+V (block visual) and Ctrl+R (redo) in normal
+// mode.
 func (v *vim) shortcut(s fyne.Shortcut) bool {
 	if v.blockWanted() {
-		if _, paste := s.(*fyne.ShortcutPaste); paste {
+		if keyPaste(s) {
 			v.toggleBlock()
 			return true
+		}
+		if _, paste := s.(*fyne.ShortcutPaste); paste && v.visual() {
+			// a real Paste: over the selection (a block's: at its
+			// cursor), visual mode left
+			if v.mode == vimVisualBlock {
+				v.setMode(vimNormal)
+			} else {
+				v.lastVisual = [3]int{int(v.mode), v.anchor, v.vcur}
+				v.mode = vimNormal
+				v.count, v.op, v.g = 0, 0, false
+				v.status(v.mode.String())
+			}
+			return false
 		}
 		if c, ok := s.(*desktop.CustomShortcut); ok && c.KeyName == fyne.KeyV && c.Modifier == fyne.KeyModifierControl {
 			v.toggleBlock()

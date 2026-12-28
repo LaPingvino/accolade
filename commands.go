@@ -693,7 +693,7 @@ func newRegistry() *registry {
 			icon: theme.QuestionIcon, when: screenplayOnly, run: (*MainWindow).showImportNotes},
 		&command{id: "edit.cut", label: "Cut", shownKeys: "X", icon: theme.ContentCutIcon, run: clip(func(c fyne.Clipboard) fyne.Shortcut { return &fyne.ShortcutCut{Clipboard: c} })},
 		&command{id: "edit.copy", label: "Copy", shownKeys: "C", icon: theme.ContentCopyIcon, run: clip(func(c fyne.Clipboard) fyne.Shortcut { return &fyne.ShortcutCopy{Clipboard: c} })},
-		&command{id: "edit.paste", label: "Paste", shownKeys: "V", icon: theme.ContentPasteIcon, run: clip(func(c fyne.Clipboard) fyne.Shortcut { return &fyne.ShortcutPaste{Clipboard: c} })},
+		&command{id: "edit.paste", label: "Paste", shownKeys: "V", icon: theme.ContentPasteIcon, run: clip(func(c fyne.Clipboard) fyne.Shortcut { return &fyne.ShortcutPaste{Clipboard: commandClip{c}} })},
 		// an outline from an outliner as the script's structure (outline_io.go)
 		&command{id: "edit.pasteStructure", label: "Paste as Structure", ex: "paste-structure", tip: "An outline copied from Workflowy, OmniOutliner… (indented lines or OPML) put in as sections and synopses",
 			icon: theme.ContentPasteIcon, when: screenplayOnly, run: (*MainWindow).pasteStructure},

@@ -216,7 +216,7 @@ func (t *tuiSession) findAgain(reverse bool) {
 func (t *tuiSession) clipboard(cut, paste bool) {
 	switch {
 	case paste:
-		t.ed.TypedShortcut(&fyne.ShortcutPaste{Clipboard: t})
+		t.ed.TypedShortcut(&fyne.ShortcutPaste{Clipboard: commandClip{t}})
 	case cut:
 		t.ed.TypedShortcut(&fyne.ShortcutCut{Clipboard: t})
 	default:
@@ -246,6 +246,7 @@ type pasteClip string
 
 func (p pasteClip) Content() string   { return string(p) }
 func (p pasteClip) SetContent(string) {}
+func (p pasteClip) fromCommand()      {} // a paste, not the Ctrl+V key (vim.go)
 
 // selectAll selects the whole text.
 func (t *tuiSession) selectAll() {

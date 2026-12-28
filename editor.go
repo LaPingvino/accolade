@@ -146,10 +146,8 @@ func attachVim(w *MainWindow, e *editor.ScriptEditor, script bool) *vim {
 	}
 	e.OnShortcut = func(s fyne.Shortcut) bool {
 		logKey("shortcut %s", s.ShortcutName())
-		if vi.blockWanted() { // Ctrl+V is blockwise visual, not the menu's Paste
-			if _, paste := s.(*fyne.ShortcutPaste); paste {
-				return onShortcut(s)
-			}
+		if vi.blockWanted() && keyPaste(s) { // the Ctrl+V key is blockwise visual, not the menu's Paste
+			return onShortcut(s)
 		}
 		if w != nil && w.menuShortcut(s) {
 			return true
