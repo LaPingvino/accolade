@@ -2220,13 +2220,17 @@ func (e *ScriptEditor) TypedShortcut(s fyne.Shortcut) {
 	}
 	switch sc := s.(type) {
 	case *fyne.ShortcutCopy:
-		if e.buf.HasSelection() {
-			sc.Clipboard.SetContent(e.buf.SelectedText())
+		if text, ok := e.selectionsText(); ok {
+			sc.Clipboard.SetContent(text)
 		}
 	case *fyne.ShortcutCut:
-		if e.buf.HasSelection() {
-			sc.Clipboard.SetContent(e.buf.SelectedText())
-			e.buf.DeleteBackward()
+		if text, ok := e.selectionsText(); ok {
+			sc.Clipboard.SetContent(text)
+			if len(e.buf.Spans()) > 1 { // every selection, one undo step
+				e.buf.EditSpans(func(s buffer.Span) (int, int, string) { return s.Start(), s.End(), "" })
+			} else {
+				e.buf.DeleteBackward()
+			}
 			e.changed(true)
 		}
 	case *fyne.ShortcutPaste:
@@ -2243,6 +2247,22 @@ func (e *ScriptEditor) TypedShortcut(s fyne.Shortcut) {
 	case *fyne.ShortcutRedo:
 		e.Redo()
 	}
+}
+
+// selectionsText is what Copy and Cut take: the selection, or with
+// several (a block, helix's) each in the text's order, a line each, an
+// empty one an empty line (a block's short line keeps its row); ok:
+// some selection holds text.
+func (e *ScriptEditor) selectionsText() (string, bool) {
+	spans := e.buf.Spans()
+	slices.SortFunc(spans, func(a, b buffer.Span) int { return a.Start() - b.Start() })
+	rows := make([]string, len(spans))
+	ok := false
+	for i, sp := range spans {
+		rows[i] = e.buf.Slice(sp.Start(), sp.End())
+		ok = ok || sp.Start() < sp.End()
+	}
+	return strings.Join(rows, "\n"), ok
 }
 
 // NewScroll puts the editor in a vertical scroll container that keeps the

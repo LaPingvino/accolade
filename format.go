@@ -30,6 +30,7 @@ func toggleEmphasis(e *editor.ScriptEditor, marker string) {
 				b.SetCursor(start+len([]rune(marker)), false)
 				return
 			}
+			spans = textSpans(spans)
 			n := len([]rune(marker))
 			type edit struct {
 				from, to int
@@ -72,6 +73,22 @@ func toggleEmphasis(e *editor.ScriptEditor, marker string) {
 			b.SetSpans(kept)
 		})
 	})
+}
+
+// textSpans are the spans that hold text, if any does: an empty one
+// among them (a block's line short of it) has no part in the
+// selection. All empty (carets), they all are.
+func textSpans(spans []buffer.Span) []buffer.Span {
+	var out []buffer.Span
+	for _, sp := range spans {
+		if sp.Start() < sp.End() {
+			out = append(out, sp)
+		}
+	}
+	if len(out) == 0 {
+		return spans
+	}
+	return out
 }
 
 // Elements the Format menu can make the current line.

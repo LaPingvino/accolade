@@ -36,7 +36,7 @@ func tagSelectionIn(f breakdownFront, category, short string) {
 	bf, bt, _ := f.breakdownNowFound()
 	tagged, renamedAny := 0, false
 	var lastShown, lastCategory, lastScene string
-	for _, sp := range e0.Buffer().Spans() {
+	for _, sp := range textSpans(e0.Buffer().Spans()) { // a caret alone: its word
 		start, end := sp.Start(), sp.End()
 		i, j := bt.WordRange(start, end)
 		if i == j {
