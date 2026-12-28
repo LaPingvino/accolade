@@ -434,7 +434,7 @@ func HTML(p Page, version string, card bool) ([]byte, error) {
 			body, esc(version), esc(URL(p.Slug, "", "")))
 		return b.Bytes(), nil
 	}
-	b.WriteString("<body>\n<nav><a class=\"home\" href=\"index.html\">Accolade Help</a>\n<ul>")
+	b.WriteString("<body>\n<nav><a class=\"home\" href=\"../\">Accolade</a> · <a class=\"home\" href=\"index.html\">Help</a>\n<ul>")
 	for _, q := range Pages()[1:] {
 		fmt.Fprintf(&b, "<li><a href=\"%s.html\"%s>%s</a></li>", q.Slug, current(p, q), esc(q.Title))
 	}

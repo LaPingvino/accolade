@@ -76,7 +76,8 @@ body{margin:0;background:var(--surface);color:var(--on-surface);font:400 1rem/1.
 .appbar{position:sticky;top:0;background:var(--surface);box-shadow:var(--elev1)}
 .appbar-inner{max-width:70rem;margin:0 auto;padding:0 1.5rem;height:4rem;display:flex;align-items:center;gap:1rem}
 .mark{display:inline-flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;border-radius:.5rem;background:var(--primary);color:var(--on-primary);font-size:1.25rem;font-weight:500}
-.appbar .title{font-size:1.375rem;font-weight:500;margin-right:auto}
+.appbar .brand{display:inline-flex;align-items:center;gap:1rem;text-decoration:none;color:var(--on-surface);margin-right:auto}
+.appbar .title{font-size:1.375rem;font-weight:500}
 .appbar nav{display:flex;gap:.25rem}
 .appbar nav a{color:var(--on-surface-variant);text-decoration:none;font-size:.875rem;font-weight:500;padding:.5rem .75rem;border-radius:999px;white-space:nowrap}
 .appbar nav a:hover{background:var(--surface-container-high);color:var(--on-surface)}
@@ -108,8 +109,7 @@ footer{max-width:70rem;margin:0 auto;padding:0 1.5rem 3rem;color:var(--on-surfac
 </head>
 <body>
 <div class="appbar"><div class="appbar-inner">
-<span class="mark" aria-hidden="true">A</span>
-<span class="title">Accolade</span>
+<a class="brand" href="../" aria-label="Accolade home"><span class="mark" aria-hidden="true">A</span><span class="title">Accolade</span></a>
 <nav>
 <a href="../web/">Web version</a>
 <a href="../#download">Download</a>
