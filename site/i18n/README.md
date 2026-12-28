@@ -24,7 +24,7 @@ translation is fine and a regional variant need not repeat its parent.
   (`i18n/en.txt` online) to fill in and send to the bug tracker
   (https://github.com/LaPingvino/accolade/issues/new). A maintainer
   turns it into the JSON file here.
-- `af` (Afrikaans) and `fa` (Persian) are site-only for now: the app's
+- `af` (Afrikaans), `fa` (Persian) and `io` (Ido) are site-only for now: the app's
   interface does not speak them yet, and the page does not claim it does.
 
 The help's translations live in `docs/help/i18n/`; see its README.
