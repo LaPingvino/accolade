@@ -183,6 +183,7 @@ new_template.go *
 notes.go *
 ocr_cache.go "accolade-ocr 1\n%s\n%.3f\n%v\n"
 ocr_other.go "built-in, Lexington "
+ocr_screenplay.go "(?s)class=['\"]ocrx_word['\"][^>]*title=['\"]bbox (\\d+) \\d+ (\\d+) \\d+(?:; x_wconf (\\d+))?[^'\"]*['\"][^>]*>(.*?)</span>"
 open_file.go "Celtx"
 open_file.go "imported from "
 open_items.go "Omitted"
