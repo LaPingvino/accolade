@@ -109,3 +109,29 @@ func TestManualSaveCancelsPendingAutoSave(t *testing.T) {
 		t.Errorf("leftover files next to the script: %v", entries)
 	}
 }
+
+// TestSaveByBareName: a file opened by its name alone, or through a path
+// with dots in it, is saved in place with nothing left beside it. (On Plan 9
+// the first failed: see renameBeside.)
+func TestSaveByBareName(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.Mkdir("sub", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"film.fountain", "./film.fountain", "sub/film.fountain", "sub/../film.fountain"} {
+		for _, text := range []string{"one", "two"} { // new, then in place of it
+			if err := writeFileAtomic(path, []byte(text)); err != nil {
+				t.Fatalf("%s: %v", path, err)
+			}
+			if got, err := os.ReadFile(path); err != nil || string(got) != text {
+				t.Errorf("%s: %q, %v; want %q", path, got, err, text)
+			}
+		}
+		if err := writeViaTemp(path, func(tmp string) error { return os.WriteFile(tmp, []byte("three"), 0o600) }); err != nil {
+			t.Errorf("export to %s: %v", path, err)
+		}
+	}
+	if left, _ := filepath.Glob(".*.tmp"); len(left) > 0 {
+		t.Errorf("left behind: %v", left)
+	}
+}

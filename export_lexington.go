@@ -428,5 +428,5 @@ func writeViaTemp(outputPath string, write func(tmp string) error) error {
 	if err := os.Chmod(tmp.Name(), 0644); err != nil {
 		return err
 	}
-	return os.Rename(tmp.Name(), outputPath)
+	return renameBeside(tmp.Name(), outputPath)
 }

@@ -93,5 +93,12 @@ func writeFileAtomic(path string, data []byte) error {
 	if err := os.Chmod(tmp.Name(), mode); err != nil {
 		return err
 	}
-	return os.Rename(tmp.Name(), path)
+	return renameBeside(tmp.Name(), path)
+}
+
+// renameBeside renames a temporary file to the file it was made next to.
+// Plan 9 only renames within a folder, and Go tells that by how the names
+// are written: ./.film.tmp and film.fountain have to start the same.
+func renameBeside(tmp, path string) error {
+	return os.Rename(filepath.Clean(tmp), filepath.Clean(path))
 }
