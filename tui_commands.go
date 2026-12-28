@@ -375,9 +375,12 @@ func settingOpts(choices [][2]string) []pageOpt {
 
 // languageChoices are the languages with scene headings, as options:
 // the code typed, the name shown.
-func languageChoices(*docFile) []pageOpt {
+func languageChoices(*docFile) []pageOpt { return languageChoicesIn(machineLex()) }
+
+// languageChoicesIn are conf's languages with scene headings, as options.
+func languageChoicesIn(conf lexConf) []pageOpt {
 	var out []pageOpt
-	for _, l := range scriptLanguages() {
+	for _, l := range conf.languages() {
 		out = append(out, pageOpt{l, languageLabel(l), languageName(l)})
 	}
 	return out

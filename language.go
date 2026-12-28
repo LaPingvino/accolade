@@ -40,6 +40,11 @@ type lexConf struct {
 // machineLex is the machine's configuration.
 func machineLex() lexConf { return lexConf{TOMLConf: lexSettings} }
 
+// defaultLex is Lexington's defaults alone, without the machine's
+// lexington.toml: what the help page lists, so it is the same on every
+// machine (ex_help.go).
+func defaultLex() lexConf { return lexConf{TOMLConf: rules.DefaultConf()} }
+
 // knows tells whether lang is a language with scene headings.
 func (c lexConf) knows(lang string) bool { return c.Knows(lang) }
 

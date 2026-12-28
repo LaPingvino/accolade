@@ -160,11 +160,24 @@ func exHelpLine(c *exCmd) string {
 
 // exOptions is what c takes after its name, readable without Tab: a
 // choice command's options from the same list completion offers, and
-// for a dynamic argument what it is.
+// for a dynamic argument what it is. The page is the same on every
+// machine (docs/help/ex.md is it, checked by TestExHelp), so where
+// completion offers the machine's own — its lexington.toml formats and
+// languages, its paper — the page lists Lexington's defaults; one's
+// own still complete, they are just not printed here.
 func exOptions(c *exCmd) string {
 	if rc := commands().byID[c.id]; rc != nil && rc.choices != nil && !c.line() {
+		choices := rc.choices(&docFile{})
+		switch c.id {
+		case "set.newFormat", "format.scriptFormat":
+			choices = formatChoices(defaultLex())
+		case "set.newLanguage", "format.language":
+			choices = languageChoicesIn(defaultLex())
+		case "page.paper":
+			choices = paperChoicesIn(defaultLex())
+		}
 		var opts []string
-		for _, o := range rc.choices(&docFile{}) {
+		for _, o := range choices {
 			switch {
 			case o.value == "":
 				opts = append(opts, T(o.label))
@@ -194,13 +207,18 @@ func exOptions(c *exCmd) string {
 		for _, f := range exportFormatList() {
 			ids = append(ids, "`"+f.id+"`")
 		}
-		return strings.Join(ids, ", ") + "; a Markdown document: " + func() string {
+		// pandoc's formats are named whether or not pandoc is on this
+		// machine: completion offers them where it is, the page says
+		// what they need (else the page differed by machine)
+		md := func(list []mdExportFormat) string {
 			var m []string
-			for _, f := range markdownExports() {
+			for _, f := range list {
 				m = append(m, "`"+f.id+"`")
 			}
 			return strings.Join(m, ", ")
-		}()
+		}
+		return strings.Join(ids, ", ") + "; a Markdown document: " + md(builtinMarkdownExports) +
+			"; with pandoc: " + md(pandocMarkdownExports)
 	case argHelp:
 		return "a command's name or a help page (the pages are listed under Help below)"
 	case argCategory:

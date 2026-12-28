@@ -100,6 +100,15 @@ func paperChoices(w *docFile) []pageOpt {
 	if w.settings != nil {
 		format = paperName(w.paperOf(""))
 	}
+	return paperChoicesNamed(format)
+}
+
+// paperChoicesIn are conf's paper choices (the help page's, ex_help.go).
+func paperChoicesIn(conf lexConf) []pageOpt {
+	return paperChoicesNamed(paperName(conf.format("").Page))
+}
+
+func paperChoicesNamed(format string) []pageOpt {
 	out := []pageOpt{{"", T("%s (the format's)", format), format}}
 	for _, p := range documentPages[1:] {
 		out = append(out, pageOpt{chosenPaper(p), p, p})

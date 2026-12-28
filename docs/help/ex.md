@@ -127,7 +127,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:undo-rename** — File > Undo Rename
 - **:add-to-my-settings** — File > Add to My Settings (not in the browser)
 - **:merge-changes** — File > Merge Changes
-- **:export** `[format]` — File > Export. Options: `pdf`, `html`, `docx`, `odt`, `doc`, `fdx`, `fdr`, `text-fountain`, `txt`, `fadein`, `osf`, `trelby`, `kitsp`, `celtx`, `fountain`, `latex`, `lex`, `htmlpdf`, `latexpdf`, `epub`, `fb2`, `rtf`, `markdown`, `azw3`, `mobi`, `prc`, `pdb`, `lrf`, `lit`, `rst`, `json`, `native`, `man`, `textile`, `mediawiki`, `org`, `asciidoc`, `opml`, `treatment-pdf`, `treatment-docx`; a Markdown document: `html`, `docx`, `odt`, `pdf`, `md`, `txt`, `epub`, `rtf`, `fb2`, `latex`, `pandoc-org`, `pandoc-rst`, `pandoc-asciidoc`
+- **:export** `[format]` — File > Export. Options: `pdf`, `html`, `docx`, `odt`, `doc`, `fdx`, `fdr`, `text-fountain`, `txt`, `fadein`, `osf`, `trelby`, `kitsp`, `celtx`, `fountain`, `latex`, `lex`, `htmlpdf`, `latexpdf`, `epub`, `fb2`, `rtf`, `markdown`, `azw3`, `mobi`, `prc`, `pdb`, `lrf`, `lit`, `rst`, `json`, `native`, `man`, `textile`, `mediawiki`, `org`, `asciidoc`, `opml`, `treatment-pdf`, `treatment-docx`; a Markdown document: `html`, `docx`, `odt`, `pdf`, `md`, `txt`, `epub`, `rtf`, `fb2`, `latex`; with pandoc: `pandoc-org`, `pandoc-rst`, `pandoc-asciidoc`
 - **:export-as-pdf** — File > Export as PDF
 - **:export-storyboard-timeline-otio** — File > Export Storyboard Timeline (OTIO) (screenplay)
 - **:export-clean-fountain** — File > Export Clean Fountain (screenplay)

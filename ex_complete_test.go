@@ -419,6 +419,39 @@ func TestExHelp(t *testing.T) {
 	}
 }
 
+// The page is the same on every machine: pandoc's formats are named
+// (with pandoc) whether or not pandoc is installed, and a machine's
+// own lexington.toml formats and languages are not printed in it
+// (they still complete). Else TestExHelp passed only where the page
+// was last written.
+func TestExHelpPageSameOnEveryMachine(t *testing.T) {
+	page := exHelpPage()
+	if !strings.Contains(page, "with pandoc: `pandoc-org`") {
+		t.Error("the page does not name pandoc's formats as pandoc's")
+	}
+	oldPandoc := pandocPath
+	pandocPath = func() string { return "" }
+	t.Cleanup(func() { pandocPath = oldPandoc })
+	if got := exHelpPage(); got != page {
+		t.Error("the page differs without pandoc")
+	}
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	oldSettings, oldScenes := lexSettings, sceneConf
+	t.Cleanup(func() { lexSettings, sceneConf = oldSettings, oldScenes })
+	text := strings.Replace(defaultSettingsText(t), "[Elements.default", "[Elements.mine", 1)
+	text += "\n[Languages.xx]\nScenes = [\"INNE\", \"UTE\"]\n"
+	if err := saveLexingtonSettings(text); err != nil {
+		t.Fatal(err)
+	}
+	reloadLexingtonSettings()
+	if !slices.Contains(scriptFormatNames(), "mine") {
+		t.Fatalf("the machine's own format is not there to begin with: %v", scriptFormatNames())
+	}
+	if got := exHelpPage(); got != page {
+		t.Error("the page differs with a lexington.toml of one's own")
+	}
+}
+
 // TestExScreenshots renders the list, desktop and phone (SHOT_DIR).
 func TestExScreenshots(t *testing.T) {
 	dir := os.Getenv("SHOT_DIR")
