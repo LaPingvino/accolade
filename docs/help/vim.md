@@ -184,7 +184,7 @@ Helix's `s` and `S` take the screenplay's kinds as well as patterns: `@cue`, `@s
 
 ## How they differ from vim and helix
 
-- One register, shared by the modes and the `:` line's :d and :y; the system clipboard is Ctrl+C and Ctrl+V as ever.
+- One register, shared by the modes and the `:` line's :d and :y; the system clipboard is Ctrl+C and Ctrl+V as ever, but in normal and visual mode Ctrl+V is block visual: there Ctrl+Shift+V, Shift+Insert or the menu's Paste paste.
 - Each command is one undo step, and Undo asks before taking back a step an issue tagged, as the menu's does.
 - Ctrl and Alt keys of the menus come first: a menu's shortcut is never a mode's (the keyboard audit checks that, docs/KEYBOARD.md).
 - The search is the search bar's, with its own options; `:s` and `:g` take vim's patterns.

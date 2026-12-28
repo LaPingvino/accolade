@@ -279,6 +279,14 @@ func keyPaste(s fyne.Shortcut) bool {
 	return !cmd
 }
 
+// plainPasteKey reports whether s is Ctrl+Shift+V (Cmd+Shift+V on a
+// Mac): Paste in every mode, as a terminal's, where Ctrl+V is vim's
+// block visual.
+func plainPasteKey(s fyne.Shortcut) bool {
+	c, ok := s.(*desktop.CustomShortcut)
+	return ok && c.KeyName == fyne.KeyV && c.Modifier == fyne.KeyModifierShortcutDefault|fyne.KeyModifierShift
+}
+
 // shortcut handles Ctrl+V (block visual) and Ctrl+R (redo) in normal
 // mode.
 func (v *vim) shortcut(s fyne.Shortcut) bool {

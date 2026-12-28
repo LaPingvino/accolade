@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/test"
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
@@ -76,6 +77,16 @@ func TestVimPasteCommandPastes(t *testing.T) {
 	onMac = was
 	if v.mode != vimNormal || strings.Count(w.textEditor.Text(), "XY") != 4 {
 		t.Errorf("Cmd+V on a Mac: mode %v, %q", v.mode, w.textEditor.Text())
+	}
+	ctrlShiftV := &desktop.CustomShortcut{KeyName: fyne.KeyV, Modifier: fyne.KeyModifierShortcutDefault | fyne.KeyModifierShift}
+	w.textEditor.TypedShortcut(ctrlShiftV) // Ctrl+Shift+V pastes in normal mode
+	if v.mode != vimNormal || strings.Count(w.textEditor.Text(), "XY") != 5 {
+		t.Errorf("Ctrl+Shift+V: mode %v, %q", v.mode, w.textEditor.Text())
+	}
+	vimType(w.textEditor, "v")
+	w.textEditor.TypedShortcut(ctrlShiftV) // and in visual mode, over the selection, leaving it
+	if got := w.textEditor.Text(); v.mode != vimNormal || got != "XYXYoXYXYXYXYe\ntwo\n" {
+		t.Errorf("Ctrl+Shift+V in visual: mode %v, %q", v.mode, w.textEditor.Text())
 	}
 
 	for _, keys := range []string{"vim", "helix"} {

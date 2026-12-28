@@ -202,7 +202,7 @@ func vimHelpPage() string {
 		"Select All Character Cues and the rest do the same in any keys, from the command palette (\"select all cues\") or the : line (:select-cue), and Alt+O grows a selection to the speech, the scene, the section. " +
 		"After ] [ m and an object's i or a, the status bar lists what can come next.\n")
 	b.WriteString("\n## How they differ from vim and helix\n\n" +
-		"- One register, shared by the modes and the `:` line's :d and :y; the system clipboard is Ctrl+C and Ctrl+V as ever.\n" +
+		"- One register, shared by the modes and the `:` line's :d and :y; the system clipboard is Ctrl+C and Ctrl+V as ever, but in normal and visual mode Ctrl+V is block visual: there Ctrl+Shift+V, Shift+Insert or the menu's Paste paste.\n" +
 		"- Each command is one undo step, and Undo asks before taking back a step an issue tagged, as the menu's does.\n" +
 		"- Ctrl and Alt keys of the menus come first: a menu's shortcut is never a mode's (the keyboard audit checks that, docs/KEYBOARD.md).\n" +
 		"- The search is the search bar's, with its own options; `:s` and `:g` take vim's patterns.\n")

@@ -146,6 +146,10 @@ func attachVim(w *MainWindow, e *editor.ScriptEditor, script bool) *vim {
 	}
 	e.OnShortcut = func(s fyne.Shortcut) bool {
 		logKey("shortcut %s", s.ShortcutName())
+		if plainPasteKey(s) { // Ctrl+Shift+V: Paste in any mode, vim's normal mode's too
+			e.TypedShortcut(&fyne.ShortcutPaste{Clipboard: commandClip{fyne.CurrentApp().Clipboard()}})
+			return true
+		}
 		if vi.blockWanted() && keyPaste(s) { // the Ctrl+V key is blockwise visual, not the menu's Paste
 			return onShortcut(s)
 		}
