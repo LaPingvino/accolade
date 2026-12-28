@@ -146,7 +146,7 @@ func TestToggleDirection(t *testing.T) {
 	if got := e.Text(); got != "‏John قال\nسلام" {
 		t.Errorf("to right to left: %q", got)
 	}
-	setLineElement(e, elementCharacter, nil)
+	setLineElement(e, 0, elementCharacter, nil)
 	if got := strings.Split(e.Text(), "\n")[0]; got != "‏JOHN قال" {
 		t.Errorf("as character: %q", got)
 	}

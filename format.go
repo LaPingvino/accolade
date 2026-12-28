@@ -158,12 +158,10 @@ func asElement(line, element string, starts []string) string {
 	return bare
 }
 
-// setLineElement makes the line with the cursor the element (keeping its
-// direction mark).
-func setLineElement(e *editor.ScriptEditor, element string, starts []string) {
+// setLineElement makes line the element (keeping its direction mark).
+func setLineElement(e *editor.ScriptEditor, line int, element string, starts []string) {
 	e.Edit(func(b *buffer.Buffer) {
 		b.Group(func() {
-			line, _ := b.Position(b.Cursor())
 			start, end := b.LineStart(line), b.LineEnd(line)
 			text := b.Slice(start, end)
 			bare := strings.TrimLeft(text, directionMarks)
@@ -187,6 +185,7 @@ func toggleDirection(e *editor.ScriptEditor) {
 			lines := selectedLineSet(b)
 			first := b.Slice(b.LineStart(lines[0]), b.LineEnd(lines[0]))
 			want := !e.LineRTL(first)
+			spans := b.Spans() // kept in their place in the text, past the marks
 			for i := len(lines) - 1; i >= 0; i-- {
 				start, end := b.LineStart(lines[i]), b.LineEnd(lines[i])
 				text := b.Slice(start, end)
@@ -200,8 +199,25 @@ func toggleDirection(e *editor.ScriptEditor) {
 				}
 				if to != text {
 					b.Replace(start, end, to)
+					// the marks at the line's start: what was after them moves
+					removed := len([]rune(text)) - len([]rune(bare))
+					shift := len([]rune(to)) - len([]rune(bare)) - removed
+					move := func(o int) int {
+						switch {
+						case o < start:
+							return o
+						case o < start+removed: // within the old marks
+							return start + len([]rune(to)) - len([]rune(bare))
+						default:
+							return o + shift
+						}
+					}
+					for k := range spans {
+						spans[k] = buffer.Span{Anchor: move(spans[k].Anchor), Cursor: move(spans[k].Cursor)}
+					}
 				}
 			}
+			b.SetSpans(spans)
 		})
 	})
 }
@@ -279,22 +295,29 @@ func markLineElement(s session, element string) {
 	if e == nil {
 		return
 	}
-	// every selected line, the cursor's without a selection
-	for _, line := range selectedLineSet(e.Buffer()) {
-		markLineElementAt(s, element, line)
+	// every selected line, the cursor's without a selection, one undo
+	// step; of several, a blank one is left blank (no element, no sample)
+	lines := selectedLineSet(e.Buffer())
+	steps := e.Buffer().Steps()
+	for _, line := range lines {
+		markLineElementAt(s, element, line, len(lines) > 1)
 	}
+	e.JoinStepsSince(steps)
 }
 
-func markLineElementAt(s session, element string, line int) {
+func markLineElementAt(s session, element string, line int, several bool) {
 	e := s.scriptEditor()
 	d := s.dialect()
 	text := e.Text()
 	lines := strings.Split(text, "\n")
-	if line < len(lines) && elementSample(s, line, lines[line], element) {
+	if several && line < len(lines) && strings.TrimSpace(strings.TrimLeft(lines[line], directionMarks)) == "" {
+		return
+	}
+	if !several && line < len(lines) && elementSample(s, line, lines[line], element) {
 		return
 	}
 	if line >= len(lines) || element != elementCharacter && element != elementAction && element != elementTransition {
-		setLineElement(e, element, s.sceneStarts())
+		setLineElement(e, line, element, s.sceneStarts())
 		return
 	}
 	bare := strings.TrimSpace(strings.TrimLeft(lines[line], directionMarks))
@@ -312,7 +335,7 @@ func markLineElementAt(s session, element string, line int) {
 		case d.Transition(b):
 			to = b
 		default:
-			setLineElement(e, element, s.sceneStarts())
+			setLineElement(e, line, element, s.sceneStarts())
 			return
 		}
 		replaceLineIn(e, line, to)
@@ -320,7 +343,7 @@ func markLineElementAt(s session, element string, line int) {
 	}
 	cased := strings.ToUpper(bare) != strings.ToLower(bare)
 	if bare == "" || cased && d.Lang.Has(rules.CueCaps) {
-		setLineElement(e, element, s.sceneStarts())
+		setLineElement(e, line, element, s.sceneStarts())
 		return
 	}
 	cue := bare
