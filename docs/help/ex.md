@@ -142,11 +142,11 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:import-as-version** — File > Import as Version
 - **:add-document** — File > Add a Document
 - **:new-from-structure** `item` — File > New from Structure. Options: Three Acts, Sequences, Hero's Journey, Story Circle, Kishōtenketsu, Beat Sheet (15 Beats), Freytag's Pyramid, Seven Key Steps, Six Stages, Beats First
-- **:language-for-new-scripts** `item` — File > Language for New Scripts. Options: `ar` (العربية (ar)), `de` (Deutsch (de)), `en` (English (en)), `eo` (esperanto (eo)), `fr` (français (fr)), `he` (עברית (he)), `hi` (Hindi (hi)), `hi-Deva` (Hindi (Devanagari, hi-Deva)), `hi-Latn` (Hindi (Latin, hi-Latn)), `it` (italiano (it)), `ja` (日本語 (ja)), `ko` (한국어 (ko)), `nl` (Nederlands (nl)), `ru` (русский (ru)), `tok` (toki pona (tok)), `zh` (中文 (zh))
+- **:language-for-new-scripts** `[item]` — File > Language for New Scripts. Options: `ar` (العربية (ar)), `de` (Deutsch (de)), `en` (English (en)), `eo` (esperanto (eo)), `fr` (français (fr)), `he` (עברית (he)), `hi` (Hindi (hi)), `hi-Deva` (Hindi (Devanagari, hi-Deva)), `hi-Latn` (Hindi (Latin, hi-Latn)), `it` (italiano (it)), `ja` (日本語 (ja)), `ko` (한국어 (ko)), `nl` (Nederlands (nl)), `ru` (русский (ru)), `tok` (toki pona (tok)), `zh` (中文 (zh))
 - **:export-writer** — The writer's draft as locked, without production's layers (File > Export Writer's Version) (screenplay)
 - **:export-shooting** — The shooting script: scene numbers, OMITTED, revisions (File > Export Shooting Version) (screenplay)
 - **:new-from-pdf** — File > New from a PDF
-- **:format-for-new-scripts** `item` — File > Format for New Scripts. Options: `default` (Screenplay), `adr` (ADR cue sheet (three columns)), `av` (AV script (two-column)), `animation` (Animated half-hour), `bd` (Bande dessinée (European)), `comic` (Comic script (full script)), `continuite` (Continuité dialoguée (French)), `daytime` (Daytime serial), `drehbuch` (Drehbuch (German, place first)), `inverse` (Inverse (Character: text)), `sitcom` (Multi-camera sitcom), `musical` (Musical (stage and school)), `tv-drama` (One-hour TV drama), `radio` (Radio drama (BBC, hoorspel)), `screenplay-uk` (Screenplay (UK)), `scenario-fr` (Scénario (French, INT/JOUR)), `stageplay-uk` (Stage play (UK)), `stageplay` (Stage play (US)), `transcript` (Transcript), `uk-drama` (UK continuing drama), `uk-serial` (UK serial (double-spaced)), `uk-tv` (UK television drama (full stops)), `series` (TV series)
+- **:format-for-new-scripts** `[item]` — File > Format for New Scripts. Options: `default` (Screenplay), `adr` (ADR cue sheet (three columns)), `av` (AV script (two-column)), `animation` (Animated half-hour), `bd` (Bande dessinée (European)), `comic` (Comic script (full script)), `continuite` (Continuité dialoguée (French)), `daytime` (Daytime serial), `drehbuch` (Drehbuch (German, place first)), `inverse` (Inverse (Character: text)), `sitcom` (Multi-camera sitcom), `musical` (Musical (stage and school)), `tv-drama` (One-hour TV drama), `radio` (Radio drama (BBC, hoorspel)), `screenplay-uk` (Screenplay (UK)), `scenario-fr` (Scénario (French, INT/JOUR)), `stageplay-uk` (Stage play (UK)), `stageplay` (Stage play (US)), `transcript` (Transcript), `uk-drama` (UK continuing drama), `uk-serial` (UK serial (double-spaced)), `uk-tv` (UK television drama (full stops)), `series` (TV series)
 
 ### Versions
 
@@ -159,7 +159,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:edit-relations-file** — Versions > Edit Relations File
 - **:issue-revision** — Versions > Issue Revision (not in the browser)
 - **:lock-pages-rigid** — Each page keeps its number from now on: a page that grows goes on to an A-page (12A) (Versions > Lock Pages) (not in the browser)
-- **:versions-style** `item` — Versions > Versions Style. Options: `flexible` (Flexible), `rigid` (Rigid) (screenplay)
+- **:versions-style** `[item]` — Versions > Versions Style. Options: `flexible` (Flexible), `rigid` (Rigid) (screenplay)
 - **:compare-versions-side-by-side** — Versions > Compare > Compare Versions Side by Side
 
 ### Collaboration
@@ -189,8 +189,8 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:sentence-case** — The selection (or the line) with a capital at each sentence's start, the names as the script writes them: for a line left in capitals (Edit > Change Case > Sentence case)
 - **:title-case** — A capital at each word's start but the short words inside (of, the); names as the script writes them (Edit > Change Case > Title Case)
 - **:cycle-case** — The case in turn: capitals to Sentence case, then lowercase, then UPPERCASE (Edit > Change Case > Cycle Case)
-- **:script-language** `item` — Edit > Script Language. Options: `ar` (العربية (ar)), `de` (Deutsch (de)), `en` (English (en)), `eo` (esperanto (eo)), `fr` (français (fr)), `he` (עברית (he)), `hi` (Hindi (hi)), `hi-Deva` (Hindi (Devanagari, hi-Deva)), `hi-Latn` (Hindi (Latin, hi-Latn)), `it` (italiano (it)), `ja` (日本語 (ja)), `ko` (한국어 (ko)), `nl` (Nederlands (nl)), `ru` (русский (ru)), `tok` (toki pona (tok)), `zh` (中文 (zh)) (screenplay)
-- **:editor-keys** `item` — Edit > Settings > Editor Keys. Options: `standard` (Standard), `vim` (Vim), `helix` (Helix)
+- **:script-language** `[item]` — Edit > Script Language. Options: `ar` (العربية (ar)), `de` (Deutsch (de)), `en` (English (en)), `eo` (esperanto (eo)), `fr` (français (fr)), `he` (עברית (he)), `hi` (Hindi (hi)), `hi-Deva` (Hindi (Devanagari, hi-Deva)), `hi-Latn` (Hindi (Latin, hi-Latn)), `it` (italiano (it)), `ja` (日本語 (ja)), `ko` (한국어 (ko)), `nl` (Nederlands (nl)), `ru` (русский (ru)), `tok` (toki pona (tok)), `zh` (中文 (zh)) (screenplay)
+- **:editor-keys** `[item]` — Edit > Settings > Editor Keys. Options: `standard` (Standard), `vim` (Vim), `helix` (Helix)
 - **:scripts-language-for-new-scripts-by-default** — Edit > Script's Language for New Scripts by Default (screenplay)
 - **:select-cue** — Select every character cue in the selection (none: the whole script), to type at all of them (Edit > Clipboard > More… > Select All Character Cues) (screenplay)
 - **:select-speech** — Select every speech: cue, parentheticals and dialogue (each of a pair) in the selection (none: the whole script), to type at all of them (Edit > Clipboard > More… > Select All Speeches) (screenplay)
@@ -249,11 +249,11 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:new-character** — A character written in at the cursor: their cue and a sample line to type over (Format > New Character) (screenplay)
 - **:section** — A section at the cursor (# Act One), not printed: the outline and the cards group the scenes under it (Format > Add Section) (screenplay)
 - **:synopsis** — A synopsis at the cursor (= …), not printed: under a heading or a section, the cards show it (Format > Add Synopsis) (screenplay)
-- **:script-format** `item` — Format > Script Format. Options: `default` (Screenplay), `adr` (ADR cue sheet (three columns)), `av` (AV script (two-column)), `animation` (Animated half-hour), `bd` (Bande dessinée (European)), `comic` (Comic script (full script)), `continuite` (Continuité dialoguée (French)), `daytime` (Daytime serial), `drehbuch` (Drehbuch (German, place first)), `inverse` (Inverse (Character: text)), `sitcom` (Multi-camera sitcom), `musical` (Musical (stage and school)), `tv-drama` (One-hour TV drama), `radio` (Radio drama (BBC, hoorspel)), `screenplay-uk` (Screenplay (UK)), `scenario-fr` (Scénario (French, INT/JOUR)), `stageplay-uk` (Stage play (UK)), `stageplay` (Stage play (US)), `transcript` (Transcript), `uk-drama` (UK continuing drama), `uk-serial` (UK serial (double-spaced)), `uk-tv` (UK television drama (full stops)), `series` (TV series) (screenplay)
+- **:script-format** `[item]` — Format > Script Format. Options: `default` (Screenplay), `adr` (ADR cue sheet (three columns)), `av` (AV script (two-column)), `animation` (Animated half-hour), `bd` (Bande dessinée (European)), `comic` (Comic script (full script)), `continuite` (Continuité dialoguée (French)), `daytime` (Daytime serial), `drehbuch` (Drehbuch (German, place first)), `inverse` (Inverse (Character: text)), `sitcom` (Multi-camera sitcom), `musical` (Musical (stage and school)), `tv-drama` (One-hour TV drama), `radio` (Radio drama (BBC, hoorspel)), `screenplay-uk` (Screenplay (UK)), `scenario-fr` (Scénario (French, INT/JOUR)), `stageplay-uk` (Stage play (UK)), `stageplay` (Stage play (US)), `transcript` (Transcript), `uk-drama` (UK continuing drama), `uk-serial` (UK serial (double-spaced)), `uk-tv` (UK television drama (full stops)), `series` (TV series) (screenplay)
 
 ### Write
 
-- **:inside-outside** `item` — Write > Scene > Inside or Outside. Options: `INT.`, `EXT.`, `INT./EXT.` (screenplay)
+- **:inside-outside** `[item]` — Write > Scene > Inside or Outside. Options: `INT.`, `EXT.`, `INT./EXT.` (screenplay)
 - **:character-name** — Write > Scene > Character Name (screenplay)
 
 ### Adaptation
@@ -336,7 +336,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:timeline-strip** — A strip of the story over the script: where you are, its rhythm, who has been gone (View > Timeline Strip) (screenplay)
 - **:statistics** — View > Statistics (screenplay)
 - **:fullscreen** — View > Fullscreen
-- **:document-type** `item` — View > Document Type. Options: `screenplay` (Screenplay), `markdown` (Markdown)
+- **:document-type** `[item]` — View > Document Type. Options: `screenplay` (Screenplay), `markdown` (Markdown)
 - **:expand-selection** — Select the unit around the selection: the line, its speech, its scene, its section (View > Structure > Expand Selection) (screenplay)
 - **:shrink-selection** — Back to the selection before Expand Selection (View > Structure > Shrink Selection) (screenplay)
 - **:outline** — View > Outline
@@ -373,29 +373,29 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 
 - **:palette** — Help > Command Palette
 - **:about** — Help > About Accolade
-- **:cheat-sheet** `item` — Help > Cheat Sheets. Options: `cheat-shortcuts` (Keyboard Shortcuts), `cheat-fountain` (Fountain Syntax), `cheat-blocks` (Accolade Blocks & Links), `cheat-revisions` (Revision Colours), `cheat-breakdown` (Breakdown Categories), `cheat-dood` (Day Out of Days Codes), `cheat-markdown` (Markdown Syntax), `cheat-lexington` (Lexington Flags)
+- **:cheat-sheet** `[item]` — Help > Cheat Sheets. Options: `cheat-shortcuts` (Keyboard Shortcuts), `cheat-fountain` (Fountain Syntax), `cheat-blocks` (Accolade Blocks & Links), `cheat-revisions` (Revision Colours), `cheat-breakdown` (Breakdown Categories), `cheat-dood` (Day Out of Days Codes), `cheat-markdown` (Markdown Syntax), `cheat-lexington` (Lexington Flags)
 - **:online-help** — Help > Online Help
 - **:report-problem** — Help > Report a Problem
 
 ### Page
 
-- **:revision-marks-since** `item` — Page > Marks > More… > Revision Marks Since. Options: `last` (The last issue (the current revision)), `all` (All issues, each in its colour) (screenplay)
-- **:new-scenes-number** `item` — Page > Numbers > More… > A New Scene's Number. Options: `10A` (10A, 10B (after 10)), `A11` (A11, B11 (before 11)) (screenplay)
+- **:revision-marks-since** `[item]` — Page > Marks > More… > Revision Marks Since. Options: `last` (The last issue (the current revision)), `all` (All issues, each in its colour) (screenplay)
+- **:new-scenes-number** `[item]` — Page > Numbers > More… > A New Scene's Number. Options: `10A` (10A, 10B (after 10)), `A11` (A11, B11 (before 11)) (screenplay)
 - **:continued-where-scene-breaks** — Page > CONTINUED Where a Scene Breaks (screenplay)
 - **:number-scenes-in-exports** — Page > Number the Scenes in Exports (screenplay)
 - **:no-scene-numbers-in-exports** — Page > No Scene Numbers in Exports (screenplay)
-- **:paper** `item` — Page > Paper. Options: Letter (the format's), `letter` (Letter), `a4` (A4), `a5` (A5) (screenplay)
+- **:paper** `[item]` — Page > Paper. Options: Letter (the format's), `letter` (Letter), `a4` (A4), `a5` (A5) (screenplay)
 - **:print-title-page** — Page > Print the Title Page (screenplay)
-- **:title-page-template** `item` — Page > Title Page Template. Options: Standard, `bold` (Bold), `poster` (Poster) (screenplay)
+- **:title-page-template** `[item]` — Page > Title Page Template. Options: Standard, `bold` (Bold), `poster` (Poster) (screenplay)
 - **:speeches-split-with-more-and-contd** — Page > Speeches Split with (MORE) and (CONT'D) (screenplay)
-- **:page-breaks** `item` — Page > Page Breaks. Options: Script format's, `all` (All (as screenplay software)), `none` (None (as before)) (screenplay)
+- **:page-breaks** `[item]` — Page > Page Breaks. Options: Script format's, `all` (All (as screenplay software)), `none` (None (as before)) (screenplay)
 - **:revision-marks-in-print** — Page > Revision Marks in Print (screenplay)
 - **:scene-colours-in-print** — Page > Scene Colours in Print (screenplay)
-- **:colour-style** `item` — Page > Colour Style. Options: `line` (Line in the margin), `marker` (Marker), `background` (Background), `text` (Text color) (screenplay)
+- **:colour-style** `[item]` — Page > Colour Style. Options: `line` (Line in the margin), `marker` (Marker), `background` (Background), `text` (Text color) (screenplay)
 - **:translation-under-same-name** — Page > A Translation Under the Same Name (screenplay)
-- **:parenthetical-in-dual-dialogue** `item` — Page > Parenthetical in Dual Dialogue. Options: In each column, `speaker` (Once across both, for a speech and its translation), `always` (Once across both, always) (screenplay)
+- **:parenthetical-in-dual-dialogue** `[item]` — Page > Parenthetical in Dual Dialogue. Options: In each column, `speaker` (Once across both, for a speech and its translation), `always` (Once across both, always) (screenplay)
 - **:parenthetical-over-its-column** — Page > Parenthetical Over Its Column (screenplay)
-- **:after-contd-in-dual** `item` — Page > After (CONT'D) in a Dual. Options: `name` (Name only), Name and labels, `parens` (Name, labels and shared parentheticals) (screenplay)
+- **:after-contd-in-dual** `[item]` — Page > After (CONT'D) in a Dual. Options: `name` (Name only), Name and labels, `parens` (Name, labels and shared parentheticals) (screenplay)
 
 ### Compare
 

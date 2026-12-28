@@ -597,7 +597,9 @@ func (w *MainWindow) runExCommand(name, arg string) error {
 		return fmt.Errorf(T(":%s is not for this document (%s)"), c.name, strings.TrimSuffix(rc.label, "…"))
 	}
 	switch {
-	case c.arg == argItems:
+	case c.arg == argItems && arg == "" && !rc.bareRuns(): // a submenu alone (:paper here): its item wanted
+		return fmt.Errorf(T(":%s wants %s (Tab lists them)"), c.name, "item")
+	case c.arg == argItems && arg != "":
 		it := w.exItem(c.id, arg)
 		if it == nil {
 			return fmt.Errorf(T(":%s has no %q (Tab lists them)"), c.name, arg)
@@ -623,6 +625,13 @@ func (w *MainWindow) exItem(id, arg string) *fyne.MenuItem {
 			return it
 		}
 		choices = append(choices, exChoice{text: it.Label, label: it.Label})
+	}
+	if r := rowNamed(choices, arg); r != "" { // a file's name before a fuzzy match (tui_ui.go)
+		for _, it := range items {
+			if it.Label == r {
+				return it
+			}
+		}
 	}
 	if m := exFilter(choices, arg); len(m) > 0 {
 		for _, it := range items {

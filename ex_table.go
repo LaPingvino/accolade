@@ -379,6 +379,11 @@ func exRegistryCmd(c *command) *exCmd {
 		ranged: exSelectionIDs[c.id]}
 	if c.submenu != nil || c.choices != nil {
 		ec.arg, ec.argReq, ec.usage = argItems, true, "item"
+		if c.choices != nil && (c.bareRuns() || c.tui.run != nil) {
+			// without one, its picker (:script-language, :inside-outside;
+			// the terminal's list of :paper's)
+			ec.argReq, ec.usage = false, "[item]"
+		}
 	}
 	if c.id == "file.export" {
 		ec.arg, ec.usage = argExport, "[format]"

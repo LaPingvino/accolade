@@ -266,6 +266,10 @@ type command struct {
 	keywords []string
 }
 
+// bareRuns reports whether c does something in the window by itself,
+// beside its submenu's items: a run, a picker or a tap.
+func (c *command) bareRuns() bool { return c.run != nil || c.pick != nil || c.tap != nil }
+
 // applies reports whether c is there in env: its rule.
 func (c *command) applies(e cmdEnv) bool {
 	return c.when == nil || c.when(e)
