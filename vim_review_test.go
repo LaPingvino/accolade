@@ -68,6 +68,13 @@ func TestVimPasteCommandPastes(t *testing.T) {
 	if v.mode != vimNormal || strings.Count(w.textEditor.Text(), "XY") != 3 {
 		t.Errorf("Paste in block visual: mode %v, %q", v.mode, w.textEditor.Text())
 	}
+	was := onMac // on a Mac the bare Paste is Cmd+V's: it pastes
+	onMac = true
+	w.textEditor.TypedShortcut(&fyne.ShortcutPaste{Clipboard: w.clipboard()})
+	onMac = was
+	if v.mode != vimNormal || strings.Count(w.textEditor.Text(), "XY") != 4 {
+		t.Errorf("Cmd+V on a Mac: mode %v, %q", v.mode, w.textEditor.Text())
+	}
 
 	for _, keys := range []string{"vim", "helix"} {
 		m, _ := newTestTUI(t, "one\n", keys, 80, 24)

@@ -268,10 +268,11 @@ func (commandClip) fromCommand() {}
 
 // keyPaste reports whether s is the Ctrl+V key's own Paste, as the
 // window's driver sends the key: a bare fyne.ShortcutPaste, not
-// Shift+Insert's (Secondary) nor a command's.
+// Shift+Insert's (Secondary) nor a command's. On a Mac that Paste is
+// Cmd+V's, which pastes (Ctrl+V comes as itself, a CustomShortcut).
 func keyPaste(s fyne.Shortcut) bool {
 	p, ok := s.(*fyne.ShortcutPaste)
-	if !ok || p.Secondary {
+	if !ok || p.Secondary || onMac {
 		return false
 	}
 	_, cmd := p.Clipboard.(pasteFromCommand)
