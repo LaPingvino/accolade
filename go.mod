@@ -81,7 +81,7 @@ require (
 	golang.org/x/time v0.14.0 // indirect
 )
 
-replace fyne.io/fyne/v2 => github.com/LaPingvino/fyne/v2 v2.8.2-0.20261228011102-198ea21faf8c // develop 198ea21f: the bundled fonts' symbols where the system has none (fold arrows), Plan 9's font folder
+replace fyne.io/fyne/v2 => github.com/LaPingvino/fyne/v2 v2.8.2-0.20261228012815-f625642c21ea // develop f625642c: the bundled fonts' symbols where the system has none (fold arrows), Plan 9's font folder, system fonts on Windows without LocalAppData
 
 replace github.com/fyne-io/glfw-js => github.com/LaPingvino/glfw-js v0.4.1-0.20261130023602-79e1e69f3306 // null-context 79e1e69
 
