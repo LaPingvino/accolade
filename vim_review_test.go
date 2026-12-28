@@ -60,6 +60,9 @@ func TestVimPasteCommandPastes(t *testing.T) {
 	if got := w.textEditor.Text(); !strings.HasPrefix(got, "XYXY") || v.mode != vimNormal {
 		t.Errorf("Shift+Insert: %q, mode %v", got, v.mode)
 	}
+	was := onMac // elsewhere the bare Paste is the Ctrl+V key's: block visual
+	onMac = false
+	t.Cleanup(func() { onMac = was })
 	w.textEditor.TypedShortcut(&fyne.ShortcutPaste{Clipboard: w.clipboard()}) // the key Ctrl+V
 	if v.mode != vimVisualBlock || strings.Count(w.textEditor.Text(), "XY") != 2 {
 		t.Errorf("Ctrl+V: mode %v, %q", v.mode, w.textEditor.Text())
@@ -68,8 +71,7 @@ func TestVimPasteCommandPastes(t *testing.T) {
 	if v.mode != vimNormal || strings.Count(w.textEditor.Text(), "XY") != 3 {
 		t.Errorf("Paste in block visual: mode %v, %q", v.mode, w.textEditor.Text())
 	}
-	was := onMac // on a Mac the bare Paste is Cmd+V's: it pastes
-	onMac = true
+	onMac = true // on a Mac the bare Paste is Cmd+V's: it pastes
 	w.textEditor.TypedShortcut(&fyne.ShortcutPaste{Clipboard: w.clipboard()})
 	onMac = was
 	if v.mode != vimNormal || strings.Count(w.textEditor.Text(), "XY") != 4 {
@@ -333,5 +335,41 @@ func TestExChoicesPickerInWindow(t *testing.T) {
 	}
 	if !exWantsMore("paper") || exWantsMore("script-language") {
 		t.Errorf("Enter wants more: :paper %v, :script-language %v", exWantsMore("paper"), exWantsMore("script-language"))
+	}
+}
+
+// d, c, y and x in normal mode act on a selection already there (Shift
+// and the keys, the mouse), as on a visual one (Joop, 2026-12-28); a
+// search's match is not such a selection: d w after a find is the word.
+func TestVimOperatorsOnSelection(t *testing.T) {
+	for _, c := range []struct{ keys, want, reg string }{
+		{"d", " world", "hello"},
+		{"x", " world", "hello"},
+		{"cHi<esc>", "Hi world", "hello"},
+		{"y", "hello world", "hello"},
+	} {
+		e, v := vimOn("hello world")
+		e.Select(0, 5) // Shift+Ctrl+Right from the start
+		vimType(e, c.keys)
+		if got := e.Text(); got != c.want || v.reg != c.reg {
+			t.Errorf("%q on a selection: %q, register %q; want %q, %q", c.keys, got, v.reg, c.want, c.reg)
+		}
+		if e.Buffer().HasSelection() {
+			t.Errorf("%q: a selection left", c.keys)
+		}
+	}
+	e, _ := vimOn("hello world")
+	e.SelectFound(6, 11) // a search found "world"
+	e.Navigate(func(b *buffer.Buffer) { b.SetCursor(0, false) })
+	e.SelectFound(0, 5) // and "hello"
+	vimType(e, "dw")    // the cursor at the match's end: the space after it
+	if got := e.Text(); got != "helloworld" {
+		t.Errorf("d w after a find: %q, want %q", got, "helloworld")
+	}
+	e, _ = vimOn("hello world")
+	e.Select(0, 5)
+	vimType(e, "lx") // a motion drops the selection, as before: x takes one character
+	if got := e.Text(); got != "hello orld" {
+		t.Errorf("x after a motion: %q, want %q", got, "hello orld")
 	}
 }
