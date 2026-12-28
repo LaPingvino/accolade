@@ -260,7 +260,18 @@ func exWantsMore(line string) bool {
 	}
 	name, nameEnd := exNameOf(line, end)
 	c, _ := exCommands().lookup(name)
-	return c != nil && c.argReq && strings.TrimSpace(line[nameEnd:]) == ""
+	return c != nil && c.wantsArgInWindow() && strings.TrimSpace(line[nameEnd:]) == ""
+}
+
+// wantsArgInWindow reports whether c does nothing in the window without
+// its argument: argReq, or a submenu alone (:paper, whose terminal
+// list opens without one).
+func (c *exCmd) wantsArgInWindow() bool {
+	if c.argReq {
+		return true
+	}
+	rc := commands().byID[c.id]
+	return c.arg == argItems && c.id != "" && rc != nil && !rc.bareRuns()
 }
 
 // exPopup is the list above the line, made the first time it is asked
@@ -597,7 +608,7 @@ func (w *MainWindow) runExCommand(name, arg string) error {
 		return fmt.Errorf(T(":%s is not for this document (%s)"), c.name, strings.TrimSuffix(rc.label, "…"))
 	}
 	switch {
-	case c.arg == argItems && arg == "" && !rc.bareRuns(): // a submenu alone (:paper here): its item wanted
+	case arg == "" && c.wantsArgInWindow(): // a submenu alone (:paper here): its item wanted
 		return fmt.Errorf(T(":%s wants %s (Tab lists them)"), c.name, "item")
 	case c.arg == argItems && arg != "":
 		it := w.exItem(c.id, arg)
@@ -625,13 +636,6 @@ func (w *MainWindow) exItem(id, arg string) *fyne.MenuItem {
 			return it
 		}
 		choices = append(choices, exChoice{text: it.Label, label: it.Label})
-	}
-	if r := rowNamed(choices, arg); r != "" { // a file's name before a fuzzy match (tui_ui.go)
-		for _, it := range items {
-			if it.Label == r {
-				return it
-			}
-		}
 	}
 	if m := exFilter(choices, arg); len(m) > 0 {
 		for _, it := range items {

@@ -609,7 +609,7 @@ func (t *exTable) nameChoice(ctx exCtx, c *exCmd) exChoice {
 	ch := exChoice{text: c.name, label: label, desc: c.desc, cmd: c}
 	if c.arg != argNone {
 		ch.text += " "
-		ch.more = c.argReq
+		ch.more = c.wantsArgInWindow() // its options listed next where it does nothing without one
 	}
 	if c.id != "" && !c.line() {
 		ch.off = !commands().byID[c.id].canRun(ctx.env)
@@ -828,15 +828,20 @@ func exFilter(all []exChoice, arg string) []exChoice {
 	if strings.TrimSpace(arg) == "" {
 		return all
 	}
-	low := strings.ToLower(arg)
-	var pre, fuzzy []exChoice
+	low := strings.ToLower(strings.TrimSpace(arg))
+	var exact, pre, fuzzy []exChoice
 	type scored struct {
 		c exChoice
 		s int
 	}
 	var ss []scored
 	for _, c := range all {
-		if strings.HasPrefix(strings.ToLower(c.text), low) {
+		text, base := strings.ToLower(c.text), strings.ToLower(exBaseName(c.text))
+		switch {
+		case text == low || base == low || strings.TrimSuffix(base, filepath.Ext(base)) == low:
+			exact = append(exact, c)
+			continue
+		case strings.HasPrefix(text, low) || strings.HasPrefix(base, low):
 			pre = append(pre, c)
 			continue
 		}
@@ -849,7 +854,18 @@ func exFilter(all []exChoice, arg string) []exChoice {
 	for _, s := range ss {
 		fuzzy = append(fuzzy, s.c)
 	}
-	return append(pre, fuzzy...)
+	return append(append(exact, pre...), fuzzy...)
+}
+
+// exBaseName is a choice's file name, if it names a file (a path; the
+// window's menu numbers its first nine: "1  list.fountain"): what a
+// row is matched by beside its text, so :recent list is list.fountain,
+// not Clear List.
+func exBaseName(text string) string {
+	if i := strings.Index(text, "  "); i > 0 && strings.Trim(text[:i], "0123456789") == "" {
+		text = text[i+2:]
+	}
+	return filepath.Base(filepath.FromSlash(strings.TrimRight(text, "/")))
 }
 
 // exFiles are the files and folders a path begins, a folder with its /

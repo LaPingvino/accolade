@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/test"
 	"github.com/LaPingvino/accolade/internal/editor"
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 )
@@ -262,12 +263,68 @@ func TestExChoicesOptional(t *testing.T) {
 	if err := m.t.pickList("recent", "clear", l); err != nil || opened != "clear" {
 		t.Errorf(":recent clear ran %q (%v)", opened, err)
 	}
-	// the window's menu labels, numbered
+	// Tab offers the same first; the window's menu labels, numbered
 	labels := []exChoice{{text: "1  list.fountain"}, {text: "2  other.fountain"}, {text: "Clear List"}}
-	if got := rowNamed(labels, "list"); got != "1  list.fountain" {
-		t.Errorf("the window's :recent list: %q", got)
+	for arg, want := range map[string]string{"list": "1  list.fountain", "li": "1  list.fountain", "oth": "2  other.fountain", "clear": "Clear List"} {
+		if m := exFilter(labels, arg); len(m) == 0 || m[0].text != want {
+			t.Errorf("the window's :recent %s: %v, want %q first", arg, m, want)
+		}
 	}
-	if got := rowNamed(labels, "oth"); got != "2  other.fountain" {
-		t.Errorf("the window's :recent oth: %q", got)
+	paths := []exChoice{{text: "/some/where/list.fountain"}, {text: "Clear List"}}
+	if m := exFilter(paths, "li"); len(m) == 0 || m[0].text != "/some/where/list.fountain" {
+		t.Errorf("the terminal's :recent li<Tab>: %v", m)
+	}
+}
+
+// The same in a window, through its command line: Escape puts it away
+// and the selection is gone; a command that changed the text (:bold,
+// :cut from a block) leaves no selection or carets to type over.
+func TestVimExLineInWindow(t *testing.T) {
+	w, _ := newDialogTestWindow(t)
+	w.settings.SetString("editor-keys", "vim")
+	t.Cleanup(func() { w.settings.SetString("editor-keys", "standard") })
+	w.applyEditorSettings()
+	c := w.fyneWindow.Canvas()
+	for _, k := range []struct{ text, keys, line, want string }{
+		{"hello world\n", "vllll", "", "Xhello world\n"},
+		{"hello world\n", "vllll", "bold", "**Xhello** world\n"},
+		{"abcd\nefgh\n", "l<C-v>jl", "cut", "aXd\neh\n"},
+	} {
+		w.textEditor.SetText(k.text)
+		w.textEditor.SetCursorOffset(0)
+		c.Focus(w.textEditor)
+		vimType(w.textEditor, k.keys+":")
+		if c.Focused() != w.exEntry {
+			t.Fatalf("':' focused %T", c.Focused())
+		}
+		if k.line == "" {
+			w.exEntry.TypedKey(&fyne.KeyEvent{Name: fyne.KeyEscape})
+		} else {
+			test.Type(w.exEntry, k.line)
+			w.exEntry.TypedKey(&fyne.KeyEvent{Name: fyne.KeyReturn})
+		}
+		c.Focus(w.textEditor)
+		vimType(w.textEditor, "iX<esc>")
+		if got := w.textEditor.Text(); got != k.want {
+			t.Errorf("%s:%s then iX: %q, want %q", k.keys, k.line, got, k.want)
+		}
+	}
+}
+
+// In the window, :script-language and :inside-outside without an
+// argument open their pickers; :paper (a submenu alone) still wants its
+// item there, Enter listing them.
+func TestExChoicesPickerInWindow(t *testing.T) {
+	for _, name := range []string{"script-language", "inside-outside"} {
+		w := newTestWindow(t, "INT. BARN - DAY\n\nRain.\n")
+		if err := w.runExCommand(name, ""); err != nil {
+			t.Errorf(":%s: %v", name, err)
+		}
+		if w.fyneWindow.Canvas().Overlays().Top() == nil {
+			t.Errorf(":%s opened nothing", name)
+		}
+	}
+	if !exWantsMore("paper") || exWantsMore("script-language") {
+		t.Errorf("Enter wants more: :paper %v, :script-language %v", exWantsMore("paper"), exWantsMore("script-language"))
 	}
 }

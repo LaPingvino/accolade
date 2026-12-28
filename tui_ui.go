@@ -1630,41 +1630,12 @@ func (t *tuiSession) pickList(name, arg string, l *tuiList) error {
 			rows[l.rows[i].text] = &l.rows[i]
 		}
 	}
-	if r := rowNamed(choices, arg); r != "" {
-		rows[r].act()
-		return nil
-	}
 	m := exFilter(choices, arg)
 	if len(m) == 0 {
 		return fmt.Errorf(T(":%s has no %q (Tab lists them)"), name, arg)
 	}
 	rows[m[0].text].act()
 	return nil
-}
-
-// rowNamed is the row arg names before a fuzzy match would choose: the
-// row itself, or a file's name (with or without its extension), then a
-// file name it begins (:recent list is list.fountain, not Clear List).
-func rowNamed(choices []exChoice, arg string) string {
-	arg = strings.TrimSpace(arg)
-	base := func(text string) string {
-		if i := strings.Index(text, "  "); i > 0 && strings.Trim(text[:i], "0123456789") == "" {
-			text = text[i+2:] // the window's menu numbers its first nine: "1  list.fountain"
-		}
-		return filepath.Base(filepath.FromSlash(text))
-	}
-	for _, c := range choices {
-		b := base(c.text)
-		if strings.EqualFold(c.text, arg) || strings.EqualFold(b, arg) || strings.EqualFold(strings.TrimSuffix(b, filepath.Ext(b)), arg) {
-			return c.text
-		}
-	}
-	for _, c := range choices {
-		if strings.HasPrefix(strings.ToLower(c.text), strings.ToLower(arg)) || strings.HasPrefix(strings.ToLower(base(c.text)), strings.ToLower(arg)) {
-			return c.text
-		}
-	}
-	return ""
 }
 
 // tuiKeyOf is c's key as the terminal gives it ("Ctrl+S"): a Ctrl and a
