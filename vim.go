@@ -3,6 +3,7 @@
 package main
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 
@@ -90,6 +91,16 @@ type vim struct {
 	cueSel               [2]int // helix: the cue mic or mac selected last (from, to)
 	visualUnit           [3]int // vim: the unit vas selected (kind, anchor, visual cursor)
 	lastVisual           [3]int // vim: the last visual selection (mode, anchor, visual cursor), for gv
+	// exKept is the visual selection ':' kept for the command line, and
+	// exKeptAt its start: the line put away with nothing done to it,
+	// the next key finds it as it was and drops it, the cursor at its
+	// start, as vim's (gv brings it back)
+	exKept   []buffer.Span
+	exKeptAt int
+	// blockCol is block visual's wanted column (vim's curswant): j and k
+	// keep it through a short line, and the block's edge is there
+	blockCol    int
+	blockColSet bool
 	// tree reads the text as its units, the window's way (its language);
 	// nil: plainly (structure.Plain)
 	tree func() *structure.Tree
@@ -124,6 +135,7 @@ func (v *vim) setMode(m vimMode) {
 		v.lastVisual = [3]int{int(v.mode), v.anchor, v.vcur} // gv
 	}
 	v.mode = m
+	v.blockColSet = false
 	if m != vimInsert && v.e != nil {
 		v.e.HoldCue(-1) // a cue's name typed again (cic): done
 	}
@@ -167,6 +179,7 @@ func (v *vim) key(k *fyne.KeyEvent) bool {
 	if !v.active() {
 		return false
 	}
+	v.dropKept()
 	if k.Name == fyne.KeyEscape {
 		if v.mode == vimInsert {
 			v.dotEsc() // a change's insert: what was typed is the change's
@@ -205,6 +218,21 @@ func (v *vim) key(k *fyne.KeyEvent) bool {
 		return true
 	}
 	return false // arrows and the like do what they do
+}
+
+// dropKept drops the selection ':' kept (exKept) if it is still as it
+// was: the command line put away, or a command that left it so. A
+// selection changed since (a command's, the mouse's, Shift+keys') stays.
+func (v *vim) dropKept() {
+	kept := v.exKept
+	if kept == nil {
+		return
+	}
+	v.exKept = nil
+	if v.mode != vimNormal || !slices.Equal(v.e.Buffer().Spans(), kept) {
+		return
+	}
+	v.e.Navigate(func(b *buffer.Buffer) { b.SetCursor(min(v.exKeptAt, b.Len()), false) })
 }
 
 // blockWanted reports whether Ctrl+V is vim's blockwise visual here
@@ -311,6 +339,7 @@ func (v *vim) rune(r rune) bool {
 	if !v.active() || v.mode == vimInsert {
 		return false
 	}
+	v.dropKept()
 	defer v.dotKey(r)()
 	if v.find != 0 { // f t F T: the character (vim_find.go)
 		k := v.find
@@ -493,7 +522,12 @@ func (v *vim) normalKey(r rune) {
 // motion moves the cursor (count times); false if r is no motion.
 func (v *vim) motion(r rune) bool {
 	n := v.times()
+	if v.mode == vimVisualBlock && (r == 'j' || r == 'k') {
+		v.blockLines(r == 'j', n)
+		return true
+	}
 	if v.visual() { // from the visual cursor, not the selection's end
+		v.blockColSet = false
 		v.e.Navigate(func(b *buffer.Buffer) { b.SetCursor(v.vcur, false) })
 		defer func() {
 			v.vcur = v.e.CursorOffset()
@@ -518,6 +552,34 @@ func (v *vim) motion(r rune) bool {
 	}
 	v.e.Navigate(func(b *buffer.Buffer) { b.SetCursor(to, false) })
 	return true
+}
+
+// blockLines is j and k in block visual: n lines down or up by the
+// text's lines, the wanted column kept through a short line (on it the
+// visual cursor is at its last character), as vim's.
+func (v *vim) blockLines(down bool, n int) {
+	t := []rune(v.e.Text())
+	s, _ := lineBounds(t, v.vcur)
+	if !v.blockColSet {
+		v.blockCol, v.blockColSet = v.vcur-s, true
+	}
+	for ; n > 0; n-- {
+		if down {
+			_, e := lineBounds(t, s)
+			if e+1 >= len(t) { // the last line (or the empty one past a final newline)
+				break
+			}
+			s = e + 1
+		} else {
+			if s == 0 {
+				break
+			}
+			s, _ = lineBounds(t, s-1)
+		}
+	}
+	_, e := lineBounds(t, s)
+	v.vcur = min(s+v.blockCol, max(e-1, s))
+	v.select_()
 }
 
 // target is where a motion from c goes in t.
@@ -771,7 +833,7 @@ func (v *vim) enterVisual(kind vimMode) {
 	n := v.times()
 	v.anchor = v.e.CursorOffset()
 	v.vcur = v.anchor
-	v.mode = kind
+	v.mode, v.blockColSet = kind, false
 	t := []rune(v.e.Text())
 	for i := 1; i < n; i++ {
 		switch kind {
@@ -799,7 +861,7 @@ func (v *vim) toggleBlock() {
 	case v.mode == vimVisualBlock:
 		v.setMode(vimNormal)
 	case v.visual(): // switch kind, the selection's ends kept
-		v.mode = vimVisualBlock
+		v.mode, v.blockColSet = vimVisualBlock, false
 		v.select_()
 		v.status(v.mode.String())
 	default:
@@ -840,13 +902,14 @@ func (v *vim) visualKey(r rune) {
 		}
 	case 'o': // the selection's other end
 		v.anchor, v.vcur = v.vcur, v.anchor
+		v.blockColSet = false
 		v.select_()
 	case 'v', 'V':
 		kind := map[rune]vimMode{'v': vimVisual, 'V': vimVisualLine}[r]
 		if v.mode == kind {
 			v.setMode(vimNormal)
 		} else {
-			v.mode = kind
+			v.mode, v.blockColSet = kind, false
 			v.select_()
 			v.status(v.mode.String())
 		}
@@ -855,6 +918,12 @@ func (v *vim) visualKey(r rune) {
 		t := []rune(v.e.Text())
 		lines := v.visualLines(t)
 		v.lastVisual = [3]int{int(v.mode), v.anchor, v.vcur}
+		v.exKept, v.exKeptAt = v.e.Buffer().Spans(), min(v.anchor, v.vcur)
+		if v.mode == vimVisualBlock {
+			for _, sp := range v.exKept {
+				v.exKeptAt = min(v.exKeptAt, sp.Start())
+			}
+		}
 		v.mode = vimNormal
 		v.count, v.op, v.g = 0, 0, false
 		v.status(v.mode.String())
@@ -880,14 +949,18 @@ func (v *vim) visualKey(r rune) {
 func (v *vim) blockSpans(t []rune) []buffer.Span {
 	as, _ := lineBounds(t, v.anchor)
 	cs, _ := lineBounds(t, v.vcur)
-	lo, hi := min(v.anchor-as, v.vcur-cs), max(v.anchor-as, v.vcur-cs)
+	cc := v.vcur - cs
+	if v.blockColSet { // the wanted column, past a short line's end
+		cc = v.blockCol
+	}
+	lo, hi := min(v.anchor-as, cc), max(v.anchor-as, cc)
 	first, last := min(as, cs), max(as, cs)
 	var spans []buffer.Span
 	for ls := first; ; {
 		_, le := lineBounds(t, ls)
 		from, to := min(ls+lo, le), min(ls+hi+1, le)
 		sp := buffer.Span{Anchor: from, Cursor: to}
-		if ls == cs && v.vcur-cs == lo && lo != hi {
+		if ls == cs && cc == lo && lo != hi {
 			sp = buffer.Span{Anchor: to, Cursor: from} // extending leftwards
 		}
 		if ls == cs {
@@ -980,9 +1053,9 @@ func (v *vim) blockInsert(after bool) {
 func (v *vim) putBlock(before bool, n int) {
 	rows := strings.Split(v.reg, "\n")
 	v.edit(func(b *buffer.Buffer, t []rune, c int) {
-		s, _ := lineBounds(t, c)
+		s, ce := lineBounds(t, c)
 		col := c - s
-		if !before {
+		if !before && c < ce { // after the cursor's character (an empty line has none)
 			col++
 		}
 		width := 0
@@ -992,7 +1065,7 @@ func (v *vim) putBlock(before bool, n int) {
 		for rep := 0; rep < n; rep++ {
 			at := col + rep*width
 			ls := s
-			for _, row := range rows {
+			for i, row := range rows {
 				_, le := lineBounds(t, ls)
 				pad := ""
 				if ls+at > le {
@@ -1001,7 +1074,7 @@ func (v *vim) putBlock(before bool, n int) {
 				b.Replace(min(ls+at, le), min(ls+at, le), pad+row)
 				t = []rune(b.Text())
 				_, le = lineBounds(t, ls)
-				if le >= len(t) {
+				if le >= len(t) && i < len(rows)-1 { // a line added for the next row only
 					b.Replace(le, le, "\n")
 					t = []rune(b.Text())
 				}
@@ -1064,6 +1137,9 @@ func (v *vim) visualPut(keep bool) {
 		if !strings.HasSuffix(text, "\n") && to > from && t[to-1] == '\n' {
 			text += "\n"
 		}
+		if to == len(t) && (to == from || t[to-1] != '\n') { // over the last line, which has no newline: none added
+			text = strings.TrimSuffix(text, "\n")
+		}
 	case v.regBlock:
 		text = strings.ReplaceAll(text, "\n", " ")
 	default:
@@ -1077,6 +1153,9 @@ func (v *vim) visualPut(keep bool) {
 		b.SetCursor(min(from, b.Len()), false)
 	})
 	if !keep {
+		if lines && !strings.HasSuffix(deleted, "\n") { // the last line, without a newline: whole lines all the same
+			deleted += "\n"
+		}
 		v.reg, v.regLine, v.regBlock = deleted, lines, false
 	}
 	v.unitKind, v.unitText = 0, ""
@@ -1092,6 +1171,9 @@ func (v *vim) visualJoin() {
 	for i := 0; i < lines[0]; i++ {
 		_, e := lineBounds(t, start)
 		start = e + 1
+	}
+	if _, e := lineBounds(t, start); lines[0] == lines[1] && e+1 < len(t) { // one line: joined with the next, as vim's
+		lines[1]++
 	}
 	end := start
 	for i := lines[0]; i < lines[1]; i++ {

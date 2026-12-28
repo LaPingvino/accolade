@@ -475,11 +475,15 @@ func (v *vim) visualCase(r rune) {
 		var spans [][2]int
 		at := len(t)
 		for _, sp := range v.blockSpans(t) {
-			spans = append(spans, [2]int{sp.Start(), sp.End()})
 			at = min(at, sp.Start())
+			if sp.Start() < sp.End() { // a line short of the block has no part in it (an empty span is "its line" to recase)
+				spans = append(spans, [2]int{sp.Start(), sp.End()})
+			}
 		}
 		v.setMode(vimNormal)
-		recase(v.e, spans, c, v.caseRead, v.say)
+		if len(spans) > 0 {
+			recase(v.e, spans, c, v.caseRead, v.say)
+		}
 		v.e.Navigate(func(b *buffer.Buffer) { b.SetCursor(min(at, b.Len()), false) })
 		return
 	}
