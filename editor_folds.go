@@ -237,11 +237,7 @@ func (f *folds) foldOutline(open bool) {
 		for _, it := range f.outline() {
 			f.on[foldKey(it)] = true
 		}
-		items := f.outline()
-		if i := f.cursorItem(items); i >= 0 {
-			line := items[i].Line
-			f.ed.Navigate(func(b *buffer.Buffer) { b.SetCursor(b.LineStart(line), false) })
-		}
+		f.cursorToHeading(f.outline())
 	}
 	f.ed.Refresh()
 }
@@ -421,10 +417,26 @@ func (f *folds) foldHeadings() {
 }
 
 // cursorToHeading puts the cursor on the heading of what it is in, out of
-// a fold.
+// a fold: the outermost folded heading that holds it, so the layout does
+// not open that fold again for holding the cursor (Fold All with the
+// cursor in a scene showed its section open, only the rest folded).
 func (f *folds) cursorToHeading(items []outlineItem) {
-	if i := f.cursorItem(items); i >= 0 {
-		line := items[i].Line
-		f.ed.Navigate(func(b *buffer.Buffer) { b.SetCursor(b.LineStart(line), false) })
+	line, _ := f.ed.Buffer().Position(f.ed.CursorOffset())
+	lines := f.ed.Buffer().LineCount()
+	at := -1
+	for i, it := range items {
+		if !f.on[foldKey(it)] || it.Line > line {
+			continue
+		}
+		if _, to := outlineExtent(items, i, lines); line < to && (at < 0 || it.Level < items[at].Level) {
+			at = i
+		}
+	}
+	if at < 0 {
+		at = f.cursorItem(items)
+	}
+	if at >= 0 {
+		l := items[at].Line
+		f.ed.Navigate(func(b *buffer.Buffer) { b.SetCursor(b.LineStart(l), false) })
 	}
 }

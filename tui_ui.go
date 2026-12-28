@@ -671,6 +671,14 @@ var tuiExRuns = map[string]func(t *tuiSession, arg string) error{
 	"side":             (*tuiSession).sideArg,
 	"next-heading":     func(t *tuiSession, _ string) error { return t.headingStep(1) },
 	"previous-heading": func(t *tuiSession, _ string) error { return t.headingStep(-1) },
+	"go-parent-section": func(t *tuiSession, _ string) error {
+		t.org("gh")
+		return nil
+	},
+	"go-first-inside": func(t *tuiSession, _ string) error {
+		t.org("gl")
+		return nil
+	},
 }
 
 // runCommand gives a registry command in the terminal, or says where it

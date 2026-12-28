@@ -5,6 +5,7 @@ package main
 import (
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -83,6 +84,64 @@ func (t *tuiSession) attachFolds() {
 			zm{t}.zoomShowAll()
 		}
 	}
+}
+
+// org is evil-org's keys in the terminal, as the window's (org.go):
+// Tab and Shift+Tab cycle folds, gj gk the next and previous heading,
+// gh the section around, gl the first heading inside, gs the scene's
+// guessed link, and the Alt structural moves. Only gj and gk were wired
+// before: Tab, Shift+Tab, gh, gl, gs and Alt+j/k/h/l did nothing in
+// vim and helix keys here, though the help says they fold and move.
+func (t *tuiSession) org(cmd string) bool {
+	items := t.outline()
+	line, _ := t.ed.Buffer().Position(t.ed.CursorOffset())
+	i := t.folds.cursorItem(items)
+	goTo := func(j int) bool {
+		if j < 0 || j >= len(items) {
+			t.setStatus(T("No heading there"))
+			return true
+		}
+		t.goToLine(items[j].Line)
+		return true
+	}
+	switch cmd {
+	case "tab":
+		if i >= 0 && items[i].Line == line {
+			t.folds.cycleAt(line)
+		}
+		return true
+	case "stab":
+		return t.folds.cycleAll()
+	case "gj":
+		return goTo(slices.IndexFunc(items, func(it outlineItem) bool { return it.Line > line }))
+	case "gk":
+		if i >= 0 && items[i].Line == line {
+			i--
+		}
+		return goTo(i)
+	case "gh": // the section around
+		if i >= 0 {
+			for j := i - 1; j >= 0; j-- {
+				if !items[j].Scene && items[j].Level < items[i].Level {
+					return goTo(j)
+				}
+			}
+		}
+		return goTo(-1)
+	case "gs": // the cursor's scene's guessed link: its menu (tui_source.go)
+		t.linkGuessHere()
+		return true
+	case "gl": // the first heading inside
+		if i >= 0 && i+1 < len(items) && items[i+1].Level > items[i].Level {
+			return goTo(i + 1)
+		}
+		return goTo(-1)
+	}
+	if op, ok := orgMoves[cmd]; ok { // the structural moves
+		structDoIn(t, op)
+		return true
+	}
+	return false
 }
 
 // foldsAnew forgets the folds: another document came.

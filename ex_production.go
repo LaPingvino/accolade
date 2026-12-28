@@ -276,7 +276,19 @@ func (w *MainWindow) exUnlock(arg string) error {
 // cursor's without one, as one undo step.
 func exOmit(restore bool) func(w *MainWindow, arg string) error {
 	return func(w *MainWindow, arg string) error {
-		r, err := w.scriptRefs()
+		if !w.markdown && w.textEditor != nil && !w.scriptInMain() {
+			return errors.New(T("The script's tab is not in front"))
+		}
+		return exOmitIn(w, restore, arg)
+	}
+}
+
+// exOmitIn is exOmit in any session: the terminal's :omit and :restore
+// honour their range as the window's do (they acted on the cursor's
+// scene whatever range was typed).
+func exOmitIn(s session, restore bool, arg string) error {
+	{
+		r, err := scriptRefsIn(s)
 		if err != nil {
 			return err
 		}
@@ -287,9 +299,9 @@ func exOmit(restore bool) func(w *MainWindow, arg string) error {
 		if err != nil {
 			return err
 		}
-		e := w.textEditor
+		e := s.scriptEditor()
 		text := e.Text()
-		tr, _ := w.structTree(text)
+		tr, _ := s.doc().structTree(text)
 		if _, last, ok := tr.Span(y, structure.Section); ok && !isSceneLine(r, y) {
 			y = last // a section: all its scenes
 		} else if _, last, ok := tr.Span(y, structure.Scene); ok {
@@ -357,7 +369,7 @@ func exOmit(restore bool) func(w *MainWindow, arg string) error {
 		if skipped > 0 {
 			msg += T(" (%d left as they were)", skipped)
 		}
-		w.setStatus(T("%s (one undo step)", msg))
+		s.setStatus(T("%s (one undo step)", msg))
 		return nil
 	}
 }

@@ -185,6 +185,10 @@ type tuiTerm struct {
 	top, listTop int
 	// keys are the Ctrl keys of the commands that run here
 	keys map[rune][]*command
+	// chords are every command's Ctrl/Alt chords (Ctrl+Alt+S, Ctrl+1,
+	// Ctrl+Shift+.), the window's own too, so they run here or say
+	// where they are, never the plain Ctrl key's command instead
+	chords map[string][]*command
 	// pasting: a bracketed paste is coming in, its text so far in paste
 	pasting bool
 	paste   []rune
@@ -257,7 +261,7 @@ func (m *tuiTerm) gather(ev *tcell.EventKey) {
 }
 
 func newTUITerm(s tcell.Screen, t *tuiSession) *tuiTerm {
-	m := &tuiTerm{s: s, t: t, keys: map[rune][]*command{}}
+	m := &tuiTerm{s: s, t: t, keys: map[rune][]*command{}, chords: map[string][]*command{}}
 	t.told = m.draw
 	t.jobsMu.Lock()
 	t.wake = func() { _ = s.PostEvent(tcell.NewEventInterrupt(nil)) } // full: a wake is on its way already
@@ -268,11 +272,92 @@ func newTUITerm(s tcell.Screen, t *tuiSession) *tuiTerm {
 			r := rune(strings.ToLower(strings.TrimPrefix(k, "Ctrl+"))[0])
 			m.keys[r] = append(m.keys[r], c)
 		}
+		for _, chord := range tuiChordsOf(c) {
+			m.chords[chord] = append(m.chords[chord], c)
+		}
 	}
 	if t.status == "" {
 		t.setStatus(tuiHint(t))
 	}
 	return m
+}
+
+// tuiChordsOf are c's shortcuts as the terminal can give them, beyond a
+// plain Ctrl and a letter (tuiKeyOf, m.keys): Ctrl+Alt, Ctrl+Shift,
+// Ctrl and a digit or punctuation, Alt and a key, and the window's own
+// plain Ctrl keys (Ctrl+P, Ctrl+W), as "ctrl+alt+s" and the like. A
+// terminal that cannot tell Ctrl+Shift+S from Ctrl+S gives the plain
+// key, as it always has; one that reports the shift (the kitty
+// protocol) gets Save As. What must never happen is the plain key's
+// command for a chord: Ctrl+Alt+S saved the script.
+func tuiChordsOf(c *command) []string {
+	var out []string
+	for _, s := range c.keys {
+		ks, ok := s.(fyne.KeyboardShortcut)
+		if !ok {
+			continue
+		}
+		mod := ks.Mod()
+		ctrl := mod&fyne.KeyModifierShortcutDefault != 0 || mod&fyne.KeyModifierControl != 0
+		alt := mod&fyne.KeyModifierAlt != 0
+		shift := mod&fyne.KeyModifierShift != 0
+		if !ctrl && !alt {
+			continue // a plain key (F6, F10): the terminal's own above
+		}
+		name := strings.ToLower(string(ks.Key()))
+		switch name {
+		case "period":
+			name = "."
+		case "comma":
+			name = ","
+		case "return", "enter":
+			name = "enter"
+		case "pageup":
+			name = "pgup"
+		case "pagedown":
+			name = "pgdn"
+		case "equal":
+			name = "="
+		case "minus":
+			name = "-"
+		}
+		if len(name) == 1 && !alt && !shift && ctrl && name[0] >= 'a' && name[0] <= 'z' && c.inTUI() {
+			continue // m.keys has it (Ctrl+I/M/H are Tab/Enter/Backspace)
+		}
+		out = append(out, chordName(ctrl, alt, shift, name))
+	}
+	return out
+}
+
+// chordName is a chord as m.chords keys it.
+func chordName(ctrl, alt, shift bool, name string) string {
+	var mods []string
+	if ctrl {
+		mods = append(mods, "ctrl")
+	}
+	if alt {
+		mods = append(mods, "alt")
+	}
+	if shift {
+		mods = append(mods, "shift")
+	}
+	return strings.Join(append(mods, name), "+")
+}
+
+// chordOf is k as a chord name ("" for none): its modifiers and its
+// letter, digit, punctuation or named key.
+func chordOf(k tuiKey) string {
+	if !k.ctrl && !k.alt {
+		return ""
+	}
+	name := strings.ToLower(k.name)
+	if k.r != 0 {
+		name = strings.ToLower(string(k.r))
+	}
+	if name == "" {
+		return ""
+	}
+	return chordName(k.ctrl, k.alt, k.shift, name)
 }
 
 // bodyRows is how many rows the text (or a list) has.
@@ -338,8 +423,8 @@ func tuiKeyFrom(ev *tcell.EventKey) tuiKey {
 		k.r = ev.Rune()
 	case names[key] != "":
 		k.name = names[key]
-		if key == tcell.KeyEnter || key == tcell.KeyTab || key == tcell.KeyBackspace || key == tcell.KeyEscape {
-			k.ctrl = false
+		if (key == tcell.KeyEnter || key == tcell.KeyTab || key == tcell.KeyBackspace || key == tcell.KeyEscape) && !k.alt {
+			k.ctrl = false // Ctrl+M is Enter, Ctrl+I Tab, Ctrl+H Backspace
 		}
 	case key >= tcell.KeyF1 && key <= tcell.KeyF12:
 		k.name = fmt.Sprintf("F%d", key-tcell.KeyF1+1)
@@ -415,7 +500,17 @@ func (m *tuiTerm) key(k tuiKey) {
 	case k.name == "F8":
 		t.stepOpen(map[bool]int{true: -1, false: 1}[k.shift])
 		return
-	case k.ctrl && k.r == 'q':
+	case k.name == "F11": // Fullscreen is the window's: it says so
+		if err := t.runCommand(cmd("view.fullscreen"), ""); err != nil {
+			t.setStatus(err.Error())
+		}
+		return
+	case k.name == "F3" && k.shift: // Cycle Case, as in the window
+		if err := t.runCommand(cmd("edit.caseCycle"), ""); err != nil {
+			t.setStatus(err.Error())
+		}
+		return
+	case k.ctrl && k.r == 'q' && !k.alt:
 		t.askQuit()
 		return
 	case k.alt && tuiAltMoves[[2]string{k.name, map[bool]string{true: "S"}[k.shift]}] != "": // the structural moves' keys
@@ -426,8 +521,27 @@ func (m *tuiTerm) key(k tuiKey) {
 	case k.name == "Esc" && t.editorKeys() == "standard":
 		t.askEx("") // the standard keys' way to the command line (vim's and helix's is :)
 		return
-	case k.ctrl && k.r == 'v' && t.vim != nil && t.vim.blockWanted():
+	case k.ctrl && k.r == 'v' && t.vim != nil && t.vim.blockWanted() && !k.alt && !k.shift:
 		// Ctrl+V is blockwise visual, not paste: the editor's, below
+	case len(m.chords[chordOf(k)]) > 0:
+		// a chord of a command's (Ctrl+Alt+S, Ctrl+1, Ctrl+Shift+.):
+		// the one that applies, or the window's, saying where it is —
+		// never the plain Ctrl key's command (Ctrl+Alt+S saved)
+		env := t.cmdEnv()
+		for _, c := range m.chords[chordOf(k)] {
+			if c.applies(env) {
+				if err := t.runCommand(c, ""); err != nil {
+					t.setStatus(err.Error())
+				}
+				return
+			}
+		}
+		t.setStatus(tuiWayOut(m.chords[chordOf(k)][0], env, t.currentFile))
+		return
+	case k.ctrl && k.alt:
+		// a Ctrl+Alt chord no command has: not the plain Ctrl key's
+		// command either
+		return
 	case k.ctrl && k.r != 0:
 		env := t.cmdEnv()
 		for _, c := range m.keys[k.r] { // the one of the key that applies (Ctrl+1: an element, or a heading)
@@ -727,16 +841,21 @@ func (m *tuiTerm) drawText() (cx, cy int) {
 	body := m.bodyRows()
 	cur := t.ed.CursorOffset()
 	cr, cc := v.Layout.RowCol(cur)
-	if t.settings != nil && t.settings.GetBoolean(typewriterPref) { // typewriter scrolling: the row in the middle
-		m.top = max(cr-body/2, 0)
+	if t.settings != nil && t.settings.GetBoolean(typewriterPref) {
+		// typewriter scrolling: the row in the middle, with room above
+		// and below as the window has it (top may go before the first
+		// row, or past the last page: blank rows there), so the first
+		// and last lines centre too, not only the middle of a script
+		m.top = cr - body/2
+	} else {
+		if cr < m.top {
+			m.top = cr
+		}
+		if cr >= m.top+body {
+			m.top = cr - body + 1
+		}
+		m.top = max(min(m.top, len(rows)-1), 0)
 	}
-	if cr < m.top {
-		m.top = cr
-	}
-	if cr >= m.top+body {
-		m.top = cr - body + 1
-	}
-	m.top = max(min(m.top, len(rows)-1), 0)
 	spans := t.ed.Buffer().Spans()
 	selected := func(off int) bool {
 		for _, sp := range spans {
@@ -767,6 +886,9 @@ func (m *tuiTerm) drawText() (cx, cy int) {
 	w := m.right()
 	for y := 0; y < body; y++ {
 		i := m.top + y
+		if i < 0 {
+			continue // typewriter scrolling's room above the first row
+		}
 		if i >= len(rows) {
 			break
 		}

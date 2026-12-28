@@ -50,8 +50,8 @@ func tuiFormRuns() map[string]func(t *tuiSession, arg string) error {
 		"file.addSettings": func(t *tuiSession, _ string) error { t.addToMySettings(); return nil },
 		// the scene numbers
 		"production.lockNumbers":   func(t *tuiSession, _ string) error { lockSceneNumbersIn(t); return nil },
-		"production.omit":          func(t *tuiSession, _ string) error { omitSceneIn(t); return nil },
-		"production.restore":       func(t *tuiSession, _ string) error { restoreSceneIn(t); return nil },
+		"production.omit":          func(t *tuiSession, arg string) error { return exOmitIn(t, false, arg) },
+		"production.restore":       func(t *tuiSession, arg string) error { return exOmitIn(t, true, arg) },
 		"format.numberScenes":      func(t *tuiSession, _ string) error { toggleNumbersInHeadingsIn(t); return nil },
 		"production.unlockNumbers": (*tuiSession).unlockArg,
 		"production.renumber":      (*tuiSession).renumberArg,

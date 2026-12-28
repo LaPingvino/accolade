@@ -129,17 +129,10 @@ func newTUISession(settings *Settings, path string) (*tuiSession, error) {
 	e.OnTab = func() bool { return t.folds.cycleHere() || flowTab(t) } // Tab at a heading's start cycles its fold (editor_folds.go)
 	t.vim = attachKeys(t, e, true)
 	t.attachFolds() // folding and Open Alone, as the window's (tui_folds.go)
-	// the outline's jumps (gj gk)
-	t.vim.org = func(c string) bool {
-		switch c {
-		case "gj", "gk":
-			if err := t.headingStep(map[string]int{"gj": 1, "gk": -1}[c]); err != nil {
-				t.setStatus(err.Error())
-			}
-			return true
-		}
-		return false
-	}
+	// evil-org's keys (org.go), as the window's: Tab and Shift+Tab
+	// cycle folds, gj gk gh gl the headings, gs the guessed link, the
+	// Alt moves (tui_folds.go)
+	t.vim.org = t.org
 	e.OnTaggedStep = t.onTaggedStep // Keep Mine's step (tui_revision.go)
 	e.OnChanged = func(text string) {
 		t.hasChanges = true
