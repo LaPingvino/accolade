@@ -40,6 +40,8 @@ import (
 type ScriptEditor struct {
 	widget.BaseWidget
 
+	found [3]uint64 // the match SelectFound selected: start, end, the text's revision
+
 	// OnChanged is called with the text after every edit.
 	OnChanged func(text string)
 	// OnEnter, when set, handles Enter instead of inserting a line break
@@ -413,6 +415,23 @@ func (e *ScriptEditor) Navigate(f func(b *buffer.Buffer)) {
 // Select selects [start, end) (rune offsets), cursor at end.
 func (e *ScriptEditor) Select(start, end int) {
 	e.Navigate(func(b *buffer.Buffer) { b.Select(start, end) })
+}
+
+// SelectFound selects a search's match, and remembers it was a search's
+// (FoundSelected): vim's operators act on a selection, but not on one a
+// search left, where d w after a find means the word.
+func (e *ScriptEditor) SelectFound(start, end int) {
+	e.Select(start, end)
+	b := e.Buffer()
+	e.found = [3]uint64{uint64(start), uint64(end), b.Rev()}
+}
+
+// FoundSelected reports whether the selection is still the one
+// SelectFound made, the text unchanged.
+func (e *ScriptEditor) FoundSelected() bool {
+	b := e.Buffer()
+	s, end := b.Selection()
+	return b.HasSelection() && e.found == [3]uint64{uint64(s), uint64(end), b.Rev()}
 }
 
 // Replace replaces [start, end) with text as one undo step.

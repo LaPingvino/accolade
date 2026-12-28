@@ -67,6 +67,7 @@ The screenplay's own: a **scene** is a text object (`as`, `is`), so is a **secti
 ### Selecting
 
 - **a motion in visual mode** — extends the selection; then d x y c act on it
+- **d x y c on a selection in normal mode** — act on it as in visual mode, made with Shift and the keys or the mouse (not a search's match: d w after a find is the word)
 - **p P in visual mode** — the register over the selection (p leaves what was selected in the register, P keeps it)
 - **J in visual mode** — join the selected lines
 - **o in visual mode** — the selection's other end: extend from there

@@ -428,6 +428,20 @@ func (v *vim) rune(r rune) bool {
 	return true
 }
 
+// selectionOp is d, c or y in normal mode on a selection already there
+// (made with Shift and the keys, the mouse, a command), as on a visual
+// one; not on a search's match, where d w after a find is the word.
+func (v *vim) selectionOp(op rune) bool {
+	b := v.e.Buffer()
+	if !b.HasSelection() || v.e.FoundSelected() {
+		return false
+	}
+	from, to := b.Selection()
+	v.count = 0
+	v.apply(op, []rune(v.e.Text()), from, to, false)
+	return true
+}
+
 func (v *vim) normalKey(r rune) {
 	switch r {
 	case 'i':
@@ -459,6 +473,9 @@ func (v *vim) normalKey(r rune) {
 		})
 		v.setMode(vimInsert)
 	case 'x', 'X':
+		if r == 'x' && v.selectionOp('d') {
+			return
+		}
 		n := v.times()
 		v.edit(func(b *buffer.Buffer, t []rune, c int) {
 			s, e := lineBounds(t, c)
@@ -479,6 +496,9 @@ func (v *vim) normalKey(r rune) {
 		v.op = 'y'
 		v.operatorKey('y')
 	case 'd', 'c', 'y':
+		if v.selectionOp(r) {
+			return
+		}
 		v.op, v.opCount, v.count = r, v.count, 0
 	case 'p', 'P':
 		v.put(r == 'P', v.times())

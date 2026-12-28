@@ -92,6 +92,7 @@ var modeKeys = []modeKey{
 
 	// Selecting
 	{"vim", "Selecting", "a motion in visual mode", "extends the selection; then d x y c act on it", []string{"vj"}},
+	{"vim", "Selecting", "d x y c on a selection in normal mode", "act on it as in visual mode, made with Shift and the keys or the mouse (not a search's match: d w after a find is the word)", nil},
 	{"vim", "Selecting", "p P in visual mode", "the register over the selection (p leaves what was selected in the register, P keeps it)", []string{"vjp", "vjP"}},
 	{"vim", "Selecting", "J in visual mode", "join the selected lines", []string{"VjJ"}},
 	{"vim", "Selecting", "o in visual mode", "the selection's other end: extend from there", []string{"vjo"}},

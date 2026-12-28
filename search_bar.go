@@ -294,7 +294,7 @@ func (sb *SearchBar) findPrevious() {
 func (sb *SearchBar) gotoMatch(matches []searchMatch, i int) {
 	sb.currentMatch = i + 1
 	sb.totalMatches = len(matches)
-	sb.window.writeEditor().Select(matches[i].start, matches[i].end)
+	sb.window.writeEditor().SelectFound(matches[i].start, matches[i].end)
 	sb.updateStatus(sb.currentMatch, sb.totalMatches)
 }
 
