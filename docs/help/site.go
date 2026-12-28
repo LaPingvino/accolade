@@ -102,6 +102,12 @@ main{max-width:70rem;margin:0 auto;padding:1rem 1.5rem 3rem}
 code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--surface-container-high);padding:.05em .35em;border-radius:.3em}
 a{color:var(--primary)}
 footer{max-width:70rem;margin:0 auto;padding:0 1.5rem 3rem;color:var(--on-surface-variant);font-size:.875rem}
+.apps{margin-top:2.5rem}.apps h2{font-size:1.75rem;line-height:2.25rem;font-weight:400;margin:0 0 .5rem}
+.apps .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem;margin-top:1rem}
+.apps .card{background:var(--surface-container);border-radius:1rem;box-shadow:var(--elev1);padding:1.25rem}
+.apps .card h3{margin:0 0 .5rem;font-size:1.125rem;font-weight:500}
+.apps .card p{margin:0;color:var(--on-surface-variant);font-size:.9375rem}
+@media print{.apps{display:none}}
 @media print{:root{--surface:#fff;--surface-container:#fff;--on-surface:#000;--on-surface-variant:#333}
 .appbar,.actions,footer{display:none}.hero{padding:0 0 1rem;background:#fff}main{padding:0}
 .sheet{box-shadow:none;padding:0;columns:2}body{font-size:10.5pt}}
@@ -131,6 +137,16 @@ footer{max-width:70rem;margin:0 auto;padding:0 1.5rem 3rem;color:var(--on-surfac
 <div class="sheet">
 %s
 </div>
+<section class="apps">
+<h2>Apps that speak Fountain</h2>
+<p class="tagline" style="font-size:1rem;line-height:1.5rem">A script in Fountain is yours to move: these write it too.</p>
+<div class="grid">
+<div class="card"><h3><a href="../">Accolade</a></h3><p>This one: Fountain-first, native, terminal and browser, structure and production beside the script.</p></div>
+<div class="card"><h3><a href="https://porcupine.oli.digital/">Porcupine</a></h3><p>A free screenwriting web app: automatic formatting as you type, no account, scripts stored locally as Fountain, PDF export.</p></div>
+<div class="card"><h3><a href="https://marketplace.visualstudio.com/items?itemName=piersdeseilligny.betterfountain">Better Fountain</a></h3><p>Screenwriting inside Visual Studio Code: Fountain highlighting, autocomplete, live preview, PDF and statistics. Free and open source.</p></div>
+<div class="card"><h3><a href="https://fountain.io/apps/">More at fountain.io</a></h3><p>The Fountain apps directory: editors, importers, converters and editor extensions that support the format.</p></div>
+</div>
+</section>
 </main>
 <footer>From Accolade %s, the Fountain screenplay editor · <a href="../">Accolade</a> · <a href="../help/">Help</a> · <a href="../help/cheat-fountain.html">This sheet in the help</a></footer>
 </body>
