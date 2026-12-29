@@ -409,6 +409,9 @@ func importPDF(ctx context.Context, path string, scenes []string, ocrLang string
 		return "", skipped, err
 	}
 	text, err = writeFountain(screenplay, langFor(scenes))
+	if err == nil {
+		text = normaliseRevisedHeaders(text)
+	}
 	return text, skipped, err
 }
 

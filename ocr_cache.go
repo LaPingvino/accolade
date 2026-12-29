@@ -75,6 +75,7 @@ func (c cachedOCR) HOCR(ctx context.Context, img image.Image) (string, error) {
 // it reads it; a page read before comes from the cache.
 func (c cachedOCR) HOCRAt(ctx context.Context, img image.Image, dpi float64) (string, error) {
 	r, at := c.ocr.(pdfread.ResolutionOCR)
+	scanDPI := dpi // the cleaning scales by it even if the OCR cannot be told
 	if !at || dpi <= 0 {
 		dpi = 0
 	}
@@ -82,12 +83,18 @@ func (c cachedOCR) HOCRAt(ctx context.Context, img image.Image, dpi float64) (st
 	if h, ok := ocrCached(key); ok {
 		return h, nil
 	}
+	// every backend reads the cleaned page (ocr_prep.go): spots
+	// removed, skew straightened, dirty paper binarised by its
+	// own paper level. The key above is the page as it came, so
+	// the same scan read again hits the cache; the key's version
+	// names the cleaning.
+	clean := preprocessScan(img, scanDPI)
 	var h string
 	var err error
 	if dpi > 0 {
-		h, err = r.HOCRAt(ctx, img, dpi)
+		h, err = r.HOCRAt(ctx, clean, dpi)
 	} else {
-		h, err = c.ocr.HOCR(ctx, img)
+		h, err = c.ocr.HOCR(ctx, clean)
 	}
 	if err != nil || ctx.Err() != nil {
 		return h, err
@@ -100,7 +107,7 @@ func (c cachedOCR) HOCRAt(ctx context.Context, img image.Image, dpi float64) (st
 // pixels.
 func ocrKey(engine string, img image.Image, dpi float64) string {
 	h := sha256.New()
-	fmt.Fprintf(h, "accolade-ocr 1\n%s\n%.3f\n%v\n", engine, dpi, img.Bounds())
+	fmt.Fprintf(h, "accolade-ocr 2\n%s\n%.3f\n%v\n", engine, dpi, img.Bounds())
 	hashPixels(h, img)
 	return hex.EncodeToString(h.Sum(nil))
 }

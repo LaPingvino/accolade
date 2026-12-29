@@ -141,7 +141,7 @@ func (s screenplayOCR) correctLine(ws []hocrWordAt) []hocrWordAt {
 	}
 	var out []hocrWordAt
 	fix := func(w hocrWordAt, text string) {
-		if text != "" && text != w.text {
+		if text != w.text {
 			w.text = text
 			out = append(out, w)
 		}
@@ -165,6 +165,16 @@ func (s screenplayOCR) correctLine(ws []hocrWordAt) []hocrWordAt {
 		s.fixSlugline(ws, fix)
 	case isOCRTransition(ws):
 		fixTransition(ws, fix)
+	case isRevisedHeader(ws):
+		fixRevisedHeader(ws, fix)
+	}
+	// junk the spots left: a word of symbols alone, read unsurely,
+	// is not a word anyone typed (a dash of a slugline or a
+	// transition's colon is grammar, settled above, and stands)
+	for _, w := range ws {
+		if w.conf >= 0 && w.conf < 60 && isJunkWord(w.text) {
+			fix(w, "")
+		}
 	}
 	// a character extension, wherever the cue stands
 	for _, w := range ws {
@@ -173,6 +183,51 @@ func (s screenplayOCR) correctLine(ws []hocrWordAt) []hocrWordAt {
 		}
 	}
 	return out
+}
+
+// isJunkWord: symbols alone, no letter or digit in it, and not a
+// dash (a dash is screenplay grammar wherever it stands).
+func isJunkWord(text string) bool {
+	if text == "" || len([]rune(text)) > 2 || isDashWord(text) {
+		return false
+	}
+	for _, r := range text {
+		if r >= '0' && r <= '9' || r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' || r > 127 && r != '‘' && r != '’' && r != '“' && r != '”' && r != '°' {
+			return false
+		}
+	}
+	return true
+}
+
+// A revised page's header is a closed shape too: REVISED - "TITLE"
+// - 6/27/78, however the scan mangles REVISED (BEVISED, ‘REVISED)
+// and its dashes (=, ~). The title and date are the document's to
+// settle by voting (normaliseRevisedHeaders); here the shape is.
+var revisedDate = regexp.MustCompile(`^\d{1,2}/\d{1,2}/\d{2,4}$`)
+
+func isRevisedHeader(ws []hocrWordAt) bool {
+	if len(ws) < 4 || len(ws) > 7 {
+		return false
+	}
+	first := strings.Trim(strings.ToUpper(ws[0].text), "‘'“\"!¡>~.,")
+	if _, dist := nearest(first, []string{"REVISED"}); dist > 2 {
+		return false
+	}
+	for _, w := range ws[1:] {
+		if revisedDate.MatchString(strings.Trim(w.text, ".,xX")) {
+			return true
+		}
+	}
+	return false
+}
+
+func fixRevisedHeader(ws []hocrWordAt, fix func(hocrWordAt, string)) {
+	fix(ws[0], "REVISED")
+	for _, w := range ws[1:] {
+		if isDashWord(w.text) || w.text == "=" || w.text == "~" {
+			fix(w, "-")
+		}
+	}
 }
 
 var ageOCR = regexp.MustCompile(`^\((\d)@s\)$`)
@@ -208,21 +263,42 @@ func (s screenplayOCR) sluglineStart(ws []hocrWordAt) int {
 	return -1
 }
 
+// sceneWordOf is a word as a scene word, or "": the confusions OCR
+// makes of INT./EXT./EST. settled (1NT., lNT, INT, with a comma for
+// the dot, TNT. with T for I, a stray quote or bang the scan's spots
+// left before it: ‘INT.), then the word itself. English only; other
+// languages' scene words settle their 1/l confusions and dots.
+func sceneWordOf(text string, scenes []string, english bool) string {
+	// the confusions first, while l is still l: uppercasing first
+	// would turn lNT into LNT and the l→I rule could never fire
+	first := strings.NewReplacer("1", "I", "l", "I", "|", "I").Replace(text)
+	first = strings.Trim(strings.ToUpper(first), "‘'“\"!¡>~.,")
+	for _, sc := range scenes {
+		if first == strings.TrimSuffix(strings.ToUpper(sc), ".") {
+			return first
+		}
+	}
+	if english {
+		// T for I, and E misread in EXT/EST: closed shapes, a
+		// line starting TNT. or EKT. is a slugline or nothing
+		switch first {
+		case "TNT":
+			return "INT"
+		case "EKT", "FXT":
+			return "EXT"
+		case "FST":
+			return "EST"
+		}
+	}
+	return ""
+}
+
 func (s screenplayOCR) isSceneWord(text string) bool {
 	scenes := s.scenes
 	if len(scenes) == 0 {
 		scenes = englishScenes
 	}
-	// the confusions first, while l is still l: uppercasing first
-	// would turn lNT into LNT and the l→I rule could never fire
-	first := strings.NewReplacer("1", "I", "l", "I", "|", "I").Replace(text)
-	first = strings.TrimSuffix(strings.ToUpper(first), ".")
-	for _, sc := range scenes {
-		if first == strings.TrimSuffix(strings.ToUpper(sc), ".") {
-			return true
-		}
-	}
-	return false
+	return sceneWordOf(text, scenes, s.english) != ""
 }
 
 // isSceneNumber: "1", "12", "#1#", "1." — a margin's number, not a word.
@@ -254,13 +330,8 @@ func (s screenplayOCR) fixSlugline(ws []hocrWordAt, fix func(hocrWordAt, string)
 	// itself, confusions combined (no dot and l for I at once)
 	if s.english {
 		if at := s.sluglineStart(ws); at >= 0 {
-			first := strings.NewReplacer("1", "I", "l", "I", "|", "I").Replace(ws[at].text)
-			first = strings.TrimSuffix(strings.ToUpper(first), ".")
-			for _, sc := range []string{"INT", "EXT", "EST"} {
-				if first == sc {
-					fix(ws[at], sc+".")
-					break
-				}
+			if sc := sceneWordOf(ws[at].text, []string{"INT", "EXT", "EST"}, true); sc != "" {
+				fix(ws[at], sc+".")
 			}
 		}
 	}
@@ -502,4 +573,39 @@ func editDistance(a, b string) int {
 		prev = cur
 	}
 	return prev[len(rb)]
+}
+
+// normaliseRevisedHeaders settles a revised script's repeated page
+// header by voting: REVISED - "ALIEN" - 6/27/78 stands on dozens of
+// pages and OCR mangles the title differently each time (ALTEN,
+// ADTEN, ALZEN); the majority reading is the title, and a minority
+// reading within two edits of it is the same header misread. Dates
+// differ by revision and are left alone. Document-level, so it runs
+// on the imported text, for every backend.
+var revisedHeaderLine = regexp.MustCompile(`(?m)^(REVISED - )["“]([^"”]{2,40})["”]( - \d{1,2}/\d{1,2}/\d{2,4}.*)$`)
+
+func normaliseRevisedHeaders(text string) string {
+	votes := map[string]int{}
+	for _, m := range revisedHeaderLine.FindAllStringSubmatch(text, -1) {
+		votes[m[2]]++
+	}
+	if len(votes) < 2 {
+		return text
+	}
+	title, most := "", 0
+	for t, n := range votes {
+		if n > most {
+			title, most = t, n
+		}
+	}
+	if most < 2 {
+		return text // no reading repeats: nothing to vote with
+	}
+	return revisedHeaderLine.ReplaceAllStringFunc(text, func(line string) string {
+		m := revisedHeaderLine.FindStringSubmatch(line)
+		if m[2] != title && editDistance(m[2], title) <= 2 {
+			return m[1] + `"` + title + `"` + m[3]
+		}
+		return line
+	})
 }

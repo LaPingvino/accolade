@@ -101,9 +101,57 @@ func TestOCRScreenplaySlugline(t *testing.T) {
 		// a left-margin scene number in the same line
 		hocrLineOf("1", "INT.", "KITCHEN", "--/60", "DAY", "1"): "1 INT. KITCHEN - DAY 1",
 		hocrLineOf("#2#", "lNT.", "KITCHEN", "-/61", "DAY"):     "#2# INT. KITCHEN - DAY",
+		// spots and confusions at the slugline's head (Alien scan):
+		// a stray quote, a comma for the dot, T for I
+		hocrLineOf("‘INT.", "GALLEY"):                 "INT. GALLEY",
+		hocrLineOf("INT,", "CORRIDOR", "TO", "VAULT"): "INT. CORRIDOR TO VAULT",
+		hocrLineOf("TNT.", "HYPERSLEEP", "VAULT"):     "INT. HYPERSLEEP VAULT",
+		hocrLineOf("‘INT,", "BRIDGE", "-/61", "DAY"):  "INT. BRIDGE - DAY",
+		hocrLineOf("EKT.", "PLANET", "-/61", "DAY"):   "EXT. PLANET - DAY",
+		// junk symbols read unsurely are blanked; typed symbols
+		// and confident ones stand
+		hocrLineOf("Kane", "rubs", "°/30", "his", "eyes."): "Kane rubs  his eyes.",
+		hocrLineOf("Wait", ".../40", "what?"):              "Wait ... what?",
+		hocrLineOf("Kane", "rubs", "°/90", "his", "eyes."): "Kane rubs ° his eyes.",
+		// a revised header's shape, however mangled
 	} {
 		if got := correctWords(t, line); got != want {
 			t.Errorf("correct %q:\n got %q\nwant %q", line, got, want)
 		}
+	}
+}
+
+// The repeated revised header votes on its title: the majority
+// reading stands, minority readings within two edits follow it,
+// a different title far from it and unrepeated headers stand.
+func TestNormaliseRevisedHeaders(t *testing.T) {
+	text := "REVISED - \"ALIEN\" - 6/27/78\n\nINT. BRIDGE\n\n" +
+		"REVISED - \"ALTEN\" - 6/30/78\n\nINT. GALLEY\n\n" +
+		"REVISED - \"ALIEN\" - 7/3/78\n\nINT. LOCKER\n\n" +
+		"REVISED - \"OTHER\" - 7/3/78\n"
+	want := "REVISED - \"ALIEN\" - 6/27/78\n\nINT. BRIDGE\n\n" +
+		"REVISED - \"ALIEN\" - 6/30/78\n\nINT. GALLEY\n\n" +
+		"REVISED - \"ALIEN\" - 7/3/78\n\nINT. LOCKER\n\n" +
+		"REVISED - \"OTHER\" - 7/3/78\n"
+	if got := normaliseRevisedHeaders(text); got != want {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+	one := "REVISED - \"ALTEN\" - 6/27/78\n"
+	if got := normaliseRevisedHeaders(one); got != one {
+		t.Errorf("unrepeated header changed: %q", got)
+	}
+}
+
+// A revised header's shape is settled per line (the date's slashes
+// keep it out of hocrLineOf's spec format, so it is built by hand).
+func TestOCRRevisedHeader(t *testing.T) {
+	line := "<span class='ocr_line' title='bbox 0 0 2000 40'>" +
+		"<span class='ocrx_word' title='bbox 0 0 200 32; x_wconf 70'>BEVISED</span> " +
+		"<span class='ocrx_word' title='bbox 220 0 250 32; x_wconf 60'>=</span> " +
+		"<span class='ocrx_word' title='bbox 270 0 470 32; x_wconf 96'>\"ALTEN\"</span> " +
+		"<span class='ocrx_word' title='bbox 490 0 520 32; x_wconf 61'>-</span> " +
+		"<span class='ocrx_word' title='bbox 540 0 740 32; x_wconf 90'>6/27/78</span></span>"
+	if got, want := correctWords(t, line), `REVISED - "ALTEN" - 6/27/78`; got != want {
+		t.Errorf("got %q want %q", got, want)
 	}
 }

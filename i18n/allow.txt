@@ -40,6 +40,7 @@ beat_films.go *
 block_folds.go "\n/* Omitted"
 breakdown_io.go *
 browser_js.go "Blob"
+browser_js.go "MessageChannel"
 browser_js.go "Uint8Array"
 browser_js.go "display:flex;justify-content:space-between;align-items:center;padding:4px 8px;font:14px sans-serif"
 browser_js.go "position:fixed;top:0;right:0;bottom:0;width:50vw;display:flex;flex-direction:column;background:#fff;box-shadow:0 0 12px rgba(0,0,0,.3);z-index:10"
@@ -182,8 +183,9 @@ md_export.go "Documents"
 new_template.go *
 notes.go *
 ocr_builtin_js.go "Uint8Array"
-ocr_cache.go "accolade-ocr 1\n%s\n%.3f\n%v\n"
+ocr_cache.go "accolade-ocr 2\n%s\n%.3f\n%v\n"
 ocr_screenplay.go "(?s)class=['\"]ocrx_word['\"][^>]*title=['\"]bbox (\\d+) \\d+ (\\d+) \\d+(?:; x_wconf (\\d+))?[^'\"]*['\"][^>]*>(.*?)</span>"
+ocr_screenplay.go "(?m)^(REVISED - )[\"“]([^\"”]{2,40})[\"”]( - \\d{1,2}/\\d{1,2}/\\d{2,4}.*)$"
 ocr_tompouce.go "built-in %s %s -l eng model sha256:%s"
 open_file.go "Celtx"
 open_file.go "imported from "
