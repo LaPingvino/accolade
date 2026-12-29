@@ -22,8 +22,13 @@ func TestLLMPresetsAndLocal(t *testing.T) {
 		{Name: "Ollama", BaseURL: "http://localhost:11434/v1", Local: true},
 		{Name: "LM Studio", BaseURL: "http://localhost:1234/v1", Local: true},
 		{Name: "llama.cpp", BaseURL: "http://localhost:8080/v1", Local: true},
-		{Name: "OpenRouter", BaseURL: "https://openrouter.ai/api/v1", NeedsKey: true},
-		{Name: "OpenAI", BaseURL: "https://api.openai.com/v1", NeedsKey: true},
+		{Name: "Mistral", BaseURL: "https://api.mistral.ai/v1", NeedsKey: true, KeyURL: "https://console.mistral.ai/api-keys"},
+		{Name: "OpenRouter", BaseURL: "https://openrouter.ai/api/v1", NeedsKey: true, KeyURL: "https://openrouter.ai/settings/keys"},
+		{Name: "OpenAI", BaseURL: "https://api.openai.com/v1", NeedsKey: true, KeyURL: "https://platform.openai.com/api-keys"},
+		{Name: "Groq", BaseURL: "https://api.groq.com/openai/v1", NeedsKey: true, KeyURL: "https://console.groq.com/keys"},
+		{Name: "DeepSeek", BaseURL: "https://api.deepseek.com", NeedsKey: true, KeyURL: "https://platform.deepseek.com/api_keys"},
+		{Name: "Gemini (OpenAI-compatible, beta)", BaseURL: "https://generativelanguage.googleapis.com/v1beta/openai", NeedsKey: true, KeyURL: "https://aistudio.google.com/apikey"},
+		{Name: "Anthropic (OpenAI-compatible, testing)", BaseURL: "https://api.anthropic.com/v1", NeedsKey: true, KeyURL: "https://console.anthropic.com/settings/keys"},
 		{Name: "Custom"},
 	}
 	if len(llmPresets) != len(want) {

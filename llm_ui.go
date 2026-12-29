@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"net/url"
 	"strings"
 	"time"
 
@@ -103,6 +104,7 @@ type llmSettingsDlg struct {
 	fetch    *widget.Button
 	key      *widget.Entry // a password entry: the chosen provider's key
 	keyHint  *bidiLabel
+	keyLink  *widget.Hyperlink
 	ghost    *widget.Select
 	adapt    *widget.Check
 	test     *widget.Button
@@ -190,6 +192,8 @@ func (w *MainWindow) newLLMSettingsDialog() *llmSettingsDlg {
 	}
 	s.keyHint = wrappedLabel("")
 	s.keyHint.Importance = widget.LowImportance
+	s.keyLink = widget.NewHyperlink("", nil)
+	s.keyLink.Hide()
 
 	s.ghost = widget.NewSelect(trAll(llmGhostOptions), func(string) { s.changed() })
 	fyne.SetAccessibleLabel(s.ghost, T("Ghost suggestions"))
@@ -215,7 +219,7 @@ func (w *MainWindow) newLLMSettingsDialog() *llmSettingsDlg {
 		section(T("Provider address (base URL)")), s.base,
 		section(T("Model")), s.model,
 		hbox(s.fetch, s.models),
-		section(T("API key")), s.key, s.keyHint,
+		section(T("API key")), s.key, s.keyLink, s.keyHint,
 		section(T("Ghost suggestions")), s.ghost, ghostHint, s.adapt, adaptHint,
 		hbox(s.test),
 		s.result,
@@ -304,6 +308,15 @@ func (s *llmSettingsDlg) changed() {
 		where = T("%s needs a key of your own from them. ", p.Name) + where
 	}
 	s.keyHint.SetText(where + T(" Testing or fetching models saves the key above first, so the provider can be asked with it."))
+	if p := s.preset(); p.KeyURL != "" && s.keyLink != nil {
+		if u, err := url.Parse(p.KeyURL); err == nil {
+			s.keyLink.SetText(T("Get a %s API key", p.Name))
+			s.keyLink.SetURL(u)
+			s.keyLink.Show()
+		}
+	} else if s.keyLink != nil {
+		s.keyLink.Hide()
+	}
 }
 
 // chooseProvider takes the newly chosen preset: its address, its key as
