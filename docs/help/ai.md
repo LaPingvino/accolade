@@ -2,6 +2,10 @@
 
 Accolade can ask a language model for writing suggestions. It is **off until you turn it on** (File > AI Writing Help…), and nothing is sent anywhere before that.
 
+## The Markov fallback
+
+Under the suggestions sits a built-in fallback: a small Markov chain trained on your own document (and an optional seed file of your own — a book of writing prompts, a source book — chosen in the AI settings; its sections also become writing prompts in New from a Prompt). It needs no provider, address or key, works in the browser too, and nothing leaves this machine. It speaks first; a provider, when you choose one, replaces its suggestion when its answer arrives, and if the provider does not answer the fallback's suggestion stands. It is on unless you turn it off in the AI settings. It cannot write an outline, so New from a Prompt still needs a provider, and says so plainly.
+
 ## Providers
 
 One kind of connection works with many providers: an OpenAI-compatible address. Presets cover Ollama, LM Studio and llama.cpp running on your own machine, and OpenRouter and OpenAI online; a custom address works too. Pick the provider, fetch its models or type a model name, and test the connection.

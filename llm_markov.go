@@ -8,15 +8,18 @@ import (
 )
 
 // The stupid built-in: a word Markov chain trained on the
-// document itself, offered as a provider ("Built-in Markov").
+// document itself, the fallback layer under the suggestions
+// (never a provider to choose: llm.go llmNoProvider).
 // Zero download, zero network, private by construction — and
 // honestly labelled: it knows the script's own phrases and
 // nothing else, so its suggestions are the script talking to
 // itself. For a writer who wants ghost text with no model at
 // all, that beats nothing: names, places and turns of phrase
-// come back in the right voice. It cannot do New from Prompt
-// (capability "base": completion-only, in the extreme).
+// come back in the right voice. It cannot do New from Prompt:
+// completion-only, in the extreme.
 
+// llmMarkovProvider is the old provider name, kept only so the
+// settings migration can recognise it (llmConfigFrom).
 const llmMarkovProvider = "Built-in Markov"
 
 // markovContinuation continues prefix from a chain trained on

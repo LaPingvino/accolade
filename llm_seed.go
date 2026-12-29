@@ -9,13 +9,13 @@ import (
 	"time"
 )
 
-// A local seed file for the Markov provider: the writer's own
+// A local seed file for the Markov fallback: the writer's own
 // text, Markdown or Fountain file (a book of writing prompts, a
 // source book, their own earlier work) preseeds the chain, so
 // suggestions carry that voice from the first line, and its
 // sections double as writing prompts. The file stays on this
 // machine, is read only when ghost text asks, and is never sent
-// anywhere — the Markov provider has no network at all. No seed
+// anywhere — the Markov fallback has no network at all. No seed
 // ships with Accolade: a bundled corpus would need a licence
 // clean for every language, so the box starts empty and the
 // writer imports their own.

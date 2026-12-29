@@ -220,6 +220,13 @@ func (f *ghostFake) count() (calls, scheduled int) {
 // end, asking a fake model as cfg says.
 func newGhost(t *testing.T, text string, cfg llmConfig) (*llmGhost, *editor.ScriptEditor, *ghostFake) {
 	t.Helper()
+	// a bare test config means the fallback, or a stub provider
+	// when a model is named; explicit Provider says what it means
+	if cfg.Provider == "" && cfg.Model != "" {
+		cfg.Provider, cfg.BaseURL = "Ollama", "http://localhost:11434/v1"
+	} else if cfg.Provider == "" {
+		cfg.Provider, cfg.Markov = llmNoProvider, true
+	}
 	e := editor.New(text)
 	e.SetCursorOffset(len([]rune(text)))
 	fake := &ghostFake{reply: " that.", release: make(chan struct{}), started: make(chan struct{}, 1)}

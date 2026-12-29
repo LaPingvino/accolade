@@ -45,7 +45,16 @@ const (
 	llmGhostPref      = "llm-ghost"
 	llmAdaptPref      = "llm-adaptation-context"
 	llmCapabilityPref = "llm-capability" // provider|model|class, from the viability probe
+	llmMarkovPref     = "llm-markov-fallback"
 )
+
+// llmNoProvider is the provider list's explicit none: ghost text
+// then comes from the Markov fallback alone, and New from Prompt
+// says plainly that it needs a provider. Markov is a fallback
+// layer under the suggestions, never a provider to choose — as a
+// provider it had no address, and the settings dialog quite
+// reasonably refused to save it ("choose a provider first").
+const llmNoProvider = "None"
 
 // llmPreset is a model server Accolade knows by name: where it
 // usually listens, whether that is on this machine, and whether it
@@ -57,8 +66,8 @@ type llmPreset struct {
 }
 
 var llmPresets = []llmPreset{
+	{Name: llmNoProvider, Local: true}, // fallback only; nothing is sent anywhere
 	{Name: "Accolade local", Local: true},
-	{Name: llmMarkovProvider, Local: true}, // no server: the document itself (llm_markov.go)
 	{Name: "Ollama", BaseURL: "http://localhost:11434/v1", Local: true},
 	{Name: "LM Studio", BaseURL: "http://localhost:1234/v1", Local: true},
 	{Name: "llama.cpp", BaseURL: "http://localhost:8080/v1", Local: true},
@@ -77,7 +86,13 @@ var llmPresets = []llmPreset{
 // (Ghost, "eager" unless set otherwise — its other values are the
 // ghost caller's to define).
 type llmConfig struct {
-	Enabled  bool
+	Enabled bool
+	// Markov is the built-in fallback (llm_markov.go): suggestions
+	// from the document and seed file, shown first and replaced by
+	// the provider's answer when one is configured and arrives.
+	// On unless turned off; it needs no provider, address or key,
+	// on the web as on the desktop.
+	Markov   bool
 	Provider string
 	BaseURL  string
 	Model    string
@@ -93,16 +108,20 @@ type llmConfig struct {
 }
 
 // llmConfigFrom reads the model settings, with the defaults a writer
-// who never opened them gets: off, Ollama at its usual address, no
-// model chosen yet, ghost "eager". A provider with no address of its
+// who never opened them gets: off, the Markov fallback on, no
+// provider chosen, ghost "eager". A provider with no address of its
 // own takes its preset's; Custom (or an unknown name) keeps the
-// empty address until the writer fills one in. A nil Settings reads
-// as all defaults.
+// empty address until the writer fills one in. The old
+// "Built-in Markov" provider setting migrates to fallback-on with
+// no provider. A nil Settings reads as all defaults.
 func llmConfigFrom(s *Settings) llmConfig {
-	c := llmConfig{Provider: llmMarkovProvider, Ghost: "eager"} // zero-setup default; still off until enabled
+	c := llmConfig{Provider: llmNoProvider, Markov: true, Ghost: "eager"} // fallback on, no provider; still off until enabled
 	if s != nil {
 		c.Enabled = s.GetBoolean(llmEnabledPref)
 		c.Adaptation = s.GetBoolean(llmAdaptPref)
+		if s.HasKey(llmMarkovPref) {
+			c.Markov = s.GetBoolean(llmMarkovPref)
+		}
 		if v := strings.TrimSpace(s.GetString(llmProviderPref)); v != "" {
 			c.Provider = v
 		}
@@ -114,12 +133,22 @@ func llmConfigFrom(s *Settings) llmConfig {
 		c.Capability = llmCapabilityFor(s.GetString(llmCapabilityPref), c.Provider, c.Model)
 	}
 	if strings.EqualFold(c.Provider, llmMarkovProvider) {
-		c.Capability = "base" // completion-only, in the extreme
-		if c.Model == "" {
-			c.Model = "markov"
+		// migration: Markov was a provider before 0.42.0's
+		// follow-up; it is the fallback now, with no provider
+		c.Markov = true
+		if s != nil && s.HasKey(llmMarkovPref) {
+			c.Markov = s.GetBoolean(llmMarkovPref)
+		}
+		c.Provider = llmNoProvider
+		c.BaseURL, c.Capability = "", ""
+		if strings.EqualFold(c.Model, "markov") {
+			c.Model = ""
 		}
 	}
-	if c.BaseURL == "" {
+	if strings.EqualFold(c.Provider, llmNoProvider) {
+		c.Provider = llmNoProvider
+		c.BaseURL, c.Model, c.Capability = "", "", ""
+	} else if c.BaseURL == "" {
 		for _, p := range llmPresets {
 			if strings.EqualFold(p.Name, c.Provider) {
 				c.BaseURL = p.BaseURL
@@ -130,14 +159,22 @@ func llmConfigFrom(s *Settings) llmConfig {
 	return c
 }
 
-// ready reports whether the model can be asked anything: turned on,
-// with an address and a model. Whether a needed key is stored is
-// the caller's check (llmKeyGet) — ready itself touches no file.
-func (c llmConfig) ready() bool {
-	if strings.EqualFold(c.Provider, llmMarkovProvider) {
-		return c.Enabled // no server, no model file
+// llmReady reports whether a provider model can be asked: one is
+// chosen, with an address and a model. Whether a needed key is
+// stored is the caller's check (llmKeyGet) — it touches no file.
+func (c llmConfig) llmReady() bool {
+	if strings.EqualFold(c.Provider, llmNoProvider) ||
+		strings.EqualFold(c.Provider, llmMarkovProvider) {
+		return false
 	}
-	return c.Enabled && strings.TrimSpace(c.BaseURL) != "" && strings.TrimSpace(c.Model) != ""
+	return strings.TrimSpace(c.BaseURL) != "" && strings.TrimSpace(c.Model) != ""
+}
+
+// ready reports whether suggestions can be made at all: turned on,
+// and either the Markov fallback or a ready provider (or both —
+// the fallback speaks first, the provider replaces it).
+func (c llmConfig) ready() bool {
+	return c.Enabled && (c.Markov || c.llmReady())
 }
 
 // llmIsLocal reports whether base is an address on this machine:
@@ -185,6 +222,9 @@ func llmParseBase(base string) *url.URL {
 // named host. No address yet says so instead of naming nobody.
 func llmPrivacyLine(cfg llmConfig) string {
 	if strings.TrimSpace(cfg.BaseURL) == "" {
+		if cfg.Markov {
+			return T("No provider is chosen: suggestions come from the built-in Markov fallback, trained on your document and seed file. It stays on this machine and no text is sent anywhere.")
+		}
 		return T("No model server is set yet, so no text is sent anywhere.")
 	}
 	if llmIsLocal(cfg.BaseURL) {

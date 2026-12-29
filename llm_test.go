@@ -17,8 +17,8 @@ import (
 
 func TestLLMPresetsAndLocal(t *testing.T) {
 	want := []llmPreset{
+		{Name: "None", Local: true},
 		{Name: "Accolade local", Local: true},
-		{Name: "Built-in Markov", Local: true},
 		{Name: "Ollama", BaseURL: "http://localhost:11434/v1", Local: true},
 		{Name: "LM Studio", BaseURL: "http://localhost:1234/v1", Local: true},
 		{Name: "llama.cpp", BaseURL: "http://localhost:8080/v1", Local: true},
@@ -61,7 +61,7 @@ func TestLLMPresetsAndLocal(t *testing.T) {
 }
 
 func TestLLMConfigDefaults(t *testing.T) {
-	def := llmConfig{Provider: "Built-in Markov", Model: "markov", Ghost: "eager", Capability: "base"}
+	def := llmConfig{Provider: "None", Markov: true, Ghost: "eager"}
 	if got := llmConfigFrom(nil); got != def {
 		t.Errorf("llmConfigFrom(nil) = %+v, want %+v", got, def)
 	}
@@ -82,6 +82,7 @@ func TestLLMConfigDefaults(t *testing.T) {
 		t.Errorf("stored OpenRouter config = %+v", got)
 	}
 
+	s.SetBoolean(llmMarkovPref, false)
 	s.SetString(llmProviderPref, "Custom")
 	s.SetString(llmBaseURLPref, "")
 	s.SetString(llmGhostPref, "off")

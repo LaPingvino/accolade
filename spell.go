@@ -22,7 +22,7 @@ import (
 // correctly affixed form may read as unknown — the personal
 // dictionary and the document's own vocabulary (character names
 // especially) are exempt, and suggestions come from the same
-// lists. Combined with the Markov provider, the dictionary also
+// lists. Combined with the Markov fallback, the dictionary also
 // completes half-written words from the start.
 
 type spellDict struct {

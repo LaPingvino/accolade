@@ -127,7 +127,7 @@ func TestLLMGhostBaseAdaptationOrder(t *testing.T) {
 	waitFor(t, "the suggestion", g.visible)
 }
 
-// The Markov provider trains on the raw document, all of it — a
+// The Markov fallback trains on the raw document, all of it — a
 // phrase from far above the forty-line context window still
 // completes, and the meta-prompt's labels do not.
 func TestLLMGhostMarkovTrainsOnRawDocument(t *testing.T) {
@@ -141,7 +141,7 @@ func TestLLMGhostMarkovTrainsOnRawDocument(t *testing.T) {
 	b.WriteString("MARA\nThe keeper waits and")
 	text := b.String()
 	g, e, fake := newGhost(t, text,
-		llmConfig{Enabled: true, Ghost: "eager", Provider: llmMarkovProvider})
+		llmConfig{Enabled: true, Ghost: "eager", Markov: true, Provider: llmNoProvider})
 	g.changed()
 	fake.fire(0)
 	waitFor(t, "the suggestion", g.visible)

@@ -150,7 +150,7 @@ func (g *llmGhost) changed() {
 		return
 	}
 	cfg := g.cfg()
-	if !cfg.Enabled || strings.EqualFold(strings.TrimSpace(cfg.Ghost), "off") {
+	if !cfg.ready() || strings.EqualFold(strings.TrimSpace(cfg.Ghost), "off") {
 		g.clear()
 		return
 	}
@@ -326,19 +326,36 @@ func (g *llmGhost) request(gen uint64, cfg llmConfig, kind, prefix, contextText 
 			" line above. Output only the words that come next."},
 	}
 	go func() {
-		var out string
-		var err error
-		if strings.EqualFold(cfg.Provider, llmMarkovProvider) {
-			// the stupid built-in: the document suggesting itself
-			// trained on the raw document and seed, not on the
-			// meta-prompt contextText (its headings and labels are
-			// not the writer's phrases), and on all of it, not the
-			// last forty lines
-			out = markovContinuation(llmSeedText()+"\n"+docText, prefix, 12)
+		run := g.runFn
+		if run == nil {
+			run = uiDo
+		}
+		// the chain: deterministic completion is Tab's list, never
+		// the ghost's; the Markov fallback speaks first (instant,
+		// on this machine, no provider needed); a configured
+		// provider's answer replaces it when it arrives, and its
+		// failure or silence leaves the fallback standing
+		shown := false
+		if cfg.Markov {
+			out := markovContinuation(llmSeedText()+"\n"+docText, prefix, 12)
 			if out == "" {
 				out = markovWordCompletion(docText, prefix)
 			}
-		} else if cfg.Capability == "base" {
+			if out != "" {
+				// queued before any provider answer on the same
+				// turn queue, so it shows first; if the asking
+				// went stale meanwhile, finish is stale too
+				shown = true
+				run(func() { g.show(gen, prefix, at, out) })
+			}
+		}
+		if !cfg.llmReady() {
+			run(func() { g.finish(gen, prefix, at, "", nil, shown) })
+			return
+		}
+		var out string
+		var err error
+		if cfg.Capability == "base" {
 			// a base model does not follow the continue-only
 			// instruction; give it text to continue instead,
 			// ending at the unfinished line (contextText's last)
@@ -350,19 +367,42 @@ func (g *llmGhost) request(gen uint64, cfg llmConfig, kind, prefix, contextText 
 		} else {
 			out, err = g.ask(ctx, cfg, msgs)
 		}
-		run := g.runFn
-		if run == nil {
-			run = uiDo
-		}
-		run(func() { g.finish(gen, prefix, at, out, err) })
+		run(func() { g.finish(gen, prefix, at, out, err, shown) })
 	}()
 }
 
-// finish shows a request's answer, if it is still the asking the
-// writing is waiting for and the cursor is still where it was asked
-// about. A failure, or an answer with nothing usable in it, shows
-// nothing and says nothing.
-func (g *llmGhost) finish(gen uint64, prefix string, at int, out string, err error) {
+// show puts a suggestion on screen if it is still the asking the
+// writing is waiting for and the cursor is still where it was
+// asked about; it reports whether it showed. The Markov fallback
+// shows through here while a provider answer is still coming.
+func (g *llmGhost) show(gen uint64, prefix string, at int, out string) bool {
+	text := llmCleanContinuation(out, prefix)
+	if text == "" {
+		return false
+	}
+	g.mu.Lock()
+	if gen != g.gen {
+		g.mu.Unlock()
+		return false
+	}
+	g.text, g.at, g.prefix, g.failed = text, at, prefix, false
+	g.mu.Unlock()
+
+	e := g.editor()
+	if e == nil || e.CursorOffset() != at || e.SelectedText() != "" {
+		g.clear()
+		return false
+	}
+	e.SetGhost(text)
+	g.sayStatus(g.status())
+	return true
+}
+
+// finish settles a request: a provider answer replaces whatever
+// the fallback showed; a failure, or an answer with nothing
+// usable, leaves a shown fallback standing (keepShown) and
+// otherwise shows nothing and says nothing.
+func (g *llmGhost) finish(gen uint64, prefix string, at int, out string, err error, keepShown bool) {
 	g.mu.Lock()
 	if gen != g.gen {
 		g.mu.Unlock()
@@ -373,25 +413,17 @@ func (g *llmGhost) finish(gen uint64, prefix string, at int, out string, err err
 		g.cancel = nil
 	}
 	if err != nil {
-		g.failed = true
+		if !keepShown {
+			g.failed = true
+		}
 		g.mu.Unlock()
 		return
 	}
-	text := llmCleanContinuation(out, prefix)
-	if text == "" {
-		g.mu.Unlock()
-		return
-	}
-	g.text, g.at, g.prefix, g.failed = text, at, prefix, false
 	g.mu.Unlock()
-
-	e := g.editor()
-	if e == nil || e.CursorOffset() != at || e.SelectedText() != "" {
-		g.clear()
-		return
+	if llmCleanContinuation(out, prefix) == "" {
+		return // silence: the fallback, if shown, stands
 	}
-	e.SetGhost(text)
-	g.sayStatus(g.status())
+	g.show(gen, prefix, at, out)
 }
 
 // accept takes the suggestion shown, inserting it at the cursor as

@@ -46,6 +46,9 @@ func llmGhostIndex(value string) int {
 // one says it stays on this machine, so the choice's privacy is in the
 // list itself, not only in the line under it.
 func llmProviderLabel(p llmPreset) string {
+	if p.Name == llmNoProvider {
+		return T("None — Markov fallback only")
+	}
 	if p.Local {
 		return T("%s — stays on this machine", p.Name)
 	}
@@ -70,6 +73,11 @@ func llmUIConfigured(cfg llmConfig) (bool, string) {
 	switch {
 	case !cfg.Enabled:
 		return false, T("AI writing help is off. Turn it on in its settings to use this.")
+	case !cfg.llmReady() && (strings.EqualFold(cfg.Provider, llmNoProvider) ||
+		strings.EqualFold(cfg.Provider, llmMarkovProvider) ||
+		strings.TrimSpace(cfg.BaseURL) == ""):
+		// the fallback suggests continuations; it cannot outline
+		return false, T("New from Prompt needs a model provider: the built-in Markov fallback can suggest continuations while you write, but it cannot write an outline from a prompt. Choose a provider in the AI settings to use this.")
 	case strings.TrimSpace(cfg.BaseURL) == "":
 		return false, T("No provider address is set. Choose a provider in the AI settings.")
 	case strings.TrimSpace(cfg.Model) == "":
@@ -96,6 +104,7 @@ type llmSettingsDlg struct {
 	labels  []string    // the presets as the list shows them
 
 	enabled  *widget.Check
+	markov   *widget.Check
 	privacy  *bidiLabel // llmPrivacyLine of the choice as it stands
 	provider *widget.Select
 	base     *widget.Entry
@@ -153,6 +162,8 @@ func (w *MainWindow) newLLMSettingsDialog() *llmSettingsDlg {
 	intro := wrappedLabel(T("AI writing help is off until you turn it on. When it is on, Accolade sends text to the provider below only for the feature you use: ghost suggestions send the text around your cursor as you write, and New from Prompt sends the premise, genre and characters you type there. Fetch models and Test connection ask the provider what it offers and send no script text."))
 	s.enabled = widget.NewCheck(T("Use AI writing help"), func(bool) { s.changed() })
 	s.enabled.Checked = cfg.Enabled
+	s.markov = widget.NewCheck(T("Built-in Markov fallback"), func(bool) { s.changed() })
+	s.markov.Checked = cfg.Markov
 	s.privacy = wrappedLabel("")
 
 	s.provider = widget.NewSelect(s.labels, func(string) { s.chooseProvider() })
@@ -211,7 +222,7 @@ func (w *MainWindow) newLLMSettingsDialog() *llmSettingsDlg {
 	section := func(text string) fyne.CanvasObject {
 		return widget.NewLabelWithStyle(text, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	}
-	seedLabel := wrappedLabel(T("Markov seed file: none. Pick a text, Markdown or Fountain file of your own — a book of writing prompts, a source book — and the Built-in Markov provider learns its voice; its sections become writing prompts in New from Prompt. It stays on this machine and is never sent anywhere."))
+	seedLabel := wrappedLabel(T("Markov seed file: none. Pick a text, Markdown or Fountain file of your own — a book of writing prompts, a source book — and the built-in Markov fallback learns its voice; its sections become writing prompts in New from Prompt. It stays on this machine and is never sent anywhere."))
 	if path := GetSettings().GetString(llmSeedPref); path != "" {
 		seedLabel.SetText(T("Markov seed file: %s (stays on this machine, never sent anywhere)", path))
 	}
@@ -223,9 +234,12 @@ func (w *MainWindow) newLLMSettingsDialog() *llmSettingsDlg {
 			seedLabel.SetText(T("Markov seed file: %s (stays on this machine, never sent anywhere)", path))
 		})
 	})
+	markovHint := wrappedLabel(T("The fallback suggests continuations from your own document and seed file, on this machine, with no provider, address or key — on the web too. It speaks first; a provider below, when chosen, replaces its suggestion when its answer arrives. Turn it off to hear only the provider."))
+	markovHint.Importance = widget.LowImportance
 	body := container.NewVScroll(container.NewVBox(
 		intro,
 		s.enabled,
+		s.markov, markovHint,
 		s.privacy,
 		section(T("Provider")), s.provider,
 		section(T("Provider address (base URL)")), s.base,
@@ -282,6 +296,7 @@ func (s *llmSettingsDlg) preset() llmPreset {
 func (s *llmSettingsDlg) config(asking bool) llmConfig {
 	return llmConfig{
 		Enabled:    s.enabled.Checked || asking,
+		Markov:     s.markov != nil && s.markov.Checked,
 		Provider:   s.preset().Name,
 		BaseURL:    strings.TrimSpace(s.base.Text),
 		Model:      strings.TrimSpace(s.model.Text),
@@ -315,12 +330,17 @@ func (s *llmSettingsDlg) changed() {
 		where = T("The key is kept in this browser's storage on this device, never in settings.json and never in your script. Anyone who can use this browser profile could read it, so treat it like a password.")
 	}
 	switch p := s.preset(); {
+	case p.Name == llmNoProvider:
+		where = T("No provider is chosen, so no key is needed: the Markov fallback works on this machine alone. Choose a provider below only if you also want its suggestions, or New from Prompt.")
 	case p.Local:
 		where = T("A provider on this machine usually needs no key; leave this empty unless yours asks for one. ") + where
 	case p.NeedsKey:
 		where = T("%s needs a key of your own from them. ", p.Name) + where
 	}
-	s.keyHint.SetText(where + T(" Testing or fetching models saves the key above first, so the provider can be asked with it."))
+	if s.preset().Name != llmNoProvider {
+		where += T(" Testing or fetching models saves the key above first, so the provider can be asked with it.")
+	}
+	s.keyHint.SetText(where)
 	if p := s.preset(); p.KeyURL != "" && s.keyLink != nil {
 		if u, err := url.Parse(p.KeyURL); err == nil {
 			s.keyLink.SetText(T("Get a %s API key", p.Name))
@@ -403,8 +423,8 @@ func (s *llmSettingsDlg) keepKey() error {
 // goroutine, unless the dialog closed or the provider changed meanwhile.
 func (s *llmSettingsDlg) ask(what string, run func(ctx context.Context, cfg llmConfig) error, done func(cfg llmConfig, err error)) {
 	cfg := s.config(true)
-	if cfg.BaseURL == "" {
-		s.sayAs(T("Choose a provider first: there is no address to ask."), true)
+	if cfg.Provider == llmNoProvider || cfg.BaseURL == "" {
+		s.say(T("No provider to ask: the Markov fallback needs no connection. Choose a provider above to test or fetch its models."))
 		return
 	}
 	if err := s.keepKey(); err != nil {
@@ -510,11 +530,15 @@ func (s *llmSettingsDlg) testConnection() {
 // is said in the dialog and it stays open.
 func (s *llmSettingsDlg) saveSettings() {
 	cfg := s.config(false)
-	if cfg.Enabled && cfg.BaseURL == "" {
+	if cfg.Enabled && !cfg.Markov && cfg.Provider == llmNoProvider {
+		s.sayAs(T("Turn the Markov fallback on, choose a provider, or turn AI writing help off."), true)
+		return
+	}
+	if cfg.Enabled && !cfg.Markov && cfg.BaseURL == "" {
 		s.sayAs(T("Choose a provider first, or turn AI writing help off."), true)
 		return
 	}
-	if cfg.Enabled && cfg.Model == "" {
+	if cfg.Enabled && !cfg.Markov && cfg.Model == "" {
 		s.sayAs(T("Choose a model first — Fetch models lists the provider's — or turn AI writing help off."), true)
 		return
 	}
@@ -533,6 +557,7 @@ func (s *llmSettingsDlg) saveSettings() {
 	}
 	settings := GetSettings()
 	settings.SetBoolean(llmEnabledPref, cfg.Enabled)
+	settings.SetBoolean(llmMarkovPref, cfg.Markov)
 	settings.SetString(llmProviderPref, cfg.Provider)
 	settings.SetString(llmBaseURLPref, cfg.BaseURL)
 	settings.SetString(llmModelPref, cfg.Model)
@@ -545,7 +570,9 @@ func (s *llmSettingsDlg) saveSettings() {
 	if s.w.llm != nil {
 		s.w.llm.clear() // a suggestion from the old settings goes
 	}
-	if cfg.Enabled {
+	if cfg.Enabled && cfg.Provider == llmNoProvider {
+		s.w.setStatus(T("AI writing help is on: Markov fallback"))
+	} else if cfg.Enabled {
 		s.w.setStatus(T("AI writing help is on: %s, %s", cfg.Provider, cfg.Model))
 	} else {
 		s.w.setStatus(T("AI writing help is off"))
