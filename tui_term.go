@@ -954,8 +954,16 @@ func (m *tuiTerm) drawText() (cx, cy int) {
 			}
 			rowEnd, endX = max(rowEnd, sg.End), max(endX, x)
 		}
+		// the ghost text (editor.View.Ghost, llm_ghost.go): the
+		// suggestion dimmed after the cursor, at its line's end, not
+		// text; the co-writers' names go after it
+		ghostEnd := endX
+		if i == cr && v.Ghost != "" && cur == rowEnd && !v.Blocks[r.Line] && !t.ed.RowRTL(i) {
+			gx := max(endX, v.Gutter+cc)
+			ghostEnd = max(ghostEnd, m.put(gx, sy, v.Ghost, tuiQuiet.Italic(true)))
+		}
 		if rowStart >= 0 {
-			pm.label(m, endX, sy, rowStart, rowEnd, r.Last)
+			pm.label(m, ghostEnd, sy, rowStart, rowEnd, r.Last)
 		}
 	}
 	return v.Gutter + cc, 1 + cr - m.top

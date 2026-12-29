@@ -54,13 +54,17 @@ type View struct {
 	Folded, Blocks map[int]bool
 	// Gutter is the columns before the text (line numbers, fold marks)
 	Gutter int
+	// Ghost is the suggestion to draw dimmed after the cursor
+	// (ScriptEditor.Ghost, ghost.go), "" for none: not text, and only
+	// the cursor at its line's end has one drawn
+	Ghost string
 }
 
 // View lays the editor out if it must and gives what it shows.
 func (e *ScriptEditor) View() View {
 	e.fresh()
 	return View{Text: e.laid.text, Layout: e.layout, Kinds: e.laid.kinds, Inline: e.laid.inline, LineStart: e.laid.lineStart,
-		Folded: e.foldAt, Blocks: e.blockAt, Gutter: e.gutter()}
+		Folded: e.foldAt, Blocks: e.blockAt, Gutter: e.gutter(), Ghost: e.Ghost}
 }
 
 // BlockLabel is what a folded block's line shows instead of its text.

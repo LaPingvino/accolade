@@ -260,6 +260,7 @@ type MainWindow struct {
 	flashTimer    *uiTimer   // a scene's flash taken away (flashScene)
 	suggest       *suggester // suggestions from the source while writing (suggest.go)
 	complete      *completer // Tab's completions of names and headings (complete.go)
+	llm           *llmGhost  // AI ghost-text suggestions (llm_ghost.go)
 	seenRev       uint64     // the text's revision the cursor was last seen in
 	importGen     int        // the import under way (a later one wins)
 	bundleSrc     struct {   // the bundle's source, decoded (sourceText)
@@ -1446,6 +1447,9 @@ const draftPause = time.Second
 
 func (w *MainWindow) onTextChanged(text string) {
 	w.hasChanges = true
+	if w.llm != nil {
+		w.llm.changed() // AI ghost text follows the writing (llm_ghost.go)
+	}
 	if inBrowser && keepsOwnDraft(w.shared) { // kept when typing pauses: the whole script is written each time
 		w.debounce(&w.draftTimer, draftPause, func() {
 			w.keepDraft()
@@ -1595,6 +1599,9 @@ func (w *MainWindow) onCursorChanged() {
 		return
 	}
 	flowCursorMoved(w)
+	if w.llm != nil {
+		w.llm.changed()
+	}
 	if w.noteTipShown != "" && !w.markdown { // a chip's tip (a long press's) goes with a move
 		w.showEditorTip("", fyne.Position{}, fyne.Size{})
 	}

@@ -4,7 +4,7 @@ What the terminal front end does today, how it is built, and which
 commands stay the window's and why. The user's page is
 [help/tui.md](help/tui.md); the history of how it got here is in git.
 
-Of the registry's 429 commands, 346 run in the terminal and 83 are the
+Of the registry's 433 commands, 347 run in the terminal and 86 are the
 window's. TestTUIMarks logs the count and fails on a command that is
 not decided; TestTUIDocWindowOnly keeps the list at the end of this
 page equal to `tuiWindowOnly`, and this line's numbers right.
@@ -204,7 +204,7 @@ titles, the ribbon labels, each group's `more` — nothing by hand:
   "Tab > Group > the full label (its Ctrl key)", "in the window" for
   the window's, the key tip, n/N — and the cursor sits on the item.
 
-## What stays the window's (83)
+## What stays the window's (86)
 
 Grouped by why; each with what the terminal gives instead. The ids are
 checked against `tuiWindowOnly` by TestTUIDocWindowOnly, both ways.
@@ -275,7 +275,9 @@ choice; they wait, not by nature.
   (the Changes pane), `view.references` (a Markdown document's
   citations), `format.color` (a choice of colour for the scene or
   section), `set.suggest` (the source's suggestion while writing, a
-  ghost line Tab takes)
+  ghost line Tab takes), `file.newFromPrompt`, `app.localModels`,
+  `app.llmSettings` (AI writing help's dialogs; its ghost text
+  itself runs in the terminal, Tab takes it, Esc puts it away)
 
 <!-- window-only: end -->
 

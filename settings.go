@@ -113,6 +113,13 @@ func (s *Settings) loadDefaults() {
 
 		// suggestions from the source while writing (suggest.go)
 		"suggest-from-source": true,
+
+		// AI writing help (llm.go): off until the writer turns it on
+		llmEnabledPref:  false,
+		llmProviderPref: "Ollama",
+		llmBaseURLPref:  "http://localhost:11434/v1",
+		llmModelPref:    "",
+		llmGhostPref:    "eager", // eager, subtle or off (llm_ghost.go)
 	}
 
 	for key, value := range defaults {

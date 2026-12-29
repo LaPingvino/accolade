@@ -1,0 +1,577 @@
+// SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
+package main
+
+import (
+	"context"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+	"unicode/utf8"
+
+	"github.com/LaPingvino/accolade/internal/editor"
+)
+
+// Ghost text: while the writer writes a screenplay, the model (llm.go,
+// off unless turned on) is asked to continue the line the cursor is
+// on, and its answer is drawn dimmed after the cursor
+// (editor.ScriptEditor.Ghost). Tab takes it, as one undo step; Esc or
+// writing on puts it away. Nothing is asked while the writer is still
+// typing: changed, called after every edit and cursor move, waits for
+// a pause first, and a new change cancels whatever was pending or in
+// flight, so at most one request is ever out and its answer is only
+// shown for the exact place it was asked about.
+//
+// How eagerly it asks is the llm-ghost setting (llmConfig.Ghost):
+//
+//   - "off": never;
+//   - "subtle": only at a word boundary — the line ends with a space
+//     and holds at least subtleGhostRunes runes already — and only
+//     after a longer pause, so it offers at the ends of thoughts
+//     rather than mid-word;
+//   - anything else ("eager", the default): any eligible line, after
+//     the shorter pause.
+//
+// Only dialogue, action and parenthetical lines are continued
+// (llmGhostContext): never a slugline, a character cue, a transition
+// or the title page, where a wrong guess is a wrong element, and
+// never a Markdown document. What is sent is bounded — the scene
+// heading, the cast, the last few dozen lines and the unfinished
+// line — never the whole script. A failure is silent: no suggestion,
+// no message; the writer who wants to know why looks at the model
+// settings, where the test button answers.
+
+const (
+	// eagerGhostPause is the pause in writing before an eager
+	// suggestion is asked for; subtleGhostPause, subtle mode's.
+	eagerGhostPause  = 400 * time.Millisecond
+	subtleGhostPause = 900 * time.Millisecond
+	// subtleGhostRunes is the least a line holds (trimmed) before
+	// subtle mode asks about it.
+	subtleGhostRunes = 12
+	// ghostTimeout bounds one request: a model that has not answered
+	// by then is not waited for, the writing has moved on.
+	ghostTimeout = 20 * time.Second
+	// ghostMaxTokens caps the reply; the continuation shown is capped
+	// again in runes (llmCleanContinuation).
+	ghostMaxTokens = 80
+)
+
+// llmGhost is one window's ghost text. Its state is the UI
+// goroutine's, as the editor's is; the request itself runs in its own
+// goroutine and hands its answer back through uiDo. The function
+// fields are the seams the tests drive: the model, the settings, the
+// editor and the pause.
+type llmGhost struct {
+	w *MainWindow
+	// host hooks for a session without a window (the terminal):
+	// markdown, status and scene starts; nil reads the window's
+	markdownFn func() bool
+	statusFn   func(string)
+	startsFn   func() []string
+
+	// chat asks the model; nil is newLLMClient(cfg).chat.
+	chat func(ctx context.Context, cfg llmConfig, msgs []llmMessage, maxTokens int) (string, error)
+	// config reads the model settings; nil is llmConfigFrom(GetSettings()).
+	config func() llmConfig
+	// ed is the editor suggested in; nil is the window's script
+	// editor, read late (the ghost is made before it is set).
+	ed func() *editor.ScriptEditor
+	// schedule runs f after d unless stopped first, and gives the
+	// stop; nil is the window's debounce (its timers stop with it).
+	schedule func(d time.Duration, f func()) func()
+
+	mu     sync.Mutex
+	gen    uint64             // the asking generation: a stale answer is dropped
+	timer  *uiTimer           // the debounce's slot (schedule nil)
+	stop   func()             // stops a scheduled asking (schedule set)
+	cancel context.CancelFunc // the request in flight, if any
+	text   string             // the suggestion shown, "" for none
+	at     int                // the cursor offset it continues
+	prefix string             // the line it continues, as written then
+	failed bool               // the last asking failed (silent: status says nothing)
+}
+
+// newLLMGhost is the window's ghost text, asking as the settings say.
+func newLLMGhost(w *MainWindow) *llmGhost {
+	return &llmGhost{w: w}
+}
+
+func (g *llmGhost) editor() *editor.ScriptEditor {
+	if g.ed != nil {
+		return g.ed()
+	}
+	if g.w == nil {
+		return nil
+	}
+	return g.w.textEditor
+}
+
+func (g *llmGhost) cfg() llmConfig {
+	if g.config != nil {
+		return g.config()
+	}
+	return llmConfigFrom(GetSettings())
+}
+
+func (g *llmGhost) ask(ctx context.Context, cfg llmConfig, msgs []llmMessage) (string, error) {
+	if g.chat != nil {
+		return g.chat(ctx, cfg, msgs, ghostMaxTokens)
+	}
+	return newLLMClient(cfg).chat(ctx, msgs, ghostMaxTokens)
+}
+
+// changed is called after every edit and cursor move: the suggestion
+// shown no longer belongs to where the writing is (unless it still
+// does, exactly), whatever was pending or in flight is cancelled,
+// and a new asking is scheduled if the line, the settings and the
+// mode allow one.
+func (g *llmGhost) changed() {
+	if g == nil {
+		return
+	}
+	e := g.editor()
+	if e == nil || g.isMarkdown() || e.SelectedText() != "" {
+		g.clear()
+		return
+	}
+	cfg := g.cfg()
+	if !cfg.Enabled || strings.EqualFold(strings.TrimSpace(cfg.Ghost), "off") {
+		g.clear()
+		return
+	}
+	kind, prefix, contextText, ok := llmGhostContextIn(e.Text(), e.CursorOffset(), g.sceneStarts())
+	if !ok || editor.RTL(prefix) {
+		// a right-to-left line's continuation is not drawn (ghost.go),
+		// so it is not offered either: Tab must never take what the
+		// writer cannot see
+		g.clear()
+		return
+	}
+	g.mu.Lock()
+	shown := g.text != "" && g.at == e.CursorOffset() && g.prefix == prefix
+	g.mu.Unlock()
+	if shown {
+		return // still this line's suggestion: leave it, ask nothing
+	}
+	subtle := strings.EqualFold(strings.TrimSpace(cfg.Ghost), "subtle")
+	if subtle && (!strings.HasSuffix(prefix, " ") ||
+		utf8.RuneCountInString(strings.TrimSpace(prefix)) < subtleGhostRunes) {
+		g.clear()
+		return
+	}
+	pause := eagerGhostPause
+	if subtle {
+		pause = subtleGhostPause
+	}
+	gen := g.clear()
+	at := e.CursorOffset()
+	g.mu.Lock()
+	g.failed = false
+	g.mu.Unlock()
+	fire := func() { g.request(gen, cfg, kind, prefix, contextText, at) }
+	if g.schedule != nil {
+		stop := g.schedule(pause, fire)
+		g.mu.Lock()
+		g.stop = stop
+		g.mu.Unlock()
+		return
+	}
+	if g.w != nil {
+		g.w.debounce(&g.timer, pause, fire)
+		return
+	}
+	t := time.AfterFunc(pause, func() { uiDo(fire) })
+	g.mu.Lock()
+	g.stop = func() { t.Stop() }
+	g.mu.Unlock()
+}
+
+// sceneStarts are the script language's scene heading starts, for
+// telling a slugline from action; nil (English) without a window.
+func (g *llmGhost) sceneStarts() []string {
+	if g.startsFn != nil {
+		return g.startsFn()
+	}
+	if g.w == nil {
+		return nil
+	}
+	return g.w.sceneStarts()
+}
+
+func (g *llmGhost) isMarkdown() bool {
+	if g.markdownFn != nil {
+		return g.markdownFn()
+	}
+	return g.w != nil && g.w.markdown
+}
+
+func (g *llmGhost) sayStatus(s string) {
+	if g.statusFn != nil {
+		g.statusFn(s)
+	} else if g.w != nil {
+		g.w.setStatus(s)
+	}
+}
+
+// request asks the model, in its own goroutine, to continue prefix.
+// The place is checked again first: a pause that ended after the
+// writing moved on asks nothing (changed cancels, this is the belt
+// to its braces).
+func (g *llmGhost) request(gen uint64, cfg llmConfig, kind, prefix, contextText string, at int) {
+	e := g.editor()
+	if e == nil || e.CursorOffset() != at {
+		return
+	}
+	if _, now, _, ok := llmGhostContextIn(e.Text(), at, g.sceneStarts()); !ok || now != prefix {
+		return
+	}
+	g.mu.Lock()
+	if gen != g.gen {
+		g.mu.Unlock()
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), ghostTimeout)
+	g.cancel = cancel
+	g.stop = nil
+	g.mu.Unlock()
+
+	msgs := []llmMessage{
+		{Role: "system", Content: "You continue a screenplay element in Fountain format. " +
+			"Output only the continuation of the last, unfinished line: do not repeat what is " +
+			"already written, no quotes around it, no explanation, no line breaks, no new " +
+			"element, no character name. Keep the voice, tense and language of the script, " +
+			"and stop at a natural end of the thought, in at most about twenty words."},
+		{Role: "user", Content: contextText + "\n\nContinue the unfinished " + kind +
+			" line above. Output only the words that come next."},
+	}
+	go func() {
+		out, err := g.ask(ctx, cfg, msgs)
+		uiDo(func() { g.finish(gen, prefix, at, out, err) })
+	}()
+}
+
+// finish shows a request's answer, if it is still the asking the
+// writing is waiting for and the cursor is still where it was asked
+// about. A failure, or an answer with nothing usable in it, shows
+// nothing and says nothing.
+func (g *llmGhost) finish(gen uint64, prefix string, at int, out string, err error) {
+	g.mu.Lock()
+	if gen != g.gen {
+		g.mu.Unlock()
+		return
+	}
+	if g.cancel != nil {
+		g.cancel()
+		g.cancel = nil
+	}
+	if err != nil {
+		g.failed = true
+		g.mu.Unlock()
+		return
+	}
+	text := llmCleanContinuation(out, prefix)
+	if text == "" {
+		g.mu.Unlock()
+		return
+	}
+	g.text, g.at, g.prefix, g.failed = text, at, prefix, false
+	g.mu.Unlock()
+
+	e := g.editor()
+	if e == nil || e.CursorOffset() != at || e.SelectedText() != "" {
+		g.clear()
+		return
+	}
+	e.SetGhost(text)
+	g.sayStatus(g.status())
+}
+
+// accept takes the suggestion shown, inserting it at the cursor as
+// one undo step, and reports whether there was one to take (Tab
+// falls through to what it otherwise does when there was not).
+func (g *llmGhost) accept() bool {
+	if g == nil {
+		return false
+	}
+	g.mu.Lock()
+	text, at, prefix := g.text, g.at, g.prefix
+	g.mu.Unlock()
+	if text == "" {
+		return false
+	}
+	e := g.editor()
+	if e == nil || e.CursorOffset() != at || e.SelectedText() != "" {
+		g.clear()
+		return false
+	}
+	if _, now, _, ok := llmGhostContextIn(e.Text(), at, g.sceneStarts()); !ok || now != prefix {
+		g.clear()
+		return false
+	}
+	// cleared first: the edit reports itself (OnChanged, the cursor
+	// moving), and changed must find nothing stale to put away — it
+	// schedules the next asking from the line as accepted
+	g.clear()
+	e.Replace(at, at, text)
+	return true
+}
+
+// dismiss puts the suggestion shown away and reports whether there
+// was one (Esc is only the ghost's when it was). Whatever was
+// pending or in flight is cancelled either way, so Esc also means
+// "do not ask about this line" until the writing changes.
+func (g *llmGhost) dismiss() bool {
+	if g == nil {
+		return false
+	}
+	shown := g.visible()
+	g.clear()
+	if shown && (g.statusFn != nil || (g.w != nil && g.w.statusText() == g.statusText())) {
+		g.sayStatus("")
+	}
+	return shown
+}
+
+// visible reports whether a suggestion is shown.
+func (g *llmGhost) visible() bool {
+	if g == nil {
+		return false
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.text != ""
+}
+
+// status is what the status bar says of the ghost: the hint while a
+// suggestion is shown, and nothing otherwise — a failed asking is
+// silent, never a message the writer did not ask for.
+func (g *llmGhost) status() string {
+	if !g.visible() {
+		return ""
+	}
+	return g.statusText()
+}
+
+func (g *llmGhost) statusText() string {
+	return T("AI suggestion: Tab takes it")
+}
+
+// clear cancels whatever was pending or in flight, puts the
+// suggestion away, and gives the new generation: an answer to an
+// older asking is dropped when it lands.
+func (g *llmGhost) clear() uint64 {
+	g.mu.Lock()
+	g.gen++
+	gen := g.gen
+	stop, cancelReq := g.stop, g.cancel
+	g.stop, g.cancel = nil, nil
+	g.text, g.prefix = "", ""
+	g.mu.Unlock()
+	if stop != nil {
+		stop()
+	}
+	cancel(&g.timer)
+	if cancelReq != nil {
+		cancelReq()
+	}
+	if e := g.editor(); e != nil {
+		e.SetGhost("")
+	}
+	return gen
+}
+
+// The bounds of what one asking sends: the previous lines kept, and
+// the whole context in runes. The cast and the scene heading are
+// named apart from the lines, so they survive the cut.
+const (
+	ghostContextLines = 40
+	ghostContextRunes = 4500
+	ghostCastNames    = 12
+)
+
+// llmGhostContext is what may be asked about the line the cursor is
+// on, in English scene headings; llmGhostContextIn is it in a script
+// language's. kind is "dialogue", "action" or "parenthetical",
+// prefix the unfinished line as written, contextText what is sent
+// about the script so far. ok is false when no suggestion belongs
+// here: the cursor not at its line's end, the line blank or under
+// three runes, a slugline, a character cue, a transition, a section,
+// synopsis, note, lyric or centred line, or the title page.
+func llmGhostContext(text string, cursor int) (kind, prefix, contextText string, ok bool) {
+	return llmGhostContextIn(text, cursor, nil)
+}
+
+func llmGhostContextIn(text string, cursor int, starts []string) (kind, prefix, contextText string, ok bool) {
+	runes := []rune(text)
+	cursor = min(max(cursor, 0), len(runes))
+	start, end := lineBounds(runes, cursor)
+	if cursor != end {
+		return "", "", "", false
+	}
+	prefix = string(runes[start:end])
+	trimmed := strings.TrimSpace(prefix)
+	if utf8.RuneCountInString(trimmed) < 3 {
+		return "", "", "", false
+	}
+	lines := strings.Split(text, "\n")
+	line := strings.Count(string(runes[:start]), "\n")
+	if line < max(titlePageLines(text), titlePageEnd(lines)) {
+		return "", "", "", false
+	}
+	switch {
+	case isSceneHeadingIn(trimmed, starts),
+		strings.HasPrefix(trimmed, ".") && !strings.HasPrefix(trimmed, ".."), // a forced slugline
+		isTransition(trimmed),
+		strings.HasPrefix(trimmed, "#"), strings.HasPrefix(trimmed, "="),
+		strings.HasPrefix(trimmed, ">"), strings.HasPrefix(trimmed, "~"),
+		strings.HasPrefix(trimmed, "[["), strings.HasPrefix(trimmed, "/*"):
+		return "", "", "", false
+	}
+
+	// the block the line is in: the unbroken run above it. A block
+	// headed by a cue is dialogue (a line of it starting with "(" is
+	// a parenthetical); any other block, and a line after a blank,
+	// is action — unless the line itself is the cue, which is never
+	// continued.
+	head := line
+	for head > 0 && strings.TrimSpace(lines[head-1]) != "" {
+		head--
+	}
+	kind = "action"
+	if head < line {
+		first := strings.TrimSpace(lines[head])
+		if isCharacterCue(first) || strings.HasPrefix(first, "@") {
+			kind = "dialogue"
+			if strings.HasPrefix(trimmed, "(") {
+				kind = "parenthetical"
+			}
+		}
+	} else if isCharacterCue(trimmed) || strings.HasPrefix(trimmed, "@") {
+		return "", "", "", false
+	}
+
+	var b strings.Builder
+	for i := line - 1; i >= 0; i-- {
+		if h := strings.TrimSpace(lines[i]); isSceneHeadingIn(h, starts) ||
+			strings.HasPrefix(h, ".") && !strings.HasPrefix(h, "..") {
+			b.WriteString("Scene heading: " + h + "\n")
+			break
+		}
+	}
+	if names := ghostCast(text); len(names) > 0 {
+		b.WriteString("Characters: " + strings.Join(names, ", ") + "\n")
+	}
+	b.WriteString("\nScreenplay so far (Fountain), its last line unfinished:\n")
+	prev := lines[max(0, line-ghostContextLines):line]
+	soFar := strings.Join(append(prev, prefix), "\n")
+	// the lines are cut from the front, at a line's start, so the
+	// unfinished line and what leads into it always survive whole
+	for utf8.RuneCountInString(b.String())+utf8.RuneCountInString(soFar) > ghostContextRunes {
+		i := strings.Index(soFar, "\n")
+		if i < 0 {
+			break
+		}
+		soFar = soFar[i+1:]
+	}
+	b.WriteString(soFar)
+	return kind, prefix, b.String(), true
+}
+
+// ghostCast is the script's character names, the most speaking first,
+// at most ghostCastNames of them.
+func ghostCast(text string) []string {
+	counts := characterNames(text)
+	names := make([]string, 0, len(counts))
+	for name := range counts {
+		names = append(names, name)
+	}
+	slices.SortFunc(names, func(a, b string) int {
+		if counts[a] != counts[b] {
+			return counts[b] - counts[a]
+		}
+		return strings.Compare(a, b)
+	})
+	return names[:min(len(names), ghostCastNames)]
+}
+
+// ghostContinuationRunes caps a continuation shown: about a line of
+// dialogue, never a paragraph the writer did not write.
+const ghostContinuationRunes = 120
+
+// llmCleanContinuation is the model's answer as a continuation of
+// prefix, or "" when nothing usable is in it: code fences, a repeat
+// of the line so far and quotes around the whole of it are taken
+// off, only the first line is kept (a continuation is one line, a
+// parenthetical's too), runs of blanks are one space, and the rest
+// is capped at ghostContinuationRunes runes, cut at a word. A space
+// the model put before its first word is kept when the line does
+// not end with one, so a new word does not run into the last; a
+// continuation of a half-written word has no such space and joins
+// as it is.
+func llmCleanContinuation(s, prefix string) string {
+	if t := strings.TrimSpace(s); strings.HasPrefix(t, "```") {
+		s = t
+		_, rest, found := strings.Cut(s, "\n")
+		if !found {
+			return ""
+		}
+		s = rest // as it stands: a leading space before the first word is kept below
+	}
+	// the first line with anything on it
+	for _, line := range strings.Split(s, "\n") {
+		if strings.TrimSpace(line) != "" {
+			s = line
+			break
+		}
+	}
+	leadingSpace := strings.HasPrefix(s, " ") || strings.HasPrefix(s, "\t")
+	s = strings.TrimSpace(s)
+	s = strings.TrimSuffix(s, "```")
+	s = strings.TrimSpace(s)
+	// a repeat of the line so far, in whatever case the model kept
+	if p := strings.TrimSpace(prefix); p != "" && len(s) >= len(p) &&
+		strings.EqualFold(s[:len(p)], p) {
+		s = strings.TrimSpace(s[len(p):])
+		leadingSpace = true
+	}
+	// quotes around the whole continuation (one pair, matched)
+	for _, pair := range [][2]string{{`"`, `"`}, {"'", "'"}, {"“", "”"}, {"«", "»"}} {
+		if len(s) > len(pair[0])+len(pair[1]) && strings.HasPrefix(s, pair[0]) &&
+			strings.HasSuffix(s, pair[1]) {
+			s = strings.TrimSpace(s[len(pair[0]) : len(s)-len(pair[1])])
+			break
+		}
+	}
+	s = strings.Join(strings.Fields(s), " ")
+	if s == "" {
+		return ""
+	}
+	if r := []rune(s); len(r) > ghostContinuationRunes {
+		r = r[:ghostContinuationRunes]
+		if i := lastSpace(r); i > ghostContinuationRunes/2 {
+			r = r[:i]
+		}
+		s = strings.TrimSpace(string(r))
+	}
+	if leadingSpace && prefix != "" && !strings.HasSuffix(prefix, " ") &&
+		!strings.HasSuffix(prefix, "\t") && !strings.ContainsRune(".,;:!?…)”’", firstRune(s)) {
+		s = " " + s
+	}
+	return s
+}
+
+func lastSpace(r []rune) int {
+	for i := len(r) - 1; i >= 0; i-- {
+		if r[i] == ' ' {
+			return i
+		}
+	}
+	return -1
+}
+
+func firstRune(s string) rune {
+	r, _ := utf8.DecodeRuneInString(s)
+	return r
+}

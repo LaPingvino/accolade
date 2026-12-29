@@ -580,6 +580,12 @@ func newRegistry() *registry {
 		&command{id: "file.newEmptyWindow", label: "New Empty Window", icon: theme.DesktopIcon, keys: []fyne.Shortcut{shortcut(fyne.KeyN, fyne.KeyModifierShift|fyne.KeyModifierAlt)}, when: desktopOnly,
 			run: func(w *MainWindow) { w.app.newScriptWindow(true) }},
 		&command{id: "file.newMarkdown", label: "New Markdown Document", icon: theme.FileTextIcon, run: (*MainWindow).NewMarkdownFile},
+		&command{id: "file.newFromPrompt", label: "New from a Prompt…", icon: theme.DocumentCreateIcon, run: (*MainWindow).newFromPrompt,
+			tip: "Start a screenplay from a premise, with AI writing help (off until you turn it on)"},
+		&command{id: "app.localModels", label: "Local Models…", icon: theme.ComputerIcon, run: (*MainWindow).showLocalModels,
+			tip: "Download and run a small AI model on this machine"},
+		&command{id: "app.llmSettings", label: "AI Writing Help…", icon: theme.SettingsIcon, run: (*MainWindow).showLLMSettings,
+			tip: "Choose an AI provider for suggestions and starting from a prompt"},
 		&command{id: "file.open", label: openLabel, tip: "Open", keys: []fyne.Shortcut{shortcut(fyne.KeyO, 0)}, icon: theme.FolderOpenIcon, run: (*MainWindow).OpenFile},
 		// a bundle as a folder (Name.accolade/, a .textbundle): Open's
 		// dialog picks files only
@@ -1045,7 +1051,7 @@ func newRegistry() *registry {
 	r.menuBar = []menuDef{
 		{title: "File", homes: []home{
 			at("file.new"), at("file.newEmpty"), at("file.newWindow"), at("file.newEmptyWindow"), at("file.newMarkdown"), at("set.newLanguage"), at("set.newFormat"),
-			at("file.open"), at("file.openFolder"), at("file.recent"), at("file.openSample"), at("file.newStructure"), at("file.newFromPDF"), at("file.mergeChanges"), at("versions.import"), at("versions.addDocument"), at("file.import"), at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importPandoc"), at("file.importStoryboarder"), at("file.startScreenplay"),
+			at("file.open"), at("file.openFolder"), at("file.recent"), at("file.openSample"), at("file.newStructure"), at("file.newFromPDF"), at("file.newFromPrompt"), at("app.localModels"), at("app.llmSettings"), at("file.mergeChanges"), at("versions.import"), at("versions.addDocument"), at("file.import"), at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importPandoc"), at("file.importStoryboarder"), at("file.startScreenplay"),
 			sep(), at("file.save"), at("file.saveAs"), at("file.rename"), at("file.undoRename"), at("file.addSettings"),
 			sep(), at("file.export"), at("file.exportPDF"), at("file.exportWriter"), at("file.exportShooting"), at("file.exportClean"), at("file.exportBoards"), at("file.exportOutline"), at("file.exportTreatment"), at("file.pageSetup"), at("file.print"),
 			sep(), at("file.receivePhone"), at("file.sendPhone"),
@@ -1472,7 +1478,7 @@ func ribbonLayout() []ribbonTab {
 		{title: "File", groups: []ribbonGroup{
 			{title: "New", homes: []home{big("file.new"), at("file.newEmpty"), at("file.newMarkdown"), at("file.newWindow"),
 				at("set.newLanguage"), at("set.newFormat"), at("file.openSample")}, // "New in: English", "New as: Screenplay": the language and format they start in; the sample to try things on
-				more: []home{at("file.newStructure"), at("file.newFromPDF"), at("file.newEmptyWindow")}}, // (Empty Window: Shift+Alt and New)
+				more: []home{at("file.newStructure"), at("file.newFromPDF"), at("file.newFromPrompt"), at("app.localModels"), at("app.llmSettings"), at("file.newEmptyWindow")}}, // (Empty Window: Shift+Alt and New)
 			{title: "Open", homes: []home{big("file.open"), at("file.recent"), at("file.import"), at("file.importPandoc")},
 				more: []home{at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importStoryboarder"), at("file.openFolder"), at("versions.import"), at("file.receivePhone")}},
 			// Close and Quit ride in Save's group as icons in a row:

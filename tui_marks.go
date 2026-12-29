@@ -200,6 +200,8 @@ var tuiWindowOnly = map[string]string{
 	"file.newWindow": "", "file.newEmptyWindow": "",
 	"file.close": ":q", "app.quit": ":q",
 	"file.print": tuiExportPDF,
+	// AI writing help's dialogs (its ghost text runs in the terminal: llm_ghost.go)
+	"file.newFromPrompt": "", "app.localModels": "", "app.llmSettings": "",
 
 	// Edit
 	// Format, writing

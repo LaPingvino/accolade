@@ -32,6 +32,7 @@ func newScriptEditor(w *MainWindow) *editor.ScriptEditor {
 		tab.lang = func() rules.Language { return w.lex().Language(w.language) }
 		tab.chosen = func(*completion) int { return w.compl.chosenNow() }
 		w.complete = tab
+		w.llm = newLLMGhost(w)
 	}
 	e.OnTab = func() bool {
 		if w != nil && w.scriptFolds.cycleHere() {
@@ -47,6 +48,9 @@ func newScriptEditor(w *MainWindow) *editor.ScriptEditor {
 			return true
 		}
 		if (w == nil || !w.markdown) && tab.tab(e) { // names and headings: a screenplay's
+			return true
+		}
+		if w != nil && !w.markdown && w.llm != nil && w.llm.accept() { // AI ghost text, when no list is open
 			return true
 		}
 		return flowTab(w) // the Final Draft flow (keyflow.go)
@@ -136,6 +140,9 @@ func attachVim(w *MainWindow, e *editor.ScriptEditor, script bool) *vim {
 			return true
 		}
 		// Esc puts a suggestion away; vim's insert mode ends too
+		if script && k.Name == fyne.KeyEscape && w != nil && w.llm != nil && w.llm.dismiss() && !vi.active() {
+			return true
+		}
 		if script && k.Name == fyne.KeyEscape && w != nil && w.suggest != nil && w.suggest.dismiss() && !vi.active() {
 			return true
 		}

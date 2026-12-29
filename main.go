@@ -355,6 +355,7 @@ func (app *Application) setColorScheme(scheme string) {
 
 func (app *Application) quit() {
 	log.Println("Quitting application")
+	llmLocalShared.Stop()                // a local model server Accolade started goes with it (llm_local.go)
 	for _, window := range app.windows { // saves under way are done first
 		window.flushBundleWrites()
 		window.dropRenameUndo() // what the last rename parked goes

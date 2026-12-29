@@ -156,6 +156,11 @@ type ScriptEditor struct {
 	// tag that does not fit after the line's last row is not drawn.
 	Tags        func() map[int]Tag
 	OnTagTapped func(line int, t Tag, at fyne.Position, cell fyne.Size)
+	// Ghost is a suggestion drawn dimmed after the cursor (ghost.go):
+	// not text, never in the buffer. Set it with SetGhost, or set it
+	// and Refresh; "" is none. A headless editor hands it to its front
+	// end in View.
+	Ghost string
 	// OnSecondaryTapped, when set, is told of a right click (a long press
 	// on a touch screen) at a position on the canvas: the cursor is put
 	// there first, unless it is in the selection.
@@ -1038,10 +1043,11 @@ func (e *ScriptEditor) rowCells(i int) (_ widget.TextGridRow, _ []cellCol, from,
 			b.plain(ch, number)
 		}
 	}
-	if _, label, ok := e.tagOf(i); ok { // a tag after the line: faint, not text
+	if _, label, ok := e.tagOf(i); ok && !e.ghostOnRow(i) { // a tag after the line: faint, not text (the ghost text takes its place)
 		b.plain(' ', nil)
 		b.label([]rune(label), func(int) widget.TextGridStyle { return number })
 	}
+	e.drawGhost(&b, i) // the suggestion after the cursor, dimmed (ghost.go); the cursor over its first cell
 	if e.focused && i == curRow {
 		b.setCursor(g+curCol, cursor)
 	}

@@ -10,6 +10,9 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
+
+	"fyne.io/fyne/v2"
 
 	"github.com/LaPingvino/lexington/fountain"
 	lexreport "github.com/LaPingvino/lexington/report"
@@ -35,6 +38,7 @@ type tuiSession struct {
 	docFile
 	ed  *editor.ScriptEditor
 	vim *vim
+	llm *llmGhost // AI ghost text (llm_ghost.go)
 	// status is the status line's message, said once
 	status string
 	// quit: the terminal is to close
@@ -126,8 +130,26 @@ func newTUISession(settings *Settings, path string) (*tuiSession, error) {
 	e.Syntax = true
 	t.ed = e
 	e.OnEnter = func() bool { return enterLine(t, e) }
-	e.OnTab = func() bool { return t.folds.cycleHere() || flowTab(t) } // Tab at a heading's start cycles its fold (editor_folds.go)
+	t.llm = &llmGhost{
+		ed:         func() *editor.ScriptEditor { return t.ed },
+		markdownFn: func() bool { return t.markdown },
+		statusFn:   t.setStatus,
+		startsFn:   t.sceneStarts,
+		schedule: func(d time.Duration, f func()) func() {
+			var slot *uiTimer
+			t.timers.debounce(&slot, d, f)
+			return func() { slot.Stop() }
+		},
+	}
+	e.OnTab = func() bool { return t.folds.cycleHere() || t.llm.accept() || flowTab(t) } // Tab at a heading's start cycles its fold (editor_folds.go)
 	t.vim = attachKeys(t, e, true)
+	onKey := e.OnKey
+	e.OnKey = func(k *fyne.KeyEvent) bool {
+		if k.Name == fyne.KeyEscape && t.llm.dismiss() && !t.vim.active() {
+			return true
+		}
+		return onKey(k)
+	}
 	t.attachFolds() // folding and Open Alone, as the window's (tui_folds.go)
 	// evil-org's keys (org.go), as the window's: Tab and Shift+Tab
 	// cycle folds, gj gk gh gl the headings, gs the guessed link, the
@@ -136,11 +158,13 @@ func newTUISession(settings *Settings, path string) (*tuiSession, error) {
 	e.OnTaggedStep = t.onTaggedStep // Keep Mine's step (tui_revision.go)
 	e.OnChanged = func(text string) {
 		t.hasChanges = true
+		t.llm.changed()
 		shareEdit(t, text) // shared: to the others (collab_session.go)
 		t.followUndone()   // an Undo of a rename: the extras with it (tui_forms.go)
 	}
 	e.OnCursorChanged = func() {
 		flowCursorMoved(t)
+		t.llm.changed()
 		sayPlace(t, false) // the line the others see this side on
 	}
 	t.vim.reset(t.editorKeys() != "standard")

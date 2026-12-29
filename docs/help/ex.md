@@ -98,7 +98,7 @@ The elements: `scene-heading`, `action`, `character`, `parenthetical`, `dialogue
 
 - **:h[elp]** `[command or page]` — This list in the Help tab; :h scene the line on :scene; :h fountain a help page. Options: a command's name or a help page (the pages are listed under Help below)
 
-The pages: `index`, `fun`, `fountain`, `structure`, `final-draft`, `coming-from`, `adapting`, `fixing-imports`, `versions`, `production`, `merging`, `table-read`, `together`, `shortcuts`, `keyboard`, `formats`, `settings`, `lexington`, `vim`, `ex`, `tui`, `cheat-shortcuts`, `cheat-fountain`, `cheat-blocks`, `cheat-revisions`, `cheat-breakdown`, `cheat-dood`, `cheat-markdown`, `cheat-lexington`.
+The pages: `index`, `fun`, `fountain`, `structure`, `final-draft`, `coming-from`, `adapting`, `fixing-imports`, `versions`, `production`, `merging`, `table-read`, `together`, `shortcuts`, `keyboard`, `formats`, `settings`, `lexington`, `vim`, `ex`, `tui`, `ai`, `cheat-shortcuts`, `cheat-fountain`, `cheat-blocks`, `cheat-revisions`, `cheat-breakdown`, `cheat-dood`, `cheat-markdown`, `cheat-lexington`.
 
 ## Accolade's commands
 
@@ -111,6 +111,9 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:new-window** — File > New Window (not in the browser)
 - **:new-empty-window** — File > New Empty Window (not in the browser)
 - **:new-markdown-document** — File > New Markdown Document
+- **:new-from-prompt** — File > New from a Prompt
+- **:local-models** — File > Local Models
+- **:ai-writing-help** — File > AI Writing Help
 - **:open** — File > Open
 - **:open-bundle-folder** — File > Open Bundle Folder (not in the browser)
 - **:recent** `item` — File > Open Recent. Options: a recent file, or `Clear List`
