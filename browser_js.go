@@ -19,6 +19,36 @@ import (
 // also handed to the browser as a download.
 const inBrowser = true
 
+// pageHidden is whether the tab is in the background. A hidden page's
+// timers are clamped by the browser (Chrome wakes them once a second,
+// and once a minute under intensive throttling), so work that paces
+// itself with time.Sleep crawls there; its animation frames stop too,
+// so a progress bar neither moves nor repaints.
+func pageHidden() bool {
+	return js.Global().Get("document").Get("hidden").Bool()
+}
+
+// browserTurn hands the page back to the browser for one turn of its
+// event loop, without a timer: a MessageChannel message is a task,
+// not a timer, so it is not clamped in a background tab the way
+// time.Sleep (setTimeout) is. Long work yields this way and keeps
+// progressing at full speed whether the tab is looked at or not; the
+// queued UI work runs in the turn, and drawing catches up when the
+// tab is shown again.
+func browserTurn() {
+	ch := js.Global().Get("MessageChannel").New()
+	done := make(chan struct{})
+	var onMessage js.Func
+	onMessage = js.FuncOf(func(js.Value, []js.Value) any {
+		onMessage.Release()
+		close(done)
+		return nil
+	})
+	ch.Get("port1").Set("onmessage", onMessage)
+	ch.Get("port2").Call("postMessage", nil)
+	<-done
+}
+
 // The File menu says what Open and Save do here.
 var (
 	openLabel = TL("Open from Your Computer…")

@@ -25,5 +25,5 @@ var engModel []byte
 // frees it.
 func builtInOCR() (pdfread.OCR, string, func()) {
 	o, engine := tompouceOCR(engModel)
-	return o, engine, func() { o.Close(context.Background()) }
+	return yieldingOCR{o}, engine, func() { o.Close(context.Background()) }
 }

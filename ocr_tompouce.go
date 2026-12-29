@@ -3,10 +3,15 @@
 package main
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"image"
+	"sync/atomic"
+	"time"
 
+	"github.com/LaPingvino/inquire/pace"
 	"github.com/LaPingvino/tompouce"
 )
 
@@ -37,6 +42,38 @@ func tompouceOCR(data []byte) (*tompouce.OCR, string) {
 		hash = engModelSHA256
 	}
 	return o, fmt.Sprintf("built-in %s %s -l eng model sha256:%s", info.Name, info.Version, hash)
+}
+
+// yieldingOCR is tompouce read with a Yield: after each line it hands
+// the browser its page back for one event-loop turn (browserTurn, not
+// a timer — a background tab clamps timers and the read crawled), so
+// a page's seconds of OCR neither freeze the page nor stall when the
+// tab is not looked at. Off the browser pace is off and it reads
+// straight through.
+type yieldingOCR struct{ o *tompouce.OCR }
+
+func (y yieldingOCR) HOCR(ctx context.Context, img image.Image) (string, error) {
+	return y.HOCRAt(ctx, img, 0)
+}
+
+func (y yieldingOCR) HOCRAt(ctx context.Context, img image.Image, dpi float64) (string, error) {
+	return y.o.HOCRWithOptions(ctx, img, &tompouce.Options{DPI: dpi, Yield: ocrYield})
+}
+
+var ocrYieldLast atomic.Int64 // when ocrYield last turned (UnixNano)
+
+// ocrYield is tompouce's per-line Yield: a turn about every pace.Work
+// of reading, cheap between.
+func ocrYield() {
+	if !pace.On.Load() {
+		return
+	}
+	now := time.Now().UnixNano()
+	if last := ocrYieldLast.Load(); last != 0 && now-last < int64(pace.Work) {
+		return
+	}
+	ocrYieldLast.Store(now)
+	browserTurn()
 }
 
 // checkEngModel is whether data is the English model Accolade reads

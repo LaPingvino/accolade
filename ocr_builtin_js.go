@@ -70,7 +70,7 @@ func (l *lazyOCR) HOCRAt(ctx context.Context, img image.Image, dpi float64) (str
 	if err != nil {
 		return "", err
 	}
-	return o.HOCRAt(ctx, img, dpi)
+	return yieldingOCR{o}.HOCRAt(ctx, img, dpi)
 }
 
 // reader is the tompouce reader over the fetched model, fetching

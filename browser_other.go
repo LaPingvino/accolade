@@ -12,6 +12,8 @@ var (
 	saveLabel = TL("Save")
 )
 
+func pageHidden() bool                { return false }
+func browserTurn()                    {}
 func pickFile([]string, func(string)) {}
 func offerDownload(string)            {}
 func keepDraft(kept)                  {}

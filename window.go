@@ -844,9 +844,11 @@ func readInBackground[R any](w *MainWindow, filePath, what string,
 // slowed page by page. The update is queued before the sleep, or
 // there is nothing new to draw.
 type progressPacer struct {
-	last  time.Time
-	now   func() time.Time
-	sleep func(time.Duration)
+	last   time.Time
+	now    func() time.Time
+	sleep  func(time.Duration)
+	hidden func() bool // the tab is in the background (pageHidden)
+	turn   func()      // one unclamped event-loop turn (browserTurn)
 }
 
 // yield is called after a page's progress is queued for the UI.
@@ -859,6 +861,25 @@ func (p *progressPacer) yield() {
 	slow := t.Sub(p.last) >= 200*time.Millisecond
 	p.last = t
 	if !pace.On.Load() {
+		return
+	}
+	hidden := pageHidden
+	if p.hidden != nil {
+		hidden = p.hidden
+	}
+	if hidden() {
+		// Background tab: timers are clamped (a 50 ms sleep wakes a
+		// second later, a minute later under intensive throttling)
+		// and nothing repaints, so sleeping only stalls the read —
+		// it sat at 52% that way. One MessageChannel turn instead:
+		// queued UI work runs, the read keeps its speed, and the bar
+		// shows where it got to when the tab is looked at again.
+		turn := browserTurn
+		if p.turn != nil {
+			turn = p.turn
+		}
+		turn()
+		p.last = now()
 		return
 	}
 	if !slow {

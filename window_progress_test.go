@@ -42,6 +42,19 @@ func TestProgressPacer(t *testing.T) {
 	if len(slept) != 1 {
 		t.Errorf("off the browser slept %v, want no more sleep", slept)
 	}
+
+	// In a background tab timers are clamped, so even after a slow
+	// page the reader must not sleep: it takes one unclamped
+	// event-loop turn and keeps reading at speed.
+	pace.On.Store(true)
+	turns := 0
+	p.hidden = func() bool { return true }
+	p.turn = func() { turns++ }
+	clock = clock.Add(2 * time.Second)
+	p.yield()
+	if turns != 1 || len(slept) != 1 {
+		t.Errorf("hidden tab: %d turns, slept %v, want 1 turn and no sleep", turns, slept)
+	}
 }
 
 // The pages left out are told as the first few and a count of the
