@@ -1,0 +1,13 @@
+# Accolade 0.41.0
+
+## New
+
+- **Built-in OCR is now tompouce, and the web version reads scans too:** Accolade now uses [tompouce](https://github.com/LaPingvino/tompouce) (v0.10.0, pure Go) as its built-in OCR engine over the English `tessdata_fast` model (embedded on desktop; Tesseract is still preferred where installed). The browser version now reads scanned PDFs as well, fetching and SHA-256-verifying the English model on the first scan and keeping it in Cache Storage for offline use.
+- **Structured OCR, per-script lexicon, and scan cleaning:** The built-in reader decodes through tompouce's structured API with top-5 alternatives and a lexicon combining screenplay vocabulary with character names and locations harvested as pages are read; structured evidence is cached by decode options. Before any backend (Tesseract or tompouce, screenplay or prose) reads a page, scan preprocessing removes paper specks and isolated spots (preserving punctuation and diacritics) and straightens skewed pages while keeping grey levels intact.
+- **Lexington `.lex` files open and import directly:** `.lex` now works everywhere Open reads scripts — Open dialog, drag-and-drop, CLI/TUI, web picker, Merge Changes, Import as Version, phone transfer, and Save As — with structure checks so unrelated files fail cleanly instead of opening empty.
+- **File associations for every format Open reads:** Linux shared-mime-info XML, `accolade.desktop`, `FyneApp.toml` (`[CanOpen]` for the packaged tarball), the AppImage, and the Windows installer (`Open With`) now register all screenplay and document formats Accolade opens (`.fountain`, `.fdx`, `.fdr`/`.fdt`, `.fadein`, `.celtx`, `.trelby`, `.kitsp`, `.osf`, `.highland`, `.accolade`, `.lex`, `.textbundle`, `.textpack`, plus OPML, TOML, PDF, Markdown, plain text, and HTML).
+
+## Fixes
+
+- **OCR progress bar and background tabs:** Progress updates are queued before yielding so the progress bar visibly advances and Cancel responds during slow OCR pages. In the browser, `MessageChannel` turns and per-line tompouce yielding keep scans moving even when a tab is hidden and timers are clamped. Skipped-page reports now summarise long lists instead of printing a hundred lines.
+- **Screenplay OCR accuracy and stability:** Recognises more dirty-scan slugline heads (`TNT.`, `EKT.`, `FXT.`, `FST.`, stray quotes or commas), blanks low-confidence symbol junk without overwriting settled grammar words, settles `REVISED` page headers with document-level title voting, prevents 1–2 letter words (`A`, `I`) from matching harvested names, fixes a bounds panic when deskewing tall/narrow scans, and fixes a concurrent map race on harvested names.
