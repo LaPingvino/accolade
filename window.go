@@ -802,8 +802,8 @@ func readInBackground[R any](w *MainWindow, filePath, what string,
 	go func() {
 		defer close(finished)
 		defer cancel()
+		pacer := &progressPacer{last: time.Now()}
 		res, skipped, err := read(ctx, func(n, pages int) {
-			pace.YieldNow() // the browser's page draws and takes input meanwhile (Lexington's pace)
 			uiDo(func() {
 				bar.SetValue(float64(n) / float64(max(pages, 1)))
 				label.SetText(T("Read %d of %d pages", n, pages))
@@ -811,6 +811,7 @@ func readInBackground[R any](w *MainWindow, filePath, what string,
 					label.SetText(T("Read all pages; putting %s together...", what))
 				}
 			})
+			pacer.yield()
 		})
 		uiDo(func() {
 			d.Hide()
@@ -824,10 +825,64 @@ func readInBackground[R any](w *MainWindow, filePath, what string,
 			done(res)
 			if len(skipped) > 0 {
 				showInfoDialog(T("Some pages were left out"),
-					T("These pages could not be read:\n%s", strings.Join(skipped, "\n")), w.fyneWindow)
+					T("These pages could not be read:\n%s", skippedSummary(skipped)), w.fyneWindow)
 			}
 		})
 	}()
+}
+
+// progressPacer gives the browser its page back between pages of a
+// PDF read, so the progress bar is seen to move. A page read by OCR
+// keeps the browser's one thread for seconds (tompouce has no yield
+// of its own yet); a millisecond's sleep after it does not let the
+// page draw, because the UI goroutine is still draining its queue
+// when the reader wakes and takes the thread again — the bar sat at
+// 0% for a whole 112-page scan that way. So after a slow page the
+// reader sleeps long enough for the queued update to draw and the
+// page to take input (Cancel included); after a fast page (a text
+// layer) it only yields as pace does, so a long text PDF is not
+// slowed page by page. The update is queued before the sleep, or
+// there is nothing new to draw.
+type progressPacer struct {
+	last  time.Time
+	now   func() time.Time
+	sleep func(time.Duration)
+}
+
+// yield is called after a page's progress is queued for the UI.
+func (p *progressPacer) yield() {
+	now := time.Now
+	if p.now != nil {
+		now = p.now
+	}
+	t := now()
+	slow := t.Sub(p.last) >= 200*time.Millisecond
+	p.last = t
+	if !pace.On.Load() {
+		return
+	}
+	if !slow {
+		pace.YieldNow()
+		return
+	}
+	sleep := time.Sleep
+	if p.sleep != nil {
+		sleep = p.sleep
+	}
+	sleep(50 * time.Millisecond)
+	p.last = now() // the sleep is not the next page's work
+}
+
+// skippedSummary is the pages left out of a PDF read, for the dialog
+// that tells of them: the first few by name, and how many more there
+// were — a scan that failed on a hundred pages does not list them all.
+func skippedSummary(skipped []string) string {
+	const shown = 5
+	if len(skipped) <= shown {
+		return strings.Join(skipped, "\n")
+	}
+	return strings.Join(skipped[:shown], "\n") + "\n" +
+		T("… and %d more pages", len(skipped)-shown)
 }
 
 func (w *MainWindow) SaveFile() error {
