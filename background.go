@@ -87,6 +87,17 @@ type uiTimers struct {
 	run func(func())
 }
 
+// runInTurn runs f in the front end's turn: the timers' run, or
+// uiDo when there is none (the window's, and a headless terminal
+// session's before its loop is set — calling a nil run panicked).
+func (ts *uiTimers) runInTurn(f func()) {
+	run := ts.run
+	if run == nil {
+		run = uiDo
+	}
+	run(f)
+}
+
 // after runs f on the UI goroutine after d, unless the timer is stopped
 // first (or the window closed).
 func (w *MainWindow) after(d time.Duration, f func()) *uiTimer { return w.timers.after(d, f) }
@@ -107,15 +118,11 @@ func (ts *uiTimers) after(d time.Duration, f func()) *uiTimer {
 		ts.set = map[*uiTimer]bool{}
 	}
 	ts.set[t] = true
-	run := ts.run
-	if run == nil {
-		run = uiDo
-	}
 	t.t = time.AfterFunc(d, func() {
 		if t.stopped.Load() {
 			return
 		}
-		run(func() {
+		ts.runInTurn(func() {
 			if t.stopped.Load() {
 				return
 			}

@@ -5,6 +5,8 @@ package main
 import (
 	"os"
 	"strings"
+	"sync"
+	"time"
 )
 
 // A local seed file for the Markov provider: the writer's own
@@ -29,6 +31,21 @@ func llmSeedText() string {
 	if path == "" {
 		return ""
 	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return ""
+	}
+	// cached by path, size and mtime: ghost text asks on every
+	// pause, and a whole source book is not re-read for each one;
+	// editing the seed file is picked up by its mtime
+	seedCache.Lock()
+	if seedCache.path == path && seedCache.size == info.Size() &&
+		seedCache.mod.Equal(info.ModTime()) {
+		text := seedCache.text
+		seedCache.Unlock()
+		return text
+	}
+	seedCache.Unlock()
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return ""
@@ -37,7 +54,20 @@ func llmSeedText() string {
 	if len(b) > capBytes {
 		b = b[:capBytes]
 	}
-	return string(b)
+	text := string(b)
+	seedCache.Lock()
+	seedCache.path, seedCache.size, seedCache.mod, seedCache.text =
+		path, info.Size(), info.ModTime(), text
+	seedCache.Unlock()
+	return text
+}
+
+var seedCache struct {
+	sync.Mutex
+	path string
+	size int64
+	mod  time.Time
+	text string
 }
 
 // llmSeedPrompt is one section of a seed file: its heading and

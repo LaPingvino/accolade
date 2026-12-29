@@ -292,9 +292,13 @@ func (g *llmGhost) request(gen uint64, cfg llmConfig, kind, prefix, contextText 
 	g.stop = nil
 	g.mu.Unlock()
 
+	docText := e.Text()
 	if cfg.Adaptation {
-		if prep := g.adaptPrep(e.Text(), at); prep != "" {
-			contextText += prep
+		if prep := g.adaptPrep(docText, at); prep != "" {
+			// before the text, never after it: a base model's raw
+			// prompt must end at the unfinished line, or it
+			// continues the adaptation notes instead of the writing
+			contextText = strings.TrimSpace(prep) + "\n\n" + contextText
 		}
 	}
 	system := "You continue a screenplay element in Fountain format. " +
@@ -312,7 +316,7 @@ func (g *llmGhost) request(gen uint64, cfg llmConfig, kind, prefix, contextText 
 			"most about twenty words."
 	}
 	if strings.Contains(contextText, "Adaptation context") {
-		system += " An adaptation context follows the text: let the source passage " +
+		system += " An adaptation context comes before the text: let the source passage " +
 			"and the notes steer the continuation — its intention, people and voice — " +
 			"without copying the source's words."
 	}
@@ -326,9 +330,13 @@ func (g *llmGhost) request(gen uint64, cfg llmConfig, kind, prefix, contextText 
 		var err error
 		if strings.EqualFold(cfg.Provider, llmMarkovProvider) {
 			// the stupid built-in: the document suggesting itself
-			out = markovContinuation(llmSeedText()+"\n"+contextText, prefix, 12)
+			// trained on the raw document and seed, not on the
+			// meta-prompt contextText (its headings and labels are
+			// not the writer's phrases), and on all of it, not the
+			// last forty lines
+			out = markovContinuation(llmSeedText()+"\n"+docText, prefix, 12)
 			if out == "" {
-				out = markovWordCompletion(contextText, prefix)
+				out = markovWordCompletion(docText, prefix)
 			}
 		} else if cfg.Capability == "base" {
 			// a base model does not follow the continue-only

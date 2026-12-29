@@ -8,6 +8,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
+	"time"
 )
 
 // Spell-check from dictionaries already on the machine — no
@@ -30,7 +32,8 @@ type spellDict struct {
 }
 
 // spellDictDirs are where hunspell dictionaries live, in order.
-func spellDictDirs() []string {
+// A variable so the tests can point it at their own dictionaries.
+var spellDictDirs = func() []string {
 	home, _ := os.UserHomeDir()
 	return []string{
 		"/usr/share/hunspell",
@@ -73,6 +76,106 @@ func loadSpellDict(lang string) (*spellDict, error) {
 		}
 	}
 	return nil, os.ErrNotExist
+}
+
+// The dictionary cache: a .dic is read and parsed once, not on
+// every ghost pause. Keyed by language, file, size and mtime, so
+// an updated dictionary is picked up and an unchanged one is not
+// re-read.
+var spellCache = struct {
+	sync.Mutex
+	byLang map[string]spellCacheEntry
+}{byLang: map[string]spellCacheEntry{}}
+
+type spellCacheEntry struct {
+	path string
+	size int64
+	mod  time.Time
+	dict *spellDict
+}
+
+// cachedSpellDict is loadSpellDict through the cache.
+func cachedSpellDict(lang string) (*spellDict, error) {
+	for _, dir := range spellDictDirs() {
+		path := filepath.Join(dir, lang+".dic")
+		info, err := os.Stat(path)
+		if err != nil {
+			continue
+		}
+		spellCache.Lock()
+		if e, ok := spellCache.byLang[lang]; ok && e.path == path &&
+			e.size == info.Size() && e.mod.Equal(info.ModTime()) {
+			spellCache.Unlock()
+			return e.dict, nil
+		}
+		spellCache.Unlock()
+		b, err := os.ReadFile(path)
+		if err != nil {
+			continue
+		}
+		d := parseSpellDict(lang, string(b))
+		spellCache.Lock()
+		spellCache.byLang[lang] = spellCacheEntry{path, info.Size(), info.ModTime(), d}
+		spellCache.Unlock()
+		return d, nil
+	}
+	return nil, os.ErrNotExist
+}
+
+// pickSpellLanguage chooses a dictionary language for preferred
+// tags (the script's, then the interface's): an exact match, else
+// the same base language (pt matches pt_PT, pt-PT matches pt_BR
+// only when no pt_PT is there), else English, else the first
+// installed. Alphabetical-first would hand a Portuguese script an
+// Afrikaans dictionary on a multilingual machine.
+func pickSpellLanguage(langs, preferred []string) string {
+	base := func(tag string) string {
+		tag = strings.ReplaceAll(tag, "-", "_")
+		if i := strings.IndexByte(tag, '_'); i >= 0 {
+			return strings.ToLower(tag[:i])
+		}
+		return strings.ToLower(tag)
+	}
+	for _, want := range preferred {
+		want = strings.ReplaceAll(strings.TrimSpace(want), "-", "_")
+		if want == "" {
+			continue
+		}
+		for _, lang := range langs {
+			if strings.EqualFold(lang, want) {
+				return lang
+			}
+		}
+		for _, lang := range langs {
+			if base(lang) == base(want) {
+				return lang
+			}
+		}
+	}
+	for _, lang := range langs {
+		if base(lang) == "en" {
+			return lang
+		}
+	}
+	if len(langs) > 0 {
+		return langs[0]
+	}
+	return ""
+}
+
+// spellDictFor is the cached dictionary matching the script and
+// interface languages, nil when none is installed.
+func spellDictFor() *spellDict {
+	lang := pickSpellLanguage(spellLanguages(),
+		[]string{GetSettings().GetString("script-language"), uiLanguage()})
+	if lang == "" {
+		return nil
+	}
+	d, err := cachedSpellDict(lang)
+	if err != nil {
+		return nil
+	}
+	return d
 }
 
 // parseSpellDict parses hunspell .dic content: optional count
@@ -188,6 +291,9 @@ func loadPersonalDict() map[string]bool {
 }
 
 func addPersonalWord(word string) error {
+	if err := os.MkdirAll(getConfigDir(), 0o755); err != nil {
+		return err
+	}
 	f, err := os.OpenFile(personalDictPath(), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 	if err != nil {
 		return err

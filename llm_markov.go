@@ -107,16 +107,16 @@ func markovWordCompletion(contextText, prefix string) string {
 	if len([]rune(last)) < 2 {
 		return ""
 	}
-	var dict *spellDict
-	for _, lang := range spellLanguages() {
-		if d, err := loadSpellDict(lang); err == nil {
-			dict = d
-			break
-		}
-	}
+	dict := spellDictFor() // cached, and the script's language
 	for _, w := range dict.complete(last, docVocabulary(contextText), 8) {
 		if strings.HasPrefix(strings.ToLower(w), strings.ToLower(last)) {
-			return w[len(last):]
+			// by runes, not bytes: lowercasing can change a
+			// word's byte length (İ, ß), and the half-written
+			// word's runes are what the writer already has
+			wr, n := []rune(w), len([]rune(last))
+			if n < len(wr) {
+				return string(wr[n:])
+			}
 		}
 	}
 	return ""

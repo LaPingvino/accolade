@@ -100,13 +100,13 @@ var llmLocalModels = []llmLocalModel{
 	{
 		ID: "qwen2.5-0.5b-instruct", Name: "Qwen2.5 0.5B Instruct", Params: "0.5B",
 		Repo: "Qwen/Qwen2.5-0.5B-Instruct-GGUF", File: "qwen2.5-0.5b-instruct-q4_k_m.gguf",
-		DownloadBytes: 400_000_000, RAMNeededGB: 1, Licence: "Apache-2.0", Capability: "instruct",
+		DownloadBytes: 491_000_000, RAMNeededGB: 1, Licence: "Apache-2.0", Capability: "instruct",
 		Blurb: TL("The smallest: fast on any machine, many languages, short suggestions. Good for ghost text on a modest laptop."),
 	},
 	{
 		ID: "qwen2.5-1.5b-instruct", Name: "Qwen2.5 1.5B Instruct", Params: "1.5B",
 		Repo: "Qwen/Qwen2.5-1.5B-Instruct-GGUF", File: "qwen2.5-1.5b-instruct-q4_k_m.gguf",
-		DownloadBytes: 1_000_000_000, RAMNeededGB: 2, Licence: "Apache-2.0", Capability: "instruct",
+		DownloadBytes: 1_120_000_000, RAMNeededGB: 2, Licence: "Apache-2.0", Capability: "instruct",
 		Blurb: TL("A good default: many languages, noticeably steadier than the 0.5B, still light."),
 	},
 	{
