@@ -204,7 +204,7 @@ func despeckleInk(ink []bool, w, h, maxSize int) {
 		slices.Sort(heights)
 		body = heights[len(heights)/2]
 	}
-	isSpot := func(c comp) bool {
+	isSpot := func(ci int, c comp) bool {
 		if len(c.pix) <= maxSize {
 			return true
 		}
@@ -218,8 +218,8 @@ func despeckleInk(ink []bool, w, h, maxSize int) {
 		}
 		// standing a letter-height clear of any text: the gap
 		// to the nearest component that is not itself a speck
-		for _, o := range comps {
-			if len(o.pix) <= maxSize || o.x0 == c.x0 && o.y0 == c.y0 {
+		for oi, o := range comps {
+			if oi == ci || len(o.pix) <= maxSize {
 				continue
 			}
 			gapX := max(o.x0-c.x1, c.x0-o.x1)
@@ -230,8 +230,8 @@ func despeckleInk(ink []bool, w, h, maxSize int) {
 		}
 		return true
 	}
-	for _, c := range comps {
-		if isSpot(c) {
+	for ci, c := range comps {
+		if isSpot(ci, c) {
 			for _, p := range c.pix {
 				ink[p] = false
 			}
@@ -263,9 +263,13 @@ func skewAngle(ink []bool, w, h int) float64 {
 		rad := deg * math.Pi / 180
 		s, c := math.Sin(rad), math.Cos(rad)
 		// coordinates are full-resolution, sampled every step
-		// pixels: bin rows at the sampled scale
-		hist := make([]int, h/step+2*w/step)
-		off := w / step
+		// pixels: bin rows at the sampled scale. A rotated row
+		// coordinate reaches half the page's extent across the
+		// turn, either way: offset by that, not by the width
+		// (a tall narrow page ran off the histogram's low end).
+		ext := (math.Abs(float64(h)*c) + math.Abs(float64(w)*s)) / 2
+		off := int(ext/step) + 2
+		hist := make([]int, 2*off+1)
 		for i := range xs {
 			hist[int((ys[i]*c-xs[i]*s)/step)+off]++
 		}

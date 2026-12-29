@@ -6,6 +6,7 @@ import (
 	"context"
 	"image"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -63,16 +64,21 @@ func structuredWords(page *tompouce.Page) string {
 // harvested name read as its neighbour. A sure word and a word
 // whose alternative is no grammar word stand.
 func TestOCRStructuredAlternatives(t *testing.T) {
-	s := &screenplayOCR{english: true, seen: map[string]int{}, names: map[string]bool{"RIPLEY": true}}
+	s := &screenplayOCR{english: true, seen: map[string]int{}, names: map[string]bool{"RIPLEY": true, "ASH": true, "IAN": true}}
 	page := structuredPageOf(
 		[]string{"INT.", "BRIDGE", "-/60", "DAWNX/60|DAWN"},
 		[]string{"SMASH/70", "GUT/60|CUT", "TO:"},
 		[]string{"RIPIEY/60|RIPLEY"},
 		[]string{"INT.", "GALLEY", "-/60", "NIGHT|DAY"},
 		[]string{"She", "said", "later/60|DAY", "that", "day."},
+		// a one-letter sentence start is two edits from a
+		// three-letter name; it is not that name misread
+		[]string{"A/60|ASH", "door", "opens."},
+		[]string{"I/60|IAN", "know."},
+		[]string{"ASHH/60|ASH"},
 	)
 	s.correctPage(page)
-	want := "INT. BRIDGE - DAWN\nSMASH CUT TO:\nRIPLEY\nINT. GALLEY - NIGHT\nShe said later that day."
+	want := "INT. BRIDGE - DAWN\nSMASH CUT TO:\nRIPLEY\nINT. GALLEY - NIGHT\nShe said later that day.\nA door opens.\nI know.\nASH"
 	if got := structuredWords(page); got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
@@ -183,4 +189,40 @@ func TestOCRStructuredCache(t *testing.T) {
 	if n := calls.Load(); n != 3 {
 		t.Errorf("prose decode: read %d times, want 3", n)
 	}
+}
+
+// Pages read concurrently share one screenplayOCR: harvesting
+// writes the names map while another page's correction reads it.
+// Run with -race; unlocked, the detector reports the map access.
+func TestOCRHarvestCorrectConcurrent(t *testing.T) {
+	s := &screenplayOCR{english: true, seen: map[string]int{},
+		names: map[string]bool{"RIPLEY": true}}
+	cue := func(name string) *tompouce.Page {
+		page := structuredPageOf([]string{name})
+		page.Regions[0].Lines[0].Box = image.Rect(1100, 300, 1400, 340)
+		page.Regions[0].Lines[0].Words[0].Box = image.Rect(1100, 300, 1400, 332)
+		return page
+	}
+	var wg sync.WaitGroup
+	for g := 0; g < 4; g++ {
+		wg.Add(2)
+		go func(g int) {
+			defer wg.Done()
+			for i := 0; i < 50; i++ {
+				// a fresh name each round: the second sighting
+				// writes the names map correction reads
+				name := string([]byte{'A' + byte(g), 'A' + byte(i/26), 'A' + byte(i%26), 'X'})
+				s.harvest(cue(name))
+				s.harvest(cue(name))
+			}
+		}(g)
+		go func() {
+			defer wg.Done()
+			for i := 0; i < 50; i++ {
+				s.correctPage(structuredPageOf([]string{"RIPIEY/60|RIPLEY"}))
+				s.decodeLexicon()
+			}
+		}()
+	}
+	wg.Wait()
 }

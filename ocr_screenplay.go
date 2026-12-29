@@ -319,10 +319,12 @@ func (s *screenplayOCR) correctLine(ws []hocrWordAt) []hocrWordAt {
 		return nil
 	}
 	var out []hocrWordAt
+	settled := map[int]bool{} // word starts grammar already settled
 	fix := func(w hocrWordAt, text string) {
 		if text != w.text {
 			w.text = text
 			out = append(out, w)
+			settled[w.start] = true
 		}
 	}
 	// an age in parentheses, wherever it stands: (4@s) is (40s) — @ is
@@ -359,7 +361,9 @@ func (s *screenplayOCR) correctLine(ws []hocrWordAt) []hocrWordAt {
 	// transition's colon is grammar, settled above, and stands)
 	for _, w := range ws {
 		unsure := w.conf >= 0 && w.conf < 60 || w.minChar >= 0 && w.minChar < 40
-		if unsure && isJunkWord(w.text) {
+		// a word grammar settled above (a revised header's =
+		// become -) is not junk, however unsurely it was read
+		if !settled[w.start] && unsure && isJunkWord(w.text) {
 			fix(w, "")
 		}
 	}
@@ -383,11 +387,17 @@ func (s *screenplayOCR) correctLine(ws []hocrWordAt) []hocrWordAt {
 	// a harvested name or location, read as its near neighbour
 	// with the name itself among the alternatives: the script's
 	// own vocabulary settles it (caps words only — a name in
-	// dialogue is a cue's business, and a lowercase word is prose)
+	// dialogue is a cue's business, and a lowercase word is prose).
+	// Pages read concurrently: harvest writes names under s.mu,
+	// so the read holds it too.
+	s.mu.Lock()
 	if len(s.names) > 0 {
 		for _, w := range ws {
 			word := strings.Trim(w.text, ".,:;")
-			if w.conf >= 95 || word != strings.ToUpper(word) || s.names[word] {
+			// a one- or two-letter word (a sentence's A or I) is
+			// two edits from a three-letter name without being
+			// that name misread
+			if w.conf >= 95 || len([]rune(word)) < 3 || word != strings.ToUpper(word) || s.names[word] {
 				continue
 			}
 			for _, alt := range w.alts {
@@ -399,6 +409,7 @@ func (s *screenplayOCR) correctLine(ws []hocrWordAt) []hocrWordAt {
 			}
 		}
 	}
+	s.mu.Unlock()
 	return out
 }
 

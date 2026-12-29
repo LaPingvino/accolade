@@ -112,6 +112,24 @@ func TestSkewAngle(t *testing.T) {
 	}
 }
 
+// A tall, narrow scan (a receipt, a column cut from a page) must
+// not panic the skew estimate: its row histogram is offset by the
+// width, and height beyond twice the width ran off the low end.
+func TestSkewAngleTallNarrow(t *testing.T) {
+	w, h := 200, 2000
+	ink := make([]bool, w*h)
+	for y := 50; y+20 < h; y += 70 {
+		for yy := y; yy < y+20; yy++ {
+			for x := 20; x < w-20; x++ {
+				ink[yy*w+x] = true
+			}
+		}
+	}
+	if got := skewAngle(ink, w, h); got != 0 {
+		t.Errorf("level tall narrow page: skew %v, want 0", got)
+	}
+}
+
 // A page with no ink/paper contrast is returned as it came: there
 // is nothing to clean by, and binarising noise invents text.
 func TestPreprocessScanBlank(t *testing.T) {

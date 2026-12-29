@@ -60,12 +60,7 @@ func TestPackagingMimeTypesCoverOpenExtensions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var declared []string
-	for _, line := range strings.Split(string(desktop), "\n") {
-		if rest, ok := strings.CutPrefix(line, "MimeType="); ok {
-			declared = strings.FieldsFunc(rest, func(r rune) bool { return r == ';' })
-		}
-	}
+	declared := declaredMimeTypes(string(desktop))
 	if len(declared) == 0 {
 		t.Fatal("accolade.desktop declares no MimeType")
 	}
@@ -87,12 +82,7 @@ func TestPackagingMimeTypesCoverOpenExtensions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var canOpen []string
-	for _, line := range strings.Split(string(fyneApp), "\n") {
-		if rest, ok := strings.CutPrefix(strings.TrimSpace(line), "MimeTypes = "); ok {
-			canOpen = strings.FieldsFunc(strings.Trim(rest, `"`), func(r rune) bool { return r == ';' })
-		}
-	}
+	canOpen := canOpenMimeTypes(string(fyneApp))
 	if !slices.Equal(canOpen, declared) {
 		t.Errorf("FyneApp.toml CanOpen MimeTypes %v do not match accolade.desktop MimeType %v", canOpen, declared)
 	}
@@ -122,5 +112,51 @@ func TestPackagingMimeTypesCoverOpenExtensions(t *testing.T) {
 			!strings.Contains(string(iss), `Software\Classes\`+ext+`\OpenWithProgids`) {
 			t.Errorf("Open reads %s but the Windows installer has no Open With for it", ext)
 		}
+	}
+}
+
+// mimeList splits a ;-separated mime list, dropping whitespace:
+// on a Windows checkout the line ends \r\n, and an unstripped \r
+// after the trailing ; read as a mime type of its own.
+func mimeList(rest string) []string {
+	return strings.FieldsFunc(strings.Trim(strings.TrimSpace(rest), `"`),
+		func(r rune) bool { return r == ';' || r == ' ' || r == '\t' || r == '\r' })
+}
+
+// declaredMimeTypes is the desktop entry's MimeType= list.
+func declaredMimeTypes(desktop string) []string {
+	var declared []string
+	for _, line := range strings.Split(desktop, "\n") {
+		if rest, ok := strings.CutPrefix(strings.TrimSpace(line), "MimeType="); ok {
+			declared = mimeList(rest)
+		}
+	}
+	return declared
+}
+
+// canOpenMimeTypes is FyneApp.toml's [CanOpen] MimeTypes list.
+func canOpenMimeTypes(fyneApp string) []string {
+	var canOpen []string
+	for _, line := range strings.Split(fyneApp, "\n") {
+		if rest, ok := strings.CutPrefix(strings.TrimSpace(line), "MimeTypes = "); ok {
+			canOpen = mimeList(rest)
+		}
+	}
+	return canOpen
+}
+
+// The packaging files as a Windows checkout delivers them: CRLF
+// line endings must not leak \r into the mime lists (it read as a
+// declared type defined nowhere, failing Test on windows-latest).
+func TestPackagingMimeTypesCRLF(t *testing.T) {
+	desktop := "[Desktop Entry]\r\nMimeType=text/x-fountain;application/x-fdr;\r\n"
+	if got, want := declaredMimeTypes(desktop),
+		[]string{"text/x-fountain", "application/x-fdr"}; !slices.Equal(got, want) {
+		t.Errorf("declaredMimeTypes CRLF: got %q, want %q", got, want)
+	}
+	fyneApp := "[CanOpen]\r\nMimeTypes = \"text/x-fountain;application/x-fdr;\"\r\n"
+	if got, want := canOpenMimeTypes(fyneApp),
+		[]string{"text/x-fountain", "application/x-fdr"}; !slices.Equal(got, want) {
+		t.Errorf("canOpenMimeTypes CRLF: got %q, want %q", got, want)
 	}
 }

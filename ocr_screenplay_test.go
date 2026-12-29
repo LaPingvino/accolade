@@ -144,10 +144,12 @@ func TestNormaliseRevisedHeaders(t *testing.T) {
 
 // A revised header's shape is settled per line (the date's slashes
 // keep it out of hocrLineOf's spec format, so it is built by hand).
+// The mangled dash is read unsurely (conf 50): settled grammar
+// stands, the junk-symbol blanking must not overwrite it.
 func TestOCRRevisedHeader(t *testing.T) {
 	line := "<span class='ocr_line' title='bbox 0 0 2000 40'>" +
 		"<span class='ocrx_word' title='bbox 0 0 200 32; x_wconf 70'>BEVISED</span> " +
-		"<span class='ocrx_word' title='bbox 220 0 250 32; x_wconf 60'>=</span> " +
+		"<span class='ocrx_word' title='bbox 220 0 250 32; x_wconf 50'>=</span> " +
 		"<span class='ocrx_word' title='bbox 270 0 470 32; x_wconf 96'>\"ALTEN\"</span> " +
 		"<span class='ocrx_word' title='bbox 490 0 520 32; x_wconf 61'>-</span> " +
 		"<span class='ocrx_word' title='bbox 540 0 740 32; x_wconf 90'>6/27/78</span></span>"
