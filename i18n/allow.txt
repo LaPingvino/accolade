@@ -183,7 +183,8 @@ md_export.go "Documents"
 new_template.go *
 notes.go *
 ocr_builtin_js.go "Uint8Array"
-ocr_cache.go "accolade-ocr 2\n%s\n%.3f\n%v\n"
+ocr_cache.go "accolade-ocr 3\n%s\n%.3f\n%s\n%v\n"
+ocr_structured.go "structured alt=%d lex=%s"
 ocr_screenplay.go "(?s)class=['\"]ocrx_word['\"][^>]*title=['\"]bbox (\\d+) \\d+ (\\d+) \\d+(?:; x_wconf (\\d+))?[^'\"]*['\"][^>]*>(.*?)</span>"
 ocr_screenplay.go "(?m)^(REVISED - )[\"“]([^\"”]{2,40})[\"”]( - \\d{1,2}/\\d{1,2}/\\d{2,4}.*)$"
 ocr_tompouce.go "built-in %s %s -l eng model sha256:%s"

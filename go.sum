@@ -22,6 +22,8 @@ github.com/LaPingvino/tompouce v0.3.1-0.20261229064802-3e633ff62ff4 h1:TDOSWnOeF
 github.com/LaPingvino/tompouce v0.3.1-0.20261229064802-3e633ff62ff4/go.mod h1:9a9UbUeiztFbWMc7TrI3S3Nc+dUwyUYepR2YYamywQc=
 github.com/LaPingvino/tompouce v0.9.0 h1:MrrW+aNpvxj/EQ0P2Gk1cAOCK0BJRDX/GC1X5ksYWh8=
 github.com/LaPingvino/tompouce v0.9.0/go.mod h1:9a9UbUeiztFbWMc7TrI3S3Nc+dUwyUYepR2YYamywQc=
+github.com/LaPingvino/tompouce v0.10.0 h1:5m8gdD8Y5o+0nlzjPe563FomKXWqhLGVPnOvzg37vQA=
+github.com/LaPingvino/tompouce v0.10.0/go.mod h1:9a9UbUeiztFbWMc7TrI3S3Nc+dUwyUYepR2YYamywQc=
 github.com/anthonynsimon/bild v0.14.0 h1:IFRkmKdNdqmexXHfEU7rPlAmdUZ8BDZEGtGHDnGWync=
 github.com/anthonynsimon/bild v0.14.0/go.mod h1:hcvEAyBjTW69qkKJTfpcDQ83sSZHxwOunsseDfeQhUs=
 github.com/boombuler/barcode v1.0.0/go.mod h1:paBWMcWSl3LHKBqUq+rly7CNSldXjb2rDl3JlRe0mD8=

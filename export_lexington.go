@@ -402,7 +402,7 @@ func importPDF(ctx context.Context, path string, scenes []string, ocrLang string
 	opts.ImportNotes = notes
 	if ocr, done := pdfOCR(ocrLang); ocr != nil {
 		defer done()
-		opts.OCR, opts.OCRText = screenplayOCR{ocr: ocr, scenes: scenes, english: ocrLang == "" || ocrLang == "en"}, ocrText
+		opts.OCR, opts.OCRText = &screenplayOCR{ocr: ocr, scenes: scenes, english: ocrLang == "" || ocrLang == "en"}, ocrText
 	}
 	screenplay, err := pdfin.ReadFileWith(path, opts)
 	if err != nil {

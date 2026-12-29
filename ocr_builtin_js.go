@@ -73,6 +73,17 @@ func (l *lazyOCR) HOCRAt(ctx context.Context, img image.Image, dpi float64) (str
 	return yieldingOCR{o}.HOCRAt(ctx, img, dpi)
 }
 
+// readStructured is HOCRAt's structured twin (ocr_structured.go):
+// the model fetched first, then the page read with alternatives
+// and the script's lexicon.
+func (l *lazyOCR) readStructured(ctx context.Context, img image.Image, dpi float64, lexicon []string) (*tompouce.Page, error) {
+	o, err := l.reader(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return yieldingOCR{o}.readStructured(ctx, img, dpi, lexicon)
+}
+
 // reader is the tompouce reader over the fetched model, fetching
 // and checking it the first time.
 func (l *lazyOCR) reader(ctx context.Context) (*tompouce.OCR, error) {

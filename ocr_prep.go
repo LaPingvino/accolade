@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"slices"
 )
 
 // Scan preprocessing for every OCR backend (tesseract, the built-in
@@ -28,6 +29,12 @@ import (
 //   - despeckle: ink components no bigger than a punctuation
 //     speck at this resolution (30 px at 300 dpi, scaled by dpi²)
 //     are paper spots, not text. A period at 300 dpi is bigger.
+//     Bigger spots are predicted by shape and place: a filled
+//     blob no wider or taller than a letter's body, standing a
+//     letter-height clear of any text, is a spot seen as a
+//     character (~, @, °) — punctuation and diacritics always
+//     stand close to their letter, so isolation is what keeps
+//     them safe.
 //   - deskew: the angle maximising row-projection variance over
 //     ±3°, applied only when it clearly wins (score ratio ≥1.08);
 //     a small rotation of a nearly level page blurs more than it
@@ -143,22 +150,32 @@ func whitenSpecks(gray *image.Gray, ink []bool, maxSize int) {
 
 // despeckleInk removes ink components of at most maxSize pixels
 // (8-connected): paper spots and scanner dust. Punctuation is
-// bigger at any scan resolution this scales for.
+// bigger at any scan resolution this scales for. It also removes
+// predicted spots: filled blobs of letter-body size or smaller
+// standing isolated from text (see preprocessScan).
 func despeckleInk(ink []bool, w, h, maxSize int) {
+	type comp struct {
+		pix    []int
+		x0, y0 int
+		x1, y1 int // exclusive
+	}
 	seen := make([]bool, w*h)
-	var stack, comp []int
+	var stack []int
+	var comps []comp
 	for i, v := range ink {
 		if !v || seen[i] {
 			continue
 		}
-		comp = comp[:0]
+		c := comp{x0: w, y0: h}
 		stack = append(stack[:0], i)
 		seen[i] = true
 		for len(stack) > 0 {
 			p := stack[len(stack)-1]
 			stack = stack[:len(stack)-1]
-			comp = append(comp, p)
+			c.pix = append(c.pix, p)
 			px, py := p%w, p/w
+			c.x0, c.y0 = min(c.x0, px), min(c.y0, py)
+			c.x1, c.y1 = max(c.x1, px+1), max(c.y1, py+1)
 			for dy := -1; dy <= 1; dy++ {
 				for dx := -1; dx <= 1; dx++ {
 					nx, ny := px+dx, py+dy
@@ -172,8 +189,50 @@ func despeckleInk(ink []bool, w, h, maxSize int) {
 				}
 			}
 		}
-		if len(comp) <= maxSize {
-			for _, p := range comp {
+		comps = append(comps, c)
+	}
+	// the letter body's height: the median height of components
+	// too big to be specks
+	var heights []int
+	for _, c := range comps {
+		if len(c.pix) > maxSize {
+			heights = append(heights, c.y1-c.y0)
+		}
+	}
+	body := 0
+	if len(heights) > 0 {
+		slices.Sort(heights)
+		body = heights[len(heights)/2]
+	}
+	isSpot := func(c comp) bool {
+		if len(c.pix) <= maxSize {
+			return true
+		}
+		if body == 0 {
+			return false
+		}
+		cw, ch := c.x1-c.x0, c.y1-c.y0
+		// a filled blob no bigger than a letter's body
+		if cw*5 > body*3 || ch*5 > body*3 || len(c.pix)*20 < cw*ch*9 {
+			return false
+		}
+		// standing a letter-height clear of any text: the gap
+		// to the nearest component that is not itself a speck
+		for _, o := range comps {
+			if len(o.pix) <= maxSize || o.x0 == c.x0 && o.y0 == c.y0 {
+				continue
+			}
+			gapX := max(o.x0-c.x1, c.x0-o.x1)
+			gapY := max(o.y0-c.y1, c.y0-o.y1)
+			if gapX <= body && gapY <= body {
+				return false // close to text: punctuation, a diacritic, a letter part
+			}
+		}
+		return true
+	}
+	for _, c := range comps {
+		if isSpot(c) {
+			for _, p := range c.pix {
 				ink[p] = false
 			}
 		}

@@ -57,7 +57,21 @@ func (y yieldingOCR) HOCR(ctx context.Context, img image.Image) (string, error) 
 }
 
 func (y yieldingOCR) HOCRAt(ctx context.Context, img image.Image, dpi float64) (string, error) {
-	return y.o.HOCRWithOptions(ctx, img, &tompouce.Options{DPI: dpi, Yield: ocrYield})
+	page, err := y.readStructured(ctx, img, dpi, nil)
+	if err != nil {
+		return "", err
+	}
+	return page.HOCR(), nil
+}
+
+// readStructured is the page read through tompouce's structured
+// API: alternatives per word and the script's lexicon biasing the
+// decoder (ocr_structured.go), yielding per line as HOCRAt does.
+func (y yieldingOCR) readStructured(ctx context.Context, img image.Image, dpi float64, lexicon []string) (*tompouce.Page, error) {
+	return y.o.Read(ctx, img, &tompouce.Options{
+		DPI: dpi, Yield: ocrYield,
+		Alternatives: ocrAlternatives, Lexicon: lexicon,
+	})
 }
 
 var ocrYieldLast atomic.Int64 // when ocrYield last turned (UnixNano)

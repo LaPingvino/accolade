@@ -121,7 +121,7 @@ func TestPreferencesOCR(t *testing.T) {
 	if len(left) != 1 || filepath.Base(left[0]) != "keep.txt" {
 		t.Errorf("left in the folder: %v", left)
 	}
-	if _, ok := ocrCached("k"); ok {
+	if _, ok := ocrCached("k", ".hocr"); ok {
 		t.Error("a page kept in memory is still read from it")
 	}
 

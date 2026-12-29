@@ -193,7 +193,7 @@ func (rr receivedReader) readPDF(ctx context.Context, f *receivedFile) error {
 	}
 	if ocr, done := pdfOCR(""); ocr != nil && !rr.noOCR {
 		defer done()
-		opts.OCR = screenplayOCR{ocr: ocr, scenes: scenes, english: slices.Equal(scenes, englishScenes)}
+		opts.OCR = &screenplayOCR{ocr: ocr, scenes: scenes, english: slices.Equal(scenes, englishScenes)}
 	}
 	sp, sets, printed, err := pdfin.ReadPages(file, st.Size(), opts)
 	if err != nil {

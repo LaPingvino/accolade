@@ -7,7 +7,7 @@ require (
 	github.com/BurntSushi/toml v1.6.0
 	github.com/LaPingvino/lexington v1.86.0
 	github.com/LaPingvino/quickshare v0.0.0-20261221013531-91d43955b356
-	github.com/LaPingvino/tompouce v0.9.0
+	github.com/LaPingvino/tompouce v0.10.0
 	github.com/coder/websocket v1.8.15
 	github.com/gdamore/tcell/v2 v2.9.0
 	github.com/pion/logging v0.2.4

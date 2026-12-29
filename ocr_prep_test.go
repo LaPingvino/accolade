@@ -123,3 +123,45 @@ func TestPreprocessScanBlank(t *testing.T) {
 		t.Errorf("blank page changed: %T", got)
 	}
 }
+
+// Spot prediction: a filled blob of letter-body size standing
+// clear of text is a spot; the same blob beside a letter, a
+// period on the baseline and a dot over a stem are punctuation
+// and letter parts, and stand.
+func TestDespeckleSpots(t *testing.T) {
+	w, h := 1200, 800
+	img := image.NewGray(image.Rect(0, 0, w, h))
+	for i := range img.Pix {
+		img.Pix[i] = 255
+	}
+	bar := func(x, y, bw, bh int) {
+		for yy := y; yy < y+bh; yy++ {
+			for xx := x; xx < x+bw; xx++ {
+				img.SetGray(xx, yy, color.Gray{0})
+			}
+		}
+	}
+	for line := 0; line < 6; line++ { // letter-height bars, 40px
+		for word := 0; word < 5; word++ {
+			bar(200+word*150, 150+line*100, 90, 40)
+		}
+	}
+	bar(100, 100, 20, 20)  // isolated spot, far from text
+	bar(1050, 700, 18, 18) // isolated spot below the text
+	bar(294, 180, 10, 10)  // a period, beside its word
+	bar(320, 130, 10, 10)  // a dot over a stem's place, close above
+	bar(900, 150, 20, 20)  // a blob beside text: kept, could be punctuation
+	clean := preprocessScan(img, 300)
+	inkAt := func(x, y int) bool {
+		return color.GrayModel.Convert(clean.At(x, y)).(color.Gray).Y < 128
+	}
+	if inkAt(110, 110) || inkAt(1059, 709) {
+		t.Errorf("isolated spots survived cleaning")
+	}
+	if !inkAt(299, 185) || !inkAt(325, 135) || !inkAt(910, 160) {
+		t.Errorf("punctuation or near-text blob eaten by cleaning")
+	}
+	if !inkAt(245, 170) {
+		t.Errorf("text eaten by cleaning")
+	}
+}

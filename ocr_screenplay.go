@@ -11,37 +11,63 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/LaPingvino/inquire/pdfread"
+	"github.com/LaPingvino/tompouce"
 )
 
-// screenplayOCR wraps an OCR reading a screenplay: hOCR in, the same
-// hOCR out with the readings screenplay grammar settles corrected.
+// screenplayOCR wraps an OCR reading a screenplay: the readings
+// screenplay grammar settles, corrected.
 //
-// Tesseract's hOCR gives each word's box and confidence (x_wconf) but
-// no list of alternatives — those exist only behind its C API's choice
-// iterator, which the CLI integration (pdfread.Tesseract) cannot reach.
-// What we have is still strong in known context: a slugline's time is
-// one of a closed set, its dash is a dash however many strokes OCR saw,
-// a transition ends in TO:, an extension is (V.O.) and kin. A word is
+// The built-in reader is read structured (ocr_structured.go): each
+// word's box, confidence, alternative readings and character
+// confidences, decoded with a lexicon — the screenplay's closed
+// vocabulary, and the character names and locations harvested from
+// the pages read so far. Tesseract's hOCR gives box and confidence
+// (x_wconf) but no alternatives — those exist only behind its C
+// API's choice iterator, which the CLI integration cannot reach —
+// so its pages are corrected from hOCR as before. Either way the
+// evidence is strong in known context: a slugline's time is one of
+// a closed set, its dash is a dash however many strokes OCR saw, a
+// transition ends in TO:, an extension is (V.O.) and kin. A word is
 // corrected only where the context is that strong and the evidence
-// agrees: low confidence, a small edit from a grammar word, or a box
-// whose width fits another grammar word far better than the reading
-// (DAY read as LATER still sits in a three-letter box). Free action and
-// dialogue are never corrected into grammar words. The cache keeps the
-// OCR's own output; this sits outside it, so cached pages are
-// corrected too, and a better grammar later re-reads them.
+// agrees: an alternative reading that is the grammar word, low
+// confidence, a small edit from a grammar word, or a box whose
+// width fits another grammar word far better than the reading
+// (DAY read as LATER still sits in a three-letter box). Free action
+// and dialogue are never corrected into grammar words. The cache
+// keeps the OCR's own output; this sits outside it, so cached
+// pages are corrected too, and a better grammar later re-reads
+// them. One screenplayOCR reads one script: its harvested lexicon
+// is that script's.
 type screenplayOCR struct {
 	ocr     pdfread.OCR
 	scenes  []string // scene heading words ("INT", "EXT"); nil: English
 	english bool     // the closed sets below are English's
+
+	mu      sync.Mutex
+	seen    map[string]int // harvested words and their sightings
+	lexicon []string       // harvested words seen twice, for decoding
+	names   map[string]bool
 }
 
-func (s screenplayOCR) HOCR(ctx context.Context, img image.Image) (string, error) {
+func (s *screenplayOCR) HOCR(ctx context.Context, img image.Image) (string, error) {
 	return s.HOCRAt(ctx, img, 0)
 }
 
-func (s screenplayOCR) HOCRAt(ctx context.Context, img image.Image, dpi float64) (string, error) {
+func (s *screenplayOCR) HOCRAt(ctx context.Context, img image.Image, dpi float64) (string, error) {
+	if r, ok := s.ocr.(structuredPageOCR); ok {
+		page, structured, err := r.readPage(ctx, img, dpi, s.decodeLexicon())
+		if err != nil {
+			return "", err
+		}
+		if structured {
+			s.correctPage(page)
+			s.harvest(page)
+			return page.HOCR(), nil
+		}
+	}
 	var h string
 	var err error
 	if r, ok := s.ocr.(pdfread.ResolutionOCR); ok && dpi > 0 {
@@ -55,14 +81,167 @@ func (s screenplayOCR) HOCRAt(ctx context.Context, img image.Image, dpi float64)
 	return s.correct(h), nil
 }
 
+// decodeLexicon is the vocabulary the next page is decoded with:
+// the screenplay's closed sets (slugline times, transitions,
+// extensions, scene words) and the names and locations harvested
+// from the pages before it. English's sets only for English; a
+// harvested name is a name in any language.
+func (s *screenplayOCR) decodeLexicon() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	words := slices.Clone(s.lexicon)
+	if s.english {
+		words = append(words, sluglineTimes...)
+		words = append(words, transitionWords...)
+		words = append(words, "INT", "EXT", "EST", "REVISED", "CONT'D")
+	}
+	slices.Sort(words)
+	return slices.Compact(words)
+}
+
+// harvest learns the script's names and locations from a page
+// just read: character cues (a short all-caps line at cue indent)
+// and slugline locations. A word seen twice joins the lexicon the
+// following pages are decoded with — once could be a misreading
+// the lexicon would then teach the decoder.
+func (s *screenplayOCR) harvest(page *tompouce.Page) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.seen == nil {
+		s.seen, s.names = map[string]int{}, map[string]bool{}
+	}
+	width := float64(page.Bounds.Dx())
+	for _, line := range page.Lines() {
+		words := line.Words
+		if len(words) == 0 {
+			continue
+		}
+		ws := make([]hocrWordAt, len(words))
+		for i, w := range words {
+			ws[i] = hocrWordAt{text: w.Text, conf: int(w.Confidence * 100)}
+		}
+		switch {
+		case s.isSlugline(ws):
+			at := s.sluglineStart(ws)
+			for _, w := range words[at+1:] {
+				if isDashWord(w.Text) {
+					break
+				}
+				s.sighting(w.Text, w.Confidence)
+			}
+		case len(words) <= 3 && width > 0 && float64(line.Box.Min.X-page.Bounds.Min.X) > 0.32*width:
+			for _, w := range words {
+				s.sighting(w.Text, w.Confidence)
+			}
+		}
+	}
+}
+
+// sighting counts one harvested word, if it is shaped like a name
+// or location: all caps, letters and apostrophes, read surely.
+func (s *screenplayOCR) sighting(text string, conf float64) {
+	word := strings.Trim(text, ".,:;()[]\"'‘’“”")
+	if conf < 0.7 || len([]rune(word)) < 3 || word != strings.ToUpper(word) {
+		return
+	}
+	for _, r := range word {
+		if !(r >= 'A' && r <= 'Z' || r == '\'' || r == '-') {
+			return
+		}
+	}
+	if s.english && (contains(sluglineTimes, word) || contains(transitionWords, word)) {
+		return
+	}
+	s.seen[word]++
+	if s.seen[word] == 2 && len(s.lexicon) < 200 {
+		s.lexicon = append(s.lexicon, word)
+		s.names[word] = true
+	}
+}
+
+// correctPage rewrites a structured page's words where grammar
+// settles them, from the full evidence: alternatives and
+// character confidences ride along in hocrWordAt.
+func (s *screenplayOCR) correctPage(page *tompouce.Page) {
+	var flat []*tompouce.Word
+	var lines [][]hocrWordAt
+	for ri := range page.Regions {
+		for li := range page.Regions[ri].Lines {
+			line := &page.Regions[ri].Lines[li]
+			var ws []hocrWordAt
+			for wi := range line.Words {
+				w := &line.Words[wi]
+				if strings.TrimSpace(w.Text) == "" {
+					continue
+				}
+				at := hocrWordAt{
+					start: len(flat), end: len(flat),
+					x0: float64(w.Box.Min.X), x1: float64(w.Box.Max.X),
+					conf: int(w.Confidence*100 + 0.5), text: w.Text,
+					minChar: -1,
+				}
+				for _, alt := range w.Alternatives {
+					at.alts = append(at.alts, wordAlt{alt.Text, int(alt.Confidence*100 + 0.5)})
+				}
+				for _, c := range w.Chars {
+					if cc := int(c.Confidence*100 + 0.5); at.minChar < 0 || cc < at.minChar {
+						at.minChar = cc
+					}
+				}
+				flat = append(flat, w)
+				ws = append(ws, at)
+			}
+			if len(ws) > 0 {
+				lines = append(lines, ws)
+			}
+		}
+	}
+	byStart := map[int]string{}
+	for _, line := range lines {
+		for _, e := range s.correctLine(line) {
+			byStart[e.start] = e.text
+		}
+	}
+	for i, text := range byStart {
+		flat[i].Text = text
+	}
+}
+
 // hocrWordAt is one word of hOCR: where its text sits in the document
 // (for rewriting), its box, and Tesseract's confidence in it (0-100,
 // -1 when the OCR gave none, as the built-in one may not).
 type hocrWordAt struct {
-	start, end int // of the word's text in the hOCR
+	start, end int // of the word's text in the hOCR (structured: its index)
 	x0, x1     float64
 	conf       int
 	text       string
+	alts       []wordAlt // alternative readings, structured OCR only
+	minChar    int       // least character confidence, -1 unknown
+}
+
+// wordAlt is an alternative reading of a word and its confidence.
+type wordAlt struct {
+	text string
+	conf int
+}
+
+// altIn is the word's alternative reading that stands in set, if
+// the decoder itself ranked one there: the image evidence for a
+// grammar word, not an edit distance's guess. The reading must be
+// unsure and the alternative a near neighbour of it, so a stray
+// alternative never rewrites a sure word.
+func (w hocrWordAt) altIn(set []string) (string, bool) {
+	if w.conf >= 95 {
+		return "", false
+	}
+	primary := strings.ToUpper(strings.Trim(w.text, ".,:;"))
+	for _, alt := range w.alts {
+		word := strings.ToUpper(strings.Trim(alt.text, ".,:;"))
+		if contains(set, word) && editDistance(primary, word) <= 2 {
+			return word, true
+		}
+	}
+	return "", false
 }
 
 var (
@@ -72,7 +251,7 @@ var (
 )
 
 // correct rewrites the words of h that screenplay grammar settles.
-func (s screenplayOCR) correct(h string) string {
+func (s *screenplayOCR) correct(h string) string {
 	lines := hocrLinesOf(h)
 	type edit struct {
 		start, end int
@@ -128,14 +307,14 @@ func hocrLinesOf(h string) [][]hocrWordAt {
 		}
 		x0, _ := strconv.ParseFloat(h[m[2]:m[3]], 64)
 		x1, _ := strconv.ParseFloat(h[m[4]:m[5]], 64)
-		lines[n-1] = append(lines[n-1], hocrWordAt{m[8], m[9], x0, x1, conf, text})
+		lines[n-1] = append(lines[n-1], hocrWordAt{start: m[8], end: m[9], x0: x0, x1: x1, conf: conf, text: text, minChar: -1})
 	}
 	return lines
 }
 
 // correctLine is the corrections of one line: its words rewritten where
 // grammar settles them (start/end/text of the replacement).
-func (s screenplayOCR) correctLine(ws []hocrWordAt) []hocrWordAt {
+func (s *screenplayOCR) correctLine(ws []hocrWordAt) []hocrWordAt {
 	if len(ws) == 0 {
 		return nil
 	}
@@ -151,6 +330,13 @@ func (s screenplayOCR) correctLine(ws []hocrWordAt) []hocrWordAt {
 	for _, w := range ws {
 		if m := ageOCR.FindStringSubmatch(w.text); m != nil && w.conf < 95 {
 			fix(w, "("+m[1]+"0s)")
+		} else if w.conf < 95 {
+			for _, alt := range w.alts {
+				if ageSettled.MatchString(alt.text) {
+					fix(w, alt.text)
+					break
+				}
+			}
 		}
 	}
 	if !s.english {
@@ -172,7 +358,8 @@ func (s screenplayOCR) correctLine(ws []hocrWordAt) []hocrWordAt {
 	// is not a word anyone typed (a dash of a slugline or a
 	// transition's colon is grammar, settled above, and stands)
 	for _, w := range ws {
-		if w.conf >= 0 && w.conf < 60 && isJunkWord(w.text) {
+		unsure := w.conf >= 0 && w.conf < 60 || w.minChar >= 0 && w.minChar < 40
+		if unsure && isJunkWord(w.text) {
 			fix(w, "")
 		}
 	}
@@ -180,6 +367,36 @@ func (s screenplayOCR) correctLine(ws []hocrWordAt) []hocrWordAt {
 	for _, w := range ws {
 		if ext, ok := ocrExtensions[strings.ToUpper(w.text)]; ok && w.conf < 95 {
 			fix(w, ext)
+		} else if w.conf < 95 {
+			for _, alt := range w.alts {
+				if ext, ok := ocrExtensions[strings.ToUpper(alt.text)]; ok {
+					fix(w, ext)
+					break
+				}
+				if contains(extensionSet, strings.ToUpper(alt.text)) {
+					fix(w, strings.ToUpper(alt.text))
+					break
+				}
+			}
+		}
+	}
+	// a harvested name or location, read as its near neighbour
+	// with the name itself among the alternatives: the script's
+	// own vocabulary settles it (caps words only — a name in
+	// dialogue is a cue's business, and a lowercase word is prose)
+	if len(s.names) > 0 {
+		for _, w := range ws {
+			word := strings.Trim(w.text, ".,:;")
+			if w.conf >= 95 || word != strings.ToUpper(word) || s.names[word] {
+				continue
+			}
+			for _, alt := range w.alts {
+				name := strings.ToUpper(strings.Trim(alt.text, ".,:;"))
+				if s.names[name] && editDistance(word, name) <= 2 {
+					fix(w, strings.Replace(w.text, word, name, 1))
+					break
+				}
+			}
 		}
 	}
 	return out
@@ -222,7 +439,7 @@ func isRevisedHeader(ws []hocrWordAt) bool {
 }
 
 func fixRevisedHeader(ws []hocrWordAt, fix func(hocrWordAt, string)) {
-	fix(ws[0], "REVISED")
+	fix(ws[0], "REVISED") // shape settled by isRevisedHeader, alternatives or not
 	for _, w := range ws[1:] {
 		if isDashWord(w.text) || w.text == "=" || w.text == "~" {
 			fix(w, "-")
@@ -232,8 +449,14 @@ func fixRevisedHeader(ws []hocrWordAt, fix func(hocrWordAt, string)) {
 
 var ageOCR = regexp.MustCompile(`^\((\d)@s\)$`)
 
+// ageSettled is an age as printed: an alternative reading of
+// exactly this shape settles a mangled one.
+var ageSettled = regexp.MustCompile(`^\(\d0s\)$`)
+
 // ocrExtensions maps a misread extension to the extension: closed,
 // parenthesised, dotted — nothing else looks like that.
+var extensionSet = []string{"(V.O.)", "(O.S.)", "(O.C.)", "(CONT'D)"}
+
 var ocrExtensions = map[string]string{
 	"(V.O)": "(V.O.)", "(V.0.)": "(V.O.)", "(VO.)": "(V.O.)", "(V,O.)": "(V.O.)",
 	"(O.S)": "(O.S.)", "(0.S.)": "(O.S.)", "(OS.)": "(O.S.)", "(O,5.)": "(O.S.)",
@@ -246,14 +469,14 @@ var ocrExtensions = map[string]string{
 // word is a scene word (INT., EXT., EST., I/E, in the script's
 // language), allowing the confusions OCR makes of them (1NT., lNT.,
 // INT without its dot).
-func (s screenplayOCR) isSlugline(ws []hocrWordAt) bool {
+func (s *screenplayOCR) isSlugline(ws []hocrWordAt) bool {
 	return s.sluglineStart(ws) >= 0
 }
 
 // sluglineStart is the index of the scene word: 0, or 1 behind a
 // left-margin scene number standing in the same line ("1 INT.
 // KITCHEN - DAY 1"); -1 when the line starts no scene heading.
-func (s screenplayOCR) sluglineStart(ws []hocrWordAt) int {
+func (s *screenplayOCR) sluglineStart(ws []hocrWordAt) int {
 	if len(ws) > 0 && s.isSceneWord(ws[0].text) {
 		return 0
 	}
@@ -293,7 +516,7 @@ func sceneWordOf(text string, scenes []string, english bool) string {
 	return ""
 }
 
-func (s screenplayOCR) isSceneWord(text string) bool {
+func (s *screenplayOCR) isSceneWord(text string) bool {
 	scenes := s.scenes
 	if len(scenes) == 0 {
 		scenes = englishScenes
@@ -325,7 +548,7 @@ var sluglineTimes = []string{
 	"PRESENT", "EARLIER", "AFTER", "BEFORE",
 }
 
-func (s screenplayOCR) fixSlugline(ws []hocrWordAt, fix func(hocrWordAt, string)) {
+func (s *screenplayOCR) fixSlugline(ws []hocrWordAt, fix func(hocrWordAt, string)) {
 	// INT without its dot, 1NT., lNT and kin: the heading word
 	// itself, confusions combined (no dot and l for I at once)
 	if s.english {
@@ -361,8 +584,13 @@ func (s screenplayOCR) fixSlugline(ws []hocrWordAt, fix func(hocrWordAt, string)
 		}
 		return
 	}
-	// not a grammar word: the nearest one, if the edit is small or
-	// the box fits it and confidence is low
+	// not a grammar word: an alternative that is one settles it;
+	// else the nearest one, if the edit is small or the box fits
+	// it and confidence is low
+	if alt, ok := w.altIn(sluglineTimes); ok {
+		fix(w, alt)
+		return
+	}
 	best, dist := nearest(word, sluglineTimes)
 	switch {
 	case fuzzyOK(word, best, dist, w.conf):
@@ -377,7 +605,7 @@ func (s screenplayOCR) fixSlugline(ws []hocrWordAt, fix func(hocrWordAt, string)
 // fixSluglineDash: every dash of the slugline is one dash, however
 // many strokes OCR counted (—-, -—-, –): "INT. HOUSE - DESK -- DAY"
 // has two, and both are dashes.
-func (s screenplayOCR) fixSluglineDash(ws []hocrWordAt, fix func(hocrWordAt, string)) {
+func (s *screenplayOCR) fixSluglineDash(ws []hocrWordAt, fix func(hocrWordAt, string)) {
 	for i := 1; i+1 < len(ws); i++ {
 		if isDashWord(ws[i].text) {
 			fix(ws[i], "-")
@@ -484,6 +712,16 @@ func fixTransition(ws []hocrWordAt, fix func(hocrWordAt, string)) {
 		word := strings.TrimSuffix(strings.ToUpper(w.text), ":")
 		word = strings.TrimSuffix(word, ".")
 		if contains(transitionWords, word) {
+			continue
+		}
+		if alt, ok := w.altIn(transitionWords); ok {
+			suffix := ""
+			if strings.HasSuffix(w.text, ":") {
+				suffix = ":"
+			} else if strings.HasSuffix(w.text, ".") {
+				suffix = "."
+			}
+			fix(w, alt+suffix)
 			continue
 		}
 		if best, dist := nearest(word, transitionWords); fuzzyOK(word, best, dist, w.conf) {

@@ -40,7 +40,7 @@ func hocrLineOf(words ...string) string {
 
 func correctWords(t *testing.T, line string) string {
 	t.Helper()
-	s := screenplayOCR{english: true}
+	s := &screenplayOCR{english: true}
 	h := s.correct(line)
 	var words []string
 	for _, m := range hocrWordTag.FindAllStringSubmatch(h, -1) {
