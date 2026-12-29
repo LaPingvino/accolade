@@ -100,6 +100,7 @@ type llmSettingsDlg struct {
 	key      *widget.Entry // a password entry: the chosen provider's key
 	keyHint  *bidiLabel
 	ghost    *widget.Select
+	adapt    *widget.Check
 	test     *widget.Button
 	result   *bidiLabel // what Test or Fetch said, or what keeps Save from saving
 	save     *widget.Button
@@ -190,6 +191,10 @@ func (w *MainWindow) newLLMSettingsDialog() *llmSettingsDlg {
 	fyne.SetAccessibleLabel(s.ghost, T("Ghost suggestions"))
 	ghostHint := wrappedLabel(T("Ghost text is a suggestion shown faintly at the cursor while you write; Tab takes it, typing on ignores it. Eager asks often, Subtle asks less often, Off never asks. New from Prompt works in any of them, as long as AI writing help is on."))
 	ghostHint.Importance = widget.LowImportance
+	s.adapt = widget.NewCheck(T("Send adaptation context with suggestions"), func(bool) { s.changed() })
+	s.adapt.Checked = cfg.Adaptation
+	adaptHint := wrappedLabel(T("When you are adapting, a suggestion also sends the source passage linked to the part you are writing (a bounded excerpt, never the whole source) and your adaptation and character notes, so the suggestion follows the source's intention and voices. In a Markdown document it sends the character notes. Off unless you turn it on here."))
+	adaptHint.Importance = widget.LowImportance
 
 	s.test = widget.NewButton(T("Test connection"), s.testConnection)
 	s.result = wrappedLabel("")
@@ -207,7 +212,7 @@ func (w *MainWindow) newLLMSettingsDialog() *llmSettingsDlg {
 		section(T("Model")), s.model,
 		hbox(s.fetch, s.models),
 		section(T("API key")), s.key, s.keyHint,
-		section(T("Ghost suggestions")), s.ghost, ghostHint,
+		section(T("Ghost suggestions")), s.ghost, ghostHint, s.adapt, adaptHint,
 		hbox(s.test),
 		s.result,
 	))
@@ -255,11 +260,12 @@ func (s *llmSettingsDlg) preset() llmPreset {
 // writer asking, on or off, so it is made as an enabled one.
 func (s *llmSettingsDlg) config(asking bool) llmConfig {
 	return llmConfig{
-		Enabled:  s.enabled.Checked || asking,
-		Provider: s.preset().Name,
-		BaseURL:  strings.TrimSpace(s.base.Text),
-		Model:    strings.TrimSpace(s.model.Text),
-		Ghost:    llmGhostValues[max(s.ghost.SelectedIndex(), 0)],
+		Enabled:    s.enabled.Checked || asking,
+		Provider:   s.preset().Name,
+		BaseURL:    strings.TrimSpace(s.base.Text),
+		Model:      strings.TrimSpace(s.model.Text),
+		Ghost:      llmGhostValues[max(s.ghost.SelectedIndex(), 0)],
+		Adaptation: s.adapt != nil && s.adapt.Checked,
 	}
 }
 
@@ -473,6 +479,7 @@ func (s *llmSettingsDlg) saveSettings() {
 	settings.SetString(llmBaseURLPref, cfg.BaseURL)
 	settings.SetString(llmModelPref, cfg.Model)
 	settings.SetString(llmGhostPref, cfg.Ghost)
+	settings.SetBoolean(llmAdaptPref, cfg.Adaptation)
 	if err := settings.Save(); err != nil {
 		s.sayAs(T("The settings could not be saved: %v", err), true)
 		return
@@ -502,6 +509,18 @@ func (s *llmSettingsDlg) close(saved bool) {
 // language, so the ask to the model is the same.
 var llmTemplates = []string{TL("Feature film"), TL("Short film"), TL("TV teaser"), TL("Stage play")}
 
+// llmMarkdownTemplates are New from Prompt's shapes in a Markdown
+// document: prose to draft or novelize from, not a script.
+var llmMarkdownTemplates = []string{TL("Short story"), TL("Novel chapter"), TL("Essay or article"), TL("Outline and notes")}
+
+// llmPromptTemplates is the shape list for the document kind.
+func llmPromptTemplates(markdown bool) []string {
+	if markdown {
+		return llmMarkdownTemplates
+	}
+	return llmTemplates
+}
+
 // llmPromptState is what was typed in New from Prompt, kept while its
 // settings are opened over it and it is made again.
 type llmPromptState struct {
@@ -514,10 +533,11 @@ type llmPromptState struct {
 
 // llmPromptDlg is New from Prompt and its controls.
 type llmPromptDlg struct {
-	w     *MainWindow
-	d     dialog.Dialog
-	cfg   llmConfig
-	ready bool // cfg can be asked (llmUIConfigured)
+	w        *MainWindow
+	markdown bool // the document it was opened from: prose shapes, a Markdown result
+	d        dialog.Dialog
+	cfg      llmConfig
+	ready    bool // cfg can be asked (llmUIConfigured)
 
 	template   *widget.Select
 	premise    *widget.Entry
@@ -549,14 +569,20 @@ func (w *MainWindow) newFromPromptWith(state llmPromptState) {
 
 // newLLMPromptDialog is the dialog for the settings now (not shown).
 func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
-	p := &llmPromptDlg{w: w, cfg: llmConfigFrom(GetSettings())}
+	p := &llmPromptDlg{w: w, markdown: w.markdown, cfg: llmConfigFrom(GetSettings())}
 	var missing string
 	p.ready, missing = llmUIConfigured(p.cfg)
 
-	intro := wrappedLabel(T("Tell the model the story you have in mind. It writes an outline — sections and synopses, as a structure template has them — and the first scene in full. You read and edit them here first; nothing becomes a script until you take them."))
-	p.template = widget.NewSelect(trAll(llmTemplates), func(string) {})
-	fyne.SetAccessibleLabel(p.template, T("Kind of script"))
-	p.template.SetSelectedIndex(min(max(state.template, 0), len(llmTemplates)-1))
+	introText := T("Tell the model the story you have in mind. It writes an outline — sections and synopses, as a structure template has them — and the first scene in full. You read and edit them here first; nothing becomes a script until you take them.")
+	kindLabel := T("Kind of script")
+	if p.markdown {
+		introText = T("Tell the model the piece you have in mind. It writes an outline and an opening in Markdown. You read and edit them here first; nothing becomes a document until you take them.")
+		kindLabel = T("Kind of piece")
+	}
+	intro := wrappedLabel(introText)
+	p.template = widget.NewSelect(trAll(llmPromptTemplates(p.markdown)), func(string) {})
+	fyne.SetAccessibleLabel(p.template, kindLabel)
+	p.template.SetSelectedIndex(min(max(state.template, 0), len(llmPromptTemplates(p.markdown))-1))
 
 	p.premise = widget.NewMultiLineEntry()
 	p.premise.SetPlaceHolder(T("A lighthouse keeper who has not spoken in ten years finds a child washed ashore who knows her name…"))
@@ -572,6 +598,9 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 	fyne.SetAccessibleLabel(p.characters, T("Characters"))
 
 	p.generate = widget.NewButton(T("Generate outline and first scene"), p.generateNow)
+	if p.markdown {
+		p.generate.SetText(T("Generate outline and opening"))
+	}
 	p.generate.Importance = widget.HighImportance
 	p.settings = widget.NewButton(T("Open AI Settings…"), p.openSettings)
 	p.note = wrappedLabel("")
@@ -595,6 +624,9 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 	p.progress.Hide()
 	p.preview = widget.NewMultiLineEntry()
 	p.preview.SetPlaceHolder(T("The outline and first scene appear here, to read and edit before they become a script."))
+	if p.markdown {
+		p.preview.SetPlaceHolder(T("The outline and opening appear here, to read and edit before they become a document."))
+	}
 	p.preview.SetMinRowsVisible(14)
 	p.preview.TextStyle = fyne.TextStyle{Monospace: true}
 	fyne.SetAccessibleLabel(p.preview, T("Outline and first scene"))
@@ -605,21 +637,28 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 	section := func(text string) fyne.CanvasObject {
 		return widget.NewLabelWithStyle(text, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	}
+	outlineLabel := T("Outline and first scene")
+	if p.markdown {
+		outlineLabel = T("Outline and opening")
+	}
 	body := container.NewVScroll(container.NewVBox(
 		intro,
-		section(T("Kind of script")), p.template,
+		section(kindLabel), p.template,
 		section(T("Premise")), p.premise,
 		section(T("Genre")), p.genre,
 		section(T("Characters")), p.characters,
 		hbox(p.generate, p.settings),
 		p.note,
 		p.progress,
-		section(T("Outline and first scene")), p.preview,
+		section(outlineLabel), p.preview,
 		p.result,
 	))
 
 	cancel := widget.NewButton(T("Cancel"), func() { p.close() })
 	p.accept = widget.NewButton(T("Use as New Script"), p.acceptNow)
+	if p.markdown {
+		p.accept.SetText(T("Use as New Document"))
+	}
 	p.accept.Importance = widget.HighImportance
 	p.d = dialog.NewCustomWithoutButtons(T("New from Prompt"), border(nil, w.dialogButtons(cancel, p.accept), nil, nil, body), w.fyneWindow)
 	p.d.Resize(fitDialog(w.fyneWindow, 720, 860))
@@ -694,8 +733,11 @@ func (p *llmPromptDlg) generateNow() {
 	if !p.ready || p.cancel != nil {
 		return
 	}
-	template := llmTemplates[max(p.template.SelectedIndex(), 0)]
+	template := llmPromptTemplates(p.markdown)[max(p.template.SelectedIndex(), 0)]
 	msgs := llmPromptMessages(template, p.premise.Text, p.genre.Text, p.characters.Text)
+	if p.markdown {
+		msgs = llmMarkdownPromptMessages(template, p.premise.Text, p.genre.Text, p.characters.Text)
+	}
 	cfg := p.cfg
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	p.cancel = cancel
@@ -743,6 +785,30 @@ func (p *llmPromptDlg) acceptNow() {
 	w := p.w
 	start := func() {
 		p.close()
+		if p.markdown {
+			defer w.scriptChange()()
+			w.newDocument()
+			w.cancelAutoSave()
+			w.forgetUnsavedSource()
+			w.setMarkdown(true)
+			w.format = fileFormat{}
+			w.textEditor.SetText("")
+			w.currentFile, w.suggestedName, w.suggestedForm = "", "", notBundle
+			w.plainBundle = ""
+			w.setBundle(nil)
+			w.setCarried(nil, "")
+			w.textEditor.Edit(func(b *buffer.Buffer) {
+				b.Group(func() {
+					b.Replace(0, 0, text)
+					b.SetCursor(0, false)
+				})
+			})
+			w.hasChanges = true
+			w.updateTitle()
+			w.fyneWindow.Canvas().Focus(w.textEditor)
+			w.setStatus(T("A new document from your premise: its outline and opening are in, and one Undo takes them out"))
+			return
+		}
 		w.createNewFile(true)
 		w.textEditor.Edit(func(b *buffer.Buffer) {
 			b.Group(func() {
@@ -975,4 +1041,60 @@ func llmUnbold(line string) string {
 		}
 	}
 	return line
+}
+
+// llmMarkdownPromptMessages is New from Prompt's ask in a Markdown
+// document: an outline and an opening in Markdown, to draft or
+// novelize from. The template is llmMarkdownTemplates' English name.
+func llmMarkdownPromptMessages(template, premise, genre, characters string) []llmMessage {
+	shape := "Shape: a short story. Begin with a \"# \" title of your own from the premise, then \"## Outline\" with five to eight \"- \" beats, each one or two concrete sentences saying what happens and what changes; then \"## Opening\" with the first scene written in full as prose, ending on a turn or an image that pulls the rest in. After the opening, beats only."
+	switch strings.ToLower(strings.TrimSpace(template)) {
+	case "novel chapter":
+		shape = "Shape: a novel chapter. Begin with a \"# \" title, then \"## Outline\" with the chapter's beats as \"- \" items and a line on where the chapter sits in the book; then \"## Opening\" with the chapter's first pages written in full as prose, in a settled narrative voice, ending mid-movement. After the opening, beats only."
+	case "essay or article":
+		shape = "Shape: an essay or article. Begin with a \"# \" title, then \"## Outline\" with the argument's steps as \"- \" items, each naming its evidence or example; then \"## Opening\" with the first paragraphs written in full, opening on the concrete case the argument grows from. After the opening, steps only."
+	case "outline and notes":
+		shape = "Shape: an outline with working notes. Begin with a \"# \" title, then \"## Outline\" with \"### \" parts and \"- \" beats under them, then \"## Notes\" with what to research, decide or keep in mind, as \"- \" items. No written-out opening: the outline itself is the draft to work from."
+	}
+	system := "You are a writer helping another writer start a piece. " +
+		"Answer with Markdown text only: no code fences around it, no preamble, no explanation before or after. " +
+		shape + " " +
+		"Use the characters named, with their names as given, and invent only the minor people a scene needs. " +
+		"Keep faith with the premise; where it is silent, choose the concrete over the generic. " +
+		"Write in the language of the premise."
+	if strings.TrimSpace(genre) == "" {
+		genre = "(not specified: choose the genre the premise asks for, and commit to it)"
+	}
+	if strings.TrimSpace(characters) == "" {
+		characters = "(not specified: invent the few people the piece needs, and name them in the outline)"
+	}
+	user := "Kind of piece: " + strings.TrimSpace(template) + "\n" +
+		"Genre: " + strings.TrimSpace(genre) + "\n" +
+		"Characters: " + strings.TrimSpace(characters) + "\n\n" +
+		"Premise:\n" + strings.TrimSpace(premise)
+	return []llmMessage{
+		{Role: "system", Content: system},
+		{Role: "user", Content: user},
+	}
+}
+
+// llmCleanMarkdown is a model's answer as Markdown: a fence around
+// the whole of it taken off, a chat preamble or sign-off dropped.
+// Headings and lists are the document's own and stay.
+func llmCleanMarkdown(s string) string {
+	lines := strings.Split(strings.ReplaceAll(s, "\r\n", "\n"), "\n")
+	if fenced, found := llmFencedLines(lines); found {
+		lines = fenced
+	}
+	lines = llmTrimBlank(lines)
+	for len(lines) > 0 && llmPreambleLine(lines[0]) && !strings.HasPrefix(strings.TrimSpace(lines[0]), "#") {
+		lines = llmTrimBlank(lines[1:])
+	}
+	for len(lines) > 0 && llmSignOffLine(lines[len(lines)-1]) {
+		lines = llmTrimBlank(lines[:len(lines)-1])
+	}
+	if len(lines) == 0 {
+		return ""
+	}
+	return strings.Join(lines, "\n") + "\n"
 }

@@ -465,3 +465,121 @@ func TestLLMGhostDrawn(t *testing.T) {
 		t.Errorf("ghost %q after clearing", e.Ghost)
 	}
 }
+
+// Markdown mode: prose, headings, list items and quotes are
+// continued; code, front matter, comments, tables, definitions and
+// Accolade's end blocks are not.
+func TestLLMMarkdownGhostContext(t *testing.T) {
+	const head = "---\ntitle: Test\n---\n\n# The Harbour\n\n"
+	for _, c := range []struct {
+		name string
+		text string
+		at   int
+		kind string
+	}{
+		{"paragraph", head + "Mara walked down to the", 0, "markdown paragraph"},
+		{"paragraph going on", head + "Mara walked down\nto the water and", 0, "markdown paragraph"},
+		{"heading", head + "## What the tide", 0, "markdown heading"},
+		{"list item", head + "- pack the charts and", 0, "markdown list item"},
+		{"numbered item", head + "1. First we sail", 0, "markdown list item"},
+		{"block quote", head + "> We are such stuff as", 0, "markdown block quote"},
+		{"front matter", "---\ntitle: The Harbour\n---\n\nText", 15, ""},
+		{"code fence", head + "```go\nfmt.Println", 0, ""},
+		{"indented code", head + "    code here", 0, ""},
+		{"comment", head + "<!-- a note to self", 0, ""},
+		{"table row", head + "| Name | Age", 0, ""},
+		{"footnote definition", head + "[^1]: A note about", 0, ""},
+		{"link definition", head + "[harbour]: https://example.org", 0, ""},
+		{"html", head + "<div class=", 0, ""},
+		{"rule", head + "---", 0, ""},
+		{"blank", head + "\n", 0, ""},
+		{"too short", head + "Hi", 0, ""},
+		{"heading marker only", head + "## ", 0, ""},
+		{"list marker only", head + "- ", 0, ""},
+		{"cursor not at the end", head + "Mara walked down to the water", 5, ""},
+		{"notes block", head + "Mara walked.\n\n<!-- Notes\nremember the", 0, ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			cursor := len([]rune(c.text)) - c.at
+			kind, prefix, contextText, ok := llmMarkdownGhostContext(c.text, cursor)
+			if c.kind == "" {
+				if ok {
+					t.Errorf("kind %q prefix %q, want no suggestion", kind, prefix)
+				}
+				return
+			}
+			if !ok || kind != c.kind {
+				t.Fatalf("kind %q ok %v, want %q", kind, ok, c.kind)
+			}
+			if !strings.HasSuffix(contextText, prefix) {
+				t.Errorf("context does not end with the unfinished line:\n%s", contextText)
+			}
+			if strings.Contains(contextText, "title: Test") {
+				t.Errorf("front matter sent:\n%s", contextText)
+			}
+		})
+	}
+
+	text := head + "The boats were in.\n\n```\nsecret code\n```\n\nMara walked down to the"
+	_, _, contextText, ok := llmMarkdownGhostContext(text, len([]rune(text)))
+	if !ok {
+		t.Fatal("no context for a paragraph")
+	}
+	for _, want := range []string{"Section heading: # The Harbour", "The boats were in.", "Mara walked down to the"} {
+		if !strings.Contains(contextText, want) {
+			t.Errorf("context misses %q:\n%s", want, contextText)
+		}
+	}
+	if strings.Contains(contextText, "secret code") {
+		t.Errorf("code sent:\n%s", contextText)
+	}
+	var long strings.Builder
+	long.WriteString("# Title\n\n")
+	for i := 0; i < 100; i++ {
+		fmt.Fprintf(&long, "Paragraph %d goes on at some length here.\n\n", i)
+	}
+	long.WriteString("Mara walked down to the")
+	_, _, contextText, ok = llmMarkdownGhostContext(long.String(), len([]rune(long.String())))
+	if !ok {
+		t.Fatal("no context in a long document")
+	}
+	if n := utf8.RuneCountInString(contextText); n > ghostContextRunes {
+		t.Errorf("context is %d runes, over the %d cap", n, ghostContextRunes)
+	}
+	if strings.Contains(contextText, "Paragraph 0 ") {
+		t.Errorf("context carries the document from its start:\n%s", contextText)
+	}
+}
+
+// A Markdown document asks, shows and takes a suggestion as a
+// screenplay does, with the Markdown ask.
+func TestLLMMarkdownGhostAsksAndAccepts(t *testing.T) {
+	holdUI(t)
+	const doc = "# The Harbour\n\nMara walked down to the"
+	g, e, fake := newGhost(t, doc, llmConfig{Enabled: true, Ghost: "eager", Model: "m"})
+	g.markdownFn = func() bool { return true }
+	fake.reply = " water."
+	g.changed()
+	if _, n := fake.count(); n != 1 {
+		t.Fatalf("%d askings scheduled, want 1", n)
+	}
+	fake.fire(0)
+	waitFor(t, "the suggestion", g.visible)
+	if e.Ghost != " water." {
+		t.Errorf("editor ghost %q, want %q", e.Ghost, " water.")
+	}
+	fake.mu.Lock()
+	msgs := fake.msgs
+	fake.mu.Unlock()
+	if len(msgs) != 2 || !strings.Contains(msgs[0].Content, "Markdown document") ||
+		!strings.Contains(msgs[1].Content, "Continue the unfinished markdown paragraph line") {
+		t.Errorf("messages %+v", msgs)
+	}
+	if !g.accept() || e.Text() != doc+" water." {
+		t.Errorf("accept: text %q", e.Text())
+	}
+	e.Undo()
+	if e.Text() != doc {
+		t.Errorf("one undo left %q", e.Text())
+	}
+}

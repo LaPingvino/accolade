@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/LaPingvino/accolade/internal/editor"
+	"github.com/LaPingvino/inquire/syntax"
 )
 
 // Ghost text: while the writer writes a screenplay, the model (llm.go,
@@ -35,12 +36,15 @@ import (
 //
 // Only dialogue, action and parenthetical lines are continued
 // (llmGhostContext): never a slugline, a character cue, a transition
-// or the title page, where a wrong guess is a wrong element, and
-// never a Markdown document. What is sent is bounded — the scene
-// heading, the cast, the last few dozen lines and the unfinished
-// line — never the whole script. A failure is silent: no suggestion,
-// no message; the writer who wants to know why looks at the model
-// settings, where the test button answers.
+// or the title page, where a wrong guess is a wrong element. In a
+// Markdown document (llmMarkdownGhostContext) prose paragraphs,
+// headings, list items and block quotes are continued, never code,
+// front matter, comments, tables or the notes and character blocks
+// Accolade keeps at the document's end. What is sent is bounded —
+// the scene or section heading, the cast, the last few dozen lines
+// and the unfinished line — never the whole document. A failure is
+// silent: no suggestion, no message; the writer who wants to know
+// why looks at the model settings, where the test button answers.
 
 const (
 	// eagerGhostPause is the pause in writing before an eager
@@ -70,6 +74,9 @@ type llmGhost struct {
 	markdownFn func() bool
 	statusFn   func(string)
 	startsFn   func() []string
+	// adaptFn prepares the adaptation context (llm_adapt.go) for a
+	// request; nil reads the window's
+	adaptFn func(text string, cursor int) string
 
 	// chat asks the model; nil is newLLMClient(cfg).chat.
 	chat func(ctx context.Context, cfg llmConfig, msgs []llmMessage, maxTokens int) (string, error)
@@ -132,7 +139,7 @@ func (g *llmGhost) changed() {
 		return
 	}
 	e := g.editor()
-	if e == nil || g.isMarkdown() || e.SelectedText() != "" {
+	if e == nil || e.SelectedText() != "" {
 		g.clear()
 		return
 	}
@@ -141,7 +148,7 @@ func (g *llmGhost) changed() {
 		g.clear()
 		return
 	}
-	kind, prefix, contextText, ok := llmGhostContextIn(e.Text(), e.CursorOffset(), g.sceneStarts())
+	kind, prefix, contextText, ok := g.contextIn(e.Text(), e.CursorOffset())
 	if !ok || editor.RTL(prefix) {
 		// a right-to-left line's continuation is not drawn (ghost.go),
 		// so it is not offered either: Tab must never take what the
@@ -207,6 +214,28 @@ func (g *llmGhost) isMarkdown() bool {
 	return g.w != nil && g.w.markdown
 }
 
+// contextIn is what may be asked about the cursor's line, in the
+// document kind the host says: a screenplay's elements, or a
+// Markdown document's prose.
+func (g *llmGhost) contextIn(text string, cursor int) (kind, prefix, contextText string, ok bool) {
+	if g.isMarkdown() {
+		return llmMarkdownGhostContext(text, cursor)
+	}
+	return llmGhostContextIn(text, cursor, g.sceneStarts())
+}
+
+// adaptPrep is the adaptation context for a request, the host's
+// preparation or the window's; "" without a host that has one.
+func (g *llmGhost) adaptPrep(text string, cursor int) string {
+	if g.adaptFn != nil {
+		return g.adaptFn(text, cursor)
+	}
+	if g.w != nil {
+		return g.w.llmAdaptPrep(text, cursor)
+	}
+	return ""
+}
+
 func (g *llmGhost) sayStatus(s string) {
 	if g.statusFn != nil {
 		g.statusFn(s)
@@ -224,7 +253,7 @@ func (g *llmGhost) request(gen uint64, cfg llmConfig, kind, prefix, contextText 
 	if e == nil || e.CursorOffset() != at {
 		return
 	}
-	if _, now, _, ok := llmGhostContextIn(e.Text(), at, g.sceneStarts()); !ok || now != prefix {
+	if _, now, _, ok := g.contextIn(e.Text(), at); !ok || now != prefix {
 		return
 	}
 	g.mu.Lock()
@@ -237,12 +266,32 @@ func (g *llmGhost) request(gen uint64, cfg llmConfig, kind, prefix, contextText 
 	g.stop = nil
 	g.mu.Unlock()
 
-	msgs := []llmMessage{
-		{Role: "system", Content: "You continue a screenplay element in Fountain format. " +
+	if cfg.Adaptation {
+		if prep := g.adaptPrep(e.Text(), at); prep != "" {
+			contextText += prep
+		}
+	}
+	system := "You continue a screenplay element in Fountain format. " +
+		"Output only the continuation of the last, unfinished line: do not repeat what is " +
+		"already written, no quotes around it, no explanation, no line breaks, no new " +
+		"element, no character name. Keep the voice, tense and language of the script, " +
+		"and stop at a natural end of the thought, in at most about twenty words."
+	if strings.HasPrefix(kind, "markdown ") {
+		system = "You continue a line of a Markdown document. " +
 			"Output only the continuation of the last, unfinished line: do not repeat what is " +
 			"already written, no quotes around it, no explanation, no line breaks, no new " +
-			"element, no character name. Keep the voice, tense and language of the script, " +
-			"and stop at a natural end of the thought, in at most about twenty words."},
+			"heading, list item or paragraph, and no Markdown markers of your own — plain " +
+			"words that follow on from the line as written. Keep the voice, tense and " +
+			"language of the document, and stop at a natural end of the thought, in at " +
+			"most about twenty words."
+	}
+	if strings.Contains(contextText, "Adaptation context") {
+		system += " An adaptation context follows the text: let the source passage " +
+			"and the notes steer the continuation — its intention, people and voice — " +
+			"without copying the source's words."
+	}
+	msgs := []llmMessage{
+		{Role: "system", Content: system},
 		{Role: "user", Content: contextText + "\n\nContinue the unfinished " + kind +
 			" line above. Output only the words that come next."},
 	}
@@ -306,7 +355,7 @@ func (g *llmGhost) accept() bool {
 		g.clear()
 		return false
 	}
-	if _, now, _, ok := llmGhostContextIn(e.Text(), at, g.sceneStarts()); !ok || now != prefix {
+	if _, now, _, ok := g.contextIn(e.Text(), at); !ok || now != prefix {
 		g.clear()
 		return false
 	}
@@ -468,6 +517,98 @@ func llmGhostContextIn(text string, cursor int, starts []string) (kind, prefix, 
 	soFar := strings.Join(append(prev, prefix), "\n")
 	// the lines are cut from the front, at a line's start, so the
 	// unfinished line and what leads into it always survive whole
+	for utf8.RuneCountInString(b.String())+utf8.RuneCountInString(soFar) > ghostContextRunes {
+		i := strings.Index(soFar, "\n")
+		if i < 0 {
+			break
+		}
+		soFar = soFar[i+1:]
+	}
+	b.WriteString(soFar)
+	return kind, prefix, b.String(), true
+}
+
+// llmMarkdownGhostContext is llmGhostContext for a Markdown
+// document: kind is "markdown paragraph", "markdown heading",
+// "markdown list item" or "markdown block quote". The line kinds
+// are the editor's own classification (syntax.ClassifyMarkdown), so
+// code, front matter, comments and rules are never continued, and
+// neither are tables, footnote and link definitions, HTML, or the
+// notes and character blocks at the document's end
+// (markdownEndByte), where a guess would write into Accolade's own
+// keeping. The context names the section heading above and carries
+// the prose lines before — code, front matter and comments left
+// out — bounded as a screenplay's is.
+func llmMarkdownGhostContext(text string, cursor int) (kind, prefix, contextText string, ok bool) {
+	runes := []rune(text)
+	cursor = min(max(cursor, 0), len(runes))
+	start, end := lineBounds(runes, cursor)
+	if cursor != end {
+		return "", "", "", false
+	}
+	if len(string(runes[:cursor])) >= markdownEndByte(text) && markdownEndByte(text) < len(text) {
+		return "", "", "", false // in the notes or character block
+	}
+	prefix = string(runes[start:end])
+	trimmed := strings.TrimSpace(prefix)
+	if utf8.RuneCountInString(trimmed) < 3 {
+		return "", "", "", false
+	}
+	lines := strings.Split(text, "\n")
+	kinds := syntax.ClassifyMarkdown(lines)
+	line := strings.Count(string(runes[:start]), "\n")
+	if line >= len(kinds) {
+		return "", "", "", false
+	}
+	switch kinds[line] {
+	case syntax.Action:
+		kind = "markdown paragraph"
+	case syntax.MdHeading:
+		kind = "markdown heading"
+		if utf8.RuneCountInString(strings.TrimSpace(strings.TrimLeft(trimmed, "#"))) < 3 {
+			return "", "", "", false
+		}
+	case syntax.MdListItem:
+		kind = "markdown list item"
+	case syntax.MdQuote:
+		kind = "markdown block quote"
+	default:
+		return "", "", "", false
+	}
+	if kind != "markdown heading" {
+		// the words themselves, past a list or quote mark
+		words := trimmed
+		if m := listMarker.FindStringSubmatch(prefix); m != nil {
+			words = strings.TrimSpace(prefix[len(m[0]):])
+		}
+		if utf8.RuneCountInString(words) < 3 {
+			return "", "", "", false
+		}
+	}
+	switch {
+	case strings.HasPrefix(trimmed, "|"), // a table row
+		strings.HasPrefix(trimmed, "<"), // HTML
+		strings.HasPrefix(trimmed, "["), // a footnote or link definition, a citation
+		strings.HasPrefix(trimmed, "!["):
+		return "", "", "", false
+	}
+
+	var b strings.Builder
+	for i := line - 1; i >= 0; i-- {
+		if kinds[i] == syntax.MdHeading {
+			b.WriteString("Section heading: " + strings.TrimSpace(lines[i]) + "\n")
+			break
+		}
+	}
+	b.WriteString("\nMarkdown document so far, its last line unfinished:\n")
+	var prev []string
+	for i := max(0, line-ghostContextLines); i < line; i++ {
+		switch kinds[i] {
+		case syntax.Action, syntax.MdHeading, syntax.MdListItem, syntax.MdQuote, syntax.Empty:
+			prev = append(prev, lines[i])
+		}
+	}
+	soFar := strings.Join(append(prev, prefix), "\n")
 	for utf8.RuneCountInString(b.String())+utf8.RuneCountInString(soFar) > ghostContextRunes {
 		i := strings.Index(soFar, "\n")
 		if i < 0 {

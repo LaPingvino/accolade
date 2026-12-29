@@ -12,11 +12,13 @@ One kind of connection works with many providers: an OpenAI-compatible address. 
 
 ## Suggestions while writing
 
-With AI writing help on, a dimmed suggestion can appear after the cursor while you write dialogue, action or a parenthetical. **Tab** takes it, **Escape** puts it away, and typing replaces it. Scene headings and character names keep Accolade's own instant completion; the model is only asked where that has nothing to give. Suggestions can be eager, subtle (only after a longer pause, on a longer line) or off. If the provider does not answer, nothing interrupts your writing.
+With AI writing help on, a dimmed suggestion can appear after the cursor while you write dialogue, action or a parenthetical — or, in a Markdown document, a prose paragraph, heading, list item or block quote. **Tab** takes it, **Escape** puts it away, and typing replaces it. Scene headings and character names keep Accolade's own instant completion; the model is only asked where that has nothing to give. In Markdown, code, front matter, comments and tables are never continued. Suggestions can be eager, subtle (only after a longer pause, on a longer line) or off. If the provider does not answer, nothing interrupts your writing.
+
+When you are adapting, **Send adaptation context with suggestions** (in the AI settings, off unless you turn it on) also sends the source passage linked to the part you are writing — a bounded excerpt, never the whole source — and your adaptation and character notes, so the suggestion follows the source's intention and voices instead of inventing past it. In a Markdown document it sends the character notes, for drafting and novelizing.
 
 ## New from a Prompt
 
-File > New from a Prompt… starts a screenplay from a premise: pick a shape (feature, short, TV teaser, stage play), say the premise, genre and characters, and the model drafts an outline and a first scene in Fountain. You see it first, can edit it, and it becomes your script only when you accept it — one Undo takes it back.
+File > New from a Prompt… starts a screenplay from a premise: pick a shape (feature, short, TV teaser, stage play), say the premise, genre and characters, and the model drafts an outline and a first scene in Fountain. From a Markdown document it starts prose instead: a short story, novel chapter, essay or outline, drafted as an outline and opening in Markdown. Either way you see it first, can edit it, and it becomes your document only when you accept it — one Undo takes it back.
 
 ## A model on your own machine
 

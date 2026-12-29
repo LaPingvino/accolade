@@ -43,6 +43,7 @@ const (
 	llmBaseURLPref  = "llm-base-url"
 	llmModelPref    = "llm-model"
 	llmGhostPref    = "llm-ghost"
+	llmAdaptPref    = "llm-adaptation-context"
 )
 
 // llmPreset is a model server Accolade knows by name: where it
@@ -73,6 +74,9 @@ type llmConfig struct {
 	BaseURL  string
 	Model    string
 	Ghost    string
+	// Adaptation sends the linked source passage and the adaptation
+	// and character notes with ghost suggestions (llm_adapt.go)
+	Adaptation bool
 }
 
 // llmConfigFrom reads the model settings, with the defaults a writer
@@ -85,6 +89,7 @@ func llmConfigFrom(s *Settings) llmConfig {
 	c := llmConfig{Provider: "Ollama", Ghost: "eager"}
 	if s != nil {
 		c.Enabled = s.GetBoolean(llmEnabledPref)
+		c.Adaptation = s.GetBoolean(llmAdaptPref)
 		if v := strings.TrimSpace(s.GetString(llmProviderPref)); v != "" {
 			c.Provider = v
 		}

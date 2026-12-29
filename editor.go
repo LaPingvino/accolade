@@ -50,7 +50,7 @@ func newScriptEditor(w *MainWindow) *editor.ScriptEditor {
 		if (w == nil || !w.markdown) && tab.tab(e) { // names and headings: a screenplay's
 			return true
 		}
-		if w != nil && !w.markdown && w.llm != nil && w.llm.accept() { // AI ghost text, when no list is open
+		if w != nil && w.llm != nil && w.llm.accept() { // AI ghost text, when no list is open
 			return true
 		}
 		return flowTab(w) // the Final Draft flow (keyflow.go)
