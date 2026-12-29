@@ -73,6 +73,10 @@ func llmUIConfigured(cfg llmConfig) (bool, string) {
 		return false, T("No provider address is set. Choose a provider in the AI settings.")
 	case strings.TrimSpace(cfg.Model) == "":
 		return false, T("No model is chosen yet. Fetch the provider's models in the AI settings, or type a model's name there.")
+	case cfg.Capability == "base":
+		return false, T("%s does not follow instructions (the viability check in the AI settings found a completion-only model), so it cannot write an outline from a prompt. Ghost suggestions still use it, by raw completion. Choose an instruct model for this.", cfg.Model)
+	case cfg.Capability == "unusable":
+		return false, T("%s did not pass the viability check in the AI settings: it neither follows instructions nor continues a line cleanly. Choose another model.", cfg.Model)
 	}
 	if p, ok := llmPresetNamed(cfg.Provider); ok && p.NeedsKey && llmKeyGet(cfg.Provider) == "" {
 		return false, T("%s needs an API key. Put yours in the AI settings; it is kept apart from settings.json.", cfg.Provider)
@@ -312,7 +316,11 @@ func (s *llmSettingsDlg) chooseProvider() {
 	p := s.preset()
 	s.seq++ // an ask to the old provider no longer fills this dialog
 	s.filling = true
-	s.base.SetText(p.BaseURL)
+	base := p.BaseURL
+	if p.Name == llmLocalProvider && base == "" {
+		base = llmLocalShared.BaseURL() // the running local server's address
+	}
+	s.base.SetText(base)
 	if key, ok := s.keys[p.Name]; ok {
 		s.key.SetText(key)
 	} else {
@@ -430,9 +438,21 @@ func (s *llmSettingsDlg) fetchModels() {
 
 // testConnection asks the provider whether it answers as chosen.
 func (s *llmSettingsDlg) testConnection() {
+	var class string
 	s.ask(T("Testing the connection…"),
 		func(ctx context.Context, cfg llmConfig) error {
-			return newLLMClient(cfg).test(ctx)
+			client := newLLMClient(cfg)
+			if err := client.test(ctx); err != nil {
+				return err
+			}
+			if cfg.Model == "" {
+				return nil
+			}
+			// viability: does this model follow instructions,
+			// or only continue text? (llm.go probe)
+			var err error
+			class, err = client.probe(ctx)
+			return err
 		},
 		func(cfg llmConfig, err error) {
 			if err != nil {
@@ -443,7 +463,19 @@ func (s *llmSettingsDlg) testConnection() {
 				s.say(T("The connection works: %s answered. Choose a model before turning AI writing help on.", cfg.Provider))
 				return
 			}
-			s.say(T("The connection works: %s answered, with %s as the model.", cfg.Provider, cfg.Model))
+			if class != "" {
+				settings := GetSettings()
+				settings.SetString(llmCapabilityPref, llmCapabilityStore(cfg.Provider, cfg.Model, class))
+				settings.Save()
+			}
+			switch class {
+			case "base":
+				s.sayAs(T("The connection works, but %s does not follow instructions: it is a completion-only model. Ghost suggestions will use it by raw completion; New from Prompt needs an instruct model.", cfg.Model), true)
+			case "unusable":
+				s.sayAs(T("The connection works, but %s neither follows instructions nor continues a line cleanly. Choose another model.", cfg.Model), true)
+			default:
+				s.say(T("The connection works: %s answered, with %s as the model, and it follows instructions.", cfg.Provider, cfg.Model))
+			}
 		})
 }
 
@@ -483,6 +515,9 @@ func (s *llmSettingsDlg) saveSettings() {
 	if err := settings.Save(); err != nil {
 		s.sayAs(T("The settings could not be saved: %v", err), true)
 		return
+	}
+	if s.w.llm != nil {
+		s.w.llm.clear() // a suggestion from the old settings goes
 	}
 	if cfg.Enabled {
 		s.w.setStatus(T("AI writing help is on: %s, %s", cfg.Provider, cfg.Model))

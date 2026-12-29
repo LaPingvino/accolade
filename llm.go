@@ -38,12 +38,13 @@ import (
 // must warn about that where the key is typed.
 
 const (
-	llmEnabledPref  = "llm-enabled"
-	llmProviderPref = "llm-provider"
-	llmBaseURLPref  = "llm-base-url"
-	llmModelPref    = "llm-model"
-	llmGhostPref    = "llm-ghost"
-	llmAdaptPref    = "llm-adaptation-context"
+	llmEnabledPref    = "llm-enabled"
+	llmProviderPref   = "llm-provider"
+	llmBaseURLPref    = "llm-base-url"
+	llmModelPref      = "llm-model"
+	llmGhostPref      = "llm-ghost"
+	llmAdaptPref      = "llm-adaptation-context"
+	llmCapabilityPref = "llm-capability" // provider|model|class, from the viability probe
 )
 
 // llmPreset is a model server Accolade knows by name: where it
@@ -56,6 +57,7 @@ type llmPreset struct {
 
 var llmPresets = []llmPreset{
 	{Name: "Accolade local", Local: true},
+	{Name: llmMarkovProvider, Local: true}, // no server: the document itself (llm_markov.go)
 	{Name: "Ollama", BaseURL: "http://localhost:11434/v1", Local: true},
 	{Name: "LM Studio", BaseURL: "http://localhost:1234/v1", Local: true},
 	{Name: "llama.cpp", BaseURL: "http://localhost:8080/v1", Local: true},
@@ -77,6 +79,11 @@ type llmConfig struct {
 	// Adaptation sends the linked source passage and the adaptation
 	// and character notes with ghost suggestions (llm_adapt.go)
 	Adaptation bool
+	// Capability is the viability probe's class for this provider
+	// and model: "instruct", "base" (completion-only: useful for
+	// ghost text through raw completion, not for instructions) or
+	// "unusable"; "" is unprobed, treated as instruct
+	Capability string
 }
 
 // llmConfigFrom reads the model settings, with the defaults a writer
@@ -86,7 +93,7 @@ type llmConfig struct {
 // empty address until the writer fills one in. A nil Settings reads
 // as all defaults.
 func llmConfigFrom(s *Settings) llmConfig {
-	c := llmConfig{Provider: "Ollama", Ghost: "eager"}
+	c := llmConfig{Provider: llmMarkovProvider, Ghost: "eager"} // zero-setup default; still off until enabled
 	if s != nil {
 		c.Enabled = s.GetBoolean(llmEnabledPref)
 		c.Adaptation = s.GetBoolean(llmAdaptPref)
@@ -97,6 +104,13 @@ func llmConfigFrom(s *Settings) llmConfig {
 		c.Model = strings.TrimSpace(s.GetString(llmModelPref))
 		if v := strings.TrimSpace(s.GetString(llmGhostPref)); v != "" {
 			c.Ghost = v
+		}
+		c.Capability = llmCapabilityFor(s.GetString(llmCapabilityPref), c.Provider, c.Model)
+	}
+	if strings.EqualFold(c.Provider, llmMarkovProvider) {
+		c.Capability = "base" // completion-only, in the extreme
+		if c.Model == "" {
+			c.Model = "markov"
 		}
 	}
 	if c.BaseURL == "" {
@@ -114,6 +128,9 @@ func llmConfigFrom(s *Settings) llmConfig {
 // with an address and a model. Whether a needed key is stored is
 // the caller's check (llmKeyGet) — ready itself touches no file.
 func (c llmConfig) ready() bool {
+	if strings.EqualFold(c.Provider, llmMarkovProvider) {
+		return c.Enabled // no server, no model file
+	}
 	return c.Enabled && strings.TrimSpace(c.BaseURL) != "" && strings.TrimSpace(c.Model) != ""
 }
 
@@ -274,6 +291,109 @@ func (c *llmClient) test(ctx context.Context) error {
 	defer cancel()
 	_, err := c.models(ctx)
 	return err
+}
+
+// llmCapabilityFor reads a stored probe result
+// ("provider|model|class") for this provider and model; a result
+// for another model says nothing about this one.
+func llmCapabilityFor(stored, provider, model string) string {
+	parts := strings.Split(stored, "|")
+	if len(parts) != 3 || !strings.EqualFold(parts[0], provider) || parts[1] != model {
+		return ""
+	}
+	return parts[2]
+}
+
+// llmCapabilityStore is the stored form of a probe result.
+func llmCapabilityStore(provider, model, class string) string {
+	return provider + "|" + model + "|" + class
+}
+
+// probe asks whether the model follows instructions, with two
+// tiny completion-shaped requests (no script text): an exact
+// reply, and a continue-only line. Some models useful for
+// completion do not follow commands at all — a base model — and
+// assuming they do makes ghost text preamble and New from Prompt
+// nonsense. Classes: "instruct" (both), "base" (continues
+// plausibly, ignores the exact instruction: ghost text then uses
+// raw completion), "unusable" (neither: warn plainly).
+func (c *llmClient) probe(ctx context.Context) (string, error) {
+	if strings.TrimSpace(c.cfg.Model) == "" {
+		return "", errors.New(T("No model is chosen yet."))
+	}
+	exact, err := c.chat(ctx, []llmMessage{
+		{Role: "system", Content: "Reply with exactly what the user asks, nothing else."},
+		{Role: "user", Content: "Reply with exactly: OK"},
+	}, 8)
+	if err != nil {
+		return "", err
+	}
+	cont, err := c.chat(ctx, []llmMessage{
+		{Role: "system", Content: "Output only the continuation of the unfinished line: no preamble, no quotes, no line breaks."},
+		{Role: "user", Content: "Continue this unfinished line. Output only the words that come next:\nThe door opened and"},
+	}, 24)
+	if err != nil {
+		return "", err
+	}
+	return llmClassifyProbe(exact, cont), nil
+}
+
+// llmClassifyProbe is probe's judgement, apart for tests.
+func llmClassifyProbe(exact, cont string) string {
+	exactOK := strings.TrimSpace(exact) == "OK"
+	cont = strings.TrimSpace(cont)
+	preamble := false
+	for _, p := range []string{"sure", "here", "certainly", "of course", "the continuation", "continuation:"} {
+		if strings.HasPrefix(strings.ToLower(cont), p) {
+			preamble = true
+		}
+	}
+	contOK := cont != "" && !preamble && !strings.Contains(cont, "\n")
+	switch {
+	case exactOK && contOK:
+		return "instruct"
+	case cont != "":
+		// it continues text but does not reliably take instructions
+		return "base"
+	default:
+		return "unusable"
+	}
+}
+
+// complete is raw completion (POST {base}/completions), for base
+// models that continue text without following instructions: the
+// prompt ends mid-line and stop ends the reply at the line's end.
+func (c *llmClient) complete(ctx context.Context, prompt string, maxTokens int) (string, error) {
+	if strings.TrimSpace(c.cfg.Model) == "" {
+		return "", errors.New(T("No model is chosen yet."))
+	}
+	payload := struct {
+		Model       string   `json:"model"`
+		Prompt      string   `json:"prompt"`
+		MaxTokens   int      `json:"max_tokens,omitempty"`
+		Temperature float64  `json:"temperature"`
+		Stop        []string `json:"stop,omitempty"`
+	}{Model: c.cfg.Model, Prompt: prompt, Temperature: 0.7, Stop: []string{"\n"}}
+	if maxTokens > 0 {
+		payload.MaxTokens = maxTokens
+	}
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return "", err
+	}
+	data, err := c.do(ctx, http.MethodPost, "/completions", body)
+	if err != nil {
+		return "", err
+	}
+	var reply struct {
+		Choices []struct {
+			Text string `json:"text"`
+		} `json:"choices"`
+	}
+	if err := json.Unmarshal(data, &reply); err != nil || len(reply.Choices) == 0 {
+		return "", errors.New(T("The model server answered without a completion."))
+	}
+	return reply.Choices[0].Text, nil
 }
 
 // do is one request to {base}+path, with the key as a Bearer token

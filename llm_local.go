@@ -47,13 +47,12 @@ import (
 // SmolLM2 are Apache-2.0. Qwen2.5-3B is deliberately absent: it is
 // under the Qwen Research License (non-commercial), unlike its
 // siblings, so Accolade does not offer it.
-// File naming: qwen2.5-<size>-instruct-q4_k_m.gguf in
-// Qwen/Qwen2.5-<size>-Instruct-GGUF (the official
-// pattern; the
-// Hugging Face API itself was unreachable from the build machine),
-// and smollm2-1.7b-instruct-q4_k_m.gguf in
-// HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF (verified). A wrong
-// name fails loudly at download; nothing is guessed into place.
+// File naming, verified against Hugging Face 2026-12-29:
+// qwen2.5-<size>-instruct-q4_k_m.gguf in
+// Qwen/Qwen2.5-<size>-Instruct-GGUF for 0.5B/1.5B; the 7B repo
+// holds only split shards (-00001-of-00002, -00002-of-00002), so
+// both are downloaded and llama-server is pointed at the first,
+// which loads the rest. SmolLM2 as named below.
 //
 // The web version and Plan 9 cannot run a local server:
 // llmLocalSupported is false there (llm_local_js.go,
@@ -71,43 +70,56 @@ const llmLocalProvider = "Accolade local"
 type llmLocalModel struct {
 	ID            string // what the settings' model field holds
 	Name          string
-	Params        string // "1.5B"
-	Repo          string // Hugging Face repo
-	File          string // file in the repo, and on disk
-	DownloadBytes int64  // approximate
+	Params        string   // "1.5B"
+	Repo          string   // Hugging Face repo
+	File          string   // first file in the repo, and on disk
+	Files         []string // all files, when split into shards; nil is just File
+	DownloadBytes int64    // approximate
 	RAMNeededGB   float64
 	Licence       string
+	Capability    string // viability class, known for the catalogue
 	Blurb         string
 }
 
 // URL is where the model file is downloaded from.
-func (m llmLocalModel) URL() string {
-	return "https://huggingface.co/" + m.Repo + "/resolve/main/" + m.File
+func (m llmLocalModel) URL() string { return m.fileURL(m.File) }
+
+func (m llmLocalModel) fileURL(file string) string {
+	return "https://huggingface.co/" + m.Repo + "/resolve/main/" + file
+}
+
+// files is every file the model needs on disk.
+func (m llmLocalModel) files() []string {
+	if len(m.Files) > 0 {
+		return m.Files
+	}
+	return []string{m.File}
 }
 
 var llmLocalModels = []llmLocalModel{
 	{
 		ID: "qwen2.5-0.5b-instruct", Name: "Qwen2.5 0.5B Instruct", Params: "0.5B",
 		Repo: "Qwen/Qwen2.5-0.5B-Instruct-GGUF", File: "qwen2.5-0.5b-instruct-q4_k_m.gguf",
-		DownloadBytes: 400_000_000, RAMNeededGB: 1, Licence: "Apache-2.0",
+		DownloadBytes: 400_000_000, RAMNeededGB: 1, Licence: "Apache-2.0", Capability: "instruct",
 		Blurb: TL("The smallest: fast on any machine, many languages, short suggestions. Good for ghost text on a modest laptop."),
 	},
 	{
 		ID: "qwen2.5-1.5b-instruct", Name: "Qwen2.5 1.5B Instruct", Params: "1.5B",
 		Repo: "Qwen/Qwen2.5-1.5B-Instruct-GGUF", File: "qwen2.5-1.5b-instruct-q4_k_m.gguf",
-		DownloadBytes: 1_000_000_000, RAMNeededGB: 2, Licence: "Apache-2.0",
+		DownloadBytes: 1_000_000_000, RAMNeededGB: 2, Licence: "Apache-2.0", Capability: "instruct",
 		Blurb: TL("A good default: many languages, noticeably steadier than the 0.5B, still light."),
 	},
 	{
 		ID: "smollm2-1.7b-instruct", Name: "SmolLM2 1.7B Instruct", Params: "1.7B",
 		Repo: "HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF", File: "smollm2-1.7b-instruct-q4_k_m.gguf",
-		DownloadBytes: 1_055_609_536, RAMNeededGB: 2.5, Licence: "Apache-2.0",
+		DownloadBytes: 1_055_609_536, RAMNeededGB: 2.5, Licence: "Apache-2.0", Capability: "instruct",
 		Blurb: TL("Hugging Face's small model: strong English, some other languages (Qwen is the broader multilingual)."),
 	},
 	{
 		ID: "qwen2.5-7b-instruct", Name: "Qwen2.5 7B Instruct", Params: "7B",
-		Repo: "Qwen/Qwen2.5-7B-Instruct-GGUF", File: "qwen2.5-7b-instruct-q4_k_m.gguf",
-		DownloadBytes: 4_700_000_000, RAMNeededGB: 6, Licence: "Apache-2.0",
+		Repo: "Qwen/Qwen2.5-7B-Instruct-GGUF", File: "qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+		Files:         []string{"qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf", "qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf"},
+		DownloadBytes: 4_700_000_000, RAMNeededGB: 6, Licence: "Apache-2.0", Capability: "instruct",
 		Blurb: TL("The strongest here, many languages; wants a machine with memory to spare and is slower to answer."),
 	},
 }
@@ -168,8 +180,13 @@ func llmLocalModelPath(m llmLocalModel) string {
 // Downloads land by rename from a .part file, so a file that is
 // there is a whole one.
 func llmLocalInstalled(m llmLocalModel) bool {
-	fi, err := os.Stat(llmLocalModelPath(m))
-	return err == nil && fi.Size() > 0
+	for _, file := range m.files() {
+		fi, err := os.Stat(filepath.Join(llmLocalDir(), "models", file))
+		if err != nil || fi.Size() == 0 {
+			return false
+		}
+	}
+	return true
 }
 
 // llmLocalDeleteModel removes a downloaded model. It refuses
@@ -178,11 +195,13 @@ func llmLocalDeleteModel(m llmLocalModel) error {
 	if running, id, _ := llmLocalShared.Status(); running && id == m.ID {
 		return fmt.Errorf("%s is running; stop it before deleting it", m.Name)
 	}
-	err := os.Remove(llmLocalModelPath(m))
-	if errors.Is(err, os.ErrNotExist) {
-		return nil
+	for _, file := range m.files() {
+		err := os.Remove(filepath.Join(llmLocalDir(), "models", file))
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
 	}
-	return err
+	return nil
 }
 
 // llmLocalSystemRAMGB is the machine's total memory in GB, or 0
@@ -376,12 +395,44 @@ func llmHFFileSHA256(ctx context.Context, repo, file string) (string, error) {
 // download still happened, at the writer's asking; the UI says
 // it was not checked). hashErr says why, for that message.
 func llmDownloadModel(ctx context.Context, m llmLocalModel, progress llmProgressFunc) (verified bool, hashErr error, err error) {
-	sha, hashErr := llmHFFileSHA256(ctx, m.Repo, m.File)
-	if ctx.Err() != nil {
-		return false, hashErr, ctx.Err()
+	files := m.files()
+	verified = true
+	var doneBefore int64
+	for _, file := range files {
+		sha, herr := llmHFFileSHA256(ctx, m.Repo, file)
+		if herr != nil && hashErr == nil {
+			hashErr = herr
+		}
+		if ctx.Err() != nil {
+			return false, hashErr, ctx.Err()
+		}
+		url := llmLocalModelURL(m)
+		if file != m.File || len(files) > 1 {
+			url = m.fileURL(file)
+		}
+		one := progress
+		if progress != nil && len(files) > 1 {
+			base := doneBefore
+			one = func(done, total int64) {
+				// total across shards is the catalogue size
+				progress(base+done, m.DownloadBytes)
+				_ = total
+			}
+		}
+		v, derr := llmDownloadFile(ctx, url,
+			filepath.Join(llmLocalDir(), "models", file), sha, one)
+		if derr != nil {
+			return false, hashErr, derr
+		}
+		verified = verified && v
+		if fi, serr := os.Stat(filepath.Join(llmLocalDir(), "models", file)); serr == nil {
+			doneBefore += fi.Size()
+		}
 	}
-	verified, err = llmDownloadFile(ctx, llmLocalModelURL(m), llmLocalModelPath(m), sha, progress)
-	return verified, hashErr, err
+	if progress != nil && len(files) > 1 {
+		progress(doneBefore, m.DownloadBytes)
+	}
+	return verified, hashErr, nil
 }
 
 // --- llama.cpp's server binary ---------------------------------
@@ -397,8 +448,7 @@ func llmLlamaAssetPattern() string {
 		return "ubuntu-arm64"
 	case "darwin/arm64":
 		return "macos-arm64"
-	case "darwin/amd64":
-		return "macos-x64"
+	// darwin/amd64: llama.cpp no longer ships macos-x64
 	case "windows/amd64":
 		return "win-cpu-x64"
 	case "windows/arm64":
@@ -414,14 +464,32 @@ func llmLlamaExeName() string {
 	return "llama-server"
 }
 
+// llmTagNumber is a llama.cpp tag's number ("b13805" -> 13805),
+// 0 for anything else: tags must not sort lexically ("b9999"
+// would beat "b13805").
+func llmTagNumber(tag string) int {
+	n, err := strconv.Atoi(strings.TrimPrefix(tag, "b"))
+	if err != nil {
+		return 0
+	}
+	return n
+}
+
 // llmFindLlamaServer looks for a downloaded llama-server under
-// llm/bin (any release folder), newest folder name last sorted.
+// llm/bin (any release folder), the newest tag by number.
 func llmFindLlamaServer() string {
 	root := filepath.Join(llmLocalDir(), "bin")
-	found := ""
+	found, best := "", -1
 	filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 		if err == nil && !d.IsDir() && d.Name() == llmLlamaExeName() {
-			found = path // walk order is lexical: the last is the newest tag
+			rel, rerr := filepath.Rel(root, path)
+			tag := ""
+			if rerr == nil {
+				tag, _, _ = strings.Cut(rel, string(filepath.Separator))
+			}
+			if n := llmTagNumber(tag); found == "" || n > best {
+				found, best = path, n
+			}
 		}
 		return nil
 	})
@@ -458,8 +526,16 @@ func llmEnsureLlamaServer(ctx context.Context, progress llmProgressFunc) (path s
 		return "", verified, true, err
 	}
 	defer os.Remove(archive)
-	if err := llmExtractArchive(archive, dest); err != nil {
+	tmp := dest + ".tmp"
+	os.RemoveAll(tmp)
+	if err := llmExtractArchive(archive, tmp); err != nil {
+		os.RemoveAll(tmp)
 		return "", verified, true, fmt.Errorf("unpacking %s: %w", assetName, err)
+	}
+	os.RemoveAll(dest)
+	if err := os.Rename(tmp, dest); err != nil {
+		os.RemoveAll(tmp)
+		return "", verified, true, err
 	}
 	p := llmFindLlamaServer()
 	if p == "" {
@@ -471,12 +547,15 @@ func llmEnsureLlamaServer(ctx context.Context, progress llmProgressFunc) (path s
 	return p, verified, true, nil
 }
 
-// llmLlamaLatestAsset resolves the latest llama.cpp release and
-// this machine's asset in it: tag, download URL, file name, and
-// the asset's SHA-256 digest ("" when the API gives none).
+// llmLlamaLatestAsset resolves the newest llama.cpp release
+// carrying this machine's asset: tag, download URL, file name,
+// and the asset's SHA-256 digest ("" when the API gives none).
+// /releases/latest is not it: that is a versioned release with
+// no binaries; the bNNNN builds are prereleases, and some are
+// partial, so the list is walked for the first matching asset.
 func llmLlamaLatestAsset(ctx context.Context) (tag, url, name, digest string, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
-		llmLocalGitHubAPIBase+"/repos/ggml-org/llama.cpp/releases/latest", nil)
+		llmLocalGitHubAPIBase+"/repos/ggml-org/llama.cpp/releases?per_page=10", nil)
 	if err != nil {
 		return "", "", "", "", err
 	}
@@ -489,7 +568,7 @@ func llmLlamaLatestAsset(ctx context.Context) (tag, url, name, digest string, er
 	if resp.StatusCode != http.StatusOK {
 		return "", "", "", "", fmt.Errorf("asking GitHub for the latest llama.cpp release: %s", resp.Status)
 	}
-	var rel struct {
+	var rels []struct {
 		TagName string `json:"tag_name"`
 		Assets  []struct {
 			Name               string `json:"name"`
@@ -497,24 +576,26 @@ func llmLlamaLatestAsset(ctx context.Context) (tag, url, name, digest string, er
 			Digest             string `json:"digest"`
 		} `json:"assets"`
 	}
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 8<<20)).Decode(&rel); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 32<<20)).Decode(&rels); err != nil {
 		return "", "", "", "", err
 	}
 	ext := ".tar.gz"
 	if runtime.GOOS == "windows" {
 		ext = ".zip"
 	}
-	want := "llama-" + rel.TagName + "-bin-" + llmLlamaAssetPattern() + ext
-	for _, a := range rel.Assets {
-		if a.Name == want {
-			digest = strings.TrimPrefix(a.Digest, "sha256:")
-			if len(digest) != 64 {
-				digest = ""
+	for _, rel := range rels {
+		want := "llama-" + rel.TagName + "-bin-" + llmLlamaAssetPattern() + ext
+		for _, a := range rel.Assets {
+			if a.Name == want {
+				digest = strings.TrimPrefix(a.Digest, "sha256:")
+				if len(digest) != 64 {
+					digest = ""
+				}
+				return rel.TagName, a.BrowserDownloadURL, a.Name, digest, nil
 			}
-			return rel.TagName, a.BrowserDownloadURL, a.Name, digest, nil
 		}
 	}
-	return "", "", "", "", fmt.Errorf("llama.cpp %s has no %s asset", rel.TagName, want)
+	return "", "", "", "", fmt.Errorf("no recent llama.cpp release has a %s asset", llmLlamaAssetPattern())
 }
 
 // llmExtractArchive unpacks a .tar.gz or .zip into dest, keeping
@@ -681,7 +762,7 @@ type llmLocalServer struct {
 	cmd     *exec.Cmd
 	model   llmLocalModel
 	baseURL string
-	done    chan error // the process's exit, once
+	done    chan struct{} // closed when the process exits
 	output  *llmCappedBuffer
 }
 
@@ -775,17 +856,33 @@ func (s *llmLocalServer) startOnce(ctx context.Context, binary string, m llmLoca
 		"--alias", m.ID)
 	cmd.Stdout = out
 	cmd.Stderr = out
+	// the server's shared libraries sit beside it in the release
+	if dir := filepath.Dir(binary); dir != "." && dir != "" {
+		env := cmd.Env
+		if env == nil {
+			env = os.Environ()
+		}
+		for _, key := range []string{"LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"} {
+			v := dir
+			if old := os.Getenv(key); old != "" {
+				v = dir + string(os.PathListSeparator) + old
+			}
+			env = append(env, key+"="+v)
+		}
+		cmd.Env = env
+	}
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("starting %s: %w", binary, err)
 	}
-	done := make(chan error, 1)
-	go func() { done <- cmd.Wait() }()
+	done := make(chan struct{})
+	var waitErr error
+	go func() { waitErr = cmd.Wait(); close(done) }()
 	base := fmt.Sprintf("http://127.0.0.1:%d/v1", port)
 	deadline := time.Now().Add(llmLocalHealthTimeout)
 	for {
 		select {
-		case err := <-done:
-			return fmt.Errorf("llama-server stopped before it was ready (%v): %s", err, out.String())
+		case <-done:
+			return fmt.Errorf("llama-server stopped before it was ready (%v): %s", waitErr, out.String())
 		case <-ctx.Done():
 			cmd.Process.Kill()
 			<-done
@@ -796,6 +893,17 @@ func (s *llmLocalServer) startOnce(ctx context.Context, binary string, m llmLoca
 			s.mu.Lock()
 			s.cmd, s.model, s.baseURL, s.done, s.output = cmd, m, base, done, out
 			s.mu.Unlock()
+			// a later crash clears the status instead of leaving
+			// a dead server "running" (Stop reads done too, so
+			// the watcher only clears its own generation)
+			go func() {
+				<-done
+				s.mu.Lock()
+				if s.cmd == cmd {
+					s.cmd, s.baseURL, s.model, s.done, s.output = nil, "", llmLocalModel{}, nil, nil
+				}
+				s.mu.Unlock()
+			}()
 			return nil
 		}
 		if time.Now().After(deadline) {
@@ -870,5 +978,8 @@ func llmLocalUseInSettings(m llmLocalModel) error {
 	s.SetString(llmProviderPref, llmLocalProvider)
 	s.SetString(llmBaseURLPref, base)
 	s.SetString(llmModelPref, m.ID)
+	if m.Capability != "" {
+		s.SetString(llmCapabilityPref, llmCapabilityStore(llmLocalProvider, m.ID, m.Capability))
+	}
 	return s.Save()
 }

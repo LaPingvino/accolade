@@ -77,9 +77,15 @@ type llmGhost struct {
 	// adaptFn prepares the adaptation context (llm_adapt.go) for a
 	// request; nil reads the window's
 	adaptFn func(text string, cursor int) string
+	// runFn hands a finished request back to the front end's turn;
+	// nil is uiDo (the window). The terminal sets it to its timers'
+	// run, or the answer never redraws there.
+	runFn func(func())
 
 	// chat asks the model; nil is newLLMClient(cfg).chat.
 	chat func(ctx context.Context, cfg llmConfig, msgs []llmMessage, maxTokens int) (string, error)
+	// complete is raw completion for base models; nil is the client's
+	complete func(ctx context.Context, cfg llmConfig, prompt string, maxTokens int) (string, error)
 	// config reads the model settings; nil is llmConfigFrom(GetSettings()).
 	config func() llmConfig
 	// ed is the editor suggested in; nil is the window's script
@@ -148,7 +154,10 @@ func (g *llmGhost) changed() {
 		g.clear()
 		return
 	}
-	kind, prefix, contextText, ok := g.contextIn(e.Text(), e.CursorOffset())
+	// only the line itself is looked at here, on every keystroke;
+	// the context (cast, previous lines) is built in fire, once
+	// the pause has passed and an asking is really made
+	prefix, ok := g.lineIn(e.Text(), e.CursorOffset())
 	if !ok || editor.RTL(prefix) {
 		// a right-to-left line's continuation is not drawn (ghost.go),
 		// so it is not offered either: Tab must never take what the
@@ -177,7 +186,13 @@ func (g *llmGhost) changed() {
 	g.mu.Lock()
 	g.failed = false
 	g.mu.Unlock()
-	fire := func() { g.request(gen, cfg, kind, prefix, contextText, at) }
+	fire := func() {
+		kind, now, contextText, ok := g.contextIn(e.Text(), at)
+		if !ok || now != prefix {
+			return
+		}
+		g.request(gen, cfg, kind, prefix, contextText, at)
+	}
 	if g.schedule != nil {
 		stop := g.schedule(pause, fire)
 		g.mu.Lock()
@@ -217,6 +232,17 @@ func (g *llmGhost) isMarkdown() bool {
 // contextIn is what may be asked about the cursor's line, in the
 // document kind the host says: a screenplay's elements, or a
 // Markdown document's prose.
+// lineIn is contextIn's cheap half: the unfinished line and
+// whether a suggestion may belong on it, no context built.
+func (g *llmGhost) lineIn(text string, cursor int) (prefix string, ok bool) {
+	if g.isMarkdown() {
+		_, prefix, _, _, _, ok = llmMarkdownGhostHead(text, cursor)
+		return prefix, ok
+	}
+	_, prefix, _, _, ok = llmGhostContextHead(text, cursor, g.sceneStarts())
+	return prefix, ok
+}
+
 func (g *llmGhost) contextIn(text string, cursor int) (kind, prefix, contextText string, ok bool) {
 	if g.isMarkdown() {
 		return llmMarkdownGhostContext(text, cursor)
@@ -296,8 +322,31 @@ func (g *llmGhost) request(gen uint64, cfg llmConfig, kind, prefix, contextText 
 			" line above. Output only the words that come next."},
 	}
 	go func() {
-		out, err := g.ask(ctx, cfg, msgs)
-		uiDo(func() { g.finish(gen, prefix, at, out, err) })
+		var out string
+		var err error
+		if strings.EqualFold(cfg.Provider, llmMarkovProvider) {
+			// the stupid built-in: the document suggesting itself
+			out = markovContinuation(contextText, prefix, 12)
+			if out == "" {
+				out = markovWordCompletion(contextText, prefix)
+			}
+		} else if cfg.Capability == "base" {
+			// a base model does not follow the continue-only
+			// instruction; give it text to continue instead,
+			// ending at the unfinished line (contextText's last)
+			if g.complete != nil {
+				out, err = g.complete(ctx, cfg, contextText, ghostMaxTokens)
+			} else {
+				out, err = newLLMClient(cfg).complete(ctx, contextText, ghostMaxTokens)
+			}
+		} else {
+			out, err = g.ask(ctx, cfg, msgs)
+		}
+		run := g.runFn
+		if run == nil {
+			run = uiDo
+		}
+		run(func() { g.finish(gen, prefix, at, out, err) })
 	}()
 }
 
@@ -452,22 +501,22 @@ func llmGhostContext(text string, cursor int) (kind, prefix, contextText string,
 	return llmGhostContextIn(text, cursor, nil)
 }
 
-func llmGhostContextIn(text string, cursor int, starts []string) (kind, prefix, contextText string, ok bool) {
+func llmGhostContextHead(text string, cursor int, starts []string) (kind, prefix string, line int, lines []string, ok bool) {
 	runes := []rune(text)
 	cursor = min(max(cursor, 0), len(runes))
 	start, end := lineBounds(runes, cursor)
 	if cursor != end {
-		return "", "", "", false
+		return "", "", 0, nil, false
 	}
 	prefix = string(runes[start:end])
 	trimmed := strings.TrimSpace(prefix)
 	if utf8.RuneCountInString(trimmed) < 3 {
-		return "", "", "", false
+		return "", "", 0, nil, false
 	}
-	lines := strings.Split(text, "\n")
-	line := strings.Count(string(runes[:start]), "\n")
+	lines = strings.Split(text, "\n")
+	line = strings.Count(string(runes[:start]), "\n")
 	if line < max(titlePageLines(text), titlePageEnd(lines)) {
-		return "", "", "", false
+		return "", "", 0, nil, false
 	}
 	switch {
 	case isSceneHeadingIn(trimmed, starts),
@@ -476,7 +525,7 @@ func llmGhostContextIn(text string, cursor int, starts []string) (kind, prefix, 
 		strings.HasPrefix(trimmed, "#"), strings.HasPrefix(trimmed, "="),
 		strings.HasPrefix(trimmed, ">"), strings.HasPrefix(trimmed, "~"),
 		strings.HasPrefix(trimmed, "[["), strings.HasPrefix(trimmed, "/*"):
-		return "", "", "", false
+		return "", "", 0, nil, false
 	}
 
 	// the block the line is in: the unbroken run above it. A block
@@ -498,6 +547,15 @@ func llmGhostContextIn(text string, cursor int, starts []string) (kind, prefix, 
 			}
 		}
 	} else if isCharacterCue(trimmed) || strings.HasPrefix(trimmed, "@") {
+		return "", "", 0, nil, false
+	}
+
+	return kind, prefix, line, lines, true
+}
+
+func llmGhostContextIn(text string, cursor int, starts []string) (kind, prefix, contextText string, ok bool) {
+	kind, prefix, line, lines, ok := llmGhostContextHead(text, cursor, starts)
+	if !ok {
 		return "", "", "", false
 	}
 
@@ -539,26 +597,26 @@ func llmGhostContextIn(text string, cursor int, starts []string) (kind, prefix, 
 // keeping. The context names the section heading above and carries
 // the prose lines before — code, front matter and comments left
 // out — bounded as a screenplay's is.
-func llmMarkdownGhostContext(text string, cursor int) (kind, prefix, contextText string, ok bool) {
+func llmMarkdownGhostHead(text string, cursor int) (kind, prefix string, line int, lines []string, kinds []syntax.Kind, ok bool) {
 	runes := []rune(text)
 	cursor = min(max(cursor, 0), len(runes))
 	start, end := lineBounds(runes, cursor)
 	if cursor != end {
-		return "", "", "", false
+		return "", "", 0, nil, nil, false
 	}
 	if len(string(runes[:cursor])) >= markdownEndByte(text) && markdownEndByte(text) < len(text) {
-		return "", "", "", false // in the notes or character block
+		return "", "", 0, nil, nil, false // in the notes or character block
 	}
 	prefix = string(runes[start:end])
 	trimmed := strings.TrimSpace(prefix)
 	if utf8.RuneCountInString(trimmed) < 3 {
-		return "", "", "", false
+		return "", "", 0, nil, nil, false
 	}
-	lines := strings.Split(text, "\n")
-	kinds := syntax.ClassifyMarkdown(lines)
-	line := strings.Count(string(runes[:start]), "\n")
+	lines = strings.Split(text, "\n")
+	kinds = syntax.ClassifyMarkdown(lines)
+	line = strings.Count(string(runes[:start]), "\n")
 	if line >= len(kinds) {
-		return "", "", "", false
+		return "", "", 0, nil, nil, false
 	}
 	switch kinds[line] {
 	case syntax.Action:
@@ -566,14 +624,14 @@ func llmMarkdownGhostContext(text string, cursor int) (kind, prefix, contextText
 	case syntax.MdHeading:
 		kind = "markdown heading"
 		if utf8.RuneCountInString(strings.TrimSpace(strings.TrimLeft(trimmed, "#"))) < 3 {
-			return "", "", "", false
+			return "", "", 0, nil, nil, false
 		}
 	case syntax.MdListItem:
 		kind = "markdown list item"
 	case syntax.MdQuote:
 		kind = "markdown block quote"
 	default:
-		return "", "", "", false
+		return "", "", 0, nil, nil, false
 	}
 	if kind != "markdown heading" {
 		// the words themselves, past a list or quote mark
@@ -582,7 +640,7 @@ func llmMarkdownGhostContext(text string, cursor int) (kind, prefix, contextText
 			words = strings.TrimSpace(prefix[len(m[0]):])
 		}
 		if utf8.RuneCountInString(words) < 3 {
-			return "", "", "", false
+			return "", "", 0, nil, nil, false
 		}
 	}
 	switch {
@@ -590,6 +648,15 @@ func llmMarkdownGhostContext(text string, cursor int) (kind, prefix, contextText
 		strings.HasPrefix(trimmed, "<"), // HTML
 		strings.HasPrefix(trimmed, "["), // a footnote or link definition, a citation
 		strings.HasPrefix(trimmed, "!["):
+		return "", "", 0, nil, nil, false
+	}
+
+	return kind, prefix, line, lines, kinds, true
+}
+
+func llmMarkdownGhostContext(text string, cursor int) (kind, prefix, contextText string, ok bool) {
+	kind, prefix, line, lines, kinds, ok := llmMarkdownGhostHead(text, cursor)
+	if !ok {
 		return "", "", "", false
 	}
 
@@ -671,11 +738,18 @@ func llmCleanContinuation(s, prefix string) string {
 	s = strings.TrimSpace(s)
 	s = strings.TrimSuffix(s, "```")
 	s = strings.TrimSpace(s)
-	// a repeat of the line so far, in whatever case the model kept
-	if p := strings.TrimSpace(prefix); p != "" && len(s) >= len(p) &&
-		strings.EqualFold(s[:len(p)], p) {
-		s = strings.TrimSpace(s[len(p):])
-		leadingSpace = true
+	// a repeat of the line so far, in whatever case the model kept:
+	// compared in runes (byte slicing can split UTF-8), and a space
+	// is only owed when the repeat ended at a word boundary —
+	// "She walk" repeated as "She walks away" continues the
+	// half-written word, it does not start a new one
+	if p := strings.TrimSpace(prefix); p != "" {
+		sr, pr := []rune(s), []rune(p)
+		if len(sr) >= len(pr) && strings.EqualFold(string(sr[:len(pr)]), p) {
+			rest := sr[len(pr):]
+			leadingSpace = len(rest) > 0 && (rest[0] == ' ' || rest[0] == '\t')
+			s = strings.TrimSpace(string(rest))
+		}
 	}
 	// quotes around the whole continuation (one pair, matched)
 	for _, pair := range [][2]string{{`"`, `"`}, {"'", "'"}, {"“", "”"}, {"«", "»"}} {

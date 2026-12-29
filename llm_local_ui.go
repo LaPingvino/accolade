@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
@@ -67,6 +68,7 @@ func (w *MainWindow) showLocalModels() {
 		border(nil, w.dialogButtons(closeBtn), nil, nil, body), w.fyneWindow)
 	s.d.Resize(fitDialog(w.fyneWindow, 640, 760))
 	s.d.SetOnEscape(s.close)
+	s.d.SetOnClosed(s.close)
 	s.refresh()
 	s.d.Show()
 }
@@ -190,9 +192,18 @@ func (s *llmLocalDlg) end() {
 	s.refresh()
 }
 
-// onProgress is the download progress callback, onto the UI.
+// onProgress is the download progress callback, onto the UI,
+// throttled: a fast download reports every 256 KB, the dialog
+// needs it at most every 100 ms (the last report always lands).
 func (s *llmLocalDlg) onProgress(what string) llmProgressFunc {
+	var last time.Time
 	return func(done, total int64) {
+		if total <= 0 || done < total {
+			if time.Since(last) < 100*time.Millisecond {
+				return
+			}
+		}
+		last = time.Now()
 		uiDo(func() {
 			if s.closed {
 				return

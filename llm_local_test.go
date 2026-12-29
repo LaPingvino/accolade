@@ -281,15 +281,15 @@ func TestLLMEnsureLlamaServerDownloads(t *testing.T) {
 	sum := sha256.Sum256(archive)
 	mux := http.NewServeMux()
 	var srv *httptest.Server
-	mux.HandleFunc("/repos/ggml-org/llama.cpp/releases/latest", func(w http.ResponseWriter, r *http.Request) {
-		json.NewEncoder(w).Encode(map[string]any{
+	mux.HandleFunc("/repos/ggml-org/llama.cpp/releases", func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode([]map[string]any{{
 			"tag_name": "b9999",
 			"assets": []map[string]any{
 				{"name": "llama-b9999-bin-something-else.tar.gz", "browser_download_url": srv.URL + "/no"},
 				{"name": assetName, "browser_download_url": srv.URL + "/asset",
 					"digest": "sha256:" + hex.EncodeToString(sum[:])},
 			},
-		})
+		}})
 	})
 	mux.HandleFunc("/asset", func(w http.ResponseWriter, r *http.Request) { w.Write(archive) })
 	srv = httptest.NewServer(mux)
@@ -416,4 +416,106 @@ func TestLLMLocalServerDiesAtOnce(t *testing.T) {
 	if running, _, _ := srv.Status(); running {
 		t.Error("failed server left marked running")
 	}
+}
+
+// Agy review regressions (2026-12-29).
+func TestLLMTagNumberSort(t *testing.T) {
+	if llmTagNumber("b13805") <= llmTagNumber("b9999") {
+		t.Error("tags must sort numerically, not lexically")
+	}
+	if llmTagNumber("v1.2.0") != 0 {
+		t.Error("non-b tag should be 0")
+	}
+}
+
+func TestLLMLlamaAssetSkipsPartialAndLatest(t *testing.T) {
+	digest := strings.Repeat("a", 64)
+	mux := http.NewServeMux()
+	mux.HandleFunc("/repos/ggml-org/llama.cpp/releases", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("per_page") != "10" {
+			t.Errorf("per_page = %q", r.URL.Query().Get("per_page"))
+		}
+		pat := llmLlamaAssetPattern()
+		ext := ".tar.gz"
+		if runtime.GOOS == "windows" {
+			ext = ".zip"
+		}
+		json.NewEncoder(w).Encode([]map[string]any{
+			{"tag_name": "v1.2.0", "assets": []any{}},
+			{"tag_name": "b9999", "assets": []map[string]any{{"name": "llama-b9999-bin-other" + ext, "browser_download_url": "x"}}},
+			{"tag_name": "b13805", "assets": []map[string]any{{"name": "llama-b13805-bin-" + pat + ext, "browser_download_url": "https://example.invalid/a", "digest": "sha256:" + digest}}},
+		})
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	old := llmLocalGitHubAPIBase
+	llmLocalGitHubAPIBase = srv.URL
+	defer func() { llmLocalGitHubAPIBase = old }()
+	if llmLlamaAssetPattern() == "" {
+		t.Skip("no asset for this platform")
+	}
+	tag, url, _, dig, err := llmLlamaLatestAsset(context.Background())
+	if err != nil || tag != "b13805" || url == "" || dig != digest {
+		t.Errorf("asset = %s %s %s %v", tag, url, dig, err)
+	}
+}
+
+func TestLLMSplitModelShards(t *testing.T) {
+	m, ok := llmLocalModelByID("qwen2.5-7b-instruct")
+	if !ok || len(m.files()) != 2 || m.File != m.files()[0] {
+		t.Fatalf("7B shards = %v", m.files())
+	}
+	for _, f := range m.files() {
+		if !strings.Contains(f, "-of-00002.gguf") {
+			t.Errorf("shard %q", f)
+		}
+	}
+	llmLocalTestDir(t)
+	if llmLocalInstalled(m) {
+		t.Error("installed with no shards")
+	}
+	dir := filepath.Join(llmLocalDir(), "models")
+	os.MkdirAll(dir, 0o755)
+	os.WriteFile(filepath.Join(dir, m.files()[0]), []byte("x"), 0o644)
+	if llmLocalInstalled(m) {
+		t.Error("installed with one shard")
+	}
+	os.WriteFile(filepath.Join(dir, m.files()[1]), []byte("y"), 0o644)
+	if !llmLocalInstalled(m) {
+		t.Error("not installed with both shards")
+	}
+	if err := llmLocalDeleteModel(m); err != nil || llmLocalInstalled(m) {
+		t.Errorf("delete shards: %v", err)
+	}
+}
+
+func TestLLMServerCrashClearsStatus(t *testing.T) {
+	llmLocalTestDir(t)
+	m, _ := llmLocalModelByID("qwen2.5-0.5b-instruct")
+	os.MkdirAll(filepath.Dir(llmLocalModelPath(m)), 0o755)
+	os.WriteFile(llmLocalModelPath(m), []byte("weights"), 0o644)
+	oldCmd, oldPoll := llmLocalCommand, llmLocalHealthPoll
+	llmLocalHealthPoll = 10 * time.Millisecond
+	llmLocalCommand = func(name string, args ...string) *exec.Cmd {
+		cmd := exec.Command(os.Args[0], append([]string{"-test.run=TestLLMLocalFakeServerHelper", "--"}, args...)...)
+		cmd.Env = append(os.Environ(), "LLM_LOCAL_FAKE_SERVER=1")
+		return cmd
+	}
+	t.Cleanup(func() { llmLocalCommand, llmLocalHealthPoll = oldCmd, oldPoll })
+	srv := &llmLocalServer{}
+	if err := srv.Start(context.Background(), "llama-server", m); err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	srv.mu.Lock()
+	proc := srv.cmd.Process
+	srv.mu.Unlock()
+	proc.Kill() // crash: not Stop
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if running, _, _ := srv.Status(); !running {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Error("crashed server still reports running")
 }

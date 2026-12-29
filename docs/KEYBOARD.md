@@ -15,6 +15,9 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | New Window | `file.newWindow` | Ctrl+Shift+N | Cmd+Shift+N | — | F W | :new-window |
 | New Empty Window | `file.newEmptyWindow` | Ctrl+Shift+Alt+N | Cmd+Shift+Option+N | — |  | :new-empty-window |
 | New Markdown Document | `file.newMarkdown` |  |  |  | F M | :new-markdown-document |
+| New from a Prompt… | `file.newFromPrompt` |  |  |  |  | :new-from-prompt |
+| Local Models… | `app.localModels` |  |  |  |  | :local-models |
+| AI Writing Help… | `app.llmSettings` |  |  |  |  | :ai-writing-help |
 | Open… | `file.open` | Ctrl+O | Cmd+O | Ctrl+O | F O | :open |
 | Open Bundle Folder… | `file.openFolder` |  |  | — |  | :open-bundle-folder |
 | Open Recent | `file.recent` |  |  |  | F R | :recent |
@@ -248,6 +251,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Vim and Helix Modes | `help.page.vim` |  |  |  |  | :help vim |
 | Ex Commands | `help.page.ex` |  |  |  |  | :help ex |
 | Accolade in a Terminal | `help.page.tui` |  |  |  |  | :help tui |
+| AI Writing Help | `help.page.ai` |  |  |  |  | :help ai |
 | Keyboard Shortcuts | `help.cheat-shortcuts` |  |  |  |  | :help cheat-shortcuts |
 | Fountain Syntax | `help.cheat-fountain` |  |  |  |  | :help cheat-fountain |
 | Accolade Blocks & Links | `help.cheat-blocks` |  |  |  |  | :help cheat-blocks |

@@ -135,6 +135,7 @@ func newTUISession(settings *Settings, path string) (*tuiSession, error) {
 		markdownFn: func() bool { return t.markdown },
 		statusFn:   t.setStatus,
 		startsFn:   t.sceneStarts,
+		runFn:      func(f func()) { t.timers.run(f) },
 		adaptFn:    t.llmAdaptPrep,
 		schedule: func(d time.Duration, f func()) func() {
 			var slot *uiTimer

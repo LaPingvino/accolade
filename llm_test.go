@@ -18,6 +18,7 @@ import (
 func TestLLMPresetsAndLocal(t *testing.T) {
 	want := []llmPreset{
 		{Name: "Accolade local", Local: true},
+		{Name: "Built-in Markov", Local: true},
 		{Name: "Ollama", BaseURL: "http://localhost:11434/v1", Local: true},
 		{Name: "LM Studio", BaseURL: "http://localhost:1234/v1", Local: true},
 		{Name: "llama.cpp", BaseURL: "http://localhost:8080/v1", Local: true},
@@ -55,7 +56,7 @@ func TestLLMPresetsAndLocal(t *testing.T) {
 }
 
 func TestLLMConfigDefaults(t *testing.T) {
-	def := llmConfig{Provider: "Ollama", BaseURL: "http://localhost:11434/v1", Ghost: "eager"}
+	def := llmConfig{Provider: "Built-in Markov", Model: "markov", Ghost: "eager", Capability: "base"}
 	if got := llmConfigFrom(nil); got != def {
 		t.Errorf("llmConfigFrom(nil) = %+v, want %+v", got, def)
 	}
@@ -294,5 +295,100 @@ func TestLLMKeyFile(t *testing.T) {
 	}
 	if err := llmKeySet("", "sk-x"); err == nil {
 		t.Error("a key without a provider was stored")
+	}
+}
+
+// Viability probe: a dumb/base model mock.
+func TestLLMClassifyProbe(t *testing.T) {
+	for _, c := range []struct{ exact, cont, want string }{
+		{"OK", "she said, quietly.", "instruct"},
+		{"Sure! OK", "she said, quietly.", "base"},
+		{"The answer is OK.", "and then the lights went out", "base"},
+		{"", "", "unusable"},
+		{"OK", "Sure, here is the continuation: she said", "base"},
+	} {
+		if got := llmClassifyProbe(c.exact, c.cont); got != c.want {
+			t.Errorf("classify(%q,%q)=%s want %s", c.exact, c.cont, got, c.want)
+		}
+	}
+	if llmCapabilityFor("Ollama|m1|base", "Ollama", "m2") != "" {
+		t.Error("capability leaked across models")
+	}
+	if llmCapabilityFor("Ollama|m1|base", "ollama", "m1") != "base" {
+		t.Error("capability not read back")
+	}
+}
+
+func TestLLMProbeAndCompleteMockDumbModel(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/v1/chat/completions", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Messages []llmMessage `json:"messages"`
+		}
+		json.NewDecoder(r.Body).Decode(&req)
+		reply := "and then the lights went out."
+		if strings.Contains(req.Messages[len(req.Messages)-1].Content, "exactly: OK") {
+			reply = "Sure! The answer is OK, friend."
+		}
+		json.NewEncoder(w).Encode(map[string]any{"choices": []map[string]any{{"message": map[string]string{"role": "assistant", "content": reply}}}})
+	})
+	mux.HandleFunc("/v1/completions", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Prompt string   `json:"prompt"`
+			Stop   []string `json:"stop"`
+		}
+		json.NewDecoder(r.Body).Decode(&req)
+		if !strings.HasSuffix(req.Prompt, "The door opened and") || len(req.Stop) == 0 {
+			t.Errorf("raw prompt/stop: %q %v", req.Prompt, req.Stop)
+		}
+		json.NewEncoder(w).Encode(map[string]any{"choices": []map[string]any{{"text": " she stepped inside."}}})
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	cfg := llmConfig{Enabled: true, Provider: "Custom", BaseURL: srv.URL + "/v1", Model: "dumb-1b"}
+	client := &llmClient{cfg: cfg, http: srv.Client()}
+	class, err := client.probe(context.Background())
+	if err != nil || class != "base" {
+		t.Fatalf("probe = %s %v, want base", class, err)
+	}
+	out, err := client.complete(context.Background(), "INT. HOUSE - DAY\n\nThe door opened and", 20)
+	if err != nil || out != " she stepped inside." {
+		t.Errorf("complete = %q %v", out, err)
+	}
+}
+
+func TestMarkovContinuation(t *testing.T) {
+	text := strings.Repeat("MAR A\nWe go to the lighthouse at dawn. We go to the harbour at dusk. The lighthouse keeper waits. ", 4)
+	got := markovContinuation(text, "We go to the", 8)
+	if got == "" || !strings.Contains(got, "lighthouse") && !strings.Contains(got, "harbour") {
+		t.Errorf("markov = %q, want the script's own phrase back", got)
+	}
+	if again := markovContinuation(text, "We go to the", 8); again != got {
+		t.Errorf("markov not stable: %q vs %q", got, again)
+	}
+	if markovContinuation("too short", "too", 8) != "" {
+		t.Error("markov suggested from nothing")
+	}
+	if markovContinuation(text, "Zanzibar quantum", 8) != "" {
+		t.Error("markov suggested for unknown words")
+	}
+}
+
+func TestSpellDictCore(t *testing.T) {
+	d := parseSpellDict("en_US", "3\nhello\nworld/ABC\nlighthouse\n")
+	doc := docVocabulary("MARA waits by the lighthouse.")
+	if !d.check("hello", nil, doc) || !d.check("MARA", nil, doc) || d.check("zzqx", nil, doc) {
+		t.Error("spell check wrong")
+	}
+	got := d.complete("lig", doc, 8)
+	if len(got) == 0 || got[0] != "lighthouse" {
+		t.Errorf("complete lig = %v", got)
+	}
+	if got := d.complete("mar", doc, 8); len(got) == 0 || got[0] != "MARA" {
+		t.Errorf("complete mar (document first) = %v", got)
+	}
+	var nilDict *spellDict
+	if !nilDict.check("anything", nil, nil) {
+		t.Error("no dictionary should accuse nobody")
 	}
 }
