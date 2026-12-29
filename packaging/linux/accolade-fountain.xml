@@ -1,9 +1,88 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Accolade's screenplay formats, for shared-mime-info: every format
+     Open reads that has no type upstream, so a file manager offers
+     Accolade for it (a .fdr showed only Final Draft before this).
+     packaging_mime_test.go keeps this, accolade.desktop and the code's
+     open extensions in step. Generic types Accolade also opens
+     (application/pdf, text/plain, text/markdown, text/x-opml+xml,
+     application/toml, text/html) are upstream's and only named in the desktop
+     file. The .lex glob is low-weight: other tools claim .lex too,
+     and a more specific claim should win. -->
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="text/x-fountain">
     <sub-class-of type="text/plain"/>
     <comment>Fountain screenplay</comment>
     <glob pattern="*.fountain"/>
     <glob pattern="*.spmd"/>
+  </mime-type>
+  <mime-type type="application/x-fdx">
+    <sub-class-of type="application/xml"/>
+    <comment>Final Draft screenplay</comment>
+    <glob pattern="*.fdx"/>
+    <magic priority="60">
+      <match type="string" value="&lt;FinalDraft" offset="0:1024"/>
+    </magic>
+  </mime-type>
+  <mime-type type="application/x-fdr">
+    <comment>Final Draft 5-7 screenplay</comment>
+    <glob pattern="*.fdr"/>
+    <glob pattern="*.fdt"/>
+    <magic priority="60">
+      <match type="string" value="\xfd\xfd\xfd\xfd" offset="0"/>
+    </magic>
+  </mime-type>
+  <mime-type type="application/x-fadein">
+    <sub-class-of type="application/zip"/>
+    <comment>Fade In screenplay</comment>
+    <glob pattern="*.fadein"/>
+  </mime-type>
+  <mime-type type="application/x-celtx">
+    <sub-class-of type="application/zip"/>
+    <comment>Celtx screenplay</comment>
+    <glob pattern="*.celtx"/>
+  </mime-type>
+  <mime-type type="text/x-trelby">
+    <sub-class-of type="text/plain"/>
+    <comment>Trelby screenplay</comment>
+    <glob pattern="*.trelby"/>
+    <magic priority="50">
+      <match type="string" value="#Version " offset="0"/>
+    </magic>
+  </mime-type>
+  <mime-type type="application/x-kit-scenarist">
+    <comment>KIT Scenarist screenplay</comment>
+    <glob pattern="*.kitsp"/>
+  </mime-type>
+  <mime-type type="application/x-open-screenplay-format">
+    <sub-class-of type="application/xml"/>
+    <comment>Open Screenplay Format screenplay</comment>
+    <glob pattern="*.osf"/>
+    <magic priority="60">
+      <match type="string" value="Open Screenplay Format document" offset="0:1024"/>
+    </magic>
+  </mime-type>
+  <mime-type type="application/x-highland">
+    <sub-class-of type="application/zip"/>
+    <comment>Highland screenplay</comment>
+    <glob pattern="*.highland"/>
+  </mime-type>
+  <mime-type type="application/x-accolade">
+    <sub-class-of type="application/zip"/>
+    <comment>Accolade screenplay</comment>
+    <glob pattern="*.accolade"/>
+  </mime-type>
+  <mime-type type="text/x-lexington">
+    <sub-class-of type="text/plain"/>
+    <comment>Lexington screenplay</comment>
+    <glob pattern="*.lex" weight="40"/>
+  </mime-type>
+  <mime-type type="application/x-textbundle">
+    <comment>TextBundle document</comment>
+    <glob pattern="*.textbundle"/>
+  </mime-type>
+  <mime-type type="application/x-textpack">
+    <sub-class-of type="application/zip"/>
+    <comment>TextPack document</comment>
+    <glob pattern="*.textpack"/>
   </mime-type>
 </mime-info>

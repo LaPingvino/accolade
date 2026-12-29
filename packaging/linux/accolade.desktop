@@ -7,5 +7,5 @@ Exec=accolade %F
 Icon=accolade
 Terminal=false
 Categories=Office;WordProcessor;
-MimeType=text/x-fountain;application/toml;
+MimeType=text/x-fountain;application/x-fdx;application/x-fdr;application/x-fadein;application/x-celtx;text/x-trelby;application/x-kit-scenarist;application/x-open-screenplay-format;application/x-highland;application/x-accolade;text/x-lexington;application/x-textbundle;application/x-textpack;text/x-opml+xml;application/toml;application/pdf;text/markdown;text/plain;text/html;
 Keywords=screenplay;fountain;script;writing;
