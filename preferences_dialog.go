@@ -415,8 +415,8 @@ func (pd *PreferencesDialog) makeSections() []*prefSection {
 		}},
 		{id: "ocr", title: TL("Scanned PDFs"), icon: theme.FileImageIcon(), rows: []*prefRow{
 			{key: ocrEngineRow, label: TL("Text recognition (OCR)"),
-				hint: TL("Reads a scanned PDF's pages; for each scan it asks the language, offering the file name's (script.he.pdf) or that of new scripts first"),
-				when: desktopOnly, off: inBrowser, words: []string{"ocr", "tesseract", "scan", "language"},
+				hint:    TL("Reads a scanned PDF's pages; for each scan it asks the language, offering the file name's (script.he.pdf) or that of new scripts first"),
+				words:   []string{"ocr", "tesseract", "scan", "language"},
 				control: pd.ocrEngineLabel, natural: true, below: container.NewVBox(pd.ocrLanguagesLine, hbox(pd.ocrAllButton))},
 			{key: ocrCacheRow, label: TL("Pages read with OCR"), hint: TL("Kept so a scan reads quickly the next time: up to 200 MB, the oldest go first"),
 				when: desktopOnly, off: inBrowser, words: []string{"ocr", "cache", "clear", "scan"},

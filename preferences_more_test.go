@@ -128,7 +128,7 @@ func TestPreferencesOCR(t *testing.T) {
 	// without tesseract: the built-in one, English only
 	ocrInstalled = func() (string, []string, bool) { return "", []string{"en"}, false }
 	pd.showOCREngine()
-	if pd.ocrEngineLabel.Text != "Built-in, English only" {
+	if pd.ocrEngineLabel.Text != "Built-in (tompouce), English only" {
 		t.Errorf("without tesseract: %q", pd.ocrEngineLabel.Text)
 	}
 }

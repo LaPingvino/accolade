@@ -5,21 +5,18 @@
 package main
 
 import (
-	"context"
-	"github.com/LaPingvino/inquire/pdfread"
 	"os/exec"
-	"runtime/debug"
 	"strings"
 	"sync"
 
-	"github.com/LaPingvino/lexington/ocrwasm"
+	"github.com/LaPingvino/inquire/pdfread"
 )
 
 // ocrEngine is the OCR scanned pages are read with in lang (Lexington's
 // code, "" English): tesseract if it is installed (with lang's data if
-// it has it), else the built-in one (slower, English only); engine names
-// it, its version and the language it reads (the cache's key: pdfOCR);
-// done frees it.
+// it has it), else the built-in one (tompouce, English only:
+// ocr_tompouce.go); engine names it, its version and the language it
+// reads (the cache's key: pdfOCR); done frees it.
 func ocrEngine(lang string) (ocr pdfread.OCR, engine string, done func()) {
 	if t, ok := pdfread.InstalledTesseract(); ok {
 		if lang != "" && lang != "en" {
@@ -31,8 +28,7 @@ func ocrEngine(lang string) (ocr pdfread.OCR, engine string, done func()) {
 		}
 		return t, "tesseract " + tesseractVersion(t.Path) + " -l " + used, func() {}
 	}
-	o := ocrwasm.New()
-	return o, "built-in, Lexington " + lexingtonVersion(), func() { o.Close(context.Background()) }
+	return builtInOCR()
 }
 
 // tesseractVersion is the installed tesseract's version line: another
@@ -52,22 +48,6 @@ var tesseractVersion = func() func(path string) string {
 		return known[path]
 	}
 }()
-
-// lexingtonVersion is the version of the Lexington built in, whose
-// built-in OCR reads the pages.
-func lexingtonVersion() string {
-	if bi, ok := debug.ReadBuildInfo(); ok {
-		for _, m := range bi.Deps {
-			if m.Path == "github.com/LaPingvino/lexington" {
-				if m.Replace != nil {
-					return m.Replace.Version
-				}
-				return m.Version
-			}
-		}
-	}
-	return ""
-}
 
 // ocrLanguages are the languages scanned pages can be read in, and whether
 // tesseract reads them (the built-in OCR only reads English).

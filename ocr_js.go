@@ -6,13 +6,16 @@ package main
 
 import "github.com/LaPingvino/inquire/pdfread"
 
-// ocrEngine: none in the web version (OCR is a WebAssembly program
-// itself, several megabytes); scanned pages are left out, the desktop app
-// reads them.
-func ocrEngine(string) (pdfread.OCR, string, func()) { return nil, "", nil }
+// ocrEngine is the OCR scanned pages are read with in the web
+// version: the built-in one (tompouce, English only; its model
+// fetched on the first scan: ocr_builtin_js.go). There is no
+// tesseract to prefer in a browser.
+func ocrEngine(string) (pdfread.OCR, string, func()) { return builtInOCR() }
 
-// ocrLanguages: none, as there is no OCR.
-func ocrLanguages() ([]string, bool) { return nil, false }
+// ocrLanguages are the languages scanned pages can be read in: the
+// built-in OCR's English, and tesseract does not read them.
+func ocrLanguages() ([]string, bool) { return []string{"en"}, false }
 
-// ocrInstalled: the browser has no OCR.
-var ocrInstalled = func() (string, []string, bool) { return "", nil, false }
+// ocrInstalled is the OCR Preferences names: the built-in one,
+// English only.
+var ocrInstalled = func() (string, []string, bool) { return "", []string{"en"}, false }

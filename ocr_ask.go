@@ -176,7 +176,7 @@ func (w *MainWindow) askOCRLanguage(n pdfPages, guess string, langs []string, te
 	}
 	more := T("Only the languages whose data Tesseract has are listed: install more (tesseract-data-heb, …) to read others.")
 	if !tesseract {
-		more = T("Without Tesseract installed, the built-in OCR reads English only: install Tesseract and its languages' data to read others.")
+		more = builtInOCRNote()
 	}
 	note := wrappedLabel(more)
 	note.Importance = widget.LowImportance

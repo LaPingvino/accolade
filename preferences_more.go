@@ -140,15 +140,10 @@ func setRevisionOrder(key string) error {
 // languages.
 func (pd *PreferencesDialog) showOCREngine() {
 	pd.ocrAllButton.Hide()
-	if inBrowser {
-		pd.ocrEngineLabel.SetText("—")
-		pd.ocrLanguagesLine.SetText("")
-		return
-	}
 	version, langs, tesseract := ocrInstalled()
 	if !tesseract {
-		pd.ocrEngineLabel.SetText(T("Built-in, English only"))
-		pd.ocrLanguagesLine.SetText(T("Without Tesseract installed, the built-in OCR reads English only: install Tesseract and its languages' data to read others."))
+		pd.ocrEngineLabel.SetText(T("Built-in (tompouce), English only"))
+		pd.ocrLanguagesLine.SetText(builtInOCRNote())
 		return
 	}
 	pd.ocrEngineLabel.SetText("Tesseract" + strings.TrimPrefix(version, "tesseract")) // its version line: "tesseract 5.5.0"

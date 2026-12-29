@@ -257,7 +257,12 @@ func TestOpenScannedPDF(t *testing.T) {
 		t.Errorf("the status line does not say OCR reads it: %q", s)
 	}
 	text := waitForText(t, w)
-	for _, want := range []string{"Title: BISCUITS", "INT. OFFICE KITCHEN - DAY", "\n" + "ANNA\n" + "Just one left.", "BRAM ^"} {
+	// the heading's dash as OCR reads it: tesseract's "-", the built-in
+	// one's (tompouce) "—-"
+	if !strings.Contains(text, "INT. OFFICE KITCHEN - DAY") && !strings.Contains(text, "INT. OFFICE KITCHEN —- DAY") {
+		t.Errorf("OCRed script lacks the kitchen heading:\n%s", text)
+	}
+	for _, want := range []string{"Title: BISCUITS", "\n" + "ANNA\n" + "Just one left.", "BRAM ^"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("OCRed script lacks %q:\n%s", want, text)
 		}

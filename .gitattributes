@@ -5,3 +5,4 @@ examples/*.md text eol=lf
 examples/*.fountain text eol=lf
 examples/*.accolade binary
 testdata/adapt-bench/** text eol=lf
+ocrdata/*.traineddata binary

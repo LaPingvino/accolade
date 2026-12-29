@@ -71,6 +71,7 @@ These keep their own licenses and are not offered under MIT by Accolade:
 | Item | License |
 |------|---------|
 | icons.go: the Material Design icons' SVG path data | Apache-2.0 (Google); the file's SPDX line is `(MIT OR GPL-3.0-or-later) AND Apache-2.0` |
+| ocrdata/eng.traineddata: the English OCR model the built-in OCR (tompouce) reads with, embedded in the desktop app and fetched by the web version from the same source | Apache-2.0 (the Tesseract project, tessdata_fast), unmodified; sha256 `7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2` |
 | testdata/hekaya/ | MIT, Hekaya Project (LICENSE there) |
 | testdata/textbundle/ | MIT, Shinyfrog (LICENSE there) |
 | CODE_OF_CONDUCT.md | Contributor Covenant 1.4 (CC-BY-4.0) |
@@ -85,6 +86,14 @@ The Go modules Accolade builds with (go.mod) are under their own permissive
 licenses (BSD, MIT, ISC, Apache-2.0, Unlicense), none copyleft, so a binary
 built from this tree may be distributed under either of Accolade's licenses
 together with theirs.
+
+The built-in OCR is tompouce (github.com/LaPingvino/tompouce), Apache-2.0:
+a reimplementation of Tesseract's LSTM engine, with the credits its NOTICE
+carries (Tesseract and the tessdata_fast models, Apache-2.0; the nasin-nanpa
+font's glyph templates, MIT; Toki Pona dictionary words, public domain/CC0).
+It stays Apache-2.0 inside Accolade and does not relicense it; a binary
+distributed under either of Accolade's licenses carries tompouce's license
+and NOTICE with it, as it carries the English model's credit above.
 
 One indirect module, github.com/danlock/pkg (through gogosseract, Lexington's
 OCR), ships without a license file. It is accepted, for this reason: what
