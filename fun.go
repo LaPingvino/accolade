@@ -71,6 +71,8 @@ var funLines = map[string][]funLine{
 		{run: "file.newMarkdown", also: []string{"md.", "view.references", "file.import", "file.importPandoc"},
 			line: "Write the treatment or the novel next door in Markdown, footnotes and citations included"},
 		{run: "set.suggest", line: "Let the source suggest the next line while you write; Tab takes it"},
+		{run: "edit.spellList", also: []string{"edit.spellToggle", "edit.spellSettings", "edit.languageTool"},
+			line: "Unknown words underlined in orange, character names exempt; right-click one for suggestions, or download a dictionary for the web"},
 		{run: "file.newFromPrompt", also: []string{"app.localModels", "app.llmSettings"},
 			line: "Stuck? Start from a prompt, or let a small model on your own machine suggest the next words (AI Writing Help, off until you turn it on)"},
 		{run: "view.fullscreen", line: "Go full screen and let the rest of the world fall away"},

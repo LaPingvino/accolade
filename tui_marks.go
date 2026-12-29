@@ -90,11 +90,17 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 		"edit.paste":       func(t *tuiSession, _ string) error { t.clipboard(false, true); return nil },
 		"edit.selectAll":   func(t *tuiSession, _ string) error { t.selectAll(); return nil },
 		"edit.importNotes": func(t *tuiSession, _ string) error { t.showImportNotes(); return nil },
-		"view.importNotes": func(t *tuiSession, _ string) error { t.showImportNotes(); return nil },
-		"view.outline":     func(t *tuiSession, _ string) error { t.showCards(cmd("view.outline").labelIn(t.cmdEnv())); return nil },
-		"view.notes":       func(t *tuiSession, _ string) error { t.showOpenItems(); return nil },
-		"revision.where":   func(t *tuiSession, _ string) error { t.showOpenItems(); return nil },
-		"revision.next":    func(t *tuiSession, _ string) error { t.stepOpen(1); return nil },
+		"edit.spellList":   func(t *tuiSession, _ string) error { t.showSpellList(); return nil },
+		"edit.spellToggle": func(t *tuiSession, _ string) error { t.toggleSpell(); return nil },
+		"edit.spellSettings": func(t *tuiSession, arg string) error {
+			return t.spellSettingsArg(arg)
+		},
+		"edit.languageTool": func(t *tuiSession, _ string) error { t.checkLanguageTool(); return nil },
+		"view.importNotes":  func(t *tuiSession, _ string) error { t.showImportNotes(); return nil },
+		"view.outline":      func(t *tuiSession, _ string) error { t.showCards(cmd("view.outline").labelIn(t.cmdEnv())); return nil },
+		"view.notes":        func(t *tuiSession, _ string) error { t.showOpenItems(); return nil },
+		"revision.where":    func(t *tuiSession, _ string) error { t.showOpenItems(); return nil },
+		"revision.next":     func(t *tuiSession, _ string) error { t.stepOpen(1); return nil },
 		"revision.previous": func(t *tuiSession, _ string) error {
 			t.stepOpen(-1)
 			return nil

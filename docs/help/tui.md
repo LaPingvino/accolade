@@ -13,6 +13,7 @@ Plain `accolade film.fountain` starts here too when there is no display to open 
 - **The side pane:** on a terminal wide enough, a list beside the script (below).
 - **The info row:** the keys' mode (`-- NORMAL --` with vim or helix keys), the cursor's element (Scene Heading, Character, Dialogue …) and its line and column; while the script is shared, how many others are here and who, each with the line they are on.
 - **The keys row:** the few keys that matter where you are — writing, the side pane, a list, the menu or the ribbon, a question, a part open alone — each key then what it does, as many as fit. Preferences > Show the keys row turns it off; **F1** lists them all.
+- **Spelling:** unknown words underlined orange once a dictionary is in; `:spell` lists them (Enter to the word, 1-3 a suggestion, a add to your dictionary, i ignore), `:spell-settings download nl` fetches a dictionary, `:spell-settings languagetool-url …` points the LanguageTool check (`:languagetool`) at your own server ([AI Writing Help](ai.md)).
 - **The bottom line:** what happened (saved, found, a version kept), and where a command asks for something — the command line, a name, a search — what you type.
 
 ## Keys

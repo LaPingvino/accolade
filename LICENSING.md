@@ -104,3 +104,13 @@ thin wrappers over Go's standard library (`errors` and `fmt`) with a
 and it comes from the author of gogosseract, which is Apache-2.0. This is noted so that it can be revisited:
 if the module gets a license, or grows past such wrappers, it is checked
 again.
+
+Spelling dictionaries are not bundled. When the writer asks, Accolade
+downloads a hunspell dictionary (`.dic`/`.aff`) from the
+wooorm/dictionaries collection (github.com/wooorm/dictionaries, itself
+MIT); each dictionary keeps its own licence — shown before the download
+and stored beside the files — which ranges over MIT, BSD, MPL, LGPL and
+GPL variants by language. Dictionaries already installed on the machine
+are used as they are. The optional LanguageTool check talks to a
+LanguageTool server the writer chooses (the public languagetool.org
+service by default, or their own); no LanguageTool code is included.

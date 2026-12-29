@@ -25,6 +25,7 @@ Made from Accolade's own list of commands, so nothing is left out. In the app ea
 - Fill the title page in as a form (Title Page) — **Ctrl+Shift+T**
 - Write the treatment or the novel next door in Markdown, footnotes and citations included (New Markdown Document)
 - Let the source suggest the next line while you write; Tab takes it (Suggest from the Source While Writing)
+- Unknown words underlined in orange, character names exempt; right-click one for suggestions, or download a dictionary for the web (Spelling)
 - Stuck? Start from a prompt, or let a small model on your own machine suggest the next words (AI Writing Help, off until you turn it on) (New from a Prompt)
 - Go full screen and let the rest of the world fall away (Fullscreen) — **Ctrl+Shift+F, F11, Alt+Enter**
 - Write with Vim or Helix keys, if your fingers want them (Editor Keys)

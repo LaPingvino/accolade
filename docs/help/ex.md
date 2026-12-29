@@ -180,6 +180,10 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:replace** — Edit > Replace
 - **:find-next** — Edit > Find Next
 - **:find-previous** — Edit > Find Previous
+- **:spell** — Unknown words, with suggestions; right-click one in the text for the same (Edit > Spelling)
+- **:spell-toggle** — Spell-check underlines on or off (character names exempt) (Edit > Underline Unknown Words)
+- **:spell-settings** `[item]` — Dictionary language, downloading a dictionary, LanguageTool (Edit > Spelling Settings). Options: `on`, `off`, `language` (language <code>), `download` (download <code>), `languagetool` (languagetool on|off), `languagetool-url` (languagetool-url <address>), `languagetool-language` (languagetool-language <code>), `download en`, `download en-GB`, `download nl`, `download pt-PT`, `download pt`, `download de`, `download fr`, `download es`, `download it`, `download eo`, `download ca`, `download da`, `download sv`, `download pl`, `download ru`, `download uk`, `download tr`, `download fa`, `download he`, `download ko`
+- **:languagetool** — Advanced grammar and style check of the selection or document (off until turned on in Spelling Settings; text is sent to the address set there) (Edit > Check with LanguageTool)
 - **:fix-lines-like-this** — Edit > Fix Lines Like This (screenplay)
 - **:review-import-notes** — Edit > Review Import Notes (screenplay)
 - **:cut-selection** — Edit > Cut

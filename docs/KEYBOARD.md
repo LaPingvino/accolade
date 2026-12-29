@@ -59,6 +59,10 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Find and replace | `edit.findReplace` | Ctrl+F |  |  |  | :find-replace |
 | Find Next | `edit.findNext` | Ctrl+G | Cmd+G | Ctrl+G | E N | :find-next |
 | Find Previous | `edit.findPrevious` | Ctrl+Shift+G | Cmd+Shift+G | Ctrl+Shift+G | E E | :find-previous |
+| Spelling… | `edit.spellList` |  |  |  |  | :spell |
+| Underline Unknown Words | `edit.spellToggle` |  |  |  |  | :spell-toggle |
+| Spelling Settings… | `edit.spellSettings` |  |  |  |  | :spell-settings |
+| Check with LanguageTool | `edit.languageTool` |  |  |  |  | :languagetool |
 | Fix Lines Like This… | `edit.fixLines` |  |  |  | E I | :fix-lines-like-this |
 | Review Import Notes | `edit.importNotes` |  |  |  | R M | :review-import-notes |
 | Cut | `edit.cut` | Ctrl+X |  |  | E C | :cut-selection |

@@ -65,6 +65,7 @@ type MainWindow struct {
 	hlChips      highlandCache        // and its includes and markers (highland_directives.go)
 	importChips  doubtChipCache       // and its import notes (doubts_pane.go)
 	caseNames    caseCache            // the script read for a case change (case.go)
+	spell        spellScanCache       // the spelling scan as last made (spell_ui.go)
 	chipsMerged  chipMerge            // all of them, as the editor draws them (editorChips)
 	includeShown *dialog.CustomDialog // an included file shown (showInclude), for the tests
 	sbBoards     *sbProject           // Storyboarder's boards beside the script, as read last (storyboarder.go)

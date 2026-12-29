@@ -5,6 +5,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -18,8 +19,10 @@ import (
 // (Linux /usr/share/hunspell, macOS ~/Library/Spelling and
 // /Library/Spelling, LibreOffice's share), one per language
 // (en_US.dic, pt_PT.dic, …). A .dic is a count then word/flags
-// lines; flags (affixes) are not expanded in this slice, so a
-// correctly affixed form may read as unknown — the personal
+// lines; the .aff beside it is expanded (parseSpellDictAff:
+// suffix/prefix rules with their conditions, cross products
+// where both allow), so cats and watched are known from cat/S
+// and watch/D. The personal
 // dictionary and the document's own vocabulary (character names
 // especially) are exempt, and suggestions come from the same
 // lists. Combined with the Markov fallback, the dictionary also
@@ -36,6 +39,7 @@ type spellDict struct {
 var spellDictDirs = func() []string {
 	home, _ := os.UserHomeDir()
 	return []string{
+		filepath.Join(getConfigDir(), "dictionaries"), // downloaded (spell_download.go); in the browser, browser storage
 		"/usr/share/hunspell",
 		"/usr/local/share/hunspell",
 		filepath.Join(home, "Library", "Spelling"),
@@ -67,12 +71,14 @@ func spellLanguages() []string {
 	return langs
 }
 
-// loadSpellDict reads lang's .dic from the first dir holding it.
+// loadSpellDict reads lang's .dic (and .aff beside it) from the
+// first dir holding it.
 func loadSpellDict(lang string) (*spellDict, error) {
 	for _, dir := range spellDictDirs() {
 		b, err := os.ReadFile(filepath.Join(dir, lang+".dic"))
 		if err == nil {
-			return parseSpellDict(lang, string(b)), nil
+			aff, _ := os.ReadFile(filepath.Join(dir, lang+".aff"))
+			return parseSpellDictAff(lang, string(b), string(aff)), nil
 		}
 	}
 	return nil, os.ErrNotExist
@@ -113,7 +119,8 @@ func cachedSpellDict(lang string) (*spellDict, error) {
 		if err != nil {
 			continue
 		}
-		d := parseSpellDict(lang, string(b))
+		aff, _ := os.ReadFile(filepath.Join(dir, lang+".aff"))
+		d := parseSpellDictAff(lang, string(b), string(aff))
 		spellCache.Lock()
 		spellCache.byLang[lang] = spellCacheEntry{path, info.Size(), info.ModTime(), d}
 		spellCache.Unlock()
@@ -301,4 +308,327 @@ func addPersonalWord(word string) error {
 	defer f.Close()
 	_, err = f.WriteString(strings.TrimSpace(word) + "\n")
 	return err
+}
+
+// ---- affix expansion, scanning, suggestions (spell UI) ----
+
+type affixRule struct {
+	strip, add string
+	cond       *regexp.Regexp
+}
+
+type affixClass struct {
+	cross bool
+	rules []affixRule
+}
+
+// parseAffix reads hunspell .aff SFX/PFX rules. FLAG long/num are
+// honoured in flag splitting; conditions are hunspell's (a regex
+// over the word's end for suffixes, its start for prefixes).
+func parseAffix(content string) (sfx, pfx map[string]*affixClass, flagMode string) {
+	sfx, pfx = map[string]*affixClass{}, map[string]*affixClass{}
+	for _, line := range strings.Split(content, "\n") {
+		f := strings.Fields(line)
+		if len(f) < 2 {
+			continue
+		}
+		switch f[0] {
+		case "FLAG":
+			flagMode = f[1]
+		case "SFX", "PFX":
+			if len(f) < 4 {
+				continue
+			}
+			m := sfx
+			if f[0] == "PFX" {
+				m = pfx
+			}
+			if len(f) == 4 { // header: SFX flag Y|N count
+				m[f[1]] = &affixClass{cross: f[2] == "Y"}
+				continue
+			}
+			// rule: SFX flag strip add condition [morph...]
+			c := m[f[1]]
+			if c == nil {
+				c = &affixClass{cross: true}
+				m[f[1]] = c
+			}
+			strip, add := f[2], f[3]
+			if i := strings.IndexByte(add, '/'); i >= 0 {
+				add = add[:i] // continuation flags: not expanded further
+			}
+			if strip == "0" {
+				strip = ""
+			}
+			if add == "0" {
+				add = ""
+			}
+			cond := f[4]
+			var re *regexp.Regexp
+			if cond != "." {
+				pat := cond
+				if f[0] == "SFX" {
+					pat = "(?:" + cond + ")$"
+				} else {
+					pat = "^(?:" + cond + ")"
+				}
+				re, _ = regexp.Compile(pat)
+			}
+			c.rules = append(c.rules, affixRule{strip, add, re})
+		}
+	}
+	return sfx, pfx, flagMode
+}
+
+func splitFlags(flags, mode string) []string {
+	switch mode {
+	case "long":
+		var out []string
+		r := []rune(flags)
+		for i := 0; i+1 < len(r); i += 2 {
+			out = append(out, string(r[i:i+2]))
+		}
+		return out
+	case "num":
+		return strings.Split(flags, ",")
+	default:
+		var out []string
+		for _, r := range flags {
+			out = append(out, string(r))
+		}
+		return out
+	}
+}
+
+func applyAffix(word string, r affixRule, suffix bool) (string, bool) {
+	if r.cond != nil && !r.cond.MatchString(word) {
+		return "", false
+	}
+	if suffix {
+		if r.strip != "" && !strings.HasSuffix(word, r.strip) {
+			return "", false
+		}
+		return strings.TrimSuffix(word, r.strip) + r.add, true
+	}
+	if r.strip != "" && !strings.HasPrefix(word, r.strip) {
+		return "", false
+	}
+	return r.add + strings.TrimPrefix(word, r.strip), true
+}
+
+// parseSpellDictAff is parseSpellDict with the .aff expanded:
+// each entry's suffix and prefix forms, and their cross product
+// where both classes allow it. Capped, so a huge dictionary
+// cannot stall the editor.
+func parseSpellDictAff(lang, dic, aff string) *spellDict {
+	if strings.TrimSpace(aff) == "" {
+		return parseSpellDict(lang, dic)
+	}
+	sfx, pfx, mode := parseAffix(aff)
+	d := &spellDict{Lang: lang, words: map[string]bool{}}
+	add := func(w string) {
+		if len(d.words) < 2_000_000 {
+			d.words[w] = true
+			d.words[strings.ToLower(w)] = true
+		}
+	}
+	for i, line := range strings.Split(dic, "\n") {
+		w := strings.TrimSpace(line)
+		if w == "" || (i == 0 && isAllDigits(w)) {
+			continue
+		}
+		word, flags := w, ""
+		if j := strings.IndexByte(w, '/'); j >= 0 {
+			word, flags = w[:j], w[j+1:]
+		}
+		add(word)
+		var suffixed []string
+		for _, fl := range splitFlags(flags, mode) {
+			if c := sfx[fl]; c != nil {
+				for _, r := range c.rules {
+					if form, ok := applyAffix(word, r, true); ok {
+						add(form)
+						if c.cross {
+							suffixed = append(suffixed, form)
+						}
+					}
+				}
+			}
+		}
+		for _, fl := range splitFlags(flags, mode) {
+			if c := pfx[fl]; c != nil {
+				for _, r := range c.rules {
+					if form, ok := applyAffix(word, r, false); ok {
+						add(form)
+						if c.cross {
+							for _, s := range suffixed {
+								if both, ok := applyAffix(s, r, false); ok {
+									add(both)
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	for w := range d.words {
+		d.sorted = append(d.sorted, w)
+	}
+	sort.Strings(d.sorted)
+	return d
+}
+
+// spellIssue is one unknown word: its line, its rune range in
+// that line, and the word as written.
+type spellIssue struct {
+	Line, Start, End int
+	Word             string
+}
+
+// spellExempt are screenplay words no dictionary owes us.
+var spellExempt = map[string]bool{
+	"int": true, "ext": true, "est": true, "vo": true, "os": true,
+	"contd": true, "cont'd": true, "prelap": true, "intercut": true,
+}
+
+// spellScan finds unknown words in text. Character names (and
+// their parts), personal and ignored words are exempt; sluglines,
+// cues, transitions and the title page are not accused (their
+// words are places and names). Markdown code/front matter is
+// left to the caller's line filter via markdown=true basics:
+// fenced code and front matter skipped.
+func spellScan(text string, d *spellDict, personal, exempt map[string]bool, markdown bool) []spellIssue {
+	if d == nil {
+		return nil
+	}
+	var issues []spellIssue
+	lines := strings.Split(text, "\n")
+	inFence, inFront := false, markdown && len(lines) > 0 && strings.TrimSpace(lines[0]) == "---"
+	for li, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if markdown {
+			if strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~") {
+				inFence = !inFence
+				continue
+			}
+			if inFront {
+				if li > 0 && (trimmed == "---" || trimmed == "...") {
+					inFront = false
+				}
+				continue
+			}
+			if inFence {
+				continue
+			}
+		} else {
+			if isSceneHeadingIn(trimmed, nil) || isTransition(trimmed) ||
+				isCharacterCue(trimmed) || strings.HasPrefix(trimmed, "@") ||
+				strings.HasPrefix(trimmed, "#") || strings.HasPrefix(trimmed, "=") {
+				continue
+			}
+		}
+		runes := []rune(line)
+		for i := 0; i < len(runes); {
+			if !isSpellLetter(runes[i]) {
+				i++
+				continue
+			}
+			j := i
+			for j < len(runes) && (isSpellLetter(runes[j]) ||
+				((runes[j] == '\'' || runes[j] == '’' || runes[j] == '-') && j+1 < len(runes) && isSpellLetter(runes[j+1]))) {
+				j++
+			}
+			word := string(runes[i:j])
+			lower := strings.ToLower(word)
+			known := d.words[word] || d.words[lower] ||
+				personal[word] || personal[lower] ||
+				exempt[word] || exempt[lower] || spellExempt[lower] ||
+				len([]rune(word)) < 3 || isAllCapsWord(word)
+			if !known {
+				// hyphenated/apostrophe parts known separately
+				known = true
+				for _, part := range strings.FieldsFunc(lower, func(r rune) bool {
+					return r == '-' || r == '\'' || r == '’'
+				}) {
+					if len([]rune(part)) >= 3 && !d.words[part] && !personal[part] && !exempt[part] {
+						known = false
+					}
+				}
+			}
+			if !known {
+				issues = append(issues, spellIssue{li, i, j, word})
+			}
+			i = j
+		}
+	}
+	return issues
+}
+
+func isSpellLetter(r rune) bool {
+	return (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') ||
+		(r >= 0xC0 && r <= 0x24F) || (r >= 0x370 && r <= 0x52F) ||
+		(r >= 0x1E00 && r <= 0x1EFF)
+}
+
+func isAllCapsWord(w string) bool {
+	has := false
+	for _, r := range w {
+		if isSpellLetter(r) {
+			has = true
+			if strings.ToLower(string(r)) == string(r) && strings.ToUpper(string(r)) != string(r) {
+				return false
+			}
+		}
+	}
+	return has
+}
+
+// suggest offers corrections for word: dictionary words within
+// edit distance 2 (1 for short words), nearest first, case kept.
+func (d *spellDict) suggest(word string, limit int) []string {
+	if d == nil || limit <= 0 {
+		return nil
+	}
+	lower := strings.ToLower(word)
+	maxDist := 2
+	if len([]rune(lower)) <= 4 {
+		maxDist = 1
+	}
+	type cand struct {
+		w    string
+		dist int
+	}
+	var cands []cand
+	for _, w := range d.sorted {
+		if w != strings.ToLower(w) {
+			continue // lowercase forms only; case applied after
+		}
+		if abs(len([]rune(w))-len([]rune(lower))) > maxDist {
+			continue
+		}
+		if dist := editDistance(lower, w); dist <= maxDist && dist > 0 {
+			cands = append(cands, cand{w, dist})
+		}
+	}
+	sort.Slice(cands, func(i, j int) bool {
+		if cands[i].dist != cands[j].dist {
+			return cands[i].dist < cands[j].dist
+		}
+		return cands[i].w < cands[j].w
+	})
+	var out []string
+	for _, c := range cands {
+		w := c.w
+		if word != lower && len(word) > 0 {
+			r := []rune(w)
+			r[0] = []rune(strings.ToUpper(string(r[0])))[0]
+			w = string(r)
+		}
+		out = append(out, w)
+		if len(out) >= limit {
+			break
+		}
+	}
+	return out
 }

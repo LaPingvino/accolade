@@ -27,3 +27,9 @@ File > New from a Prompt… starts a screenplay from a premise: pick a shape (fe
 ## A model on your own machine
 
 File > Local Models… (desktop) sets up a small model for you, no Ollama needed: Accolade suggests a size for your machine's memory, downloads the model and the llama.cpp server program only when you ask, checks them, and runs the server on this machine while you write. Completion needs little power: the smallest models are a few hundred megabytes. The models offered are Apache-2.0 licensed (Qwen2.5, SmolLM2); llama.cpp is MIT licensed. In the browser this cannot run; use a local server program there and pick it as the provider instead.
+
+## Spelling
+
+Unknown words are underlined orange while you write, in the window, in the browser and in the terminal (`accolade --tui`), once a dictionary for your language is in. Character names, scene headings, cues and transitions are never accused. Right-click (or press and hold) an underlined word for suggestions, **Add to Dictionary** and **Ignore**; Edit > Spelling… (in the terminal `:spell`) lists them all. No dictionary is bundled: Edit > Spelling Settings… (`:spell-settings`) downloads one when you ask — English, Dutch, Portuguese, German, French, Spanish, Esperanto and more — showing its licence first and keeping the licence file beside it; dictionaries already on your machine (hunspell's) are found as they are. Your own added words stay in a personal dictionary on this machine (in the browser, in the browser's storage).
+
+**Check with LanguageTool** (`:languagetool`) is the advanced check — grammar as well as spelling — and is off until you turn it on in the spelling settings. It sends the selection, or the document up to 20KB, to the address set there: the public [LanguageTool](https://languagetool.org) service by default, or your own LanguageTool server (on your VPS, say) if you put its address in. Nothing is sent before you run the check.

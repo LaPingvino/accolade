@@ -36,9 +36,10 @@ import (
 // tuiSession is a document in a terminal.
 type tuiSession struct {
 	docFile
-	ed  *editor.ScriptEditor
-	vim *vim
-	llm *llmGhost // AI ghost text (llm_ghost.go)
+	ed    *editor.ScriptEditor
+	vim   *vim
+	llm   *llmGhost      // AI ghost text (llm_ghost.go)
+	spell spellScanCache // spelling scan as last made (spell_tui.go)
 	// status is the status line's message, said once
 	status string
 	// quit: the terminal is to close

@@ -871,6 +871,7 @@ func (m *tuiTerm) drawText() (cx, cy int) {
 	}
 	pm := m.peerMarks()
 	tags := t.tagSpans(m.s.Colors() >= 8 && os.Getenv("NO_COLOR") == "")
+	spellSpans := t.spellSpans() // unknown words: orange underline (spell_tui.go)
 	tagged := func(off int, st tcell.Style) tcell.Style {
 		for _, sp := range tags {
 			if off >= sp.start && off < sp.end {
@@ -933,6 +934,15 @@ func (m *tuiTerm) drawText() (cx, cy int) {
 					st = tuiSelected
 				} else {
 					st = pm.style(off, tagged(off, st))
+					for _, sp := range spellSpans {
+						if off >= sp[0] && off < sp[1] {
+							st = st.Underline(true)
+							if m.s.Colors() >= 8 && os.Getenv("NO_COLOR") == "" {
+								st = st.Foreground(tcell.ColorOrange)
+							}
+							break
+						}
+					}
 				}
 				cols := v.Layout.RuneCols(off)
 				if cols == 0 && x > 0 { // a mark of the cluster before

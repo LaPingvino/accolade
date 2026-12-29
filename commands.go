@@ -694,6 +694,19 @@ func newRegistry() *registry {
 		&command{id: "edit.findNext", label: "Find Next", keys: []fyne.Shortcut{shortcut(fyne.KeyG, 0)}, icon: theme.NavigateNextIcon, run: (*MainWindow).findNext},
 		&command{id: "edit.findPrevious", label: "Find Previous", keys: []fyne.Shortcut{shortcut(fyne.KeyG, fyne.KeyModifierShift)}, icon: theme.NavigateBackIcon, run: (*MainWindow).findPrevious},
 		// the pattern fixer: an imported script's lines set right at once (fixup.go)
+		&command{id: "edit.spellList", label: "Spelling…", ex: "spell", icon: theme.CheckButtonCheckedIcon,
+			tip: "Unknown words, with suggestions; right-click one in the text for the same",
+			run: (*MainWindow).showSpellList},
+		&command{id: "edit.spellToggle", label: "Underline Unknown Words", ex: "spell-toggle", icon: theme.CheckButtonIcon,
+			tip: "Spell-check underlines on or off (character names exempt)",
+			run: (*MainWindow).toggleSpell},
+		&command{id: "edit.spellSettings", label: "Spelling Settings…", ex: "spell-settings", icon: theme.SettingsIcon,
+			choices: spellSettingsChoices,
+			tip:     "Dictionary language, downloading a dictionary, LanguageTool",
+			run:     (*MainWindow).showSpellSettings},
+		&command{id: "edit.languageTool", label: "Check with LanguageTool", ex: "languagetool", icon: theme.CheckButtonCheckedIcon,
+			tip: "Advanced grammar and style check of the selection or document (off until turned on in Spelling Settings; text is sent to the address set there)",
+			run: (*MainWindow).checkLanguageTool},
 		&command{id: "edit.fixLines", label: "Fix Lines Like This…", ribbonLabel: "Fix Lines",
 			tip:  "Every line like the cursor's made a heading, a cue, a transition…, or dropped: previewed, one undo step",
 			icon: theme.SearchReplaceIcon, when: scriptEditing, run: (*MainWindow).showPatternFixer},
@@ -1063,6 +1076,7 @@ func newRegistry() *registry {
 			sep(), at("edit.cut"), at("edit.copy"), at("edit.paste"), at("edit.pasteStructure"), at("edit.selectAll"),
 			sep(), at("edit.find"), at("edit.replace"), at("edit.findNext"), at("edit.findPrevious"),
 			at("edit.fixLines"), at("edit.importNotes"),
+			sep(), at("edit.spellList"), at("edit.spellToggle"), at("edit.spellSettings"), at("edit.languageTool"),
 			{label: "Change Case", sub: caseMenu()},
 			// the script's own: its title page and its language
 			sep(), at("file.titlePage"), at("format.language"), at("set.defaultLanguage"),
@@ -1149,6 +1163,7 @@ func newRegistry() *registry {
 		sep(), at("file.startScreenplay"),
 	}
 	r.context = []home{
+		made((*MainWindow).spellHereItems),
 		made((*MainWindow).tagAsLastItems), at("production.tag"), made((*MainWindow).untagHereItems),
 		sep(), at("edit.cut"), at("edit.copy"), at("edit.paste"),
 		sep(), at("write.note"), at("edit.fixLines"), // a note where the click was (reach.go)

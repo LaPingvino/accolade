@@ -4,7 +4,7 @@ What the terminal front end does today, how it is built, and which
 commands stay the window's and why. The user's page is
 [help/tui.md](help/tui.md); the history of how it got here is in git.
 
-Of the registry's 433 commands, 347 run in the terminal and 86 are the
+Of the registry's 437 commands, 351 run in the terminal and 86 are the
 window's. TestTUIMarks logs the count and fails on a command that is
 not decided; TestTUIDocWindowOnly keeps the list at the end of this
 page equal to `tuiWindowOnly`, and this line's numbers right.
@@ -203,6 +203,12 @@ titles, the ribbon labels, each group's `more` — nothing by hand:
 - **Said:** the status line says where the keyboard is — the tab, or
   "Tab > Group > the full label (its Ctrl key)", "in the window" for
   the window's, the key tip, n/N — and the cursor sits on the item.
+
+- **Spelling:** unknown words underlined orange in the text, `:spell`
+  the list (Enter to the word, 1-3 a suggestion, a add, i ignore),
+  `:spell-toggle`, `:spell-settings` with arguments (on/off, language,
+  download, languagetool on/off, languagetool-url for a self-hosted
+  server), `:languagetool` the explicit check (spell_tui.go).
 
 ## What stays the window's (86)
 
