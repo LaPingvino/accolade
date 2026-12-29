@@ -326,7 +326,7 @@ func (g *llmGhost) request(gen uint64, cfg llmConfig, kind, prefix, contextText 
 		var err error
 		if strings.EqualFold(cfg.Provider, llmMarkovProvider) {
 			// the stupid built-in: the document suggesting itself
-			out = markovContinuation(contextText, prefix, 12)
+			out = markovContinuation(llmSeedText()+"\n"+contextText, prefix, 12)
 			if out == "" {
 				out = markovWordCompletion(contextText, prefix)
 			}

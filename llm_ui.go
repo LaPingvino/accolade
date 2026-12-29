@@ -211,6 +211,18 @@ func (w *MainWindow) newLLMSettingsDialog() *llmSettingsDlg {
 	section := func(text string) fyne.CanvasObject {
 		return widget.NewLabelWithStyle(text, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	}
+	seedLabel := wrappedLabel(T("Markov seed file: none. Pick a text, Markdown or Fountain file of your own — a book of writing prompts, a source book — and the Built-in Markov provider learns its voice; its sections become writing prompts in New from Prompt. It stays on this machine and is never sent anywhere."))
+	if path := GetSettings().GetString(llmSeedPref); path != "" {
+		seedLabel.SetText(T("Markov seed file: %s (stays on this machine, never sent anywhere)", path))
+	}
+	seedPick := widget.NewButton(T("Choose Markov Seed File…"), func() {
+		s.w.chooseFile([]string{".txt", ".md", ".markdown", ".fountain"}, func(path string) {
+			settings := GetSettings()
+			settings.SetString(llmSeedPref, path)
+			settings.Save()
+			seedLabel.SetText(T("Markov seed file: %s (stays on this machine, never sent anywhere)", path))
+		})
+	})
 	body := container.NewVScroll(container.NewVBox(
 		intro,
 		s.enabled,
@@ -221,6 +233,7 @@ func (w *MainWindow) newLLMSettingsDialog() *llmSettingsDlg {
 		hbox(s.fetch, s.models),
 		section(T("API key")), s.key, s.keyLink, s.keyHint,
 		section(T("Ghost suggestions")), s.ghost, ghostHint, s.adapt, adaptHint,
+		hbox(seedPick), seedLabel,
 		hbox(s.test),
 		s.result,
 	))
@@ -638,6 +651,23 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 	fyne.SetAccessibleLabel(p.premise, T("Premise"))
 	p.premise.OnChanged = func(string) { p.changed() }
 
+	seedPrompts := llmSeedPrompts(llmSeedText())
+	var seedSelect *widget.Select
+	if len(seedPrompts) > 0 {
+		titles := make([]string, len(seedPrompts))
+		for i, sp := range seedPrompts {
+			titles[i] = sp.Title
+		}
+		seedSelect = widget.NewSelect(titles, func(title string) {
+			for _, sp := range seedPrompts {
+				if sp.Title == title {
+					p.premise.SetText(sp.Text)
+				}
+			}
+		})
+		seedSelect.PlaceHolder = T("Writing prompts from your seed file")
+		fyne.SetAccessibleLabel(seedSelect, T("Seed writing prompts"))
+	}
 	p.genre = widget.NewEntry()
 	p.genre.SetPlaceHolder(T("Drama, folk horror, a comedy of manners… (empty: the model chooses)"))
 	fyne.SetAccessibleLabel(p.genre, T("Genre"))
@@ -689,10 +719,12 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 	if p.markdown {
 		outlineLabel = T("Outline and opening")
 	}
-	body := container.NewVScroll(container.NewVBox(
-		intro,
-		section(kindLabel), p.template,
-		section(T("Premise")), p.premise,
+	promptBody := []fyne.CanvasObject{intro, section(kindLabel), p.template}
+	if seedSelect != nil {
+		promptBody = append(promptBody, seedSelect)
+	}
+	promptBody = append(promptBody, section(T("Premise")), p.premise)
+	body := container.NewVScroll(container.NewVBox(append(promptBody,
 		section(T("Genre")), p.genre,
 		section(T("Characters")), p.characters,
 		hbox(p.generate, p.settings),
@@ -700,7 +732,7 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 		p.progress,
 		section(outlineLabel), p.preview,
 		p.result,
-	))
+	)...))
 
 	cancel := widget.NewButton(T("Cancel"), func() { p.close() })
 	p.accept = widget.NewButton(T("Use as New Script"), p.acceptNow)

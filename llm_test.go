@@ -397,3 +397,18 @@ func TestSpellDictCore(t *testing.T) {
 		t.Error("no dictionary should accuse nobody")
 	}
 }
+
+func TestLLMSeedPrompts(t *testing.T) {
+	seed := "# The Lighthouse\nA keeper who has not spoken in ten years.\n\n## The Harbour\nTwo brothers, one boat, no fuel.\n"
+	got := llmSeedPrompts(seed)
+	if len(got) != 2 || got[0].Title != "The Lighthouse" || !strings.Contains(got[1].Text, "Two brothers") {
+		t.Errorf("seed prompts = %+v", got)
+	}
+	if got := llmSeedPrompts("Just one prompt, no headings.\nMore."); len(got) != 1 {
+		t.Errorf("headless seed = %+v", got)
+	}
+	// seed preseeds the chain: a phrase only in the seed completes
+	if out := markovContinuation(seed+" "+strings.Repeat("the keeper waits and watches the sea. ", 5), "Two brothers, one", 6); out == "" {
+		t.Error("seed phrase did not complete")
+	}
+}
