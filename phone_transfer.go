@@ -153,7 +153,7 @@ func offerText(o *quickshare.Offer) string {
 func opensAsScript(path string) bool {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".fountain", ".spmd", ".accolade", ".highland", ".textbundle", ".textpack",
-		".fdx", ".fadein", ".celtx", ".trelby", ".kitsp", ".osf", ".pdf", ".md", ".markdown", ".txt":
+		".fdx", ".fadein", ".celtx", ".trelby", ".kitsp", ".osf", ".lex", ".pdf", ".md", ".markdown", ".txt":
 		return true
 	}
 	return false

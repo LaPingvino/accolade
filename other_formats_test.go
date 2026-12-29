@@ -6,6 +6,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -74,5 +75,62 @@ func TestOtherProgramsFormats(t *testing.T) {
 	}
 	if w.currentFile != own {
 		t.Errorf("Save As a copy made %s the window's file", w.currentFile)
+	}
+}
+
+// Lexington's own .lex opens and imports like the other programs'
+// formats, and round-trips: exported, reopened, exported again, the
+// document is the same. A malformed .lex is an error, not a script.
+func TestLexOpensAndRoundTrips(t *testing.T) {
+	dir := t.TempDir()
+	if _, ok := otherFormat("film.lex"); !ok {
+		t.Fatal(".lex is not an opening format")
+	}
+	if !slices.Contains(openExtensions(), ".lex") {
+		t.Error("Open does not offer .lex")
+	}
+	if name, kind := extFormat(".lex"); kind != kindScreenplay || name == "LEX" {
+		t.Errorf(".lex: %q, %q", name, kind)
+	}
+	if !opensAsScript("film.lex") {
+		t.Error("a received .lex does not open as a script")
+	}
+	script := fountain.Parse(englishScenes, strings.NewReader(otherScript))
+	p := filepath.Join(dir, "film.lex")
+	if err := cli.Write(context.Background(), script, cli.Options{To: "lex", Output: p}); err != nil {
+		t.Fatal(err)
+	}
+	w := newTestWindow(t, "")
+	if err := w.LoadFile(p); err != nil {
+		t.Fatalf("open .lex: %v", err)
+	}
+	text := w.textEditor.Text()
+	if !strings.Contains(text, "ANNA") || !strings.Contains(text, "INT. HALL - DAY") || !strings.Contains(text, "Soon.") {
+		t.Errorf(".lex opened as\n%s", text)
+	}
+	if w.currentFile == p {
+		t.Error("the .lex import is the window's file")
+	}
+	// round trip: Save As a .lex copy, reopen it, same document
+	copyTo := filepath.Join(dir, "copy.lex")
+	w.saveAsWith(copyTo, nil)
+	w2 := newTestWindow(t, "")
+	if err := w2.LoadFile(copyTo); err != nil {
+		t.Fatalf("reopen .lex copy: %v", err)
+	}
+	if w2.textEditor.Text() != text {
+		t.Errorf("round trip changed the document:\n%s\n---\n%s", text, w2.textEditor.Text())
+	}
+	// malformed .lex: an error, the window's document untouched
+	bad := filepath.Join(dir, "bad.lex")
+	if err := os.WriteFile(bad, []byte("(script (scene"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	w3 := newTestWindow(t, otherScript)
+	if err := w3.LoadFile(bad); err == nil {
+		t.Error("malformed .lex opened without error")
+	}
+	if w3.textEditor.Text() != otherScript {
+		t.Errorf("malformed .lex changed the document:\n%s", w3.textEditor.Text())
 	}
 }

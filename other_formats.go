@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -23,7 +24,8 @@ import (
 // a format Lexington learns shows up here by itself. Fountain, Final
 // Draft and PDF have ways in of their own (window.go's importFile; Final
 // Draft 5–7's .fdr is one of these, but opens through importFile as its
-// FDX), and Lexington's lex is no one's script.
+// FDX). Lexington's own .lex is one of these too: Export writes it, so
+// Open and Import read it back (Joop, 2026-12-29).
 
 // otherFormat is the other program's format a file is in, by its name.
 func otherFormat(path string) (cli.InputFormat, bool) {
@@ -32,7 +34,7 @@ func otherFormat(path string) (cli.InputFormat, bool) {
 		return f, false
 	}
 	switch f.Key {
-	case "fountain", "fdx", "pdf", "lex":
+	case "fountain", "fdx", "pdf":
 		return f, false
 	}
 	return f, true
@@ -59,9 +61,46 @@ func otherSaveFormat(path string) (cli.Format, bool) {
 	return cli.FormatFor(in.Key)
 }
 
+// lexKinds are the element kinds a .lex file's lines start with
+// (lexington/lex's types, and its continued line "+").
+var lexKinds = map[string]bool{
+	"scene": true, "action": true, "speaker": true, "dialog": true,
+	"paren": true, "trans": true, "empty": true, "dualspeaker_open": true,
+	"dualspeaker_next": true, "dualspeaker_close": true, "title": true,
+	"titlepage": true, "newpage": true, "center": true, "lyrics": true,
+	"section": true, "synopse": true, "metasection": true, "+": true,
+}
+
+// checkLex tells whether a .lex file holds element lines at all:
+// Lexington's reader takes any line as an element of its own kind, so
+// a file that is not a .lex would open as an empty script, silently.
+// A custom format's own kinds may join the known ones; none known at
+// all is not a .lex.
+func checkLex(path string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		kind, _, _ := strings.Cut(strings.TrimRight(line, "\r"), ":")
+		if lexKinds[strings.TrimSpace(kind)] {
+			return nil
+		}
+	}
+	if strings.TrimSpace(string(data)) == "" {
+		return nil // an empty script, as an empty .fountain is
+	}
+	return errors.New(T("not a .lex file: no element lines (scene:, action:, speaker:…)"))
+}
+
 // readOtherFormat reads another program's screenplay as Fountain text,
 // written to be read in lang (the script's language).
 func readOtherFormat(path string, lang rules.Language) (string, error) {
+	if strings.EqualFold(filepath.Ext(path), ".lex") {
+		if err := checkLex(path); err != nil {
+			return "", err
+		}
+	}
 	sp, err := cli.ReadScreenplay(context.Background(), path, cli.Options{ConfigFile: lexingtonConfig()})
 	if err != nil {
 		return "", err
