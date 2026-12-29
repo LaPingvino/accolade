@@ -7,3 +7,15 @@ ID = "eu.kiefte.Accolade"
 Version = "0.40.4"
 Build = 34
 
+[LinuxAndBSD]
+GenericName = "Screenplay Editor"
+Categories = ["Office", "WordProcessor"]
+Comment = "Write screenplays in Fountain"
+Keywords = ["screenplay", "fountain", "script", "writing"]
+
+# File associations for the fyne-packaged Linux tarball: fyne package
+# writes this list as MimeType= in the generated desktop file (and adds
+# %F to Exec). Keep in step with packaging/linux/accolade.desktop;
+# packaging_mime_test.go checks that they match.
+[CanOpen]
+MimeTypes = "text/x-fountain;application/x-fdx;application/x-fdr;application/x-fadein;application/x-celtx;text/x-trelby;application/x-kit-scenarist;application/x-open-screenplay-format;application/x-highland;application/x-accolade;text/x-lexington;application/x-textbundle;application/x-textpack;text/x-opml+xml;application/toml;application/pdf;text/markdown;text/plain;text/html;"

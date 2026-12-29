@@ -28,8 +28,9 @@ var upstreamMimeTypes = map[string]string{
 // A format Open learns must show up in the file associations too, or a
 // file manager offers only the other program for it (a .fdr showed
 // only Final Draft). This keeps the code's open extensions, the
-// shared-mime-info XML, the desktop entry and the Windows installer's
-// Open With list in step.
+// shared-mime-info XML, the desktop entry, the Windows installer's
+// Open With list and FyneApp.toml's CanOpen list (which fyne package
+// writes into the tarball's generated desktop file) in step.
 func TestPackagingMimeTypesCoverOpenExtensions(t *testing.T) {
 	var info struct {
 		Types []struct {
@@ -80,6 +81,20 @@ func TestPackagingMimeTypesCoverOpenExtensions(t *testing.T) {
 		if !slices.Contains(slices.Collect(maps.Values(upstreamMimeTypes)), mt) {
 			t.Errorf("accolade.desktop declares %s, defined neither in the mime XML nor upstream", mt)
 		}
+	}
+
+	fyneApp, err := os.ReadFile("FyneApp.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var canOpen []string
+	for _, line := range strings.Split(string(fyneApp), "\n") {
+		if rest, ok := strings.CutPrefix(strings.TrimSpace(line), "MimeTypes = "); ok {
+			canOpen = strings.FieldsFunc(strings.Trim(rest, `"`), func(r rune) bool { return r == ';' })
+		}
+	}
+	if !slices.Equal(canOpen, declared) {
+		t.Errorf("FyneApp.toml CanOpen MimeTypes %v do not match accolade.desktop MimeType %v", canOpen, declared)
 	}
 
 	iss, err := os.ReadFile("packaging/windows/accolade.iss")
