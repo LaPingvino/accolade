@@ -3,7 +3,9 @@
 package main
 
 import (
+	"maps"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -57,7 +59,15 @@ type spellScanCache struct {
 	scanning   bool
 	gen        int
 	notify     func() // owner's redraw, called via its UI turn
-	suggest    map[string][]string
+	suggest    map[string]spellSuggestEntry
+}
+
+// spellSuggestEntry is a cached suggestion list and the limit
+// it was computed at, so a short list (few candidates) is not
+// mistaken for a truncated one.
+type spellSuggestEntry struct {
+	words []string
+	limit int
 }
 
 // spellEnsure makes the cache describe text at rev, setting up
@@ -229,7 +239,7 @@ func (c *spellScanCache) spellKnownIn(from, to int) ([]spellIssue, []int) {
 			}
 		}
 	}
-	return out, c.lineStarts
+	return out, slices.Clone(c.lineStarts)
 }
 
 func (c *spellScanCache) spellComplete() bool {
@@ -275,36 +285,64 @@ func (c *spellScanCache) spellPage(skip, maxChunks int) (page []spellIssue, more
 // spellSuggest is d.suggest through the per-word cache: shown
 // rows only, each word once.
 func (c *spellScanCache) spellSuggest(word string, limit int) []string {
+	if limit < 1 {
+		limit = 1
+	}
+	want := max(limit, 5) // at least the context menu's five
 	c.mu.Lock()
 	if c.suggest == nil {
-		c.suggest = map[string][]string{}
+		c.suggest = map[string]spellSuggestEntry{}
 	}
-	if got, ok := c.suggest[word]; ok {
+	if got, ok := c.suggest[word]; ok && got.limit >= want {
 		c.mu.Unlock()
-		return got
+		return got.words[:min(limit, len(got.words))]
 	}
 	d := c.dict
 	c.mu.Unlock()
 	if d == nil {
 		return nil
 	}
-	got := d.suggest(word, limit)
+	// cache at least the context menu's five, so the list's
+	// three never truncates it
+	got := d.suggest(word, want)
 	c.mu.Lock()
-	c.suggest[word] = got
+	c.suggest[word] = spellSuggestEntry{words: got, limit: want}
 	c.mu.Unlock()
-	return got
+	return got[:min(limit, len(got))]
 }
 
 // spellRemoveWord drops every issue of word (added to the
 // dictionary, or ignored) and exempts it from here on. No rescan.
 func (c *spellScanCache) spellRemoveWord(word string) {
-	lower := strings.ToLower(word)
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.exempt == nil {
-		c.exempt = map[string]bool{}
+	c.spellRemoveWordLocked(word)
+}
+
+// spellIgnoreWord remembers word as ignored (across re-setups)
+// and drops its issues, all under the lock: spellEnsure reads
+// ignored under the same lock, and no caller touches the map.
+func (c *spellScanCache) spellIgnoreWord(word string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.ignored == nil {
+		c.ignored = map[string]bool{}
 	}
-	c.exempt[lower] = true
+	c.ignored[strings.ToLower(word)] = true
+	c.spellRemoveWordLocked(word)
+}
+
+func (c *spellScanCache) spellRemoveWordLocked(word string) {
+	lower := strings.ToLower(word)
+	// exempt is immutable per generation: background chunks read
+	// it unlocked, so clone on write instead of mutating the map
+	// they hold (concurrent map read/write is fatal in Go)
+	exempt := maps.Clone(c.exempt)
+	if exempt == nil {
+		exempt = map[string]bool{}
+	}
+	exempt[lower] = true
+	c.exempt = exempt
 	for i, chunk := range c.chunks {
 		kept := chunk[:0]
 		for _, is := range chunk {
@@ -333,7 +371,9 @@ func (c *spellScanCache) spellPatchReplace(is spellIssue, with string, rev uint6
 		c.ready = false
 		return
 	}
-	c.lines[is.Line] = string(line[:is.Start]) + with + string(line[is.End:])
+	lines := slices.Clone(c.lines) // a background chunk may hold the old slice
+	lines[is.Line] = string(line[:is.Start]) + with + string(line[is.End:])
+	c.lines = lines
 	for i := is.Line + 1; i < len(c.lineStarts); i++ {
 		c.lineStarts[i] += delta
 	}

@@ -139,3 +139,71 @@ func TestSpellSuggestCached(t *testing.T) {
 		t.Fatalf("suggest not cached: %v / %v", first, second)
 	}
 }
+
+// Pressing a/i while background chunks still scan must not race
+// the exempt map (fatal concurrent map read/write before the
+// clone-on-write fix), nor ignored/lineStarts/suggest.
+func TestSpellConcurrentRemoveScan(t *testing.T) {
+	d := parseSpellDict("en", "8\nthe\nkeeper\nwatches\nwatch\nwater\nwether\nweather\nsea\n")
+	var lines []string
+	for i := 0; i < 6000; i++ {
+		lines = append(lines, "The keeper wathces the sea.")
+	}
+	c := lazyCache(lines, d)
+	c.gen = 1
+	c.spellStartBackground(1)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for i := 0; i < 200; i++ {
+			c.spellRemoveWord("wathces")
+			c.spellIgnoreWord("keeper")
+			c.spellKnown()
+			_, starts := c.spellKnownIn(0, 500)
+			if len(starts) > 0 {
+				starts[0] = -1 // caller-owned copy: must not corrupt cache
+			}
+			c.spellSuggest("wathces", 3)
+			c.spellSuggest("wathces", 5)
+		}
+	}()
+	<-done
+	if !c.spellWaitComplete(30 * time.Second) {
+		t.Fatal("background scan did not complete")
+	}
+	if got := c.spellKnown(); len(got) != 0 {
+		t.Fatalf("removed word still known: %d issues", len(got))
+	}
+	if c.lineStarts[0] == -1 {
+		t.Fatal("spellKnownIn exposed the cache's lineStarts slice")
+	}
+}
+
+// The list's 3 suggestions must not truncate the context
+// menu's 5 from the cache.
+func TestSpellSuggestCacheLimit(t *testing.T) {
+	d := parseSpellDict("en", "8\nwatches\nwathce\nwathcess\nwathced\nwathcer\nwathcesx\nathces\nwtches\n")
+	c := lazyCache([]string{"wathces"}, d)
+	three := c.spellSuggest("wathces", 3)
+	five := c.spellSuggest("wathces", 5)
+	if len(three) != 3 || len(five) != 5 {
+		t.Fatalf("suggest 3=%v 5=%v", three, five)
+	}
+}
+
+// A clean scanned stretch with more below is an empty page
+// with more=true (the header must not print 1-0; UI/TUI handle
+// len==0 && more).
+func TestSpellPageCleanStretch(t *testing.T) {
+	d := parseSpellDict("en", "3\nthe\nkeeper\nsea\n")
+	var lines []string
+	for i := 0; i < 2000; i++ {
+		lines = append(lines, "The keeper sea.")
+	}
+	lines = append(lines, "The keeper wathces.")
+	c := lazyCache(lines, d)
+	page, more := c.spellPage(0, 8)
+	if len(page) != 0 || !more {
+		t.Fatalf("clean stretch page=%d more=%v, want 0/true", len(page), more)
+	}
+}

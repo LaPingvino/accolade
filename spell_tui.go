@@ -127,8 +127,15 @@ func (t *tuiSession) showSpellListPage(skip int) {
 			t.ed.Select(off+is.Start, off+is.End)
 		}})
 	}
+	if len(issues) == 0 && more {
+		rows = append(rows, tuiRow{text: T("None in the part scanned so far.")})
+	}
 	if more {
-		rows = append(rows, tuiRow{text: T("More unknown words…"), act: func() {
+		label := T("More unknown words…")
+		if len(issues) == 0 {
+			label = T("Scan further…")
+		}
+		rows = append(rows, tuiRow{text: label, act: func() {
 			t.list = nil
 			t.showSpellListPage(skip + len(issues))
 		}})
@@ -140,7 +147,9 @@ func (t *tuiSession) showSpellListPage(skip int) {
 		}})
 	}
 	title := T("Spelling")
-	if skip > 0 || more {
+	if len(issues) == 0 && more {
+		title = T("Spelling (more below)")
+	} else if skip > 0 || more {
 		title = T("Spelling %d–%d%s", skip+1, skip+len(issues),
 			map[bool]string{true: T(" (more below)"), false: ""}[more])
 	}
@@ -172,11 +181,7 @@ func (t *tuiSession) showSpellListPage(skip int) {
 				reopen()
 				return true
 			case k.r == 'i':
-				if t.spell.ignored == nil {
-					t.spell.ignored = map[string]bool{}
-				}
-				t.spell.ignored[strings.ToLower(is.Word)] = true
-				t.spell.spellRemoveWord(is.Word) // in place: no rescan
+				t.spell.spellIgnoreWord(is.Word) // in place: no rescan
 				reopen()
 				return true
 			}

@@ -81,8 +81,9 @@ func (w *MainWindow) spellIssues() []spellIssue {
 	line, _ := w.textEditor.Buffer().Position(w.textEditor.CursorOffset())
 	from, to := max(line-80, 0), line+80
 	w.spell.spellScanRange(from, to)
-	issues, _ := w.spell.spellKnownIn(from, to)
-	return issues
+	// everything found so far, not just the cursor's window:
+	// scrolling away keeps the background chunks' underlines
+	return w.spell.spellKnown()
 }
 
 // editorInksShown merges production's breakdown inks with the
@@ -170,11 +171,7 @@ func (w *MainWindow) spellAdd(word string) {
 }
 
 func (w *MainWindow) spellIgnore(word string) {
-	if w.spell.ignored == nil {
-		w.spell.ignored = map[string]bool{}
-	}
-	w.spell.ignored[strings.ToLower(word)] = true
-	w.spell.spellRemoveWord(word) // in place: no rescan
+	w.spell.spellIgnoreWord(word) // in place: no rescan
 	w.textEditor.RedrawMarks()
 }
 
@@ -237,7 +234,9 @@ func (w *MainWindow) showSpellListPage(skip int) {
 		return
 	}
 	var rows []fyne.CanvasObject
-	if skip > 0 || more {
+	if len(issues) == 0 && more {
+		rows = append(rows, wrappedLabel(T("None in the part scanned so far.")))
+	} else if skip > 0 || more {
 		rows = append(rows, wrappedLabel(T("Unknown words %d–%d%s:", skip+1, skip+len(issues),
 			map[bool]string{true: T(" (more below)"), false: ""}[more])))
 	}
@@ -264,7 +263,11 @@ func (w *MainWindow) showSpellListPage(skip int) {
 		rows = append(rows, container.NewHBox(row...))
 	}
 	if more {
-		rows = append(rows, widget.NewButton(T("More unknown words…"), func() {
+		label := T("More unknown words…")
+		if len(issues) == 0 {
+			label = T("Scan further…")
+		}
+		rows = append(rows, widget.NewButton(label, func() {
 			dlg.Hide()
 			w.showSpellListPage(skip + len(issues))
 		}))
