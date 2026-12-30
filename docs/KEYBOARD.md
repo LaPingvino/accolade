@@ -12,17 +12,17 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 |---|---|---|---|---|---|---|
 | New | `file.new` | Ctrl+N | Cmd+N | Ctrl+Alt+N | F N | :new |
 | New Empty | `file.newEmpty` | Ctrl+Alt+N | Cmd+Option+N | Ctrl+Shift+Alt+N | F E | :new-empty |
-| New Window | `file.newWindow` | Ctrl+Shift+N | Cmd+Shift+N | — | F W | :new-window |
+| New Window | `file.newWindow` | Ctrl+Shift+N | Cmd+Shift+N | — | F I | :new-window |
 | New Empty Window | `file.newEmptyWindow` | Ctrl+Shift+Alt+N | Cmd+Shift+Option+N | — |  | :new-empty-window |
 | New Markdown Document | `file.newMarkdown` |  |  |  | F M | :new-markdown-document |
-| New from a Writing Prompt… | `file.newFromPrompt` |  |  |  | F P | :new-from-writing-prompt |
+| New from a Writing Prompt… | `file.newFromPrompt` |  |  |  | F W | :new-from-writing-prompt |
 | Local Models… | `app.localModels` |  |  |  |  | :local-models |
 | AI Writing Help… | `app.llmSettings` |  |  |  |  | :ai-writing-help |
 | Open… | `file.open` | Ctrl+O | Cmd+O | Ctrl+O | F O | :open |
 | Open Bundle Folder… | `file.openFolder` |  |  | — |  | :open-bundle-folder |
 | Open Recent | `file.recent` |  |  |  | F R | :recent |
 | Open Sample | `file.openSample` |  |  |  |  | :open-sample |
-| Import as Markdown… | `file.import` |  |  |  | F T | :import-as-markdown |
+| Import as Markdown… | `file.import` |  |  |  | F P | :import-as-markdown |
 | Import Storyboarder Boards… | `file.importStoryboarder` |  |  |  |  | :import-storyboarder-boards |
 | Import PDF as Screenplay… | `file.importPDFScreenplay` |  |  |  |  | :import-pdf-as-screenplay |
 | Import PDF as Markdown… | `file.importPDFMarkdown` |  |  |  |  | :import-pdf-as-markdown |
@@ -45,13 +45,13 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Export Clean Fountain… | `file.exportClean` |  |  |  | F F | :export-clean-fountain |
 | Export Outline (OPML) — for Workflowy, OmniOutliner… | `file.exportOutline` |  |  |  |  | :export-outline |
 | Export Treatment (PDF, Word)… | `file.exportTreatment` |  |  |  |  | :export-treatment |
-| Page Setup… | `file.pageSetup` |  |  |  | F G | :page-setup |
-| Print… | `file.print` | Ctrl+P | Cmd+P | Ctrl+P | F 2 | :print |
+| Page Setup… | `file.pageSetup` |  |  |  | F U | :page-setup |
+| Print… | `file.print` | Ctrl+P | Cmd+P | Ctrl+P | F T | :print |
 | Receive from Phone… | `file.receivePhone` |  |  | — |  | :receive-from-phone |
 | Send to Phone… | `file.sendPhone` |  |  | — |  | :send-to-phone |
 | Close | `file.close` | Ctrl+W | Cmd+W | — | F C | :close |
 | Quit | `app.quit` |  |  | — | F Q | :quit-app |
-| Preferences… | `app.preferences` | Ctrl+, | Cmd+, | Ctrl+, | E 5 | :preferences |
+| Preferences… | `app.preferences` | Ctrl+, | Cmd+, | Ctrl+, | E 6 | :preferences |
 | Undo | `edit.undo` | Ctrl+Z |  |  | E U | :undo |
 | Redo | `edit.redo` | Ctrl+Shift+Z | Cmd+Shift+Z | Ctrl+Shift+Z | E R | :redo |
 | Find… | `edit.find` | Ctrl+F | Cmd+F | Ctrl+F | E F | :find |
@@ -59,7 +59,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Find and replace | `edit.findReplace` | Ctrl+F |  |  |  | :find-replace |
 | Find Next | `edit.findNext` | Ctrl+G | Cmd+G | Ctrl+G | E N | :find-next |
 | Find Previous | `edit.findPrevious` | Ctrl+Shift+G | Cmd+Shift+G | Ctrl+Shift+G | E E | :find-previous |
-| Spelling… | `edit.spellList` |  |  |  |  | :spell |
+| Spelling… | `edit.spellList` |  |  |  | E 5 | :spell |
 | Underline Unknown Words | `edit.spellToggle` |  |  |  |  | :spell-toggle |
 | Spelling Settings… | `edit.spellSettings` |  |  |  |  | :spell-settings |
 | Check with LanguageTool | `edit.languageTool` |  |  |  |  | :languagetool |
@@ -280,7 +280,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Typewriter Scrolling | `set.typewriter` |  |  |  | V Y | :typewriter-scrolling |
 | Editor Keys | `set.editorKeys` |  |  |  | E K | :editor-keys |
 | Font | `set.font` |  |  |  | V 2 | :font |
-| Language for New Scripts | `set.newLanguage` |  |  |  | F I | :language-for-new-scripts |
+| Language for New Scripts | `set.newLanguage` |  |  |  | F G | :language-for-new-scripts |
 | Script's Language for New Scripts by Default | `set.defaultLanguage` |  |  |  |  | :scripts-language-for-new-scripts-by-default |
 | Toolbar | `set.toolbar` |  |  |  |  | :toolbar |
 | Number the Scenes in Exports | `set.sceneNumbers` |  |  |  | G N | :number-scenes-in-exports |
@@ -413,7 +413,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Lock Source | `source.lock` |  |  |  |  | :lock-source |
 | Unlock Source | `source.unlock` |  |  |  |  | :unlock-source |
 | Relink From Here… | `source.relinkFromHere` |  |  |  |  | :relink-from-here |
-| Export Writer's Version… | `file.exportWriter` |  |  |  | F 3 | :export-writer |
+| Export Writer's Version… | `file.exportWriter` |  |  |  | F 2 | :export-writer |
 | Export Shooting Version… | `file.exportShooting` |  |  |  |  | :export-shooting |
 | Table Read | `view.tableRead` |  |  |  | C T | :table-read |
 | Previous Scene Read | `tableread.previous` |  |  |  |  | :table-read-previous |

@@ -1433,7 +1433,8 @@ var ribbonLabels = map[string]string{
 	// File (the browser's Open and Save say more in their menu items)
 	"file.open": TL("Open"), "file.save": TL("Save"),
 	"file.newEmpty": TL("Empty"), "file.newMarkdown": TL("Markdown"), "file.newWindow": TL("Window"), "file.newEmptyWindow": TL("Empty Window"),
-	"file.recent": TL("Recent"), "file.openSample": TL("Sample"), "file.import": TL("Import"), "file.importPDFScreenplay": TL("PDF as Screenplay"), "file.importPDFMarkdown": TL("PDF as Markdown"), "file.importPandoc": TL("W/ pandoc"), // beside Import; Close and Quit need the room (the tab fits 992 px)
+	"file.newFromPrompt": TL("Writing Prompt"),                                                                                                                                                                                                   // in New's group: the full label makes the File tab wider than 992 px
+	"file.recent":        TL("Recent"), "file.openSample": TL("Sample"), "file.import": TL("Import"), "file.importPDFScreenplay": TL("PDF as Screenplay"), "file.importPDFMarkdown": TL("PDF as Markdown"), "file.importPandoc": TL("W/ pandoc"), // beside Import; Close and Quit need the room (the tab fits 992 px)
 	"file.undoRename":  TL("Undo"), // beside Rename; W/ pandoc needs the room
 	"file.exportClean": TL("Clean Fountain"), "file.exportWriter": TL("Writer's Version"), "file.exportShooting": TL("Shooting"), "file.pageSetup": TL("Page Setup"),
 	"source.choose": TL("Choose Source"), "file.startScreenplay": TL("Start Screenplay"),
@@ -1463,9 +1464,8 @@ var ribbonLabels = map[string]string{
 	// View
 	"view.preview": TL("Preview"), "view.foldHere": TL("Fold Here"), "view.foldSections": TL("Fold Sections"),
 	"view.previousPart": TL("Previous"), "view.nextPart": TL("Next"), "view.dialogueOnly": TL("Dialogue"), "view.hideTitlePage": TL("Title Page"),
-	"source.openAlone":   TL("Open Alone"),
-	"file.newFromPrompt": TL("Prompt"),
-	"app.palette":        TL("Commands"),
+	"source.openAlone": TL("Open Alone"),
+	"app.palette":      TL("Commands"),
 	// the settings (ribbon_settings.go)
 	"set.suggest":       TL("Suggest While Writing"),
 	"set.revisionMarks": TL("Marks Since"), "set.lettering": TL("Scene Lettering"), "set.continueds": TL("CONTINUEDs"),
@@ -1494,8 +1494,8 @@ func ribbonLayout() []ribbonTab {
 			{title: quickTab, homes: []home{{id: quickHome}}}}},
 		{title: "File", groups: []ribbonGroup{
 			{title: "New", homes: []home{big("file.new"), at("file.newEmpty"), at("file.newMarkdown"), at("file.newFromPrompt"), at("file.newWindow"),
-				at("set.newLanguage"), at("set.newFormat")}, // "New in: English", "New as: Screenplay": the language and format they start in; 6 small items = 2 columns so the tab fits 992 px
-				more: []home{at("file.openSample"), at("file.newStructure"), at("file.newFromPDF"), at("app.localModels"), at("app.llmSettings"), at("file.newEmptyWindow")}}, // (Empty Window: Shift+Alt and New)
+				at("set.newLanguage"), at("set.newFormat")}, // "New in: English", "New as: Screenplay": the language and format they start in
+				more: []home{at("file.openSample"), at("file.newStructure"), at("file.newFromPDF"), at("app.localModels"), at("app.llmSettings"), at("file.newEmptyWindow")}}, // the sample to try things on, behind More: the Writing Prompt's room (the tab fits 992 px); (Empty Window: Shift+Alt and New)
 			{title: "Open", homes: []home{big("file.open"), at("file.recent"), at("file.import"), at("file.importPandoc")},
 				more: []home{at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importStoryboarder"), at("file.openFolder"), at("versions.import"), at("file.receivePhone")}},
 			// Close and Quit ride in Save's group as icons in a row:
@@ -1565,8 +1565,11 @@ func ribbonLayout() []ribbonTab {
 				more: []home{at("edit.caseTitle"), at("edit.caseCycle")}},
 			// an imported script's lines set right, many at once (fixup.go)
 			{title: "Fix-Up", homes: []home{big("edit.fixLines")}},
-			{title: "Script", mdTitle: "Document", homes: []home{at("file.titlePage"), at("format.language")},
-				more: []home{at("format.numberScenes"), at("set.defaultLanguage"), at("edit.spellList"), at("edit.spellToggle"), at("edit.spellSettings"), at("edit.languageTool")}},
+			// unknown words and their suggestions (spell_ui.go) in Script's
+			// column (a group of its own makes the tab wider than 992 px);
+			// the underlines' switch, the settings and LanguageTool behind More
+			{title: "Script", mdTitle: "Document", homes: []home{at("file.titlePage"), at("format.language"), at("edit.spellList")},
+				more: []home{at("edit.spellToggle"), at("edit.spellSettings"), at("edit.languageTool"), at("format.numberScenes"), at("set.defaultLanguage")}},
 			// the editor's keys (standard, vim, helix), beside the rest of the preferences
 			{title: "Settings", homes: []home{at("set.editorKeys"), at("app.preferences")},
 				more: []home{at("file.addSettings"), at("help.report")}},

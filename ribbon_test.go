@@ -195,16 +195,36 @@ func ribbonMoves(name, golden string) string {
 	// Save's group after Undo Rename; With pandoc shortened to W/ pandoc
 	// and Undo Rename to Undo for the room (the tab fits 992 px)
 	if strings.HasSuffix(name, "-file") {
-		golden = strings.Replace(golden, "  S Markdown icon=foreground_file-text.svg name=New Markdown Document\n",
-			"  S Markdown icon=foreground_file-text.svg name=New Markdown Document\n"+
-				"  S Prompt icon=foreground_document-create.svg name=New from a Writing Prompt…\n", 1)
-		golden = strings.Replace(golden, "  S Sample icon=foreground_document.svg name=Open Sample\n", "", 1)
 		golden = strings.Replace(golden, "  S With pandoc ", "  S W/ pandoc ", 1)
 		golden = strings.Replace(golden, "  S Undo Rename ", "  S Undo ", 1)
 		golden = strings.Replace(golden, "name=Undo Rename · No rename to take back\n",
 			"name=Undo Rename · No rename to take back\n"+
 				"  T Close icon=foreground_cancel.svg name=Close (Ctrl+W)\n"+
 				"  T Quit icon=foreground_logout.svg name=Quit\n", 1)
+	}
+	// Writing Prompt in File > New (llm_ui.go), Sample behind its More
+	// for the room; Spelling a group of Edit's (spell_ui.go), its switch,
+	// settings and LanguageTool behind More
+	if strings.HasSuffix(name, "-file") {
+		golden = strings.Replace(golden, "  S Markdown icon=foreground_file-text.svg name=New Markdown Document\n",
+			"  S Markdown icon=foreground_file-text.svg name=New Markdown Document\n"+
+				"  S Writing Prompt icon=foreground_document-create.svg name=New from a Writing Prompt…\n", 1)
+		golden = strings.Replace(golden, "  S Sample icon=foreground_document.svg name=Open Sample\n", "", 1)
+	}
+	if strings.HasSuffix(name, "-edit") {
+		// Spelling in Script's column, after Language; a Markdown
+		// document's Script group was empty, so Document appears with
+		// Spelling alone (its More holds the switch and settings)
+		golden = strings.Replace(golden, "  S Language icon=foreground_language.svg name=Script Language…\n",
+			"  S Language icon=foreground_language.svg name=Script Language…\n"+
+				"  S Spelling icon=foreground_check-box-checked.svg name=Spelling…\n", 1)
+		if strings.HasPrefix(name, "markdown") {
+			golden = strings.Replace(golden, "## Settings\n",
+				"## Document\n"+
+					"  S Spelling icon=foreground_check-box-checked.svg name=Spelling…\n"+
+					"  T More Document icon=foreground_more-horizontal.svg name=More Document: the group's other commands and its settings, on a tab\n"+
+					"## Settings\n", 1)
+		}
 	}
 	// Typewriter Scrolling (ribbon_settings.go): an icon beside Fullscreen
 	// in View's Window group
