@@ -25,28 +25,29 @@ func TestLLMRanking(t *testing.T) {
 		}
 		return m
 	}
-	// a powerful machine, Esperanto document: gpt-oss, listed
-	// for Esperanto, permissive, fits
+	// a powerful machine, Esperanto document: Gemma 4 12B,
+	// listed for Esperanto, Apache-2.0, fits with room to
+	// write — ahead of gpt-oss, stronger but a 12 GB download
+	// wanting over half the machine
 	ranked := llmRankModelsInstalled(llmLocalModels, 32, "eo", nil)
-	if ranked[0].Model.ID != "gpt-oss-20b" {
-		t.Errorf("32 GB eo top = %s, want gpt-oss-20b (%v)", ranked[0].Model.ID, ranked[0].Reasons)
+	if ranked[0].Model.ID != "gemma-4-12b-it" {
+		t.Errorf("32 GB eo top = %s, want gemma-4-12b-it (%v)", ranked[0].Model.ID, ranked[0].Reasons)
 	}
 	if !strings.Contains(strings.Join(ranked[0].Reasons, ";"), "eo") {
 		t.Errorf("reasons do not name the language: %v", ranked[0].Reasons)
 	}
-	// the same machine, a language only Gemma lists (Swahili):
-	// Gemma rises, but gpt-oss's strength and licence still win
-	// at 32 GB; at 16 GB gpt-oss cannot fit and Gemma 12B is
-	// the language pick over Qwen
+	// a language only Gemma lists (Swahili) at 16 GB: gpt-oss
+	// cannot fit and Gemma 12B is the language pick over Qwen
 	ranked = llmRankModelsInstalled(llmLocalModels, 16, "sw", nil)
-	if ranked[0].Model.ID != "gemma-3-12b-it" {
-		t.Errorf("16 GB sw top = %s, want gemma-3-12b-it", ranked[0].Model.ID)
+	if ranked[0].Model.ID != "gemma-4-12b-it" {
+		t.Errorf("16 GB sw top = %s, want gemma-4-12b-it", ranked[0].Model.ID)
 	}
 	// licence: like strength and language, permissive wins
-	qwen := llmScoreModel(byID("qwen3-4b"), 16, "en", false)
-	gemma := llmScoreModel(byID("gemma-3-4b-it"), 16, "en", false)
-	if qwen.Score <= gemma.Score {
-		t.Errorf("qwen3-4b %.1f should outrank gemma-3-4b %.1f at like size", qwen.Score, gemma.Score)
+	permissive := byID("gemma-4-e4b-it")
+	terms := permissive
+	terms.Licence = "Gemma Terms of Use"
+	if llmScoreModel(permissive, 16, "en", false).Score <= llmScoreModel(terms, 16, "en", false).Score {
+		t.Error("permissive licence should outrank Gemma Terms at like size")
 	}
 	// already downloaded counts
 	plain := llmScoreModel(byID("qwen2.5-1.5b-instruct"), 8, "", false)
@@ -94,6 +95,32 @@ func TestLLMModelFromHF(t *testing.T) {
 	if m, ok := llmModelFromHF(mk("google/gemma-3-27b-it-qat-q4_0-gguf", "gemma", "gemma-3-27b-it-q4_0.gguf", 17_000_000_000)); !ok ||
 		m.Licence != "Gemma Terms of Use" || m.Capability != "instruct" {
 		t.Errorf("gemma 27b: %+v ok=%v", m, ok)
+	}
+	// gated repos 401 on download: refused in both filters,
+	// however good the licence (google's Gemma 3 GGUFs, live)
+	gated := mk("google/gemma-3-4b-it-qat-q4_0-gguf", "gemma", "gemma-3-4b-it-q4_0.gguf", 3_155_051_328)
+	gated.Gated = json.RawMessage(`"manual"`)
+	if _, ok := llmModelFromHF(gated); ok {
+		t.Error("gated model offered")
+	}
+	if llmModelCandidate(gated) {
+		t.Error("gated model a candidate")
+	}
+	ungated := mk("google/gemma-4-E2B-it-qat-q4_0-gguf", "apache-2.0", "gemma-4-E2B_q4_0-it.gguf", 3_349_516_256)
+	ungated.Gated = json.RawMessage(`false`)
+	if m, ok := llmModelFromHF(ungated); !ok || m.ParamsB != 2 {
+		t.Errorf("gemma-4 E2B: %+v ok=%v, want params 2", m, ok)
+	}
+	if !llmModelCandidate(ungated) {
+		t.Error("gemma-4 E2B not a candidate")
+	}
+	// a dflash draft file is not the model
+	dflash := mk("ggml-org/Some-4B-GGUF", "apache-2.0", "dflash-Some-4B-Q4_K_M.gguf", 500_000_000)
+	if _, ok := llmModelFromHF(dflash); ok {
+		t.Error("dflash draft offered")
+	}
+	if llmModelCandidate(mk("ggml-org/dflash-Some-4B-GGUF", "apache-2.0", "Some-4B-Q4_K_M.gguf", 2_000_000_000)) {
+		t.Error("dflash repo a candidate")
 	}
 }
 
@@ -227,12 +254,23 @@ func TestWritingPromptLocalised(t *testing.T) {
 	g, e, fake := newGhost(t, "", llmConfig{Enabled: true, Ghost: "eager", Model: "m"})
 	fake.reply = "Lumturisto, kiu ne parolis dek jarojn, trovas infanon, kiu konas ŝian nomon."
 	g.docLangFn = func() string { return "eo" }
-	g.runFn = func(f func()) { f() }
+	// the model's answer is handed back through runFn: queue it
+	// and run it here, on the test goroutine — running it inline
+	// (f()) touches the editor off-goroutine and races waitFor
+	queued := make(chan func(), 4)
+	g.runFn = func(f func()) { queued <- f }
 	g.changed()
 	if e.Ghost == "" {
 		t.Fatal("no built-in prompt ghost while the model is asked")
 	}
-	waitFor(t, "the localised prompt", func() bool { return e.Ghost == fake.reply })
+	waitFor(t, "the localised prompt", func() bool {
+		select {
+		case f := <-queued:
+			f()
+		default:
+		}
+		return e.Ghost == fake.reply
+	})
 	if g.promptLine != fake.reply {
 		t.Errorf("prompt line %q, want the model's", g.promptLine)
 	}

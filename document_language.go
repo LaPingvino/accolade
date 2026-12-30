@@ -302,6 +302,7 @@ func (w *MainWindow) pickDocumentLanguage() {
 		}
 		syncEditorDocumentLanguage(w.textEditor, w.markdown, w.docLanguage)
 		w.spellRefresh()
+		w.llm.changed() // an empty document's prompt localises at once
 		w.setStatus(said)
 		d.Hide()
 	})
@@ -326,6 +327,7 @@ func (t *tuiSession) documentLanguageArg(arg string) error {
 	}
 	syncEditorDocumentLanguage(t.ed, t.markdown, t.docLanguage)
 	t.spellRefresh()
+	t.llm.changed() // an empty document's prompt localises at once
 	t.setStatus(said)
 	return nil
 }

@@ -273,9 +273,10 @@ func llmLocalModelByIDAll(id string) (llmLocalModel, bool) {
 // hfModel is the slice of Hugging Face's model API the lookup
 // reads.
 type hfModel struct {
-	ID        string   `json:"id"`
-	Downloads int64    `json:"downloads"`
-	Tags      []string `json:"tags"` // the search listing carries the licence here, not in cardData
+	ID        string          `json:"id"`
+	Gated     json.RawMessage `json:"gated"` // false, or "manual"/"auto": a gated repo 401s on download
+	Downloads int64           `json:"downloads"`
+	Tags      []string        `json:"tags"` // the search listing carries the licence here, not in cardData
 	CardData  struct {
 		License  string          `json:"license"`
 		Language json.RawMessage `json:"language"`
@@ -286,14 +287,26 @@ type hfModel struct {
 	} `json:"siblings"`
 }
 
-var llmParamsRe = regexp.MustCompile(`(?i)(?:^|[-_/])(\d+(?:\.\d+)?)b(?:[-_/]|$)`)
+var llmParamsRe = regexp.MustCompile(`(?i)(?:^|[-_/])e?(\d+(?:\.\d+)?)b(?:[-_/]|$)`)
 
 // llmModelFromHF turns one Hugging Face listing into an offered
 // model, or reports why not by returning ok false: licence
 // unstated or unacceptable, no single preferred-quantisation
 // file of a holdable size, a projector/draft/embedding file,
 // parameters unparseable or enormous.
+// llmGatedHF is whether a listing is gated (anything but an
+// explicit false): gated repos answer 401 to the download, so
+// they are never offered — google's Gemma 3 GGUFs are gated,
+// its Gemma 4 ones are not (checked live 2026-12-30).
+func llmGatedHF(h hfModel) bool {
+	g := strings.TrimSpace(string(h.Gated))
+	return g != "" && g != "false" && g != "null"
+}
+
 func llmModelFromHF(h hfModel) (llmLocalModel, bool) {
+	if llmGatedHF(h) {
+		return llmLocalModel{}, false
+	}
 	licenceID := strings.ToLower(strings.TrimSpace(h.CardData.License))
 	if licenceID == "" {
 		for _, t := range h.Tags {
@@ -308,7 +321,7 @@ func llmModelFromHF(h hfModel) (llmLocalModel, bool) {
 	}
 	name := h.ID[strings.LastIndex(h.ID, "/")+1:]
 	lower := strings.ToLower(name)
-	for _, bad := range []string{"embed", "rerank", "mmproj", "eagle", "draft", "vision", "audio", "ocr", "coder"} {
+	for _, bad := range []string{"embed", "rerank", "mmproj", "eagle", "dflash", "draft", "vision", "audio", "ocr", "coder"} {
 		if strings.Contains(lower, bad) {
 			return llmLocalModel{}, false
 		}
@@ -328,7 +341,7 @@ func llmModelFromHF(h hfModel) (llmLocalModel, bool) {
 		for _, s := range h.Siblings {
 			lf := strings.ToLower(s.Name)
 			if !strings.HasSuffix(lf, ".gguf") || strings.Contains(lf, "mmproj") ||
-				strings.Contains(lf, "eagle") || strings.Contains(lf, "-of-") {
+				strings.Contains(lf, "eagle") || strings.Contains(lf, "dflash") || strings.Contains(lf, "-of-") {
 				continue
 			}
 			if strings.Contains(lf, want) && s.Size > 0 && s.Size <= llmLookupMaxBytes {
@@ -490,9 +503,12 @@ func llmProbeLocalIfUnknown(ctx context.Context, m llmLocalModel) {
 // preferred-quantisation file among its siblings. The detail
 // listing then decides, licence and size included.
 func llmModelCandidate(h hfModel) bool {
+	if llmGatedHF(h) {
+		return false
+	}
 	name := h.ID[strings.LastIndex(h.ID, "/")+1:]
 	lower := strings.ToLower(name)
-	for _, bad := range []string{"embed", "rerank", "mmproj", "eagle", "draft", "vision", "audio", "ocr", "coder", "-vl-", "vl-"} {
+	for _, bad := range []string{"embed", "rerank", "mmproj", "eagle", "dflash", "draft", "vision", "audio", "ocr", "coder", "-vl-", "vl-"} {
 		if strings.Contains(lower, bad) {
 			return false
 		}
@@ -507,7 +523,7 @@ func llmModelCandidate(h hfModel) bool {
 	for _, s := range h.Siblings {
 		lf := strings.ToLower(s.Name)
 		if !strings.HasSuffix(lf, ".gguf") || strings.Contains(lf, "mmproj") ||
-			strings.Contains(lf, "eagle") || strings.Contains(lf, "-of-") {
+			strings.Contains(lf, "eagle") || strings.Contains(lf, "dflash") || strings.Contains(lf, "-of-") {
 			continue
 		}
 		for _, want := range []string{"q4_k_m", "q4_0", "mxfp4", "q5_k_m", "q8_0"} {

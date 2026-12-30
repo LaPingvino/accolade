@@ -77,8 +77,7 @@ var llmAutoLookupModels = true
 // button. The dialog keeps the widgets to refresh them.
 func (s *llmSettingsDlg) primaryCard() fyne.CanvasObject {
 	s.localModels = llmRankedLocalModels(s.w.docLanguage)
-	m, ram, reasons := s.localModels[0].Model, llmLocalSystemRAMGB(), s.localModels[0].Reasons
-	s.localModel = m
+	s.localModel = s.localModels[0].Model
 	head := widget.NewLabelWithStyle(T("Recommended for this machine"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	s.localStatus = wrappedLabel("")
 	s.localProgress = widget.NewProgressBar()
@@ -122,20 +121,11 @@ func (s *llmSettingsDlg) primaryCard() fyne.CanvasObject {
 		s.localCard = container.NewVBox(head, s.localStatus)
 		return s.localCard
 	}
-	facts := T("%s · %.1f GB download · about %.1f GB of memory while running · licence: %s. It runs on this machine: your text stays here.",
-		m.Name, float64(m.DownloadBytes)/1e9, m.RAMNeededGB, m.Licence)
-	if ram > 0 {
-		facts += " " + T("Suggested for this machine's %.0f GB of memory.", ram)
-	}
-	if s.w.docLanguage != "" {
-		facts += " " + T("For a document in %s.", s.w.docLanguage)
-	}
-	if len(reasons) > 0 {
-		facts += " " + T("Why this one: %s.", strings.Join(reasons, "; "))
-	}
+	facts := s.localFactsText()
 	s.refreshPrimary()
 	otherHead := widget.NewLabelWithStyle(T("Other local models"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-	s.localCard = container.NewVBox(head, wrappedLabel(facts), s.localStatus,
+	s.localFacts = wrappedLabel(facts)
+	s.localCard = container.NewVBox(head, s.localFacts, s.localStatus,
 		s.localProgress, hbox(s.localButton, s.localCancel),
 		otherHead, s.localSelect,
 		hbox(s.localDownload, s.localUse, s.localDelete, s.localLookup))
@@ -143,6 +133,24 @@ func (s *llmSettingsDlg) primaryCard() fyne.CanvasObject {
 		s.lookupModels(false) // metadata only, in the background: the list sorts itself anew
 	}
 	return s.localCard
+}
+
+// localFactsText is the recommended card's facts line, for
+// the model as it stands (the lookup may change the pick).
+func (s *llmSettingsDlg) localFactsText() string {
+	m := s.localModel
+	facts := T("%s · %.1f GB download · about %.1f GB of memory while running · licence: %s. It runs on this machine: your text stays here.",
+		m.Name, float64(m.DownloadBytes)/1e9, m.RAMNeededGB, m.Licence)
+	if ram := llmLocalSystemRAMGB(); ram > 0 {
+		facts += " " + T("Suggested for this machine's %.0f GB of memory.", ram)
+	}
+	if s.w.docLanguage != "" {
+		facts += " " + T("For a document in %s.", s.w.docLanguage)
+	}
+	if len(s.localModels) > 0 && s.localModels[0].Model.ID == m.ID && len(s.localModels[0].Reasons) > 0 {
+		facts += " " + T("Why this one: %s.", strings.Join(s.localModels[0].Reasons, "; "))
+	}
+	return facts
 }
 
 // showLocalProgress shows or hides the download progress bar
@@ -216,6 +224,13 @@ func (s *llmSettingsDlg) lookupModels(asked bool) {
 			}
 			keep := s.selectedLocalModel().ID
 			s.localModels = llmRankedLocalModels(s.w.docLanguage)
+			if len(s.localModels) > 0 && s.localModels[0].Model.ID != s.localModel.ID {
+				// the lookup changed the pick: the card follows
+				s.localModel = s.localModels[0].Model
+				if s.localFacts != nil {
+					s.localFacts.SetText(s.localFactsText())
+				}
+			}
 			s.localSelect.Options = s.localModelNames()
 			s.localSelect.SetSelectedIndex(0)
 			for i, r := range s.localModels {

@@ -47,11 +47,11 @@ import (
 // Qwen2.5 0.5B/1.5B/7B, Qwen3 4B, SmolLM2 and gpt-oss are
 // Apache-2.0. Qwen2.5-3B is deliberately absent: it is under the
 // Qwen Research License (non-commercial), unlike its siblings,
-// so Accolade does not offer it. Gemma 3 is under the Gemma
-// Terms of Use — not an open licence: use restrictions apply,
-// and the card and list say so where it is offered; the ranking
-// (llm_models.go) counts that against it, so a permissive model
-// of like strength and language fit wins.
+// so Accolade does not offer it. Gemma 4 is Apache-2.0 and its
+// google GGUF repos are ungated; google's Gemma 3 GGUF repos
+// are gated (manual approval, 401 on download, checked live
+// 2026-12-30) and under the Gemma Terms, so the catalogue
+// carries Gemma 4 and the lookup refuses gated repos outright.
 // File naming, verified against Hugging Face 2026-12-29:
 // qwen2.5-<size>-instruct-q4_k_m.gguf in
 // Qwen/Qwen2.5-<size>-Instruct-GGUF for 0.5B/1.5B; the 7B repo
@@ -143,25 +143,25 @@ var llmLocalModels = []llmLocalModel{
 		Blurb:     TL("Qwen's newer small model: steadier than the 1.5B in many languages, still a modest download."),
 	},
 	{
-		ID: "gemma-3-1b-it", Name: "Gemma 3 1B Instruct", Params: "1B",
-		Repo: "google/gemma-3-1b-it-qat-q4_0-gguf", File: "gemma-3-1b-it-q4_0.gguf",
-		DownloadBytes: 1_003_541_152, RAMNeededGB: 2, Licence: "Gemma Terms of Use", Capability: "instruct", ParamsB: 1,
+		ID: "gemma-4-e2b-it", Name: "Gemma 4 E2B Instruct", Params: "E2B",
+		Repo: "google/gemma-4-E2B-it-qat-q4_0-gguf", File: "gemma-4-E2B_q4_0-it.gguf",
+		DownloadBytes: 3_349_516_256, RAMNeededGB: 5, Licence: "Apache-2.0", Capability: "instruct", ParamsB: 2,
 		Languages: gemmaLanguages,
-		Blurb:     TL("Google's small Gemma, trained for very many languages; its licence is Google's terms, not an open licence."),
+		Blurb:     TL("Google's small Gemma, trained for very many languages."),
 	},
 	{
-		ID: "gemma-3-4b-it", Name: "Gemma 3 4B Instruct", Params: "4B",
-		Repo: "google/gemma-3-4b-it-qat-q4_0-gguf", File: "gemma-3-4b-it-q4_0.gguf",
-		DownloadBytes: 3_155_051_328, RAMNeededGB: 5, Licence: "Gemma Terms of Use", Capability: "instruct", ParamsB: 4,
+		ID: "gemma-4-e4b-it", Name: "Gemma 4 E4B Instruct", Params: "E4B",
+		Repo: "google/gemma-4-E4B-it-qat-q4_0-gguf", File: "gemma-4-E4B_q4_0-it.gguf",
+		DownloadBytes: 5_154_941_280, RAMNeededGB: 7, Licence: "Apache-2.0", Capability: "instruct", ParamsB: 4,
 		Languages: gemmaLanguages,
-		Blurb:     TL("Gemma at a useful size, very broad in languages; its licence is Google's terms, not an open licence."),
+		Blurb:     TL("Gemma at a useful size, very broad in languages."),
 	},
 	{
-		ID: "gemma-3-12b-it", Name: "Gemma 3 12B Instruct", Params: "12B",
-		Repo: "google/gemma-3-12b-it-qat-q4_0-gguf", File: "gemma-3-12b-it-q4_0.gguf",
-		DownloadBytes: 8_074_473_920, RAMNeededGB: 10, Licence: "Gemma Terms of Use", Capability: "instruct", ParamsB: 12,
+		ID: "gemma-4-12b-it", Name: "Gemma 4 12B Instruct", Params: "12B",
+		Repo: "google/gemma-4-12B-it-qat-q4_0-gguf", File: "gemma-4-12b-it-qat-q4_0.gguf",
+		DownloadBytes: 6_975_879_296, RAMNeededGB: 9, Licence: "Apache-2.0", Capability: "instruct", ParamsB: 12,
 		Languages: gemmaLanguages,
-		Blurb:     TL("The big Gemma: strong writing in very many languages, for a machine with memory to spare; Google's terms, not an open licence."),
+		Blurb:     TL("The big Gemma: strong writing in very many languages, for a machine with memory to spare."),
 	},
 	{
 		ID: "gpt-oss-20b", Name: "gpt-oss 20B", Params: "20B",
@@ -172,7 +172,7 @@ var llmLocalModels = []llmLocalModel{
 	},
 }
 
-// gemmaLanguages are Gemma 3's strongest languages, of the very
+// gemmaLanguages are Gemma's strongest languages, of the very
 // many it was trained on (its card's list runs past a hundred).
 var gemmaLanguages = []string{"en", "es", "fr", "de", "it", "pt", "nl", "eo", "zh", "ja", "ko", "ru", "ar", "hi", "pl", "uk", "sv", "da", "no", "fi", "cs", "hu", "ro", "el", "he", "tr", "id", "vi", "th", "fa", "ur", "bn", "ta", "te", "mr", "sw", "af"}
 

@@ -63,10 +63,10 @@ func aiSettingsChoices(*docFile) []pageOpt {
 
 // localModelNamed is the model an argument names, or the
 // recommended one when it names none.
-func localModelNamed(arg string) (llmLocalModel, error) {
+func localModelNamed(arg, docLang string) (llmLocalModel, error) {
 	arg = strings.TrimSpace(arg)
 	if arg == "" {
-		m, _ := llmRecommendedModel()
+		m, _, _ := llmRecommendedModelFor(docLang)
 		return m, nil
 	}
 	for _, m := range llmAllLocalModels() {
@@ -132,7 +132,7 @@ func (t *tuiSession) localModelsArg(arg string) error {
 	case "stop":
 		return t.stopLocalModel()
 	case "download", "use", "delete":
-		m, err := localModelNamed(rest)
+		m, err := localModelNamed(rest, t.docLanguage)
 		if err != nil {
 			return err
 		}
@@ -275,7 +275,7 @@ func (t *tuiSession) stopLocalModel() error {
 		return nil
 	}
 	name := id
-	if m, ok := llmLocalModelByID(id); ok {
+	if m, ok := llmLocalModelByIDAll(id); ok {
 		name = m.Name
 	}
 	t.setStatus(T("Stopping %s…", name))

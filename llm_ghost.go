@@ -573,12 +573,13 @@ func (g *llmGhost) localisePrompt(line string) {
 		run(func() {
 			e := g.editor()
 			g.mu.Lock()
-			stale := gen != g.promptGen || !g.promptShown || g.promptTyped || g.promptLine != line
+			stale := gen != g.promptGen || !g.promptShown || g.promptTyped || g.promptLine != line ||
+				e == nil || e.Text() != ""
 			if !stale {
 				g.promptLine, g.text = out, out
 			}
 			g.mu.Unlock()
-			if stale || e == nil || e.Text() != "" {
+			if stale {
 				return
 			}
 			e.SetGhost(out)

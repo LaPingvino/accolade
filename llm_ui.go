@@ -123,6 +123,7 @@ type llmSettingsDlg struct {
 	// the primary flow's card (llm_primary.go)
 	localCard     fyne.CanvasObject
 	localModel    llmLocalModel
+	localFacts    *bidiLabel // the recommended model's facts line
 	localStatus   *bidiLabel
 	localProgress *widget.ProgressBar
 	localButton   *widget.Button

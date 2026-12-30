@@ -35,9 +35,9 @@ func TestLLMSuggestModel(t *testing.T) {
 		{4, "qwen2.5-1.5b-instruct"},
 		{7.9, "qwen3-4b"},
 		{8, "qwen3-4b"}, // not the 7B: 6 of 8 GB leaves too little
-		{15.9, "qwen2.5-7b-instruct"},
-		{16, "qwen2.5-7b-instruct"},
-		{32, "gpt-oss-20b"}, // a powerful machine: the strongest that fits
+		{15.9, "gemma-4-12b-it"}, // Gemma 4 12B: Apache-2.0, broad, 9 of 16 GB
+		{16, "gemma-4-12b-it"},
+		{32, "gemma-4-12b-it"}, // ahead of gpt-oss: half the download, room to write, no thinking pause
 		{64, "gpt-oss-20b"},
 	} {
 		if got := llmSuggestModel(c.ram); got != c.want {
