@@ -31,13 +31,14 @@ func TestLLMSuggestModel(t *testing.T) {
 	}{
 		{0, "qwen2.5-1.5b-instruct"}, // unknown: the safe middle
 		{2, "qwen2.5-0.5b-instruct"},
-		{3.9, "qwen2.5-0.5b-instruct"},
+		{3.9, "qwen2.5-1.5b-instruct"}, // 2 GB of 3.9: room to write
 		{4, "qwen2.5-1.5b-instruct"},
-		{7.9, "qwen2.5-1.5b-instruct"},
-		{8, "qwen2.5-1.5b-instruct"},
-		{15.9, "qwen2.5-1.5b-instruct"},
+		{7.9, "qwen3-4b"},
+		{8, "qwen3-4b"}, // not the 7B: 6 of 8 GB leaves too little
+		{15.9, "qwen2.5-7b-instruct"},
 		{16, "qwen2.5-7b-instruct"},
-		{64, "qwen2.5-7b-instruct"},
+		{32, "gpt-oss-20b"}, // a powerful machine: the strongest that fits
+		{64, "gpt-oss-20b"},
 	} {
 		if got := llmSuggestModel(c.ram); got != c.want {
 			t.Errorf("llmSuggestModel(%v) = %s, want %s", c.ram, got, c.want)

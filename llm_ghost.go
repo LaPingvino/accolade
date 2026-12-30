@@ -121,6 +121,11 @@ type llmGhost struct {
 	promptShown bool
 	promptTyped bool
 	wasEmpty    bool
+	// promptGen drops a stale localisation answer; promptAsked
+	// is the built-in line a localisation was last asked for, so
+	// staying empty does not ask again (llm_prompt_lang.go)
+	promptGen   uint64
+	promptAsked string
 }
 
 // newLLMGhost is the window's ghost text, asking as the settings say.
@@ -528,6 +533,58 @@ func (g *llmGhost) showWritingPrompt() {
 	g.mu.Unlock()
 	e.SetGhost(line)
 	g.sayStatus(T("Writing prompt: Tab starts with it, Escape rerolls, typing replaces it"))
+	g.localisePrompt(line)
+}
+
+// localisePrompt asks the chosen model for the prompt in the
+// document's language, when that differs from the interface's
+// (llm_prompt_lang.go): the built-in line already shows, and
+// the model's line replaces it if it arrives while the
+// document is still empty and the prompt untouched.
+func (g *llmGhost) localisePrompt(line string) {
+	cfg, lang := g.cfg(), g.documentLanguage()
+	if !llmPromptLocaliseWanted(cfg, lang) {
+		return
+	}
+	g.mu.Lock()
+	if g.promptAsked == line+"\x00"+lang {
+		g.mu.Unlock()
+		return
+	}
+	g.promptAsked = line + "\x00" + lang
+	g.promptGen++
+	gen := g.promptGen
+	g.mu.Unlock()
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), llmPromptLocaliseTimeout)
+		defer cancel()
+		var ask func(ctx context.Context, cfg llmConfig, msgs []llmMessage, maxTokens int) (string, error)
+		if g.chat != nil {
+			ask = g.chat
+		}
+		out, err := llmLocaliseWritingPrompt(ctx, cfg, line, lang, ask)
+		if err != nil || out == "" {
+			return // the built-in line stands
+		}
+		run := g.runFn
+		if run == nil {
+			run = uiDo
+		}
+		run(func() {
+			e := g.editor()
+			g.mu.Lock()
+			stale := gen != g.promptGen || !g.promptShown || g.promptTyped || g.promptLine != line
+			if !stale {
+				g.promptLine, g.text = out, out
+			}
+			g.mu.Unlock()
+			if stale || e == nil || e.Text() != "" {
+				return
+			}
+			e.SetGhost(out)
+			g.sayStatus(T("Writing prompt in %s: Tab starts with it, Escape rerolls, typing replaces it", lang))
+		})
+	}()
 }
 
 // rerollWritingPrompt is Escape on the empty document's prompt:

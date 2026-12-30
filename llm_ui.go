@@ -127,7 +127,9 @@ type llmSettingsDlg struct {
 	localProgress *widget.ProgressBar
 	localButton   *widget.Button
 	localCancel   *widget.Button
-	localSelect   *widget.Select // the other local models, in this same card
+	localSelect   *widget.Select   // the other local models, in this same card
+	localModels   []llmRankedModel // every model offered, best fit first
+	localLookup   *widget.Button   // look the model list up online now
 	localDownload *widget.Button
 	localUse      *widget.Button
 	localDelete   *widget.Button
@@ -677,6 +679,10 @@ type llmPromptDlg struct {
 	closed bool
 	seq    int
 	cancel context.CancelFunc // the ask under way, if any
+	// the prompt's localisation (llm_prompt_lang.go): which ask
+	// is current, and the line it put in the premise
+	promptSeq     int
+	localisedLine string
 }
 
 // newFromPrompt opens New from a Writing Prompt: a premise in, an outline and a
@@ -696,10 +702,10 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 	var missing string
 	p.ready, missing = llmUIConfigured(p.cfg)
 
-	introText := T("One line to get started. Reroll until one catches — or reroll just its character, setting, complication, object or tone — tweak it as you like, then Start writing — it goes into the new script as a note at the top, yours to keep or delete. No model is asked; expanding it with AI is under Advanced, if you want it.")
+	introText := T("One line to get started. Reroll until one catches — or reroll just its character, setting, complication, object or tone — tweak it as you like, then Start writing — it goes into the new script as a note at the top, yours to keep or delete. A model is asked only to put the line in your document's language when that differs from the interface's; expanding it with AI is under Advanced, if you want it.")
 	kindLabel := T("Kind of script")
 	if p.markdown {
-		introText = T("One line to get started. Reroll until one catches — or reroll just its character, setting, complication, object or tone — tweak it as you like, then Start writing — it goes into the new document as a comment at the top, yours to keep or delete. No model is asked; expanding it with AI is under Advanced, if you want it.")
+		introText = T("One line to get started. Reroll until one catches — or reroll just its character, setting, complication, object or tone — tweak it as you like, then Start writing — it goes into the new document as a comment at the top, yours to keep or delete. A model is asked only to put the line in your document's language when that differs from the interface's; expanding it with AI is under Advanced, if you want it.")
 		kindLabel = T("Kind of piece")
 	}
 	intro := wrappedLabel(introText)
@@ -734,6 +740,7 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 		var line string
 		p.parts, line, p.hasParts = randomWritingPromptParts(seedPrompts, p.premise.Text)
 		p.premise.SetText(line)
+		p.localisePrompt(line)
 	})
 	// reroll one part of a composed prompt and keep the rest:
 	// a button per slot, live only while the prompt shown is
@@ -748,7 +755,9 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 	} {
 		slot := slot
 		b := widget.NewButton(slot.label, func() {
-			p.premise.SetText(p.parts.rerollPart(seedPrompts, slot.name))
+			line := p.parts.rerollPart(seedPrompts, slot.name)
+			p.premise.SetText(line)
+			p.localisePrompt(line)
 		})
 		fyne.SetAccessibleLabel(b, T("Reroll only the %s", slot.label))
 		p.partReroll[slot.name] = b
@@ -846,6 +855,7 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 		var line string
 		p.parts, line, p.hasParts = randomWritingPromptParts(seedPrompts, "")
 		p.premise.SetText(line)
+		defer p.localisePrompt(line)
 	} else {
 		p.premise.SetText(state.premise)
 	}
@@ -854,6 +864,35 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 	p.preview.SetText(state.preview)
 	p.changed()
 	return p
+}
+
+// localisePrompt asks the chosen model for the prompt in the
+// document's language when that differs from the interface's
+// (llm_prompt_lang.go): the built-in line is already in the
+// premise, and the model's line replaces it only while the
+// premise still holds that line untouched.
+func (p *llmPromptDlg) localisePrompt(line string) {
+	lang := p.w.docLanguage
+	if !llmPromptLocaliseWanted(p.cfg, lang) {
+		return
+	}
+	p.promptSeq++
+	seq := p.promptSeq
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), llmPromptLocaliseTimeout)
+		defer cancel()
+		out, err := llmLocaliseWritingPrompt(ctx, p.cfg, line, lang, nil)
+		if err != nil || out == "" {
+			return
+		}
+		uiDo(func() {
+			if p.closed || seq != p.promptSeq || p.premise.Text != line {
+				return
+			}
+			p.localisedLine = out
+			p.premise.SetText(out)
+		})
+	}()
 }
 
 // state is what is typed in the dialog now.
@@ -896,7 +935,7 @@ func (p *llmPromptDlg) changed() {
 	// silently rolled away, and a slot the template does not
 	// use would change nothing
 	for slot, b := range p.partReroll {
-		if p.hasParts && p.premise.Text == p.parts.line() && p.parts.uses(slot) {
+		if p.hasParts && (p.premise.Text == p.parts.line() || p.premise.Text == p.localisedLine) && p.parts.uses(slot) {
 			b.Enable()
 		} else {
 			b.Disable()

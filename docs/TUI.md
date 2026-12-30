@@ -217,8 +217,10 @@ titles, the ribbon labels, each group's `more` — nothing by hand:
 - **Local models and AI writing help:** one entry point, as in
   the window's settings: `:ai-writing-help local` the list
   (recommended for this machine marked; Enter downloads and uses,
-  uses, or stops), `:ai-writing-help local recommended|download|
-  use|stop|cancel|delete [model]` from the ex line, download
+  uses, or stops), `:ai-writing-help local recommended|refresh|download|
+  use|stop|cancel|delete [model]` (refresh looks the model
+  list up online, metadata only; the list is sorted by best
+  fit for the machine and the document's language) from the ex line, download
   progress (% and bytes) on the status line, `:ai-writing-help`
   the state and on/off, Markov fallback, ghost eagerness
   (llm_tui.go).

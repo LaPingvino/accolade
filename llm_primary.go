@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"fyne.io/fyne/v2"
@@ -51,18 +52,32 @@ func llmPrimaryStateOf(supported, installed, running bool) llmPrimaryAction {
 	}
 }
 
-// llmRecommendedModel is the catalogue model suggested for this
-// machine, with the memory it was suggested from.
+// llmRecommendedModel is the model suggested for this machine,
+// with the memory it was suggested from.
 func llmRecommendedModel() (llmLocalModel, float64) {
-	ram := llmLocalSystemRAMGB()
-	m, _ := llmLocalModelByID(llmSuggestModel(ram))
+	m, ram, _ := llmRecommendedModelFor("")
 	return m, ram
 }
+
+// llmRecommendedModelFor is the best-fitting model offered for
+// this machine and a document in docLang, with the memory and
+// the ranking's reasons (llm_models.go).
+func llmRecommendedModelFor(docLang string) (llmLocalModel, float64, []string) {
+	ram := llmLocalSystemRAMGB()
+	ranked := llmRankModels(llmAllLocalModels(), ram, docLang)
+	return ranked[0].Model, ram, ranked[0].Reasons
+}
+
+// llmAutoLookupModels: opening the AI settings refreshes a
+// stale model lookup in the background, metadata only (the
+// tests turn it off: no network from a test).
+var llmAutoLookupModels = true
 
 // primaryCard builds the recommended-model card and wires its
 // button. The dialog keeps the widgets to refresh them.
 func (s *llmSettingsDlg) primaryCard() fyne.CanvasObject {
-	m, ram := llmRecommendedModel()
+	s.localModels = llmRankedLocalModels(s.w.docLanguage)
+	m, ram, reasons := s.localModels[0].Model, llmLocalSystemRAMGB(), s.localModels[0].Reasons
 	s.localModel = m
 	head := widget.NewLabelWithStyle(T("Recommended for this machine"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	s.localStatus = wrappedLabel("")
@@ -82,20 +97,12 @@ func (s *llmSettingsDlg) primaryCard() fyne.CanvasObject {
 	// the rest of the catalogue, in this card: pick one, then
 	// Download, Use (or Stop), or Delete — same progress, same
 	// Cancel, same status line as the recommended model above
-	names := make([]string, len(llmLocalModels))
-	for i, lm := range llmLocalModels {
-		names[i] = lm.Name
-		if lm.ID == m.ID {
-			names[i] += " — " + T("recommended")
-		}
-	}
-	s.localSelect = widget.NewSelect(names, func(string) { s.refreshPrimary() })
-	fyne.SetAccessibleLabel(s.localSelect, T("Other local models"))
-	for i, lm := range llmLocalModels {
-		if lm.ID == m.ID {
-			s.localSelect.SetSelectedIndex(i)
-		}
-	}
+	s.localSelect = widget.NewSelect(s.localModelNames(), func(string) { s.refreshPrimary() })
+	fyne.SetAccessibleLabel(s.localSelect, T("Other local models, best fit first"))
+	s.localSelect.SetSelectedIndex(0)
+	s.localLookup = widget.NewButton(T("Look up models online"), func() { s.lookupModels(true) })
+	s.localLookup.Importance = widget.LowImportance
+	fyne.SetAccessibleLabel(s.localLookup, T("Look up the local model list online: metadata only, nothing is downloaded"))
 	s.localDownload = widget.NewButton(T("Download"), func() {
 		s.setupLocal(s.selectedLocalModel(), false)
 	})
@@ -120,12 +127,21 @@ func (s *llmSettingsDlg) primaryCard() fyne.CanvasObject {
 	if ram > 0 {
 		facts += " " + T("Suggested for this machine's %.0f GB of memory.", ram)
 	}
+	if s.w.docLanguage != "" {
+		facts += " " + T("For a document in %s.", s.w.docLanguage)
+	}
+	if len(reasons) > 0 {
+		facts += " " + T("Why this one: %s.", strings.Join(reasons, "; "))
+	}
 	s.refreshPrimary()
 	otherHead := widget.NewLabelWithStyle(T("Other local models"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	s.localCard = container.NewVBox(head, wrappedLabel(facts), s.localStatus,
 		s.localProgress, hbox(s.localButton, s.localCancel),
 		otherHead, s.localSelect,
-		hbox(s.localDownload, s.localUse, s.localDelete))
+		hbox(s.localDownload, s.localUse, s.localDelete, s.localLookup))
+	if llmAutoLookupModels && llmLookupStale() {
+		s.lookupModels(false) // metadata only, in the background: the list sorts itself anew
+	}
 	return s.localCard
 }
 
@@ -151,11 +167,67 @@ func (s *llmSettingsDlg) showLocalProgress(show bool) {
 // local models (the recommended one until another is picked).
 func (s *llmSettingsDlg) selectedLocalModel() llmLocalModel {
 	if s.localSelect != nil {
-		if i := s.localSelect.SelectedIndex(); i >= 0 && i < len(llmLocalModels) {
-			return llmLocalModels[i]
+		if i := s.localSelect.SelectedIndex(); i >= 0 && i < len(s.localModels) {
+			return s.localModels[i].Model
 		}
 	}
 	return s.localModel
+}
+
+// localModelNames are the offered models as the list shows
+// them, best fit first: name, download, licence, and the
+// recommended one marked.
+func (s *llmSettingsDlg) localModelNames() []string {
+	names := make([]string, len(s.localModels))
+	for i, r := range s.localModels {
+		names[i] = fmt.Sprintf("%s · %s · %s", r.Model.Name, llmBytesText(r.Model.DownloadBytes), r.Model.Licence)
+		if i == 0 {
+			names[i] += " — " + T("recommended")
+		}
+	}
+	return names
+}
+
+// lookupModels refreshes the model list from Hugging Face
+// (metadata only; nothing is downloaded) and sorts it anew.
+// Said when asked for; quiet when automatic and it fails — the
+// curated list stands either way.
+func (s *llmSettingsDlg) lookupModels(asked bool) {
+	if s.localLookup != nil {
+		s.localLookup.Disable()
+	}
+	if asked {
+		s.localStatus.SetText(T("Looking up models online — metadata only, nothing is downloaded…"))
+	}
+	go func() {
+		n, err := llmLookupModels(context.Background())
+		uiDo(func() {
+			if s.closed {
+				return
+			}
+			if s.localLookup != nil {
+				s.localLookup.Enable()
+			}
+			if err != nil {
+				if asked {
+					s.localStatus.SetText(T("The online lookup did not work: %s. The built-in list stands.", plainLLMError(err)))
+				}
+				return
+			}
+			keep := s.selectedLocalModel().ID
+			s.localModels = llmRankedLocalModels(s.w.docLanguage)
+			s.localSelect.Options = s.localModelNames()
+			s.localSelect.SetSelectedIndex(0)
+			for i, r := range s.localModels {
+				if r.Model.ID == keep {
+					s.localSelect.SetSelectedIndex(i)
+				}
+			}
+			s.localSelect.Refresh()
+			s.refreshPrimary()
+			s.localStatus.SetText(T("Model list updated online (%d found), sorted by best fit for this machine. Nothing was downloaded.", n))
+		})
+	}()
 }
 
 // refreshPrimary says where the recommended model stands and
@@ -312,6 +384,9 @@ func (s *llmSettingsDlg) setupLocal(m llmLocalModel, use bool) {
 		}
 		if err == nil && use {
 			err = llmLocalUseInSettings(m)
+		}
+		if err == nil && use {
+			llmProbeLocalIfUnknown(ctx, m) // a lookup-found model: instruct, base, or unusable
 		}
 		uiDo(func() {
 			s.localBusy = false

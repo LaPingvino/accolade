@@ -35,8 +35,9 @@ func localModelChoices() []pageOpt {
 		{"local stop", TL("local stop"), TL("Stop the running local model")},
 		{"local cancel", TL("local cancel"), TL("Cancel the download under way")},
 		{"local delete", TL("local delete [model]"), TL("Delete a downloaded model")},
+		{"local refresh", TL("local refresh"), TL("Look the model list up online (metadata only)")},
 	}
-	for _, m := range llmLocalModels {
+	for _, m := range llmAllLocalModels() {
 		opts = append(opts,
 			pageOpt{"local use " + m.ID, TL("local use") + " " + m.ID, m.Name},
 			pageOpt{"local download " + m.ID, TL("local download") + " " + m.ID, m.Name},
@@ -68,7 +69,7 @@ func localModelNamed(arg string) (llmLocalModel, error) {
 		m, _ := llmRecommendedModel()
 		return m, nil
 	}
-	for _, m := range llmLocalModels {
+	for _, m := range llmAllLocalModels() {
 		if strings.EqualFold(m.ID, arg) || strings.EqualFold(m.Name, arg) {
 			return m, nil
 		}
@@ -88,8 +89,21 @@ func (t *tuiSession) localModelsArg(arg string) error {
 	case "", "list":
 		t.showLocalModelsList()
 		return nil
+	case "refresh":
+		t.setStatus(T("Looking up models online — metadata only, nothing is downloaded…"))
+		go func() {
+			n, err := llmLookupModels(context.Background())
+			t.uiRun(func() {
+				if err != nil {
+					t.setStatus(T("The online lookup did not work: %s. The built-in list stands.", plainLLMError(err)))
+				} else {
+					t.setStatus(T("Model list updated online (%d found), sorted by best fit for this machine. Nothing was downloaded. :ai-writing-help local lists them.", n))
+				}
+			})
+		}()
+		return nil
 	case "recommended":
-		m, ram := llmRecommendedModel()
+		m, ram, reasons := llmRecommendedModelFor(t.docLanguage)
 		state := T("not downloaded")
 		if llmLocalInstalled(m) {
 			state = T("downloaded")
@@ -101,6 +115,9 @@ func (t *tuiSession) localModelsArg(arg string) error {
 			m.Name, m.ID, llmBytesText(m.DownloadBytes), m.RAMNeededGB, m.Licence, state)
 		if ram > 0 {
 			facts += " " + T("Suggested for this machine's %.0f GB of memory.", ram)
+		}
+		if len(reasons) > 0 {
+			facts += " " + T("Why this one: %s.", strings.Join(reasons, "; "))
 		}
 		t.setStatus(facts)
 		return nil
@@ -132,17 +149,18 @@ func (t *tuiSession) localModelsArg(arg string) error {
 			return nil
 		}
 	}
-	return fmt.Errorf(T("Unknown :ai-writing-help local argument %q: list, recommended, download, use, stop, cancel, delete"), arg)
+	return fmt.Errorf(T("Unknown :ai-writing-help local argument %q: list, recommended, refresh, download, use, stop, cancel, delete"), arg)
 }
 
 // showLocalModelsList is :ai-writing-help local with no argument: the
 // catalogue as a list, Enter doing the next step for that model.
 func (t *tuiSession) showLocalModelsList() {
-	recommended, _ := llmRecommendedModel()
+	ranked := llmRankedLocalModels(t.docLanguage)
+	recommended := ranked[0].Model
 	running, runningID, _ := llmLocalShared.Status()
 	var rows []tuiRow
-	for _, m := range llmLocalModels {
-		m := m
+	for _, r := range ranked {
+		m := r.Model
 		marks := []string{}
 		if m.ID == recommended.ID {
 			marks = append(marks, T("recommended for this machine"))
@@ -176,7 +194,7 @@ func (t *tuiSession) showLocalModelsList() {
 		}})
 	}
 	t.showList(&tuiList{
-		title: T("Local Models"),
+		title: T("Local Models, best fit first"),
 		rows:  rows,
 		keys:  T("Enter: download & use, use, or stop · :ai-writing-help local cancel stops a download"),
 	})
@@ -228,6 +246,9 @@ func (t *tuiSession) downloadLocalModel(m llmLocalModel, use bool) error {
 		}
 		if err == nil && use {
 			err = llmLocalUseInSettings(m)
+		}
+		if err == nil && use {
+			llmProbeLocalIfUnknown(ctx, m) // a lookup-found model: instruct, base, or unusable
 		}
 		t.uiRun(func() {
 			t.localBusy, t.localStop = false, nil

@@ -3,6 +3,7 @@
 package editor
 
 import (
+	"fmt"
 	"runtime"
 	"strings"
 	"testing"
@@ -124,5 +125,43 @@ func TestPageScrollTypewriterFirstLine(t *testing.T) {
 	e.SetTypewriter(false)
 	if e.Position().Y > 50 {
 		t.Errorf("typewriter off: the text still starts at %.0f", e.Position().Y)
+	}
+}
+
+// A plain scroll (the source pane's reader: the editor is the scroll's
+// content itself, moved to -offset by it) draws the rows in view when
+// scrolled far: the offset counted once, not twice (Joop, a novel in
+// the source pane: scrolling left it blank).
+func TestPlainScrollDrawsRowsInView(t *testing.T) {
+	a := test.NewApp()
+	t.Cleanup(a.Quit)
+	var b strings.Builder
+	for i := 0; i < 3000; i++ {
+		fmt.Fprintf(&b, "line %d\n", i)
+	}
+	e := New(b.String())
+	s := NewScroll(e)
+	w := test.NewWindow(s)
+	t.Cleanup(w.Close)
+	w.Resize(fyne.NewSize(400, 400))
+	for _, row := range []int{100, 1000, 2500} {
+		s.ScrollToOffset(fyne.NewPos(0, e.cellHeight()*float32(row)))
+		s.OnScrolled(s.Offset)
+		if e.gridFirst > row || e.gridEnd <= row {
+			t.Fatalf("scrolled to row %d: the grid holds %d..%d", row, e.gridFirst, e.gridEnd)
+		}
+		if got := strings.TrimSpace(e.grid.RowText(row - e.gridFirst)); got != fmt.Sprintf("line %d", row) {
+			t.Errorf("row %d drawn as %q", row, got)
+		}
+	}
+	// the cursor taken far (the source lighting a stretch): the scroll
+	// follows it there, and those rows are drawn
+	e.SetCursorOffset(len(b.String()) / 2)
+	row := int(e.CursorPosition().Y / e.cellHeight())
+	if y := s.Offset.Y; y > e.CursorPosition().Y || y+s.Size().Height < e.CursorPosition().Y+e.cellHeight() {
+		t.Errorf("cursor row %d at %.0f, the view %.0f..%.0f", row, e.CursorPosition().Y, y, y+s.Size().Height)
+	}
+	if e.gridFirst > row || e.gridEnd <= row {
+		t.Errorf("cursor row %d not in the grid's %d..%d", row, e.gridFirst, e.gridEnd)
 	}
 }

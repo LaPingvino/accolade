@@ -2397,6 +2397,17 @@ func headroom(h, view float32) float32 { return max(min(scrollLines*h, (view-h)/
 
 func newScroll(e *ScriptEditor, content fyne.CanvasObject) *container.Scroll {
 	s := container.NewVScroll(content)
+	// the editor's place in the content: in a page, under its top
+	// margin; as the content itself (NewScroll, the source pane's
+	// reader) the scroll moves it to -offset, so its place is 0 and
+	// counting Position would count the offset twice, drawing the
+	// rows at twice the depth scrolled to and leaving the pane blank
+	base := func() float32 {
+		if fyne.CanvasObject(e) == content {
+			return 0
+		}
+		return e.Position().Y
+	}
 	// the part of the editor in view; a screen's height until the
 	// scroll has a size of its own
 	inView := func() {
@@ -2404,13 +2415,13 @@ func newScroll(e *ScriptEditor, content fyne.CanvasObject) *container.Scroll {
 		if h < 1 {
 			h = 2000
 		}
-		e.setView(s.Offset.Y-e.Position().Y, h)
+		e.setView(s.Offset.Y-base(), h)
 	}
 	e.viewed, e.viewHeight = true, 2000
 	s.OnScrolled = func(fyne.Position) { inView() }
 	e.onView = inView
 	e.onCursorMoved = func(p fyne.Position, h float32) {
-		p.Y += e.Position().Y // the editor's place in the page: under its top margin
+		p.Y += base() // the editor's place in the page: under its top margin
 		view := s.Size().Height
 		y := s.Offset.Y
 		switch {

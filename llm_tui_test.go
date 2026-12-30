@@ -42,7 +42,7 @@ func TestLocalModelsTUI(t *testing.T) {
 	if err := ts.aiSettingsArg("local"); err != nil {
 		t.Fatal(err)
 	}
-	if ts.list == nil || len(ts.list.rows) != len(llmLocalModels) {
+	if ts.list == nil || len(ts.list.rows) != len(llmAllLocalModels()) {
 		t.Fatalf("local models list = %+v", ts.list)
 	}
 	recommended := 0

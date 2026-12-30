@@ -18,7 +18,8 @@ import (
 // TestMain: the tests start in the Rigid style (versions_style.go): the
 // revision tests were written for it.
 func TestMain(m *testing.M) {
-	pickerKinds = false // no background classification under the test driver (see pickerKinds)
+	pickerKinds = false
+	llmAutoLookupModels = false // no network from the tests (the lookup is tested against a local server)
 	// the pages not laid out as one types: every edit would lay them out
 	// at once (debounceAtOnce); printed_pages_test.go's switch it on
 	countPrintedPages = false

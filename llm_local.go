@@ -43,10 +43,15 @@ import (
 // RAMNeededGB is a working figure for the weights, a 4096-token
 // context and the server, not a promise.
 //
-// Licence note, checked 2026-12-29: Qwen2.5 0.5B/1.5B/7B and
-// SmolLM2 are Apache-2.0. Qwen2.5-3B is deliberately absent: it is
-// under the Qwen Research License (non-commercial), unlike its
-// siblings, so Accolade does not offer it.
+// Licence note, checked 2026-12-29/30 against Hugging Face:
+// Qwen2.5 0.5B/1.5B/7B, Qwen3 4B, SmolLM2 and gpt-oss are
+// Apache-2.0. Qwen2.5-3B is deliberately absent: it is under the
+// Qwen Research License (non-commercial), unlike its siblings,
+// so Accolade does not offer it. Gemma 3 is under the Gemma
+// Terms of Use — not an open licence: use restrictions apply,
+// and the card and list say so where it is offered; the ranking
+// (llm_models.go) counts that against it, so a permissive model
+// of like strength and language fit wins.
 // File naming, verified against Hugging Face 2026-12-29:
 // qwen2.5-<size>-instruct-q4_k_m.gguf in
 // Qwen/Qwen2.5-<size>-Instruct-GGUF for 0.5B/1.5B; the 7B repo
@@ -77,8 +82,16 @@ type llmLocalModel struct {
 	DownloadBytes int64    // approximate
 	RAMNeededGB   float64
 	Licence       string
-	Capability    string // viability class, known for the catalogue
-	Blurb         string
+	Capability    string  // viability class, known for the catalogue
+	ParamsB       float64 // billions, for the ranking's strength term
+	// Languages are the languages it is strongest in (BCP 47
+	// primary tags), curated: the model cards' own language
+	// metadata is sparse, so the online lookup (llm_models.go)
+	// only adds to this, never replaces it
+	Languages []string
+	Downloads int64 // Hugging Face downloads, when the lookup knows
+	Online    bool  // found by the lookup, not in the curated list
+	Blurb     string
 }
 
 // URL is where the model file is downloaded from.
@@ -100,29 +113,68 @@ var llmLocalModels = []llmLocalModel{
 	{
 		ID: "qwen2.5-0.5b-instruct", Name: "Qwen2.5 0.5B Instruct", Params: "0.5B",
 		Repo: "Qwen/Qwen2.5-0.5B-Instruct-GGUF", File: "qwen2.5-0.5b-instruct-q4_k_m.gguf",
-		DownloadBytes: 491_000_000, RAMNeededGB: 1, Licence: "Apache-2.0", Capability: "instruct",
+		DownloadBytes: 491_000_000, RAMNeededGB: 1, Licence: "Apache-2.0", Capability: "instruct", ParamsB: 0.5, Languages: []string{"en", "zh", "es", "fr", "de", "it", "pt", "nl", "ru", "ja", "ko", "ar", "hi", "vi", "th", "id", "tr", "pl", "uk", "sv", "da", "no", "fi", "cs", "hu", "ro", "el", "he", "fa"},
 		Blurb: TL("The smallest: fast on any machine, many languages, short suggestions. Good for ghost text on a modest laptop."),
 	},
 	{
 		ID: "qwen2.5-1.5b-instruct", Name: "Qwen2.5 1.5B Instruct", Params: "1.5B",
 		Repo: "Qwen/Qwen2.5-1.5B-Instruct-GGUF", File: "qwen2.5-1.5b-instruct-q4_k_m.gguf",
-		DownloadBytes: 1_120_000_000, RAMNeededGB: 2, Licence: "Apache-2.0", Capability: "instruct",
+		DownloadBytes: 1_120_000_000, RAMNeededGB: 2, Licence: "Apache-2.0", Capability: "instruct", ParamsB: 1.5, Languages: []string{"en", "zh", "es", "fr", "de", "it", "pt", "nl", "ru", "ja", "ko", "ar", "hi", "vi", "th", "id", "tr", "pl", "uk", "sv", "da", "no", "fi", "cs", "hu", "ro", "el", "he", "fa"},
 		Blurb: TL("A good default: many languages, noticeably steadier than the 0.5B, still light."),
 	},
 	{
 		ID: "smollm2-1.7b-instruct", Name: "SmolLM2 1.7B Instruct", Params: "1.7B",
 		Repo: "HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF", File: "smollm2-1.7b-instruct-q4_k_m.gguf",
-		DownloadBytes: 1_055_609_536, RAMNeededGB: 2.5, Licence: "Apache-2.0", Capability: "instruct",
+		DownloadBytes: 1_055_609_536, RAMNeededGB: 2.5, Licence: "Apache-2.0", Capability: "instruct", ParamsB: 1.7, Languages: []string{"en", "fr", "es", "de", "it", "pt", "nl"},
 		Blurb: TL("Hugging Face's small model: strong English, some other languages (Qwen is the broader multilingual)."),
 	},
 	{
 		ID: "qwen2.5-7b-instruct", Name: "Qwen2.5 7B Instruct", Params: "7B",
 		Repo: "Qwen/Qwen2.5-7B-Instruct-GGUF", File: "qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
 		Files:         []string{"qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf", "qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf"},
-		DownloadBytes: 4_700_000_000, RAMNeededGB: 6, Licence: "Apache-2.0", Capability: "instruct",
-		Blurb: TL("The strongest here, many languages; wants a machine with memory to spare and is slower to answer."),
+		DownloadBytes: 4_700_000_000, RAMNeededGB: 6, Licence: "Apache-2.0", Capability: "instruct", ParamsB: 7, Languages: []string{"en", "zh", "es", "fr", "de", "it", "pt", "nl", "ru", "ja", "ko", "ar", "hi", "vi", "th", "id", "tr", "pl", "uk", "sv", "da", "no", "fi", "cs", "hu", "ro", "el", "he", "fa"},
+		Blurb: TL("Strong and broad in languages; wants a machine with memory to spare and is slower to answer."),
+	},
+	{
+		ID: "qwen3-4b", Name: "Qwen3 4B", Params: "4B",
+		Repo: "Qwen/Qwen3-4B-GGUF", File: "Qwen3-4B-Q4_K_M.gguf",
+		DownloadBytes: 2_497_280_256, RAMNeededGB: 4, Licence: "Apache-2.0", Capability: "instruct", ParamsB: 4,
+		Languages: []string{"en", "zh", "es", "fr", "de", "it", "pt", "nl", "ru", "ja", "ko", "ar", "hi", "vi", "th", "id", "tr", "pl", "uk", "sv", "da", "no", "fi", "cs", "hu", "ro", "el", "he", "fa", "bn", "ta", "ur"},
+		Blurb:     TL("Qwen's newer small model: steadier than the 1.5B in many languages, still a modest download."),
+	},
+	{
+		ID: "gemma-3-1b-it", Name: "Gemma 3 1B Instruct", Params: "1B",
+		Repo: "google/gemma-3-1b-it-qat-q4_0-gguf", File: "gemma-3-1b-it-q4_0.gguf",
+		DownloadBytes: 1_003_541_152, RAMNeededGB: 2, Licence: "Gemma Terms of Use", Capability: "instruct", ParamsB: 1,
+		Languages: gemmaLanguages,
+		Blurb:     TL("Google's small Gemma, trained for very many languages; its licence is Google's terms, not an open licence."),
+	},
+	{
+		ID: "gemma-3-4b-it", Name: "Gemma 3 4B Instruct", Params: "4B",
+		Repo: "google/gemma-3-4b-it-qat-q4_0-gguf", File: "gemma-3-4b-it-q4_0.gguf",
+		DownloadBytes: 3_155_051_328, RAMNeededGB: 5, Licence: "Gemma Terms of Use", Capability: "instruct", ParamsB: 4,
+		Languages: gemmaLanguages,
+		Blurb:     TL("Gemma at a useful size, very broad in languages; its licence is Google's terms, not an open licence."),
+	},
+	{
+		ID: "gemma-3-12b-it", Name: "Gemma 3 12B Instruct", Params: "12B",
+		Repo: "google/gemma-3-12b-it-qat-q4_0-gguf", File: "gemma-3-12b-it-q4_0.gguf",
+		DownloadBytes: 8_074_473_920, RAMNeededGB: 10, Licence: "Gemma Terms of Use", Capability: "instruct", ParamsB: 12,
+		Languages: gemmaLanguages,
+		Blurb:     TL("The big Gemma: strong writing in very many languages, for a machine with memory to spare; Google's terms, not an open licence."),
+	},
+	{
+		ID: "gpt-oss-20b", Name: "gpt-oss 20B", Params: "20B",
+		Repo: "ggml-org/gpt-oss-20b-GGUF", File: "gpt-oss-20b-MXFP4.gguf",
+		DownloadBytes: 12_109_566_624, RAMNeededGB: 18, Licence: "Apache-2.0", Capability: "instruct", ParamsB: 20,
+		Languages: []string{"en", "es", "fr", "de", "it", "pt", "nl", "eo", "zh", "ja", "ko", "ru", "ar", "hi", "pl", "uk", "sv", "da", "no", "fi", "cs", "hu", "ro", "el", "he", "tr", "id", "vi", "th", "fa", "ur", "bn"},
+		Blurb:     TL("OpenAI's open model: the strongest here and broad in languages, but a 12 GB download for a machine with much memory; it thinks before answering, so ghost suggestions are slower."),
 	},
 }
+
+// gemmaLanguages are Gemma 3's strongest languages, of the very
+// many it was trained on (its card's list runs past a hundred).
+var gemmaLanguages = []string{"en", "es", "fr", "de", "it", "pt", "nl", "eo", "zh", "ja", "ko", "ru", "ar", "hi", "pl", "uk", "sv", "da", "no", "fi", "cs", "hu", "ro", "el", "he", "tr", "id", "vi", "th", "fa", "ur", "bn", "ta", "te", "mr", "sw", "af"}
 
 // llmLocalModelByID is the catalogue entry with that ID.
 func llmLocalModelByID(id string) (llmLocalModel, bool) {
@@ -135,23 +187,14 @@ func llmLocalModelByID(id string) (llmLocalModel, bool) {
 }
 
 // llmSuggestModel picks the model for a machine with ramGB of
-// memory: completion is light work, so the suggestion stays well
-// under the machine — under 4 GB the 0.5B, under 8 the 1.5B,
-// under 16 the 1.5B (the 3B is non-commercial, see above), else the 7B. Unknown memory (0) suggests the
-// 1.5B, the safe middle. The writer can always pick another.
+// memory and no document language in view: the curated
+// catalogue's best fit by the ranking (llm_models.go) —
+// strength, memory fit and licence together, so a small
+// machine gets the 0.5B, a middling one a 1.5–4B, a powerful
+// one gpt-oss. Unknown memory (0) assumes a modest machine.
+// The writer can always pick another.
 func llmSuggestModel(ramGB float64) string {
-	switch {
-	case ramGB <= 0:
-		return "qwen2.5-1.5b-instruct"
-	case ramGB < 4:
-		return "qwen2.5-0.5b-instruct"
-	case ramGB < 8:
-		return "qwen2.5-1.5b-instruct"
-	case ramGB < 16:
-		return "qwen2.5-1.5b-instruct"
-	default:
-		return "qwen2.5-7b-instruct"
-	}
+	return llmRankModelsInstalled(llmLocalModels, ramGB, "", nil)[0].Model.ID
 }
 
 // The seams the tests turn: where files live, the HTTP client and

@@ -220,7 +220,7 @@ func TestLLMProgressTextAndVisibility(t *testing.T) {
 	}
 	// the other catalogue models are in this same card, one
 	// entry point: pick, Download, Use, Delete
-	if s.localSelect == nil || len(s.localSelect.Options) != len(llmLocalModels) ||
+	if s.localSelect == nil || len(s.localSelect.Options) != len(llmAllLocalModels()) ||
 		s.localDownload == nil || s.localUse == nil || s.localDelete == nil {
 		t.Error("other local models not in the settings card")
 	}
