@@ -306,6 +306,7 @@ type drawing struct {
 	chip, chipWarn                           *widget.CustomTextGridStyle // a chip's label; a warning chip's
 	flash, soft                              color.Color
 	selStart, selEnd, curRow, curCol, gutter int
+	ghostSegs                                []string      // the ghost wrapped (ghost.go): first segment on curRow, rest extra display rows
 	others                                   []buffer.Span // more selections
 	otherCursors                             map[int][]int // their cursors' columns by row
 	peers                                    peerDrawing   // the co-writers' bars and selections (peers.go)
@@ -448,10 +449,15 @@ func (e *ScriptEditor) Replace(start, end int, text string) {
 // inspection).
 func (e *ScriptEditor) GridRow(row int) widget.TextGridRow {
 	e.fresh()
-	if row < 0 || row >= len(e.layout.Rows) {
+	if row < 0 || row >= e.displayRows() {
 		return widget.TextGridRow{}
 	}
-	return e.row(row)
+	if layoutRow, seg := e.displayRow(row); seg > 0 {
+		cells, _, _, _ := e.ghostRowCells(seg)
+		return cells
+	} else {
+		return e.row(layoutRow)
+	}
 }
 
 // SelectedText is the selected text.
@@ -573,7 +579,7 @@ func (e *ScriptEditor) setView(top, height float32) {
 // viewRows are the rows in view (all of them without a view).
 func (e *ScriptEditor) viewRows() (first, end int) {
 	e.fresh()
-	n := len(e.layout.Rows)
+	n := e.displayRows()
 	if !e.viewed {
 		return 0, n
 	}
@@ -595,7 +601,7 @@ func (e *ScriptEditor) Resize(size fyne.Size) {
 // MinSize is a few columns wide and as tall as the wrapped text.
 func (e *ScriptEditor) MinSize() fyne.Size {
 	e.fresh()
-	return fyne.NewSize(e.cellWidth()*10, e.cellHeight()*float32(len(e.layout.Rows)))
+	return fyne.NewSize(e.cellWidth()*10, e.cellHeight()*float32(e.displayRows()))
 }
 
 func (e *ScriptEditor) cellSize() fyne.Size {
@@ -663,6 +669,11 @@ func (e *ScriptEditor) relayout() {
 	}
 
 	if e.headless { // a terminal draws it from View (headless.go)
+		selStart, selEnd := e.buf.Selection()
+		curRow, curCol := e.layout.RowCol(e.buf.Cursor())
+		e.draw = drawing{lineStart: lineStart, selStart: selStart, selEnd: selEnd,
+			curRow: curRow, curCol: curCol, gutter: g}
+		e.draw.ghostSegs = e.ghostSegments(0)
 		return
 	}
 	th := e.Theme()
@@ -705,6 +716,7 @@ func (e *ScriptEditor) relayout() {
 	e.draw = drawing{chip: chip, chipWarn: chipWarn, flash: flash, soft: soft, text: text, kinds: kinds, inline: inline, lineStart: lineStart, th: th, v: v, selected: selected, cursor: cursor,
 		highlight: highlight, number: number, fold: fold, selStart: selStart, selEnd: selEnd,
 		curRow: curRow, curCol: curCol, gutter: g, others: others, otherCursors: otherCursors, peers: e.drawPeers()}
+	e.draw.ghostSegs = e.ghostSegments(1) // the last column clear, as a tag's
 	e.drawRows()
 }
 
@@ -946,14 +958,19 @@ func (e *ScriptEditor) chipUnder(p fyne.Position) (Chip, fyne.Position, bool) {
 func (e *ScriptEditor) drawRows() {
 	first, end := e.viewRows()
 	if e.viewed {
-		first, end = max(first-viewMargin, 0), min(end+viewMargin, len(e.layout.Rows))
+		first, end = max(first-viewMargin, 0), min(end+viewMargin, e.displayRows())
 	}
 	rows := make([]widget.TextGridRow, end-first)
 	order := make([]rowBidi, end-first)
 	cols := make([][]cellCol, end-first)
 	for i := first; i < end; i++ {
-		row, cc, from, to := e.rowCells(i)
-		rows[i-first], cols[i-first], order[i-first] = row, cc, newRowBidi(row.Cells, from, to, e.rowRTL(i))
+		if layoutRow, seg := e.displayRow(i); seg > 0 {
+			row, cc, from, to := e.ghostRowCells(seg)
+			rows[i-first], cols[i-first], order[i-first] = row, cc, newRowBidi(row.Cells, from, to, false)
+		} else {
+			row, cc, from, to := e.rowCells(layoutRow)
+			rows[i-first], cols[i-first], order[i-first] = row, cc, newRowBidi(row.Cells, from, to, e.rowRTL(layoutRow))
+		}
 	}
 	e.gridFirst, e.gridEnd = first, end
 	e.grid.Rows, e.grid.Bidi, e.grid.Cols = rows, order, cols
@@ -1172,6 +1189,11 @@ func (e *ScriptEditor) tagAt(p fyne.Position) (int, Tag, fyne.Position, bool) {
 		return 0, Tag{}, fyne.Position{}, false
 	}
 	row, col := int(p.Y/e.cellHeight()), int(p.X/e.cellWidth())
+	if layoutRow, seg := e.displayRow(row); seg > 0 {
+		return 0, Tag{}, fyne.Position{}, false
+	} else {
+		row = layoutRow
+	}
 	t, label, ok := e.tagOf(row)
 	if !ok {
 		return 0, Tag{}, fyne.Position{}, false
@@ -1180,7 +1202,7 @@ func (e *ScriptEditor) tagAt(p fyne.Position) (int, Tag, fyne.Position, bool) {
 	if col < start || col >= start+cluster.Width(label) {
 		return 0, Tag{}, fyne.Position{}, false
 	}
-	return e.layout.Rows[row].Line, t, fyne.NewPos(float32(start)*e.cellWidth(), float32(row)*e.cellHeight()), true
+	return e.layout.Rows[row].Line, t, fyne.NewPos(float32(start)*e.cellWidth(), float32(e.layoutToDisplay(row))*e.cellHeight()), true
 }
 
 // TagRect is where line's tag is drawn in the editor (its first cell's
@@ -1194,7 +1216,7 @@ func (e *ScriptEditor) TagRect(line int) (fyne.Position, fyne.Size, bool) {
 		if _, _, ok := e.tagOf(i); !ok {
 			return fyne.Position{}, fyne.Size{}, false
 		}
-		return fyne.NewPos(float32(e.tagStart(i)+1)*e.cellWidth(), float32(i)*e.cellHeight()), fyne.NewSize(e.cellWidth(), e.cellHeight()), true
+		return fyne.NewPos(float32(e.tagStart(i)+1)*e.cellWidth(), float32(e.layoutToDisplay(i))*e.cellHeight()), fyne.NewSize(e.cellWidth(), e.cellHeight()), true
 	}
 	return fyne.Position{}, fyne.Size{}, false
 }
@@ -1564,6 +1586,11 @@ func (e *ScriptEditor) foldMarkAt(p fyne.Position) (int, bool) {
 		return 0, false
 	}
 	row, col := int(p.Y/e.cellHeight()), int(p.X/e.cellWidth())
+	if layoutRow, seg := e.displayRow(row); seg > 0 {
+		return 0, false
+	} else {
+		row = layoutRow
+	}
 	if row < 0 || row >= len(e.layout.Rows) || col < e.numbersWidth() || col >= e.gutter() {
 		return 0, false
 	}
@@ -1623,6 +1650,11 @@ func (e *ScriptEditor) MouseOut() {
 func (e *ScriptEditor) charAt(p fyne.Position) (int, fyne.Position) {
 	e.fresh()
 	row, col := int(p.Y/e.cellHeight()), int(p.X/e.cellWidth())-e.gutter()
+	if layoutRow, seg := e.displayRow(row); seg > 0 {
+		return -1, fyne.Position{} // a ghost continuation row: no character there
+	} else {
+		row = layoutRow
+	}
 	if p.Y < 0 || row >= len(e.layout.Rows) || col < 0 {
 		return -1, fyne.Position{}
 	}
@@ -1633,12 +1665,12 @@ func (e *ScriptEditor) charAt(p fyne.Position) (int, fyne.Position) {
 			return -1, fyne.Position{}
 		}
 		at := drawnCols(cols, b)[k]
-		return e.layout.Offset(row, e.logicalCol(cols, k)), fyne.NewPos(float32(at)*e.cellWidth(), float32(row)*e.cellHeight())
+		return e.layout.Offset(row, e.logicalCol(cols, k)), fyne.NewPos(float32(at)*e.cellWidth(), float32(e.layoutToDisplay(row))*e.cellHeight())
 	}
 	if col < r.Indent || col >= r.Indent+e.layout.RowWidth(row) {
 		return -1, fyne.Position{}
 	}
-	return e.layout.Offset(row, col), fyne.NewPos(float32(e.gutter()+col)*e.cellWidth(), float32(row)*e.cellHeight())
+	return e.layout.Offset(row, col), fyne.NewPos(float32(e.gutter()+col)*e.cellWidth(), float32(e.layoutToDisplay(row))*e.cellHeight())
 }
 
 // order is how row's text is drawn, its cells and the columns they take
@@ -1731,6 +1763,11 @@ func (e *ScriptEditor) offsetAt(p fyne.Position) int {
 	}
 	row := int(p.Y / e.cellHeight())
 	col := int(math.Round(float64(p.X/e.cellWidth()))) - e.gutter()
+	if layoutRow, seg := e.displayRow(row); seg > 0 {
+		return e.buf.Cursor() // a click on the ghost lands at its line's end
+	} else {
+		row = layoutRow
+	}
 	if row >= len(e.layout.Rows) {
 		return e.buf.Len()
 	}

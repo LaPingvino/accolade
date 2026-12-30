@@ -885,16 +885,31 @@ func (m *tuiTerm) drawText() (cx, cy int) {
 		return st
 	}
 	w := m.right()
+	// a wrapped ghost takes extra rows under the cursor's row,
+	// pushing the text below down (editor.GhostSegments)
+	ghostExtra := max(len(v.GhostSegs)-1, 0)
 	for y := 0; y < body; y++ {
-		i := m.top + y
-		if i < 0 {
+		d := m.top + y // the display row; i its layout row
+		if d < 0 {
 			continue // typewriter scrolling's room above the first row
+		}
+		sy := 1 + y
+		if ghostExtra > 0 && d > cr && d <= cr+ghostExtra {
+			indent := 0
+			if cr < len(rows) {
+				indent = rows[cr].Indent
+			}
+			m.put(v.Gutter+indent, sy, v.GhostSegs[d-cr], tuiQuiet.Italic(true))
+			continue
+		}
+		i := d
+		if d > cr+ghostExtra {
+			i = d - ghostExtra
 		}
 		if i >= len(rows) {
 			break
 		}
 		r := rows[i]
-		sy := 1 + y
 		first := i == 0 || rows[i-1].Line != r.Line
 		if v.Gutter > 0 && first {
 			m.put(0, sy, fmt.Sprintf("%*d", max(v.Gutter-1, 1), r.Line+1), tuiQuiet)
@@ -964,13 +979,14 @@ func (m *tuiTerm) drawText() (cx, cy int) {
 			}
 			rowEnd, endX = max(rowEnd, sg.End), max(endX, x)
 		}
-		// the ghost text (editor.View.Ghost, llm_ghost.go): the
+		// the ghost text (editor.View.GhostSegs, llm_ghost.go): the
 		// suggestion dimmed after the cursor, at its line's end, not
-		// text; the co-writers' names go after it
+		// text, wrapped onto the rows below when it is longer than
+		// the row; the co-writers' names go after its first segment
 		ghostEnd := endX
-		if i == cr && v.Ghost != "" && cur == rowEnd && !v.Blocks[r.Line] && !t.ed.RowRTL(i) {
+		if i == cr && len(v.GhostSegs) > 0 && cur == rowEnd {
 			gx := max(endX, v.Gutter+cc)
-			ghostEnd = max(ghostEnd, m.put(gx, sy, v.Ghost, tuiQuiet.Italic(true)))
+			ghostEnd = max(ghostEnd, m.put(gx, sy, v.GhostSegs[0], tuiQuiet.Italic(true)))
 		}
 		if rowStart >= 0 {
 			pm.label(m, ghostEnd, sy, rowStart, rowEnd, r.Last)

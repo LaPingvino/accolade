@@ -620,6 +620,33 @@ func (w *MainWindow) writeExtra(rel string, v any) error {
 
 // scriptIssued tells whether the script has an issue (its revisions can
 // be exported).
+// correctionRevision is the revision set a correction made now
+// is recorded in, when revisions are on (the script has been
+// issued): the open set, whose colour the margin mark takes
+// and whose name the status line says. A spelling or
+// LanguageTool fix is a revision like any other change: it is
+// found by the same diff against the last issue, and Undo
+// rejects it, Redo accepts it again.
+func (w *docFile) correctionRevision() (lex.RevisionSet, bool) {
+	if w.markdown {
+		return lex.RevisionSet{}, false
+	}
+	chain, err := w.revisionChainNow()
+	if err != nil || chain == nil || len(chain.issues) == 0 {
+		return lex.RevisionSet{}, false
+	}
+	return chain.nextSet(time.Now()), true
+}
+
+// correctionSaid is a correction's status line: what was fixed,
+// and, when revisions are on, the set it is recorded in.
+func (w *docFile) correctionSaid(what string) string {
+	if set, ok := w.correctionRevision(); ok {
+		return T("%s — recorded in the %s revision; Undo rejects it, Redo accepts it again.", what, set.Name)
+	}
+	return what
+}
+
 func (w *docFile) scriptIssued() bool {
 	if w.markdown {
 		return false

@@ -583,10 +583,9 @@ func newRegistry() *registry {
 		&command{id: "file.newFromPrompt", label: "New from a Writing Prompt…", icon: theme.DocumentCreateIcon, run: (*MainWindow).newFromPrompt,
 			tip:      "Start a screenplay from a writing prompt — your premise — with AI writing help (off until you turn it on)",
 			keywords: []string{"writing prompt", "premise", "outline"}},
-		&command{id: "app.localModels", label: "Local Models…", icon: theme.ComputerIcon, run: (*MainWindow).showLocalModels,
-			tip: "Download and run a small AI model on this machine"},
 		&command{id: "app.llmSettings", label: "AI Writing Help…", icon: theme.SettingsIcon, run: (*MainWindow).showLLMSettings,
-			tip: "Choose an AI provider for suggestions and starting from a writing prompt"},
+			choices: aiSettingsChoices,
+			tip:     "Choose an AI provider for suggestions and starting from a writing prompt"},
 		&command{id: "file.open", label: openLabel, tip: "Open", keys: []fyne.Shortcut{shortcut(fyne.KeyO, 0)}, icon: theme.FolderOpenIcon, run: (*MainWindow).OpenFile},
 		// a bundle as a folder (Name.accolade/, a .textbundle): Open's
 		// dialog picks files only
@@ -740,6 +739,7 @@ func newRegistry() *registry {
 	add(
 		&command{id: "format.rtl", label: "Right to Left Line", icon: func() fyne.Resource { return rtlIcon }, editing: true, sess: func(s session) { toggleDirection(s.writeEditor()) }},
 		&command{id: "format.language", label: "Script Language…", icon: func() fyne.Resource { return languageIcon }, when: screenplayOnly, choices: languageChoices, run: (*MainWindow).pickLanguage},
+		&command{id: "format.documentLanguage", label: "Document Language…", icon: func() fyne.Resource { return languageIcon }, choices: documentLanguageChoices, run: (*MainWindow).pickDocumentLanguage},
 		&command{id: "format.color", label: "Scene or Section Color…", text: "Color", tip: "Color of the scene or section", icon: theme.ColorPaletteIcon,
 			keys: []fyne.Shortcut{shortcut(fyne.KeyL, fyne.KeyModifierShift)}, when: screenplayOnly, pick: (*MainWindow).pickColorHere},
 		&command{id: "format.bold", label: "Bold", keys: []fyne.Shortcut{shortcut(fyne.KeyB, 0)}, icon: func() fyne.Resource { return boldIcon }, editing: true, sess: emphasis("**")},
@@ -1065,7 +1065,7 @@ func newRegistry() *registry {
 	r.menuBar = []menuDef{
 		{title: "File", homes: []home{
 			at("file.new"), at("file.newEmpty"), at("file.newWindow"), at("file.newEmptyWindow"), at("file.newMarkdown"), at("set.newLanguage"), at("set.newFormat"),
-			at("file.open"), at("file.openFolder"), at("file.recent"), at("file.openSample"), at("file.newStructure"), at("file.newFromPDF"), at("file.newFromPrompt"), at("app.localModels"), at("app.llmSettings"), at("file.mergeChanges"), at("versions.import"), at("versions.addDocument"), at("file.import"), at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importPandoc"), at("file.importStoryboarder"), at("file.startScreenplay"),
+			at("file.open"), at("file.openFolder"), at("file.recent"), at("file.openSample"), at("file.newStructure"), at("file.newFromPDF"), at("file.newFromPrompt"), at("app.llmSettings"), at("file.mergeChanges"), at("versions.import"), at("versions.addDocument"), at("file.import"), at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importPandoc"), at("file.importStoryboarder"), at("file.startScreenplay"),
 			sep(), at("file.save"), at("file.saveAs"), at("file.rename"), at("file.undoRename"), at("file.addSettings"),
 			sep(), at("file.export"), at("file.exportPDF"), at("file.exportWriter"), at("file.exportShooting"), at("file.exportClean"), at("file.exportBoards"), at("file.exportOutline"), at("file.exportTreatment"), at("file.pageSetup"), at("file.print"),
 			sep(), at("file.receivePhone"), at("file.sendPhone"),
@@ -1080,7 +1080,7 @@ func newRegistry() *registry {
 			sep(), at("edit.spellList"), at("edit.spellToggle"), at("edit.spellSettings"), at("edit.languageTool"),
 			{label: "Change Case", sub: caseMenu()},
 			// the script's own: its title page and its language
-			sep(), at("file.titlePage"), at("format.language"), at("set.defaultLanguage"),
+			sep(), at("file.titlePage"), at("format.language"), at("format.documentLanguage"), at("set.defaultLanguage"),
 			sep(), at("app.preferences"),
 		}},
 		{title: "Format", homes: append(append(elements,
@@ -1495,7 +1495,7 @@ func ribbonLayout() []ribbonTab {
 		{title: "File", groups: []ribbonGroup{
 			{title: "New", homes: []home{big("file.new"), at("file.newEmpty"), at("file.newMarkdown"), at("file.newFromPrompt"), at("file.newWindow"),
 				at("set.newLanguage"), at("set.newFormat")}, // "New in: English", "New as: Screenplay": the language and format they start in
-				more: []home{at("file.openSample"), at("file.newStructure"), at("file.newFromPDF"), at("app.localModels"), at("app.llmSettings"), at("file.newEmptyWindow")}}, // the sample to try things on, behind More: the Writing Prompt's room (the tab fits 992 px); (Empty Window: Shift+Alt and New)
+				more: []home{at("file.openSample"), at("file.newStructure"), at("file.newFromPDF"), at("app.llmSettings"), at("file.newEmptyWindow")}}, // the sample to try things on, behind More: the Writing Prompt's room (the tab fits 992 px); (Empty Window: Shift+Alt and New)
 			{title: "Open", homes: []home{big("file.open"), at("file.recent"), at("file.import"), at("file.importPandoc")},
 				more: []home{at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importStoryboarder"), at("file.openFolder"), at("versions.import"), at("file.receivePhone")}},
 			// Close and Quit ride in Save's group as icons in a row:
@@ -1569,7 +1569,7 @@ func ribbonLayout() []ribbonTab {
 			// column (a group of its own makes the tab wider than 992 px);
 			// the underlines' switch, the settings and LanguageTool behind More
 			{title: "Script", mdTitle: "Document", homes: []home{at("file.titlePage"), at("format.language"), at("edit.spellList")},
-				more: []home{at("edit.spellToggle"), at("edit.spellSettings"), at("edit.languageTool"), at("format.numberScenes"), at("set.defaultLanguage")}},
+				more: []home{at("format.documentLanguage"), at("edit.spellToggle"), at("edit.spellSettings"), at("edit.languageTool"), at("format.numberScenes"), at("set.defaultLanguage")}},
 			// the editor's keys (standard, vim, helix), beside the rest of the preferences
 			{title: "Settings", homes: []home{at("set.editorKeys"), at("app.preferences")},
 				more: []home{at("file.addSettings"), at("help.report")}},

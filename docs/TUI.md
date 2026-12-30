@@ -4,7 +4,7 @@ What the terminal front end does today, how it is built, and which
 commands stay the window's and why. The user's page is
 [help/tui.md](help/tui.md); the history of how it got here is in git.
 
-Of the registry's 437 commands, 351 run in the terminal and 86 are the
+Of the registry's 437 commands, 353 run in the terminal and 84 are the
 window's. TestTUIMarks logs the count and fails on a command that is
 not decided; TestTUIDocWindowOnly keeps the list at the end of this
 page equal to `tuiWindowOnly`, and this line's numbers right.
@@ -209,8 +209,23 @@ titles, the ribbon labels, each group's `more` — nothing by hand:
   `:spell-toggle`, `:spell-settings` with arguments (on/off, language,
   download, languagetool on/off, languagetool-url for a self-hosted
   server), `:languagetool` the explicit check (spell_tui.go).
+  `:document-language <code>` sets the language the document is
+  written in (spell-check, LanguageTool, ghost suggestions),
+  kept in its metadata, distinct from the interface language
+  and the script language; `auto` clears it
+  (document_language.go).
+- **Local models and AI writing help:** one entry point, as in
+  the window's settings: `:ai-writing-help local` the list
+  (recommended for this machine marked; Enter downloads and uses,
+  uses, or stops), `:ai-writing-help local recommended|download|
+  use|stop|cancel|delete [model]` from the ex line, download
+  progress (% and bytes) on the status line, `:ai-writing-help`
+  the state and on/off, Markov fallback, ghost eagerness
+  (llm_tui.go).
+  Headless-safe, for a VPS: nothing needs a window, and a model
+  runs on that machine with the text staying there.
 
-## What stays the window's (86)
+## What stays the window's (84)
 
 Grouped by why; each with what the terminal gives instead. The ids are
 checked against `tuiWindowOnly` by TestTUIDocWindowOnly, both ways.
@@ -281,9 +296,9 @@ choice; they wait, not by nature.
   (the Changes pane), `view.references` (a Markdown document's
   citations), `format.color` (a choice of colour for the scene or
   section), `set.suggest` (the source's suggestion while writing, a
-  ghost line Tab takes), `file.newFromPrompt`, `app.localModels`,
-  `app.llmSettings` (AI writing help's dialogs; its ghost text
-  itself runs in the terminal, Tab takes it, Esc puts it away)
+  ghost line Tab takes), `file.newFromPrompt` (New from a Writing
+  Prompt's dialog; the empty document's ghost prompt itself runs
+  in the terminal, Tab takes it, Escape rerolls)
 
 <!-- window-only: end -->
 

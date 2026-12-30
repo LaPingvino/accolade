@@ -1227,6 +1227,7 @@ func (w *MainWindow) createNewFile(empty bool) {
 	w.setMarkdown(false)
 	w.format = fileFormat{} // a new script is UTF-8
 	w.everySectionBeat = false
+	w.docLanguage = ""
 	// the language picked last: New in:'s, else the script's (Script
 	// Language), else the preferences'
 	w.setLanguage(w.newFileLanguage())

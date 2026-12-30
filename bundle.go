@@ -132,11 +132,14 @@ type accoladeInfo struct {
 	// EverySectionBeat: every section of the script is a beat, marked
 	// [[beat]] or not (beatsOf; the script's setting)
 	EverySectionBeat bool `json:"everySectionBeat,omitempty"`
+	// DocumentLanguage is the language the document is written
+	// in (document_language.go), distinct from Language above
+	DocumentLanguage string `json:"documentLanguage,omitempty"`
 }
 
 func (a accoladeInfo) empty() bool {
 	return a.DocumentType == "" && a.Source == "" && a.Drafts == "" && !a.HighlandWarned &&
-		a.Language == "" && a.FountainHash == "" && !a.NoFountainCopy && a.Format == "" && a.TitlePage == "" && a.DualNames == "" && !a.EverySectionBeat
+		a.Language == "" && a.FountainHash == "" && !a.NoFountainCopy && a.Format == "" && a.TitlePage == "" && a.DualNames == "" && !a.EverySectionBeat && a.DocumentLanguage == ""
 }
 
 // textBundle is a bundle as read (Lexington's: where it is, its form and
@@ -360,6 +363,7 @@ type bundleSave struct {
 	dualNames string
 	// everySectionBeat is the script's Every Section Is a Beat
 	everySectionBeat bool
+	docLanguage      string
 	// form is the form asked for (Save As's Accolade folder; notBundle:
 	// the bundle's own for its file, else as the name has it)
 	form bundleKind
@@ -432,7 +436,7 @@ func saveBundleText(b *textBundle, dst string, s bundleSave) (*textBundle, error
 			textName = "text.md"
 		}
 		info := newBundleInfo(s.markdown)
-		ours := accoladeInfo{Version: 1, HighlandWarned: s.highlandWarned, Drafts: versions.IndexIn(s.extra), EverySectionBeat: s.everySectionBeat}
+		ours := accoladeInfo{Version: 1, HighlandWarned: s.highlandWarned, Drafts: versions.IndexIn(s.extra), EverySectionBeat: s.everySectionBeat, DocumentLanguage: s.docLanguage}
 		if s.source != nil {
 			ours.Source = bundleSourceName
 		}
@@ -460,6 +464,7 @@ func saveBundleText(b *textBundle, dst string, s bundleSave) (*textBundle, error
 	ours.HighlandWarned = ours.HighlandWarned || s.highlandWarned
 	ours.Drafts = cmp.Or(versions.IndexIn(s.extra), ours.Drafts)
 	ours.EverySectionBeat = s.everySectionBeat
+	ours.DocumentLanguage = s.docLanguage
 	files, gone := s.language(&ours, b.textName, b.native, b.noText)
 	carried, old := s.carried(&ours, dst, b.carriedNames)
 	files, gone = append(append(files, carried...), s.extra...), append(gone, old...)

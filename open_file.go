@@ -426,6 +426,7 @@ func (w *docFile) takeOpened(r opened) {
 	w.carried, w.ownFormat = r.carried, r.ownFormat
 	w.format, w.markdown = r.format, r.markdown
 	w.noFountainCopy, w.everySectionBeat = r.noFountainCopy, r.everySectionBeat
+	w.docLanguage = r.docLanguage
 	w.suggestedName = r.suggested
 	w.titleChoice, w.titleKept, w.dualNames = "", "", ""
 	if !r.imported {

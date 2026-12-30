@@ -289,6 +289,33 @@ func llmLocalCPUs() int { return runtime.NumCPU() }
 // the total when the server said one (else 0).
 type llmProgressFunc func(done, total int64)
 
+// llmProgressText is a download's progress as the writer reads
+// it: percent and bytes, so a big download never looks stuck
+// (Joop, on device: no progress bar or cancel to be seen — the
+// bar is shown and refreshed by the dialogs, and this line says
+// the numbers beside it). Pure, so it is tested as written.
+func llmProgressText(what string, done, total int64) string {
+	if total > 0 {
+		pct := min(max(done*100/total, 0), 100)
+		return T("%s: %d%% (%s of %s)…", what, pct, llmBytesText(done), llmBytesText(total))
+	}
+	return T("%s: %s so far…", what, llmBytesText(done))
+}
+
+// llmBytesText is a byte count in the unit that reads plainly.
+func llmBytesText(n int64) string {
+	switch {
+	case n >= 1_000_000_000:
+		return T("%.2f GB", float64(n)/1e9)
+	case n >= 1_000_000:
+		return T("%.0f MB", float64(n)/1e6)
+	case n >= 1_000:
+		return T("%.0f KB", float64(n)/1e3)
+	default:
+		return T("%d bytes", n)
+	}
+}
+
 // llmDownloadFile downloads url to dest: to dest+".part" first,
 // renamed into place only when whole, so an interrupted download
 // never looks installed. A restart starts over (no resume — a

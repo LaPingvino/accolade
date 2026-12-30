@@ -624,3 +624,184 @@ func TestLLMGhostRunFn(t *testing.T) {
 	default:
 	}
 }
+
+// Typing along with the ghost: the very characters it offers —
+// the space before its next word first — consume it letter by
+// letter and keep the rest up; a character that is not its next
+// puts it away; consuming its last character asks about the line
+// as it now stands.
+func TestLLMGhostTypeAlong(t *testing.T) {
+	holdUI(t)
+	typeRune := func(g *llmGhost, e *editor.ScriptEditor, r rune) {
+		e.Replace(e.CursorOffset(), e.CursorOffset(), string(r))
+		g.changed()
+	}
+	show := func(reply string) (*llmGhost, *editor.ScriptEditor, *ghostFake) {
+		g, e, fake := newGhost(t, ghostScript, llmConfig{Enabled: true, Ghost: "eager", Model: "m"})
+		fake.reply = reply
+		g.changed()
+		fake.fire(0)
+		waitFor(t, "the suggestion", g.visible)
+		return g, e, fake
+	}
+
+	// space, letters and the full stop, one by one: the ghost
+	// shrinks, nothing new is asked while a remainder stands,
+	// and Tab takes what is left
+	g, e, fake := show(" that.")
+	if e.Ghost != " that." {
+		t.Fatalf("ghost %q", e.Ghost)
+	}
+	for _, step := range []struct {
+		r     rune
+		ghost string
+	}{
+		{' ', "that."}, {'t', "hat."}, {'h', "at."}, {'a', "t."},
+	} {
+		typeRune(g, e, step.r)
+		if e.Ghost != step.ghost || !g.visible() {
+			t.Fatalf("typing %q: ghost %q visible %v, want %q", step.r, e.Ghost, g.visible(), step.ghost)
+		}
+		if _, n := fake.count(); n != 1 {
+			t.Fatalf("typing along scheduled %d askings, want 1", n)
+		}
+	}
+	if e.Text() != ghostScript+" tha" {
+		t.Errorf("text %q", e.Text())
+	}
+	if !g.accept() || e.Text() != ghostScript+" that." {
+		t.Errorf("Tab after typing along: text %q", e.Text())
+	}
+
+	// the last character consumed: ghost gone, a new asking
+	// scheduled for the line as it stands
+	g, e, fake = show(" that.")
+	for _, r := range " that." {
+		typeRune(g, e, r)
+	}
+	if g.visible() || e.Ghost != "" {
+		t.Errorf("fully consumed: ghost %q visible %v", e.Ghost, g.visible())
+	}
+	if e.Text() != ghostScript+" that." {
+		t.Errorf("text %q", e.Text())
+	}
+	if _, n := fake.count(); n != 2 {
+		t.Errorf("%d askings after full consumption, want 2", n)
+	}
+
+	// a mismatching letter puts it away and asks anew
+	g, e, fake = show(" that.")
+	typeRune(g, e, 'x')
+	if g.visible() || e.Ghost != "" {
+		t.Errorf("mismatch kept ghost %q", e.Ghost)
+	}
+	if _, n := fake.count(); n != 2 {
+		t.Errorf("%d askings after mismatch, want 2", n)
+	}
+
+	// punctuation: matching consumes, mismatching dismisses
+	g, e, _ = show(".")
+	typeRune(g, e, '.')
+	if g.visible() || e.Text() != ghostScript+"." {
+		t.Errorf("matching full stop: ghost %q text %q", e.Ghost, e.Text())
+	}
+	g, e, _ = show(".")
+	typeRune(g, e, '!')
+	if g.visible() || e.Ghost != "" {
+		t.Errorf("mismatching punctuation kept ghost %q", e.Ghost)
+	}
+
+	// a space that is not the ghost's next dismisses it too:
+	// no space left standing before a ghost
+	g, e, _ = show("that.")
+	typeRune(g, e, ' ')
+	if g.visible() || e.Ghost != "" {
+		t.Errorf("unmatched space kept ghost %q", e.Ghost)
+	}
+}
+
+// The empty document's writing prompt, typed along with: the
+// rest stays up, Tab completes the line as written, Escape
+// keeps what was typed; a space typed into the empty document
+// puts the prompt away instead of standing before it.
+func TestWritingPromptTypeAlong(t *testing.T) {
+	g, e, _ := newGhost(t, "", llmConfig{Enabled: false, Ghost: "eager"})
+	g.changed()
+	line := e.Ghost
+	if line == "" {
+		t.Fatal("no prompt ghost")
+	}
+	// a space first: prompt away, and not shown again over it
+	e.Replace(0, 0, " ")
+	g.changed()
+	if e.Ghost != "" || g.promptShown {
+		t.Fatalf("space before prompt ghost %q shown %v", e.Ghost, g.promptShown)
+	}
+	g.changed()
+	if e.Ghost != "" {
+		t.Errorf("prompt came back over the space: %q", e.Ghost)
+	}
+	// clearing back to truly empty brings it back
+	e.SetText("")
+	e.SetCursorOffset(0)
+	g.changed()
+	if e.Ghost == "" || !g.promptShown {
+		t.Fatalf("cleared document ghost %q", e.Ghost)
+	}
+	line = e.Ghost
+	// type its first letters: the remainder stays
+	typed := []rune(line)[:3]
+	for _, r := range typed {
+		e.Replace(e.CursorOffset(), e.CursorOffset(), string(r))
+		g.changed()
+	}
+	if want := string([]rune(line)[3:]); e.Ghost != want {
+		t.Fatalf("typed along prompt ghost %q, want %q", e.Ghost, want)
+	}
+	// Tab completes the line itself, no synopsis note
+	if !g.accept() || e.Text() != line {
+		t.Errorf("Tab after typing along: text %q, want the line %q", e.Text(), line)
+	}
+
+	// Escape after typing along keeps the typed part only
+	g2, e2, _ := newGhost(t, "", llmConfig{Enabled: false, Ghost: "eager"})
+	g2.changed()
+	first := []rune(e2.Ghost)[0]
+	e2.Replace(0, 0, string(first))
+	g2.changed()
+	if !g2.dismiss() || e2.Ghost != "" || e2.Text() != string(first) {
+		t.Errorf("Escape typed-along: ghost %q text %q", e2.Ghost, e2.Text())
+	}
+}
+
+// A writing prompt is for an empty document only: on a
+// non-empty file a Markov (or provider) ghost that popped up
+// must not be replaced by a writing prompt (Joop, 2026-12-30).
+func TestWritingPromptNeverOnNonEmpty(t *testing.T) {
+	holdUI(t)
+	g, e, fake := newGhost(t, ghostScript, llmConfig{Enabled: true, Ghost: "eager", Model: "m"})
+	g.changed()
+	fake.fire(0)
+	waitFor(t, "the suggestion", g.visible)
+	if e.Ghost == "" || g.promptShown {
+		t.Fatalf("non-empty ghost = %q promptShown=%v", e.Ghost, g.promptShown)
+	}
+	shown := e.Ghost
+	// whatever asks again — a later changed, a stray prompt
+	// show — the suggestion stands, no prompt over it
+	g.showWritingPrompt()
+	if e.Ghost != shown || g.promptShown {
+		t.Errorf("writing prompt replaced the ghost: %q promptShown=%v", e.Ghost, g.promptShown)
+	}
+	g.changed()
+	if e.Ghost != shown || g.promptShown {
+		t.Errorf("changed replaced the ghost with a prompt: %q", e.Ghost)
+	}
+	// whitespace alone is not an empty document either
+	g2, e2, _ := newGhost(t, " \n\n", llmConfig{Enabled: false, Ghost: "eager"})
+	g2.changed()
+	g2.showWritingPrompt()
+	if e2.Ghost != "" || g2.promptShown {
+		t.Errorf("whitespace document got a writing prompt: %q", e2.Ghost)
+	}
+}

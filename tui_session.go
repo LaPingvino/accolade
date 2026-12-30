@@ -40,6 +40,10 @@ type tuiSession struct {
 	vim   *vim
 	llm   *llmGhost      // AI ghost text (llm_ghost.go)
 	spell spellScanCache // spelling scan as last made (spell_tui.go)
+	// a local-model download/setup under way (llm_tui.go):
+	// :ai-writing-help local cancel stops it
+	localStop func()
+	localBusy bool
 	// status is the status line's message, said once
 	status string
 	// quit: the terminal is to close
@@ -134,6 +138,7 @@ func newTUISession(settings *Settings, path string) (*tuiSession, error) {
 	t.llm = &llmGhost{
 		ed:         func() *editor.ScriptEditor { return t.ed },
 		markdownFn: func() bool { return t.markdown },
+		docLangFn:  func() string { return t.docLanguage },
 		statusFn:   t.setStatus,
 		startsFn:   t.sceneStarts,
 		runFn:      t.timers.runInTurn,

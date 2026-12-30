@@ -190,3 +190,104 @@ func TestWritingPromptGhost(t *testing.T) {
 		t.Errorf("ghost off still shows %q", e2.Ghost)
 	}
 }
+
+// A download's progress as read: percent and bytes, in a plain
+// unit, and the bar and its Cancel actually shown when a setup
+// starts (on device they were nowhere to be seen).
+func TestLLMProgressTextAndVisibility(t *testing.T) {
+	for _, c := range []struct {
+		done, total int64
+		want        string
+	}{
+		{0, 491_400_032, "Downloading Qwen: 0% (0 bytes of 491 MB)…"},
+		{210_000_000, 491_400_032, "Downloading Qwen: 42% (210 MB of 491 MB)…"},
+		{491_400_032, 491_400_032, "Downloading Qwen: 100% (491 MB of 491 MB)…"},
+		{1_500_000_000, 4_700_000_000, "Downloading Qwen: 31% (1.50 GB of 4.70 GB)…"},
+		{12_000_000, 0, "Downloading Qwen: 12 MB so far…"},
+	} {
+		if got := llmProgressText("Downloading Qwen", c.done, c.total); got != c.want {
+			t.Errorf("progress %d/%d = %q, want %q", c.done, c.total, got, c.want)
+		}
+	}
+	if inBrowser || !llmLocalSupported {
+		return
+	}
+	w := newTestWindow(t, "INT. HARBOUR - DAWN\n")
+	s := w.newLLMSettingsDialog()
+	showDialogSized(w.fyneWindow, s.d, 620, 780)
+	if s.localProgress.Visible() || s.localCancel.Visible() {
+		t.Error("progress or cancel shown before a download starts")
+	}
+	// the other catalogue models are in this same card, one
+	// entry point: pick, Download, Use, Delete
+	if s.localSelect == nil || len(s.localSelect.Options) != len(llmLocalModels) ||
+		s.localDownload == nil || s.localUse == nil || s.localDelete == nil {
+		t.Error("other local models not in the settings card")
+	}
+	s.showLocalProgress(true)
+	s.localProgress.SetValue(0.42)
+	if !s.localProgress.Visible() || !s.localCancel.Visible() {
+		t.Error("progress bar or cancel not visible during a download")
+	}
+	if s.localCancel.Text != "Cancel download" {
+		t.Errorf("cancel button %q", s.localCancel.Text)
+	}
+	if got := s.localProgress.TextFormatter(); got != "42%" {
+		t.Errorf("progress bar text %q, want 42%%", got)
+	}
+	if s.localProgress.MinSize().Height <= 0 || s.localCancel.MinSize().Height <= 0 {
+		t.Error("progress or cancel laid out at no height")
+	}
+	s.showLocalProgress(false)
+	if s.localProgress.Visible() || s.localCancel.Visible() {
+		t.Error("progress or cancel still shown after the download")
+	}
+	s.close(false)
+}
+
+// Closing the settings dialog after Use — while a setup is in
+// flight, after it finished, twice, by Hide as the window's
+// close does — must not crash, must cancel the setup once, and
+// must tell onDone once. The old Local Models dialog closed
+// unguarded from its own OnClosed and crashed here (Joop,
+// 2026-12-30).
+func TestLLMSettingsCloseAfterUse(t *testing.T) {
+	if inBrowser || !llmLocalSupported {
+		return
+	}
+	w := newTestWindow(t, "INT. HARBOUR - DAWN\n")
+	for _, how := range []string{"cancel", "hide", "twice"} {
+		s := w.newLLMSettingsDialog()
+		done := 0
+		s.onDone = func(bool) { done++ }
+		showDialogSized(w.fyneWindow, s.d, 620, 780)
+		// Use pressed: a setup in flight, cancellable
+		cancels := 0
+		s.localBusy = true
+		s.localStop = func() { cancels++ }
+		s.showLocalProgress(true)
+		switch how {
+		case "cancel":
+			s.close(false)
+		case "hide":
+			s.d.Hide() // Escape / the window's close
+		case "twice":
+			s.close(false)
+			s.d.Hide()
+			s.close(false)
+		}
+		if !s.closed {
+			t.Errorf("%s: dialog not closed", how)
+		}
+		if cancels != 1 {
+			t.Errorf("%s: setup cancelled %d times, want once", how, cancels)
+		}
+		if done != 1 {
+			t.Errorf("%s: onDone told %d times, want once", how, done)
+		}
+		// the setup finishing after the close touches nothing
+		s.localBusy = false
+		s.showLocalProgress(false)
+		s.refreshPrimary()
+	}
+}

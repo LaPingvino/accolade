@@ -17,7 +17,11 @@ import (
 // quick local model download with proper recommendation; now
 // settings window way too many boxes that can fail"): enable,
 // the recommended local model for this machine, one Download & use
-// button with progress, done. The provider boxes are advanced,
+// button with progress, done. The other catalogue models live
+// in the same card under it (Joop, 2026-12-30: a separate Local
+// Models entry was silly, the settings are the spot) — one
+// progress bar and Cancel for every download here. The provider
+// boxes are advanced,
 // collapsed under it. Nothing here blocks the window: the work
 // runs in a goroutine, can be cancelled, and a stalled download
 // gives up on its own (llm_local.go's stall watchdog).
@@ -63,23 +67,53 @@ func (s *llmSettingsDlg) primaryCard() fyne.CanvasObject {
 	head := widget.NewLabelWithStyle(T("Recommended for this machine"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	s.localStatus = wrappedLabel("")
 	s.localProgress = widget.NewProgressBar()
+	s.localProgress.TextFormatter = func() string {
+		return T("%.0f%%", s.localProgress.Value*100)
+	}
 	s.localProgress.Hide()
 	s.localButton = widget.NewButton("", s.localAction)
 	s.localButton.Importance = widget.HighImportance
-	s.localCancel = widget.NewButton(T("Cancel"), func() {
+	s.localCancel = widget.NewButton(T("Cancel download"), func() {
 		if s.localStop != nil {
 			s.localStop()
 		}
 	})
 	s.localCancel.Hide()
-	other := widget.NewButton(T("Other local models…"), func() { s.w.showLocalModels() })
-	other.Importance = widget.LowImportance
+	// the rest of the catalogue, in this card: pick one, then
+	// Download, Use (or Stop), or Delete — same progress, same
+	// Cancel, same status line as the recommended model above
+	names := make([]string, len(llmLocalModels))
+	for i, lm := range llmLocalModels {
+		names[i] = lm.Name
+		if lm.ID == m.ID {
+			names[i] += " — " + T("recommended")
+		}
+	}
+	s.localSelect = widget.NewSelect(names, func(string) { s.refreshPrimary() })
+	fyne.SetAccessibleLabel(s.localSelect, T("Other local models"))
+	for i, lm := range llmLocalModels {
+		if lm.ID == m.ID {
+			s.localSelect.SetSelectedIndex(i)
+		}
+	}
+	s.localDownload = widget.NewButton(T("Download"), func() {
+		s.setupLocal(s.selectedLocalModel(), false)
+	})
+	s.localUse = widget.NewButton(T("Use"), func() {
+		sel := s.selectedLocalModel()
+		if running, id, _ := llmLocalShared.Status(); running && id == sel.ID {
+			s.stopLocal(sel)
+		} else {
+			s.setupLocal(sel, true)
+		}
+	})
+	s.localDelete = widget.NewButton(T("Delete"), func() { s.deleteLocal(s.selectedLocalModel()) })
 
 	if inBrowser || !llmLocalSupported {
 		s.localStatus.SetText(T("In the web version a model cannot be downloaded or run here. The Markov fallback below works as it is; for a model, run one on your own machine (Ollama or llama.cpp) and choose it under Advanced — text sent to a server on your machine stays on your machine."))
 		s.localButton.Hide()
-		other.Hide()
-		return container.NewVBox(head, s.localStatus)
+		s.localCard = container.NewVBox(head, s.localStatus)
+		return s.localCard
 	}
 	facts := T("%s · %.1f GB download · about %.1f GB of memory while running · licence: %s. It runs on this machine: your text stays here.",
 		m.Name, float64(m.DownloadBytes)/1e9, m.RAMNeededGB, m.Licence)
@@ -87,8 +121,41 @@ func (s *llmSettingsDlg) primaryCard() fyne.CanvasObject {
 		facts += " " + T("Suggested for this machine's %.0f GB of memory.", ram)
 	}
 	s.refreshPrimary()
-	return container.NewVBox(head, wrappedLabel(facts), s.localStatus,
-		s.localProgress, hbox(s.localButton, s.localCancel, other))
+	otherHead := widget.NewLabelWithStyle(T("Other local models"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+	s.localCard = container.NewVBox(head, wrappedLabel(facts), s.localStatus,
+		s.localProgress, hbox(s.localButton, s.localCancel),
+		otherHead, s.localSelect,
+		hbox(s.localDownload, s.localUse, s.localDelete))
+	return s.localCard
+}
+
+// showLocalProgress shows or hides the download progress bar
+// and its Cancel button, refreshing the card so the scrolled
+// dialog actually lays them out: a bare Show inside a VBox in a
+// scroll leaves them at no height on device, which read as no
+// progress bar and no way to cancel (Joop, 2026-12-30).
+func (s *llmSettingsDlg) showLocalProgress(show bool) {
+	if show {
+		s.localProgress.Show()
+		s.localCancel.Show()
+	} else {
+		s.localProgress.Hide()
+		s.localCancel.Hide()
+	}
+	if s.localCard != nil {
+		s.localCard.Refresh()
+	}
+}
+
+// selectedLocalModel is the catalogue model picked under Other
+// local models (the recommended one until another is picked).
+func (s *llmSettingsDlg) selectedLocalModel() llmLocalModel {
+	if s.localSelect != nil {
+		if i := s.localSelect.SelectedIndex(); i >= 0 && i < len(llmLocalModels) {
+			return llmLocalModels[i]
+		}
+	}
+	return s.localModel
 }
 
 // refreshPrimary says where the recommended model stands and
@@ -116,35 +183,96 @@ func (s *llmSettingsDlg) refreshPrimary() {
 	} else {
 		s.localButton.Enable()
 	}
+	// the other models' buttons follow the pick and the busy state
+	if s.localDownload != nil {
+		sel := s.selectedLocalModel()
+		installed := llmLocalInstalled(sel)
+		selRunning := false
+		if r, id, _ := llmLocalShared.Status(); r && id == sel.ID {
+			selRunning = true
+		}
+		if selRunning {
+			s.localUse.SetText(T("Stop"))
+		} else {
+			s.localUse.SetText(T("Use"))
+		}
+		for b, on := range map[*widget.Button]bool{
+			s.localDownload: !s.localBusy && !installed,
+			s.localUse:      !s.localBusy,
+			s.localDelete:   !s.localBusy && installed && !selRunning,
+		} {
+			if on {
+				b.Enable()
+			} else {
+				b.Disable()
+			}
+		}
+		if s.localBusy {
+			s.localSelect.Disable()
+		} else {
+			s.localSelect.Enable()
+		}
+	}
 }
 
-// localAction is the one button: download (if needed), fetch the
-// runner (if needed), start, write the settings, done — or stop.
+// localAction is the recommended model's one button: download
+// (if needed), fetch the runner (if needed), start, write the
+// settings, done — or stop.
 func (s *llmSettingsDlg) localAction() {
 	m := s.localModel
-	running, runningID, _ := llmLocalShared.Status()
-	if running && runningID == m.ID {
-		s.localBusy = true
-		s.refreshPrimary()
-		s.localStatus.SetText(T("Stopping %s…", m.Name))
-		go func() {
-			llmLocalShared.Stop()
-			uiDo(func() {
-				s.localBusy = false
-				if !s.closed {
-					s.refreshPrimary()
-					s.localStatus.SetText(T("%s is stopped. The Markov fallback still suggests while you write.", m.Name))
-				}
-			})
-		}()
+	if running, runningID, _ := llmLocalShared.Status(); running && runningID == m.ID {
+		s.stopLocal(m)
+		return
+	}
+	s.setupLocal(m, true)
+}
+
+// stopLocal stops the running local model.
+func (s *llmSettingsDlg) stopLocal(m llmLocalModel) {
+	s.localBusy = true
+	s.refreshPrimary()
+	s.localStatus.SetText(T("Stopping %s…", m.Name))
+	go func() {
+		llmLocalShared.Stop()
+		uiDo(func() {
+			s.localBusy = false
+			if !s.closed {
+				s.refreshPrimary()
+				s.localStatus.SetText(T("%s is stopped. The Markov fallback still suggests while you write.", m.Name))
+			}
+		})
+	}()
+}
+
+// deleteLocal deletes a downloaded model, asking first.
+func (s *llmSettingsDlg) deleteLocal(m llmLocalModel) {
+	showConfirmDialog(T("Delete Local Model"),
+		T("Delete the downloaded %s (%s)? It can be downloaded again.", m.Name, llmBytesText(m.DownloadBytes)),
+		func(ok bool) {
+			if !ok || s.closed {
+				return
+			}
+			if err := llmLocalDeleteModel(m); err != nil {
+				s.localStatus.SetText(T("Deleting %s failed: %s", m.Name, err.Error()))
+			} else {
+				s.localStatus.SetText(T("%s is deleted.", m.Name))
+			}
+			s.refreshPrimary()
+		}, s.w.fyneWindow)
+}
+
+// setupLocal downloads m (progress and Cancel in this card),
+// and with use also fetches the runner, starts the model and
+// writes the settings — the one flow, recommended or other.
+func (s *llmSettingsDlg) setupLocal(m llmLocalModel, use bool) {
+	if s.localBusy {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	s.localStop = cancel
 	s.localBusy = true
 	s.localProgress.SetValue(0)
-	s.localProgress.Show()
-	s.localCancel.Show()
+	s.showLocalProgress(true)
 	s.refreshPrimary()
 	s.localStatus.SetText(T("Setting up %s…", m.Name))
 	progress := func(what string) llmProgressFunc {
@@ -160,10 +288,8 @@ func (s *llmSettingsDlg) localAction() {
 				}
 				if total > 0 {
 					s.localProgress.SetValue(float64(done) / float64(total))
-					s.localStatus.SetText(T("%s: %.1f of %.1f GB…", what, float64(done)/1e9, float64(total)/1e9))
-				} else {
-					s.localStatus.SetText(T("%s: %.1f GB so far…", what, float64(done)/1e9))
 				}
+				s.localStatus.SetText(llmProgressText(what, done, total))
 			})
 		}
 	}
@@ -173,10 +299,10 @@ func (s *llmSettingsDlg) localAction() {
 			_, _, err = llmDownloadModel(ctx, m, progress(T("Downloading %s", m.Name)))
 		}
 		var binary string
-		if err == nil {
+		if err == nil && use {
 			binary, _, _, err = llmEnsureLlamaServer(ctx, progress(T("Downloading the program that runs it")))
 		}
-		if err == nil {
+		if err == nil && use {
 			uiDo(func() {
 				if !s.closed {
 					s.localStatus.SetText(T("Starting %s — loading the model can take a minute…", m.Name))
@@ -184,17 +310,17 @@ func (s *llmSettingsDlg) localAction() {
 			})
 			err = llmLocalShared.Start(ctx, binary, m)
 		}
-		if err == nil {
+		if err == nil && use {
 			err = llmLocalUseInSettings(m)
 		}
 		uiDo(func() {
 			s.localBusy = false
 			s.localStop = nil
-			s.localProgress.Hide()
-			s.localCancel.Hide()
 			if s.closed {
-				return
+				return // closed after Use: nothing of the dialog
+				// is touched again (the crash Joop hit)
 			}
+			s.showLocalProgress(false)
 			switch {
 			case errors.Is(err, context.Canceled):
 				s.refreshPrimary()
@@ -202,6 +328,9 @@ func (s *llmSettingsDlg) localAction() {
 			case err != nil:
 				s.refreshPrimary()
 				s.localStatus.SetText(T("That did not work: %s. The Markov fallback still works; try again, or choose a provider under Advanced.", plainLLMError(err)))
+			case !use:
+				s.refreshPrimary()
+				s.localStatus.SetText(T("%s is downloaded. Use starts it and turns AI writing help on with it.", m.Name))
 			default:
 				s.enabled.SetChecked(true)
 				s.adoptLocalChoice(m)

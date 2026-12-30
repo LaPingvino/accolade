@@ -134,6 +134,11 @@ func (e *ScriptEditor) peerBarAt(p fyne.Position) (string, fyne.Position, bool) 
 		return "", fyne.Position{}, false
 	}
 	row, col := int(p.Y/e.cellHeight()), int(p.X/e.cellWidth())
+	if layoutRow, seg := e.displayRow(row); seg > 0 {
+		return "", fyne.Position{}, false
+	} else {
+		row = layoutRow
+	}
 	if row >= len(e.layout.Rows) || col != g-1 {
 		return "", fyne.Position{}, false
 	}
@@ -147,7 +152,7 @@ func (e *ScriptEditor) peerBarAt(p fyne.Position) (string, fyne.Position, bool) 
 	if len(names) == 0 {
 		return "", fyne.Position{}, false
 	}
-	return strings.Join(names, ", "), fyne.NewPos(float32(g-1)*e.cellWidth(), float32(row)*e.cellHeight()), true
+	return strings.Join(names, ", "), fyne.NewPos(float32(g-1)*e.cellWidth(), float32(e.layoutToDisplay(row))*e.cellHeight()), true
 }
 
 // peerHover tells OnPeer of the bar under the pointer, or that it left

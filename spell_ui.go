@@ -70,16 +70,16 @@ func (w *MainWindow) spellIssues() []spellIssue {
 	if w.textEditor == nil {
 		return nil
 	}
-	return spellIssuesFor(w.textEditor.Text(), w.markdown, &w.spell)
+	return spellIssuesFor(w.textEditor.Text(), w.markdown, &w.spell, w.docLanguage)
 }
 
 // spellIssuesFor is the scan, shared by the window and the
 // terminal: cached in cache while text and exemptions stand.
-func spellIssuesFor(text string, markdown bool, cache *spellScanCache) []spellIssue {
+func spellIssuesFor(text string, markdown bool, cache *spellScanCache, docLang string) []spellIssue {
 	if !spellEnabled() {
 		return nil
 	}
-	d := spellDictChosen()
+	d := spellDictForDocument(docLang)
 	if d == nil {
 		return nil
 	}
@@ -158,7 +158,10 @@ func (w *MainWindow) spellIssueAt() (spellIssue, bool) {
 	return spellIssue{}, false
 }
 
-// spellReplace replaces an issue's word, one undo step.
+// spellReplace replaces an issue's word, one undo step. When
+// revisions are on it is recorded in the open revision set
+// (correctionRevision): the margin mark takes that set's
+// colour, the status line names it, Undo rejects the fix.
 func (w *MainWindow) spellReplace(is spellIssue, with string) {
 	lines := strings.Split(w.textEditor.Text(), "\n")
 	if is.Line >= len(lines) {
@@ -170,6 +173,8 @@ func (w *MainWindow) spellReplace(is spellIssue, with string) {
 	}
 	w.textEditor.Replace(off+is.Start, off+is.End, with)
 	w.spellRefresh()
+	w.scheduleRevisionMarks()
+	w.setStatus(w.correctionSaid(T("Fixed %q → %q", is.Word, with)))
 }
 
 func (w *MainWindow) spellAdd(word string) {
@@ -197,7 +202,7 @@ func (w *MainWindow) spellHereItems() []*fyne.MenuItem {
 		return nil
 	}
 	var items []*fyne.MenuItem
-	if d := spellDictChosen(); d != nil {
+	if d := spellDictForDocument(w.docLanguage); d != nil {
 		for _, sug := range d.suggest(is.Word, 5) {
 			sug := sug
 			items = append(items, fyne.NewMenuItem(sug, func() { w.spellReplace(is, sug) }))
@@ -215,7 +220,7 @@ func (w *MainWindow) toggleSpell() {
 	s.SetBoolean(spellEnabledPref, !spellEnabled())
 	_ = s.Save()
 	if spellEnabled() {
-		if spellDictChosen() == nil {
+		if spellDictForDocument(w.docLanguage) == nil {
 			w.setStatus(T("Spelling is on, but no dictionary is installed yet: Edit > Spelling Settings downloads one"))
 		} else {
 			w.setStatus(T("Spelling is on"))
@@ -231,7 +236,7 @@ func (w *MainWindow) toggleSpell() {
 // suggestions, add and ignore; choosing a word goes to it.
 func (w *MainWindow) showSpellList() {
 	issues := w.spellIssues()
-	if spellDictChosen() == nil {
+	if spellDictForDocument(w.docLanguage) == nil {
 		w.showSpellSettings()
 		w.setStatus(T("No dictionary is installed yet: download one here, then spelling underlines unknown words"))
 		return
@@ -240,7 +245,7 @@ func (w *MainWindow) showSpellList() {
 		dialog.ShowInformation(T("Spelling"), T("No unknown words. Character names, your dictionary and ignored words are exempt."), w.fyneWindow)
 		return
 	}
-	d := spellDictChosen()
+	d := spellDictForDocument(w.docLanguage)
 	var rows []fyne.CanvasObject
 	shown := issues
 	if len(shown) > 100 {
@@ -405,7 +410,7 @@ func (w *MainWindow) checkLanguageTool() {
 	w.setStatus(T("Asking LanguageTool…"))
 	go func() {
 		matches, err := languageToolCheck(context.Background(),
-			s.GetString(ltBasePref), s.GetString(ltLangPref), text)
+			s.GetString(ltBasePref), languageToolLanguageFor(w.docLanguage), text)
 		uiDo(func() {
 			if err != nil {
 				dialog.ShowError(err, w.fyneWindow)
@@ -435,7 +440,9 @@ func (w *MainWindow) showLanguageToolMatches(matches []ltMatch, base int) {
 			row = append(row, widget.NewButton(rep, func() {
 				w.textEditor.Replace(base+m.Offset, base+m.Offset+m.Length, rep)
 				dlg.Hide()
-				w.setStatus(T("Applied. Run the check again for the rest — offsets move as text changes."))
+				w.spellRefresh()
+				w.scheduleRevisionMarks()
+				w.setStatus(w.correctionSaid(T("Applied %q. Run the check again for the rest — offsets move as text changes.", rep)))
 			}))
 		}
 		rows = append(rows, container.NewVBox(row...))

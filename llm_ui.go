@@ -121,11 +121,16 @@ type llmSettingsDlg struct {
 	save     *widget.Button
 
 	// the primary flow's card (llm_primary.go)
+	localCard     fyne.CanvasObject
 	localModel    llmLocalModel
 	localStatus   *bidiLabel
 	localProgress *widget.ProgressBar
 	localButton   *widget.Button
 	localCancel   *widget.Button
+	localSelect   *widget.Select // the other local models, in this same card
+	localDownload *widget.Button
+	localUse      *widget.Button
+	localDelete   *widget.Button
 	localBusy     bool
 	localStop     func()
 
@@ -272,8 +277,15 @@ func (w *MainWindow) newLLMSettingsDialog() *llmSettingsDlg {
 	s.d = dialog.NewCustomWithoutButtons(T("AI Writing Help"), border(nil, w.dialogButtons(cancel, s.save), nil, nil, body), w.fyneWindow)
 	s.d.Resize(fitDialog(w.fyneWindow, 620, 780))
 	s.d.SetOnClosed(func() {
+		// once, however the dialog went away (Cancel, Save,
+		// Escape, the window's close): a setup download stops,
+		// a running server keeps running. The old Local Models
+		// dialog's close hid itself from its own OnClosed,
+		// unguarded, and closing after Use crashed Accolade.
 		if s.localStop != nil {
-			s.localStop() // a setup download stops; a running server keeps running
+			stop := s.localStop
+			s.localStop = nil
+			stop()
 		}
 		s.close(false)
 	})
@@ -648,6 +660,9 @@ type llmPromptDlg struct {
 	template   *widget.Select
 	premise    *widget.Entry
 	reroll     *widget.Button
+	partReroll map[string]*widget.Button // reroll one part of a composed prompt (writing_prompt.go)
+	parts      writingPromptParts        // the prompt as composed, when it was
+	hasParts   bool
 	start      *widget.Button
 	genre      *widget.Entry
 	characters *widget.Entry
@@ -681,10 +696,10 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 	var missing string
 	p.ready, missing = llmUIConfigured(p.cfg)
 
-	introText := T("One line to get started. Reroll until one catches, tweak it as you like, then Start writing — it goes into the new script as a note at the top, yours to keep or delete. No model is asked; expanding it with AI is under Advanced, if you want it.")
+	introText := T("One line to get started. Reroll until one catches — or reroll just its character, setting, complication, object or tone — tweak it as you like, then Start writing — it goes into the new script as a note at the top, yours to keep or delete. No model is asked; expanding it with AI is under Advanced, if you want it.")
 	kindLabel := T("Kind of script")
 	if p.markdown {
-		introText = T("One line to get started. Reroll until one catches, tweak it as you like, then Start writing — it goes into the new document as a comment at the top, yours to keep or delete. No model is asked; expanding it with AI is under Advanced, if you want it.")
+		introText = T("One line to get started. Reroll until one catches — or reroll just its character, setting, complication, object or tone — tweak it as you like, then Start writing — it goes into the new document as a comment at the top, yours to keep or delete. No model is asked; expanding it with AI is under Advanced, if you want it.")
 		kindLabel = T("Kind of piece")
 	}
 	intro := wrappedLabel(introText)
@@ -716,8 +731,28 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 		fyne.SetAccessibleLabel(seedSelect, T("Seed writing prompts"))
 	}
 	p.reroll = widget.NewButton(T("Reroll"), func() {
-		p.premise.SetText(randomWritingPrompt(seedPrompts, p.premise.Text))
+		var line string
+		p.parts, line, p.hasParts = randomWritingPromptParts(seedPrompts, p.premise.Text)
+		p.premise.SetText(line)
 	})
+	// reroll one part of a composed prompt and keep the rest:
+	// a button per slot, live only while the prompt shown is
+	// the composed one unedited and its template has that slot
+	p.partReroll = map[string]*widget.Button{}
+	for _, slot := range []struct{ name, label string }{
+		{"character", T("Character")},
+		{"setting", T("Setting")},
+		{"complication", T("Complication")},
+		{"object", T("Object")},
+		{"tone", T("Tone")},
+	} {
+		slot := slot
+		b := widget.NewButton(slot.label, func() {
+			p.premise.SetText(p.parts.rerollPart(seedPrompts, slot.name))
+		})
+		fyne.SetAccessibleLabel(b, T("Reroll only the %s", slot.label))
+		p.partReroll[slot.name] = b
+	}
 	p.start = widget.NewButton(T("Start writing"), p.startWriting)
 	p.start.Importance = widget.HighImportance
 	p.genre = widget.NewEntry()
@@ -790,6 +825,10 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 		intro,
 		section(T("Writing prompt")), p.premise,
 		hbox(p.reroll, p.start),
+		hbox(widget.NewLabel(T("Reroll only:")),
+			p.partReroll["character"], p.partReroll["setting"],
+			p.partReroll["complication"], p.partReroll["object"],
+			p.partReroll["tone"]),
 		advanced,
 	))
 
@@ -804,7 +843,9 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 	p.d.SetOnClosed(func() { p.close() })
 
 	if strings.TrimSpace(state.premise) == "" {
-		p.premise.SetText(randomWritingPrompt(seedPrompts, ""))
+		var line string
+		p.parts, line, p.hasParts = randomWritingPromptParts(seedPrompts, "")
+		p.premise.SetText(line)
 	} else {
 		p.premise.SetText(state.premise)
 	}
@@ -848,6 +889,17 @@ func (p *llmPromptDlg) changed() {
 			p.start.Enable()
 		} else {
 			p.start.Disable()
+		}
+	}
+	// a part rerolls only while the prompt shown is the composed
+	// one as rolled: a hand tweak is the writer's, not to be
+	// silently rolled away, and a slot the template does not
+	// use would change nothing
+	for slot, b := range p.partReroll {
+		if p.hasParts && p.premise.Text == p.parts.line() && p.parts.uses(slot) {
+			b.Enable()
+		} else {
+			b.Disable()
 		}
 	}
 }

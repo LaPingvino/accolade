@@ -91,11 +91,15 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 		"edit.selectAll":   func(t *tuiSession, _ string) error { t.selectAll(); return nil },
 		"edit.importNotes": func(t *tuiSession, _ string) error { t.showImportNotes(); return nil },
 		"edit.spellList":   func(t *tuiSession, _ string) error { t.showSpellList(); return nil },
+		"format.documentLanguage": func(t *tuiSession, arg string) error {
+			return t.documentLanguageArg(arg)
+		},
 		"edit.spellToggle": func(t *tuiSession, _ string) error { t.toggleSpell(); return nil },
 		"edit.spellSettings": func(t *tuiSession, arg string) error {
 			return t.spellSettingsArg(arg)
 		},
 		"edit.languageTool": func(t *tuiSession, _ string) error { t.checkLanguageTool(); return nil },
+		"app.llmSettings":   func(t *tuiSession, arg string) error { return t.aiSettingsArg(arg) },
 		"view.importNotes":  func(t *tuiSession, _ string) error { t.showImportNotes(); return nil },
 		"view.outline":      func(t *tuiSession, _ string) error { t.showCards(cmd("view.outline").labelIn(t.cmdEnv())); return nil },
 		"view.notes":        func(t *tuiSession, _ string) error { t.showOpenItems(); return nil },
@@ -206,8 +210,9 @@ var tuiWindowOnly = map[string]string{
 	"file.newWindow": "", "file.newEmptyWindow": "",
 	"file.close": ":q", "app.quit": ":q",
 	"file.print": tuiExportPDF,
-	// AI writing help's dialogs (its ghost text runs in the terminal: llm_ghost.go)
-	"file.newFromPrompt": "", "app.localModels": "", "app.llmSettings": "",
+	// New from a Writing Prompt's dialog (its ghost prompt, local
+	// models and AI settings run in the terminal: llm_ghost.go, llm_tui.go)
+	"file.newFromPrompt": "",
 
 	// Edit
 	// Format, writing

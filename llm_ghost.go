@@ -18,7 +18,10 @@ import (
 // off unless turned on) is asked to continue the line the cursor is
 // on, and its answer is drawn dimmed after the cursor
 // (editor.ScriptEditor.Ghost). Tab takes it, as one undo step; Esc or
-// writing on puts it away. Nothing is asked while the writer is still
+// writing another way puts it away, and typing along with it — the
+// very letters it offers, a space or a full stop included — consumes
+// it letter by letter, the rest staying up (consumeTyped). Nothing
+// is asked while the writer is still
 // typing: changed, called after every edit and cursor move, waits for
 // a pause first, and a new change cancels whatever was pending or in
 // flight, so at most one request is ever out and its answer is only
@@ -77,6 +80,9 @@ type llmGhost struct {
 	// adaptFn prepares the adaptation context (llm_adapt.go) for a
 	// request; nil reads the window's
 	adaptFn func(text string, cursor int) string
+	// docLangFn is the document's language (document_language.go);
+	// nil reads the window's
+	docLangFn func() string
 	// runFn hands a finished request back to the front end's turn;
 	// nil is uiDo (the window). The terminal sets it to its timers'
 	// run, or the answer never redraws there.
@@ -105,11 +111,19 @@ type llmGhost struct {
 	prefix string             // the line it continues, as written then
 	failed bool               // the last asking failed (silent: status says nothing)
 	// the empty document's writing prompt (writing_prompt.go):
-	// shown as ghost text, Tab starts with it, typing replaces
-	// it, clearing the document (or Escape) rerolls it
-	promptLine  string
-	promptShown bool
-	wasEmpty    bool
+	// shown as ghost text, Tab starts with it, typing another
+	// way replaces it, typing along with it adopts it as the
+	// line being written (promptTyped), clearing the document
+	// (or Escape) rerolls it, and whitespace typed into the
+	// empty document puts it away without it coming straight
+	// back over the spaces (promptDismissed, until the document
+	// is truly empty or holds writing again)
+	promptLine      string
+	promptShown     bool
+	promptTyped     bool
+	promptDismissed bool
+	promptText      string // the document as it was when the prompt was shown
+	wasEmpty        bool
 }
 
 // newLLMGhost is the window's ghost text, asking as the settings say.
@@ -156,13 +170,30 @@ func (g *llmGhost) changed() {
 		return
 	}
 	cfg := g.cfg()
-	if strings.TrimSpace(e.Text()) == "" &&
+	if !strings.EqualFold(strings.TrimSpace(cfg.Ghost), "off") && g.consumeTyped(e) {
+		return // typing along with the ghost: the rest stays up
+	}
+	if e.Text() == "" &&
 		!strings.EqualFold(strings.TrimSpace(cfg.Ghost), "off") {
+		g.mu.Lock()
+		dismissed, shown, shownOver := g.promptDismissed, g.promptShown, g.promptText
+		g.mu.Unlock()
+		if e.Text() != "" && (dismissed || shown && e.Text() != shownOver) {
+			// whitespace typed into the empty document: the
+			// prompt is put away, not shown again over the
+			// spaces (a space before the ghost); it returns
+			// when the document is truly empty again
+			g.mu.Lock()
+			g.promptDismissed = true
+			g.mu.Unlock()
+			g.clear()
+			return
+		}
 		g.showWritingPrompt()
 		return
 	}
 	g.mu.Lock()
-	g.wasEmpty, g.promptShown = false, false
+	g.wasEmpty, g.promptShown, g.promptDismissed = false, false, false
 	g.mu.Unlock()
 	if !cfg.ready() || strings.EqualFold(strings.TrimSpace(cfg.Ghost), "off") {
 		g.clear()
@@ -224,6 +255,67 @@ func (g *llmGhost) changed() {
 	g.mu.Unlock()
 }
 
+// consumeTyped is typing along with the ghost: one character typed
+// at the cursor that is the very character the ghost offers next —
+// a letter, the space before its next word, its full stop —
+// consumes that character of the ghost and keeps the rest up, so
+// the writer can type the suggestion out themselves and Tab only
+// for what is left. It reports whether a remainder is still shown;
+// a character that is not the ghost's next (or any larger edit)
+// reports false and changed puts the ghost away as before, and so
+// does consuming the ghost's last character, so changed goes on to
+// ask about the line as it now stands. Whatever asking was pending
+// or in flight belonged to the line before the character, so it is
+// cancelled: a provider answer must not replace the remainder the
+// writer is typing along with.
+func (g *llmGhost) consumeTyped(e *editor.ScriptEditor) bool {
+	g.mu.Lock()
+	text, at, prefix, prompt := g.text, g.at, g.prefix, g.promptShown
+	g.mu.Unlock()
+	if text == "" || e.CursorOffset() != at+1 {
+		return false
+	}
+	runes := []rune(e.Text())
+	if at < 0 || at >= len(runes) {
+		return false
+	}
+	r := runes[at]
+	if head, _ := utf8.DecodeRuneInString(text); r != head {
+		return false
+	}
+	if prompt {
+		// the writing prompt is adopted as the line itself: the
+		// document is exactly the part typed so far
+		if e.Text() != prefix+string(r) {
+			return false
+		}
+	} else if p, ok := g.lineIn(e.Text(), e.CursorOffset()); !ok || p != prefix+string(r) {
+		return false
+	}
+	rest := text[len(string(r)):]
+	g.mu.Lock()
+	g.gen++
+	stop, cancelReq := g.stop, g.cancel
+	g.stop, g.cancel = nil, nil
+	g.text, g.at, g.prefix = rest, at+1, prefix+string(r)
+	if prompt {
+		g.promptTyped = true
+	}
+	if rest == "" {
+		g.promptShown, g.wasEmpty = false, false
+	}
+	g.mu.Unlock()
+	if stop != nil {
+		stop()
+	}
+	cancel(&g.timer)
+	if cancelReq != nil {
+		cancelReq()
+	}
+	e.SetGhost(rest)
+	return rest != ""
+}
+
 // sceneStarts are the script language's scene heading starts, for
 // telling a slugline from action; nil (English) without a window.
 func (g *llmGhost) sceneStarts() []string {
@@ -234,6 +326,18 @@ func (g *llmGhost) sceneStarts() []string {
 		return nil
 	}
 	return g.w.sceneStarts()
+}
+
+// documentLanguage is the document's language for ghost
+// suggestions and the Markov dictionary ("" automatic).
+func (g *llmGhost) documentLanguage() string {
+	if g.docLangFn != nil {
+		return g.docLangFn()
+	}
+	if g.w != nil {
+		return g.w.docLanguage
+	}
+	return ""
 }
 
 func (g *llmGhost) isMarkdown() bool {
@@ -329,6 +433,10 @@ func (g *llmGhost) request(gen uint64, cfg llmConfig, kind, prefix, contextText 
 			"language of the document, and stop at a natural end of the thought, in at " +
 			"most about twenty words."
 	}
+	if lang := g.documentLanguage(); lang != "" {
+		system += " The document's language is " + lang +
+			": continue in that language, even where headings or names are in another."
+	}
 	if strings.Contains(contextText, "Adaptation context") {
 		system += " An adaptation context comes before the text: let the source passage " +
 			"and the notes steer the continuation — its intention, people and voice — " +
@@ -353,7 +461,7 @@ func (g *llmGhost) request(gen uint64, cfg llmConfig, kind, prefix, contextText 
 		if cfg.Markov {
 			out := markovContinuation(llmSeedText()+"\n"+docText, prefix, 12)
 			if out == "" {
-				out = markovWordCompletion(docText, prefix)
+				out = markovWordCompletionIn(docText, prefix, g.documentLanguage())
 			}
 			if out != "" {
 				// queued before any provider answer on the same
@@ -417,11 +525,22 @@ func (g *llmGhost) show(gen uint64, prefix string, at int, out string) bool {
 // they had) rerolls it; staying empty keeps the line shown.
 func (g *llmGhost) showWritingPrompt() {
 	e := g.editor()
+	if e == nil || e.Text() != "" {
+		return // a writing prompt is for an empty document only:
+		// never over a non-empty file, and never in place of a
+		// Markov or provider suggestion already shown there
+	}
 	g.mu.Lock()
+	if g.text != "" && !g.promptShown {
+		g.mu.Unlock()
+		return
+	}
 	if !g.wasEmpty || g.promptLine == "" {
 		g.promptLine = randomWritingPrompt(llmSeedPrompts(llmSeedText()), g.promptLine)
 	}
 	g.wasEmpty, g.promptShown = true, true
+	g.promptTyped, g.promptDismissed = false, false
+	g.promptText = e.Text()
 	g.text, g.at, g.prefix = g.promptLine, e.CursorOffset(), ""
 	line := g.promptLine
 	g.mu.Unlock()
@@ -474,7 +593,7 @@ func (g *llmGhost) accept() bool {
 		return false
 	}
 	g.mu.Lock()
-	text, at, prefix, prompt := g.text, g.at, g.prefix, g.promptShown
+	text, at, prefix, prompt, promptTyped := g.text, g.at, g.prefix, g.promptShown, g.promptTyped
 	g.mu.Unlock()
 	if text == "" {
 		return false
@@ -483,6 +602,17 @@ func (g *llmGhost) accept() bool {
 	if e == nil || e.CursorOffset() != at || e.SelectedText() != "" {
 		g.clear()
 		return false
+	}
+	if prompt && promptTyped {
+		// typed along with so far: Tab completes the line as
+		// written, it does not start the document over as a note
+		if e.Text() != prefix {
+			g.clear()
+			return false
+		}
+		g.clear()
+		e.Replace(at, at, text)
+		return true
 	}
 	if prompt {
 		// Tab on the empty document: the writing prompt goes in
@@ -512,10 +642,17 @@ func (g *llmGhost) dismiss() bool {
 		return false
 	}
 	g.mu.Lock()
-	prompt := g.promptShown
+	prompt, promptTyped := g.promptShown, g.promptTyped
 	g.mu.Unlock()
-	if prompt {
+	if prompt && !promptTyped {
 		g.rerollWritingPrompt()
+		return true
+	}
+	if prompt {
+		// partly typed along with: Escape puts the rest away
+		// and keeps what the writer typed, no reroll over it
+		g.clear()
+		g.sayStatus("")
 		return true
 	}
 	shown := g.visible()
@@ -560,7 +697,7 @@ func (g *llmGhost) clear() uint64 {
 	stop, cancelReq := g.stop, g.cancel
 	g.stop, g.cancel = nil, nil
 	g.text, g.prefix = "", ""
-	g.promptShown = false
+	g.promptShown, g.promptTyped = false, false
 	g.mu.Unlock()
 	if stop != nil {
 		stop()

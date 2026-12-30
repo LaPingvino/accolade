@@ -112,8 +112,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:new-empty-window** — File > New Empty Window (not in the browser)
 - **:new-markdown-document** — File > New Markdown Document
 - **:new-from-writing-prompt** — File > New from a Writing Prompt
-- **:local-models** — File > Local Models
-- **:ai-writing-help** — File > AI Writing Help
+- **:ai-writing-help** `[item]` — File > AI Writing Help. Options: `on`, `off`, `markov on`, `markov off`, `ghost eager`, `ghost subtle`, `ghost off`, `local list`, `local recommended`, `local download` (local download [model]), `local use` (local use [model]), `local stop`, `local cancel`, `local delete` (local delete [model]), `local use qwen2.5-0.5b-instruct`, `local download qwen2.5-0.5b-instruct`, `local delete qwen2.5-0.5b-instruct`, `local use qwen2.5-1.5b-instruct`, `local download qwen2.5-1.5b-instruct`, `local delete qwen2.5-1.5b-instruct`, `local use smollm2-1.7b-instruct`, `local download smollm2-1.7b-instruct`, `local delete smollm2-1.7b-instruct`, `local use qwen2.5-7b-instruct`, `local download qwen2.5-7b-instruct`, `local delete qwen2.5-7b-instruct`
 - **:open** — File > Open
 - **:open-bundle-folder** — File > Open Bundle Folder (not in the browser)
 - **:recent** `item` — File > Open Recent. Options: a recent file, or `Clear List`
@@ -197,6 +196,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:title-case** — A capital at each word's start but the short words inside (of, the); names as the script writes them (Edit > Change Case > Title Case)
 - **:cycle-case** — The case in turn: capitals to Sentence case, then lowercase, then UPPERCASE (Edit > Change Case > Cycle Case)
 - **:script-language** `[item]` — Edit > Script Language. Options: `ar` (العربية (ar)), `de` (Deutsch (de)), `en` (English (en)), `eo` (esperanto (eo)), `fr` (français (fr)), `he` (עברית (he)), `hi` (Hindi (hi)), `hi-Deva` (Hindi (Devanagari, hi-Deva)), `hi-Latn` (Hindi (Latin, hi-Latn)), `it` (italiano (it)), `ja` (日本語 (ja)), `ko` (한국어 (ko)), `nl` (Nederlands (nl)), `ru` (русский (ru)), `tok` (toki pona (tok)), `zh` (中文 (zh)) (screenplay)
+- **:document-language** `[item]` — Edit > Document Language. Options: `auto`, `en`, `en-GB`, `nl`, `pt-PT`, `pt`, `de`, `fr`, `es`, `it`, `eo`, `ca`, `da`, `sv`, `pl`, `ru`, `uk`, `tr`, `fa`, `he`, `ko`
 - **:editor-keys** `[item]` — Edit > Settings > Editor Keys. Options: `standard` (Standard), `vim` (Vim), `helix` (Helix)
 - **:scripts-language-for-new-scripts-by-default** — Edit > Script's Language for New Scripts by Default (screenplay)
 - **:select-cue** — Select every character cue in the selection (none: the whole script), to type at all of them (Edit > Clipboard > More… > Select All Character Cues) (screenplay)

@@ -18,7 +18,7 @@ import (
 // here needs a window, and a missing dictionary accuses nobody.
 
 func (t *tuiSession) spellIssues() []spellIssue {
-	return spellIssuesFor(t.ed.Text(), t.markdown, &t.spell)
+	return spellIssuesFor(t.ed.Text(), t.markdown, &t.spell, t.docLanguage)
 }
 
 // spellSpans are the issues as rune offsets, for drawing.
@@ -53,7 +53,7 @@ func (t *tuiSession) toggleSpell() {
 	s.SetBoolean(spellEnabledPref, !spellEnabled())
 	_ = s.Save()
 	t.spellRefresh()
-	if spellEnabled() && spellDictChosen() == nil {
+	if spellEnabled() && spellDictForDocument(t.docLanguage) == nil {
 		t.setStatus(T("Spelling is on, but no dictionary is installed yet: :spell-settings download en"))
 	} else if spellEnabled() {
 		t.setStatus(T("Spelling is on"))
@@ -73,12 +73,15 @@ func (t *tuiSession) spellReplace(is spellIssue, with string) {
 	}
 	t.ed.Replace(off+is.Start, off+is.End, with)
 	t.spellRefresh()
+	// recorded in the open revision set when revisions are on,
+	// as in the window; Undo rejects it
+	t.setStatus(t.correctionSaid(T("Fixed %q → %q", is.Word, with)))
 }
 
 // showSpellList is :spell — the unknown words; Enter goes to the
 // word, 1-3 take a suggestion, a adds, i ignores.
 func (t *tuiSession) showSpellList() {
-	d := spellDictChosen()
+	d := spellDictForDocument(t.docLanguage)
 	if d == nil {
 		t.setStatus(T("No dictionary is installed yet: :spell-settings download en (or your language)"))
 		return
@@ -275,7 +278,7 @@ func (t *tuiSession) checkLanguageTool() {
 	t.setStatus(T("Asking LanguageTool…"))
 	go func() {
 		matches, err := languageToolCheck(context.Background(),
-			s.GetString(ltBasePref), s.GetString(ltLangPref), text)
+			s.GetString(ltBasePref), languageToolLanguageFor(t.docLanguage), text)
 		t.uiRun(func() {
 			if err != nil {
 				t.setStatus(err.Error())
@@ -296,7 +299,8 @@ func (t *tuiSession) checkLanguageTool() {
 					if len(m.Replacements) > 0 {
 						t.ed.Replace(base+m.Offset, base+m.Offset+m.Length, m.Replacements[0])
 						t.list = nil
-						t.setStatus(T("Applied. Run the check again for the rest — offsets move as text changes."))
+						t.spellRefresh()
+						t.setStatus(t.correctionSaid(T("Applied %q. Run the check again for the rest — offsets move as text changes.", m.Replacements[0])))
 					}
 				}})
 			}

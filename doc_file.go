@@ -51,6 +51,11 @@ type docFile struct {
 	// chosen since), not only assumed from the preferences (script_text.go)
 	language     string
 	languageSaid bool
+	// docLanguage is the language the document is written in
+	// (document_language.go): spell/LanguageTool/ghost, kept in
+	// its metadata; "" automatic. Distinct from language above
+	// (the script/format language) and the interface language.
+	docLanguage string
 	// format is how the script's file stores it (encoding.go)
 	format fileFormat
 	// bundle is the TextBundle (.textbundle, .textpack, .highland, .accolade) the
@@ -230,7 +235,9 @@ type scriptRead struct {
 	// bundle's text.fountain, the language's text that change replaces
 	text, before string
 	// lang is the language its file says ("" none: the preferences')
-	lang                             string
+	lang string
+	// docLanguage is the document language its metadata says
+	docLanguage                      string
 	noFountainCopy, everySectionBeat bool
 }
 
@@ -276,14 +283,25 @@ func (w *docFile) readScript(path string) (scriptRead, error) {
 	}
 	r.noFountainCopy = b != nil && b.ours.NoFountainCopy
 	r.everySectionBeat = b != nil && b.ours.EverySectionBeat
+	if b != nil {
+		r.docLanguage = normalizeDocumentLanguage(b.ours.DocumentLanguage)
+	}
 	conf := layered(r.carried)
 	switch {
 	case r.markdown:
 		r.lang = languageOf(path)
+		if r.docLanguage == "" {
+			r.docLanguage = markdownDocumentLanguage(text)
+		}
 	case b != nil:
 		text, r.before = bundleScriptText(b, content, text)
 		r.lang = b.lang
 	default:
+		var docLang string
+		text, docLang = cutDocumentLanguageLine(text)
+		if docLang != "" {
+			r.docLanguage = docLang
+		}
 		text, r.lang = plainFileText(path, text)
 	}
 	if b != nil && !r.markdown { // a bundle saying none is standard Fountain
@@ -324,7 +342,8 @@ func (w *docFile) bundleSaveOf(path string, data, native []byte) (bundleSave, er
 	conf, format := w.lex(), w.scriptFormatKey()
 	s := bundleSave{text: data, markdown: w.markdown, native: native, lang: w.language, noCopy: !w.keepsFountainCopy(path),
 		conf: conf, carry: carryFor(conf, w.language, format, w.titleTemplate()), format: format,
-		titlePage: w.bundleTitlePage(), dualNames: w.dualNames, everySectionBeat: w.everySectionBeat}
+		titlePage: w.bundleTitlePage(), dualNames: w.dualNames, everySectionBeat: w.everySectionBeat,
+		docLanguage: w.docLanguage}
 	if w.bundle == nil {
 		var err error
 		if s.extra, err = w.extrasHome().all(); err != nil {

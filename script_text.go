@@ -96,17 +96,22 @@ func (w *docFile) writesBundle(path string) bool {
 func (w *docFile) scriptTexts(path, text string) (main, native string, hasNative bool) {
 	switch {
 	case w.markdown:
-		return text, "", false
+		// the document language in front matter (lang:), as
+		// other tools read it; a bundle keeps it in info.json too
+		return withMarkdownDocumentLanguage(text, w.docLanguage), "", false
 	case w.writesBundle(path):
 		if c := w.lex(); c.dialect(w.language) {
 			return c.standardFountain(text, w.language), text, true
 		}
 		return text, "", false
 	}
-	if !w.languageSaid { // only assumed: written as it is
-		return text, "", false
+	main = text
+	if w.languageSaid { // only assumed: written as it is
+		main = w.lex().plainFileForm(path, text, w.language)
 	}
-	return w.lex().plainFileForm(path, text, w.language), "", false
+	// the document language's own boneyard line, after the
+	// script language's (document_language.go)
+	return withDocumentLanguageLine(main, w.docLanguage), "", false
 }
 
 // keepsFountainCopy tells whether a bundle at path keeps text.fountain

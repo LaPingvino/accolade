@@ -16,7 +16,6 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | New Empty Window | `file.newEmptyWindow` | Ctrl+Shift+Alt+N | Cmd+Shift+Option+N | — |  | :new-empty-window |
 | New Markdown Document | `file.newMarkdown` |  |  |  | F M | :new-markdown-document |
 | New from a Writing Prompt… | `file.newFromPrompt` |  |  |  | F W | :new-from-writing-prompt |
-| Local Models… | `app.localModels` |  |  |  |  | :local-models |
 | AI Writing Help… | `app.llmSettings` |  |  |  |  | :ai-writing-help |
 | Open… | `file.open` | Ctrl+O | Cmd+O | Ctrl+O | F O | :open |
 | Open Bundle Folder… | `file.openFolder` |  |  | — |  | :open-bundle-folder |
@@ -85,6 +84,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Lyrics | `format.element.Lyrics` | Ctrl+8 | Cmd+8 | Ctrl+8 | W L | :element lyrics |
 | Right to Left Line | `format.rtl` |  |  |  | W R | :right-to-left-line |
 | Script Language… | `format.language` |  |  |  | E G | :script-language |
+| Document Language… | `format.documentLanguage` |  |  |  |  | :document-language |
 | Scene or Section Color… | `format.color` | Ctrl+Shift+L | Cmd+Shift+L | Ctrl+Shift+L | W O | :scene-or-section-color |
 | Bold | `format.bold` | Ctrl+B | Cmd+B | Ctrl+B | W B | :bold |
 | Italic | `format.italic` | Ctrl+I | Cmd+I | Ctrl+I | W 1 | :italic |

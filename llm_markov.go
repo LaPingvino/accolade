@@ -99,6 +99,12 @@ func markovContinuation(text, prefix string, maxWords int) string {
 // the document vocabulary and an installed spell dictionary
 // (spell.go), when the chain itself knows nothing here.
 func markovWordCompletion(contextText, prefix string) string {
+	return markovWordCompletionIn(contextText, prefix, "")
+}
+
+// markovWordCompletionIn is markovWordCompletion with the
+// document's language's dictionary ("" the global choice).
+func markovWordCompletionIn(contextText, prefix, docLang string) string {
 	if strings.HasSuffix(prefix, " ") {
 		return ""
 	}
@@ -110,7 +116,7 @@ func markovWordCompletion(contextText, prefix string) string {
 	if len([]rune(last)) < 2 {
 		return ""
 	}
-	dict := spellDictFor() // cached, and the script's language
+	dict := spellDictForDocument(docLang) // cached, the document's language
 	for _, w := range dict.complete(last, docVocabulary(contextText), 8) {
 		if strings.HasPrefix(strings.ToLower(w), strings.ToLower(last)) {
 			// by runes, not bytes: lowercasing can change a
