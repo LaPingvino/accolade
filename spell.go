@@ -512,13 +512,47 @@ var spellExempt = map[string]bool{
 // left to the caller's line filter via markdown=true basics:
 // fenced code and front matter skipped.
 func spellScan(text string, d *spellDict, personal, exempt map[string]bool, markdown bool) []spellIssue {
+	lines := strings.Split(text, "\n")
+	return spellScanLines(lines, 0, len(lines), spellLineState{front: markdown && len(lines) > 0 && strings.TrimSpace(lines[0]) == "---"}, d, personal, exempt, markdown)
+}
+
+// spellLineState is the markdown fence/front-matter state at a
+// line, so a chunk can be scanned on its own (spell_lazy.go).
+type spellLineState struct{ fence, front bool }
+
+// spellLineStates gives the state at each chunk start in one
+// cheap pass over line prefixes — no words are read.
+func spellLineStates(lines []string, chunk int, markdown bool) []spellLineState {
+	n := (len(lines) + chunk - 1) / chunk
+	states := make([]spellLineState, max(n, 1))
+	st := spellLineState{front: markdown && len(lines) > 0 && strings.TrimSpace(lines[0]) == "---"}
+	for li, line := range lines {
+		if li%chunk == 0 {
+			states[li/chunk] = st
+		}
+		if !markdown {
+			continue
+		}
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~") {
+			st.fence = !st.fence
+		}
+		if st.front && li > 0 && (trimmed == "---" || trimmed == "...") {
+			st.front = false
+		}
+	}
+	return states
+}
+
+// spellScanLines scans lines[from:to] only: the lazy scan's unit.
+func spellScanLines(lines []string, from, to int, st spellLineState, d *spellDict, personal, exempt map[string]bool, markdown bool) []spellIssue {
 	if d == nil {
 		return nil
 	}
 	var issues []spellIssue
-	lines := strings.Split(text, "\n")
-	inFence, inFront := false, markdown && len(lines) > 0 && strings.TrimSpace(lines[0]) == "---"
-	for li, line := range lines {
+	inFence, inFront := st.fence, st.front
+	for li := from; li < to && li < len(lines); li++ {
+		line := lines[li]
 		trimmed := strings.TrimSpace(line)
 		if markdown {
 			if strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~") {

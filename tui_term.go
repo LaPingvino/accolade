@@ -878,7 +878,12 @@ func (m *tuiTerm) drawText() (cx, cy int) {
 	}
 	pm := m.peerMarks()
 	tags := t.tagSpans(m.s.Colors() >= 8 && os.Getenv("NO_COLOR") == "")
-	spellSpans := t.spellSpans() // unknown words: orange underline (spell_tui.go)
+	spellFrom, spellTo := 0, 0 // unknown words: orange underline, visible lines only (spell_lazy.go)
+	if len(rows) > 0 {
+		spellFrom = rows[max(min(m.top, len(rows)-1), 0)].Line
+		spellTo = rows[max(min(m.top+body, len(rows)-1), 0)].Line
+	}
+	spellSpans := t.spellSpansIn(spellFrom-20, spellTo+20)
 	tagged := func(off int, st tcell.Style) tcell.Style {
 		for _, sp := range tags {
 			if off >= sp.start && off < sp.end {

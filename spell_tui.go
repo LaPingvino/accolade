@@ -17,23 +17,31 @@ import (
 // :languagetool for the explicit check. Headless-safe: nothing
 // here needs a window, and a missing dictionary accuses nobody.
 
-func (t *tuiSession) spellIssues() []spellIssue {
-	return spellIssuesFor(t.ed.Text(), t.markdown, &t.spell, t.docLanguage)
+// spellEnsure sets the lazy scan up (spell_lazy.go).
+func (t *tuiSession) spellEnsure() bool {
+	text := t.ed.Text()
+	return t.spell.spellEnsure(text, t.ed.Buffer().Rev(), t.markdown, t.docLanguage, func() {
+		t.uiRun(func() {}) // wake the terminal to redraw with new underlines
+	})
 }
 
-// spellSpans are the issues as rune offsets, for drawing.
-func (t *tuiSession) spellSpans() [][2]int {
-	issues := t.spellIssues()
-	if len(issues) == 0 {
+// spellIssues are the unknown words found so far.
+func (t *tuiSession) spellIssues() []spellIssue {
+	if !t.spellEnsure() {
 		return nil
 	}
-	lines := strings.Split(t.ed.Text(), "\n")
-	starts := make([]int, len(lines))
-	off := 0
-	for i, l := range lines {
-		starts[i] = off
-		off += len([]rune(l)) + 1
+	return t.spell.spellKnown()
+}
+
+// spellSpans are the issues on lines [from, to] as rune offsets,
+// for drawing: that range is scanned now (bounded), the rest
+// fills in behind it.
+func (t *tuiSession) spellSpansIn(from, to int) [][2]int {
+	if !t.spellEnsure() {
+		return nil
 	}
+	t.spell.spellScanRange(from, to)
+	issues, starts := t.spell.spellKnownIn(from, to)
 	var spans [][2]int
 	for _, is := range issues {
 		if is.Line < len(starts) {
@@ -43,9 +51,13 @@ func (t *tuiSession) spellSpans() [][2]int {
 	return spans
 }
 
+func (t *tuiSession) spellSpans() [][2]int {
+	line, _ := t.ed.Buffer().Position(t.ed.CursorOffset())
+	return t.spellSpansIn(max(line-80, 0), line+80)
+}
+
 func (t *tuiSession) spellRefresh() {
-	t.spell.key = 0
-	t.spell.version++
+	t.spell.spellInvalidate()
 }
 
 func (t *tuiSession) toggleSpell() {
@@ -72,29 +84,36 @@ func (t *tuiSession) spellReplace(is spellIssue, with string) {
 		off += len([]rune(lines[i])) + 1
 	}
 	t.ed.Replace(off+is.Start, off+is.End, with)
-	t.spellRefresh()
+	t.spell.spellPatchReplace(is, with, t.ed.Buffer().Rev(), len(t.ed.Text()))
 	// recorded in the open revision set when revisions are on,
 	// as in the window; Undo rejects it
 	t.setStatus(t.correctionSaid(T("Fixed %q → %q", is.Word, with)))
 }
 
-// showSpellList is :spell — the unknown words; Enter goes to the
-// word, 1-3 take a suggestion, a adds, i ignores.
-func (t *tuiSession) showSpellList() {
-	d := spellDictForDocument(t.docLanguage)
-	if d == nil {
+// showSpellList is :spell — the unknown words a page at a time
+// (lazy: further chunks scan only for the More row); Enter goes
+// to the word, 1-3 take a suggestion, a adds, i ignores. Add,
+// ignore and suggestions patch the cache in place — no rescan.
+func (t *tuiSession) showSpellList() { t.showSpellListPage(0) }
+
+func (t *tuiSession) showSpellListPage(skip int) {
+	if !t.spellEnsure() {
 		t.setStatus(T("No dictionary is installed yet: :spell-settings download en (or your language)"))
 		return
 	}
-	issues := t.spellIssues()
-	if len(issues) == 0 {
+	issues, more := t.spell.spellPage(skip, 8)
+	if len(issues) == 0 && skip > 0 {
+		t.showSpellListPage(max(skip-spellPageSize, 0))
+		return
+	}
+	if len(issues) == 0 && !more {
 		t.setStatus(T("Spelling: no unknown words"))
 		return
 	}
 	var rows []tuiRow
 	for _, is := range issues {
 		is := is
-		sugs := d.suggest(is.Word, 3)
+		sugs := t.spell.spellSuggest(is.Word, 3)
 		text := fmt.Sprintf("%s (line %d)", is.Word, is.Line+1)
 		if len(sugs) > 0 {
 			text += " → " + strings.Join(sugs, ", ")
@@ -108,8 +127,25 @@ func (t *tuiSession) showSpellList() {
 			t.ed.Select(off+is.Start, off+is.End)
 		}})
 	}
+	if more {
+		rows = append(rows, tuiRow{text: T("More unknown words…"), act: func() {
+			t.list = nil
+			t.showSpellListPage(skip + len(issues))
+		}})
+	}
+	if skip > 0 {
+		rows = append(rows, tuiRow{text: T("Previous page"), act: func() {
+			t.list = nil
+			t.showSpellListPage(max(skip-spellPageSize, 0))
+		}})
+	}
+	title := T("Spelling")
+	if skip > 0 || more {
+		title = T("Spelling %d–%d%s", skip+1, skip+len(issues),
+			map[bool]string{true: T(" (more below)"), false: ""}[more])
+	}
 	t.showList(&tuiList{
-		title: T("Spelling"),
+		title: title,
 		rows:  rows,
 		keys:  T("Enter: go to it · 1-3: take a suggestion · a: add to dictionary · i: ignore"),
 		more: func(k tuiKey, row int) bool {
@@ -117,13 +153,13 @@ func (t *tuiSession) showSpellList() {
 				return false
 			}
 			is := issues[row]
+			reopen := func() { t.list = nil; t.showSpellListPage(skip) }
 			switch {
 			case k.r >= '1' && k.r <= '3':
-				sugs := d.suggest(is.Word, 3)
+				sugs := t.spell.spellSuggest(is.Word, 3)
 				if int(k.r-'1') < len(sugs) {
 					t.spellReplace(is, sugs[k.r-'1'])
-					t.list = nil
-					t.showSpellList()
+					reopen()
 					return true
 				}
 			case k.r == 'a':
@@ -132,18 +168,16 @@ func (t *tuiSession) showSpellList() {
 				} else {
 					t.setStatus(T("Added %q to your dictionary", is.Word))
 				}
-				t.spellRefresh()
-				t.list = nil
-				t.showSpellList()
+				t.spell.spellRemoveWord(is.Word) // in place: no rescan
+				reopen()
 				return true
 			case k.r == 'i':
 				if t.spell.ignored == nil {
 					t.spell.ignored = map[string]bool{}
 				}
 				t.spell.ignored[strings.ToLower(is.Word)] = true
-				t.spellRefresh()
-				t.list = nil
-				t.showSpellList()
+				t.spell.spellRemoveWord(is.Word) // in place: no rescan
+				reopen()
 				return true
 			}
 			return false

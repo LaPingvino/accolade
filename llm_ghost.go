@@ -961,7 +961,22 @@ func llmMarkdownGhostContext(text string, cursor int) (kind, prefix, contextText
 
 // ghostCast is the script's character names, the most speaking first,
 // at most ghostCastNames of them.
+// ghostCastCache: the cast of the text last asked about, so a
+// ghost pause does not recount every cue in a long script.
+var ghostCastCache struct {
+	sync.Mutex
+	text  string
+	names []string
+}
+
 func ghostCast(text string) []string {
+	ghostCastCache.Lock()
+	if ghostCastCache.names != nil && sameString(ghostCastCache.text, text) {
+		names := ghostCastCache.names
+		ghostCastCache.Unlock()
+		return names
+	}
+	ghostCastCache.Unlock()
 	counts := characterNames(text)
 	names := make([]string, 0, len(counts))
 	for name := range counts {
@@ -973,7 +988,11 @@ func ghostCast(text string) []string {
 		}
 		return strings.Compare(a, b)
 	})
-	return names[:min(len(names), ghostCastNames)]
+	names = names[:min(len(names), ghostCastNames)]
+	ghostCastCache.Lock()
+	ghostCastCache.text, ghostCastCache.names = text, names
+	ghostCastCache.Unlock()
+	return names
 }
 
 // ghostContinuationRunes caps a continuation shown: about a line of

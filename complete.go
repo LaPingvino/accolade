@@ -253,8 +253,11 @@ func cueNames(text string, cursor int, first []string) []string {
 // characterNames are the script's character names (without extensions
 // like (V.O.)) and how often they speak.
 func characterNames(text string) map[string]int {
+	return characterNamesLines(strings.Split(text, "\n"))
+}
+
+func characterNamesLines(lines []string) map[string]int {
 	names := map[string]int{}
-	lines := strings.Split(text, "\n")
 	for i, l := range lines {
 		if i+1 >= len(lines) || strings.TrimSpace(lines[i+1]) == "" || (i > 0 && strings.TrimSpace(lines[i-1]) != "") {
 			continue

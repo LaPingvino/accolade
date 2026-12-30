@@ -4,8 +4,6 @@ package main
 
 import (
 	"context"
-	"fmt"
-	"hash/fnv"
 	"image/color"
 	"net/url"
 	"sort"
@@ -57,51 +55,33 @@ func spellDictChosen() *spellDict {
 	return spellDictFor()
 }
 
-// spellScanCache is one window's scan, kept while the text and the
-// exemptions stand (Inks is asked at every layout).
-type spellScanCache struct {
-	key     uint64
-	issues  []spellIssue
-	ignored map[string]bool
-	version int
-}
-
-func (w *MainWindow) spellIssues() []spellIssue {
+// spellEnsure sets the lazy scan up for the current text
+// (spell_lazy.go): viewport scanned now, the rest in background.
+func (w *MainWindow) spellEnsure() bool {
 	if w.textEditor == nil {
-		return nil
+		return false
 	}
-	return spellIssuesFor(w.textEditor.Text(), w.markdown, &w.spell, w.docLanguage)
+	text := w.textEditor.Text()
+	return w.spell.spellEnsure(text, w.textEditor.Buffer().Rev(), w.markdown, w.docLanguage, func() {
+		uiDo(func() {
+			if w.textEditor != nil {
+				w.textEditor.RedrawMarks()
+			}
+		})
+	})
 }
 
-// spellIssuesFor is the scan, shared by the window and the
-// terminal: cached in cache while text and exemptions stand.
-func spellIssuesFor(text string, markdown bool, cache *spellScanCache, docLang string) []spellIssue {
-	if !spellEnabled() {
+// spellIssues are the unknown words around the cursor (the
+// viewport's worth, scanned now); the rest of the document
+// fills in behind them.
+func (w *MainWindow) spellIssues() []spellIssue {
+	if !w.spellEnsure() {
 		return nil
 	}
-	d := spellDictForDocument(docLang)
-	if d == nil {
-		return nil
-	}
-	h := fnv.New64a()
-	h.Write([]byte(text))
-	h.Write([]byte(d.Lang))
-	fmt.Fprintf(h, "%d/%v", cache.version, markdown)
-	key := h.Sum64()
-	if cache.key == key {
-		return cache.issues
-	}
-	exempt := map[string]bool{}
-	for name := range characterNames(text) {
-		for _, part := range strings.Fields(name) {
-			exempt[strings.ToLower(part)] = true
-		}
-	}
-	for word := range cache.ignored {
-		exempt[word] = true
-	}
-	issues := spellScan(text, d, loadPersonalDict(), exempt, markdown)
-	cache.key, cache.issues = key, issues
+	line, _ := w.textEditor.Buffer().Position(w.textEditor.CursorOffset())
+	from, to := max(line-80, 0), line+80
+	w.spell.spellScanRange(from, to)
+	issues, _ := w.spell.spellKnownIn(from, to)
 	return issues
 }
 
@@ -125,8 +105,7 @@ func (w *MainWindow) editorInksShown() map[int][]editor.Ink {
 }
 
 func (w *MainWindow) spellRefresh() {
-	w.spell.key = 0
-	w.spell.version++
+	w.spell.spellInvalidate()
 	if w.textEditor != nil {
 		w.textEditor.RedrawMarks()
 	}
@@ -172,7 +151,10 @@ func (w *MainWindow) spellReplace(is spellIssue, with string) {
 		off += len([]rune(lines[i])) + 1
 	}
 	w.textEditor.Replace(off+is.Start, off+is.End, with)
-	w.spellRefresh()
+	w.spell.spellPatchReplace(is, with, w.textEditor.Buffer().Rev(), len(w.textEditor.Text()))
+	if w.textEditor != nil {
+		w.textEditor.RedrawMarks()
+	}
 	w.scheduleRevisionMarks()
 	w.setStatus(w.correctionSaid(T("Fixed %q → %q", is.Word, with)))
 }
@@ -183,7 +165,8 @@ func (w *MainWindow) spellAdd(word string) {
 		return
 	}
 	w.setStatus(T("Added %q to your dictionary", word))
-	w.spellRefresh()
+	w.spell.spellRemoveWord(word) // in place: no rescan
+	w.textEditor.RedrawMarks()
 }
 
 func (w *MainWindow) spellIgnore(word string) {
@@ -191,7 +174,8 @@ func (w *MainWindow) spellIgnore(word string) {
 		w.spell.ignored = map[string]bool{}
 	}
 	w.spell.ignored[strings.ToLower(word)] = true
-	w.spellRefresh()
+	w.spell.spellRemoveWord(word) // in place: no rescan
+	w.textEditor.RedrawMarks()
 }
 
 // spellHereItems are the context menu's spelling items for the
@@ -203,7 +187,7 @@ func (w *MainWindow) spellHereItems() []*fyne.MenuItem {
 	}
 	var items []*fyne.MenuItem
 	if d := spellDictForDocument(w.docLanguage); d != nil {
-		for _, sug := range d.suggest(is.Word, 5) {
+		for _, sug := range w.spell.spellSuggest(is.Word, 5) {
 			sug := sug
 			items = append(items, fyne.NewMenuItem(sug, func() { w.spellReplace(is, sug) }))
 		}
@@ -232,47 +216,64 @@ func (w *MainWindow) toggleSpell() {
 	w.refreshMenu()
 }
 
-// showSpellList is Edit > Spelling…: every unknown word, with its
+// showSpellList is Edit > Spelling…: unknown words a page at a
+// time (lazy: further chunks scan only for More), with
 // suggestions, add and ignore; choosing a word goes to it.
-func (w *MainWindow) showSpellList() {
-	issues := w.spellIssues()
-	if spellDictForDocument(w.docLanguage) == nil {
+func (w *MainWindow) showSpellList() { w.showSpellListPage(0) }
+
+func (w *MainWindow) showSpellListPage(skip int) {
+	if !w.spellEnsure() {
 		w.showSpellSettings()
 		w.setStatus(T("No dictionary is installed yet: download one here, then spelling underlines unknown words"))
 		return
 	}
-	if len(issues) == 0 {
+	issues, more := w.spell.spellPage(skip, 8)
+	if len(issues) == 0 && skip > 0 {
+		w.showSpellListPage(max(skip-spellPageSize, 0))
+		return
+	}
+	if len(issues) == 0 && !more {
 		dialog.ShowInformation(T("Spelling"), T("No unknown words. Character names, your dictionary and ignored words are exempt."), w.fyneWindow)
 		return
 	}
-	d := spellDictForDocument(w.docLanguage)
 	var rows []fyne.CanvasObject
-	shown := issues
-	if len(shown) > 100 {
-		rows = append(rows, wrappedLabel(T("The first 100 of %d unknown words:", len(issues))))
-		shown = shown[:100]
+	if skip > 0 || more {
+		rows = append(rows, wrappedLabel(T("Unknown words %d–%d%s:", skip+1, skip+len(issues),
+			map[bool]string{true: T(" (more below)"), false: ""}[more])))
 	}
 	var dlg dialog.Dialog
-	for _, is := range shown {
+	reopen := func() { dlg.Hide(); w.showSpellListPage(skip) }
+	for _, is := range issues {
 		is := is
 		row := []fyne.CanvasObject{widget.NewButton(
 			T("%s (line %d)", is.Word, is.Line+1), func() {
 				dlg.Hide()
 				w.spellGoTo(is)
 			})}
-		for _, sug := range d.suggest(is.Word, 3) {
+		for _, sug := range w.spell.spellSuggest(is.Word, 3) {
 			sug := sug
 			row = append(row, widget.NewButton(sug, func() {
 				w.spellReplace(is, sug)
-				dlg.Hide()
-				w.showSpellList()
+				reopen()
 			}))
 		}
 		row = append(row,
-			widget.NewButton(T("Add"), func() { w.spellAdd(is.Word); dlg.Hide(); w.showSpellList() }),
-			widget.NewButton(T("Ignore"), func() { w.spellIgnore(is.Word); dlg.Hide(); w.showSpellList() }),
+			widget.NewButton(T("Add"), func() { w.spellAdd(is.Word); reopen() }),
+			widget.NewButton(T("Ignore"), func() { w.spellIgnore(is.Word); reopen() }),
 		)
 		rows = append(rows, container.NewHBox(row...))
+	}
+	if more {
+		rows = append(rows, widget.NewButton(T("More unknown words…"), func() {
+			dlg.Hide()
+			w.showSpellListPage(skip + len(issues))
+		}))
+	}
+	if skip > 0 {
+		rows = append(rows, widget.NewButton(T("Previous page"), func() {
+			dlg.Hide()
+			w.showSpellListPage(max(skip-spellPageSize, 0))
+		}))
 	}
 	body := container.NewVScroll(container.NewVBox(rows...))
 	dlg = dialog.NewCustom(T("Spelling"), T("Close"), body, w.fyneWindow)
