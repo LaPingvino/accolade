@@ -122,7 +122,7 @@ type MainWindow struct {
 	pagesWant, statusOf, titleOf, commandsOf docKey
 	// pagesComing is the Preview being made whose pages will be shown
 	// (its previewGen; 0 none)
-	pagesComing int
+	pagesComing int64
 	// pagesPreview: the page view shows the script's Preview (not
 	// Export's preview or a report's PDF, which are not followed)
 	pagesPreview bool
@@ -226,8 +226,8 @@ type MainWindow struct {
 	previewVisible bool
 	pages          *pageView // the page view: a PDF's pages (pageview.go)
 	pagesVisible   bool
-	previewDir     string // the folder of the PDF the page view shows
-	previewGen     int    // Preview PDF's latest making: an older one's pages are dropped
+	previewDir     string       // the folder of the PDF the page view shows
+	previewGen     atomic.Int64 // Preview PDF's latest making: an older one's pages are dropped (read beside the making, off the UI's turn)
 
 	isFullscreen bool
 	// menuShortcuts are the menu's shortcuts in full screen, without the
@@ -1698,8 +1698,7 @@ func (w *MainWindow) makePreviewPDF() {
 	job.lines = true // the pages' lines, to follow the edits
 	line := w.previewLine()
 	w.setStatus(T("Preparing the PDF..."))
-	w.previewGen++
-	gen := w.previewGen
+	gen := w.previewGen.Add(1)
 	w.pagesWant, w.pagesComing = w.scriptKey(), gen // the pages describe the script (state.go)
 	previewsMaking.Add(1)
 	go func() {
@@ -1707,7 +1706,7 @@ func (w *MainWindow) makePreviewPDF() {
 		d, err := drawScript(content, out, job)
 		scripts := unshapedScripts(content, job.lang())
 		uiDo(func() { // the UI's turn: in the tests this runs beside them
-			if gen != w.previewGen { // made again since
+			if gen != w.previewGen.Load() { // made again since
 				os.RemoveAll(dir)
 				return
 			}

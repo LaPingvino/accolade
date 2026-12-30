@@ -61,3 +61,29 @@ func TestPeers(t *testing.T) {
 		t.Error("bars left after the peers went")
 	}
 }
+
+// PeerBarAt reports the display row: a wrapped ghost's extra
+// rows push a bar below the cursor down with the text.
+func TestPeerBarAtBelowGhost(t *testing.T) {
+	e := newEditor(t, "INT. BARN - DAY\n\nRain falls.\n\nINT. SHED - DAY\n\nTools.\n", 24)
+	e.SetLineNumbers(true)
+	e.SetColumns(24)
+	tools := len([]rune("INT. BARN - DAY\n\nRain falls.\n\nINT. SHED - DAY\n\n"))
+	e.SetPeers([]Peer{{Name: "Bob", Color: color.NRGBA{R: 0xe0, A: 0xff}, Cursor: tools + 2, From: tools}})
+	before, _, ok := e.PeerBarAt(6)
+	if !ok {
+		t.Fatal("no bar on line 6")
+	}
+	e.SetCursorOffset(len([]rune("INT. BARN - DAY\n\nRain falls.")))
+	e.SetGhost(" a suggestion long enough to wrap onto extra rows below")
+	after, _, ok := e.PeerBarAt(6)
+	if !ok {
+		t.Fatal("no bar on line 6 under a ghost")
+	}
+	if e.ghostExtra() == 0 {
+		t.Fatal("ghost did not wrap: the test proves nothing")
+	}
+	if want := before.Y + float32(e.ghostExtra())*e.cellHeight(); after.Y != want {
+		t.Errorf("bar under ghost at y %v, want %v (ghost extra %d rows)", after.Y, want, e.ghostExtra())
+	}
+}

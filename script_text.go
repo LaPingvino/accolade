@@ -97,7 +97,16 @@ func (w *docFile) scriptTexts(path, text string) (main, native string, hasNative
 	switch {
 	case w.markdown:
 		// the document language in front matter (lang:), as
-		// other tools read it; a bundle keeps it in info.json too
+		// other tools read it; a bundle keeps it in info.json too.
+		// The buffer is the truth when it has front matter: a
+		// hand-edited (or hand-removed) lang: is what is saved,
+		// and the metadata follows it, never the other way round
+		// (setting the language updates the buffer itself,
+		// document_language.go).
+		if markdownHasFrontMatter(text) {
+			w.docLanguage = markdownDocumentLanguage(text)
+			return text, "", false
+		}
 		return withMarkdownDocumentLanguage(text, w.docLanguage), "", false
 	case w.writesBundle(path):
 		if c := w.lex(); c.dialect(w.language) {

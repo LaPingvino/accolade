@@ -3,7 +3,7 @@
 package main
 
 import (
-	"math/rand"
+	"math/rand/v2"
 	"strings"
 	"testing"
 	"unicode"
@@ -17,9 +17,9 @@ import (
 
 func seedPromptRand(t *testing.T, seed int64) {
 	t.Helper()
-	old := writingPromptRand
-	writingPromptRand = rand.New(rand.NewSource(seed))
-	t.Cleanup(func() { writingPromptRand = old })
+	old := writingPromptIntN
+	writingPromptIntN = rand.New(rand.NewPCG(uint64(seed), 0)).IntN
+	t.Cleanup(func() { writingPromptIntN = old })
 }
 
 func TestWritingPromptPools(t *testing.T) {

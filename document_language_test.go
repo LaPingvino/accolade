@@ -140,3 +140,53 @@ func TestDocumentLanguageConsumers(t *testing.T) {
 		t.Error("ghost document language not read")
 	}
 }
+
+// A new document inherits no document language, and a Markdown
+// buffer's front matter is the truth both ways: setting the
+// language writes lang: into the buffer, and a hand-edited or
+// hand-removed lang: is what save writes (the metadata follows
+// the buffer, never overwrites it back).
+func TestDocumentLanguageMarkdownSync(t *testing.T) {
+	w := &MainWindow{}
+	w.docLanguage = "nl"
+	w.newDocument()
+	if w.docLanguage != "" {
+		t.Errorf("new document inherited docLanguage %q", w.docLanguage)
+	}
+	// Hand-edited lang: wins on save, metadata follows.
+	d := &docFile{settings: GetSettings(), markdown: true, docLanguage: "en"}
+	main, _, _ := d.scriptTexts("note.md", "---\ntitle: X\nlang: nl\n---\nHallo.\n")
+	if markdownDocumentLanguage(main) != "nl" || d.docLanguage != "nl" {
+		t.Errorf("hand-edited lang: saved %q, docLanguage %q\n%s", markdownDocumentLanguage(main), d.docLanguage, main)
+	}
+	// Hand-removed lang: clears it.
+	main, _, _ = d.scriptTexts("note.md", "---\ntitle: X\n---\nHallo.\n")
+	if strings.Contains(main, "lang:") || d.docLanguage != "" {
+		t.Errorf("hand-removed lang: docLanguage %q\n%s", d.docLanguage, main)
+	}
+	// No front matter yet: a set language is written in.
+	d.docLanguage = "eo"
+	main, _, _ = d.scriptTexts("note.md", "# Saluton\n")
+	if markdownDocumentLanguage(main) != "eo" {
+		t.Errorf("no front matter, set language not written:\n%s", main)
+	}
+	// Setting it in the terminal updates the buffer itself.
+	ts, err := newTUISession(GetSettings(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts.markdown = true
+	ts.ed.SetText("# Title\n\nBody.\n")
+	if err := ts.documentLanguageArg("nl"); err != nil {
+		t.Fatal(err)
+	}
+	if markdownDocumentLanguage(ts.ed.Text()) != "nl" {
+		t.Errorf("terminal set did not update buffer:\n%s", ts.ed.Text())
+	}
+	if err := ts.documentLanguageArg("auto"); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(ts.ed.Text(), "lang:") {
+		t.Errorf("terminal auto left lang: in buffer:\n%s", ts.ed.Text())
+	}
+}

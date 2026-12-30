@@ -115,15 +115,12 @@ type llmGhost struct {
 	// way replaces it, typing along with it adopts it as the
 	// line being written (promptTyped), clearing the document
 	// (or Escape) rerolls it, and whitespace typed into the
-	// empty document puts it away without it coming straight
-	// back over the spaces (promptDismissed, until the document
-	// is truly empty or holds writing again)
-	promptLine      string
-	promptShown     bool
-	promptTyped     bool
-	promptDismissed bool
-	promptText      string // the document as it was when the prompt was shown
-	wasEmpty        bool
+	// empty document puts it away: a prompt is for a truly
+	// empty document only, never shown over the spaces
+	promptLine  string
+	promptShown bool
+	promptTyped bool
+	wasEmpty    bool
 }
 
 // newLLMGhost is the window's ghost text, asking as the settings say.
@@ -175,25 +172,11 @@ func (g *llmGhost) changed() {
 	}
 	if e.Text() == "" &&
 		!strings.EqualFold(strings.TrimSpace(cfg.Ghost), "off") {
-		g.mu.Lock()
-		dismissed, shown, shownOver := g.promptDismissed, g.promptShown, g.promptText
-		g.mu.Unlock()
-		if e.Text() != "" && (dismissed || shown && e.Text() != shownOver) {
-			// whitespace typed into the empty document: the
-			// prompt is put away, not shown again over the
-			// spaces (a space before the ghost); it returns
-			// when the document is truly empty again
-			g.mu.Lock()
-			g.promptDismissed = true
-			g.mu.Unlock()
-			g.clear()
-			return
-		}
 		g.showWritingPrompt()
 		return
 	}
 	g.mu.Lock()
-	g.wasEmpty, g.promptShown, g.promptDismissed = false, false, false
+	g.wasEmpty, g.promptShown = false, false
 	g.mu.Unlock()
 	if !cfg.ready() || strings.EqualFold(strings.TrimSpace(cfg.Ghost), "off") {
 		g.clear()
@@ -539,8 +522,7 @@ func (g *llmGhost) showWritingPrompt() {
 		g.promptLine = randomWritingPrompt(llmSeedPrompts(llmSeedText()), g.promptLine)
 	}
 	g.wasEmpty, g.promptShown = true, true
-	g.promptTyped, g.promptDismissed = false, false
-	g.promptText = e.Text()
+	g.promptTyped = false
 	g.text, g.at, g.prefix = g.promptLine, e.CursorOffset(), ""
 	line := g.promptLine
 	g.mu.Unlock()

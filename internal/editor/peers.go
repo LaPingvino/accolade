@@ -184,7 +184,7 @@ func (e *ScriptEditor) PeerBarAt(line int) (fyne.Position, fyne.Size, bool) {
 	}
 	for i, r := range e.layout.Rows {
 		if r.Line == line {
-			return fyne.NewPos(float32(g-1)*e.cellWidth(), float32(i)*e.cellHeight()), fyne.NewSize(e.cellWidth(), e.cellHeight()), true
+			return fyne.NewPos(float32(g-1)*e.cellWidth(), float32(e.layoutToDisplay(i))*e.cellHeight()), fyne.NewSize(e.cellWidth(), e.cellHeight()), true
 		}
 	}
 	return fyne.Position{}, fyne.Size{}, false

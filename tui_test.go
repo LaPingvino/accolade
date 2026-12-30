@@ -764,3 +764,21 @@ func TestTUIWriteTilde(t *testing.T) {
 		}
 	}
 }
+
+// Scrolling the cursor into view keeps a wrapped ghost's
+// continuation rows in view too, not only the cursor's row.
+func TestTUIGhostScrollsIntoView(t *testing.T) {
+	var b strings.Builder
+	for i := 0; i < 30; i++ {
+		fmt.Fprintf(&b, "INT. ROOM %d - DAY\n\nAction %d.\n\n", i, i)
+	}
+	script := b.String()
+	m, s := newTestTUI(t, script, "standard", 40, 12)
+	ts := m.t
+	ts.ed.SetCursorOffset(len([]rune(script)) - 2)
+	ts.ed.SetGhost(" and then the ferry came back before winter, against every promise made")
+	m.draw()
+	if !onScreen(s, "against every") {
+		t.Errorf("ghost continuation not scrolled into view:\n%s", strings.Join(screenText(s), "\n"))
+	}
+}

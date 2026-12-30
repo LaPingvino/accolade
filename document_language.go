@@ -11,6 +11,8 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/widget"
+
+	"github.com/LaPingvino/accolade/internal/editor"
 )
 
 // The document's language: the language the text is written in,
@@ -140,7 +142,9 @@ func languageToolLanguageFor(docLang string) string {
 // The metadata lines. Fountain: a boneyard line at the end,
 // taken off on read and written back on save, as the script
 // language's line is. Markdown: front matter lang:, left in
-// the text (other tools read it there too), updated on save.
+// the text (other tools read it there too); setting the
+// language writes it into the buffer, and on save the buffer's
+// lang: (hand-edited or removed) is the truth.
 
 const documentLanguageLinePrefix = "/* Document language: "
 
@@ -183,6 +187,29 @@ func cutDocumentLanguageLine(text string) (string, string) {
 		back += "\n"
 	}
 	return back, lang
+}
+
+// markdownHasFrontMatter tells whether text opens with front
+// matter (terminated or not): then its lang:, or its absence,
+// is the document language as written (script_text.go).
+func markdownHasFrontMatter(text string) bool {
+	first, _, _ := strings.Cut(text, "\n")
+	return strings.TrimSpace(first) == "---"
+}
+
+// syncEditorDocumentLanguage writes lang: into a Markdown
+// editor's front matter, so the buffer the writer sees is the
+// metadata that will be saved (and a hand edit of lang: there
+// is honoured on save). One undo step; a screenplay's metadata
+// lives outside its text, so nothing to sync there.
+func syncEditorDocumentLanguage(e *editor.ScriptEditor, markdown bool, lang string) {
+	if e == nil || !markdown {
+		return
+	}
+	old := e.Text()
+	if nw := withMarkdownDocumentLanguage(old, lang); nw != old {
+		replaceTextIn(e, old, nw)
+	}
 }
 
 // markdownDocumentLanguage reads lang: from front matter.
@@ -273,6 +300,7 @@ func (w *MainWindow) pickDocumentLanguage() {
 			info.SetText(err.Error())
 			return
 		}
+		syncEditorDocumentLanguage(w.textEditor, w.markdown, w.docLanguage)
 		w.spellRefresh()
 		w.setStatus(said)
 		d.Hide()
@@ -296,6 +324,7 @@ func (t *tuiSession) documentLanguageArg(arg string) error {
 	if err != nil {
 		return err
 	}
+	syncEditorDocumentLanguage(t.ed, t.markdown, t.docLanguage)
 	t.spellRefresh()
 	t.setStatus(said)
 	return nil

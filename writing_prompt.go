@@ -3,9 +3,8 @@
 package main
 
 import (
-	"math/rand"
+	"math/rand/v2"
 	"strings"
-	"time"
 	"unicode"
 )
 
@@ -265,7 +264,10 @@ var writingPromptTemplates = []string{
 	TL("A story about {character} {setting}, {object}, and the week {complication}."),
 }
 
-var writingPromptRand = rand.New(rand.NewSource(time.Now().UnixNano()))
+// writingPromptIntN is rand/v2's global IntN (seeded by the
+// runtime, safe beside other goroutines); a test swaps in a
+// seeded source's IntN for a repeatable roll.
+var writingPromptIntN = rand.IntN
 
 // writingPromptParts is one composed prompt before it is a line:
 // the template and the fragment in each slot, kept apart so one
@@ -421,7 +423,7 @@ func seedFragmentLines(text string) []string {
 
 func pickPromptFragment(pool []string, not string) string {
 	for tries := 0; tries < 16; tries++ {
-		if f := pool[writingPromptRand.Intn(len(pool))]; f != not {
+		if f := pool[writingPromptIntN(len(pool))]; f != not {
 			return f
 		}
 	}
@@ -443,11 +445,11 @@ func randomWritingPromptParts(seed []llmSeedPrompt, last string) (writingPromptP
 	pools := writingPromptPools(seed)
 	for tries := 0; tries < 16; tries++ {
 		switch {
-		case len(pools.whole) > 0 && writingPromptRand.Intn(2) == 0:
+		case len(pools.whole) > 0 && writingPromptIntN(2) == 0:
 			if line := pickPromptFragment(pools.whole, last); line != last {
 				return writingPromptParts{}, line, false
 			}
-		case writingPromptRand.Intn(4) == 0:
+		case writingPromptIntN(4) == 0:
 			if line := T(pickPromptFragment(writingPromptLines, last)); line != last {
 				return writingPromptParts{}, line, false
 			}

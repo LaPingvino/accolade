@@ -841,6 +841,10 @@ func (m *tuiTerm) drawText() (cx, cy int) {
 	body := m.bodyRows()
 	cur := t.ed.CursorOffset()
 	cr, cc := v.Layout.RowCol(cur)
+	// a wrapped ghost takes extra display rows under the
+	// cursor's row: scrolling the cursor into view keeps
+	// those rows in view too, where the body has room
+	ghostExtra := max(len(v.GhostSegs)-1, 0)
 	if t.settings != nil && t.settings.GetBoolean(typewriterPref) {
 		// typewriter scrolling: the row in the middle, with room above
 		// and below as the window has it (top may go before the first
@@ -851,10 +855,13 @@ func (m *tuiTerm) drawText() (cx, cy int) {
 		if cr < m.top {
 			m.top = cr
 		}
-		if cr >= m.top+body {
-			m.top = cr - body + 1
+		if cr+ghostExtra >= m.top+body {
+			m.top = cr + ghostExtra - body + 1
 		}
-		m.top = max(min(m.top, len(rows)-1), 0)
+		if cr < m.top { // a ghost taller than the body: the cursor itself wins
+			m.top = cr
+		}
+		m.top = max(min(m.top, len(rows)-1+ghostExtra), 0)
 	}
 	spans := t.ed.Buffer().Spans()
 	selected := func(off int) bool {
@@ -885,9 +892,7 @@ func (m *tuiTerm) drawText() (cx, cy int) {
 		return st
 	}
 	w := m.right()
-	// a wrapped ghost takes extra rows under the cursor's row,
-	// pushing the text below down (editor.GhostSegments)
-	ghostExtra := max(len(v.GhostSegs)-1, 0)
+	// the ghost's extra rows (above) push the text below down
 	for y := 0; y < body; y++ {
 		d := m.top + y // the display row; i its layout row
 		if d < 0 {

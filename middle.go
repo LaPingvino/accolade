@@ -322,7 +322,7 @@ func (m *middle) show(id string) {
 		w.searchBar.of = docKey{} // its matches are found again in the tab coming in (state.go)
 	}
 	if !keepPages {
-		w.previewGen++ // a script's PDF still being made is not shown over another tab
+		w.previewGen.Add(1) // a script's PDF still being made is not shown over another tab
 		if id != "pages" {
 			w.hidePages()
 		}

@@ -911,9 +911,9 @@ func TestMiddlePhonePages(t *testing.T) {
 	if !w.cmdEnv().preview {
 		t.Error("the Pages tab in front, no Preview tab")
 	}
-	gen := w.previewGen
+	gen := w.previewGen.Load()
 	w.showMiddle("")
-	if !w.pagesVisible || midTitles(w) != "[Script] Pages Cards" || w.previewGen != gen || w.mid.body != w.scriptView() {
+	if !w.pagesVisible || midTitles(w) != "[Script] Pages Cards" || w.previewGen.Load() != gen || w.mid.body != w.scriptView() {
 		t.Errorf("a tap on Script: tabs %q, pages %v", midTitles(w), w.pagesVisible)
 	}
 	if w.cmdEnv().preview {

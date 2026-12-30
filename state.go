@@ -107,14 +107,14 @@ func (w *MainWindow) docViews() []docView {
 		// the script's Preview: shown, or being made to be shown (Export's
 		// preview and a report's PDF in the page view are not followed)
 		{name: "pages", shows: func() (docKey, bool) {
-			coming := w.pagesComing != 0 && w.pagesComing == w.previewGen
+			coming := w.pagesComing != 0 && w.pagesComing == w.previewGen.Load()
 			return w.pagesWant, w.pagesVisible && w.pages != nil && w.pagesPreview || coming
 		}, follow: func() {
 			if (w.scriptInMain() || w.mid.has("pages")) && !w.markdown { // (a phone's Pages tab: made again in it)
 				w.previewPDF() // made again, the pages there until then
 				return
 			}
-			w.previewGen++ // one being made is not shown
+			w.previewGen.Add(1) // one being made is not shown
 			w.hidePages()
 			w.previewFollowsMain(w.main() != nil)
 		}},
