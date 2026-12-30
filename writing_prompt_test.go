@@ -230,3 +230,36 @@ func TestWritingPromptSeedSlots(t *testing.T) {
 		t.Error("part reroll never landed on a seed character")
 	}
 }
+
+// The landing page claims more than 9 million built-in writing
+// prompts, before any bring-your-own-AI help: the whole lines
+// plus every template's slot combinations (character2 is never
+// character again). If the pools shrink, this fails before the
+// claim does.
+func TestWritingPromptCountClaim(t *testing.T) {
+	pools := map[string]int{
+		"character":    len(writingPromptCharacters),
+		"setting":      len(writingPromptSettings),
+		"complication": len(writingPromptComplications),
+		"object":       len(writingPromptObjects),
+		"tone":         len(writingPromptTones),
+	}
+	total := len(writingPromptLines)
+	for _, tmpl := range writingPromptTemplates {
+		n := 1
+		for slot, size := range pools {
+			if strings.Contains(tmpl, "{"+slot+"}") ||
+				strings.Contains(tmpl, "{"+strings.ToUpper(slot[:1])+slot[1:]+"}") {
+				n *= size
+			}
+		}
+		if strings.Contains(tmpl, "{character2}") || strings.Contains(tmpl, "{Character2}") {
+			n *= pools["character"] - 1
+		}
+		total += n
+	}
+	if total <= 9_000_000 {
+		t.Errorf("built-in writing prompts %d, landing page claims more than 9 million", total)
+	}
+	t.Logf("built-in writing prompts: %d", total)
+}
