@@ -203,7 +203,7 @@ func (s *llmSettingsDlg) localAction() {
 				s.refreshPrimary()
 				s.localStatus.SetText(T("That did not work: %s. The Markov fallback still works; try again, or choose a provider under Advanced.", plainLLMError(err)))
 			default:
-				s.enabled.Checked = true
+				s.enabled.SetChecked(true)
 				s.adoptLocalChoice(m)
 				s.refreshPrimary()
 				s.changed()
