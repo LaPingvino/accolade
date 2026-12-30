@@ -39,11 +39,13 @@ import (
 // calling Refresh does the same at the price of laying the whole
 // script out again.
 func (e *ScriptEditor) SetGhost(s string) {
+	e.layoutMu.Lock()
+	defer e.layoutMu.Unlock()
 	if e.Ghost == s {
 		return
 	}
 	e.Ghost = s
-	e.relayout()
+	e.relayoutLocked()
 }
 
 // ghostOnRow reports whether the ghost text is drawn on row i.

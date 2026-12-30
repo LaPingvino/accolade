@@ -115,3 +115,32 @@ func TestGhostWrapsHeadless(t *testing.T) {
 		}
 	}
 }
+
+// A background redraw (the lazy spell scan's RedrawMarks) landing
+// while the UI relayouts a shorter text with a wrapped ghost up
+// must not panic: relayouts serialise (CI 2026-12-30, ubuntu:
+// rowCells index 48 of 48).
+func TestConcurrentRedrawMarks(t *testing.T) {
+	long := strings.Repeat("INT. HARBOUR - DAWN\n\nMARA\nI never said that.\n\n", 12)
+	e := New(long)
+	e.SetColumns(24)
+	e.SetCursorOffset(len([]rune(long)))
+	e.SetGhost(" that the ferry would not come back before winter, whatever the harbourmaster promised.")
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for i := 0; i < 200; i++ {
+			e.RedrawMarks()
+		}
+	}()
+	for i := 0; i < 200; i++ {
+		if i%2 == 0 {
+			e.SetText("INT. HARBOUR - DAWN\n")
+		} else {
+			e.SetText(long)
+		}
+		e.SetCursorOffset(len([]rune(e.Text())))
+		e.SetGhost(" that the ferry would not come back before winter.")
+	}
+	<-done
+}

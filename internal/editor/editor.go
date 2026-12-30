@@ -16,6 +16,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode"
 	"unicode/utf8"
 
@@ -39,6 +40,13 @@ import (
 // ScriptEditor edits a screenplay in a monospace grid.
 type ScriptEditor struct {
 	widget.BaseWidget
+
+	// layoutMu serialises relayout: a background redraw (the lazy
+	// spell scan's, spell_lazy.go) can land while the UI relayouts
+	// an edit — under Fyne's test driver uiDo runs on the calling
+	// goroutine — and interleaved relayouts drew rows from one
+	// layout with the other's ghost/cursor state (index panic).
+	layoutMu sync.Mutex
 
 	found [3]uint64 // the match SelectFound selected: start, end, the text's revision
 
@@ -334,8 +342,11 @@ func (e *ScriptEditor) Text() string { return e.buf.Text() }
 // SetText replaces the text and forgets the undo history; OnChanged is
 // called, as Fyne's Entry does.
 func (e *ScriptEditor) SetText(text string) {
+	e.layoutMu.Lock()
 	e.buf.SetText(text)
-	e.changed(true)
+	e.relayoutLocked()
+	e.layoutMu.Unlock()
+	e.changedCallbacks(true)
 }
 
 // SetLineNumbers shows or hides line numbers in a gutter on the left.
@@ -414,8 +425,11 @@ func (e *ScriptEditor) Edit(f func(b *buffer.Buffer)) {
 
 // Navigate changes the cursor or selection through the buffer.
 func (e *ScriptEditor) Navigate(f func(b *buffer.Buffer)) {
+	e.layoutMu.Lock()
 	f(e.buf)
-	e.changed(false)
+	e.relayoutLocked()
+	e.layoutMu.Unlock()
+	e.changedCallbacks(false)
 }
 
 // Select selects [start, end) (rune offsets), cursor at end.
@@ -618,6 +632,12 @@ func (e *ScriptEditor) cellHeight() float32 { return max(e.cellSize().Height, 1)
 
 // relayout re-wraps the text and redraws the grid.
 func (e *ScriptEditor) relayout() {
+	e.layoutMu.Lock()
+	defer e.layoutMu.Unlock()
+	e.relayoutLocked()
+}
+
+func (e *ScriptEditor) relayoutLocked() {
 	if e.offstage {
 		e.stale = true // laid out when asked for, or back in sight
 		return
@@ -964,7 +984,11 @@ func (e *ScriptEditor) drawRows() {
 	order := make([]rowBidi, end-first)
 	cols := make([][]cellCol, end-first)
 	for i := first; i < end; i++ {
-		if layoutRow, seg := e.displayRow(i); seg > 0 {
+		layoutRow, seg := e.displayRow(i)
+		if seg == 0 && (layoutRow < 0 || layoutRow >= len(e.layout.Rows)) {
+			continue // a stale view past a shorter layout: a blank row, never a panic
+		}
+		if seg > 0 {
 			row, cc, from, to := e.ghostRowCells(seg)
 			rows[i-first], cols[i-first], order[i-first] = row, cc, newRowBidi(row.Cells, from, to, false)
 		} else {
@@ -1501,6 +1525,12 @@ func withBackground(s widget.TextGridStyle, bg color.Color) widget.TextGridStyle
 // changed re-lays out after an edit or cursor move.
 func (e *ScriptEditor) changed(edited bool) {
 	e.relayout()
+	e.changedCallbacks(edited)
+}
+
+// changedCallbacks tells the owner the cursor/text moved; outside
+// layoutMu, so a callback may use the editor again.
+func (e *ScriptEditor) changedCallbacks(edited bool) {
 	if e.onCursorMoved != nil && !e.offstage {
 		e.onCursorMoved(e.CursorPosition(), e.cellHeight())
 	}
