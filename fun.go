@@ -74,7 +74,7 @@ var funLines = map[string][]funLine{
 		{run: "edit.spellList", also: []string{"edit.spellToggle", "edit.spellSettings", "edit.languageTool"},
 			line: "Unknown words underlined in orange, character names exempt; right-click one for suggestions, or download a dictionary for the web"},
 		{run: "file.newFromPrompt", also: []string{"app.localModels", "app.llmSettings"},
-			line: "Stuck? Start from a prompt, or let a small model on your own machine suggest the next words (AI Writing Help, off until you turn it on)"},
+			line: "Stuck? Start from a writing prompt, or let a small model on your own machine suggest the next words (AI Writing Help, off until you turn it on)"},
 		{run: "view.fullscreen", line: "Go full screen and let the rest of the world fall away"},
 		{run: "set.editorKeys", line: "Write with Vim or Helix keys, if your fingers want them"},
 		{run: "app.palette", line: "Forget the menus: a few letters find any command"},

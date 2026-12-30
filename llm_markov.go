@@ -15,7 +15,7 @@ import (
 // nothing else, so its suggestions are the script talking to
 // itself. For a writer who wants ghost text with no model at
 // all, that beats nothing: names, places and turns of phrase
-// come back in the right voice. It cannot do New from Prompt:
+// come back in the right voice. It cannot do New from a Writing Prompt:
 // completion-only, in the extreme.
 
 // llmMarkovProvider is the old provider name, kept only so the

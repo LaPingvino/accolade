@@ -2231,13 +2231,25 @@ func (w *docFile) isPlainBundle(p string) bool {
 const dialogMargin = 32
 
 // fitDialog is a dialog's size: as wanted, but no bigger than the window
-// (a phone's), less a margin.
+// (a phone's), less a margin, and never so small its content is clipped
+// sideways when the window has room: at least 360 wide and 480 tall,
+// or the window less the margin when that is smaller.
 func fitDialog(win fyne.Window, width, height float32) fyne.Size {
 	if win != nil {
 		if c := win.Canvas().Size(); c.Width > 0 && c.Height > 0 {
-			width = min(width, c.Width-dialogMargin)
-			height = min(height, c.Height-dialogMargin)
+			width = min(max(width, min(360, c.Width-dialogMargin)), c.Width-dialogMargin)
+			height = min(max(height, min(480, c.Height-dialogMargin)), c.Height-dialogMargin)
 		}
 	}
 	return fyne.NewSize(max(width, 100), max(height, 100))
+}
+
+// showDialogSized shows d at fitDialog's size. The resize is given
+// again after Show: a dialog whose body scrolls has a small minimum
+// size, and Show alone shrinks it to that — the settings window
+// underfitting its content, clipped, on a desktop with room to spare.
+func showDialogSized(win fyne.Window, d dialog.Dialog, width, height float32) {
+	d.Resize(fitDialog(win, width, height))
+	d.Show()
+	d.Resize(fitDialog(win, width, height))
 }

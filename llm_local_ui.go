@@ -46,7 +46,7 @@ func (w *MainWindow) showLocalModels() {
 	s := &llmLocalDlg{w: w, ramGB: llmLocalSystemRAMGB()}
 	s.suggested = llmSuggestModel(s.ramGB)
 
-	intro := wrappedLabel(T("Run a small language model on this machine, for ghost suggestions and New from Prompt. Nothing is downloaded until you press Download, and text sent to a model running here stays here. Completion does not need much power: the suggested model fits this machine with room to spare, and you can pick another."))
+	intro := wrappedLabel(T("Run a small language model on this machine, for ghost suggestions and New from a Writing Prompt. Nothing is downloaded until you press Download, and text sent to a model running here stays here. Completion does not need much power: the suggested model fits this machine with room to spare, and you can pick another."))
 	system := wrappedLabel(s.systemLine())
 	system.Importance = widget.LowImportance
 	s.rows = container.NewVBox()
@@ -70,7 +70,7 @@ func (w *MainWindow) showLocalModels() {
 	s.d.SetOnEscape(s.close)
 	s.d.SetOnClosed(s.close)
 	s.refresh()
-	s.d.Show()
+	showDialogSized(s.w.fyneWindow, s.d, 640, 760)
 }
 
 func (s *llmLocalDlg) systemLine() string {
@@ -277,7 +277,7 @@ func (s *llmLocalDlg) use(m llmLocalModel) {
 			case err != nil:
 				s.sayBad(T("Starting %s failed: %s", m.Name, err.Error()))
 			default:
-				s.say(T("%s%s is running at %s and is now the chosen provider, turned on. Ghost suggestions and New from Prompt will use it.", note, m.Name, llmLocalShared.BaseURL()))
+				s.say(T("%s%s is running at %s and is now the chosen provider, turned on. Ghost suggestions and New from a Writing Prompt will use it.", note, m.Name, llmLocalShared.BaseURL()))
 			}
 			s.refresh()
 		})

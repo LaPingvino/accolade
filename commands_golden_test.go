@@ -371,7 +371,7 @@ func spellMoves(name, golden string) string {
 func llmMoves(name, golden string) string {
 	if strings.HasPrefix(name, "menu-") {
 		return strings.Replace(golden, "  New from a PDF…\n",
-			"  New from a PDF…\n  New from a Prompt…\n  Local Models…\n  AI Writing Help…\n", 1)
+			"  New from a PDF…\n  New from a Writing Prompt…\n  Local Models…\n  AI Writing Help…\n", 1)
 	}
 	return golden
 }

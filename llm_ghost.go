@@ -104,6 +104,12 @@ type llmGhost struct {
 	at     int                // the cursor offset it continues
 	prefix string             // the line it continues, as written then
 	failed bool               // the last asking failed (silent: status says nothing)
+	// the empty document's writing prompt (writing_prompt.go):
+	// shown as ghost text, Tab starts with it, typing replaces
+	// it, clearing the document (or Escape) rerolls it
+	promptLine  string
+	promptShown bool
+	wasEmpty    bool
 }
 
 // newLLMGhost is the window's ghost text, asking as the settings say.
@@ -150,6 +156,14 @@ func (g *llmGhost) changed() {
 		return
 	}
 	cfg := g.cfg()
+	if strings.TrimSpace(e.Text()) == "" &&
+		!strings.EqualFold(strings.TrimSpace(cfg.Ghost), "off") {
+		g.showWritingPrompt()
+		return
+	}
+	g.mu.Lock()
+	g.wasEmpty, g.promptShown = false, false
+	g.mu.Unlock()
 	if !cfg.ready() || strings.EqualFold(strings.TrimSpace(cfg.Ghost), "off") {
 		g.clear()
 		return
@@ -398,6 +412,32 @@ func (g *llmGhost) show(gen uint64, prefix string, at int, out string) bool {
 	return true
 }
 
+// showWritingPrompt puts a writing prompt on an empty document
+// as ghost text. Becoming empty again (the writer cleared what
+// they had) rerolls it; staying empty keeps the line shown.
+func (g *llmGhost) showWritingPrompt() {
+	e := g.editor()
+	g.mu.Lock()
+	if !g.wasEmpty || g.promptLine == "" {
+		g.promptLine = randomWritingPrompt(llmSeedPrompts(llmSeedText()), g.promptLine)
+	}
+	g.wasEmpty, g.promptShown = true, true
+	g.text, g.at, g.prefix = g.promptLine, e.CursorOffset(), ""
+	line := g.promptLine
+	g.mu.Unlock()
+	e.SetGhost(line)
+	g.sayStatus(T("Writing prompt: Tab starts with it, Escape rerolls, typing replaces it"))
+}
+
+// rerollWritingPrompt is Escape on the empty document's prompt:
+// another line, at once.
+func (g *llmGhost) rerollWritingPrompt() {
+	g.mu.Lock()
+	g.wasEmpty = false
+	g.mu.Unlock()
+	g.showWritingPrompt()
+}
+
 // finish settles a request: a provider answer replaces whatever
 // the fallback showed; a failure, or an answer with nothing
 // usable, leaves a shown fallback standing (keepShown) and
@@ -434,7 +474,7 @@ func (g *llmGhost) accept() bool {
 		return false
 	}
 	g.mu.Lock()
-	text, at, prefix := g.text, g.at, g.prefix
+	text, at, prefix, prompt := g.text, g.at, g.prefix, g.promptShown
 	g.mu.Unlock()
 	if text == "" {
 		return false
@@ -443,6 +483,13 @@ func (g *llmGhost) accept() bool {
 	if e == nil || e.CursorOffset() != at || e.SelectedText() != "" {
 		g.clear()
 		return false
+	}
+	if prompt {
+		// Tab on the empty document: the writing prompt goes in
+		// as a note at the top, with room to write under it
+		g.clear()
+		e.Replace(0, len([]rune(e.Text())), writingPromptStartText(text, g.isMarkdown()))
+		return true
 	}
 	if _, now, _, ok := g.contextIn(e.Text(), at); !ok || now != prefix {
 		g.clear()
@@ -463,6 +510,13 @@ func (g *llmGhost) accept() bool {
 func (g *llmGhost) dismiss() bool {
 	if g == nil {
 		return false
+	}
+	g.mu.Lock()
+	prompt := g.promptShown
+	g.mu.Unlock()
+	if prompt {
+		g.rerollWritingPrompt()
+		return true
 	}
 	shown := g.visible()
 	g.clear()
@@ -506,6 +560,7 @@ func (g *llmGhost) clear() uint64 {
 	stop, cancelReq := g.stop, g.cancel
 	g.stop, g.cancel = nil, nil
 	g.text, g.prefix = "", ""
+	g.promptShown = false
 	g.mu.Unlock()
 	if stop != nil {
 		stop()

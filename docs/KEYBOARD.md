@@ -15,7 +15,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | New Window | `file.newWindow` | Ctrl+Shift+N | Cmd+Shift+N | — | F W | :new-window |
 | New Empty Window | `file.newEmptyWindow` | Ctrl+Shift+Alt+N | Cmd+Shift+Option+N | — |  | :new-empty-window |
 | New Markdown Document | `file.newMarkdown` |  |  |  | F M | :new-markdown-document |
-| New from a Prompt… | `file.newFromPrompt` |  |  |  |  | :new-from-prompt |
+| New from a Writing Prompt… | `file.newFromPrompt` |  |  |  | F F | :new-from-writing-prompt |
 | Local Models… | `app.localModels` |  |  |  |  | :local-models |
 | AI Writing Help… | `app.llmSettings` |  |  |  |  | :ai-writing-help |
 | Open… | `file.open` | Ctrl+O | Cmd+O | Ctrl+O | F O | :open |
@@ -42,7 +42,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Export… | `file.export` | Ctrl+E | Cmd+E | Ctrl+E | F X | :export |
 | Export as PDF… | `file.exportPDF` |  |  |  |  | :export-as-pdf |
 | Export Storyboard Timeline (OTIO)… | `file.exportBoards` |  |  |  |  | :export-storyboard-timeline-otio |
-| Export Clean Fountain… | `file.exportClean` |  |  |  | F F | :export-clean-fountain |
+| Export Clean Fountain… | `file.exportClean` |  |  |  | F L | :export-clean-fountain |
 | Export Outline (OPML) — for Workflowy, OmniOutliner… | `file.exportOutline` |  |  |  |  | :export-outline |
 | Export Treatment (PDF, Word)… | `file.exportTreatment` |  |  |  |  | :export-treatment |
 | Page Setup… | `file.pageSetup` |  |  |  | F G | :page-setup |

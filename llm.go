@@ -49,7 +49,7 @@ const (
 )
 
 // llmNoProvider is the provider list's explicit none: ghost text
-// then comes from the Markov fallback alone, and New from Prompt
+// then comes from the Markov fallback alone, and New from a Writing Prompt
 // says plainly that it needs a provider. Markov is a fallback
 // layer under the suggestions, never a provider to choose — as a
 // provider it had no address, and the settings dialog quite
@@ -359,7 +359,7 @@ func llmCapabilityStore(provider, model, class string) string {
 // tiny completion-shaped requests (no script text): an exact
 // reply, and a continue-only line. Some models useful for
 // completion do not follow commands at all — a base model — and
-// assuming they do makes ghost text preamble and New from Prompt
+// assuming they do makes ghost text preamble and New from a Writing Prompt
 // nonsense. Classes: "instruct" (both), "base" (continues
 // plausibly, ignores the exact instruction: ghost text then uses
 // raw completion), "unusable" (neither: warn plainly).

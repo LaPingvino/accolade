@@ -33,7 +33,7 @@ import (
 // llama.cpp's llama-server the same way if none is on PATH, and
 // runs it on 127.0.0.1 at a free port. It then speaks the same
 // OpenAI-compatible shape as every other provider (llm.go), so
-// ghost text and New from Prompt need no special case: the UI
+// ghost text and New from a Writing Prompt need no special case: the UI
 // (llm_local_ui.go) writes provider "Accolade local", the server's
 // address and the model into the settings, on the writer's click.
 //
@@ -165,7 +165,15 @@ var (
 	llmLocalCommand       = exec.Command
 	llmLocalHealthTimeout = 2 * time.Minute // a big model loads slowly
 	llmLocalHealthPoll    = 250 * time.Millisecond
-	llmLocalModelURL      = func(m llmLocalModel) string { return m.URL() }
+	// a download that sends nothing for this long is stalled, not
+	// slow: it gives up plainly instead of locking the setup up
+	llmDownloadStall = 60 * time.Second
+	// asking an API (Hugging Face, GitHub) never waits longer
+	llmLocalAPITimeout = 30 * time.Second
+	// waiting for a killed server to be reaped is bounded: a
+	// child holding its stdout must not lock Stop up
+	llmLocalStopWait = 5 * time.Second
+	llmLocalModelURL = func(m llmLocalModel) string { return m.URL() }
 )
 
 // llmLocalDir is llm/ in the configuration folder.
@@ -208,7 +216,22 @@ func llmLocalDeleteModel(m llmLocalModel) error {
 // when it cannot be read: /proc/meminfo on Linux, sysctl on
 // macOS, CIM through PowerShell on Windows (slow, so the UI asks
 // once), unknown elsewhere. The suggestion copes with 0.
+var llmRAMCache struct {
+	once sync.Once
+	gb   float64
+}
+
 func llmLocalSystemRAMGB() float64 {
+	// asked once, then remembered: on Windows this runs
+	// PowerShell, and the settings dialog must not wait on it
+	// every time it opens
+	llmRAMCache.once.Do(func() { llmRAMCache.gb = llmProbeRAMGB() })
+	return llmRAMCache.gb
+}
+
+func llmProbeRAMGB() float64 {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
 	switch runtime.GOOS {
 	case "linux":
 		b, err := os.ReadFile("/proc/meminfo")
@@ -217,7 +240,7 @@ func llmLocalSystemRAMGB() float64 {
 		}
 		return llmParseMeminfoGB(string(b))
 	case "darwin":
-		out, err := exec.Command("sysctl", "-n", "hw.memsize").Output()
+		out, err := exec.CommandContext(ctx, "sysctl", "-n", "hw.memsize").Output()
 		if err != nil {
 			return 0
 		}
@@ -227,7 +250,7 @@ func llmLocalSystemRAMGB() float64 {
 		}
 		return n / 1e9
 	case "windows":
-		out, err := exec.Command("powershell", "-NoProfile", "-Command",
+		out, err := exec.CommandContext(ctx, "powershell", "-NoProfile", "-Command",
 			"(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory").Output()
 		if err != nil {
 			return 0
@@ -278,6 +301,8 @@ func llmDownloadFile(ctx context.Context, url, dest, wantSHA256 string, progress
 	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 		return false, err
 	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return false, err
@@ -313,8 +338,19 @@ func llmDownloadFile(ctx context.Context, url, dest, wantSHA256 string, progress
 	}
 	buf := make([]byte, 256*1024)
 	var done int64
+	// stall watchdog: no bytes for llmDownloadStall cancels the
+	// request, so a dead connection is a plain error, not a lockup
+	stalled := make(chan struct{})
+	watchdog := time.AfterFunc(llmDownloadStall, func() {
+		close(stalled)
+		cancel()
+	})
+	defer watchdog.Stop()
 	for {
 		n, rerr := resp.Body.Read(buf)
+		if n > 0 {
+			watchdog.Reset(llmDownloadStall)
+		}
 		if n > 0 {
 			if _, werr := w.Write(buf[:n]); werr != nil {
 				return false, werr
@@ -328,6 +364,11 @@ func llmDownloadFile(ctx context.Context, url, dest, wantSHA256 string, progress
 			break
 		}
 		if rerr != nil {
+			select {
+			case <-stalled:
+				return false, fmt.Errorf("the download stalled (nothing arrived for %s); check the connection and try again", llmDownloadStall)
+			default:
+			}
 			return false, rerr
 		}
 		if ctx.Err() != nil {
@@ -359,6 +400,8 @@ func llmDownloadFile(ctx context.Context, url, dest, wantSHA256 string, progress
 // empty answer means no hash to check against — the caller says
 // so rather than pretending.
 func llmHFFileSHA256(ctx context.Context, repo, file string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, llmLocalAPITimeout)
+	defer cancel()
 	url := llmLocalHFAPIBase + "/api/models/" + repo + "/tree/main"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
@@ -554,6 +597,8 @@ func llmEnsureLlamaServer(ctx context.Context, progress llmProgressFunc) (path s
 // no binaries; the bNNNN builds are prereleases, and some are
 // partial, so the list is walked for the first matching asset.
 func llmLlamaLatestAsset(ctx context.Context) (tag, url, name, digest string, err error) {
+	ctx, cancel := context.WithTimeout(ctx, llmLocalAPITimeout)
+	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
 		llmLocalGitHubAPIBase+"/repos/ggml-org/llama.cpp/releases?per_page=10", nil)
 	if err != nil {
@@ -885,7 +930,7 @@ func (s *llmLocalServer) startOnce(ctx context.Context, binary string, m llmLoca
 			return fmt.Errorf("llama-server stopped before it was ready (%v): %s", waitErr, out.String())
 		case <-ctx.Done():
 			cmd.Process.Kill()
-			<-done
+			llmWaitBounded(done)
 			return ctx.Err()
 		default:
 		}
@@ -908,13 +953,13 @@ func (s *llmLocalServer) startOnce(ctx context.Context, binary string, m llmLoca
 		}
 		if time.Now().After(deadline) {
 			cmd.Process.Kill()
-			<-done
+			llmWaitBounded(done)
 			return fmt.Errorf("llama-server did not answer within %s: %s", llmLocalHealthTimeout, out.String())
 		}
 		select {
 		case <-ctx.Done():
 			cmd.Process.Kill()
-			<-done
+			llmWaitBounded(done)
 			return ctx.Err()
 		case <-time.After(llmLocalHealthPoll):
 		}
@@ -960,8 +1005,19 @@ func (s *llmLocalServer) Stop() {
 		return
 	}
 	cmd.Process.Kill()
-	if done != nil {
-		<-done
+	llmWaitBounded(done)
+}
+
+// llmWaitBounded waits for a killed server to be reaped, but not
+// forever: a child process holding the server's stdout open must
+// not lock Stop (or a cancelled start) up.
+func llmWaitBounded(done chan struct{}) {
+	if done == nil {
+		return
+	}
+	select {
+	case <-done:
+	case <-time.After(llmLocalStopWait):
 	}
 }
 

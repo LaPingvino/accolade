@@ -580,12 +580,13 @@ func newRegistry() *registry {
 		&command{id: "file.newEmptyWindow", label: "New Empty Window", icon: theme.DesktopIcon, keys: []fyne.Shortcut{shortcut(fyne.KeyN, fyne.KeyModifierShift|fyne.KeyModifierAlt)}, when: desktopOnly,
 			run: func(w *MainWindow) { w.app.newScriptWindow(true) }},
 		&command{id: "file.newMarkdown", label: "New Markdown Document", icon: theme.FileTextIcon, run: (*MainWindow).NewMarkdownFile},
-		&command{id: "file.newFromPrompt", label: "New from a Prompt…", icon: theme.DocumentCreateIcon, run: (*MainWindow).newFromPrompt,
-			tip: "Start a screenplay from a premise, with AI writing help (off until you turn it on)"},
+		&command{id: "file.newFromPrompt", label: "New from a Writing Prompt…", icon: theme.DocumentCreateIcon, run: (*MainWindow).newFromPrompt,
+			tip:      "Start a screenplay from a writing prompt — your premise — with AI writing help (off until you turn it on)",
+			keywords: []string{"writing prompt", "premise", "outline"}},
 		&command{id: "app.localModels", label: "Local Models…", icon: theme.ComputerIcon, run: (*MainWindow).showLocalModels,
 			tip: "Download and run a small AI model on this machine"},
 		&command{id: "app.llmSettings", label: "AI Writing Help…", icon: theme.SettingsIcon, run: (*MainWindow).showLLMSettings,
-			tip: "Choose an AI provider for suggestions and starting from a prompt"},
+			tip: "Choose an AI provider for suggestions and starting from a writing prompt"},
 		&command{id: "file.open", label: openLabel, tip: "Open", keys: []fyne.Shortcut{shortcut(fyne.KeyO, 0)}, icon: theme.FolderOpenIcon, run: (*MainWindow).OpenFile},
 		// a bundle as a folder (Name.accolade/, a .textbundle): Open's
 		// dialog picks files only
@@ -1491,9 +1492,9 @@ func ribbonLayout() []ribbonTab {
 		{title: quickTab, when: func(e cmdEnv) bool { return e.smart }, groups: []ribbonGroup{
 			{title: quickTab, homes: []home{{id: quickHome}}}}},
 		{title: "File", groups: []ribbonGroup{
-			{title: "New", homes: []home{big("file.new"), at("file.newEmpty"), at("file.newMarkdown"), at("file.newWindow"),
+			{title: "New", homes: []home{big("file.new"), at("file.newEmpty"), at("file.newMarkdown"), at("file.newFromPrompt"), at("file.newWindow"),
 				at("set.newLanguage"), at("set.newFormat"), at("file.openSample")}, // "New in: English", "New as: Screenplay": the language and format they start in; the sample to try things on
-				more: []home{at("file.newStructure"), at("file.newFromPDF"), at("file.newFromPrompt"), at("app.localModels"), at("app.llmSettings"), at("file.newEmptyWindow")}}, // (Empty Window: Shift+Alt and New)
+				more: []home{at("file.newStructure"), at("file.newFromPDF"), at("app.localModels"), at("app.llmSettings"), at("file.newEmptyWindow")}}, // (Empty Window: Shift+Alt and New)
 			{title: "Open", homes: []home{big("file.open"), at("file.recent"), at("file.import"), at("file.importPandoc")},
 				more: []home{at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importStoryboarder"), at("file.openFolder"), at("versions.import"), at("file.receivePhone")}},
 			// Close and Quit ride in Save's group as icons in a row:

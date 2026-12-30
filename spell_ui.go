@@ -271,8 +271,7 @@ func (w *MainWindow) showSpellList() {
 	}
 	body := container.NewVScroll(container.NewVBox(rows...))
 	dlg = dialog.NewCustom(T("Spelling"), T("Close"), body, w.fyneWindow)
-	dlg.Resize(fitDialog(w.fyneWindow, 640, 640))
-	dlg.Show()
+	showDialogSized(w.fyneWindow, dlg, 640, 640)
 }
 
 func (w *MainWindow) spellGoTo(is spellIssue) {
@@ -374,8 +373,7 @@ func (w *MainWindow) showSpellSettings() {
 		w.spellRefresh()
 		w.refreshMenu()
 	}, w.fyneWindow)
-	dlg.Resize(fitDialog(w.fyneWindow, 620, 760))
-	dlg.Show()
+	showDialogSized(w.fyneWindow, dlg, 620, 760)
 }
 
 func mustURL(raw string) *url.URL {
@@ -444,6 +442,5 @@ func (w *MainWindow) showLanguageToolMatches(matches []ltMatch, base int) {
 	}
 	body := container.NewVScroll(container.NewVBox(rows...))
 	dlg = dialog.NewCustom(T("LanguageTool"), T("Close"), body, w.fyneWindow)
-	dlg.Resize(fitDialog(w.fyneWindow, 640, 640))
-	dlg.Show()
+	showDialogSized(w.fyneWindow, dlg, 640, 640)
 }

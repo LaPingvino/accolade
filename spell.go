@@ -32,6 +32,27 @@ type spellDict struct {
 	Lang   string
 	words  map[string]bool
 	sorted []string
+	// byLen buckets the lowercase words by rune length, for
+	// suggest: a 140,000-word dictionary scanned whole, with a
+	// ToLower and two rune counts per word, locked the window
+	// up for seconds per unknown word
+	byLen map[int][]string
+}
+
+// finish sorts and buckets the words, once, at parse time.
+func (d *spellDict) finish() *spellDict {
+	for w := range d.words {
+		d.sorted = append(d.sorted, w)
+	}
+	sort.Strings(d.sorted)
+	d.byLen = map[int][]string{}
+	for _, w := range d.sorted {
+		if w == strings.ToLower(w) {
+			n := len([]rune(w))
+			d.byLen[n] = append(d.byLen[n], w)
+		}
+	}
+	return d
 }
 
 // spellDictDirs are where hunspell dictionaries live, in order.
@@ -200,11 +221,7 @@ func parseSpellDict(lang, content string) *spellDict {
 		d.words[w] = true
 		d.words[strings.ToLower(w)] = true
 	}
-	for w := range d.words {
-		d.sorted = append(d.sorted, w)
-	}
-	sort.Strings(d.sorted)
-	return d
+	return d.finish()
 }
 
 func isAllDigits(s string) bool {
@@ -472,11 +489,7 @@ func parseSpellDictAff(lang, dic, aff string) *spellDict {
 			}
 		}
 	}
-	for w := range d.words {
-		d.sorted = append(d.sorted, w)
-	}
-	sort.Strings(d.sorted)
-	return d
+	return d.finish()
 }
 
 // spellIssue is one unknown word: its line, its rune range in
@@ -600,15 +613,13 @@ func (d *spellDict) suggest(word string, limit int) []string {
 		dist int
 	}
 	var cands []cand
-	for _, w := range d.sorted {
-		if w != strings.ToLower(w) {
-			continue // lowercase forms only; case applied after
-		}
-		if abs(len([]rune(w))-len([]rune(lower))) > maxDist {
-			continue
-		}
-		if dist := editDistance(lower, w); dist <= maxDist && dist > 0 {
-			cands = append(cands, cand{w, dist})
+	ra := []rune(lower)
+	n := len(ra)
+	for length := n - maxDist; length <= n+maxDist; length++ {
+		for _, w := range d.byLen[length] {
+			if dist := boundedEditDistance(ra, w, maxDist); dist <= maxDist && dist > 0 {
+				cands = append(cands, cand{w, dist})
+			}
 		}
 	}
 	sort.Slice(cands, func(i, j int) bool {
@@ -631,4 +642,39 @@ func (d *spellDict) suggest(word string, limit int) []string {
 		}
 	}
 	return out
+}
+
+// boundedEditDistance is editDistance with a ceiling: it gives
+// up (returning more than max) as soon as a whole row is past
+// it, and allocates nothing per candidate — suggestions over a
+// big dictionary stay instant instead of locking the window.
+func boundedEditDistance(ra []rune, b string, max int) int {
+	rb := []rune(b)
+	if abs(len(ra)-len(rb)) > max {
+		return max + 1
+	}
+	var prev, cur [64]int
+	if len(rb) >= len(prev) {
+		return editDistance(string(ra), b)
+	}
+	for j := 0; j <= len(rb); j++ {
+		prev[j] = j
+	}
+	for i := 1; i <= len(ra); i++ {
+		cur[0] = i
+		rowMin := cur[0]
+		for j := 1; j <= len(rb); j++ {
+			cost := 0
+			if ra[i-1] != rb[j-1] {
+				cost = 1
+			}
+			cur[j] = min(prev[j]+1, cur[j-1]+1, prev[j-1]+cost)
+			rowMin = min(rowMin, cur[j])
+		}
+		if rowMin > max {
+			return max + 1
+		}
+		copy(prev[:], cur[:len(rb)+1])
+	}
+	return prev[len(rb)]
 }

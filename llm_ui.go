@@ -18,11 +18,11 @@ import (
 
 // The AI writing help's window side (llm.go is the client, llm_ghost.go
 // the suggestions while writing): its settings dialog, where the writer
-// turns it on and chooses a provider, and New from Prompt, which asks
+// turns it on and chooses a provider, and New from a Writing Prompt, which asks
 // the chosen model for an outline and a first scene and starts a script
 // from them. Nothing here runs until the writer asks: the settings
 // dialog's Test and Fetch buttons ask the provider what it offers (no
-// script text), New from Prompt sends what was typed in it, and the
+// script text), New from a Writing Prompt sends what was typed in it, and the
 // ghost text is llm_ghost.go's. The API key never goes in settings.json:
 // llmKeyGet/Set/Delete keep it apart, and the dialog says where.
 
@@ -77,13 +77,13 @@ func llmUIConfigured(cfg llmConfig) (bool, string) {
 		strings.EqualFold(cfg.Provider, llmMarkovProvider) ||
 		strings.TrimSpace(cfg.BaseURL) == ""):
 		// the fallback suggests continuations; it cannot outline
-		return false, T("New from Prompt needs a model provider: the built-in Markov fallback can suggest continuations while you write, but it cannot write an outline from a prompt. Choose a provider in the AI settings to use this.")
+		return false, T("New from a Writing Prompt needs a model provider: the built-in Markov fallback can suggest continuations while you write, but it cannot write an outline from a writing prompt. Choose a provider in the AI settings to use this.")
 	case strings.TrimSpace(cfg.BaseURL) == "":
 		return false, T("No provider address is set. Choose a provider in the AI settings.")
 	case strings.TrimSpace(cfg.Model) == "":
 		return false, T("No model is chosen yet. Fetch the provider's models in the AI settings, or type a model's name there.")
 	case cfg.Capability == "base":
-		return false, T("%s does not follow instructions (the viability check in the AI settings found a completion-only model), so it cannot write an outline from a prompt. Ghost suggestions still use it, by raw completion. Choose an instruct model for this.", cfg.Model)
+		return false, T("%s does not follow instructions (the viability check in the AI settings found a completion-only model), so it cannot write an outline from a writing prompt. Ghost suggestions still use it, by raw completion. Choose an instruct model for this.", cfg.Model)
 	case cfg.Capability == "unusable":
 		return false, T("%s did not pass the viability check in the AI settings: it neither follows instructions nor continues a line cleanly. Choose another model.", cfg.Model)
 	}
@@ -120,6 +120,15 @@ type llmSettingsDlg struct {
 	result   *bidiLabel // what Test or Fetch said, or what keeps Save from saving
 	save     *widget.Button
 
+	// the primary flow's card (llm_primary.go)
+	localModel    llmLocalModel
+	localStatus   *bidiLabel
+	localProgress *widget.ProgressBar
+	localButton   *widget.Button
+	localCancel   *widget.Button
+	localBusy     bool
+	localStop     func()
+
 	keys    map[string]string // provider -> key as typed here (touched ones only)
 	kept    map[string]string // provider -> model as typed here
 	filling bool              // the dialog is setting its own controls
@@ -132,11 +141,11 @@ type llmSettingsDlg struct {
 func (w *MainWindow) showLLMSettings() { w.showLLMSettingsThen(nil) }
 
 // showLLMSettingsThen is showLLMSettings, telling then whether it was
-// saved (New from Prompt comes back with its fields as they were).
+// saved (New from a Writing Prompt comes back with its fields as they were).
 func (w *MainWindow) showLLMSettingsThen(then func(saved bool)) {
 	s := w.newLLMSettingsDialog()
 	s.onDone = then
-	s.d.Show()
+	showDialogSized(w.fyneWindow, s.d, 620, 780)
 }
 
 // newLLMSettingsDialog is the dialog for the settings now (not shown).
@@ -159,7 +168,7 @@ func (w *MainWindow) newLLMSettingsDialog() *llmSettingsDlg {
 		s.labels = append(s.labels, llmProviderLabel(p))
 	}
 
-	intro := wrappedLabel(T("AI writing help is off until you turn it on. When it is on, Accolade sends text to the provider below only for the feature you use: ghost suggestions send the text around your cursor as you write, and New from Prompt sends the premise, genre and characters you type there. Fetch models and Test connection ask the provider what it offers and send no script text."))
+	intro := wrappedLabel(T("AI writing help is off until you turn it on. The quick way: download the recommended model for this machine and use it — your text stays here. Or keep only the built-in Markov fallback, which needs nothing at all. A provider of your own (Ollama, an online service) is under Advanced."))
 	s.enabled = widget.NewCheck(T("Use AI writing help"), func(bool) { s.changed() })
 	s.enabled.Checked = cfg.Enabled
 	s.markov = widget.NewCheck(T("Built-in Markov fallback"), func(bool) { s.changed() })
@@ -208,7 +217,7 @@ func (w *MainWindow) newLLMSettingsDialog() *llmSettingsDlg {
 
 	s.ghost = widget.NewSelect(trAll(llmGhostOptions), func(string) { s.changed() })
 	fyne.SetAccessibleLabel(s.ghost, T("Ghost suggestions"))
-	ghostHint := wrappedLabel(T("Ghost text is a suggestion shown faintly at the cursor while you write; Tab takes it, typing on ignores it. Eager asks often, Subtle asks less often, Off never asks. New from Prompt works in any of them, as long as AI writing help is on."))
+	ghostHint := wrappedLabel(T("Ghost text is a suggestion shown faintly at the cursor while you write; Tab takes it, typing on ignores it. Eager asks often, Subtle asks less often, Off never asks. New from a Writing Prompt works in any of them, as long as AI writing help is on."))
 	ghostHint.Importance = widget.LowImportance
 	s.adapt = widget.NewCheck(T("Send adaptation context with suggestions"), func(bool) { s.changed() })
 	s.adapt.Checked = cfg.Adaptation
@@ -222,7 +231,7 @@ func (w *MainWindow) newLLMSettingsDialog() *llmSettingsDlg {
 	section := func(text string) fyne.CanvasObject {
 		return widget.NewLabelWithStyle(text, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	}
-	seedLabel := wrappedLabel(T("Markov seed file: none. Pick a text, Markdown or Fountain file of your own — a book of writing prompts, a source book — and the built-in Markov fallback learns its voice; its sections become writing prompts in New from Prompt. It stays on this machine and is never sent anywhere."))
+	seedLabel := wrappedLabel(T("Markov seed file: none. Pick a text, Markdown or Fountain file of your own — a book of writing prompts, a source book — and the built-in Markov fallback learns its voice; its sections become writing prompts in New from a Writing Prompt. It stays on this machine and is never sent anywhere."))
 	if path := GetSettings().GetString(llmSeedPref); path != "" {
 		seedLabel.SetText(T("Markov seed file: %s (stays on this machine, never sent anywhere)", path))
 	}
@@ -236,20 +245,25 @@ func (w *MainWindow) newLLMSettingsDialog() *llmSettingsDlg {
 	})
 	markovHint := wrappedLabel(T("The fallback suggests continuations from your own document and seed file, on this machine, with no provider, address or key — on the web too. It speaks first; a provider below, when chosen, replaces its suggestion when its answer arrives. Turn it off to hear only the provider."))
 	markovHint.Importance = widget.LowImportance
+	advanced := widget.NewAccordion(widget.NewAccordionItem(T("Advanced: your own provider"),
+		container.NewVBox(
+			section(T("Provider")), s.provider,
+			section(T("Provider address (base URL)")), s.base,
+			section(T("Model")), s.model,
+			hbox(s.fetch, s.models),
+			section(T("API key")), s.key, s.keyLink, s.keyHint,
+			section(T("Ghost suggestions")), s.ghost, ghostHint, s.adapt, adaptHint,
+			hbox(seedPick), seedLabel,
+			hbox(s.test),
+			s.result,
+		)))
 	body := container.NewVScroll(container.NewVBox(
 		intro,
 		s.enabled,
+		s.primaryCard(),
 		s.markov, markovHint,
 		s.privacy,
-		section(T("Provider")), s.provider,
-		section(T("Provider address (base URL)")), s.base,
-		section(T("Model")), s.model,
-		hbox(s.fetch, s.models),
-		section(T("API key")), s.key, s.keyLink, s.keyHint,
-		section(T("Ghost suggestions")), s.ghost, ghostHint, s.adapt, adaptHint,
-		hbox(seedPick), seedLabel,
-		hbox(s.test),
-		s.result,
+		advanced,
 	))
 
 	cancel := widget.NewButton(T("Cancel"), func() { s.close(false) })
@@ -257,8 +271,12 @@ func (w *MainWindow) newLLMSettingsDialog() *llmSettingsDlg {
 	s.save.Importance = widget.HighImportance
 	s.d = dialog.NewCustomWithoutButtons(T("AI Writing Help"), border(nil, w.dialogButtons(cancel, s.save), nil, nil, body), w.fyneWindow)
 	s.d.Resize(fitDialog(w.fyneWindow, 620, 780))
-	s.d.SetOnClosed(func() { s.close(false) })
-
+	s.d.SetOnClosed(func() {
+		if s.localStop != nil {
+			s.localStop() // a setup download stops; a running server keeps running
+		}
+		s.close(false)
+	})
 	// the choice as the settings have it
 	s.filling = true
 	at := 0
@@ -331,7 +349,7 @@ func (s *llmSettingsDlg) changed() {
 	}
 	switch p := s.preset(); {
 	case p.Name == llmNoProvider:
-		where = T("No provider is chosen, so no key is needed: the Markov fallback works on this machine alone. Choose a provider below only if you also want its suggestions, or New from Prompt.")
+		where = T("No provider is chosen, so no key is needed: the Markov fallback works on this machine alone. Choose a provider below only if you also want its suggestions, or New from a Writing Prompt.")
 	case p.Local:
 		where = T("A provider on this machine usually needs no key; leave this empty unless yours asks for one. ") + where
 	case p.NeedsKey:
@@ -516,7 +534,7 @@ func (s *llmSettingsDlg) testConnection() {
 			}
 			switch class {
 			case "base":
-				s.sayAs(T("The connection works, but %s does not follow instructions: it is a completion-only model. Ghost suggestions will use it by raw completion; New from Prompt needs an instruct model.", cfg.Model), true)
+				s.sayAs(T("The connection works, but %s does not follow instructions: it is a completion-only model. Ghost suggestions will use it by raw completion; New from a Writing Prompt needs an instruct model.", cfg.Model), true)
 			case "unusable":
 				s.sayAs(T("The connection works, but %s neither follows instructions nor continues a line cleanly. Choose another model.", cfg.Model), true)
 			default:
@@ -592,12 +610,12 @@ func (s *llmSettingsDlg) close(saved bool) {
 	}
 }
 
-// llmTemplates are New from Prompt's shapes, as the list shows them;
+// llmTemplates are New from a Writing Prompt's shapes, as the list shows them;
 // llmPromptMessages is given the English name, whatever the interface's
 // language, so the ask to the model is the same.
 var llmTemplates = []string{TL("Feature film"), TL("Short film"), TL("TV teaser"), TL("Stage play")}
 
-// llmMarkdownTemplates are New from Prompt's shapes in a Markdown
+// llmMarkdownTemplates are New from a Writing Prompt's shapes in a Markdown
 // document: prose to draft or novelize from, not a script.
 var llmMarkdownTemplates = []string{TL("Short story"), TL("Novel chapter"), TL("Essay or article"), TL("Outline and notes")}
 
@@ -609,7 +627,7 @@ func llmPromptTemplates(markdown bool) []string {
 	return llmTemplates
 }
 
-// llmPromptState is what was typed in New from Prompt, kept while its
+// llmPromptState is what was typed in New from a Writing Prompt, kept while its
 // settings are opened over it and it is made again.
 type llmPromptState struct {
 	template   int
@@ -619,7 +637,7 @@ type llmPromptState struct {
 	preview    string
 }
 
-// llmPromptDlg is New from Prompt and its controls.
+// llmPromptDlg is New from a Writing Prompt and its controls.
 type llmPromptDlg struct {
 	w        *MainWindow
 	markdown bool // the document it was opened from: prose shapes, a Markdown result
@@ -629,6 +647,8 @@ type llmPromptDlg struct {
 
 	template   *widget.Select
 	premise    *widget.Entry
+	reroll     *widget.Button
+	start      *widget.Button
 	genre      *widget.Entry
 	characters *widget.Entry
 	generate   *widget.Button
@@ -644,14 +664,14 @@ type llmPromptDlg struct {
 	cancel context.CancelFunc // the ask under way, if any
 }
 
-// newFromPrompt opens New from Prompt: a premise in, an outline and a
+// newFromPrompt opens New from a Writing Prompt: a premise in, an outline and a
 // first scene out, as a new script if the writer takes them.
 func (w *MainWindow) newFromPrompt() { w.newFromPromptWith(llmPromptState{}) }
 
 // newFromPromptWith is newFromPrompt with its fields as they were.
 func (w *MainWindow) newFromPromptWith(state llmPromptState) {
 	p := w.newLLMPromptDialog(state)
-	p.d.Show()
+	showDialogSized(w.fyneWindow, p.d, 720, 860)
 	w.fyneWindow.Canvas().Focus(p.premise)
 }
 
@@ -661,10 +681,10 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 	var missing string
 	p.ready, missing = llmUIConfigured(p.cfg)
 
-	introText := T("Tell the model the story you have in mind. It writes an outline — sections and synopses, as a structure template has them — and the first scene in full. You read and edit them here first; nothing becomes a script until you take them.")
+	introText := T("One line to get started. Reroll until one catches, tweak it as you like, then Start writing — it goes into the new script as a note at the top, yours to keep or delete. No model is asked; expanding it with AI is under Advanced, if you want it.")
 	kindLabel := T("Kind of script")
 	if p.markdown {
-		introText = T("Tell the model the piece you have in mind. It writes an outline and an opening in Markdown. You read and edit them here first; nothing becomes a document until you take them.")
+		introText = T("One line to get started. Reroll until one catches, tweak it as you like, then Start writing — it goes into the new document as a comment at the top, yours to keep or delete. No model is asked; expanding it with AI is under Advanced, if you want it.")
 		kindLabel = T("Kind of piece")
 	}
 	intro := wrappedLabel(introText)
@@ -675,7 +695,7 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 	p.premise = widget.NewMultiLineEntry()
 	p.premise.SetPlaceHolder(T("A lighthouse keeper who has not spoken in ten years finds a child washed ashore who knows her name…"))
 	p.premise.SetMinRowsVisible(4)
-	fyne.SetAccessibleLabel(p.premise, T("Premise"))
+	fyne.SetAccessibleLabel(p.premise, T("Writing prompt"))
 	p.premise.OnChanged = func(string) { p.changed() }
 
 	seedPrompts := llmSeedPrompts(llmSeedText())
@@ -695,6 +715,11 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 		seedSelect.PlaceHolder = T("Writing prompts from your seed file")
 		fyne.SetAccessibleLabel(seedSelect, T("Seed writing prompts"))
 	}
+	p.reroll = widget.NewButton(T("Reroll"), func() {
+		p.premise.SetText(randomWritingPrompt(seedPrompts, p.premise.Text))
+	})
+	p.start = widget.NewButton(T("Start writing"), p.startWriting)
+	p.start.Importance = widget.HighImportance
 	p.genre = widget.NewEntry()
 	p.genre.SetPlaceHolder(T("Drama, folk horror, a comedy of manners… (empty: the model chooses)"))
 	fyne.SetAccessibleLabel(p.genre, T("Genre"))
@@ -746,12 +771,11 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 	if p.markdown {
 		outlineLabel = T("Outline and opening")
 	}
-	promptBody := []fyne.CanvasObject{intro, section(kindLabel), p.template}
+	advancedBody := []fyne.CanvasObject{section(kindLabel), p.template}
 	if seedSelect != nil {
-		promptBody = append(promptBody, seedSelect)
+		advancedBody = append(advancedBody, seedSelect)
 	}
-	promptBody = append(promptBody, section(T("Premise")), p.premise)
-	body := container.NewVScroll(container.NewVBox(append(promptBody,
+	advancedBody = append(advancedBody,
 		section(T("Genre")), p.genre,
 		section(T("Characters")), p.characters,
 		hbox(p.generate, p.settings),
@@ -759,7 +783,15 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 		p.progress,
 		section(outlineLabel), p.preview,
 		p.result,
-	)...))
+	)
+	advanced := widget.NewAccordion(widget.NewAccordionItem(
+		T("Advanced: expand with AI"), container.NewVBox(advancedBody...)))
+	body := container.NewVScroll(container.NewVBox(
+		intro,
+		section(T("Writing prompt")), p.premise,
+		hbox(p.reroll, p.start),
+		advanced,
+	))
 
 	cancel := widget.NewButton(T("Cancel"), func() { p.close() })
 	p.accept = widget.NewButton(T("Use as New Script"), p.acceptNow)
@@ -767,11 +799,15 @@ func (w *MainWindow) newLLMPromptDialog(state llmPromptState) *llmPromptDlg {
 		p.accept.SetText(T("Use as New Document"))
 	}
 	p.accept.Importance = widget.HighImportance
-	p.d = dialog.NewCustomWithoutButtons(T("New from Prompt"), border(nil, w.dialogButtons(cancel, p.accept), nil, nil, body), w.fyneWindow)
+	p.d = dialog.NewCustomWithoutButtons(T("New from a Writing Prompt"), border(nil, w.dialogButtons(cancel, p.accept), nil, nil, body), w.fyneWindow)
 	p.d.Resize(fitDialog(w.fyneWindow, 720, 860))
 	p.d.SetOnClosed(func() { p.close() })
 
-	p.premise.SetText(state.premise)
+	if strings.TrimSpace(state.premise) == "" {
+		p.premise.SetText(randomWritingPrompt(seedPrompts, ""))
+	} else {
+		p.premise.SetText(state.premise)
+	}
 	p.genre.SetText(state.genre)
 	p.characters.SetText(state.characters)
 	p.preview.SetText(state.preview)
@@ -806,6 +842,13 @@ func (p *llmPromptDlg) changed() {
 		p.accept.Enable()
 	} else {
 		p.accept.Disable()
+	}
+	if p.start != nil {
+		if strings.TrimSpace(p.premise.Text) != "" {
+			p.start.Enable()
+		} else {
+			p.start.Disable()
+		}
 	}
 }
 
@@ -878,6 +921,18 @@ func (p *llmPromptDlg) generateNow() {
 	}()
 }
 
+// startWriting begins a new document from the writing prompt
+// alone: the prompt at the top as a note, room to write under it.
+func (p *llmPromptDlg) startWriting() {
+	prompt := strings.TrimSpace(p.premise.Text)
+	if prompt == "" {
+		return
+	}
+	p.acceptText(writingPromptStartText(prompt, p.markdown),
+		T("A new script from your writing prompt: it is noted at the top, and one Undo takes it out"),
+		T("A new document from your writing prompt: it is noted at the top, and one Undo takes it out"))
+}
+
 // acceptNow makes the preview a new script, as New from Structure does
 // (asking first about unsaved changes), but the text goes in as one
 // undo step in the fresh document: createNewFile's empty script, then
@@ -889,6 +944,13 @@ func (p *llmPromptDlg) acceptNow() {
 	if strings.TrimSpace(text) == "" {
 		return
 	}
+	p.acceptText(text,
+		T("A new script from your premise: its outline and first scene are in, and one Undo takes them out"),
+		T("A new document from your premise: its outline and opening are in, and one Undo takes them out"))
+}
+
+// acceptText makes text a new script or document, one undo step.
+func (p *llmPromptDlg) acceptText(text, scriptStatus, docStatus string) {
 	w := p.w
 	start := func() {
 		p.close()
@@ -913,7 +975,7 @@ func (p *llmPromptDlg) acceptNow() {
 			w.hasChanges = true
 			w.updateTitle()
 			w.fyneWindow.Canvas().Focus(w.textEditor)
-			w.setStatus(T("A new document from your premise: its outline and opening are in, and one Undo takes them out"))
+			w.setStatus(docStatus)
 			return
 		}
 		w.createNewFile(true)
@@ -926,7 +988,7 @@ func (p *llmPromptDlg) acceptNow() {
 		w.hasChanges = true // a generated script, not saved yet
 		w.updateTitle()
 		w.fyneWindow.Canvas().Focus(w.textEditor)
-		w.setStatus(T("A new script from your premise: its outline and first scene are in, and one Undo takes them out"))
+		w.setStatus(scriptStatus)
 	}
 	if !w.hasChanges {
 		start()
@@ -955,7 +1017,7 @@ func (p *llmPromptDlg) close() {
 	p.d.Hide()
 }
 
-// llmPromptMessages is the ask New from Prompt makes: a system message
+// llmPromptMessages is the ask New from a Writing Prompt makes: a system message
 // that holds the model to Fountain — a title page, the outline as
 // sections and synopses, the first scene written in full where it
 // belongs in the script — and the writer's premise, genre and
@@ -1150,7 +1212,7 @@ func llmUnbold(line string) string {
 	return line
 }
 
-// llmMarkdownPromptMessages is New from Prompt's ask in a Markdown
+// llmMarkdownPromptMessages is New from a Writing Prompt's ask in a Markdown
 // document: an outline and an opening in Markdown, to draft or
 // novelize from. The template is llmMarkdownTemplates' English name.
 func llmMarkdownPromptMessages(template, premise, genre, characters string) []llmMessage {

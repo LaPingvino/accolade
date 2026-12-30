@@ -111,7 +111,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:new-window** — File > New Window (not in the browser)
 - **:new-empty-window** — File > New Empty Window (not in the browser)
 - **:new-markdown-document** — File > New Markdown Document
-- **:new-from-prompt** — File > New from a Prompt
+- **:new-from-writing-prompt** — File > New from a Writing Prompt
 - **:local-models** — File > Local Models
 - **:ai-writing-help** — File > AI Writing Help
 - **:open** — File > Open
