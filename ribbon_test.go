@@ -195,6 +195,10 @@ func ribbonMoves(name, golden string) string {
 	// Save's group after Undo Rename; With pandoc shortened to W/ pandoc
 	// and Undo Rename to Undo for the room (the tab fits 992 px)
 	if strings.HasSuffix(name, "-file") {
+		golden = strings.Replace(golden, "  S Markdown icon=foreground_file-text.svg name=New Markdown Document\n",
+			"  S Markdown icon=foreground_file-text.svg name=New Markdown Document\n"+
+				"  S Prompt icon=foreground_document-create.svg name=New from a Writing Prompt…\n", 1)
+		golden = strings.Replace(golden, "  S Sample icon=foreground_document.svg name=Open Sample\n", "", 1)
 		golden = strings.Replace(golden, "  S With pandoc ", "  S W/ pandoc ", 1)
 		golden = strings.Replace(golden, "  S Undo Rename ", "  S Undo ", 1)
 		golden = strings.Replace(golden, "name=Undo Rename · No rename to take back\n",

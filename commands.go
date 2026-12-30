@@ -1463,8 +1463,9 @@ var ribbonLabels = map[string]string{
 	// View
 	"view.preview": TL("Preview"), "view.foldHere": TL("Fold Here"), "view.foldSections": TL("Fold Sections"),
 	"view.previousPart": TL("Previous"), "view.nextPart": TL("Next"), "view.dialogueOnly": TL("Dialogue"), "view.hideTitlePage": TL("Title Page"),
-	"source.openAlone": TL("Open Alone"),
-	"app.palette":      TL("Commands"),
+	"source.openAlone":   TL("Open Alone"),
+	"file.newFromPrompt": TL("Prompt"),
+	"app.palette":        TL("Commands"),
 	// the settings (ribbon_settings.go)
 	"set.suggest":       TL("Suggest While Writing"),
 	"set.revisionMarks": TL("Marks Since"), "set.lettering": TL("Scene Lettering"), "set.continueds": TL("CONTINUEDs"),
@@ -1493,8 +1494,8 @@ func ribbonLayout() []ribbonTab {
 			{title: quickTab, homes: []home{{id: quickHome}}}}},
 		{title: "File", groups: []ribbonGroup{
 			{title: "New", homes: []home{big("file.new"), at("file.newEmpty"), at("file.newMarkdown"), at("file.newFromPrompt"), at("file.newWindow"),
-				at("set.newLanguage"), at("set.newFormat"), at("file.openSample")}, // "New in: English", "New as: Screenplay": the language and format they start in; the sample to try things on
-				more: []home{at("file.newStructure"), at("file.newFromPDF"), at("app.localModels"), at("app.llmSettings"), at("file.newEmptyWindow")}}, // (Empty Window: Shift+Alt and New)
+				at("set.newLanguage"), at("set.newFormat")}, // "New in: English", "New as: Screenplay": the language and format they start in; 6 small items = 2 columns so the tab fits 992 px
+				more: []home{at("file.openSample"), at("file.newStructure"), at("file.newFromPDF"), at("app.localModels"), at("app.llmSettings"), at("file.newEmptyWindow")}}, // (Empty Window: Shift+Alt and New)
 			{title: "Open", homes: []home{big("file.open"), at("file.recent"), at("file.import"), at("file.importPandoc")},
 				more: []home{at("file.importPDFScreenplay"), at("file.importPDFMarkdown"), at("file.importStoryboarder"), at("file.openFolder"), at("versions.import"), at("file.receivePhone")}},
 			// Close and Quit ride in Save's group as icons in a row:
@@ -1565,7 +1566,7 @@ func ribbonLayout() []ribbonTab {
 			// an imported script's lines set right, many at once (fixup.go)
 			{title: "Fix-Up", homes: []home{big("edit.fixLines")}},
 			{title: "Script", mdTitle: "Document", homes: []home{at("file.titlePage"), at("format.language")},
-				more: []home{at("format.numberScenes"), at("set.defaultLanguage")}},
+				more: []home{at("format.numberScenes"), at("set.defaultLanguage"), at("edit.spellList"), at("edit.spellToggle"), at("edit.spellSettings"), at("edit.languageTool")}},
 			// the editor's keys (standard, vim, helix), beside the rest of the preferences
 			{title: "Settings", homes: []home{at("set.editorKeys"), at("app.preferences")},
 				more: []home{at("file.addSettings"), at("help.report")}},

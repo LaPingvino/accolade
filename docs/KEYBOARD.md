@@ -15,22 +15,22 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | New Window | `file.newWindow` | Ctrl+Shift+N | Cmd+Shift+N | — | F W | :new-window |
 | New Empty Window | `file.newEmptyWindow` | Ctrl+Shift+Alt+N | Cmd+Shift+Option+N | — |  | :new-empty-window |
 | New Markdown Document | `file.newMarkdown` |  |  |  | F M | :new-markdown-document |
-| New from a Writing Prompt… | `file.newFromPrompt` |  |  |  | F F | :new-from-writing-prompt |
+| New from a Writing Prompt… | `file.newFromPrompt` |  |  |  | F P | :new-from-writing-prompt |
 | Local Models… | `app.localModels` |  |  |  |  | :local-models |
 | AI Writing Help… | `app.llmSettings` |  |  |  |  | :ai-writing-help |
 | Open… | `file.open` | Ctrl+O | Cmd+O | Ctrl+O | F O | :open |
 | Open Bundle Folder… | `file.openFolder` |  |  | — |  | :open-bundle-folder |
 | Open Recent | `file.recent` |  |  |  | F R | :recent |
-| Open Sample | `file.openSample` |  |  |  | F S | :open-sample |
-| Import as Markdown… | `file.import` |  |  |  | F P | :import-as-markdown |
+| Open Sample | `file.openSample` |  |  |  |  | :open-sample |
+| Import as Markdown… | `file.import` |  |  |  | F T | :import-as-markdown |
 | Import Storyboarder Boards… | `file.importStoryboarder` |  |  |  |  | :import-storyboarder-boards |
 | Import PDF as Screenplay… | `file.importPDFScreenplay` |  |  |  |  | :import-pdf-as-screenplay |
 | Import PDF as Markdown… | `file.importPDFMarkdown` |  |  |  |  | :import-pdf-as-markdown |
 | Import with pandoc… | `file.importPandoc` |  |  | — | F D | :import-with-pandoc |
 | Start a Screenplay from This Source | `file.startScreenplay` |  |  |  |  | :start-screenplay-from-this-source |
-| Save | `file.save` | Ctrl+S | Cmd+S | Ctrl+S | F V | :write |
-| Save As… | `file.saveAs` | Ctrl+Shift+S | Cmd+Shift+S | Ctrl+Shift+S | F 1 | :save-as |
-| Rename… | `file.rename` |  |  |  | F 2 | :rename-file |
+| Save | `file.save` | Ctrl+S | Cmd+S | Ctrl+S | F S | :write |
+| Save As… | `file.saveAs` | Ctrl+Shift+S | Cmd+Shift+S | Ctrl+Shift+S | F V | :save-as |
+| Rename… | `file.rename` |  |  |  | F 1 | :rename-file |
 | Undo Rename | `file.undoRename` |  |  |  |  | :undo-rename |
 | Add to My Settings… | `file.addSettings` |  |  |  |  | :add-to-my-settings |
 | Save Version… | `file.saveDraft` |  |  |  | S S | :draft |
@@ -42,11 +42,11 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Export… | `file.export` | Ctrl+E | Cmd+E | Ctrl+E | F X | :export |
 | Export as PDF… | `file.exportPDF` |  |  |  |  | :export-as-pdf |
 | Export Storyboard Timeline (OTIO)… | `file.exportBoards` |  |  |  |  | :export-storyboard-timeline-otio |
-| Export Clean Fountain… | `file.exportClean` |  |  |  | F L | :export-clean-fountain |
+| Export Clean Fountain… | `file.exportClean` |  |  |  | F F | :export-clean-fountain |
 | Export Outline (OPML) — for Workflowy, OmniOutliner… | `file.exportOutline` |  |  |  |  | :export-outline |
 | Export Treatment (PDF, Word)… | `file.exportTreatment` |  |  |  |  | :export-treatment |
 | Page Setup… | `file.pageSetup` |  |  |  | F G | :page-setup |
-| Print… | `file.print` | Ctrl+P | Cmd+P | Ctrl+P | F T | :print |
+| Print… | `file.print` | Ctrl+P | Cmd+P | Ctrl+P | F 2 | :print |
 | Receive from Phone… | `file.receivePhone` |  |  | — |  | :receive-from-phone |
 | Send to Phone… | `file.sendPhone` |  |  | — |  | :send-to-phone |
 | Close | `file.close` | Ctrl+W | Cmd+W | — | F C | :close |
