@@ -326,3 +326,35 @@ func TestTUITogetherWithoutApp(t *testing.T) {
 		t.Errorf("not together:\n%s", out)
 	}
 }
+
+// Chat in the terminal: :chat <text> sends to the window, :chat lists,
+// Enter on your own message deletes it.
+func TestTUIChat(t *testing.T) {
+	noTrackers(t)
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	_, app := newDialogTestWindow(t)
+	holdUI(t)
+	a := app.newWindow()
+	a.textEditor.SetText(tuiTogetherScript)
+	key, _ := collab.NewKey()
+	a.startSharing(key, false)
+	t.Cleanup(a.stopSharing)
+	m, s := newTestTUI(t, "", "standard", 100, 24)
+	tuiPump(t, m)
+	tuiJoin(t, m, key, "Tom")
+	ts := m.t
+	connectSessions(t, a.shared.session, ts.shared.session)
+	waitFor(t, "the terminal has the script", func() bool { return ts.ed.Text() == tuiTogetherScript })
+	tuiType(m, "<Esc>chat lamp scene first?<Enter>")
+	waitFor(t, "the window has the message", func() bool { return len(chatMessages(a)) == 1 })
+	if err := sendChat(a, "yes"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "the terminal is told", func() bool { return strings.Contains(ts.status, "new chat message") })
+	tuiType(m, "<Esc>chat<Enter>")
+	tuiOnScreen(t, s, "lamp scene first?")
+	tuiOnScreen(t, s, "yes")
+	if ts.shared.chatUnread != 0 {
+		t.Errorf("unread after :chat %d", ts.shared.chatUnread)
+	}
+}

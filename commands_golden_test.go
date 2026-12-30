@@ -348,12 +348,21 @@ func TestCommandsGolden(t *testing.T) {
 	}
 	for name, s := range got {
 		base := name
-		want := documentLanguageMoves(base, spellMoves(base, llmMoves(base, phoneMoves(base, typewriterMoves(base, closeQuitMoves(base, addDocumentMoves(base, lexFormatsMoves(base, caseMoves(base, importVersionMoves(base, roleGoneMoves(base, importNotesMoves(base, pageTabMoves(base, zoomMoves(base, freeSpanMoves(base, versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base)))))))))))))))))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
+		want := chatMoves(base, documentLanguageMoves(base, spellMoves(base, llmMoves(base, phoneMoves(base, typewriterMoves(base, closeQuitMoves(base, addDocumentMoves(base, lexFormatsMoves(base, caseMoves(base, importVersionMoves(base, roleGoneMoves(base, importNotesMoves(base, pageTabMoves(base, zoomMoves(base, freeSpanMoves(base, versionsMoves(base, exportPDFMoves(base, formatBlocksMoves(base, stageMoves(base, reachMoves(base, funMoves(base, boardToolsMoves(base, pdfImportMoves(base, languageDefaultMoves(base, notesMoves(base, templateMoves(base, keyboardMoves(base, highlandMoves(base, numberScenesMoves(base, bundleFolderMoves(base, newSceneMoves(base, referencesMoves(base, stagesMoves(base, mergeMoves(base, tableReadMoves(base, frameMoves(base, topRowMoves(base, stripMoves(base, structureMoves(base, fixLinesMoves(base, linkUpMoves(base, passageMoves(base, sampleMoves(base, toolbarMoves(base, middleMoves(base, dockMoves(base, modeLabelMoves(base, roleMoves(base, regroupMoves(base, helpMoves(base, adaptationMoves(base, readCommandsGolden(t, base))))))))))))))))))))))))))))))))))))))))))))))))))))) // the moves write Linux keys too
 		want = onThisSystem(want)
 		if s != want {
 			t.Errorf("%s differs from the golden (with the Adaptation, Help and regrouping moves):\n%s", name, lineDiff(want, s))
 		}
 	}
+}
+
+// chatMoves: View's Chat pane before Changes (collab_chat.go).
+func chatMoves(name, golden string) string {
+	if strings.HasPrefix(name, "menu-") {
+		return strings.Replace(golden, "  Changes [Primary+Shift+H]\n",
+			"  Chat\n  Changes [Primary+Shift+H]\n", 1)
+	}
+	return golden
 }
 
 // documentLanguageMoves: Edit's Document Language… after Script

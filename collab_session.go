@@ -122,6 +122,9 @@ type shared struct {
 	lastSavedHash  string
 	everSeen       map[string]string
 	peerSavedHash  map[string]string
+	chatSeq        int
+	chatUnread     int
+	chatSeen       map[string]bool
 	recordedHash   string
 	endOfferedHash string
 }
@@ -163,6 +166,8 @@ type sharer interface {
 	// storeShared writes the shared extra name (breakdownMap,
 	// scheduleMap) as the docFile now holds it, and shows it
 	storeShared(name string)
+	// chatChanged: the chat changed (collab_chat.go)
+	chatChanged()
 	// hereLine is the line the others see this side on
 	hereLine() int
 	// followTo puts the script's cursor on line, as followed
@@ -260,6 +265,8 @@ func startSharing(h sharer, key collab.Key, joining, follow bool) {
 			takeSharedBreakdown(h)
 		case scheduleMap:
 			takeSharedSchedule(h)
+		case chatMap:
+			chatArrived(h)
 		}
 		keepSharedState(h)
 	}
@@ -311,6 +318,7 @@ func startSharing(h sharer, key collab.Key, joining, follow bool) {
 	if s.followOnly { // the follow link's: a viewer, whose presence says so
 		s.session.Viewer = true
 	}
+	chatBaseline(h)   // a kept chat history is not unread (collab_chat.go)
 	sayPlace(h, true) // who is here (session_tab.go)
 	hereBeat(h, s)
 	connectShared(h, ctx, s)

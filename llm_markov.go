@@ -2,10 +2,7 @@
 
 package main
 
-import (
-	"hash/fnv"
-	"strings"
-)
+import "strings"
 
 // The stupid built-in: a word Markov chain trained on the
 // document itself, the fallback layer under the suggestions
@@ -22,66 +19,224 @@ import (
 // settings migration can recognise it (llmConfigFrom).
 const llmMarkovProvider = "Built-in Markov"
 
-// markovContinuation continues prefix from a chain trained on
-// text (the document). Order-2 word states, falling back to
-// order-1; the choice among successors is weighted by frequency
-// and seeded by the prefix, so the same place suggests the same
-// thing until the text changes. "" when the chain knows nothing
-// here — no suggestion beats a random one.
+// markovToken is a word as matched (key: lower case, punctuation
+// stripped) and as written (surface, for the suggestion), and whether
+// it ends a sentence.
+type markovToken struct {
+	key, surface string
+	end          bool
+}
+
+func markovTokens(text string) []markovToken {
+	var out []markovToken
+	for _, w := range strings.Fields(text) {
+		key := strings.ToLower(strings.Trim(w, ".,!?;:\"'()[]{}<>«»“”‘’—–-…"))
+		if key == "" {
+			continue
+		}
+		out = append(out, markovToken{key, w, strings.ContainsAny(w, ".!?…")})
+	}
+	return out
+}
+
+// markovSequences is text as word sequences to learn from: a line at a
+// time, split at sentence ends, and only lines of the element being
+// continued — dialogue learns from dialogue, action from action, so a
+// slugline or a cue never supplies the next word of a sentence, and a
+// sentence never continues into the next element. kind "" (or a
+// Markdown kind) learns from prose lines.
+func markovSequences(text, kind string) [][]markovToken {
+	var out [][]markovToken
+	lines := strings.Split(text, "\n")
+	head := 0 // the block's first line, for dialogue
+	for i, ln := range lines {
+		trimmed := strings.TrimSpace(ln)
+		if trimmed == "" {
+			head = i + 1
+			continue
+		}
+		lineKind := "action"
+		switch {
+		case isSceneHeading(trimmed), isTransition(trimmed),
+			strings.HasPrefix(trimmed, "#"), strings.HasPrefix(trimmed, "="),
+			strings.HasPrefix(trimmed, ">"), strings.HasPrefix(trimmed, "~"),
+			strings.HasPrefix(trimmed, "[["), strings.HasPrefix(trimmed, "/*"):
+			lineKind = "other"
+			if kind == "markdown heading" && strings.HasPrefix(trimmed, "#") {
+				lineKind = kind
+				trimmed = strings.TrimSpace(strings.TrimLeft(trimmed, "# "))
+			}
+		case head < i && (isCharacterCue(strings.TrimSpace(lines[head])) || strings.HasPrefix(strings.TrimSpace(lines[head]), "@")):
+			lineKind = "dialogue"
+			if strings.HasPrefix(trimmed, "(") {
+				lineKind = "parenthetical"
+			}
+		case isCharacterCue(trimmed) || strings.HasPrefix(trimmed, "@"):
+			lineKind = "other" // a cue itself
+		}
+		if kind == "dialogue" || kind == "action" || kind == "parenthetical" {
+			if lineKind != kind {
+				continue
+			}
+		} else if lineKind == "other" && kind != "markdown heading" {
+			continue
+		}
+		var seq []markovToken
+		for _, tok := range markovTokens(trimmed) {
+			seq = append(seq, tok)
+			if tok.end {
+				out = append(out, seq)
+				seq = nil
+			}
+		}
+		if len(seq) > 0 {
+			out = append(out, seq)
+		}
+	}
+	return out
+}
+
+// markovContinuation continues prefix from a chain trained on text.
 func markovContinuation(text, prefix string, maxWords int) string {
+	return markovContinuationIn("", text, "", prefix, "", maxWords)
+}
+
+// markovContinuationIn continues prefix, conditioned on everything
+// before it: context is the writing before the unfinished line (the
+// previous lines, the speaker's cue, the sentence before), kind the
+// element being continued, seed extra text to learn from (the seed
+// file). The longest stretch of preceding words the document knows —
+// up to five, backing off to fewer — decides the next word, scored by
+// how often it followed that stretch, longer stretches counting far
+// more; the best-scoring word wins, stably. A half-written last word
+// is completed from what follows the words before it, not from the
+// dictionary at large. "" when the document knows nothing here — no
+// suggestion beats a random one.
+func markovContinuationIn(seed, text, context, prefix, kind string, maxWords int) string {
 	if maxWords <= 0 {
 		maxWords = 12
 	}
-	words := strings.Fields(text)
-	if len(words) < 20 {
+	seqs := append(markovSequences(seed, ""), markovSequences(text, kind)...)
+	total := 0
+	for _, seq := range seqs {
+		total += len(seq)
+	}
+	if total < 60 {
+		// too little of this element to learn from: the document's
+		// prose at large (still sentence by sentence, no sluglines
+		// or cues) beats nothing
+		seqs = append(markovSequences(seed, ""), markovSequences(text, "")...)
+		total = 0
+		for _, seq := range seqs {
+			total += len(seq)
+		}
+	}
+	if total < 12 {
 		return ""
 	}
-	type state [2]string
-	next2 := map[state][]string{}
-	next1 := map[string][]string{}
-	for i, w := range words {
-		if i+1 < len(words) {
-			next1[w] = append(next1[w], words[i+1])
+	// successors[context][word] = count, for contexts of 1..5 words;
+	// a sequence's start is the context "" (sentence beginnings)
+	const order = 5
+	succ := map[string]map[string]int{}
+	surface := map[string]string{}
+	add := func(ctx, word string) {
+		if succ[ctx] == nil {
+			succ[ctx] = map[string]int{}
 		}
-		if i+2 < len(words) {
-			k := state{words[i], words[i+1]}
-			next2[k] = append(next2[k], words[i+2])
+		succ[ctx][word]++
+	}
+	for _, seq := range seqs {
+		for i, tok := range seq {
+			if surface[tok.key] == "" {
+				surface[tok.key] = tok.surface
+			}
+			if i == 0 {
+				add("", tok.key)
+			}
+			for n := 1; n <= order && n <= i; n++ {
+				var keys []string
+				for _, t := range seq[i-n : i] {
+					keys = append(keys, t.key)
+				}
+				add(strings.Join(keys, " "), tok.key)
+			}
 		}
 	}
-	pw := strings.Fields(prefix)
-	if len(pw) == 0 {
+	// the words conditioning the continuation: context's last words,
+	// then the prefix's whole words; a half-written last word is
+	// completed, not conditioned on
+	partial := ""
+	completed := false
+	pw := markovTokens(prefix)
+	if !strings.HasSuffix(prefix, " ") && len(pw) > 0 {
+		partial = pw[len(pw)-1].key
+		pw = pw[:len(pw)-1]
+	}
+	var cond []string
+	for _, t := range markovTokens(context) {
+		cond = append(cond, t.key)
+	}
+	if len(cond) > 12 {
+		cond = cond[len(cond)-12:]
+	}
+	for _, t := range pw {
+		cond = append(cond, t.key)
+	}
+	if len(cond) == 0 && partial == "" {
 		return ""
 	}
-	// seed: stable for this prefix and document size
-	h := fnv.New64a()
-	h.Write([]byte(prefix))
-	seed := h.Sum64() + uint64(len(words))
-	rand := func(n int) int {
-		seed = seed*6364136223846793005 + 1442695040888963407
-		return int((seed >> 33) % uint64(n))
-	}
-	pick := func(opts []string) string {
-		if len(opts) == 0 {
-			return ""
-		}
-		return opts[rand(len(opts))]
+	// score the successors of every suffix of cond, longest first
+	// and weighted far above shorter: the rest of the sentence, not
+	// its first word, decides
+	// sentence beginnings count only at a sentence's beginning:
+	// otherwise a common first word would outvote the sentence
+	atStart := len(pw) == 0
+	if toks := markovTokens(context); len(pw) == 0 && len(toks) > 0 {
+		atStart = toks[len(toks)-1].end
 	}
 	var out []string
-	cur := pw
+	score := func(cond []string, partial string) map[string]int {
+		scores := map[string]int{}
+		weight := 1
+		for n := 0; n <= order && n <= len(cond); n++ {
+			if n == 0 && !atStart && len(out) == 0 {
+				weight *= 16
+				continue
+			}
+			ctx := strings.Join(cond[len(cond)-n:], " ")
+			for word, count := range succ[ctx] {
+				if partial != "" && !strings.HasPrefix(word, partial) {
+					continue
+				}
+				scores[word] += count * weight
+			}
+			weight *= 16
+		}
+		return scores
+	}
+	pick := func(scores map[string]int) string {
+		best, bestScore := "", 0
+		for word, sc := range scores {
+			if sc > bestScore || sc == bestScore && word < best {
+				best, bestScore = word, sc
+			}
+		}
+		return best
+	}
 	for len(out) < maxWords {
-		var w string
-		if len(cur) >= 2 {
-			w = pick(next2[state{cur[len(cur)-2], cur[len(cur)-1]}])
-		}
-		if w == "" {
-			w = pick(next1[cur[len(cur)-1]])
-		}
-		if w == "" {
+		word := pick(score(cond, partial))
+		if word == "" {
 			break
 		}
-		out = append(out, w)
-		cur = append(cur, w)
-		if strings.ContainsAny(w, ".!?") && len(out) >= 3 {
+		if partial != "" {
+			// only the rest of the half-written word is new
+			out = append(out, string([]rune(surface[word])[len([]rune(partial)):]))
+			partial, completed = "", true
+		} else {
+			out = append(out, surface[word])
+		}
+		cond = append(cond, word)
+		if strings.ContainsAny(surface[word], ".!?…") && len(out) >= 3 {
 			break // a thought's end
 		}
 	}
@@ -89,8 +244,8 @@ func markovContinuation(text, prefix string, maxWords int) string {
 		return ""
 	}
 	s := strings.Join(out, " ")
-	if !strings.HasSuffix(prefix, " ") {
-		s = " " + s
+	if !strings.HasSuffix(prefix, " ") && !completed {
+		s = " " + s // after a whole word; a completed word joins on
 	}
 	return s
 }

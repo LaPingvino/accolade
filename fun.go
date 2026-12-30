@@ -104,7 +104,7 @@ var funLines = map[string][]funLine{
 		{run: "view.changes", line: "See what changed since you opened the script"},
 		{run: "revision.next", also: []string{"revision.", "view.stages"}, line: "Walk through the open items, to-dos, cuts and notes, one by one"},
 		{run: "view.tableRead", also: []string{"tableread."}, line: "Hear it: the table read gives each character a voice"},
-		{run: "file.share", also: []string{"file.join", "session."}, line: "Write together and follow each other's cursors"},
+		{run: "file.share", also: []string{"file.join", "session.", "view.chat"}, line: "Write together, follow each other's cursors, and chat in the pane beside the script"},
 		{run: "view.statistics", line: "Count the pages, the scenes, and who talks most"},
 	},
 	"Adapting": {

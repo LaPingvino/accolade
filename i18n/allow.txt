@@ -216,6 +216,7 @@ llm_ghost.go "heading, list item or paragraph, and no Markdown markers of your o
 llm_ghost.go "language of the document, and stop at a natural end of the thought, in at "
 llm_ghost.go "markdown block quote"
 llm_ghost.go "markdown heading"
+llm_markov.go "markdown heading"
 llm_ghost.go "markdown list item"
 llm_ghost.go "markdown paragraph"
 llm_ghost.go "most about twenty words."

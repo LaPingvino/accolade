@@ -620,6 +620,8 @@ func (w *MainWindow) runExCommand(name, arg string) error {
 		return w.exExport(arg)
 	case c.id == "file.join" && arg != "":
 		w.join(arg)
+	case c.id == "view.chat" && arg != "":
+		return sendChat(w, arg)
 	default:
 		w.runByName(rc, nil)
 	}

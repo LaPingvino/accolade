@@ -147,6 +147,7 @@ type MainWindow struct {
 	// the others' changes to a shared script (changes.go)
 	changes      []change
 	changesPanel *changesPanel
+	chat         *chatPanel // the chat pane (collab_chat.go)
 	cards        *cardsView
 	compare      *compareView // Compare, a middle tab (drafts_view.go)
 	// versions: the Versions view, a middle tab; versionText a version

@@ -54,7 +54,7 @@ Made from Accolade's own list of commands, so nothing is left out. In the app ea
 - See what changed since you opened the script (Changes) — **Ctrl+Shift+H**
 - Walk through the open items, to-dos, cuts and notes, one by one (Next Open Item) — **F8**
 - Hear it: the table read gives each character a voice (Table Read)
-- Write together and follow each other's cursors (Edit Together)
+- Write together, follow each other's cursors, and chat in the pane beside the script (Edit Together)
 - Count the pages, the scenes, and who talks most (Statistics)
 
 ## Adapting

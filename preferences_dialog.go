@@ -952,6 +952,12 @@ func (pd *PreferencesDialog) written(before [2]string) {
 	}
 	if pd.app != nil {
 		pd.app.setColorScheme(s.GetString("theme"))
+		for _, w := range pd.app.windows { // the name, to the peers and the chat pane (collab_chat.go)
+			syncYourName(w)
+			if w.chat != nil {
+				w.chat.refresh()
+			}
+		}
 	}
 	s.Save()
 }

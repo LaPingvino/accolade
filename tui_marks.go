@@ -181,6 +181,7 @@ func tuiRuns() map[string]func(t *tuiSession, arg string) error {
 		"session.stopFollowing": func(t *tuiSession, _ string) error { stopFollowing(t); return nil },
 		"session.copyLink":      func(t *tuiSession, _ string) error { t.copyLink(); return nil },
 		"session.leave":         func(t *tuiSession, _ string) error { t.leaveShared(); return nil },
+		"view.chat":             func(t *tuiSession, arg string) error { return t.chatArg(arg) },
 		"help.online":           func(t *tuiSession, _ string) error { t.helpOnline(false); return nil },
 		"help.report":           func(t *tuiSession, _ string) error { t.helpOnline(true); return nil },
 		// the side pane (tui_side.go): the source's list, F6 between it

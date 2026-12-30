@@ -24,6 +24,7 @@ Two or more people can edit one script at the same time, each in Accolade's wind
 | Characters, notes, learned notes and the source block, which are part of the script's text | Your settings and the look of your window |
 | The breakdown's tags and the shooting schedule (days and strips) | The stripboard's Undo, which takes back only your own last move |
 | Who is here and where their cursor is | |
+| The chat (below), kept on each device | The chat never enters the script, its bundle or an export |
 
 Each of you saves your own copy, where you choose. A script you joined is kept by Accolade for that link, so a reload or a later visit with the same link starts from it, even when nobody else is online, and merges with the others' when they come back.
 
@@ -42,6 +43,10 @@ In the window, the offer appears on the notice row above the status bar (**Recor
 - **In the outline and on the cards:** a dot in their colour on the scene they are in.
 - **In a terminal:** their cursor is underlined in the text (in their colour where the terminal has colours), their name in brackets after the row, and the info row lists who is here and on which line.
 - **Follow:** tap someone on the Session tab (or Session > Follow) and your cursor goes to their line each time theirs moves, until you type, they leave, or you choose Stop Following.
+
+## Chat
+
+Sharing or joining opens the **Chat** pane beside the script (View > Chat, or Session > Chat; `:chat` in a terminal, `:chat <text>` sends). Talk there while you write: messages reach everyone with the link, including follow-only viewers, who can chat even though they cannot edit. Your name in the pane is the same setting as Preferences > General > Your name — change it in either place and the others see it at once. Tap your own message to delete it (a peer who already has it keeps their copy until the deletion reaches them). The history is kept on each participant's device with the shared script's state, so rejoining with the same link brings it back; it is never written into the script, its bundle or an export, so sending a bundle to a producer does not leak it.
 
 ## Undo
 

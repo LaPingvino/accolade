@@ -447,7 +447,9 @@ func (g *llmGhost) request(gen uint64, cfg llmConfig, kind, prefix, contextText 
 		// failure or silence leaves the fallback standing
 		shown := false
 		if cfg.Markov {
-			out := markovContinuation(llmSeedText()+"\n"+docText, prefix, 12)
+			before := string([]rune(docText)[:min(at, len([]rune(docText)))])
+			before = strings.TrimSuffix(before, prefix)
+			out := markovContinuationIn(llmSeedText(), docText, before, prefix, kind, 12)
 			if out == "" {
 				out = markovWordCompletionIn(docText, prefix, g.documentLanguage())
 			}

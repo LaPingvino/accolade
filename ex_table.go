@@ -391,6 +391,9 @@ func exRegistryCmd(c *command) *exCmd {
 	if c.id == "file.join" { // the link (or key) given: joined without asking it
 		ec.usage = "[link]"
 	}
+	if c.id == "view.chat" { // the message given: sent; without one, the chat
+		ec.usage = "[message]"
+	}
 	if c.id == "file.rename" {
 		ec.arg, ec.usage = argFile, "[name]"
 	}

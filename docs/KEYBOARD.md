@@ -224,6 +224,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Production | `view.production` |  |  |  | P P | :production |
 | References | `view.references` |  |  |  |  | :references |
 | Help | `view.help` |  |  |  |  | :help-pane |
+| Chat | `view.chat` |  |  |  |  | :chat |
 | Changes | `view.changes` | Ctrl+Shift+H | Cmd+Shift+H | Ctrl+Shift+H | C C | :changes |
 | Side Panes | `view.dock` |  |  |  |  | :side-panes |
 | Move Pane to Top | `view.paneTop` |  |  |  |  | :move-pane-top |

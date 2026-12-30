@@ -158,6 +158,12 @@ func dockPanes() []*dockPane {
 					h.open("index", "")
 				}
 			}},
+		// chat with the co-writers (collab_chat.go)
+		{id: "chat", slot: dockBottom, width: 280, focusOnShow: true,
+			cmd:   &command{label: "Chat", ex: "chat", tip: "Chat: talk with your co-writers while editing together", icon: theme.MailComposeIcon},
+			box:   func(w *MainWindow) fyne.CanvasObject { return w.chatPane().box },
+			focus: func(w *MainWindow) fyne.Focusable { return w.chatPane().entry },
+			shown: func(w *MainWindow) { w.chatPane().refresh() }},
 		{id: "changes", slot: dockBottom, width: 240,
 			cmd:   &command{label: "Changes", keys: []fyne.Shortcut{shortcut(fyne.KeyH, fyne.KeyModifierShift)}, icon: res(changesIcon)},
 			box:   func(w *MainWindow) fyne.CanvasObject { return w.changesPane().box },
@@ -222,7 +228,7 @@ func dockHomes() []home {
 func dockRibbonHomes() []home {
 	var homes []home
 	for i, p := range dockPanes() {
-		if p.id == "changes" {
+		if p.id == "changes" || p.id == "chat" { // Chat is the Session tab one, as Changes is Collaboration one
 			continue
 		}
 		if i < 2 {

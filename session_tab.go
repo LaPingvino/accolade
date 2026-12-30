@@ -187,6 +187,7 @@ func sessionCommands() []*command {
 func sessionTab() ribbonTab {
 	return ribbonTab{title: "Session", when: sharedNow, contextual: true, groups: []ribbonGroup{
 		{title: "Here", homes: []home{{id: "sessionPeople"}}},
+		{title: "Chat", homes: []home{big("view.chat")}},
 		{title: "Follow", homes: []home{at("session.follow"), at("session.stopFollowing")}},
 		{title: "Link", homes: []home{big("session.copyLink"), at("tableread.followLink")}},
 		{title: "Leave", homes: []home{big("session.leave")}},
@@ -195,5 +196,5 @@ func sessionTab() ribbonTab {
 
 // sessionMenu is the Session menu, while the script is shared (the Menus look).
 func sessionMenu() []home {
-	return []home{at("session.follow"), at("session.stopFollowing"), sep(), at("session.copyLink"), at("tableread.followLink"), at("session.leave")}
+	return []home{at("view.chat"), at("session.follow"), at("session.stopFollowing"), sep(), at("session.copyLink"), at("tableread.followLink"), at("session.leave")}
 }

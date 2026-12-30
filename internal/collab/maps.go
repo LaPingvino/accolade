@@ -164,3 +164,29 @@ func (s *Session) sendEntries(to func([]byte) error, name string, es []Entry) er
 	}
 	return s.send(to, m)
 }
+
+// MapEntries is the shared map name's entries not taken away, oldest
+// first by clock, then replica: the order they were made in, the same
+// on every peer (a chat's messages).
+func (s *Session) MapEntries(name string) []Entry {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []Entry
+	if m := s.maps[name]; m != nil {
+		for _, e := range m.entries {
+			if !e.Gone {
+				out = append(out, e)
+			}
+		}
+	}
+	slices.SortFunc(out, func(a, b Entry) int {
+		if a.Clock != b.Clock {
+			return cmp.Compare(a.Clock, b.Clock)
+		}
+		if a.Replica != b.Replica {
+			return strings.Compare(a.Replica, b.Replica)
+		}
+		return strings.Compare(a.Key, b.Key)
+	})
+	return out
+}

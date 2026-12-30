@@ -131,6 +131,7 @@ func (w *MainWindow) sharingStarted(joining bool) {
 	if s := w.shared; s != nil && s.followOnly { // the follow link's: the Table Read, following (tableread_follow.go)
 		w.startFollowOnly()
 	}
+	w.showPane("chat", false) // chat with the co-writers, in sight from the start (collab_chat.go)
 }
 
 func (w *MainWindow) sharedDocChanged(name string) {
