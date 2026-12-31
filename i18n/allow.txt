@@ -474,6 +474,7 @@ spell_tui.go "languagetool off"
 spell_tui.go "languagetool on"
 stages.go "2 Jan 2006 15:04"
 state.go *
+storyboard_pane.go "%s · %.1fs"
 storyboarder.go "Scene-"
 structure_templates.go *
 theme_custom.go "          It was always ours."
