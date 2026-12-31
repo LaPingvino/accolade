@@ -1091,7 +1091,7 @@ func (pd *PreferencesDialog) newFormat() {
 	from := machineLex().selectedFormat(pd.scriptFormatSelect)
 	name := widget.NewEntry()
 	name.SetPlaceHolder(T("My %s", scriptFormat(from).Name))
-	dialog.ShowForm(T("New Format from %s", scriptFormat(from).Name), T("Make"), T("Cancel"),
+	d := dialog.NewForm(T("New Format from %s", scriptFormat(from).Name), T("Make"), T("Cancel"),
 		[]*widget.FormItem{widget.NewFormItem(T("Name"), name)}, func(ok bool) {
 			if !ok {
 				return
@@ -1104,6 +1104,9 @@ func (pd *PreferencesDialog) newFormat() {
 			pd.formatsChanged(key)
 			pd.editFormat()
 		}, pd.host)
+	name.OnSubmitted = func(string) { d.Submit() }
+	showDialogWide(pd.host, d, 520)
+	pd.host.Canvas().Focus(name)
 }
 
 // formatsChanged shows the formats again, key chosen (and so the

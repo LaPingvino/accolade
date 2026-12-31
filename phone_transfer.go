@@ -89,8 +89,7 @@ func (w *MainWindow) ReceiveFromPhone() {
 	where.Wrapping = fyne.TextWrapWord
 	d := dialog.NewCustom(T("Receive from Phone"), T("Stop"), container.NewVBox(status, where), w.fyneWindow)
 	d.SetOnClosed(cancel)
-	d.Resize(fyne.NewSize(460, 200))
-	d.Show()
+	showDialogWide(w.fyneWindow, d, 460)
 
 	r := &quickshare.Receiver{
 		Name: phoneName(),
@@ -183,7 +182,7 @@ func (w *MainWindow) SendToPhone() {
 		cancel()
 		cleanup()
 	})
-	d.Resize(fyne.NewSize(460, 320))
+	d.Resize(fitDialog(w.fyneWindow, 460, 320))
 
 	list.OnSelected = func(i widget.ListItemID) {
 		if chosen.Swap(true) {

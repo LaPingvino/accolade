@@ -420,7 +420,8 @@ func (w *MainWindow) askMarker() {
 		w.textEditor.Edit(func(b *buffer.Buffer) { insertMarker(b, entry.Text) })
 		w.focusMain()
 	}, w.fyneWindow)
-	d.Show()
+	entry.OnSubmitted = func(string) { d.Submit() }
+	showDialogWide(w.fyneWindow, d, 520)
 	w.fyneWindow.Canvas().Focus(entry)
 }
 

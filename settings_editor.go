@@ -547,7 +547,7 @@ func (e *tomlEditor) setsPage() fyne.CanvasObject {
 		name.SetPlaceHolder(T("mine"))
 		from := widget.NewSelect(trAll(labels), nil)
 		from.SetSelected(T(labels[slices.Index(keys, cur)]))
-		dialog.ShowForm(T("Add an Element Set"), T("Add"), T("Cancel"), []*widget.FormItem{
+		d := dialog.NewForm(T("Add an Element Set"), T("Add"), T("Cancel"), []*widget.FormItem{
 			widget.NewFormItem(T("Name"), name), widget.NewFormItem(T("Start from"), from)}, func(ok bool) {
 			n := strings.TrimSpace(name.Text)
 			if !ok || n == "" {
@@ -559,6 +559,9 @@ func (e *tomlEditor) setsPage() fyne.CanvasObject {
 			}
 			copySet(n, setOf(keys[slices.Index(labels, fromUI(from.Selected))]))
 		}, e.host)
+		name.OnSubmitted = func(string) { d.Submit() }
+		showDialogWide(e.host, d, 520)
+		e.host.Canvas().Focus(name)
 	})
 	remove := widget.NewButtonWithIcon(T("Remove"), theme.DeleteIcon(), func() {
 		showConfirmDialog(T("Remove %s?", cur), T("Take the set %s out of this file?", cur), func(ok bool) {

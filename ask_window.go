@@ -65,7 +65,7 @@ func (a windowAsker) askYesNo(title, question, yes, no string, cancel bool, done
 		d.SetConfirmText(yes)
 		d.SetDismissText(no)
 		w.asked = &windowAsked{answer: func(an answer) { forced = &an; d.Hide() }}
-		d.Show()
+		showDialogWide(w.fyneWindow, d, 520)
 		return
 	}
 	var d *dialog.CustomDialog
@@ -82,7 +82,7 @@ func (a windowAsker) askYesNo(title, question, yes, no string, cancel bool, done
 	cancelB := widget.NewButton(T("Cancel"), gave(answerCancel))
 	d = dialog.NewCustomWithoutButtons(title, border(nil, w.dialogButtons(cancelB, noB, yesB), nil, nil, wrappedLabel(question)), w.fyneWindow)
 	w.asked = &windowAsked{answer: func(an answer) { gave(an)() }}
-	d.Show()
+	showDialogWide(w.fyneWindow, d, 520)
 }
 
 func (a windowAsker) askForm(f askForm, done func([]askField)) {
@@ -198,7 +198,7 @@ func (a windowAsker) askForm(f askForm, done func([]askField)) {
 	asked.ok = submit
 	asked.cancel = d.Hide
 	w.asked = asked
-	d.Show()
+	showDialogWide(w.fyneWindow, d, 560)
 	if first != nil {
 		w.fyneWindow.Canvas().Focus(first)
 		if e, ok := first.(*widget.Entry); ok && e.Text != "" {

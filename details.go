@@ -245,8 +245,12 @@ func (w *MainWindow) statisticsDialog(d details) {
 		cast.Add(widget.NewLabel(T("No one speaks yet.")))
 	}
 	roles := widget.NewCard(T("Characters"), "", cast)
+	cols := 3
+	if c := w.fyneWindow.Canvas().Size(); c.Width > 0 && c.Width < 600 {
+		cols = 1 // a phone: the cards one under another, not squeezed
+	}
 	content := container.NewVScroll(container.NewVBox(
-		gridCols(3, length, duration, scenes), roles))
-	content.SetMinSize(fyne.NewSize(620, 460))
-	dialog.ShowCustom(T("Statistics"), T("Close"), content, w.fyneWindow)
+		gridCols(cols, length, duration, scenes), roles))
+	dlg := dialog.NewCustom(T("Statistics"), T("Close"), content, w.fyneWindow)
+	showDialogSized(w.fyneWindow, dlg, 652, 520)
 }

@@ -122,7 +122,7 @@ func (e *tomlEditor) titlePagesPage() fyne.CanvasObject {
 		name.SetPlaceHolder(T("mine"))
 		from := widget.NewSelect(trAll(labels), nil)
 		from.SetSelected(T(labels[slices.Index(keys, cur)]))
-		dialog.ShowForm(T("Add a Title Page Template"), T("Add"), T("Cancel"), []*widget.FormItem{
+		d := dialog.NewForm(T("Add a Title Page Template"), T("Add"), T("Cancel"), []*widget.FormItem{
 			widget.NewFormItem(T("Name"), name), widget.NewFormItem(T("Start from"), from)}, func(ok bool) {
 			n := strings.TrimSpace(name.Text)
 			if !ok || n == "" {
@@ -136,6 +136,9 @@ func (e *tomlEditor) titlePagesPage() fyne.CanvasObject {
 			t.Name = n
 			copyTemplate(n, t)
 		}, e.host)
+		name.OnSubmitted = func(string) { d.Submit() }
+		showDialogWide(e.host, d, 520)
+		e.host.Canvas().Focus(name)
 	})
 	remove := widget.NewButtonWithIcon(T("Remove"), theme.DeleteIcon(), func() {
 		showConfirmDialog(T("Remove %s?", cur), T("Take the title page template %s out of this file?", cur), func(ok bool) {

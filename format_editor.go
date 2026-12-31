@@ -741,11 +741,14 @@ func unescapeLines(s string) string {
 func askName(parent fyne.Window, title, label, placeholder string, then func(string)) {
 	en := widget.NewEntry()
 	en.SetPlaceHolder(placeholder)
-	dialog.ShowForm(title, T("OK"), T("Cancel"), []*widget.FormItem{widget.NewFormItem(label, en)}, func(ok bool) {
+	d := dialog.NewForm(title, T("OK"), T("Cancel"), []*widget.FormItem{widget.NewFormItem(label, en)}, func(ok bool) {
 		if ok && strings.TrimSpace(en.Text) != "" {
 			then(strings.TrimSpace(en.Text))
 		}
 	}, parent)
+	en.OnSubmitted = func(string) { d.Submit() }
+	showDialogWide(parent, d, 520)
+	parent.Canvas().Focus(en)
 }
 
 // besideOrUnder lays out a form and its sample: the sample beside the

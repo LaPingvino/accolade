@@ -796,12 +796,12 @@ func (w *MainWindow) readPDFOpened(filePath string, how pdfRead) {
 func readInBackground[R any](w *MainWindow, filePath, what string,
 	read func(ctx context.Context, progress func(done, pages int)) (R, []string, error), done func(R)) {
 	bar := widget.NewProgressBar()
-	label := widget.NewLabel(T("Reading %s...", filepath.Base(filePath)))
+	label := wrappedLabel(T("Reading %s...", filepath.Base(filePath)))
 	ctx, cancel := context.WithCancel(context.Background())
 	cancelBtn := widget.NewButton(T("Cancel"), cancel)
 	d := dialog.NewCustomWithoutButtons(T("Importing PDF"), container.NewVBox(label, bar, container.NewCenter(cancelBtn)), w.fyneWindow)
 	d.SetOnEscape(cancel)
-	d.Show()
+	showDialogWide(w.fyneWindow, d, 520)
 	finished := make(chan struct{})
 	w.imported = finished
 	go func() {
@@ -2233,18 +2233,29 @@ func (w *docFile) isPlainBundle(p string) bool {
 // takes for its own padding inside.
 const dialogMargin = 32
 
-// fitDialog is a dialog's size: as wanted, but no bigger than the window
-// (a phone's), less a margin, and never so small its content is clipped
-// sideways when the window has room: at least 360 wide and 480 tall,
-// or the window less the margin when that is smaller.
-func fitDialog(win fyne.Window, width, height float32) fyne.Size {
+// fitDialogWidth is a dialog's width: as wanted, but no bigger than
+// the window (a phone's), less a margin, and never so small its
+// fields are clipped sideways when the window has room: at least
+// 360, or the window less the margin when that is smaller.
+func fitDialogWidth(win fyne.Window, width float32) float32 {
 	if win != nil {
-		if c := win.Canvas().Size(); c.Width > 0 && c.Height > 0 {
+		if c := win.Canvas().Size(); c.Width > 0 {
 			width = min(max(width, min(360, c.Width-dialogMargin)), c.Width-dialogMargin)
+		}
+	}
+	return max(width, 100)
+}
+
+// fitDialog is a dialog's size: fitDialogWidth, and as tall as
+// wanted likewise (at least 480 when the window has room).
+func fitDialog(win fyne.Window, width, height float32) fyne.Size {
+	width = fitDialogWidth(win, width)
+	if win != nil {
+		if c := win.Canvas().Size(); c.Height > 0 {
 			height = min(max(height, min(480, c.Height-dialogMargin)), c.Height-dialogMargin)
 		}
 	}
-	return fyne.NewSize(max(width, 100), max(height, 100))
+	return fyne.NewSize(width, max(height, 100))
 }
 
 // showDialogSized shows d at fitDialog's size. The resize is given
@@ -2255,4 +2266,15 @@ func showDialogSized(win fyne.Window, d dialog.Dialog, width, height float32) {
 	d.Resize(fitDialog(win, width, height))
 	d.Show()
 	d.Resize(fitDialog(win, width, height))
+}
+
+// showDialogWide shows d fitDialogWidth wide and as tall as its
+// content asks. A form or a question left to itself is sized to its
+// fields' and labels' minimums — a link field 80 wide, a name field
+// 115 — so every dialog with text to write or read is shown wide:
+// 560 for a link or a form, 520 for a name or a question.
+func showDialogWide(win fyne.Window, d dialog.Dialog, width float32) {
+	d.Resize(fyne.NewSize(fitDialogWidth(win, width), 0))
+	d.Show()
+	d.Resize(fyne.NewSize(fitDialogWidth(win, width), 0))
 }

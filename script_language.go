@@ -8,7 +8,6 @@ import (
 	"strings"
 	"unicode"
 
-	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/layout"
@@ -292,7 +291,7 @@ func (w *MainWindow) pickLanguage() {
 	// once, whether the script changes or not; off, the default goes back
 	// to what it was (English if it was this one)
 	before := w.preferredLanguage()
-	defaultNote := widget.NewLabel("")
+	defaultNote := wrappedLabel("")
 	showDefault := func() {
 		defaultNote.SetText(T("New scripts are in %s by default.", languageLabel(w.preferredLanguage())))
 	}
@@ -352,14 +351,13 @@ func (w *MainWindow) pickLanguage() {
 	translate.OnTapped = func() { d.Hide(); w.pickTranslation(chosen()) }
 	cancel := widget.NewButton(T("Cancel"), func() { d.Hide() })
 	content := container.NewVBox(
-		widget.NewLabel(T("The script is in %s. Change it to:", languageLabel(w.language))),
+		wrappedLabel(T("The script is in %s. Change it to:", languageLabel(w.language))),
 		choose, asDefault, info, defaultNote,
 		hbox(cancel, mark, form, translate),
 	)
 	d = dialog.NewCustomWithoutButtons(T("Script Language"), content, w.fyneWindow)
 	choose.SetSelected(T(languageLabel(w.language)))
-	d.Resize(fyne.NewSize(520, 300))
-	d.Show()
+	showDialogSized(w.fyneWindow, d, 520, 300)
 }
 
 // pickTranslation shows the heading words the script uses with what
@@ -393,6 +391,5 @@ func (w *MainWindow) pickTranslation(lang string) {
 			}
 			w.changeLanguage(lang, translateHeadings, words)
 		}, w.fyneWindow)
-	d.Resize(fyne.NewSize(480, 200+float32(min(len(props), 8))*44))
-	d.Show()
+	showDialogSized(w.fyneWindow, d, 480, 200+float32(min(len(props), 8))*44)
 }

@@ -187,8 +187,7 @@ func (pd *PreferencesDialog) showOCRLanguages(langs []string) {
 	p.says.Hide() // nothing is chosen here: only looked up
 	info := wrappedLabel(T("Tesseract reads %d languages here. Only the languages whose data Tesseract has are listed: install more (tesseract-data-heb, …) to read others.", len(langs)))
 	d := dialog.NewCustom(T("Languages OCR Reads"), T("Close"), container.NewBorder(info, nil, nil, nil, p), pd.host)
-	d.Resize(fyne.NewSize(460, 520))
-	d.Show()
+	showDialogSized(pd.host, d, 460, 520)
 	pd.host.Canvas().Focus(p.filter)
 }
 

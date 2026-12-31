@@ -424,6 +424,7 @@ func (w *MainWindow) newSceneContentWith(hide func(), put func(heading, synopsis
 	if put != nil {
 		syn = widget.NewMultiLineEntry()
 		syn.Wrapping = fyne.TextWrapWord
+		syn.SetMinRowsVisible(3)
 		syn.SetPlaceHolder(T("What happens"))
 		fields.Add(container.NewVBox(label(T("Synopsis")), syn))
 	}

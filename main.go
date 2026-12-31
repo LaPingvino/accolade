@@ -253,10 +253,8 @@ func (app *Application) showAbout() {
 
 	title := canvas.NewText(T("Accolade"), theme.Color(theme.ColorNameForeground))
 	title.TextSize, title.TextStyle, title.Alignment = 28, fyne.TextStyle{Bold: true}, fyne.TextAlignCenter
-	centered := func(text string) *widget.Label {
-		l := widget.NewLabel(text)
-		l.Alignment = fyne.TextAlignCenter // lines broken by hand: a wrapping label measures one line
-		return l
+	centered := func(text string) *bidiLabel {
+		return wrappedLabelWithStyle(text, fyne.TextAlignCenter, fyne.TextStyle{})
 	}
 	link := func(text, to string) fyne.CanvasObject {
 		u, _ := url.Parse(to)
@@ -273,7 +271,7 @@ func (app *Application) showAbout() {
 		widget.NewSeparator(),
 		centered(T("© 2024–2026 Joop Kiefte · MIT or GPL-3.0-or-later\nAccolade began as a fork of Apostrophe.")),
 	)
-	dialog.NewCustom(T("About Accolade"), T("Close"), content, parent).Show()
+	showDialogWide(parent, dialog.NewCustom(T("About Accolade"), T("Close"), content, parent), 520)
 }
 
 // applySettingsToWindows re-applies the editor settings in every window

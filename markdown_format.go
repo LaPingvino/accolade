@@ -363,12 +363,8 @@ func (w *MainWindow) askLink(image bool) {
 			w.focusMain()
 		}
 	}, w.fyneWindow)
-	if image {
-		d.Resize(fyne.NewSize(460, 260))
-	} else {
-		d.Resize(fyne.NewSize(420, 160))
-	}
-	d.Show()
+	url.OnSubmitted = func(string) { d.Submit() }
+	showDialogWide(w.fyneWindow, d, 560) // an address to paste: the wide field
 	w.fyneWindow.Canvas().Focus(url)
 }
 

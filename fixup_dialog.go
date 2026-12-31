@@ -603,7 +603,7 @@ func (f *fixupDlg) askCopyMine() {
 	if name.Text == "" {
 		name.SetPlaceHolder(T("Name"))
 	}
-	dialog.ShowForm(T("Copy to My Corrections"), T("Copy"), T("Cancel"),
+	d := dialog.NewForm(T("Copy to My Corrections"), T("Copy"), T("Cancel"),
 		[]*widget.FormItem{widget.NewFormItem(T("Name"), name)}, func(ok bool) {
 			if !ok {
 				return
@@ -616,6 +616,9 @@ func (f *fixupDlg) askCopyMine() {
 			f.showList()
 			f.w.setStatus(T("%s is one of My Corrections now (%s in your lexington.toml), for every script", strings.TrimSpace(name.Text), key))
 		}, f.w.fyneWindow)
+	name.OnSubmitted = func(string) { d.Submit() }
+	showDialogWide(f.w.fyneWindow, d, 520)
+	f.w.fyneWindow.Canvas().Focus(name)
 }
 
 // askRemoveMine asks before taking one of My Corrections out of

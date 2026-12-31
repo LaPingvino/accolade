@@ -189,7 +189,6 @@ func (w *MainWindow) askOCRLanguage(n pdfPages, guess string, langs []string, te
 			plain()
 		}
 	}, w.fyneWindow)
-	d.Resize(fyne.NewSize(520, 560))
-	d.Show()
+	showDialogSized(w.fyneWindow, d, 520, 560)
 	w.fyneWindow.Canvas().Focus(pick.filter) // typing filters at once
 }

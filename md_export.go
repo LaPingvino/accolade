@@ -193,6 +193,7 @@ func newMarkdownExportDialog(w *MainWindow) *markdownExportDialog {
 	ed.name = widget.NewEntry()
 	ed.note = wrappedLabel("")
 	ed.status = widget.NewLabel("")
+	ed.status.Wrapping = fyne.TextWrapWord
 	ed.format = widget.NewSelect(trAll(labels), func(string) { ed.formatChanged() })
 	browse := widget.NewButtonWithIcon("", theme.FolderOpenIcon(), func() {
 		dialog.ShowFolderOpen(func(u fyne.ListableURI, err error) {

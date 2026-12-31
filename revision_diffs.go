@@ -706,8 +706,7 @@ func (w *MainWindow) showDiffsFrom() {
 			}
 			w.startDiffs(c.d.ID, c.d.Document, c.label, text, form.Checked, nil)
 		}, w.fyneWindow)
-		dlg.Resize(fyne.NewSize(min(520, w.fyneWindow.Canvas().Size().Width-20), 0))
-		dlg.Show()
+		showDialogWide(w.fyneWindow, dlg, 520)
 	})
 }
 

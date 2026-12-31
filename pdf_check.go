@@ -5,7 +5,6 @@ package main
 import (
 	"strings"
 
-	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/dialog"
 	"github.com/LaPingvino/lexington/cli"
 	"github.com/LaPingvino/lexington/fountain"
@@ -48,6 +47,5 @@ func (w *MainWindow) pdfOrPrint(content string, makePDF func()) {
 				makePDF()
 			}
 		}, w.fyneWindow)
-	d.Resize(fyne.NewSize(520, 240))
-	d.Show()
+	showDialogWide(w.fyneWindow, d, 520)
 }

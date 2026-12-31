@@ -193,7 +193,7 @@ func (te *themeEditor) show() {
 		te.pd.app.setColorScheme(customThemeID)
 		s.Save()
 	}, parent)
-	d.Resize(fyne.NewSize(min(parent.Canvas().Size().Width-16, 900), min(parent.Canvas().Size().Height-16, 640)))
+	d.Resize(fitDialog(parent, 900, 640))
 	te.refresh()
 	d.Show()
 }

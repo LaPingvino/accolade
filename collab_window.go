@@ -280,8 +280,7 @@ func (w *MainWindow) shareDialog() {
 		}
 		start("")
 	}, w.fyneWindow)
-	d.Resize(fyne.NewSize(560, 0))
-	d.Show()
+	showDialogWide(w.fyneWindow, d, 560)
 }
 
 // shareLinkDialog is the shared script's links to send — the web link,
@@ -307,11 +306,10 @@ func (w *MainWindow) shareLinkDialog() {
 		stop.Disable()
 	}
 	d := dialog.NewCustom(T("Edit Together"), T("Close"), container.NewVBox(msg,
-		widget.NewLabel(T("The web link, for any browser")), link, hbox(copyBtn),
-		widget.NewLabel(T("Open in Accolade")), own, hbox(copyOwn),
+		wrappedLabel(T("The web link, for any browser")), link, hbox(copyBtn),
+		wrappedLabel(T("Open in Accolade")), own, hbox(copyOwn),
 		hbox(stop)), w.fyneWindow) // a button a row: a phone's width
-	d.Resize(fyne.NewSize(560, 0))
-	d.Show()
+	showDialogWide(w.fyneWindow, d, 560)
 }
 
 // sharedKey is the key the script is shared with, sharing it first.
@@ -327,12 +325,15 @@ func (w *MainWindow) sharedKey() collab.Key {
 func (w *MainWindow) joinDialog() {
 	entry := widget.NewEntry()
 	entry.SetPlaceHolder(T("https://lapingvino.github.io/accolade/web/#k=…"))
-	dialog.ShowForm(T("Join a Shared Script"), T("Join"), T("Cancel"),
+	d := dialog.NewForm(T("Join a Shared Script"), T("Join"), T("Cancel"),
 		[]*widget.FormItem{widget.NewFormItem(T("Link or key"), entry)}, func(ok bool) {
 			if ok {
 				w.join(entry.Text)
 			}
 		}, w.fyneWindow)
+	entry.OnSubmitted = func(string) { d.Submit() }
+	showDialogWide(w.fyneWindow, d, 560)
+	w.fyneWindow.Canvas().Focus(entry)
 }
 
 // join joins a shared script: in this window if it holds nothing of its

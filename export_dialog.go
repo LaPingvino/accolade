@@ -141,6 +141,7 @@ func (ed *ExportDialog) createWidgets() {
 	ed.progressBar.Hide()
 
 	ed.statusLabel = widget.NewLabel(T("Ready to export"))
+	ed.statusLabel.Wrapping = fyne.TextWrapWord
 
 	// Buttons
 	ed.exportButton = widget.NewButtonWithIcon(T("Export"), theme.DocumentSaveIcon(), ed.exportDocument)
