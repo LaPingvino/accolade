@@ -526,28 +526,131 @@ func spellGroups(issues []spellIssue) []spellGroup {
 	return out
 }
 
-// spellWordEdits are the places word stands in text as a word (any
-// case), each to become with in its own case: fixing a grouped
-// misspelling everywhere at once, beyond the part scanned so far.
-func spellWordEdits(text, word, with string) []lineEdit {
+// spellWordEdits are the places word stands as a word (any case) in
+// the document's own text, each to become with in its own case:
+// fixing a grouped misspelling everywhere at once, beyond the part
+// scanned so far. Everywhere is bounded, though: the body (before
+// the Source/Adaptation/Characters/Notes tail blocks), skipping the
+// source links ([[from: …]], whose quotes must keep finding their
+// passage), plus the prose metadata that belongs with the text —
+// a title page's Title/Logline/Notes values, front matter's
+// title/subtitle/description/summary values. Attribution and
+// identifiers (Author, Credit, Contact, Copyright, Draft date,
+// Picture, Source; lang, author, slug, tags, dates) are not the
+// script's words to respell, and neither are the tail blocks.
+// titleKey reads a title-page key as its standard key (the dialect's,
+// so a localised Title converts too); nil reads keys as written.
+func spellWordEdits(text string, markdown bool, titleKey func(string) string, word, with string) []lineEdit {
 	rs, want := []rune(text), []rune(strings.ToUpper(word))
 	if len(want) == 0 {
 		return nil
 	}
+	var endRunes int
+	if markdown {
+		endRunes = len([]rune(text[:markdownEndByte(text)]))
+	} else {
+		endRunes = bodyEnd(text)
+	}
+	body := rs[:endRunes]
+	var from int
+	if markdown {
+		from = frontMatterRunes(body)
+	} else {
+		from = titleRunes(body)
+	}
+	ranges := proseMetadataRanges(text, markdown, titleKey, from)
+	ranges = append(ranges, [2]int{from, endRunes})
+	skip := leftAlone(body)
 	var out []lineEdit
-	for i := 0; i+len(want) <= len(rs); i++ {
-		if i > 0 && isWordRune(rs[i-1]) {
-			continue
+	for _, r := range ranges {
+		for i := r[0]; i+len(want) <= r[1]; i++ {
+			if end, ok := skip[i]; ok { // a source link's: past it
+				i = end - 1
+				continue
+			}
+			if i > 0 && isWordRune(rs[i-1]) {
+				continue
+			}
+			if !sameUpper(rs[i:i+len(want)], want) {
+				continue
+			}
+			j := i + len(want)
+			if j < len(rs) && isWordRune(rs[j]) {
+				continue
+			}
+			out = append(out, lineEdit{i, j, casedLike(string(rs[i:j]), with)})
+			i = j - 1
 		}
-		if !sameUpper(rs[i:i+len(want)], want) {
-			continue
+	}
+	slices.SortFunc(out, func(a, b lineEdit) int { return a.start - b.start })
+	return out
+}
+
+// proseMetadataRanges are the value stretches (runes) of the prose
+// metadata before from: the fields that are authored text belonging
+// with the document, never their keys, and never the attribution or
+// identifier fields beside them. Continuation lines of a prose field
+// count with it.
+func proseMetadataRanges(text string, markdown bool, titleKey func(string) string, from int) [][2]int {
+	if from <= 0 {
+		return nil
+	}
+	prose := map[string]bool{"title": true, "logline": true, "notes": true}
+	if markdown {
+		prose = map[string]bool{"title": true, "subtitle": true, "description": true, "summary": true}
+	}
+	lines := strings.Split(text, "\n")
+	end := titlePageEnd(lines)
+	if markdown {
+		end = 0
+		if len(lines) > 0 && strings.TrimSpace(lines[0]) == "---" {
+			for end = 1; end < len(lines); end++ {
+				if t := strings.TrimSpace(lines[end]); t == "---" || t == "..." {
+					break
+				}
+			}
 		}
-		j := i + len(want)
-		if j < len(rs) && isWordRune(rs[j]) {
-			continue
+	}
+	var out [][2]int
+	current := false // the field being read is prose
+	off := 0         // runes before this line
+	for i, line := range lines {
+		if i >= end || off >= from {
+			break
 		}
-		out = append(out, lineEdit{i, j, casedLike(string(rs[i:j]), with)})
-		i = j - 1
+		lineEnd := off + len([]rune(line))
+		trimmed := strings.TrimSpace(line)
+		indented := strings.HasPrefix(line, "   ") || strings.HasPrefix(line, "\t") ||
+			markdown && (strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t"))
+		switch {
+		case trimmed == "" || markdown && i == 0:
+			// blank, or front matter's opening ---: the field stands
+		case indented && !markdown:
+			if current {
+				out = append(out, [2]int{off, lineEnd})
+			}
+		default:
+			key, _, ok := strings.Cut(trimmed, ":")
+			key = strings.Trim(strings.TrimSpace(key), `"'`)
+			if !markdown && titleKey != nil {
+				key = titleKey(key)
+			}
+			isKey := ok && key != "" && !strings.ContainsAny(key, "\t#[]{}") &&
+				(!markdown && isTitleField(line, lines, i) || markdown && !strings.Contains(key, " "))
+			if isKey {
+				current = prose[strings.ToLower(key)]
+				if current {
+					colon := strings.Index(line, ":")
+					out = append(out, [2]int{off + len([]rune(line[:colon+1])), lineEnd})
+				}
+			} else if current && (indented || strings.HasPrefix(trimmed, "- ")) {
+				// a prose field's continuation (a block scalar, a list)
+				out = append(out, [2]int{off, lineEnd})
+			} else {
+				current = false
+			}
+		}
+		off = lineEnd + 1
 	}
 	return out
 }

@@ -170,10 +170,11 @@ func (w *MainWindow) spellReplace(is spellIssue, with string) {
 // step (the list's suggestions; the context menu fixes the one
 // place it was opened on).
 func (w *MainWindow) spellReplaceAll(word, with string) {
-	edits := spellWordEdits(w.textEditor.Text(), word, with)
+	edits := spellWordEdits(w.textEditor.Text(), w.markdown, w.dialect().TitleKey, word, with)
 	if len(edits) == 0 {
 		return
 	}
+	w.shareEditsFirst(edits) // a shared script gets the small edits, not one diff
 	w.textEditor.Edit(func(b *buffer.Buffer) {
 		b.Group(func() {
 			for i := len(edits) - 1; i >= 0; i-- {

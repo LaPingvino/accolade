@@ -103,10 +103,11 @@ func (t *tuiSession) spellReplace(is spellIssue, with string) {
 // spellReplaceAll is the window's, in the terminal: a grouped
 // misspelling fixed everywhere at once, one undo step.
 func (t *tuiSession) spellReplaceAll(word, with string) {
-	edits := spellWordEdits(t.ed.Text(), word, with)
+	edits := spellWordEdits(t.ed.Text(), t.markdown, t.dialect().TitleKey, word, with)
 	if len(edits) == 0 {
 		return
 	}
+	t.shareEditsFirst(edits) // a shared script gets the small edits, not one diff
 	t.ed.Edit(func(b *buffer.Buffer) {
 		b.Group(func() {
 			for i := len(edits) - 1; i >= 0; i-- {
