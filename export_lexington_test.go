@@ -11,7 +11,6 @@ import (
 	"os"
 	"time"
 
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -76,14 +75,26 @@ func TestExportPDF(t *testing.T) {
 	if !bytes.HasPrefix(data, []byte("%PDF-")) || len(data) < 1000 {
 		t.Errorf("not a PDF (%d bytes): %q", len(data), data[:min(len(data), 20)])
 	}
-	if text, err := exec.Command("pdftotext", "-enc", "UTF-8", "-layout", out, "-").Output(); err == nil {
-		for _, s := range []string{"The Barn", "1 Writer's Lane", "FADE IN:", "INT. BARN - DAY", strings.Repeat(" ", 26) + "JOHN", "(beat)", "It's coming.", "CUT TO:"} {
-			if !strings.Contains(string(text), s) {
-				t.Errorf("PDF text is missing %q:\n%s", s, text)
-			}
+	// Accolade's own PDF reader, layout and all: checked everywhere,
+	// no pdftotext to be missing or flaky
+	text := pdfPagesText(out)
+	if text == "" {
+		t.Fatal("the PDF has no readable text")
+	}
+	for _, s := range []string{"The Barn", "1 Writer's Lane", "FADE IN:", "INT. BARN - DAY", "(beat)", "It's coming.", "CUT TO:"} {
+		if !strings.Contains(text, s) {
+			t.Errorf("PDF text is missing %q:\n%s", s, text)
 		}
-	} else {
-		t.Log("pdftotext not available; PDF contents not checked")
+	}
+	// the speaker sits in its column, well right of the dialogue
+	speaker := false
+	for _, line := range strings.Split(text, "\n") {
+		if strings.TrimSpace(line) == "JOHN" {
+			speaker = len(line)-len(strings.TrimLeft(line, " ")) >= 20
+		}
+	}
+	if !speaker {
+		t.Errorf("JOHN not in the speaker column:\n%s", text)
 	}
 	if entries, _ := os.ReadDir(dir); len(entries) != 1 {
 		t.Errorf("leftover files: %v", entries)

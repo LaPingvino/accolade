@@ -24,7 +24,8 @@ go test -race .
 
 The tests drive real widgets: they type screenplays with Enter, use the
 menus and search bar, export PDF/HTML/FDX and read them back. PDF content
-is checked with `pdftotext` when it is installed.
+is read back with Accolade's own PDF reader, so it is checked on
+every machine, no external tools needed.
 
 ## Features
 

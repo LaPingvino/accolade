@@ -5,7 +5,6 @@ package main
 import (
 	"image/png"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -136,11 +135,11 @@ func TestStructureBeatsToScript(t *testing.T) {
 	if err := exportAs(structureText(structureTemplates[0])+"\n"+text(), out, "pdf", exportJob{format: "default"}); err != nil {
 		t.Fatal(err)
 	}
-	if b, err := exec.Command("pdftotext", "-layout", out, "-").Output(); err == nil {
-		pdf := string(b)
-		if !strings.Contains(pdf, "HARBOUR") || strings.Contains(pdf, "Act One") || strings.Contains(pdf, "Mara finds") || strings.Contains(pdf, "Help > Structure") {
-			t.Errorf("the PDF:\n%s", pdf)
-		}
+	// read back with Accolade's own PDF reader: no pdftotext, so the
+	// contents are checked on every machine, not only where poppler is
+	pdf := pdfText(t, out)
+	if !strings.Contains(pdf, "HARBOUR") || strings.Contains(pdf, "Act One") || strings.Contains(pdf, "Mara finds") || strings.Contains(pdf, "Help > Structure") {
+		t.Errorf("the PDF:\n%s", pdf)
 	}
 }
 
