@@ -228,7 +228,7 @@ var tuiWindowOnly = map[string]string{
 	"set.draftsSide": "",
 	// View
 	"view.preview":       tuiExportPDF,
-	"view.timelineStrip": "", "view.fullscreen": "",
+	"view.timelineStrip": "", "view.fullscreen": "", "view.storyboard": "",
 	"view.references": "", "view.changes": "", "view.paneTop": "", "view.paneBottom": "",
 	"view.paneMiddle": "", "view.paneSide": "", "view.midNext": "", "view.midPrev": "", "view.stages": "",
 	"view.ribbonLock": "", "view.topRowAdd": "", "view.topRowReset": "", "view.tip": "",
@@ -253,7 +253,7 @@ var tuiWindowOnly = map[string]string{
 	// Compare's view, the Table Read
 	"compare.previous": "", "compare.next": "", "compare.take": "", "compare.leave": "", "compare.takeScene": "",
 	"compare.merge": "", "compare.stepThrough": "", "compare.close": "",
-	"tableread.fullscreen": "", "tableread.follow": "", "tableread.followLink": "",
+	"tableread.fullscreen": "", "tableread.follow": "", "tableread.followLink": "", "tableread.framesOnly": "",
 }
 
 // applyTUIMarks marks the registry's commands for the terminal; a

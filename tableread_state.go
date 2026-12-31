@@ -25,6 +25,7 @@ type trState struct {
 	line                   int
 	narrator, boards, tint bool
 	beside                 bool // the frames beside the lines (else between)
+	framesOnly             bool // the frames big, the reading lines hidden
 }
 
 // newTRState is a Table Read about to read: narrator and tints on, all

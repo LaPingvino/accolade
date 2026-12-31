@@ -104,7 +104,7 @@ type tableReadView struct {
 	tagSel        *widget.Select
 	castRow       *fyne.Container
 	follower      *widget.Select // who to follow (tableread_follow.go)
-	checks        struct{ narrator, boards, beside, tint *widget.Check }
+	checks        struct{ narrator, boards, beside, framesOnly, tint *widget.Check }
 	marked        map[int]*canvas.Rectangle // each line's background, by script line
 	// win is its window on a desktop (nil: a middle tab)
 	win      fyne.Window
@@ -218,6 +218,7 @@ func newTableReadView(w *MainWindow) *tableReadView {
 	v.checks.narrator = widget.NewCheck(T("Narrator"), func(on bool) { v.setNarrator(on) })
 	v.checks.boards = widget.NewCheck(T("Storyboard"), func(on bool) { v.setBoards(on) })
 	v.checks.beside = widget.NewCheck(T("Beside"), func(on bool) { v.setBeside(on) })
+	v.checks.framesOnly = widget.NewCheck(T("Frames only"), func(on bool) { v.setFramesOnly(on) })
 	v.checks.tint = widget.NewCheck(T("Actor tints"), func(on bool) { v.setTint(on) })
 	v.checks.narrator.SetChecked(v.narrator)
 	v.checks.tint.SetChecked(v.tint)
@@ -230,9 +231,9 @@ func newTableReadView(w *MainWindow) *tableReadView {
 	if w.narrow {
 		cols = 1
 	}
-	checks := container.NewGridWithColumns(4, v.checks.narrator, v.checks.boards, v.checks.beside, v.checks.tint)
+	checks := container.NewGridWithColumns(5, v.checks.narrator, v.checks.boards, v.checks.beside, v.checks.framesOnly, v.checks.tint)
 	if w.narrow {
-		checks = container.NewGridWithColumns(2, v.checks.narrator, v.checks.tint, v.checks.boards, v.checks.beside)
+		checks = container.NewGridWithColumns(2, v.checks.narrator, v.checks.tint, v.checks.boards, v.checks.beside, v.checks.framesOnly)
 	}
 	v.panel = container.NewVBox(
 		container.NewGridWithColumns(cols, labelled(T("From"), v.from), labelled(T("To"), v.to)),
@@ -582,6 +583,21 @@ func (v *tableReadView) setBeside(on bool) {
 	}
 }
 
+// setFramesOnly: the frames big and the reading lines hidden (the
+// other way to hide either side: Storyboard off hides the frames).
+// On shows the frames: the storyboard on, between the lines' places.
+func (v *tableReadView) setFramesOnly(on bool) {
+	if v.framesOnly != on || on && !v.boards {
+		v.framesOnly = on
+		v.checks.framesOnly.SetChecked(on)
+		if on && !v.boards {
+			v.setBoards(true) // shows
+			return
+		}
+		v.show()
+	}
+}
+
 func (v *tableReadView) setTint(on bool) {
 	if v.tint != on {
 		v.tint = on
@@ -616,9 +632,15 @@ func (v *tableReadView) show() {
 	if v.script != nil && v.scene >= 0 && v.scene < len(v.script.Scenes) {
 		lines := v.script.Scenes[v.scene].Lines
 		side := v.besideFrames(lines)
+		if v.framesOnly {
+			side = nil // the frames in their places, big; no lines to be beside
+		}
 		for i, l := range lines {
 			if l.Kind == trFrame && side != nil {
 				continue
+			}
+			if v.framesOnly && l.Kind != trFrame && l.Kind != trHeading {
+				continue // the reading lines hidden
 			}
 			// a gap before each speech, and before the narrator takes over
 			if len(objs) > 0 && (l.Kind == trCue || l.NarratorStart && v.narrator || l.Kind == trHeading) {
@@ -711,6 +733,12 @@ func (v *tableReadView) row(l trLine, side []trLine) fyne.CanvasObject {
 	case trFrame:
 		if !v.boards {
 			return nil
+		}
+		if v.framesOnly { // the big picture: as wide as the reading area takes
+			if v.w.narrow {
+				return container.NewHBox(v.frameObject(l, 340, 191, true))
+			}
+			return container.NewHBox(v.frameObject(l, 760, 428, true))
 		}
 		if v.w.narrow {
 			return container.NewHBox(v.frameObject(l, 280, 158, false))

@@ -254,7 +254,9 @@ func (w *MainWindow) frameTapped(c editor.Chip, _ fyne.Position, _ fyne.Size) {
 
 // showFrame shows a frame's picture as large as the window has room for,
 // with its note's details; Edit Note puts the cursor in the note (at
-// at: a phone's way in, where a tap shows the picture).
+// at: a phone's way in, where a tap shows the picture). Previous/Next
+// step through the script's frames in order, wrapping, with the
+// frame's place ("3/269") in its details.
 func (w *MainWindow) showFrame(b lex.Board, src string, at int) {
 	p := w.pictures().Load(src)
 	var body fyne.CanvasObject
@@ -272,7 +274,19 @@ func (w *MainWindow) showFrame(b lex.Board, src string, at int) {
 	} else {
 		body = picturePlaceholder(b.File, src, p.Err)
 	}
+	// where this frame stands among the script's, for Previous/Next
+	text := w.textEditor.Text()
+	frames := findFrames(text[:bodyEndByte(text)])
+	atIdx := -1
+	for i, f := range frames {
+		if f.start == at {
+			atIdx = i
+		}
+	}
 	about := b.File
+	if atIdx >= 0 && len(frames) > 1 {
+		about = fmt.Sprintf("%d/%d · %s", atIdx+1, len(frames), about)
+	}
 	if b.Duration > 0 {
 		about += fmt.Sprintf(" · %.2f s", b.Duration)
 	}
@@ -297,7 +311,21 @@ func (w *MainWindow) showFrame(b lex.Board, src string, at int) {
 		draw.Disable()
 		info.SetText(about + "\n" + errFramesDesktop.Error())
 	}
-	d = dialog.NewCustomWithoutButtons(T("Storyboard Frame"), border(nil, container.NewVBox(info, w.dialogButtons(edit, draw, closeB)), nil, nil, body), w.fyneWindow)
+	buttons := []*widget.Button{edit, draw, closeB}
+	if atIdx >= 0 && len(frames) > 1 {
+		prev := widget.NewButton(T("Previous"), func() {
+			next := frames[((atIdx-1)%len(frames)+len(frames))%len(frames)]
+			d.Hide()
+			w.showFrame(next.board, boardSrc(next.board, boardDataPath(text)), next.start)
+		})
+		nextB := widget.NewButton(T("Next"), func() {
+			next := frames[(atIdx+1)%len(frames)]
+			d.Hide()
+			w.showFrame(next.board, boardSrc(next.board, boardDataPath(text)), next.start)
+		})
+		buttons = append([]*widget.Button{prev, nextB}, buttons...)
+	}
+	d = dialog.NewCustomWithoutButtons(T("Storyboard Frame"), border(nil, container.NewVBox(info, w.dialogButtons(buttons[0], buttons[1:]...)), nil, nil, body), w.fyneWindow)
 	d.SetOnEscape(d.Hide)
 	d.Show()
 }

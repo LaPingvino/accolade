@@ -132,7 +132,8 @@ type MainWindow struct {
 	// passageSeen are the source's passages' lines as found last, for the
 	// main cursor (source_passage_lines.go)
 	passageSeen linesSeen
-	cardsDock   *cardsPane // the Cards pane (cards_pane.go)
+	cardsDock   *cardsPane      // the Cards pane (cards_pane.go)
+	boardPane   *storyboardPane // the Storyboard pane (storyboard_pane.go)
 	// the Characters pane (characters_pane.go)
 	charsPane *charactersPane
 	// asked is the dialog the window's asker opened last (ask_window.go)

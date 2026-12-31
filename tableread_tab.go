@@ -70,6 +70,10 @@ func tableReadCommands() []*command {
 			tip: "The storyboard's frames beside the lines they follow, each with its time (else between them)", icon: theme.ViewRestoreIcon,
 			run:     onTableRead(func(v *tableReadView) { v.setBeside(!v.beside) }),
 			checked: trChecked(func(v *tableReadView) bool { return v.boards && v.beside })}),
+		open(&command{id: "tableread.framesOnly", ex: "table-read-frames-only", label: "Storyboard Frames Only", ribbonLabel: "Frames Only",
+			tip: "The scene's storyboard frames big, the reading lines hidden (Storyboard off hides the frames instead)", icon: theme.MediaPhotoIcon,
+			run:     onTableRead(func(v *tableReadView) { v.setFramesOnly(!v.framesOnly) }),
+			checked: trChecked(func(v *tableReadView) bool { return v.boards && v.framesOnly })}),
 		open(&command{id: "tableread.tints", ex: "table-read-tints", label: "Actor Tints", ribbonLabel: "Tints",
 			tip: "Each actor's lines in a colour of their own", icon: theme.ColorPaletteIcon,
 			run:     onTableRead(func(v *tableReadView) { v.setTint(!v.tint) }),
@@ -92,7 +96,7 @@ func tableReadCommands() []*command {
 func tableReadTab() ribbonTab {
 	return ribbonTab{title: "Table Read", when: tableReadInFront, contextual: true, forward: true, groups: []ribbonGroup{
 		{title: "Scenes", homes: []home{big("tableread.previous"), big("tableread.next")}, ltr: true},
-		{title: "Read", homes: []home{big("tableread.pick"), at("tableread.narrator"), at("tableread.storyboard"), at("tableread.beside"), at("tableread.tints")}},
+		{title: "Read", homes: []home{big("tableread.pick"), at("tableread.narrator"), at("tableread.storyboard"), at("tableread.beside"), at("tableread.framesOnly"), at("tableread.tints")}},
 		{title: "Show", homes: []home{big("tableread.fullscreen")}},
 		{title: "Follow", homes: []home{at("tableread.follow"), at("tableread.followLink")}},
 		{title: "Close", homes: []home{big("tableread.close")}},
@@ -102,5 +106,5 @@ func tableReadTab() ribbonTab {
 // tableReadMenu is the Table Read menu (the Menus look's, while it is in front).
 func tableReadMenu() []home {
 	return []home{at("tableread.previous"), at("tableread.next"), sep(), at("tableread.pick"), at("tableread.narrator"),
-		at("tableread.storyboard"), at("tableread.beside"), at("tableread.tints"), sep(), at("tableread.follow"), at("tableread.followLink"), sep(), at("tableread.fullscreen"), at("tableread.close")}
+		at("tableread.storyboard"), at("tableread.beside"), at("tableread.framesOnly"), at("tableread.tints"), sep(), at("tableread.follow"), at("tableread.followLink"), sep(), at("tableread.fullscreen"), at("tableread.close")}
 }

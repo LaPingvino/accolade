@@ -121,6 +121,14 @@ func dockPanes() []*dockPane {
 			focus:  func(w *MainWindow) fyne.Focusable { return w.cardsPane().list },
 			shown:  func(w *MainWindow) { w.cardsPane().update(w.textEditor.Text()) },
 			edited: func(w *MainWindow, text string) { w.cardsPane().update(text) }},
+		// the storyboard frames: grid/timeline/detail (storyboard_pane.go);
+		// in the middle at first, as Cards, the grid as wide as it gets
+		{id: "storyboard", slot: dockTop, width: 280, midFirst: true,
+			cmd:    &command{label: "Storyboard", tip: "Storyboard: the frames as a grid, a timeline, or one large, with their running time", icon: theme.MediaPhotoIcon, when: screenplayOnly},
+			box:    func(w *MainWindow) fyne.CanvasObject { return w.storyboardPane().box },
+			focus:  func(w *MainWindow) fyne.Focusable { return w.storyboardPane().filter },
+			shown:  func(w *MainWindow) { w.storyboardPane().update(w.textEditor.Text()) },
+			edited: func(w *MainWindow, text string) { w.storyboardPane().update(text) }},
 		{id: "source", slot: dockBottom, width: sourceWidth, focusOnShow: true,
 			cmd:   &command{label: "Source", tip: "Source: the story the script adapts", icon: func() fyne.Resource { return sourceIcon }, when: screenplayOnly},
 			box:   func(w *MainWindow) fyne.CanvasObject { return w.sourcePane().box },

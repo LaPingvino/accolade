@@ -4,7 +4,7 @@ What the terminal front end does today, how it is built, and which
 commands stay the window's and why. The user's page is
 [help/tui.md](help/tui.md); the history of how it got here is in git.
 
-Of the registry's 438 commands, 354 run in the terminal and 84 are the
+Of the registry's 440 commands, 354 run in the terminal and 86 are the
 window's. TestTUIMarks logs the count and fails on a command that is
 not decided; TestTUIDocWindowOnly keeps the list at the end of this
 page equal to `tuiWindowOnly`, and this line's numbers right.
@@ -230,7 +230,7 @@ titles, the ribbon labels, each group's `more` — nothing by hand:
   Headless-safe, for a VPS: nothing needs a window, and a model
   runs on that machine with the text staying there.
 
-## What stays the window's (84)
+## What stays the window's (86)
 
 Grouped by why; each with what the terminal gives instead. The ids are
 checked against `tuiWindowOnly` by TestTUIDocWindowOnly, both ways.
@@ -258,7 +258,8 @@ frames are kept and exported (`:export`, OTIO), not drawn.
   `cards.tapJump`, `cards.tapOpen`, `cards.close`
 - `view.timelineStrip`
 - Storyboard frames: `write.storyboardFrame`, `write.newFrame`,
-  `write.editFrame`, `file.importStoryboarder`
+  `write.editFrame`, `file.importStoryboarder`, and their grid/
+  timeline/detail pane, `view.storyboard`
 
 **Two things side by side** — the terminal shows one column and a pane.
 Compare is the Versions list's word diff (`:side compare`, d to step
@@ -273,7 +274,8 @@ through with F8); the source is in the side pane (`:side source`).
 (View > Table Read); full screen and following another screen are the
 window's.
 
-- `tableread.fullscreen`, `tableread.follow`, `tableread.followLink`
+- `tableread.fullscreen`, `tableread.follow`, `tableread.followLink`,
+  `tableread.framesOnly`
 
 **Windows** — the terminal is one screen: another document is `:e`, or
 another terminal.
