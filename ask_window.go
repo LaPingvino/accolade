@@ -149,13 +149,19 @@ func (a windowAsker) askForm(f askForm, done func([]askField)) {
 		}
 	}
 	var d *dialog.FormDialog
+	submitted := false
 	submit := func() {
-		d.Hide()
+		if submitted {
+			return
+		}
 		fs := take()
 		if _, say := formProblem(fs); say != "" {
+			// the form stays up behind the error, to fix the value in
 			showErrorDialog(errors.New(say), w.fyneWindow)
 			return
 		}
+		submitted = true // Enter and the OK button both reach here
+		d.Hide()
 		done(fs)
 	}
 	// Enter in a text field takes the form, as its OK button does: a
