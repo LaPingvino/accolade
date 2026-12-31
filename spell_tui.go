@@ -6,6 +6,8 @@ import (
 	"context"
 	"fmt"
 	"strings"
+
+	"github.com/LaPingvino/accolade/internal/editor/buffer"
 )
 
 // Spell-check in the terminal, the window's equal: unknown words
@@ -98,6 +100,24 @@ func (t *tuiSession) spellReplace(is spellIssue, with string) {
 	t.setStatus(t.correctionSaid(T("Fixed %q → %q", is.Word, with)))
 }
 
+// spellReplaceAll is the window's, in the terminal: a grouped
+// misspelling fixed everywhere at once, one undo step.
+func (t *tuiSession) spellReplaceAll(word, with string) {
+	edits := spellWordEdits(t.ed.Text(), word, with)
+	if len(edits) == 0 {
+		return
+	}
+	t.ed.Edit(func(b *buffer.Buffer) {
+		b.Group(func() {
+			for i := len(edits) - 1; i >= 0; i-- {
+				replaceLeast(b, edits[i].start, edits[i].end, edits[i].text)
+			}
+		})
+	})
+	t.spellRefresh()
+	t.setStatus(t.correctionSaid(T("Fixed %q → %q in %s (one undo step)", word, with, TN(len(edits), "%d place", "%d places"))))
+}
+
 // showSpellList is :spell — the unknown words a page at a time
 // (lazy: further chunks scan only for the More row); Enter goes
 // to the word, 1-3 take a suggestion, a adds, i ignores. Add,
@@ -118,11 +138,16 @@ func (t *tuiSession) showSpellListPage(skip int) {
 		t.setStatus(T("Spelling: no unknown words"))
 		return
 	}
+	groups := spellGroups(issues)
 	var rows []tuiRow
-	for _, is := range issues {
-		is := is
-		sugs := t.spell.spellSuggest(is.Word, 3)
-		text := fmt.Sprintf("%s (line %d)", is.Word, is.Line+1)
+	for _, g := range groups {
+		g := g
+		is := g.first
+		sugs := t.spell.spellSuggest(g.word, 3)
+		text := fmt.Sprintf("%s (line %d)", g.word, is.Line+1)
+		if g.count > 1 {
+			text = fmt.Sprintf("%s ×%d (line %d)", g.word, g.count, is.Line+1)
+		}
 		if len(sugs) > 0 {
 			text += " → " + strings.Join(sugs, ", ")
 		}
@@ -164,32 +189,32 @@ func (t *tuiSession) showSpellListPage(skip int) {
 	t.showList(&tuiList{
 		title: title,
 		rows:  rows,
-		keys:  T("Enter: go to it · 1-3: take a suggestion · a: add to dictionary · i: ignore"),
+		keys:  T("Enter: go to it · 1-3: fix it everywhere · a: add to dictionary · i: ignore"),
 		more: func(k tuiKey, row int) bool {
-			if row < 0 || row >= len(issues) {
+			if row < 0 || row >= len(groups) {
 				return false
 			}
-			is := issues[row]
+			g := groups[row]
 			reopen := func() { t.list = nil; t.showSpellListPage(skip) }
 			switch {
 			case k.r >= '1' && k.r <= '3':
-				sugs := t.spell.spellSuggest(is.Word, 3)
+				sugs := t.spell.spellSuggest(g.word, 3)
 				if int(k.r-'1') < len(sugs) {
-					t.spellReplace(is, sugs[k.r-'1'])
+					t.spellReplaceAll(g.word, sugs[k.r-'1'])
 					reopen()
 					return true
 				}
 			case k.r == 'a':
-				if err := addPersonalWord(is.Word); err != nil {
-					t.setStatus(T("Could not add %q to your dictionary: %v", is.Word, err))
+				if err := addPersonalWord(g.word); err != nil {
+					t.setStatus(T("Could not add %q to your dictionary: %v", g.word, err))
 				} else {
-					t.setStatus(T("Added %q to your dictionary", is.Word))
+					t.setStatus(T("Added %q to your dictionary", g.word))
 				}
-				t.spell.spellRemoveWord(is.Word) // in place: no rescan
+				t.spell.spellRemoveWord(g.word) // in place: no rescan
 				reopen()
 				return true
 			case k.r == 'i':
-				t.spell.spellIgnoreWord(is.Word) // in place: no rescan
+				t.spell.spellIgnoreWord(g.word) // in place: no rescan
 				reopen()
 				return true
 			}

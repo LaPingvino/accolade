@@ -15,6 +15,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/accolade/internal/editor"
+	"github.com/LaPingvino/accolade/internal/editor/buffer"
 )
 
 // Spell-check in the editor: unknown words underlined in orange
@@ -164,6 +165,27 @@ func (w *MainWindow) spellReplace(is spellIssue, with string) {
 	w.setStatus(w.correctionSaid(T("Fixed %q → %q", is.Word, with)))
 }
 
+// spellReplaceAll fixes a grouped misspelling everywhere it
+// stands in the document, each place in its own case, one undo
+// step (the list's suggestions; the context menu fixes the one
+// place it was opened on).
+func (w *MainWindow) spellReplaceAll(word, with string) {
+	edits := spellWordEdits(w.textEditor.Text(), word, with)
+	if len(edits) == 0 {
+		return
+	}
+	w.textEditor.Edit(func(b *buffer.Buffer) {
+		b.Group(func() {
+			for i := len(edits) - 1; i >= 0; i-- {
+				replaceLeast(b, edits[i].start, edits[i].end, edits[i].text)
+			}
+		})
+	})
+	w.spellRefresh()
+	w.scheduleRevisionMarks()
+	w.setStatus(w.correctionSaid(T("Fixed %q → %q in %s (one undo step)", word, with, TN(len(edits), "%d place", "%d places"))))
+}
+
 func (w *MainWindow) spellAdd(word string) {
 	if err := addPersonalWord(word); err != nil {
 		w.setStatus(T("Could not add %q to your dictionary: %v", word, err))
@@ -246,23 +268,26 @@ func (w *MainWindow) showSpellListPage(skip int) {
 	}
 	var dlg dialog.Dialog
 	reopen := func() { dlg.Hide(); w.showSpellListPage(skip) }
-	for _, is := range issues {
-		is := is
-		row := []fyne.CanvasObject{widget.NewButton(
-			T("%s (line %d)", is.Word, is.Line+1), func() {
-				dlg.Hide()
-				w.spellGoTo(is)
-			})}
-		for _, sug := range w.spell.spellSuggest(is.Word, 3) {
+	for _, g := range spellGroups(issues) {
+		g := g
+		label := T("%s (line %d)", g.word, g.first.Line+1)
+		if g.count > 1 {
+			label = T("%s ×%d (line %d)", g.word, g.count, g.first.Line+1)
+		}
+		row := []fyne.CanvasObject{widget.NewButton(label, func() {
+			dlg.Hide()
+			w.spellGoTo(g.first)
+		})}
+		for _, sug := range w.spell.spellSuggest(g.word, 3) {
 			sug := sug
 			row = append(row, widget.NewButton(sug, func() {
-				w.spellReplace(is, sug)
+				w.spellReplaceAll(g.word, sug)
 				reopen()
 			}))
 		}
 		row = append(row,
-			widget.NewButton(T("Add"), func() { w.spellAdd(is.Word); reopen() }),
-			widget.NewButton(T("Ignore"), func() { w.spellIgnore(is.Word); reopen() }),
+			widget.NewButton(T("Add"), func() { w.spellAdd(g.word); reopen() }),
+			widget.NewButton(T("Ignore"), func() { w.spellIgnore(g.word); reopen() }),
 		)
 		rows = append(rows, container.NewHBox(row...))
 	}

@@ -39,15 +39,32 @@ func (a windowAsker) askChoice(title string, choices []string, chosen int, done 
 		})
 }
 
+// refocusEditor puts the keyboard back in the editor as a dialog
+// closes: left in the dialog's hidden entry, Undo and typing would
+// go there instead of the script (a rename taken, Ctrl+Z doing
+// nothing to it). done runs after, so a dialog it opens takes the
+// focus for itself.
+func (w *MainWindow) refocusEditor() {
+	if e := w.writeEditor(); e != nil {
+		w.fyneWindow.Canvas().Focus(e)
+	}
+}
+
 func (a windowAsker) askYesNo(title, question, yes, no string, cancel bool, done func(answer)) {
 	w := a.w
 	if !cancel {
+		var forced *answer // the tests' answer, given as a button gives it
 		d := dialog.NewConfirm(title, question, func(ok bool) {
+			w.refocusEditor()
+			if forced != nil {
+				done(*forced)
+				return
+			}
 			done(map[bool]answer{true: answerYes, false: answerNo}[ok])
 		}, w.fyneWindow)
 		d.SetConfirmText(yes)
 		d.SetDismissText(no)
-		w.asked = &windowAsked{answer: func(an answer) { d.Hide(); done(an) }}
+		w.asked = &windowAsked{answer: func(an answer) { forced = &an; d.Hide() }}
 		d.Show()
 		return
 	}
@@ -55,6 +72,7 @@ func (a windowAsker) askYesNo(title, question, yes, no string, cancel bool, done
 	gave := func(an answer) func() {
 		return func() {
 			d.Hide()
+			w.refocusEditor()
 			done(an)
 		}
 	}
@@ -162,6 +180,7 @@ func (a windowAsker) askForm(f askForm, done func([]askField)) {
 		}
 		submitted = true // Enter and the OK button both reach here
 		d.Hide()
+		w.refocusEditor()
 		done(fs)
 	}
 	// Enter in a text field takes the form, as its OK button does: a
@@ -172,6 +191,8 @@ func (a windowAsker) askForm(f askForm, done func([]askField)) {
 	d = dialog.NewForm(f.title, f.ok, T("Cancel"), items, func(ok bool) {
 		if ok {
 			submit()
+		} else if !submitted {
+			w.refocusEditor() // cancelled: the keyboard back to the script
 		}
 	}, w.fyneWindow)
 	asked.ok = submit

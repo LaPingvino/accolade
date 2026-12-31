@@ -499,6 +499,59 @@ type spellIssue struct {
 	Word             string
 }
 
+// spellGroup is one misspelling and how often the scanned part has
+// it: the list groups them, so a word misread the same way all
+// through (an OCR script's dalias for dallas) is fixed at once,
+// not place by place.
+type spellGroup struct {
+	word  string
+	count int
+	first spellIssue
+}
+
+// spellGroups groups issues by their word (any case), in the order
+// first seen.
+func spellGroups(issues []spellIssue) []spellGroup {
+	var out []spellGroup
+	at := map[string]int{}
+	for _, is := range issues {
+		k := strings.ToLower(is.Word)
+		if i, ok := at[k]; ok {
+			out[i].count++
+			continue
+		}
+		at[k] = len(out)
+		out = append(out, spellGroup{word: is.Word, count: 1, first: is})
+	}
+	return out
+}
+
+// spellWordEdits are the places word stands in text as a word (any
+// case), each to become with in its own case: fixing a grouped
+// misspelling everywhere at once, beyond the part scanned so far.
+func spellWordEdits(text, word, with string) []lineEdit {
+	rs, want := []rune(text), []rune(strings.ToUpper(word))
+	if len(want) == 0 {
+		return nil
+	}
+	var out []lineEdit
+	for i := 0; i+len(want) <= len(rs); i++ {
+		if i > 0 && isWordRune(rs[i-1]) {
+			continue
+		}
+		if !sameUpper(rs[i:i+len(want)], want) {
+			continue
+		}
+		j := i + len(want)
+		if j < len(rs) && isWordRune(rs[j]) {
+			continue
+		}
+		out = append(out, lineEdit{i, j, casedLike(string(rs[i:j]), with)})
+		i = j - 1
+	}
+	return out
+}
+
 // spellExempt are screenplay words no dictionary owes us.
 var spellExempt = map[string]bool{
 	"int": true, "ext": true, "est": true, "vo": true, "os": true,

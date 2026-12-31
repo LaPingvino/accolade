@@ -50,7 +50,7 @@ or for no command, and fails TestTUIMarks if it is not marked at all.
 - **Structure and folding:** every `structure.*` move and `:move` /
   `:swap` (the breakdown, schedule and numbers move along), Outline and
   Cards as lists, folding, Open Alone and its parts (tui_folds.go).
-- **Characters:** the list, Rename Everywhere, Merge Into, Add Alias,
+- **Characters:** the list, Rename Everywhere (to a name that stands already: asked, then merged everywhere), Merge Into, Add Alias,
   Not a Character, Remove from the List, cues, scenes, a character's note.
 - **Format and language:** script format, Script Language…, the
   languages and formats of new scripts, scene numbers (Number, Lock,
@@ -208,7 +208,7 @@ titles, the ribbon labels, each group's `more` — nothing by hand:
   the window's, the key tip, n/N — and the cursor sits on the item.
 
 - **Spelling:** unknown words underlined orange in the text, `:spell`
-  the list (Enter to the word, 1-3 a suggestion, a add, i ignore),
+  the list grouped by misspelling (Enter to the word, 1-3 fix it everywhere at once, a add, i ignore),
   `:spell-toggle`, `:spell-settings` with arguments (on/off, language,
   download, languagetool on/off, languagetool-url for a self-hosted
   server), `:languagetool` the explicit check (spell_tui.go).

@@ -166,12 +166,25 @@ func TestTUICharacters(t *testing.T) {
 	if !strings.Contains(ts.ed.Text(), "not characters: Monday, ANNA") || !strings.Contains(ts.status, "not a character now") {
 		t.Errorf("not a character: %q", ts.status)
 	}
-	// a rename into a name taken: said, nothing done
+	// a rename into a name taken: the merge asked, Back to the form,
+	// then merged everywhere (action and dialogue too)
 	before := ts.ed.Text()
 	ts.ed.SetCursorOffset(strings.Index(before, "BEN (O.S.)"))
 	tuiType(m, "<Esc>rename-character<Enter><Enter><C-u>ANNA<Enter><C-s>")
-	if ts.ed.Text() != before || !strings.Contains(ts.status, "a character already") {
-		t.Errorf("renamed into ANNA: %q", ts.status)
+	if ts.ed.Text() != before || !onScreen(s, "Merge Everywhere") {
+		t.Fatalf("no merge asked: %q\n%s", ts.status, strings.Join(screenText(s), "\n"))
+	}
+	tuiType(m, "b") // Back: the rename form again, ANNA still typed
+	if !onScreen(s, "Rename BEN") {
+		t.Fatalf("not back at the form:\n%s", strings.Join(screenText(s), "\n"))
+	}
+	tuiType(m, "<C-s>m")
+	if strings.Contains(ts.ed.Text(), "BEN") || !strings.Contains(ts.status, "merged into ANNA everywhere") {
+		t.Errorf("merged into ANNA: %q\n%s", ts.status, ts.ed.Text())
+	}
+	ts.undo()
+	if ts.ed.Text() != before {
+		t.Errorf("Undo left it merged:\n%s", ts.ed.Text())
 	}
 }
 

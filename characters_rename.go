@@ -111,8 +111,11 @@ type renamePlaces struct {
 	links  []lineEdit // the links' quotes in the body, with the source
 }
 
-// renameAlso are the blocks a rename takes in besides the body.
-type renameAlso struct{ notes, source bool }
+// renameAlso are the blocks a rename takes in besides the body;
+// merge: the new name is another character's already and the two
+// become one everywhere (an OCR misreading set right: DALIAS into
+// DALLAS, in action and dialogue too, not Merge Into…'s cues only).
+type renameAlso struct{ notes, source, merge bool }
 
 // renamePlacesIn are the places that rename the character with key to
 // name in text (md: a Markdown document, which has notes but no source
@@ -410,7 +413,19 @@ func (w *MainWindow) renameCharacter(key, name string, scope renameScope, known 
 	if w.textEditor == nil {
 		return -1
 	}
-	return renameCharacterIn(w, key, name, scope, known, also)
+	followed := false
+	if p := w.charsPane; p != nil && p.open == key {
+		// the pane follows before the edit lands: its refresh on the
+		// changed text would else find the old key gone, close the
+		// detail and put the keyboard in the filter, where Undo then
+		// goes instead of the script
+		p.open, p.lit, followed = charKey(name), charKey(name), true
+	}
+	n := renameCharacterIn(w, key, name, scope, known, also)
+	if n < 0 && followed {
+		w.charsPane.open, w.charsPane.lit = key, key
+	}
+	return n
 }
 
 // renameCharacterIn renames the character with key to name (scope) in
@@ -440,7 +455,7 @@ func renameCharacterIn(s session, key, name string, scope renameScope, known []s
 	list := k.list(before)
 	entries := slices.Clone(list.entries)
 	if i := list.find(key); i >= 0 {
-		if j := list.find(newKey); scope == renameCues && j >= 0 && j != i {
+		if j := list.find(newKey); (scope == renameCues || also.merge) && j >= 0 && j != i {
 			entries[j] = mergedEntry(entries[j], entries[i])
 			entries = slices.Delete(entries, i, i+1)
 		} else {
@@ -485,7 +500,7 @@ func renameCharacterIn(s session, key, name string, scope renameScope, known []s
 		}
 	}
 	slices.SortFunc(fwd, func(a, b lineEdit) int { return a.start - b.start })
-	merge := scope == renameCues
+	merge := scope == renameCues || also.merge
 	r := &followed{before: before}
 	r.bd[0], r.sched[0] = w.extrasKept()
 	w.shareEditsFirst(fwd)

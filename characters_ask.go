@@ -59,7 +59,7 @@ func renameCharacterAs(s session, m *charModel, key, name string, scope renameSc
 	if s.isMarkdown() {
 		scope = renameEverywhere
 	}
-	if o, ok := m.charOf(charKey(name)); ok && scope == renameEverywhere && o.Key != key {
+	if o, ok := m.charOf(charKey(name)); ok && scope == renameEverywhere && o.Key != key && !also.merge {
 		s.setStatus(T("%s is a character already: Merge Into… makes one of the two", o.Name))
 		return false
 	}
@@ -73,6 +73,10 @@ func renameCharacterAs(s session, m *charModel, key, name string, scope renameSc
 		s.setStatus(T("%s is already written that way where the name stands", c.Name))
 		return false
 	}
+	if also.merge {
+		s.setStatus(T("%s merged into %s everywhere: %s (one undo step)", c.Name, strings.TrimSpace(name), TN(n, "%d place", "%d places")))
+		return true
+	}
 	if n == 0 && scope == renameEverywhere {
 		// only the list's entry changed (a character with no lines yet)
 		s.setStatus(T("%s renamed %s in the character list (one undo step)", c.Name, strings.TrimSpace(name)))
@@ -82,14 +86,42 @@ func renameCharacterAs(s session, m *charModel, key, name string, scope renameSc
 	return true
 }
 
+// similarCharacters are the other characters whose names read like
+// this one's misread (DALIAS beside DALLAS): an edit or two apart,
+// for the rename dialog to say so while there is still a choice.
+func similarCharacters(m *charModel, key string) []string {
+	var out []string
+	for _, o := range m.chars {
+		if o.Key == key || o.Not {
+			continue
+		}
+		if len([]rune(key)) >= 4 && len([]rune(o.Key)) >= 4 && editDistance(key, o.Key) <= 2 {
+			out = append(out, o.Name)
+		}
+	}
+	return out
+}
+
 // askRenameCharacter asks for the character's new name and renames it
 // everywhere: in the body; in the notes and the source too if asked (each
-// with how many places the name stands in it, off at first). done gets
-// its key after.
+// with how many places the name stands in it, off at first). A new name
+// another character has already is said as it is typed, and Rename then
+// asks to merge the two everywhere (cues, action and dialogue: an OCR
+// misreading set right at once) instead of refusing where only the
+// status line hears it. done gets its key after.
 func askRenameCharacter(s session, m *charModel, key string, done func(newKey string)) {
+	askRenameCharacterAs(s, m, key, "", done)
+}
+
+// askRenameCharacterAs is askRenameCharacter with the new name already
+// typed (preset, coming back from the merge question).
+func askRenameCharacterAs(s session, m *charModel, key, preset string, done func(newKey string)) {
 	c, ok := m.charOf(key)
 	if !ok {
 		return
+	}
+	if preset == "" {
+		preset = c.Name
 	}
 	d := s.doc()
 	places := renamePlacesIn(s.scriptEditor().Text(), d.markdown, d.sceneStarts(), key, c.Name, renameEverywhere, m.spellings(c))
@@ -99,7 +131,7 @@ func askRenameCharacter(s session, m *charModel, key string, done func(newKey st
 	if m.markdown {
 		what = T("%s stands in %s: each is renamed in its own case, in one undo step.", c.Name, TN(n, "%d place", "%d places"))
 	}
-	fields := []askField{{label: T("New name"), kind: askText, text: c.Name, check: func(s string) error {
+	fields := []askField{{label: T("New name"), kind: askText, text: preset, check: func(s string) error {
 		if strings.TrimSpace(s) == "" {
 			return errors.New(T("the new name is empty"))
 		}
@@ -117,10 +149,38 @@ func askRenameCharacter(s session, m *charModel, key string, done func(newKey st
 		fields = append(fields, askField{label: label, kind: askCheck, note: T("the source (%s)", TN(k, "%d place", "%d places")),
 			hint: T("Its links and cut entries follow")})
 	}
-	askerOf(s).askForm(askForm{title: T("Rename %s", c.Name), ok: T("Rename"), fields: fields}, func(fs []askField) {
+	live := func(fs []askField) {
+		note := what
+		if o, ok := m.charOf(charKey(fs[0].text)); ok && o.Key != key {
+			note += "\n\n" + T("%s is already a character: Rename asks to merge %s into %s everywhere (cues, action and dialogue), their list entries and notes together.",
+				o.Name, c.Name, o.Name)
+		} else if sim := similarCharacters(m, key); len(sim) > 0 {
+			note += "\n\n" + T("Names like it already in the script: %s. If one of those is this character misread, rename to it and the merge is offered.",
+				strings.Join(sim, ", "))
+		}
+		fs[1].note = note
+	}
+	askerOf(s).askForm(askForm{title: T("Rename %s", c.Name), ok: T("Rename"), fields: fields, live: live}, func(fs []askField) {
 		also := renameAlso{notes: notes >= 0 && fs[notes].on, source: source >= 0 && fs[source].on}
-		if renameCharacterAs(s, m, key, fs[0].text, renameEverywhere, also) && done != nil {
-			done(charKey(fs[0].text))
+		name := fs[0].text
+		if o, ok := m.charOf(charKey(name)); ok && o.Key != key {
+			askerOf(s).askYesNo(T("Merge %s into %s?", c.Name, o.Name),
+				T("%s is already a character. Merge %s into %s everywhere: %s in the body (cues, action, dialogue, headings) take the other name, their list entries and notes go together, in one undo step.",
+					o.Name, c.Name, o.Name, TN(n, "%d place", "%d places")),
+				T("Merge Everywhere"), T("Back"), false, func(an answer) {
+					if an != answerYes {
+						askRenameCharacterAs(s, m, key, name, done)
+						return
+					}
+					also.merge = true
+					if renameCharacterAs(s, m, key, name, renameEverywhere, also) && done != nil {
+						done(charKey(name))
+					}
+				})
+			return
+		}
+		if renameCharacterAs(s, m, key, name, renameEverywhere, also) && done != nil {
+			done(charKey(name))
 		}
 	})
 }
