@@ -16,8 +16,9 @@ import (
 	"golang.org/x/text/language/display"
 )
 
-// The languages OCR reads are every one Tesseract has the data for
-// (Lexington's pdfin, about 116 with all of them installed), too many
+// The languages OCR reads are every one whose model data is
+// installed here, and built-in English (about 116 with all of the
+// data installed), too many
 // for a drop-down: the picker is a list under a box to type in, each
 // language named in itself with its code ("español (es)"), found by that
 // name, its code, its English name or its name in the interface's
@@ -144,7 +145,7 @@ func (p *languagePicker) seat() {
 }
 
 // ocrNames are the own names of languages OCR reads that the display
-// tables lack (or name otherwise), with Tesseract's Fraktur.
+// tables lack (or name otherwise), with the Fraktur model's.
 var ocrNames = map[string]string{
 	"ceb": "Sinugboanon", "co": "corsu", "dv": "ދިވެހި", "enm": "Middle English", "frk": "Deutsch (Fraktur)",
 	"frm": "moyen français", "grc": "Ἀρχαία Ἑλληνική", "ht": "kreyòl ayisyen", "iu": "ᐃᓄᒃᑎᑐᑦ", "jv": "basa Jawa",

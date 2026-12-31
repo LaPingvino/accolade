@@ -23,8 +23,7 @@ import (
 // slugline time the decoder itself ranked second is stronger
 // evidence than an edit distance. hOCR is rendered from the
 // structured page only at the border Lexington reads, and
-// Tesseract, which offers no alternatives through its CLI, keeps
-// the hOCR path.
+// a reader without alternatives would keep the hOCR path.
 //
 // The cache keeps the structured evidence itself (the Page as
 // JSON), keyed by the decode options it was read with —
@@ -45,7 +44,7 @@ type structuredOCR interface {
 }
 
 // structuredPageOCR is a cached structured reader: ok is false
-// when the OCR behind it has no structured API (Tesseract), and
+// when the OCR behind it has no structured API, and
 // the caller falls back to hOCR.
 type structuredPageOCR interface {
 	readPage(ctx context.Context, img image.Image, dpi float64, lexicon []string) (page *tompouce.Page, ok bool, err error)

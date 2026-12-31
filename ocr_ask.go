@@ -123,7 +123,7 @@ func pdfPagesOf(path string) pdfPages {
 // place of their text. Else plain reads it as it is.
 func (w *MainWindow) readPDFAsking(path, nameLang string, read func(lang string, ocrText bool), plain func()) {
 	n := pdfPagesOf(path)
-	langs, tesseract := ocrLanguages()
+	langs := ocrLanguages()
 	if n.scanned+n.garbled == 0 || len(langs) == 0 {
 		plain()
 		return
@@ -140,7 +140,7 @@ func (w *MainWindow) readPDFAsking(path, nameLang string, read func(lang string,
 	if nameLang == "" { // a language without scene words: the name's all the same
 		nameLang = fileLanguageTag(path)
 	}
-	w.askOCRLanguage(n, w.guessOCRLanguage(nameLang, langs), langs, tesseract, withOCR, plain)
+	w.askOCRLanguage(n, w.guessOCRLanguage(nameLang, langs), langs, withOCR, plain)
 }
 
 // askOCRLanguage asks, before scanned pages are read, what language they
@@ -149,7 +149,7 @@ func (w *MainWindow) readPDFAsking(path, nameLang string, read func(lang string,
 // too (asked when some of that text looks garbled). With
 // garbled pages and no scans, it asks whether to read them with OCR at
 // all: plain keeps the text.
-func (w *MainWindow) askOCRLanguage(n pdfPages, guess string, langs []string, tesseract bool, read func(lang string, ocrText bool), plain func()) {
+func (w *MainWindow) askOCRLanguage(n pdfPages, guess string, langs []string, read func(lang string, ocrText bool), plain func()) {
 	pick := newLanguagePicker(langs, guess) // a hundred or more: typed to filter (language_picker.go)
 	language := T("The script's language")
 	if w.importing != nil && w.importing.rr.markdown { // a document coming in (versions_documents.go): its own
@@ -174,11 +174,7 @@ func (w *MainWindow) askOCRLanguage(n pdfPages, guess string, langs []string, te
 	if n.scanned > 0 && n.garbled > 0 {
 		items = append(items, also)
 	}
-	more := T("Only the languages whose data Tesseract has are listed: install more (tesseract-data-heb, …) to read others.")
-	if !tesseract {
-		more = builtInOCRNote()
-	}
-	note := wrappedLabel(more)
+	note := wrappedLabel(builtInOCRNote())
 	note.Importance = widget.LowImportance
 	items = append(items, widget.NewLabel(language), pick, note)
 	d := dialog.NewCustomConfirm(title, yes, no, container.NewVBox(items...), func(ok bool) {

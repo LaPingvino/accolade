@@ -48,6 +48,50 @@ type lazyOCR struct {
 
 var browserOCR = &lazyOCR{}
 
+func init() {
+	ocrBrowserCacheSize = browserModelCacheSize
+	ocrBrowserCacheClear = clearBrowserModelCache
+}
+
+// browserModelCacheSize is how much the browser's kept English
+// model takes, and whether one is kept at all. It waits on the
+// Cache Storage promises: call it off the UI goroutine.
+func browserModelCacheSize() (int64, bool) {
+	caches := js.Global().Get("caches")
+	if !caches.Truthy() {
+		return 0, false
+	}
+	ctx := context.Background()
+	cache, err := awaitJS(ctx, caches.Call("open", engModelCache))
+	if err != nil {
+		return 0, false
+	}
+	resp, err := awaitJS(ctx, cache.Call("match", engModelURL))
+	if err != nil || !resp.Truthy() {
+		return 0, false
+	}
+	data, err := responseBytes(ctx, resp)
+	if err != nil {
+		return 0, false
+	}
+	return int64(len(data)), true
+}
+
+// clearBrowserModelCache forgets the kept model, and the reader
+// over it: the next scan fetches it anew. Waits on promises, as
+// browserModelCacheSize does.
+func clearBrowserModelCache() error {
+	browserOCR.mu.Lock()
+	browserOCR.ocr = nil
+	browserOCR.mu.Unlock()
+	caches := js.Global().Get("caches")
+	if !caches.Truthy() {
+		return nil
+	}
+	_, err := awaitJS(context.Background(), caches.Call("delete", engModelCache))
+	return err
+}
+
 // builtInOCR is the browser's built-in OCR, its engine string for
 // the cache's key (the model named by its hash, as on the desktop),
 // and done, which frees nothing: the shared reader stays for the

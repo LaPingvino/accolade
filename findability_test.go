@@ -249,7 +249,7 @@ func findTable() []findSetting {
 		{"Versions style", []findRoute{onRibbon("Versions", "Options", "versions.style"), inMenu("Versions", "versions.style"), inPrefs("versions style", revisionStylePref)}},
 		{"Suggest from the source", []findRoute{onRibbon("Adaptation", "Options", "set.suggest"), inPrefs("suggest", suggestPref), inPalette("suggest", "set.suggest")}},
 		{"Heading pattern (a format's, Edit Format… > Elements > scene)", []findRoute{inPrefs("heading pattern", "script-format"), inPrefs("scene heading", "script-format")}},
-		{"OCR languages (every one Tesseract reads)", []findRoute{inPrefs("ocr", ocrEngineRow), inPrefs("tesseract", ocrEngineRow)}},
+		{"OCR languages (every installed model, and English)", []findRoute{inPrefs("ocr", ocrEngineRow), inPrefs("tesseract", ocrEngineRow)}},
 		{"Step through the differences from a version", []findRoute{onRibbon("Revision", "Show", "revision.show.diffs"),
 			onRibbon("Compare", "Changes", "compare.stepThrough"), inPalette("differences from", "revision.show.diffs"),
 			inPalette("step through changes", "revision.show.diffs"), inPalette("changes since a version", "revision.show.diffs")}},

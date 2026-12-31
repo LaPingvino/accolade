@@ -29,7 +29,7 @@ func (o countingOCR) HOCRAt(ctx context.Context, img image.Image, dpi float64) (
 }
 
 // useCountingOCR has pdfOCR read with a counting OCR (its language in
-// its name, as tesseract's is), the cache in a folder of the test's,
+// its name, as the built-in one's is), the cache in a folder of the test's,
 // empty, the session's memory too.
 func useCountingOCR(t *testing.T) *atomic.Int32 {
 	var calls atomic.Int32

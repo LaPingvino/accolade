@@ -18,12 +18,8 @@ github.com/LaPingvino/lexington v1.86.0 h1:2tTE1adSYFTXJT9Lb7wOIhZWLgvRM1wPoRUQ/
 github.com/LaPingvino/lexington v1.86.0/go.mod h1:rxNKStemg7TXimEErobiVGwMytuXIri97Q20B4sHvx8=
 github.com/LaPingvino/quickshare v0.0.0-20261221013531-91d43955b356 h1:e4sTkSN/XUEzRFAQPBJkfj1vDlDi/pzmTzqXZIM5lP0=
 github.com/LaPingvino/quickshare v0.0.0-20261221013531-91d43955b356/go.mod h1:lbeASZ1HiJz1/XM4BdQ+kmk2JdWupsg4ko0Mzzm6uv4=
-github.com/LaPingvino/tompouce v0.3.1-0.20261229064802-3e633ff62ff4 h1:TDOSWnOeFA/LvEv/RuM7X6twQ3LBfKiX25xlhh+oHEI=
-github.com/LaPingvino/tompouce v0.3.1-0.20261229064802-3e633ff62ff4/go.mod h1:9a9UbUeiztFbWMc7TrI3S3Nc+dUwyUYepR2YYamywQc=
-github.com/LaPingvino/tompouce v0.9.0 h1:MrrW+aNpvxj/EQ0P2Gk1cAOCK0BJRDX/GC1X5ksYWh8=
-github.com/LaPingvino/tompouce v0.9.0/go.mod h1:9a9UbUeiztFbWMc7TrI3S3Nc+dUwyUYepR2YYamywQc=
-github.com/LaPingvino/tompouce v0.10.0 h1:5m8gdD8Y5o+0nlzjPe563FomKXWqhLGVPnOvzg37vQA=
-github.com/LaPingvino/tompouce v0.10.0/go.mod h1:9a9UbUeiztFbWMc7TrI3S3Nc+dUwyUYepR2YYamywQc=
+github.com/LaPingvino/tompouce v0.16.0 h1:HE98p9iqPbCr+rc/vHrhvaIh8bBavCvTVO1vCeQrZH4=
+github.com/LaPingvino/tompouce v0.16.0/go.mod h1:9a9UbUeiztFbWMc7TrI3S3Nc+dUwyUYepR2YYamywQc=
 github.com/anthonynsimon/bild v0.14.0 h1:IFRkmKdNdqmexXHfEU7rPlAmdUZ8BDZEGtGHDnGWync=
 github.com/anthonynsimon/bild v0.14.0/go.mod h1:hcvEAyBjTW69qkKJTfpcDQ83sSZHxwOunsseDfeQhUs=
 github.com/boombuler/barcode v1.0.0/go.mod h1:paBWMcWSl3LHKBqUq+rly7CNSldXjb2rDl3JlRe0mD8=

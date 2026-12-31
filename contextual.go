@@ -155,7 +155,7 @@ func (w *MainWindow) ocrAgain() {
 		return
 	}
 	n := pdfPagesOf(p)
-	langs, tesseract := ocrLanguages()
+	langs := ocrLanguages()
 	if n.scanned+n.garbled == 0 {
 		w.setStatus(garbledReport(filepath.Base(p), n))
 		return
@@ -165,7 +165,7 @@ func (w *MainWindow) ocrAgain() {
 		return
 	}
 	read := func() {
-		w.askOCRLanguage(n, w.guessOCRLanguage(languageOf(p), langs), langs, tesseract,
+		w.askOCRLanguage(n, w.guessOCRLanguage(languageOf(p), langs), langs,
 			func(lang string, ocrText bool) {
 				w.readPDFOpened(p, pdfRead{ocrLang: lang, ocrText: ocrText || n.garbled > 0})
 			},

@@ -253,7 +253,7 @@ func waitForText(t *testing.T, w *MainWindow) string {
 	return text
 }
 
-// A scanned script opens through OCR: tesseract or the built-in one.
+// A scanned script opens through OCR: the built-in one (tompouce).
 func TestOpenScannedPDF(t *testing.T) {
 	if testing.Short() {
 		t.Skip("OCR takes seconds a page")
@@ -268,8 +268,7 @@ func TestOpenScannedPDF(t *testing.T) {
 		t.Errorf("the status line does not say OCR reads it: %q", s)
 	}
 	text := waitForText(t, w)
-	// the heading's dash as OCR reads it: tesseract's "-", the built-in
-	// one's (tompouce) "—-"
+	// the heading's dash as OCR reads it: "-" or tompouce's "—-"
 	if !strings.Contains(text, "INT. OFFICE KITCHEN - DAY") && !strings.Contains(text, "INT. OFFICE KITCHEN —- DAY") {
 		t.Errorf("OCRed script lacks the kitchen heading:\n%s", text)
 	}

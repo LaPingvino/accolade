@@ -28,7 +28,7 @@ import (
 // session, and on disk in the user's cache folder (ocrCacheDir).
 // What is kept is OCR's own output — the structured evidence for
 // the built-in reader, keyed by its decode options too
-// (ocr_structured.go); hOCR for Tesseract — not what Lexington
+// (ocr_structured.go), hOCR besides — not what Lexington
 // makes of it, so a reading as prose or as a screenplay, and a
 // later Lexington's, both use it.
 type cachedOCR struct {
@@ -75,7 +75,7 @@ func (c cachedOCR) HOCR(ctx context.Context, img image.Image) (string, error) {
 	return c.HOCRAt(ctx, img, 0)
 }
 
-// HOCRAt reads img at dpi if the OCR can be told it (tesseract), else as
+// HOCRAt reads img at dpi if the OCR can be told it, else as
 // it reads it; a page read before comes from the cache. The built-in
 // reader is read structured and rendered to hOCR here, at the border;
 // its evidence is what the cache keeps.
@@ -112,7 +112,7 @@ func (c cachedOCR) HOCRAt(ctx context.Context, img image.Image, dpi float64) (st
 
 // readPage is the page read structured, with lexicon biasing the
 // decoder: ok is false when the OCR has no structured API
-// (Tesseract). The evidence is cached under the decode options, so
+// The evidence is cached under the decode options, so
 // the same scan read with a grown lexicon reads anew, and read
 // again with the same one comes from the cache.
 func (c cachedOCR) readPage(ctx context.Context, img image.Image, dpi float64, lexicon []string) (*tompouce.Page, bool, error) {

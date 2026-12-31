@@ -325,7 +325,7 @@ func (t *tuiSession) ocrAgain() error {
 		t.setStatus(garbledReport(filepath.Base(p), n))
 		return nil
 	}
-	langs, _ := ocrLanguages()
+	langs := ocrLanguages()
 	if len(langs) == 0 {
 		return errors.New(T("There is no OCR here to read the scanned pages with"))
 	}

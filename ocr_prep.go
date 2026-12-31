@@ -9,8 +9,7 @@ import (
 	"slices"
 )
 
-// Scan preprocessing for every OCR backend (tesseract, the built-in
-// tompouce, prose and screenplay alike): a dirty, spotty, slightly
+// Scan preprocessing for the OCR (tompouce, prose and screenplay alike): a dirty, spotty, slightly
 // skewed page is cleaned before any engine reads it, because the
 // engines' line finding is ink projection — speckle between lines
 // bridges the gaps projection needs, and a degree or two of skew

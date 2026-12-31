@@ -95,6 +95,9 @@ font's glyph templates, MIT; Toki Pona dictionary words, public domain/CC0).
 It stays Apache-2.0 inside Accolade and does not relicense it; a binary
 distributed under either of Accolade's licenses carries tompouce's license
 and NOTICE with it, as it carries the English model's credit above.
+On the desktop tompouce also reads traineddata model data installed on
+the user's computer; that data is the user's, not distributed with
+Accolade, and no Tesseract program is run.
 
 One indirect module, github.com/danlock/pkg (through gogosseract, Lexington's
 OCR), ships without a license file. It is accepted, for this reason: what

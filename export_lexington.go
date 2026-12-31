@@ -381,7 +381,8 @@ func marksOnText(s lex.Screenplay, text string) []versions.Mark {
 
 // importPDF reads a screenplay from a PDF as Fountain text. Scanned
 // pages are read with OCR in ocrLang (Lexington's code, "" English):
-// tesseract if it is installed, else the built-in one (slower, English);
+// the built-in one (tompouce), over that language's installed model
+// data, English built in (ocr_other.go);
 // with ocrText, the scans whose own text layer looks garbled too. With
 // notes, the readings Lexington is in doubt about are notes on their lines
 // (pdfin.Options.ImportNotes), for the writer to settle (doubts.go).

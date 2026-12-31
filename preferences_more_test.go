@@ -91,7 +91,7 @@ func TestPreferencesOCR(t *testing.T) {
 	dir := t.TempDir()
 	was, installed := ocrCacheDir, ocrInstalled
 	ocrCacheDir = func() string { return dir }
-	ocrInstalled = func() (string, []string, bool) { return "tesseract 5.5.0", []string{"en", "he"}, true }
+	ocrInstalled = func() []string { return []string{"en", "he"} }
 	t.Cleanup(func() { ocrCacheDir, ocrInstalled = was, installed; forgetOCRMemory() })
 	os.WriteFile(filepath.Join(dir, "a.hocr"), make([]byte, 3<<20), 0o644)
 	os.WriteFile(filepath.Join(dir, "b.hocr"), make([]byte, 512<<10), 0o644)
@@ -106,7 +106,7 @@ func TestPreferencesOCR(t *testing.T) {
 			t.Errorf("%s: not on the Scanned PDFs page", k)
 		}
 	}
-	if pd.ocrEngineLabel.Text != "Tesseract 5.5.0" || !strings.Contains(pd.ocrLanguagesLine.Text, "(he)") {
+	if pd.ocrEngineLabel.Text != "Built-in (tompouce)" || !strings.Contains(pd.ocrLanguagesLine.Text, "(he)") {
 		t.Errorf("the engine: %q, %q", pd.ocrEngineLabel.Text, pd.ocrLanguagesLine.Text)
 	}
 	if got := pd.ocrCacheButton.Text; got != "Clear OCR Cache (3.5 MB)" || pd.ocrCacheButton.Disabled() {
@@ -125,10 +125,11 @@ func TestPreferencesOCR(t *testing.T) {
 		t.Error("a page kept in memory is still read from it")
 	}
 
-	// without tesseract: the built-in one, English only
-	ocrInstalled = func() (string, []string, bool) { return "", []string{"en"}, false }
+	// nothing installed: English, which is built in, and the note
+	// says a language's traineddata is what reads others
+	ocrInstalled = func() []string { return []string{"en"} }
 	pd.showOCREngine()
-	if pd.ocrEngineLabel.Text != "Built-in (tompouce), English only" {
-		t.Errorf("without tesseract: %q", pd.ocrEngineLabel.Text)
+	if pd.ocrEngineLabel.Text != "Built-in (tompouce)" || !strings.Contains(pd.ocrLanguagesLine.Text, "traineddata") {
+		t.Errorf("nothing installed: %q, %q", pd.ocrEngineLabel.Text, pd.ocrLanguagesLine.Text)
 	}
 }

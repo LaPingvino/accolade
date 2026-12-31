@@ -74,7 +74,7 @@ type pdfRead struct {
 func (w *docFile) pdfReadFor(path string) (r pdfRead, garbled string) {
 	r = pdfRead{ctx: context.Background(), markdown: fileKindOf(path) == kindNovel}
 	n := pdfPagesOf(path)
-	langs, _ := ocrLanguages()
+	langs := ocrLanguages()
 	switch {
 	case n.scanned > 0 && len(langs) > 0:
 		r.ocrLang = w.guessOCRLanguage(cmp.Or(languageOf(path), fileLanguageTag(path)), langs)

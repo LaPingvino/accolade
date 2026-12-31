@@ -175,7 +175,7 @@ func TestOpenParity(t *testing.T) {
 	dir := t.TempDir()
 	files := parityFiles(t, dir)
 	if !testing.Short() {
-		if langs, _ := ocrLanguages(); len(langs) > 0 {
+		if langs := ocrLanguages(); len(langs) > 0 {
 			files["scanned.pdf"] = "testdata/scanned-tv-episode.pdf"
 		}
 	}

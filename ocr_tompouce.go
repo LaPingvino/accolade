@@ -16,12 +16,14 @@ import (
 )
 
 // The built-in OCR is tompouce (github.com/LaPingvino/tompouce, a
-// pure-Go trace of Tesseract's LSTM engine) reading the English
-// tessdata_fast model: embedded in the desktop app
-// (ocr_builtin_other.go), fetched on the first scan and kept in the
-// browser's cache in the web version (ocr_builtin_js.go). English is
-// the only model supplied so far; tesseract, where installed, still
-// reads the other languages (ocr_other.go).
+// pure-Go trace of Tesseract's LSTM engine). On the desktop it reads
+// the traineddata model data installed on the computer, discovered
+// where such data lives, and English from the tessdata_fast model
+// embedded in the app where none is installed (ocr_other.go,
+// ocr_builtin_other.go); in the browser that English model is
+// fetched on the first scan and kept in the browser's cache
+// (ocr_builtin_js.go), and English is all it reads. No Tesseract
+// program is run, on either.
 
 // engModelSHA256 is the English model's sha256: the tessdata_fast
 // eng.traineddata, byte for byte (LICENSING.md). The browser checks
@@ -29,19 +31,40 @@ import (
 // cache's key (ocr_cache.go), so a changed model reads pages anew.
 const engModelSHA256 = "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
 
+// The browser keeps its fetched English model in Cache Storage
+// (ocr_builtin_js.go); Preferences shows and clears it through
+// these, which only the browser sets. Nil on the desktop, where
+// the model is embedded or installed and the page cache is a folder.
+var (
+	ocrBrowserCacheSize  func() (int64, bool)
+	ocrBrowserCacheClear func() error
+)
+
 // tompouceOCR is the built-in reader over the English model in data
 // (nil in the browser until the model is fetched: the engine string
 // names the model by its hash either way), and the engine string the
 // OCR cache keys on: the engine, its version, its language and the
 // model's hash, from tompouce's own Info.
 func tompouceOCR(data []byte) (*tompouce.OCR, string) {
-	o := &tompouce.OCR{Language: "en", TrainingData: data}
+	o := &tompouce.OCR{Language: "en", TrainingData: data, ModelCode: "eng"}
+	return o, tompouceEngine(o)
+}
+
+// tompouceEngine is the engine string the OCR cache keys on for a
+// tompouce reader: the engine, its version, the language asked for,
+// the model it actually loaded (an installed model's code, a
+// fallback's or a script model's where that is what reads) and that
+// model's hash, from tompouce's own Info — so another model, or the
+// same model read as another language, reads a page anew. The
+// browser's reader, whose model is not fetched yet, is named by the
+// hash it will be checked against.
+func tompouceEngine(o *tompouce.OCR) string {
 	info := o.Info()
 	hash := info.ModelHash
 	if hash == "" {
 		hash = engModelSHA256
 	}
-	return o, fmt.Sprintf("built-in %s %s -l eng model sha256:%s", info.Name, info.Version, hash)
+	return fmt.Sprintf("built-in %s %s %s -l %s model sha256:%s", info.Name, info.Version, info.Language, o.ModelCode, hash)
 }
 
 // yieldingOCR is tompouce read with a Yield: after each line it hands
@@ -103,12 +126,12 @@ func checkEngModel(data []byte) error {
 }
 
 // builtInOCRNote is the line under the language question and in
-// Preferences when the built-in OCR is the one reading: English
-// only, and what would read more (tesseract on the desktop; in the
-// browser, where the model comes from).
+// Preferences: which languages are listed, and what would read
+// more (on the desktop, a language's model data installed; in the
+// browser, where the English model comes from).
 func builtInOCRNote() string {
 	if inBrowser {
 		return T("The built-in OCR (tompouce) reads English only. Its English model is fetched the first time a scan is read and kept in the browser after that.")
 	}
-	return T("Without Tesseract installed, the built-in OCR (tompouce) reads English only: install Tesseract and its languages' data to read others.")
+	return T("Only the languages whose model data is installed on this computer are listed, besides English, which is built in: install a language's traineddata to read others. The Tesseract program itself is not needed.")
 }

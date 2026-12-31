@@ -8,6 +8,9 @@ import (
 	"context"
 	"image"
 	"image/color"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -21,15 +24,15 @@ import (
 // The built-in OCR is tompouce over the embedded English model: the
 // model is the tessdata_fast file its hash names (a changed embed
 // fails here, not in a reader's scan), the engine string the cache
-// keys on names the engine, its version and the model's hash, and a
-// page reads.
+// keys on names the engine, its version, the language and the
+// model's hash, and a page reads.
 func TestBuiltInOCR(t *testing.T) {
 	if err := checkEngModel(engModel); err != nil {
 		t.Errorf("the embedded model: %v", err)
 	}
 	ocr, engine, done := builtInOCR()
 	defer done()
-	want := "built-in tompouce " + tompouce.Version + " -l eng model sha256:" + engModelSHA256
+	want := "built-in tompouce " + tompouce.Version + " en -l eng model sha256:" + engModelSHA256
 	if engine != want {
 		t.Errorf("the engine string: %q, want %q", engine, want)
 	}
@@ -45,6 +48,67 @@ func TestBuiltInOCR(t *testing.T) {
 	}
 	if !strings.Contains(h, "ocr_page") {
 		t.Errorf("a blank page's hOCR: %q", h)
+	}
+	// the cache's key carries the model hash: the same page under
+	// another model is read anew, not served this model's reading
+	other := strings.Replace(engine, engModelSHA256, strings.Repeat("0", 64), 1)
+	if ocrKey(engine, img, 0, "") == ocrKey(other, img, 0, "") {
+		t.Error("the cache key does not tell two models apart")
+	}
+}
+
+// Desktop OCR discovers the model data installed here and reads it
+// with tompouce, no Tesseract program: the languages offered are
+// the installed models' (fas is fa) and built-in English, data
+// that is no language (osd, a script model) is not offered, a
+// language with no model has no OCR (never English in its place),
+// and English reads from the built-in model where none is
+// installed. The model files here are the embedded English one
+// under other names: what is checked is the wiring, not Persian.
+func TestOCRInstalledModels(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"fas.traineddata", "osd.traineddata", "script/Latin.traineddata"} {
+		if err := os.MkdirAll(filepath.Join(dir, filepath.Dir(name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), engModel, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	was := ocrModelDirs
+	ocrModelDirs = []string{dir}
+	t.Cleanup(func() { ocrModelDirs = was })
+
+	if langs := ocrLanguages(); !slices.Equal(langs, []string{"en", "fa"}) {
+		t.Errorf("the languages offered: %v, want [en fa]", langs)
+	}
+	ocr, engine, done := ocrEngine("fa")
+	if ocr == nil {
+		t.Fatal("fa, whose model is installed, has no OCR")
+	}
+	defer done()
+	want := "built-in tompouce " + tompouce.Version + " fa -l fas model sha256:" + engModelSHA256
+	if engine != want {
+		t.Errorf("the engine string: %q, want %q", engine, want)
+	}
+	if ocr, _, _ := ocrEngine("he"); ocr != nil {
+		t.Error("he, with no model installed, is read anyway (English in its place?)")
+	}
+	// English with no English model installed: the built-in one
+	ocr, engine, done = ocrEngine("en")
+	if ocr == nil || !strings.HasSuffix(engine, "model sha256:"+engModelSHA256) {
+		t.Errorf("English without an installed model: %v, %q", ocr != nil, engine)
+	}
+	done()
+	// and with nothing installed at all, English still, fa no longer
+	ocrModelDirs = []string{t.TempDir()}
+	if langs := ocrLanguages(); !slices.Equal(langs, []string{"en"}) {
+		t.Errorf("with nothing installed: %v, want [en]", langs)
+	}
+	if ocr, _, done := ocrEngine(""); ocr == nil {
+		t.Error("English with nothing installed has no OCR")
+	} else {
+		done()
 	}
 }
 

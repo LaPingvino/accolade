@@ -137,16 +137,13 @@ func setRevisionOrder(key string) error {
 }
 
 // showOCREngine says which OCR reads scanned pages, and in what
-// languages.
+// languages: the built-in one (tompouce), over the model data
+// installed here and its built-in English (in the browser, English
+// only).
 func (pd *PreferencesDialog) showOCREngine() {
 	pd.ocrAllButton.Hide()
-	version, langs, tesseract := ocrInstalled()
-	if !tesseract {
-		pd.ocrEngineLabel.SetText(T("Built-in (tompouce), English only"))
-		pd.ocrLanguagesLine.SetText(builtInOCRNote())
-		return
-	}
-	pd.ocrEngineLabel.SetText("Tesseract" + strings.TrimPrefix(version, "tesseract")) // its version line: "tesseract 5.5.0"
+	langs := ocrInstalled()
+	pd.ocrEngineLabel.SetText(T("Built-in (tompouce)"))
 	const shown = 10
 	var names []string
 	for i, l := range firstLanguages(langs, uiLanguage(), pd.settings.GetString("script-language")) {
@@ -159,8 +156,7 @@ func (pd *PreferencesDialog) showOCREngine() {
 		}
 		names = append(names, ocrLanguageLabel(l))
 	}
-	pd.ocrLanguagesLine.SetText(T("Reads %s", strings.Join(names, ", ")) + "\n" +
-		T("Only the languages whose data Tesseract has are listed: install more (tesseract-data-heb, …) to read others."))
+	pd.ocrLanguagesLine.SetText(T("Reads %s", strings.Join(names, ", ")) + "\n" + builtInOCRNote())
 }
 
 // firstLanguages are langs with those of first that are among them
@@ -185,7 +181,7 @@ func firstLanguages(langs []string, first ...string) []string {
 func (pd *PreferencesDialog) showOCRLanguages(langs []string) {
 	p := newLanguagePicker(langs, "")
 	p.says.Hide() // nothing is chosen here: only looked up
-	info := wrappedLabel(T("Tesseract reads %d languages here. Only the languages whose data Tesseract has are listed: install more (tesseract-data-heb, …) to read others.", len(langs)))
+	info := wrappedLabel(T("The built-in OCR (tompouce) reads %d languages here.", len(langs)) + " " + builtInOCRNote())
 	d := dialog.NewCustom(T("Languages OCR Reads"), T("Close"), container.NewBorder(info, nil, nil, nil, p), pd.host)
 	showDialogSized(pd.host, d, 460, 520)
 	pd.host.Canvas().Focus(p.filter)
@@ -194,6 +190,25 @@ func (pd *PreferencesDialog) showOCRLanguages(langs []string) {
 // showOCRCache puts the cache's size on its button (none: nothing to
 // clear).
 func (pd *PreferencesDialog) showOCRCache() {
+	if inBrowser && ocrBrowserCacheSize != nil {
+		// The browser's cache is its kept English model, in Cache
+		// Storage: asking how much it holds waits on promises, so
+		// the button fills in when the answer comes.
+		pd.ocrCacheButton.SetText(T("Clear OCR Cache (%s)", byteSize(0)))
+		pd.ocrCacheButton.Disable()
+		go func() {
+			n, kept := ocrBrowserCacheSize()
+			uiDo(func() {
+				pd.ocrCacheButton.SetText(T("Clear OCR Cache (%s)", byteSize(n)))
+				if kept && n > 0 {
+					pd.ocrCacheButton.Enable()
+				} else {
+					pd.ocrCacheButton.Disable()
+				}
+			})
+		}()
+		return
+	}
 	n := ocrCacheSize()
 	pd.ocrCacheButton.SetText(T("Clear OCR Cache (%s)", byteSize(n)))
 	if n == 0 || inBrowser {
@@ -205,6 +220,20 @@ func (pd *PreferencesDialog) showOCRCache() {
 
 // clearOCRCacheTapped empties the cache and shows it empty.
 func (pd *PreferencesDialog) clearOCRCacheTapped() {
+	if inBrowser && ocrBrowserCacheClear != nil {
+		pd.ocrCacheButton.Disable()
+		go func() {
+			err := ocrBrowserCacheClear()
+			_ = clearOCRCache() // the session's pages too
+			uiDo(func() {
+				if err != nil {
+					showErrorDialog(err, pd.host)
+				}
+				pd.showOCRCache()
+			})
+		}()
+		return
+	}
 	if err := clearOCRCache(); err != nil {
 		showErrorDialog(err, pd.host)
 	}
