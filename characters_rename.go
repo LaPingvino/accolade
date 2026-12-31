@@ -408,14 +408,15 @@ func renameEdit(before, after string, starts []string, edits []lineEdit, from, t
 // renameCharacter is renameCharacterIn the window.
 func (w *MainWindow) renameCharacter(key, name string, scope renameScope, known []string, also renameAlso) int {
 	if w.textEditor == nil {
-		return 0
+		return -1
 	}
 	return renameCharacterIn(w, key, name, scope, known, also)
 }
 
 // renameCharacterIn renames the character with key to name (scope) in
 // s's script as one undo step, the list, the learned notes and the
-// extras following; it reports how many places changed. known are the
+// extras following; it reports how many places in the body changed
+// (-1: nothing changed at all). known are the
 // character's spellings (renamePlacesIn); also, the blocks Rename
 // Everywhere takes in besides the body (renamePlaces). The window and
 // the terminal rename by it alike.
@@ -424,10 +425,16 @@ func renameCharacterIn(s session, key, name string, scope renameScope, known []s
 	newKey := charKey(name)
 	e, w := s.scriptEditor(), s.doc()
 	if e == nil || key == "" || newKey == "" {
-		return 0
+		return -1
 	}
 	before := e.Text()
 	edits := renamePlacesIn(before, w.markdown, w.sceneStarts(), key, name, scope, known).edits(also)
+	// a place already written as the new name (a case-only rename of a
+	// cue in capitals) is not a change: not counted, no empty undo step
+	rsBefore := []rune(before)
+	edits = slices.DeleteFunc(edits, func(ed lineEdit) bool {
+		return string(rsBefore[ed.start:ed.end]) == ed.text
+	})
 	// the list: the entry renamed, or for Merge put into the other's
 	k := charBlock(w.markdown)
 	list := k.list(before)
@@ -467,7 +474,7 @@ func renameCharacterIn(s session, key, name string, scope renameScope, known []s
 		}
 	}
 	if len(edits) == 0 && len(blocks) == 0 {
-		return 0
+		return -1 // nothing stood to change
 	}
 	w.followNumbersIn(before, true) // the extras in line with the text before
 	fwd := slices.Clone(edits)

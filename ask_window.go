@@ -148,28 +148,36 @@ func (a windowAsker) askForm(f askForm, done func([]askField)) {
 			}
 		}
 	}
-	d := dialog.NewForm(f.title, f.ok, T("Cancel"), items, func(ok bool) {
-		if !ok {
-			return
-		}
+	var d *dialog.FormDialog
+	submit := func() {
+		d.Hide()
 		fs := take()
 		if _, say := formProblem(fs); say != "" {
 			showErrorDialog(errors.New(say), w.fyneWindow)
 			return
 		}
 		done(fs)
-	}, w.fyneWindow)
-	asked.ok = func() {
-		d.Hide()
-		fs := take()
-		if _, say := formProblem(fs); say == "" {
-			done(fs)
-		}
 	}
+	// Enter in a text field takes the form, as its OK button does: a
+	// rename typed and entered must not sit there doing nothing.
+	for _, e := range asked.entries {
+		e.OnSubmitted = func(string) { submit() }
+	}
+	d = dialog.NewForm(f.title, f.ok, T("Cancel"), items, func(ok bool) {
+		if ok {
+			submit()
+		}
+	}, w.fyneWindow)
+	asked.ok = submit
 	asked.cancel = d.Hide
 	w.asked = asked
 	d.Show()
 	if first != nil {
 		w.fyneWindow.Canvas().Focus(first)
+		if e, ok := first.(*widget.Entry); ok && e.Text != "" {
+			// the value given (a character's name to rename) selected:
+			// typing replaces it instead of running into it
+			e.TypedShortcut(&fyne.ShortcutSelectAll{})
+		}
 	}
 }

@@ -3,6 +3,7 @@
 package main
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
@@ -68,8 +69,14 @@ func renameCharacterAs(s session, m *charModel, key, name string, scope renameSc
 	} else {
 		n = renameCharacterIn(s, key, name, scope, m.spellings(c), also)
 	}
-	if n == 0 && charKey(name) == key {
+	if n < 0 {
+		s.setStatus(T("%s is already written that way where the name stands", c.Name))
 		return false
+	}
+	if n == 0 && scope == renameEverywhere {
+		// only the list's entry changed (a character with no lines yet)
+		s.setStatus(T("%s renamed %s in the character list (one undo step)", c.Name, strings.TrimSpace(name)))
+		return true
 	}
 	s.setStatus(renameStatus(n, c.Name, strings.TrimSpace(name), scope == renameCues))
 	return true
@@ -92,7 +99,12 @@ func askRenameCharacter(s session, m *charModel, key string, done func(newKey st
 	if m.markdown {
 		what = T("%s stands in %s: each is renamed in its own case, in one undo step.", c.Name, TN(n, "%d place", "%d places"))
 	}
-	fields := []askField{{label: T("New name"), kind: askText, text: c.Name}, {kind: askNote, note: what}}
+	fields := []askField{{label: T("New name"), kind: askText, text: c.Name, check: func(s string) error {
+		if strings.TrimSpace(s) == "" {
+			return errors.New(T("the new name is empty"))
+		}
+		return nil
+	}}, {kind: askNote, note: what}}
 	notes, source := -1, -1
 	label := T("Also in")
 	if k := len(places.notes); k > 0 {
@@ -150,7 +162,12 @@ func askAliasCharacter(s session, m *charModel, key string, done func()) {
 	}
 	note := T("Another name the story or a cue has for %s: kept in the learned notes, read by the source pane and the reports.", c.Name)
 	askerOf(s).askForm(askForm{title: T("Add an Alias of %s", c.Name), ok: T("Add"), fields: []askField{
-		{label: T("Also called"), kind: askText, placeholder: T("Annie, Miss Kovač")}, {kind: askNote, note: note},
+		{label: T("Also called"), kind: askText, placeholder: T("Annie, Miss Kovač"), check: func(s string) error {
+			if strings.TrimSpace(s) == "" {
+				return errors.New(T("no other name given"))
+			}
+			return nil
+		}}, {kind: askNote, note: note},
 	}}, func(fs []askField) {
 		if addCharacterAlias(s, m, key, fs[0].text) && done != nil {
 			done()
@@ -208,6 +225,52 @@ func setNotCharacter(s session, m *charModel, key string, on bool) bool {
 	} else {
 		s.setStatus(T("%s is a character again", c.Name))
 	}
+	return true
+}
+
+// askRemoveCharacterEntry asks, and takes the character's entry out of
+// the list: their note and fields go, their cues and lines stay. The
+// way back from Add to the List (and from a note typed for a cue that
+// turns out not to be a character), one undo step.
+func askRemoveCharacterEntry(s session, m *charModel, key string, done func()) {
+	c, ok := m.charOf(key)
+	if !ok || c.Entry < 0 {
+		return
+	}
+	askerOf(s).askYesNo(T("Remove %s from the List?", c.Name),
+		T("Their note and fields go with the entry. Their cues and lines stay as written, and one Undo puts the entry back."),
+		T("Remove"), T("Keep"), false, func(an answer) {
+			if an == answerYes && removeCharacterEntry(s, m, key) && done != nil {
+				done()
+			}
+		})
+}
+
+// removeCharacterEntry takes the character's entry out of the list as
+// one undo step; it reports whether there was one.
+func removeCharacterEntry(s session, m *charModel, key string) bool {
+	c, ok := m.charOf(key)
+	if !ok || c.Entry < 0 {
+		return false
+	}
+	e := s.scriptEditor()
+	text := e.Text()
+	k := s.doc().charBlock()
+	list := k.list(text)
+	i := list.find(key)
+	if i < 0 {
+		return false
+	}
+	entries := append([]charEntry(nil), list.entries[:i]...)
+	entries = append(entries, list.entries[i+1:]...)
+	inside, _ := k.inside(text)
+	nu := list.inside(entries)
+	if nu == inside {
+		return false
+	}
+	start, end, block := k.with(text, nu)
+	e.Edit(func(b *buffer.Buffer) { replaceLeast(b, start, end, block) })
+	s.setStatus(T("%s is out of the character list (one undo step)", c.Name))
 	return true
 }
 

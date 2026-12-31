@@ -520,6 +520,11 @@ func (t *tuiSession) characterActions(key string) {
 			}
 		}})
 	}
+	if c.Entry >= 0 {
+		l.rows = append(l.rows, tuiRow{text: T("Remove from the List…"), act: func() {
+			askRemoveCharacterEntry(t, m, key, func() { t.characterActions(key) })
+		}})
+	}
 	l.esc = t.showCharacters
 	t.showList(l)
 }

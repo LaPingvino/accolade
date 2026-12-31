@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/test"
+	"fyne.io/fyne/v2/widget"
 
 	"github.com/LaPingvino/accolade/internal/editor/buffer"
 )
@@ -670,5 +672,90 @@ func TestCharactersInTheMiddle(t *testing.T) {
 	p.next("ANNA", 0)
 	if !w.scriptInMain() {
 		t.Error("the cue walked to in a script out of sight")
+	}
+}
+
+// The rename dialog as a writer uses it: the name given is selected, so
+// typing replaces it (not "HaleBEN"), and Enter takes the form. A
+// case-only rename changes nothing and says so, with no undo step; a
+// list-only character's rename says it was the list.
+func TestRenameDialogTyping(t *testing.T) {
+	w := charsWindow(t, charsScript)
+	p := w.charactersPane()
+	p.openChar("BEN")
+	p.askRename("BEN")
+	e := w.asked.entries[0]
+	if e.SelectedText() != "BEN" {
+		t.Fatalf("the name given is not selected: %q", e.SelectedText())
+	}
+	test.Type(e, "Hale")
+	if e.Text != "Hale" {
+		t.Fatalf("typing ran into the old name: %q", e.Text)
+	}
+	e.TypedKey(&fyne.KeyEvent{Name: fyne.KeyReturn})
+	if !strings.Contains(w.textEditor.Text(), "HALE (O.S.)") {
+		t.Fatalf("Enter did not rename:\n%s", w.textEditor.Text())
+	}
+	w.textEditor.Undo()
+	p.read()
+	steps := w.textEditor.UndoSteps()
+	p.rename("BEN", "Ben", renameEverywhere)
+	if w.textEditor.Text() != charsScript || w.textEditor.UndoSteps() != steps ||
+		!strings.Contains(w.statusText(), "already written that way") {
+		t.Errorf("case-only: steps %d, status %q", w.textEditor.UndoSteps()-steps, w.statusText())
+	}
+	p.rename("ZOE", "Mia", renameEverywhere)
+	if !strings.Contains(w.statusText(), "in the character list") || strings.Contains(w.statusText(), "0 places") {
+		t.Errorf("list-only status %q", w.statusText())
+	}
+}
+
+// Remove from the List: the entry (note and fields) goes as one undo
+// step, the cues stay; a list-only character goes from the pane, and
+// Undo brings both back. The action is offered exactly when an entry
+// exists.
+func TestRemoveFromList(t *testing.T) {
+	w := charsWindow(t, charsScript)
+	p := w.charactersPane()
+	labels := func(key string) string {
+		c, _ := p.charOf(key)
+		var out []string
+		for _, o := range p.actionButtons(c) {
+			if b, ok := o.(*widget.Button); ok {
+				out = append(out, b.Text)
+			}
+		}
+		return strings.Join(out, "|")
+	}
+	if !strings.Contains(labels("ANNA"), "Remove from the List…") || strings.Contains(labels("BEN"), "Remove from the List…") {
+		t.Errorf("actions ANNA %q BEN %q", labels("ANNA"), labels("BEN"))
+	}
+	if !removeCharacterEntry(w, p.model, "ANNA") {
+		t.Fatal("ANNA's entry not removed")
+	}
+	p.read()
+	if strings.Contains(w.textEditor.Text(), "the lead") || !strings.Contains(w.textEditor.Text(), "ANNA\nWho is it?") {
+		t.Errorf("entry or cues wrong:\n%s", w.textEditor.Text())
+	}
+	if c, ok := p.charOf("ANNA"); !ok || c.Entry >= 0 {
+		t.Errorf("ANNA after removal %+v", c)
+	}
+	w.textEditor.Undo()
+	p.read()
+	if w.textEditor.Text() != charsScript {
+		t.Error("Undo did not put the entry back")
+	}
+	// list-only: gone from the pane until Undo
+	if !removeCharacterEntry(w, p.model, "ZOE") {
+		t.Fatal("zoe's entry not removed")
+	}
+	p.read()
+	if _, ok := p.charOf("ZOE"); ok {
+		t.Error("zoe still listed")
+	}
+	w.textEditor.Undo()
+	p.read()
+	if _, ok := p.charOf("ZOE"); !ok {
+		t.Error("zoe not back after Undo")
 	}
 }

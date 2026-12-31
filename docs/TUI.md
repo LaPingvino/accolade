@@ -51,7 +51,7 @@ or for no command, and fails TestTUIMarks if it is not marked at all.
   `:swap` (the breakdown, schedule and numbers move along), Outline and
   Cards as lists, folding, Open Alone and its parts (tui_folds.go).
 - **Characters:** the list, Rename Everywhere, Merge Into, Add Alias,
-  Not a Character, cues, scenes, a character's note.
+  Not a Character, Remove from the List, cues, scenes, a character's note.
 - **Format and language:** script format, Script Language…, the
   languages and formats of new scripts, scene numbers (Number, Lock,
   Unlock, Renumber, Omit, Restore), the settings the exports print with.

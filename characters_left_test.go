@@ -52,7 +52,7 @@ func strip(w *MainWindow, r image.Rectangle) []byte {
 // field lies out of sight, does not reach it.
 func TestCharactersScrollEdge(t *testing.T) {
 	w, _ := scriptWindow(t, charsScript)
-	w.fyneWindow.Resize(fyne.NewSize(380, 800))
+	w.fyneWindow.Resize(fyne.NewSize(380, 820))
 	w.onWindowWidth(380)
 	w.showPane("characters", false)
 	p := w.charactersPane()

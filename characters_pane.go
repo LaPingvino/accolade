@@ -675,6 +675,8 @@ func (p *charactersPane) actionButtons(c charInfo) []fyne.CanvasObject {
 	if p.model.markdown {
 		if c.Entry < 0 {
 			out = append(out, btn(T("Add to the List"), func() { p.addToList(c.Key) }))
+		} else {
+			out = append(out, btn(T("Remove from the List…"), func() { p.askRemove(c.Key) }))
 		}
 		return append(out, btn(T("Choose Photo…"), func() { p.choosePhoto(c.Key) }))
 	}
@@ -686,6 +688,8 @@ func (p *charactersPane) actionButtons(c charInfo) []fyne.CanvasObject {
 	}
 	if c.Entry < 0 {
 		out = append(out, btn(T("Add to the List"), func() { p.addToList(c.Key) }))
+	} else {
+		out = append(out, btn(T("Remove from the List…"), func() { p.askRemove(c.Key) }))
 	}
 	out = append(out, btn(T("Choose Photo…"), func() { p.choosePhoto(c.Key) }))
 	return out
@@ -897,6 +901,12 @@ func (p *charactersPane) addAlias(key, names string) {
 	if addCharacterAlias(p.w, p.model, key, names) {
 		p.read()
 	}
+}
+
+// askRemove asks, and takes the character's entry out of the list
+// (askRemoveCharacterEntry), the pane following.
+func (p *charactersPane) askRemove(key string) {
+	askRemoveCharacterEntry(p.w, p.model, key, p.read)
 }
 
 // setNot puts the name on the learned notes' not characters list or
