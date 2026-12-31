@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"syscall/js"
 	"time"
+	"unicode/utf8"
 )
 
 // The web version's watchdog (web/index.html): the app's main loop marks
@@ -52,7 +53,7 @@ func stateOf(app *Application) string {
 			peers = fmt.Sprintf("shared, %d peers, other version: %v", w.shared.peers, w.shared.other)
 		}
 		s += fmt.Sprintf("- file %q, %d runes, changed %v, keys %s (vim mode %v), format %s, language %q, %s, outline %v, notes %v, fullscreen %v\n",
-			name, len([]rune(w.textEditor.Text())), w.hasChanges, w.editorKeys(), mode,
+			name, utf8.RuneCountInString(w.textEditor.Text()), w.hasChanges, w.editorKeys(), mode,
 			w.scriptFormatKey(), w.language, peers, w.paneShown("outline"), w.paneShown("notes"), w.fyneWindow.FullScreen())
 	}
 	return s

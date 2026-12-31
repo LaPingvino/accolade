@@ -168,6 +168,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 
 - **:edit-together** — Collaboration > Edit Together
 - **:join-shared-script** `[link]` — Collaboration > Join a Shared Script
+- **:chat** `[message]` — Chat: talk with your co-writers while editing together (Collaboration > Chat)
 - **:table-read-follow-link** — A link for a TV or another screen: its Table Read follows yours, and it edits nothing (the script is shared first) (Collaboration > Copy the Follow Link) (screenplay)
 
 ### Edit
@@ -354,7 +355,6 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:production** — View > Production (screenplay)
 - **:references** — View > References (Markdown)
 - **:help-pane** — View > Help
-- **:chat** `[message]` — Chat: talk with your co-writers while editing together (View > Chat)
 - **:changes** — View > Changes
 - **:side-panes** — View > Side Panes
 - **:next-middle-tab** — View > Next Middle Tab

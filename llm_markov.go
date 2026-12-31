@@ -2,7 +2,10 @@
 
 package main
 
-import "strings"
+import (
+	"strings"
+	"sync"
+)
 
 // The stupid built-in: a word Markov chain trained on the
 // document itself, the fallback layer under the suggestions
@@ -50,6 +53,7 @@ func markovSequences(text, kind string) [][]markovToken {
 	lines := strings.Split(text, "\n")
 	head := 0 // the block's first line, for dialogue
 	for i, ln := range lines {
+		workYield() // training is long on a long script; in the browser it froze the page
 		trimmed := strings.TrimSpace(ln)
 		if trimmed == "" {
 			head = i + 1
@@ -101,21 +105,46 @@ func markovContinuation(text, prefix string, maxWords int) string {
 	return markovContinuationIn("", text, "", prefix, "", maxWords)
 }
 
-// markovContinuationIn continues prefix, conditioned on everything
-// before it: context is the writing before the unfinished line (the
-// previous lines, the speaker's cue, the sentence before), kind the
-// element being continued, seed extra text to learn from (the seed
-// file). The longest stretch of preceding words the document knows —
-// up to five, backing off to fewer — decides the next word, scored by
-// how often it followed that stretch, longer stretches counting far
-// more; the best-scoring word wins, stably. A half-written last word
-// is completed from what follows the words before it, not from the
-// dictionary at large. "" when the document knows nothing here — no
-// suggestion beats a random one.
-func markovContinuationIn(seed, text, context, prefix, kind string, maxWords int) string {
-	if maxWords <= 0 {
-		maxWords = 12
+// markovTable is a trained chain: successors[context][word] =
+// count for contexts of 1..5 words (a sequence's start is the
+// context "", sentence beginnings), surface the word as first
+// written, total the words learned from.
+type markovTable struct {
+	succ    map[string]map[string]int
+	surface map[string]string
+	total   int
+}
+
+// The last trained table, cached by (seed, text, kind):
+// rebuilding the order-5 table on every 400 ms pause made long
+// scripts pay for the whole document each time the writer
+// stopped typing. One entry is enough — the ghost asks about
+// one document at a time — and the table is immutable once
+// built, so handing it out under the lock is safe.
+var markovTableCache = struct {
+	sync.Mutex
+	seed, text, kind string
+	table            *markovTable
+}{}
+
+func markovTableFor(seed, text, kind string) *markovTable {
+	markovTableCache.Lock()
+	if markovTableCache.table != nil && markovTableCache.seed == seed &&
+		markovTableCache.text == text && markovTableCache.kind == kind {
+		table := markovTableCache.table
+		markovTableCache.Unlock()
+		return table
 	}
+	markovTableCache.Unlock()
+	table := markovTrain(seed, text, kind) // outside the lock: it yields, and a second ask must not queue behind it
+	markovTableCache.Lock()
+	markovTableCache.seed, markovTableCache.text, markovTableCache.kind = seed, text, kind
+	markovTableCache.table = table
+	markovTableCache.Unlock()
+	return table
+}
+
+func markovTrain(seed, text, kind string) *markovTable {
 	seqs := append(markovSequences(seed, ""), markovSequences(text, kind)...)
 	total := 0
 	for _, seq := range seqs {
@@ -131,24 +160,23 @@ func markovContinuationIn(seed, text, context, prefix, kind string, maxWords int
 			total += len(seq)
 		}
 	}
-	if total < 12 {
-		return ""
-	}
-	// successors[context][word] = count, for contexts of 1..5 words;
-	// a sequence's start is the context "" (sentence beginnings)
 	const order = 5
-	succ := map[string]map[string]int{}
-	surface := map[string]string{}
+	table := &markovTable{
+		succ:    map[string]map[string]int{},
+		surface: map[string]string{},
+		total:   total,
+	}
 	add := func(ctx, word string) {
-		if succ[ctx] == nil {
-			succ[ctx] = map[string]int{}
+		if table.succ[ctx] == nil {
+			table.succ[ctx] = map[string]int{}
 		}
-		succ[ctx][word]++
+		table.succ[ctx][word]++
 	}
 	for _, seq := range seqs {
+		workYield()
 		for i, tok := range seq {
-			if surface[tok.key] == "" {
-				surface[tok.key] = tok.surface
+			if table.surface[tok.key] == "" {
+				table.surface[tok.key] = tok.surface
 			}
 			if i == 0 {
 				add("", tok.key)
@@ -162,6 +190,55 @@ func markovContinuationIn(seed, text, context, prefix, kind string, maxWords int
 			}
 		}
 	}
+	return table
+}
+
+// markovRemainder is what completing a half-written word adds:
+// surface with its leading/trailing punctuation stripped (the
+// writer typed neither), minus the part already written,
+// matched rune by rune through case folding — İ folds to two
+// runes, so slicing the surface by the partial's rune count
+// both garbled and could panic. ok is false when the partial
+// cuts inside a rune's folding, and the caller picks another
+// word.
+func markovRemainder(surface, partial string) (string, bool) {
+	core := []rune(strings.Trim(surface, ".,!?;:\"'()[]{}<>«»“”‘’—–-…"))
+	folded := ""
+	for i, r := range core {
+		if folded == partial {
+			return string(core[i:]), true
+		}
+		folded += strings.ToLower(string(r))
+		if !strings.HasPrefix(partial, folded) {
+			return "", false
+		}
+	}
+	if folded == partial {
+		return "", true // the word is whole already; nothing to add
+	}
+	return "", false
+}
+
+// markovContinuationIn continues prefix, conditioned on everything
+// before it: context is the writing before the unfinished line (the
+// previous lines, the speaker's cue, the sentence before), kind the
+// element being continued, seed extra text to learn from (the seed
+// file). The longest stretch of preceding words the document knows —
+// up to five, backing off to fewer — decides the next word, scored by
+// how often it followed that stretch, longer stretches counting far
+// more; the best-scoring word wins, stably. A half-written last word
+// is completed from what follows the words before it, not from the
+// dictionary at large. "" when the document knows nothing here — no
+// suggestion beats a random one.
+func markovContinuationIn(seed, text, context, prefix, kind string, maxWords int) string {
+	if maxWords <= 0 {
+		maxWords = 12
+	}
+	table := markovTableFor(seed, text, kind)
+	if table.total < 12 {
+		return ""
+	}
+	succ, surface := table.succ, table.surface
 	// the words conditioning the continuation: context's last words,
 	// then the prefix's whole words; a half-written last word is
 	// completed, not conditioned on
@@ -190,16 +267,19 @@ func markovContinuationIn(seed, text, context, prefix, kind string, maxWords int
 	// its first word, decides
 	// sentence beginnings count only at a sentence's beginning:
 	// otherwise a common first word would outvote the sentence
-	atStart := len(pw) == 0
-	if toks := markovTokens(context); len(pw) == 0 && len(toks) > 0 {
+	atStart := true
+	if len(pw) > 0 {
+		atStart = pw[len(pw)-1].end
+	} else if toks := markovTokens(context); len(toks) > 0 && partial == "" {
 		atStart = toks[len(toks)-1].end
 	}
+	const order = 5
 	var out []string
 	score := func(cond []string, partial string) map[string]int {
 		scores := map[string]int{}
 		weight := 1
 		for n := 0; n <= order && n <= len(cond); n++ {
-			if n == 0 && !atStart && len(out) == 0 {
+			if n == 0 && !atStart {
 				weight *= 16
 				continue
 			}
@@ -223,20 +303,31 @@ func markovContinuationIn(seed, text, context, prefix, kind string, maxWords int
 		}
 		return best
 	}
+	excluded := map[string]bool{}
 	for len(out) < maxWords {
-		word := pick(score(cond, partial))
+		scores := score(cond, partial)
+		for word := range excluded {
+			delete(scores, word)
+		}
+		word := pick(scores)
 		if word == "" {
 			break
 		}
 		if partial != "" {
 			// only the rest of the half-written word is new
-			out = append(out, string([]rune(surface[word])[len([]rune(partial)):]))
+			rest, ok := markovRemainder(surface[word], partial)
+			if !ok {
+				excluded[word] = true
+				continue
+			}
+			out = append(out, rest)
 			partial, completed = "", true
 		} else {
 			out = append(out, surface[word])
 		}
 		cond = append(cond, word)
-		if strings.ContainsAny(surface[word], ".!?…") && len(out) >= 3 {
+		atStart = strings.ContainsAny(surface[word], ".!?…")
+		if atStart && len(out) >= 3 {
 			break // a thought's end
 		}
 	}

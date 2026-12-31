@@ -140,4 +140,73 @@ func TestChatPaneAutoOpenAndName(t *testing.T) {
 		msgs := chatMessages(b)
 		return len(msgs) == 1 && msgs[0].name == "Ann"
 	})
+	// editing the name and clicking straight to Message…
+	// (no Enter in the name field) keeps the new name, and
+	// it signs the message (Agy, 642b955)
+	a.chat.name.SetText("Annie")
+	a.chat.entry.SetText("hello again")
+	a.chat.entry.OnSubmitted("hello again")
+	if got := a.settings.GetString("your-name"); got != "Annie" {
+		t.Errorf("setting after send %q, want Annie", got)
+	}
+	a.chatPane().refresh()
+	if a.chat.name.Text != "Annie" {
+		t.Errorf("pane name after refresh %q, want Annie", a.chat.name.Text)
+	}
+	waitFor(t, "b has Annie's message", func() bool {
+		msgs := chatMessages(b)
+		return len(msgs) == 2 && msgs[1].name == "Annie"
+	})
+}
+
+// Clicking away from chat must not strand it (Joop): Chat is on
+// the Collaboration menu and ribbon, in View's Panes, and its
+// button badges the unread count while the pane is away.
+func TestChatDiscoverableAndBadged(t *testing.T) {
+	homes := homesOf("view.chat")
+	for _, want := range []string{"Collaboration > Chat", "View > Chat"} {
+		found := false
+		for _, h := range homes {
+			if h == want {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("homesOf(view.chat) = %v, want %q among them", homes, want)
+		}
+	}
+	ribbonTabs := map[string]bool{}
+	for _, tab := range commands().ribbon {
+		for _, g := range tab.groups {
+			for _, h := range append(append([]home{}, g.homes...), g.more...) {
+				if h.id == "view.chat" {
+					ribbonTabs[tab.title] = true
+				}
+			}
+		}
+	}
+	for _, want := range []string{"Collaboration", "View", "Session"} {
+		if !ribbonTabs[want] {
+			t.Errorf("view.chat not on the %s ribbon tab (tabs: %v)", want, ribbonTabs)
+		}
+	}
+	a, b, _ := sharedPair(t, "INT. BARN - DAY\n\nAnna waits.\n")
+	connect(t, a, b)
+	a.togglePane("chat") // clicked away
+	if a.paneInSight("chat") {
+		t.Fatal("chat still in sight after toggling away")
+	}
+	if err := sendChat(b, "over here"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "a's Chat button badges one unread", func() bool {
+		return a.chatRibbonLabel() == "Chat (1)"
+	})
+	a.togglePane("chat") // the way back
+	if !a.paneInSight("chat") {
+		t.Fatal("chat did not come back")
+	}
+	waitFor(t, "badge clears in sight", func() bool {
+		return a.chatRibbonLabel() == "Chat"
+	})
 }

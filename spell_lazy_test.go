@@ -207,3 +207,51 @@ func TestSpellPageCleanStretch(t *testing.T) {
 		t.Fatalf("clean stretch page=%d more=%v, want 0/true", len(page), more)
 	}
 }
+
+// The viewport scans synchronously inside spellEnsure, before
+// any background goroutine: a one-chunk document is complete
+// on return with no scan running (the 0.43.2 race storm —
+// background redraws racing editor construction), and the
+// background notify is gated off in tests.
+func TestSpellEnsureViewportSyncAndNotifyGate(t *testing.T) {
+	if spellDictForDocument("en") == nil {
+		t.Skip("no en dictionary installed here; CI has hunspell")
+	}
+	var b strings.Builder
+	for i := 0; i < 10; i++ {
+		b.WriteString("The keeper wathces the sea.\n")
+	}
+	notified := 0
+	c := &spellScanCache{}
+	if !c.spellEnsure(b.String(), 1, false, "en", func() { notified++ }, 0, 9) {
+		t.Fatal("spellEnsure with a dictionary returned false")
+	}
+	if !c.spellComplete() {
+		t.Error("one-chunk document not complete on return")
+	}
+	c.mu.Lock()
+	scanning := c.scanning
+	c.mu.Unlock()
+	if scanning {
+		t.Error("background scan spawned for a complete document")
+	}
+	if len(c.spellKnown()) == 0 {
+		t.Error("viewport issues not found synchronously")
+	}
+	// notify gate: background chunks finish without calling it
+	d := parseSpellDict("en", "5\nthe\nkeeper\nwatches\nsea\nand\n")
+	var lines []string
+	for i := 0; i < 600; i++ {
+		lines = append(lines, "The keeper wathces the sea.")
+	}
+	c2 := lazyCache(lines, d)
+	c2.gen = 1
+	c2.notify = func() { notified++ }
+	c2.spellStartBackground(1)
+	if !c2.spellWaitComplete(30 * time.Second) {
+		t.Fatal("background scan did not complete")
+	}
+	if notified != 0 {
+		t.Errorf("background notify called %d times with the gate off", notified)
+	}
+}

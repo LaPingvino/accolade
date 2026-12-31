@@ -160,7 +160,8 @@ func dockPanes() []*dockPane {
 			}},
 		// chat with the co-writers (collab_chat.go)
 		{id: "chat", slot: dockBottom, width: 280, focusOnShow: true,
-			cmd:   &command{label: "Chat", ex: "chat", tip: "Chat: talk with your co-writers while editing together", icon: theme.MailComposeIcon},
+			cmd: &command{label: "Chat", ex: "chat", tip: "Chat: talk with your co-writers while editing together", icon: theme.MailComposeIcon,
+				ribbonLabelFor: (*MainWindow).chatRibbonLabel},
 			box:   func(w *MainWindow) fyne.CanvasObject { return w.chatPane().box },
 			focus: func(w *MainWindow) fyne.Focusable { return w.chatPane().entry },
 			shown: func(w *MainWindow) { w.chatPane().refresh() }},
@@ -224,11 +225,12 @@ func dockHomes() []home {
 // large, the other panes and Side Panes small (moving a pane: its tab's
 // menu, the View menu, the palette). Changes is Collaboration's (with
 // Edit Together: what the others changed), so the View tab stays within
-// a desktop's width.
+// a desktop's width. Chat is here and on Collaboration and Session:
+// clicking away from it must never strand it (Joop, 2026-12-31).
 func dockRibbonHomes() []home {
 	var homes []home
 	for i, p := range dockPanes() {
-		if p.id == "changes" || p.id == "chat" { // Chat is the Session tab one, as Changes is Collaboration one
+		if p.id == "changes" { // Changes is Collaboration's one
 			continue
 		}
 		if i < 2 {

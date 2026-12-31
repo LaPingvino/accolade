@@ -62,13 +62,17 @@ func (w *MainWindow) spellEnsure() bool {
 		return false
 	}
 	text := w.textEditor.Text()
+	line, _ := w.textEditor.Buffer().Position(w.textEditor.CursorOffset())
 	return w.spell.spellEnsure(text, w.textEditor.Buffer().Rev(), w.markdown, w.docLanguage, func() {
-		uiDo(func() {
+		// one queued redraw, however many chunks finished: each
+		// is a full relayout, and a hidden tab's queue of them
+		// froze the page on return
+		w.spellRedraw.do(uiDo, func() {
 			if w.textEditor != nil {
 				w.textEditor.RedrawMarks()
 			}
 		})
-	})
+	}, max(line-80, 0), line+80)
 }
 
 // spellIssues are the unknown words around the cursor (the

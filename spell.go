@@ -552,6 +552,7 @@ func spellScanLines(lines []string, from, to int, st spellLineState, d *spellDic
 	var issues []spellIssue
 	inFence, inFront := st.fence, st.front
 	for li := from; li < to && li < len(lines); li++ {
+		workYield() // a chunk is long in the browser; the page draws between lines
 		line := lines[li]
 		trimmed := strings.TrimSpace(line)
 		if markdown {

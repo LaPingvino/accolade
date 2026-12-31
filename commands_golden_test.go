@@ -356,11 +356,15 @@ func TestCommandsGolden(t *testing.T) {
 	}
 }
 
-// chatMoves: View's Chat pane before Changes (collab_chat.go).
+// chatMoves: View's Chat pane before Changes, and Chat on the
+// Collaboration menu after Join (collab_chat.go: clicking away
+// must not strand it).
 func chatMoves(name, golden string) string {
 	if strings.HasPrefix(name, "menu-") {
-		return strings.Replace(golden, "  Changes [Primary+Shift+H]\n",
+		golden = strings.Replace(golden, "  Changes [Primary+Shift+H]\n",
 			"  Chat\n  Changes [Primary+Shift+H]\n", 1)
+		golden = strings.Replace(golden, "  Join a Shared Script…\n",
+			"  Join a Shared Script…\n  Chat\n", 1)
 	}
 	return golden
 }

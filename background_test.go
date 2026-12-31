@@ -5,6 +5,7 @@ package main
 import (
 	"cmp"
 	"slices"
+	"testing"
 	"time"
 )
 
@@ -38,5 +39,28 @@ func heldDebounce(burst func()) {
 		if f, ok := h.f[slot]; ok {
 			f()
 		}
+	}
+}
+
+// A burst of redraw requests queues one call, not one apiece:
+// the hidden tab's queue of full relayouts froze the page on
+// return (spell chunks, chat catch-up).
+func TestCoalescedCall(t *testing.T) {
+	var c coalescedCall
+	var queued []func()
+	run := func(f func()) { queued = append(queued, f) }
+	ran := 0
+	for i := 0; i < 5; i++ {
+		c.do(run, func() { ran++ })
+	}
+	if len(queued) != 1 {
+		t.Fatalf("queued %d calls, want 1", len(queued))
+	}
+	queued[0]()
+	if ran != 1 {
+		t.Fatalf("ran %d, want 1", ran)
+	}
+	if !c.do(run, func() { ran++ }) || len(queued) != 2 {
+		t.Fatal("after draining, the next call should queue again")
 	}
 }

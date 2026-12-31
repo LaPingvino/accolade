@@ -1125,7 +1125,7 @@ func newRegistry() *registry {
 			sep(), at("versions.style"), at("versions.editHistory"),
 		}},
 		{title: "Collaboration", homes: []home{
-			at("file.share"), at("file.join"), at("tableread.followLink"),
+			at("file.share"), at("file.join"), at("view.chat"), at("tableread.followLink"),
 		}},
 		{title: "View", homes: append(append([]home{
 			at("view.preview"), at("view.tableRead"), at("view.foldHere"), at("view.foldSections"),
@@ -1476,7 +1476,7 @@ var ribbonLabels = map[string]string{
 }
 
 // panesMore are the View tab's panes kept under the Panes group's More.
-var panesMore = []string{"view.production", "view.help", "view.dock", "view.importNotes"}
+var panesMore = []string{"view.production", "view.help", "view.dock", "view.importNotes", "view.characters"} // Characters keeps its contextual tab and the View menu; Chat took its room (Joop: no way back to chat)
 
 // ribbonLayout is the ribbon: the tabs follow the menus (File, Write for
 // Format, Edit, Adaptation, Production, Collaboration, View); "elements",
@@ -1612,7 +1612,7 @@ func ribbonLayout() []ribbonTab {
 			{title: "Options", homes: []home{at("versions.style"), at("versions.editHistory"), at("view.stages")}},
 		}},
 		{title: "Collaboration", groups: []ribbonGroup{
-			{title: "Together", homes: []home{big("file.share"), at("file.join"), at("view.changes")}},
+			{title: "Together", homes: []home{big("file.share"), at("file.join"), at("view.chat"), at("view.changes")}},
 			// the script read aloud, a TV following (tableread_tab.go)
 			{title: "Table Read", homes: []home{big("view.tableRead"), at("tableread.followLink")}},
 		}},
@@ -1622,7 +1622,7 @@ func ribbonLayout() []ribbonTab {
 			// Import Notes (the Fix-Up tab's) and Side Panes under its More: room
 			// for Open Alone
 			{title: "Panes", homes: slices.DeleteFunc(dockRibbonHomes(), func(h home) bool { return slices.Contains(panesMore, h.id) }),
-				more: []home{at("view.production"), at("view.help"), at("view.importNotes"), at("view.dock"), at("view.paneMiddle"), at("view.paneSide"), at("view.paneTop"), at("view.paneBottom"), at("view.midNext"), at("view.midPrev")}},
+				more: []home{at("view.characters"), at("view.production"), at("view.help"), at("view.importNotes"), at("view.dock"), at("view.paneMiddle"), at("view.paneSide"), at("view.paneTop"), at("view.paneBottom"), at("view.midNext"), at("view.midPrev")}},
 			// what the window shows; its look (the preferences changed while working: ribbon_settings.go)
 			// (line numbers and the status bar, set once, under its More: room for Open Alone)
 			{title: "Show", homes: []home{big("view.preview"), at("view.statistics"), at("view.timelineStrip")},

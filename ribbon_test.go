@@ -226,6 +226,23 @@ func ribbonMoves(name, golden string) string {
 					"## Settings\n", 1)
 		}
 	}
+	// Chat on Collaboration's Together and in View's Panes, Characters
+	// behind Panes' More for the room (collab_chat.go: no way back to
+	// chat was the bug)
+	if strings.HasSuffix(name, "-collaboration") {
+		golden = strings.Replace(golden, "  S Changes icon=",
+			"  S Chat icon=foreground_mail-compose.svg name=Chat\n  S Changes icon=", 1)
+	}
+	if strings.HasSuffix(name, "-view") {
+		golden = strings.Replace(golden, "  S Characters icon=foreground_account.svg name=Characters\n", "", 1)
+		if strings.HasPrefix(name, "markdown") {
+			golden = strings.Replace(golden, "  S References icon=foreground_document.svg name=References\n",
+				"  S References icon=foreground_document.svg name=References\n  S Chat icon=foreground_mail-compose.svg name=Chat\n", 1)
+		} else {
+			golden = strings.Replace(golden, "  S Source icon=foreground_source.svg name=Source\n",
+				"  S Source icon=foreground_source.svg name=Source\n  S Chat icon=foreground_mail-compose.svg name=Chat\n", 1)
+		}
+	}
 	// Typewriter Scrolling (ribbon_settings.go): an icon beside Fullscreen
 	// in View's Window group
 	if strings.HasSuffix(name, "-view") {

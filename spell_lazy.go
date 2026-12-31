@@ -9,8 +9,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/LaPingvino/inquire/pace"
 )
 
 // Lazy spell-check (Joop, 2026-12-30: ":spell has a tendency to
@@ -32,6 +30,15 @@ const (
 	spellChunkLines = 120 // lines per scan chunk
 	spellPageSize   = 50  // list rows shown at a time
 )
+
+// spellBackgroundNotify: a finished background chunk asks the
+// owner to redraw. The tests turn it off (like
+// llmAutoLookupModels): under Fyne's test driver the redraw runs
+// inline on the scan goroutine, racing the editor still being
+// constructed — 127 MB of races on CI where hunspell is
+// installed (Agy, 0.43.2). The scan itself still runs; the
+// tests read the cache directly.
+var spellBackgroundNotify = true
 
 // spellScanCache is one window's/terminal's scan state.
 type spellScanCache struct {
@@ -71,10 +78,13 @@ type spellSuggestEntry struct {
 }
 
 // spellEnsure makes the cache describe text at rev, setting up
-// (split, exemptions, chunk table — no word scan) when the
-// identity changed, and starts the background scan. It reports
-// whether a dictionary is there at all.
-func (c *spellScanCache) spellEnsure(text string, rev uint64, markdown bool, docLang string, notify func()) bool {
+// (split, exemptions, chunk table) when the identity changed.
+// The viewport's lines [from, to] scan synchronously, before
+// the background scan starts: a document of one chunk is then
+// complete without a goroutine ever spawning, and the first
+// underlines never wait on one. It reports whether a
+// dictionary is there at all.
+func (c *spellScanCache) spellEnsure(text string, rev uint64, markdown bool, docLang string, notify func(), from, to int) bool {
 	if !spellEnabled() {
 		return false
 	}
@@ -120,6 +130,7 @@ func (c *spellScanCache) spellEnsure(text string, rev uint64, markdown bool, doc
 	c.gen++
 	gen := c.gen
 	c.mu.Unlock()
+	c.spellScanRange(from, to) // the viewport, now, on this goroutine
 	c.spellStartBackground(gen)
 	return true
 }
@@ -201,8 +212,8 @@ func (c *spellScanCache) spellStartBackground(gen int) {
 			c.mu.Unlock()
 			if !done {
 				c.spellScanChunk(i)
-				pace.Yield()
-				if notify != nil {
+				workYield()
+				if notify != nil && spellBackgroundNotify {
 					notify()
 				}
 			}

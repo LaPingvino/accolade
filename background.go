@@ -223,3 +223,38 @@ func inBackground[T any](work func() T, done func(T)) {
 		uiDo(func() { done(r) })
 	}()
 }
+
+// workYield gives the page back during long background work:
+// pace.Yield visible, one unclamped event-loop turn hidden —
+// a hidden tab clamps time.Sleep to a second, then a minute,
+// so sleep-paced work crawls there and its queued UI work
+// floods in on return, freezing the page it comes back to
+// (Joop: web frequently freezes after coming back).
+func workYield() {
+	if pageHidden() {
+		browserTurn()
+		return
+	}
+	pace.Yield()
+}
+
+// coalescedCall collapses a burst of requests into the one
+// already queued: background chunks each asking for a redraw
+// queued a full relayout apiece, and the queue drained on
+// return to a hidden tab as a freeze. The queued call reads
+// current state when it runs, so dropping the rest loses
+// nothing.
+type coalescedCall struct{ pending atomic.Bool }
+
+// do queues f through run (uiDo) unless one is already queued;
+// it reports whether this call queued.
+func (c *coalescedCall) do(run func(func()), f func()) bool {
+	if !c.pending.CompareAndSwap(false, true) {
+		return false
+	}
+	run(func() {
+		c.pending.Store(false)
+		f()
+	})
+	return true
+}

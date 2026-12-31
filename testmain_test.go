@@ -19,7 +19,8 @@ import (
 // revision tests were written for it.
 func TestMain(m *testing.M) {
 	pickerKinds = false
-	llmAutoLookupModels = false // no network from the tests (the lookup is tested against a local server)
+	llmAutoLookupModels = false   // no network from the tests (the lookup is tested against a local server)
+	spellBackgroundNotify = false // no redraw from the scan goroutine: inline under the test driver, it races editor construction
 	// the pages not laid out as one types: every edit would lay them out
 	// at once (debounceAtOnce); printed_pages_test.go's switch it on
 	countPrintedPages = false

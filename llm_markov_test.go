@@ -56,3 +56,69 @@ func TestMarkovPrecedingContext(t *testing.T) {
 		t.Errorf("unknown got %q, want nothing", got)
 	}
 }
+
+// A half-written word whose written form carries punctuation
+// completes to the word's rest, not a slice through the quote;
+// case folding that changes rune counts (İ) neither garbles
+// nor panics (Agy, 642b955).
+func TestMarkovHalfWordPunctuationAndFolding(t *testing.T) {
+	text := strings.Repeat(`She opens the "door" and waits by the lamp in silence. `+
+		`He opens the "door" and waits by the window in silence. `, 4)
+	got := markovContinuation(text, "She opens the do", 6)
+	if !strings.HasPrefix(got, "or") || strings.HasPrefix(got, "oor") {
+		t.Errorf("quoted partial got %q, want or… (door)", got)
+	}
+	if rest, ok := markovRemainder(`"door"`, "do"); !ok || rest != "or" {
+		t.Errorf("remainder = %q, %v; want or, true", rest, ok)
+	}
+	if rest, ok := markovRemainder("İstanbul", "i"); !ok || rest != "stanbul" {
+		t.Errorf("İ remainder = %q, %v; want stanbul, true", rest, ok)
+	}
+	if _, ok := markovRemainder("İstanbul", "i̇s"); ok {
+		t.Error("partial longer in runes than the folding should not match")
+	}
+	if _, ok := markovRemainder("door", "doorway"); ok {
+		t.Error("partial longer than the word should not match")
+	}
+}
+
+// Sentence starters stay out mid-sentence, even after the
+// first suggested word; after a sentence ends they may come.
+func TestMarkovSentenceStartersGated(t *testing.T) {
+	// dawn ends its line with no full stop: the next sentence's
+	// starter must not follow it mid-thought, even though it is
+	// not the first suggested word
+	text := strings.Repeat("The keeper waits by the lamp in the quiet house\n"+
+		"Mara opens the door and smiles at dawn\n", 6)
+	got := markovContinuation(text, "Mara opens the door and smiles", 8)
+	if !strings.Contains(got, "dawn") {
+		t.Fatalf("got %q, want dawn", got)
+	}
+	if strings.Contains(got, "keeper") {
+		t.Errorf("starter leaked after dawn: %q", got)
+	}
+	// after a full stop in the prefix, a starter is welcome
+	text = strings.Repeat("The keeper waits. The keeper watches. "+
+		"Mara opens the door and smiles at dawn. ", 4)
+	got = markovContinuation(text, "It rained hard. ", 8)
+	if !strings.Contains(got, "keeper") {
+		t.Errorf("after sentence end got %q, want a keeper sentence", got)
+	}
+}
+
+// The trained table is cached by (seed, text, kind): the same
+// document reuses it, a changed one retrains.
+func TestMarkovTableCached(t *testing.T) {
+	text := strings.Repeat("The keeper opens the door and waits by the lamp. ", 4)
+	a := markovTableFor("", text, "")
+	b := markovTableFor("", text, "")
+	if a != b {
+		t.Error("same document retrained")
+	}
+	if c := markovTableFor("", text+" The rain falls.", ""); c == a {
+		t.Error("changed document reused the table")
+	}
+	if d := markovTableFor("", text, "dialogue"); d == a {
+		t.Error("different kind reused the table")
+	}
+}

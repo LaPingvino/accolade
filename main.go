@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"runtime/debug"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -283,19 +284,41 @@ const awayPause = 2 * time.Minute
 // pauseWhenAway lets go of the peers of shared scripts while the page is
 // hidden a while, and finds them again when it is back.
 func (app *Application) pauseWhenAway() {
+	// away/back arrive on their own goroutines, and back fires
+	// for focus as well as visibility: a generation keeps a
+	// pause queued before the return from landing after it
+	var mu sync.Mutex
 	var timer *time.Timer
+	gen := 0
 	onPresence(func() {
+		mu.Lock()
+		gen++
+		g := gen
+		if timer != nil {
+			timer.Stop()
+		}
 		timer = time.AfterFunc(awayPause, func() {
 			uiDo(func() {
+				mu.Lock()
+				stale := g != gen
+				mu.Unlock()
+				if stale {
+					return
+				}
 				for _, w := range app.windows {
 					w.pauseSharing()
 				}
 			})
 		})
+		mu.Unlock()
 	}, func() {
+		mu.Lock()
+		gen++
 		if timer != nil {
 			timer.Stop()
+			timer = nil
 		}
+		mu.Unlock()
 		uiDo(func() {
 			for _, w := range app.windows {
 				w.resumeSharing()

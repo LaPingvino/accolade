@@ -179,7 +179,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Fold All (Sections Only) | `view.foldSections` |  |  |  | V L | :fold-sections |
 | Headings Only | `view.headingsOnly` |  |  |  |  | :headings-only |
 | Unfold All | `view.unfoldAll` |  |  |  | V U | :unfold-all |
-| Open Alone | `view.openAlone` | Ctrl+Alt+Enter, Ctrl+Alt+Enter | Cmd+Option+Enter, Cmd+Option+Enter | Ctrl+Alt+Enter, Ctrl+Alt+Enter | V E | :open-alone |
+| Open Alone | `view.openAlone` | Ctrl+Alt+Enter, Ctrl+Alt+Enter | Cmd+Option+Enter, Cmd+Option+Enter | Ctrl+Alt+Enter, Ctrl+Alt+Enter | V A | :open-alone |
 | Zoom In a Level | `view.zoomIn` |  |  |  |  | :zoom-in-level |
 | Zoom Out a Level | `view.zoomOut` | Ctrl+Shift+Alt+Enter, Ctrl+Shift+Alt+Enter | Cmd+Shift+Option+Enter, Cmd+Shift+Option+Enter | Ctrl+Shift+Alt+Enter, Ctrl+Shift+Alt+Enter |  | :zoom-out-level |
 | Show All | `view.showAll` |  |  |  |  | :show-all |
@@ -189,7 +189,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Hide Title Page | `view.hideTitlePage` |  |  |  | V I | :hide-title-page |
 | Timeline Strip | `view.timelineStrip` |  |  |  | V R | :timeline-strip |
 | Statistics… | `view.statistics` |  |  |  | V T | :statistics |
-| Fullscreen | `view.fullscreen` | Ctrl+Shift+F, F11, Alt+Enter, Alt+Enter | Cmd+Shift+F, F11, Option+Enter, Option+Enter | Ctrl+Shift+F, F11, Alt+Enter, Alt+Enter | V 1 | :fullscreen |
+| Fullscreen | `view.fullscreen` | Ctrl+Shift+F, F11, Alt+Enter, Alt+Enter | Cmd+Shift+F, F11, Option+Enter, Option+Enter | Ctrl+Shift+F, F11, Alt+Enter, Alt+Enter | V E | :fullscreen |
 | Document Type | `view.documentType` |  |  |  |  | :document-type |
 | Menus… | `view.menu` |  |  |  |  | :menus |
 | Next Pane | `view.nextPane` | F6 | F6 | F6 |  | :next-pane |
@@ -218,14 +218,14 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Outline | `view.outline` | Ctrl+Shift+O | Cmd+Shift+O | Ctrl+Shift+O | V O | :outline |
 | Notes | `view.notes` |  |  |  | V N | :notes |
 | Import Notes | `view.importNotes` |  |  |  |  | :import-notes |
-| Characters | `view.characters` |  |  |  | V C | :characters |
-| Cards | `view.cards` | Ctrl+Shift+D | Cmd+Shift+D | Ctrl+Shift+D | V A | :cards |
+| Characters | `view.characters` |  |  |  |  | :characters |
+| Cards | `view.cards` | Ctrl+Shift+D | Cmd+Shift+D | Ctrl+Shift+D | V C | :cards |
 | Source | `view.source` |  |  |  | A S | :source |
 | Production | `view.production` |  |  |  | P P | :production |
 | References | `view.references` |  |  |  |  | :references |
 | Help | `view.help` |  |  |  |  | :help-pane |
-| Chat | `view.chat` |  |  |  |  | :chat |
-| Changes | `view.changes` | Ctrl+Shift+H | Cmd+Shift+H | Ctrl+Shift+H | C C | :changes |
+| Chat | `view.chat` |  |  |  | C C | :chat |
+| Changes | `view.changes` | Ctrl+Shift+H | Cmd+Shift+H | Ctrl+Shift+H | C H | :changes |
 | Side Panes | `view.dock` |  |  |  |  | :side-panes |
 | Move Pane to Top | `view.paneTop` |  |  |  |  | :move-pane-top |
 | Move Pane to Bottom | `view.paneBottom` |  |  |  |  | :move-pane-bottom |
@@ -268,9 +268,9 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Cheat Sheets | `help.cheats` |  |  |  |  | :cheat-sheet |
 | Online Help | `help.online` |  |  |  |  | :online-help |
 | Report a Problem… | `help.report` |  |  |  |  | :report-problem |
-| Theme | `set.theme` |  |  |  | V H | :theme |
+| Theme | `set.theme` |  |  |  | V M | :theme |
 | Larger Text | `set.textLarger` | Ctrl+=, Ctrl++ | Cmd+=, Cmd++ | Ctrl+=, Ctrl++ | V G | :larger-text |
-| Smaller Text | `set.textSmaller` | Ctrl+- | Cmd+- | Ctrl+- | V M | :smaller-text |
+| Smaller Text | `set.textSmaller` | Ctrl+- | Cmd+- | Ctrl+- | V X | :smaller-text |
 | Line Numbers | `set.lineNumbers` |  |  |  |  | :line-numbers |
 | Status Bar | `set.statusBar` |  |  |  |  | :status-bar |
 | Ribbon | `set.ribbon` |  |  |  | V B | :ribbon |
@@ -280,7 +280,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | CONTINUED Where a Scene Breaks | `set.continueds` |  |  |  | G C | :continued-where-scene-breaks |
 | Typewriter Scrolling | `set.typewriter` |  |  |  | V Y | :typewriter-scrolling |
 | Editor Keys | `set.editorKeys` |  |  |  | E K | :editor-keys |
-| Font | `set.font` |  |  |  | V 2 | :font |
+| Font | `set.font` |  |  |  | V 1 | :font |
 | Language for New Scripts | `set.newLanguage` |  |  |  | F G | :language-for-new-scripts |
 | Script's Language for New Scripts by Default | `set.defaultLanguage` |  |  |  |  | :scripts-language-for-new-scripts-by-default |
 | Toolbar | `set.toolbar` |  |  |  |  | :toolbar |

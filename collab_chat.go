@@ -238,13 +238,11 @@ func newChatPanel(w *MainWindow) *chatPanel {
 	}
 	p.name = widget.NewEntry()
 	p.name.SetPlaceHolder(T("Your name"))
-	p.name.OnSubmitted = func(text string) {
-		setYourName(w, text)
-		w.setStatus(T("You are %s to the others", w.yourName()))
-	}
+	p.name.OnSubmitted = func(string) { p.syncName() }
 	p.entry = widget.NewEntry()
 	p.entry.SetPlaceHolder(T("Message…"))
 	p.entry.OnSubmitted = func(text string) {
+		p.syncName() // edited name, clicked straight here: it counts, and signs this message
 		if err := sendChat(w, text); err != nil {
 			w.setStatus(err.Error())
 			return
@@ -261,6 +259,18 @@ func newChatPanel(w *MainWindow) *chatPanel {
 	p.box = border(top, bottom, nil, nil, container.NewStack(p.list, p.none))
 	p.refresh()
 	return p
+}
+
+// syncName saves the name field into the canonical setting
+// (Preferences > General > Your name). Enter in the field and
+// sending a message both sync: clicking straight to Message…
+// used to lose the edited name on the next refresh.
+func (p *chatPanel) syncName() {
+	if p.name.Text == p.w.yourName() {
+		return
+	}
+	setYourName(p.w, p.name.Text)
+	p.w.setStatus(T("You are %s to the others", p.w.yourName()))
 }
 
 // refresh brings the pane up to date; in sight, nothing is unread.
@@ -310,15 +320,31 @@ func (w *MainWindow) chatPane() *chatPanel {
 	return w.chat
 }
 
+// chatRibbonLabel is the Chat button's label, badged with the
+// unread count while the pane is away: "Chat (3)".
+func (w *MainWindow) chatRibbonLabel() string {
+	if s := w.shared; s != nil && s.chatUnread > 0 && !w.paneInSight("chat") {
+		return T("Chat (%d)", s.chatUnread)
+	}
+	return T("Chat")
+}
+
 // chatChanged: the chat changed (a peer's message, or this side's).
+// Coalesced through a short debounce: a catch-up burst on
+// returning to a hidden tab rebuilt the ribbon and the pane
+// per message, freezing the page; the one refresh that runs
+// reads the latest state.
 func (w *MainWindow) chatChanged() {
-	if w.chat != nil && w.paneShown("chat") {
-		w.chat.refresh()
-		return
-	}
-	if s := w.shared; s != nil && s.chatUnread > 0 {
-		w.setStatus(TN(s.chatUnread, "%d new chat message (View > Chat)", "%d new chat messages (View > Chat)"))
-	}
+	w.debounce(&w.chatTimer, 80*time.Millisecond, func() {
+		w.ribbonRefresh() // the Chat button's unread badge
+		if w.chat != nil && w.paneShown("chat") {
+			w.chat.refresh()
+			return
+		}
+		if s := w.shared; s != nil && s.chatUnread > 0 {
+			w.setStatus(TN(s.chatUnread, "%d new chat message (Collaboration > Chat)", "%d new chat messages (Collaboration > Chat)"))
+		}
+	})
 }
 
 // The terminal's chat: :chat lists the messages (a page at a time,

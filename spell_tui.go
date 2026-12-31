@@ -17,12 +17,20 @@ import (
 // :languagetool for the explicit check. Headless-safe: nothing
 // here needs a window, and a missing dictionary accuses nobody.
 
-// spellEnsure sets the lazy scan up (spell_lazy.go).
+// spellEnsure sets the lazy scan up (spell_lazy.go), the
+// cursor's neighbourhood scanned now.
 func (t *tuiSession) spellEnsure() bool {
+	line, _ := t.ed.Buffer().Position(t.ed.CursorOffset())
+	return t.spellEnsureRange(max(line-80, 0), line+80)
+}
+
+// spellEnsureRange is spellEnsure with lines [from, to] as the
+// viewport scanned synchronously.
+func (t *tuiSession) spellEnsureRange(from, to int) bool {
 	text := t.ed.Text()
 	return t.spell.spellEnsure(text, t.ed.Buffer().Rev(), t.markdown, t.docLanguage, func() {
 		t.uiRun(func() {}) // wake the terminal to redraw with new underlines
-	})
+	}, from, to)
 }
 
 // spellIssues are the unknown words found so far.
@@ -37,10 +45,10 @@ func (t *tuiSession) spellIssues() []spellIssue {
 // for drawing: that range is scanned now (bounded), the rest
 // fills in behind it.
 func (t *tuiSession) spellSpansIn(from, to int) [][2]int {
-	if !t.spellEnsure() {
+	if !t.spellEnsureRange(from, to) {
 		return nil
 	}
-	t.spell.spellScanRange(from, to)
+	t.spell.spellScanRange(from, to) // already set up: this range now
 	issues, starts := t.spell.spellKnownIn(from, to)
 	var spans [][2]int
 	for _, is := range issues {
