@@ -74,7 +74,10 @@ or for no command, and fails TestTUIMarks if it is not marked at all.
   (tui_tableread.go): the pick, narrator and tints.
 - **Together:** Edit Together (Share, or Share and record as sent out),
   Join, the links, Follow and Stop Following, Leave; the info row says
-  who is here and where. The sent-out hand-off (collab_handoff.go,
+  who is here and where. The chat (collab_chat.go) opens in the side
+  pane on sharing or joining (`:chat` there on a wide terminal, full
+  screen on a narrow one; `:chat <text>` sends, Enter on your own
+  message deletes it). The sent-out hand-off (collab_handoff.go,
   0.27.0) reaches the terminal as a status line naming
   `:record-as-sent-out`, which opens Record as Sent Out… with the peer
   and the snapshot they saved filled in. Saves and exports through `:w`,
@@ -129,7 +132,7 @@ When the terminal fits the script's columns, a rule and `tuiSideMin`
 a list shows beside the script (`tuiLayoutOf`); narrower, the lists
 open full screen. The kinds (`sideKinds`) are the dock's ids where the
 dock has the pane — outline, cards, notes, importNotes, characters,
-source — and revision, versions, compare; `:side kind` opens one in
+source, chat — and revision, versions, compare; `:side kind` opens one in
 either front end (the window shows its dock pane). They are the
 full-screen lists, made by the same functions. The pane follows the
 cursor (`tuiList.here`, marked ▸), is made again once typing pauses

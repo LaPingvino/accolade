@@ -13,6 +13,7 @@ import (
 
 	"fyne.io/fyne/v2/test"
 	"github.com/gdamore/tcell/v2"
+	"github.com/mattn/go-runewidth"
 
 	"github.com/LaPingvino/accolade/internal/collab"
 )
@@ -327,8 +328,11 @@ func TestTUITogetherWithoutApp(t *testing.T) {
 	}
 }
 
-// Chat in the terminal: :chat <text> sends to the window, :chat lists,
-// Enter on your own message deletes it.
+// Chat in the terminal: joining opens it beside the script (the side
+// pane), :chat <text> sends to the window, a peer's message shows in
+// the pane wrapped and read, Enter on your own message there deletes
+// it and keeps the pane's keyboard, :side off and a message is unread
+// until :chat opens the pane again; narrow, :chat is the full list.
 func TestTUIChat(t *testing.T) {
 	noTrackers(t)
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
@@ -345,16 +349,61 @@ func TestTUIChat(t *testing.T) {
 	ts := m.t
 	connectSessions(t, a.shared.session, ts.shared.session)
 	waitFor(t, "the terminal has the script", func() bool { return ts.ed.Text() == tuiTogetherScript })
+	waitFor(t, "the chat pane beside the script", func() bool {
+		return ts.side != nil && ts.side.kind.id == "chat" && paneHas(s, "Chat")
+	})
 	tuiType(m, "<Esc>chat lamp scene first?<Enter>")
 	waitFor(t, "the window has the message", func() bool { return len(chatMessages(a)) == 1 })
-	if err := sendChat(a, "yes"); err != nil {
+	waitFor(t, "the pane has it too", func() bool { return paneHas(s, "lamp scene") })
+	if err := sendChat(a, "yes, and the loft scene after that, with the lamp lit"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "the peer's message in the pane", func() bool { return paneHas(s, "loft") })
+	if ts.shared.chatUnread != 0 {
+		t.Errorf("unread with the pane in sight %d", ts.shared.chatUnread)
+	}
+	for _, r := range ts.side.base.rows { // wrapped to the pane, not cut off
+		if w := runewidth.StringWidth(r.text); w > ts.sideCols {
+			t.Errorf("a chat row %d wide in a %d pane: %q", w, ts.sideCols, r.text)
+		}
+	}
+	// Enter on your own message in the pane deletes it, keyboard stays
+	tuiType(m, "<F6>")
+	for i, r := range ts.side.base.rows {
+		if strings.Contains(r.text, "lamp scene") {
+			ts.side.base.at = i
+		}
+	}
+	tuiType(m, "<Enter>")
+	waitFor(t, "the window without it", func() bool { return len(chatMessages(a)) == 1 })
+	waitFor(t, "the pane without it", func() bool { return !paneHas(s, "lamp scene") })
+	if ts.side == nil || !ts.side.focus {
+		t.Error("deleting in the pane: the keyboard left it")
+	}
+	tuiType(m, "<Esc><Esc>side off<Enter>")
+	waitFor(t, "the pane away", func() bool { return ts.side == nil })
+	if err := sendChat(a, "again"); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, "the terminal is told", func() bool { return strings.Contains(ts.status, "new chat message") })
-	tuiType(m, "<Esc>chat<Enter>")
-	tuiOnScreen(t, s, "lamp scene first?")
-	tuiOnScreen(t, s, "yes")
+	if ts.shared.chatUnread != 1 {
+		t.Errorf("unread with no pane %d, want 1", ts.shared.chatUnread)
+	}
+	tuiType(m, "<Esc>chat<Enter>") // wide: beside the script again, not full screen
+	waitFor(t, "the pane again", func() bool {
+		return ts.list == nil && ts.side != nil && ts.side.kind.id == "chat" && paneHas(s, "again")
+	})
 	if ts.shared.chatUnread != 0 {
 		t.Errorf("unread after :chat %d", ts.shared.chatUnread)
 	}
+	// narrow: the full list; wide again: the pane back in sight
+	s.SetSize(80, 24)
+	ts.wake()
+	waitFor(t, "too narrow for the pane", func() bool { return !ts.sideFits })
+	tuiType(m, "<Esc>chat<Enter>")
+	waitFor(t, "the full chat list", func() bool { return ts.list != nil && ts.list.title == T("Chat") })
+	tuiType(m, "<Esc>")
+	s.SetSize(140, 24)
+	ts.wake()
+	waitFor(t, "the pane back", func() bool { return ts.sideFits && paneHas(s, "again") })
 }

@@ -127,6 +127,9 @@ func (t *tuiSession) hereLine() int { return editorCursorLine(t.ed) }
 func (t *tuiSession) followTo(line int) { t.goToLine(line) }
 
 func (t *tuiSession) sharingStarted(bool) {
+	if k, ok := sideKindOf("chat"); ok { // chat beside the script from the start, as the window's pane;
+		_ = t.openSide(k, false) // a narrow terminal keeps it out of sight until it widens
+	}
 	if s := t.shared; s != nil && s.followOnly {
 		t.setStatus(T("Following only: your cursor goes where the others write, and nothing here is sent to them"))
 		t.hereShown("")

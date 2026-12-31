@@ -137,7 +137,7 @@ func exWindowCommands() []*exCmd {
 			desc: T("Make the cursor's line an element: :element action, :el character…"), group: exGroupWriting, keywords: "format"},
 		{name: "heading", usage: "[0-6]", arg: argHeading, ranged: true, run: (*MainWindow).exHeading,
 			desc: T("A Markdown line's heading level (0: normal text); without one, the picker"), group: exGroupWriting},
-		{name: "side", usage: "[outline|cards|notes|import-notes|revision|characters|versions|compare|source|off]", arg: argSide, run: (*MainWindow).exSide,
+		{name: "side", usage: "[outline|cards|notes|import-notes|revision|characters|versions|compare|source|chat|off]", arg: argSide, run: (*MainWindow).exSide,
 			desc: T("A list beside the script: the outline, the cards, the notes … ; off takes it away. Without one, from the script to the pane and back (F6)"), group: exGroupFiles, keywords: "pane dock panel"},
 
 		// production and structure (ex_production.go): scenes by their

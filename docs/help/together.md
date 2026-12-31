@@ -46,7 +46,7 @@ In the window, the offer appears on the notice row above the status bar (**Recor
 
 ## Chat
 
-Sharing or joining opens the **Chat** pane beside the script (View > Chat, or Session > Chat; `:chat` in a terminal, `:chat <text>` sends). Talk there while you write: messages reach everyone with the link, including follow-only viewers, who can chat even though they cannot edit. Your name in the pane is the same setting as Preferences > General > Your name — change it in either place and the others see it at once. Tap your own message to delete it (a peer who already has it keeps their copy until the deletion reaches them). The history is kept on each participant's device with the shared script's state, so rejoining with the same link brings it back; it is never written into the script, its bundle or an export, so sending a bundle to a producer does not leak it.
+Sharing or joining opens the **Chat** pane beside the script (View > Chat, or Session > Chat; in a terminal `:chat` — beside the script in its side pane on a wide terminal, full screen on a narrow one — and `:chat <text>` sends). Talk there while you write: messages reach everyone with the link, including follow-only viewers, who can chat even though they cannot edit. Your name in the pane is the same setting as Preferences > General > Your name — change it in either place and the others see it at once. Tap your own message to delete it (a peer who already has it keeps their copy until the deletion reaches them). The history is kept on each participant's device with the shared script's state, so rejoining with the same link brings it back; it is never written into the script, its bundle or an export, so sending a bundle to a producer does not leak it.
 
 ## Undo
 

@@ -211,7 +211,7 @@ func TestTUISideKinds(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]string{"outline": "1. INT. BARN", "cards": "2. EXT. FIELD", "notes": "more rain", "revision": "more rain",
-		"characters": "ANNA", "versions": "First", "compare": "First", "source": "No source yet", "importNotes": ""}
+		"characters": "ANNA", "versions": "First", "compare": "First", "source": "No source yet", "chat": "Not editing together", "importNotes": ""}
 	for _, k := range sideKinds() {
 		tuiType(m, "<Esc>side "+sideName(k.id)+"<Enter>")
 		if ts.side == nil || ts.side.kind.id != k.id {

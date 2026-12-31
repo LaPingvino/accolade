@@ -348,8 +348,10 @@ func (w *MainWindow) chatChanged() {
 }
 
 // The terminal's chat: :chat lists the messages (a page at a time,
-// newest last), :chat <text> sends. Enter on your own message in the
-// list deletes it.
+// newest last) — beside the script in the side pane on a wide
+// terminal (:side chat, tui_side.go), full screen on a narrow one —
+// and :chat <text> sends. Enter on your own message in the list
+// deletes it. Sharing or joining opens the pane (tui_collab.go).
 
 func (t *tuiSession) chatArg(arg string) error {
 	if arg = strings.TrimSpace(arg); arg != "" {
@@ -362,38 +364,73 @@ func (t *tuiSession) chatArg(arg string) error {
 	return t.showChatList()
 }
 
+// chatSideShown is the chat in sight in the side pane.
+func (t *tuiSession) chatSideShown() bool {
+	sd := t.sideShown()
+	return sd != nil && sd.kind.id == "chat"
+}
+
+// showChatSide is the side pane's chat: the list, or why there is
+// none yet (the pane can be opened before sharing).
+func (t *tuiSession) showChatSide() {
+	if t.shared == nil {
+		l := &tuiList{title: T("Chat"), keys: T("Enter on your own message deletes it · :chat <text> sends")}
+		l.rows = tuiWrapRows(T("Not editing together: share the script first (Collaboration > Edit Together…)"), t.listCols())
+		t.showList(l)
+		return
+	}
+	_ = t.showChatList()
+}
+
 func (t *tuiSession) showChatList() error {
 	if t.shared == nil {
 		return errors.New(T("Not editing together: share the script first (Collaboration > Edit Together…)"))
 	}
-	chatLooked(t)
+	if !t.sideBuilding || t.sideFits { // made for a pane out of sight: still unread
+		chatLooked(t)
+	}
 	msgs := chatMessages(t)
 	if len(msgs) > chatShown {
 		msgs = msgs[len(msgs)-chatShown:]
 	}
 	l := &tuiList{title: T("Chat"), keys: T("Enter on your own message deletes it · :chat <text> sends")}
 	if len(msgs) == 0 {
-		l.rows = append(l.rows, tuiRow{text: T("No messages yet. Only people with the link can read this chat; it is kept on each participant's device, never in the script or its bundle.")})
+		l.rows = tuiWrapRows(T("No messages yet. Only people with the link can read this chat; it is kept on each participant's device, never in the script or its bundle."), t.listCols())
 	}
 	for _, m := range msgs {
 		m := m
-		row := tuiRow{text: chatLine(m)}
+		rows := tuiWrapRows(chatLine(m), t.listCols()) // wrapped to the pane, or the screen
 		if m.own {
-			row.act = func() {
-				deleteChat(t, m.key)
-				t.setStatus(T("Message deleted"))
-				_ = t.showChatList()
+			for i := range rows {
+				rows[i].act = func() {
+					at := -1
+					if t.chatSideShown() {
+						at = t.side.list().at // the pane keeps its row and the keyboard
+					}
+					deleteChat(t, m.key)
+					t.setStatus(T("Message deleted"))
+					_ = t.showChatList()
+					if at >= 0 && t.side != nil && t.side.base != nil {
+						t.side.base.at = min(at, len(t.side.base.rows)-1)
+					}
+				}
 			}
 		}
-		l.rows = append(l.rows, row)
+		l.rows = append(l.rows, rows...)
 	}
 	l.at = len(l.rows) - 1
 	t.showList(l)
 	return nil
 }
 
-// chatChanged: a peer's message came; say so unless the list is open.
+// chatChanged: a peer's message came; the pane in sight shows it at
+// once (nothing unread), else say so unless the list is open.
 func (t *tuiSession) chatChanged() {
+	if t.chatSideShown() {
+		t.buildSide()
+		chatLooked(t)
+		return
+	}
 	if t.list != nil && t.list.title == T("Chat") {
 		_ = t.showChatList()
 		return

@@ -20,7 +20,7 @@ import (
 // a terminal wide enough for a pane beside it (tuiSideLayout) shows one
 // of the lists there — the outline, the cards, the notes, the import
 // notes, the Revision tab's items, the characters, the versions and
-// Compare, the source — the same lists the terminal shows full screen,
+// Compare, the source, the chat — the same lists the terminal shows full screen,
 // made by the same functions. The pane follows the cursor (the current
 // scene, item or character marked ▸, the source's passage that the
 // cursor's part adapts), takes the keyboard with F6 (Escape or F6 gives
@@ -48,6 +48,9 @@ type sideKind struct {
 	// static: made from the versions, not the text (rebuilt when shown
 	// again, not as the text changes)
 	static bool
+	// rewrap: its rows are wrapped to the pane's width (the source,
+	// the chat), so a width change makes it again
+	rewrap bool
 	show   func(t *tuiSession)
 }
 
@@ -72,7 +75,8 @@ func sideKinds() []sideKind {
 		{id: "characters", cmd: "view.characters", show: (*tuiSession).showCharacters},
 		{id: "versions", cmd: "file.drafts", static: true, show: versions(false)},
 		{id: "compare", cmd: "collab.compare", static: true, show: versions(true)},
-		{id: "source", cmd: "view.source", show: (*tuiSession).showSourceList},
+		{id: "source", cmd: "view.source", rewrap: true, show: (*tuiSession).showSourceList},
+		{id: "chat", cmd: "view.chat", static: true, rewrap: true, show: (*tuiSession).showChatSide},
 	}
 }
 
@@ -245,7 +249,10 @@ func (t *tuiSession) followSide() {
 	if sd == nil {
 		return
 	}
-	if sd.base == nil || sd.cols != t.sideCols && sd.kind.id == "source" {
+	if sd.kind.id == "chat" { // in sight beside the script: nothing unread
+		chatLooked(t)
+	}
+	if sd.base == nil || sd.cols != t.sideCols && sd.kind.rewrap {
 		t.buildSide()
 		return
 	}
