@@ -6,11 +6,11 @@ package main
 
 import (
 	"fmt"
+	"github.com/LaPingvino/inquire/pdfparse"
 	"github.com/LaPingvino/inquire/pdfread"
 	"os"
 	"path/filepath"
 	"reflect"
-	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -69,9 +69,24 @@ func pdfPrint(t *testing.T, path string) (pages [][]pdfread.PageLine, sizes []st
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, _ := os.ReadFile(path)
-	for _, m := range regexp.MustCompile(`/MediaBox\s*\[([^\]]*)\]`).FindAllSubmatch(b, -1) {
-		sizes = append(sizes, strings.Join(strings.Fields(string(m[1])), " "))
+	f, r, err := pdfparse.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	for i := 1; i <= r.NumPage(); i++ {
+		box := r.Page(i).MediaBox()
+		if box.Len() != 4 {
+			t.Fatalf("page %d MediaBox %v, want four numbers", i, box)
+		}
+		var parts []string
+		for j := range 4 {
+			parts = append(parts, fmt.Sprintf("%g", box.Index(j).Float64()))
+		}
+		sizes = append(sizes, strings.Join(parts, " "))
+	}
+	if len(sizes) != len(pages) {
+		t.Fatalf("%d page sizes for %d pages", len(sizes), len(pages))
 	}
 	return pages, sizes
 }

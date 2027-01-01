@@ -137,8 +137,8 @@ Made from Lexington's own list, so none is missing. `-i` and `-o` default to sta
 
 ### Reading PDFs and scans: OCR, import notes, pages
 
-- `-ocr string` — A PDF's pages without a text layer (a scan): auto reads them with OCR (tesseract if it is installed, else the built-in one, English only); redo reads a scan's own text layer again with OCR too (a poor OCR's, made with the scan: slow, a few seconds a page); off leaves them out. (default "auto")
-- `-ocrlanguages` — List the languages OCR reads scans in (tesseract's installed ones); a script's language says which.
+- `-ocr string` — A PDF's pages without a text layer (a scan): auto reads them with OCR (the built-in tompouce, with the script language's installed traineddata model, else embedded English); redo reads a scan's own text layer again with OCR too (a poor OCR's, made with the scan: slow, a few seconds a page); off leaves them out. (default "auto")
+- `-ocrlanguages` — List the languages OCR reads scans in (the installed traineddata models, and the embedded English); a script's language says which.
 - `-importnotes` — Reading a PDF, write the readings it was in doubt about into the script as notes, each with what else it may be: [[import KIND: REASON — "READING" → "ALTERNATIVE"]] (a word in small capitals that may be a name, a paragraph a page break may have cut, a name a letter off another...). Off by default: the notes are for a program that lists them and applies the choice (Accolade); elsewhere they are clutter in the text.
 - `-doubts string` — The import notes (-importnotes) of a Fountain script: list lists them by group, numbered; numbers (3,7:2, :2 a note's second alternative) take those, and only those, and write the script (-dryrun: say what each would change).
 - `-pages` — Write the script's pages as CSV instead of the script: a PDF's as it prints them (page, label, revision, kind: title or omitted, marked lines, first line), any other's as -to pdf would (page, label, revision, kind: new for an A-page).
@@ -179,6 +179,7 @@ Made from Lexington's own list, so none is missing. `-i` and `-o` default to sta
 - `-sublength int` — With -timing and -to srt or vtt: the most characters a subtitle's line takes (default 42); longer lines are reported, never cut.
 - `-subspeed float` — With -timing and -to srt or vtt: the most characters a second a subtitle asks to be read at (default 17); faster ones are reported.
 - `-sdh` — With -timing: match the action lines too (subtitles for the deaf and hard of hearing: [a gull cries]).
+- `-changed` — With -timing and -to adr: put the lines the script has changed since they were shot on the sheet too, reason "line changed" (off by default: a transcription's slips would read as changes).
 
 <!-- /flags -->
 

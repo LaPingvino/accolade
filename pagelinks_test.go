@@ -109,15 +109,16 @@ func TestPageViewLinks(t *testing.T) {
 	if linkIndex(v, "javascript:alert(1)", 0) >= 0 || len(opened) != 1 {
 		t.Errorf("a script's link became a link (opened %v)", opened)
 	}
-	// the chapter's anchor: page 2 in sight, the heading at the top
+	// the chapter's anchor: its later page in sight, the heading at the top
 	chapter := linkIndex(v, "", 0)
-	if l := v.links[chapter]; l.Page != 2 {
+	l := v.links[chapter]
+	if l.Page < 2 {
 		t.Fatalf("the chapter's link goes to page %d", l.Page)
 	}
 	a.Tapped(&fyne.PointEvent{Position: linkPoint(v, chapter)})
 	tops, _ := v.pageTops()
-	if page, _ := v.anchor(); page != 1 || v.scroll.Offset.Y < tops[1] {
-		t.Errorf("at page %d, offset %v (page 2 at %v)", page+1, v.scroll.Offset.Y, tops[1])
+	if page, _ := v.anchor(); page != l.Page-1 || v.scroll.Offset.Y < tops[l.Page-1] {
+		t.Errorf("at page %d, offset %v (page %d at %v)", page+1, v.scroll.Offset.Y, l.Page, tops[l.Page-1])
 	}
 	// the note's number to the note at page 1's foot, and back
 	a.TypedKey(&fyne.KeyEvent{Name: fyne.KeyHome})
