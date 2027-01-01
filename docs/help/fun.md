@@ -20,7 +20,7 @@ Made from Accolade's own list of commands, so nothing is left out. In the app ea
 - Lay the scenes out as index cards, or on a timeline with a lane per character (Cards) — **Ctrl+Shift+D**
 - Colour the scenes and see the whole story as a strip over the page (Timeline Strip)
 - Meet everyone who speaks, and rename one everywhere at once (Characters)
-- Put a storyboard frame between the lines and draw it in Inkscape or Krita (Storyboard Frame)
+- Put a storyboard frame between the lines and draw it in Inkscape or Krita; View > Storyboard shows them all as a grid, a timeline, or one large (Storyboard Frame)
 - Pull another file into the script, as Highland does (Include File)
 - Fill the title page in as a form (Title Page) — **Ctrl+Shift+T**
 - Write the treatment or the novel next door in Markdown, footnotes and citations included (New Markdown Document)

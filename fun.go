@@ -65,7 +65,7 @@ var funLines = map[string][]funLine{
 		{run: "view.cards", also: []string{"cards."}, line: "Lay the scenes out as index cards, or on a timeline with a lane per character"},
 		{run: "view.timelineStrip", also: []string{"format.color"}, line: "Colour the scenes and see the whole story as a strip over the page"},
 		{run: "view.characters", also: []string{"chars.", "write.newCharacter"}, line: "Meet everyone who speaks, and rename one everywhere at once"},
-		{run: "write.storyboardFrame", also: []string{"write.newFrame", "write.editFrame", "file.importStoryboarder"}, line: "Put a storyboard frame between the lines and draw it in Inkscape or Krita"},
+		{run: "write.storyboardFrame", also: []string{"write.newFrame", "write.editFrame", "file.importStoryboarder", "view.storyboard"}, line: "Put a storyboard frame between the lines and draw it in Inkscape or Krita; View > Storyboard shows them all as a grid, a timeline, or one large"},
 		{run: "write.include", line: "Pull another file into the script, as Highland does"},
 		{run: "file.titlePage", also: []string{"titlepage."}, line: "Fill the title page in as a form"},
 		{run: "file.newMarkdown", also: []string{"md.", "view.references", "file.import", "file.importPandoc"},

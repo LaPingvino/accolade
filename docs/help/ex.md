@@ -352,6 +352,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:import-notes** — View > Import Notes (screenplay)
 - **:characters** — View > Characters
 - **:cards** — View > Cards (screenplay)
+- **:storyboard** — View > Storyboard (screenplay)
 - **:production** — View > Production (screenplay)
 - **:references** — View > References (Markdown)
 - **:help-pane** — View > Help
@@ -533,6 +534,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:table-read-narrator** — Headings and action read by one voice, marked NARRATOR (Table Read > Narrator Mode) (while the Table Read tab is there)
 - **:table-read-storyboard** — The scene's storyboard frames between its lines (Table Read > Show Storyboard Frames) (while the Table Read tab is there)
 - **:table-read-beside** — The storyboard's frames beside the lines they follow, each with its time (else between them) (Table Read > Storyboard Beside the Lines) (while the Table Read tab is there)
+- **:table-read-frames-only** — The scene's storyboard frames big, the reading lines hidden (Storyboard off hides the frames instead) (Table Read > Storyboard Frames Only) (while the Table Read tab is there)
 - **:table-read-tints** — Each actor's lines in a colour of their own (Table Read > Actor Tints) (while the Table Read tab is there)
 - **:table-read-fullscreen** — The Table Read filling the screen (in the browser, the page: cast it with Chrome's Cast…) (Table Read > Table Read Full Screen) (while the Table Read tab is there)
 - **:table-read-follow** `item` — The Table Read goes where they are reading (the script shared: who is here) (Table Read > Follow in the Table Read). Options: its menu's items (while the Table Read tab is there)

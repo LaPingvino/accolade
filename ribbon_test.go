@@ -234,11 +234,14 @@ func ribbonMoves(name, golden string) string {
 			"  S Chat icon=foreground_mail-compose.svg name=Chat\n  S Changes icon=", 1)
 	}
 	if strings.HasSuffix(name, "-view") {
-		golden = strings.Replace(golden, "  S Characters icon=foreground_account.svg name=Characters\n", "", 1)
 		if strings.HasPrefix(name, "markdown") {
+			// the flexing ribbon (ribbon_flex.go): a Markdown View tab
+			// has room, so Characters stays and Help and Side Panes
+			// are out of More at a desktop's width too
 			golden = strings.Replace(golden, "  S References icon=foreground_document.svg name=References\n",
-				"  S References icon=foreground_document.svg name=References\n  S Chat icon=foreground_mail-compose.svg name=Chat\n", 1)
+				"  S References icon=foreground_document.svg name=References\n  S Help icon=foreground_help.svg name=Help\n  S Chat icon=foreground_mail-compose.svg name=Chat\n  S Side Panes icon=foreground_dock.svg name=Side Panes\n", 1)
 		} else {
+			golden = strings.Replace(golden, "  S Characters icon=foreground_account.svg name=Characters\n", "", 1)
 			golden = strings.Replace(golden, "  S Source icon=foreground_source.svg name=Source\n",
 				"  S Source icon=foreground_source.svg name=Source\n  S Chat icon=foreground_mail-compose.svg name=Chat\n", 1)
 		}
@@ -251,6 +254,14 @@ func ribbonMoves(name, golden string) string {
 		// Ctrl+= and Ctrl+- for the text's size, in their names
 		golden = strings.Replace(golden, "name=Smaller Text\n", "name=Smaller Text (Ctrl+-)\n", 1)
 		golden = strings.Replace(golden, "name=Larger Text\n", "name=Larger Text (Ctrl+=)\n", 1)
+	}
+	// the flexing ribbon (ribbon_flex.go) at a desktop's 1000 px: a
+	// screenplay's File tab demotes its least important buttons, the
+	// New language/format pickers, into New's More (a wide window
+	// shows them; TestRibbonFlex)
+	if name == "screenplay-file" {
+		golden = strings.Replace(golden, "  S New in: English icon=foreground_language.svg name=Language for New Scripts\n", "", 1)
+		golden = strings.Replace(golden, "  S New as: Screenplay icon=foreground_document.svg name=Format for New Scripts\n", "", 1)
 	}
 	return golden
 }

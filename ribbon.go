@@ -175,6 +175,10 @@ type ribbonBar struct {
 	search   *topSearch
 	groupBox *fyne.Container // the groups of the tab chosen
 	groups   *wheelScroll
+	// flexCueL/R: the edge cues, chevrons at the groups' edges while
+	// more of the tab scrolls beyond them (ribbon_flex.go: what
+	// could not demote, unimportant later, grouped in More)
+	flexCueL, flexCueR *widget.Button
 	// the desktop's Quick row, under the groups (quick.go)
 	quickRow    *fyne.Container
 	quickRowBox *fyne.Container
@@ -200,7 +204,11 @@ type ribbonBar struct {
 	// fit again as it changes
 	blocksShown, blocksMax int
 	widthStep              int
-	phone                  bool
+	// flexOff/flexOn: the homes this build demoted into their group's
+	// More / promoted out of it to fit the window (ribbon_flex.go);
+	// flexTried: promotions that did not fit, not tried again
+	flexOff, flexOn, flexTried map[string]bool
+	phone                      bool
 
 	buttons  []*ribbonButton            // the groups' buttons, in order
 	elements map[string]*ribbonButton   // the element buttons, by element
@@ -243,13 +251,17 @@ func newRibbon(w *MainWindow) *ribbonBar {
 	r.menus.homeLabel = T("Menus")
 	r.groupBox = hbox()
 	r.groups = newWheelScroll(r.groupBox)
+	r.flexCueL = flexEdgeCue(r, -1)
+	r.flexCueR = flexEdgeCue(r, 1)
+	r.groups.OnScrolled = func(fyne.Position) { r.flexCues() }
 	r.quickRow = hbox()
 	r.quickRowBox = container.NewVBox(widget.NewSeparator(), container.NewHScroll(r.quickRow))
 	r.quickRowBox.Hide()
 	r.phone = w.narrow
 	r.buildEnd()
 	r.tabRow = container.New(rtlLayout(&tabRowLayout{r: r}), container.NewHScroll(r.tabBox), r.end.Container, r.switcher)
-	r.box = container.NewVBox(r.tabRow, widget.NewSeparator(), r.groups, r.quickRowBox)
+	r.box = container.NewVBox(r.tabRow, widget.NewSeparator(),
+		container.New(&flexCueLayout{r: r}, r.groups, r.flexCueL, r.flexCueR), r.quickRowBox)
 	return r
 }
 
@@ -580,14 +592,13 @@ func (r *ribbonBar) build() {
 	w := r.w
 	t, _ := tabOf(r.selected)
 	r.blocksMax = -1
+	r.flexOff, r.flexOn, r.flexTried = map[string]bool{}, map[string]bool{}, map[string]bool{}
 	r.buildGroups(t)
-	// a narrow window: fewer of the format's own buttons, till the tab
-	// fits or none is left (the group's ⋯ has them all, in sight)
-	if room := w.fyneWindow.Canvas().Size().Width - 2*theme.Padding(); !r.phone && room > 0 {
-		for r.groupBox.MinSize().Width > room && r.blocksShown > 0 {
-			r.blocksMax = r.blocksShown - 1
-			r.buildGroups(t)
-		}
+	// the tab fits the window it has: a narrow one demotes its least
+	// important buttons into More, a wide one promotes More's out
+	// (ribbon_flex.go); a phone's groups scroll instead
+	if room := w.fyneWindow.Canvas().Size().Width - 2*theme.Padding(); !r.phone && room > 0 && t.title != moreTabTitle && t.title != quickTab {
+		r.flexFit(t, room)
 	}
 	r.groups.Offset.X = 0
 	scrollStart(&r.groups.Scroll)
@@ -637,6 +648,7 @@ func (r *ribbonBar) buildGroups(t ribbonTab) {
 		}
 	}
 	for _, g := range r.groupsOf(t) { // in Smart the most used first (quick.go)
+		g = r.flexGroup(t.title, g) // as flexed to the window (ribbon_flex.go)
 		content := r.groupContent(g)
 		if content == nil {
 			continue
@@ -918,10 +930,10 @@ func (r *ribbonBar) showElement(el string) {
 	}
 }
 
-// widthKey is the window's width as far as the groups are made for it:
-// a format's own buttons fit to it (build), others need not.
+// widthKey is the window's width as far as the groups are made for
+// it: the tab flexes to it (ribbon_flex.go).
 func (r *ribbonBar) widthKey(env cmdEnv) string {
-	if !env.blocks || r.phone || !r.tabHasBlocks() {
+	if r.phone {
 		return ""
 	}
 	return strconv.Itoa(r.widthStep)
@@ -940,11 +952,12 @@ func (r *ribbonBar) tabHasBlocks() bool {
 }
 
 // widthChanged makes the groups again for a window's new width, in
-// steps, when that changes how many of the format's buttons fit.
+// steps: the tab is redone for the screen size it has now, demoting
+// or promoting as the room changes (ribbon_flex.go).
 func (r *ribbonBar) widthChanged(width float32) {
 	if step := int(width / 40); step != r.widthStep {
 		r.widthStep = step
-		if r.env.blocks && !r.phone && r.w.ribbonOn() && r.tabHasBlocks() {
+		if !r.phone && r.w.ribbonOn() {
 			r.refresh()
 		}
 	}
@@ -2274,4 +2287,60 @@ func (s *wheelScroll) Scrolled(e *fyne.ScrollEvent) {
 
 func (s *wheelScroll) CanScroll(dx, dy float32) bool {
 	return s.Scroll.CanScroll(sideways(dx, dy))
+}
+
+// flexEdgeCue is a chevron at one edge of the groups: shown while
+// more of the tab scrolls beyond that edge, it scrolls a page that
+// way. The tab flexes first (ribbon_flex.go); what still does not
+// fit is the least important, later, grouped in More — and this cue
+// says there is more, instead of the groups just ending.
+func flexEdgeCue(r *ribbonBar, dir float32) *widget.Button {
+	icon := theme.NavigateNextIcon()
+	if dir < 0 {
+		icon = theme.NavigateBackIcon()
+	}
+	b := widget.NewButtonWithIcon("", icon, func() {
+		page := r.groups.Size().Width * 0.8
+		maxOff := max(r.groupBox.MinSize().Width-r.groups.Size().Width, 0)
+		r.groups.Offset.X = min(max(r.groups.Offset.X+dir*page, 0), maxOff)
+		r.groups.Refresh()
+		r.flexCues()
+	})
+	b.Importance = widget.LowImportance
+	fyne.SetAccessibleLabel(b, T("More"))
+	b.Hide()
+	return b
+}
+
+// flexCues shows each edge cue while the groups scroll beyond it.
+func (r *ribbonBar) flexCues() {
+	if r.flexCueL == nil {
+		return
+	}
+	content, view := r.groupBox.MinSize().Width, r.groups.Size().Width
+	setVisible(r.flexCueL, r.groups.Offset.X > 1)
+	setVisible(r.flexCueR, view > 0 && r.groups.Offset.X+view < content-1)
+}
+
+// flexCueLayout lays the groups full-size with the edge cues over
+// their edges, vertically centred.
+type flexCueLayout struct{ r *ribbonBar }
+
+func (l *flexCueLayout) MinSize(objects []fyne.CanvasObject) fyne.Size {
+	return objects[0].MinSize()
+}
+
+func (l *flexCueLayout) Layout(objects []fyne.CanvasObject, size fyne.Size) {
+	objects[0].Move(fyne.NewPos(0, 0))
+	objects[0].Resize(size)
+	for i, cue := range objects[1:] {
+		s := cue.MinSize()
+		x := float32(0)
+		if i == 1 {
+			x = size.Width - s.Width
+		}
+		cue.Move(fyne.NewPos(x, (size.Height-s.Height)/2))
+		cue.Resize(s)
+	}
+	l.r.flexCues()
 }

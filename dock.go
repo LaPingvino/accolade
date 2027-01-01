@@ -232,22 +232,33 @@ func dockHomes() []home {
 // dockRibbonHomes are the ribbon's Panes group: the first two panes
 // large, the other panes and Side Panes small (moving a pane: its tab's
 // menu, the View menu, the palette). Changes is Collaboration's (with
-// Edit Together: what the others changed), so the View tab stays within
-// a desktop's width. Chat is here and on Collaboration and Session:
-// clicking away from it must never strand it (Joop, 2026-12-31).
+// Edit Together: what the others changed). Chat is here and on
+// Collaboration and Session: clicking away from it must never strand
+// it (Joop, 2026-12-31), and the flex never demotes it. The panes
+// that used to sit under More by hand carry a flex mark instead: a
+// narrow window groups them away first, a wide one shows them all
+// (ribbon_flex.go).
 func dockRibbonHomes() []home {
 	var homes []home
 	for i, p := range dockPanes() {
 		if p.id == "changes" { // Changes is Collaboration's one
 			continue
 		}
+		h := at("view." + p.id)
 		if i < 2 {
-			homes = append(homes, big("view."+p.id))
-			continue
+			h.large = true
 		}
-		homes = append(homes, at("view."+p.id))
+		switch p.id {
+		case "storyboard":
+			h.flex = 2 // the newest pane: first under More, out again when wide
+		case "production", "help", "importNotes", "characters":
+			h.flex = 1 // also on their own tabs/menus
+		}
+		homes = append(homes, h)
 	}
-	return append(homes, at("view.dock"))
+	dock := at("view.dock")
+	dock.flex = 1
+	return append(homes, dock)
 }
 
 // dock is a window's side dock.

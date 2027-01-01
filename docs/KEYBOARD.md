@@ -20,16 +20,16 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Open… | `file.open` | Ctrl+O | Cmd+O | Ctrl+O | F O | :open |
 | Open Bundle Folder… | `file.openFolder` |  |  | — |  | :open-bundle-folder |
 | Open Recent | `file.recent` |  |  |  | F R | :recent |
-| Open Sample | `file.openSample` |  |  |  |  | :open-sample |
-| Import as Markdown… | `file.import` |  |  |  | F P | :import-as-markdown |
-| Import Storyboarder Boards… | `file.importStoryboarder` |  |  |  |  | :import-storyboarder-boards |
-| Import PDF as Screenplay… | `file.importPDFScreenplay` |  |  |  |  | :import-pdf-as-screenplay |
-| Import PDF as Markdown… | `file.importPDFMarkdown` |  |  |  |  | :import-pdf-as-markdown |
+| Open Sample | `file.openSample` |  |  |  | F S | :open-sample |
+| Import as Markdown… | `file.import` |  |  |  | F T | :import-as-markdown |
+| Import Storyboarder Boards… | `file.importStoryboarder` |  |  |  | F B | :import-storyboarder-boards |
+| Import PDF as Screenplay… | `file.importPDFScreenplay` |  |  |  | F C | :import-pdf-as-screenplay |
+| Import PDF as Markdown… | `file.importPDFMarkdown` |  |  |  | F K | :import-pdf-as-markdown |
 | Import with pandoc… | `file.importPandoc` |  |  | — | F D | :import-with-pandoc |
 | Start a Screenplay from This Source | `file.startScreenplay` |  |  |  |  | :start-screenplay-from-this-source |
-| Save | `file.save` | Ctrl+S | Cmd+S | Ctrl+S | F S | :write |
-| Save As… | `file.saveAs` | Ctrl+Shift+S | Cmd+Shift+S | Ctrl+Shift+S | F V | :save-as |
-| Rename… | `file.rename` |  |  |  | F 1 | :rename-file |
+| Save | `file.save` | Ctrl+S | Cmd+S | Ctrl+S | F V | :write |
+| Save As… | `file.saveAs` | Ctrl+Shift+S | Cmd+Shift+S | Ctrl+Shift+S | F 1 | :save-as |
+| Rename… | `file.rename` |  |  |  | F 2 | :rename-file |
 | Undo Rename | `file.undoRename` |  |  |  |  | :undo-rename |
 | Add to My Settings… | `file.addSettings` |  |  |  |  | :add-to-my-settings |
 | Save Version… | `file.saveDraft` |  |  |  | S S | :draft |
@@ -37,43 +37,43 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Merge Changes… | `file.mergeChanges` |  |  |  | S E | :merge-changes |
 | Edit Together… | `file.share` |  |  |  | C E | :edit-together |
 | Join a Shared Script… | `file.join` |  |  |  | C J | :join-shared-script |
-| Title Page… | `file.titlePage` | Ctrl+Shift+T | Cmd+Shift+T | Ctrl+Shift+Alt+T | W G | :title-page |
+| Title Page… | `file.titlePage` | Ctrl+Shift+T | Cmd+Shift+T | Ctrl+Shift+Alt+T | W 6 | :title-page |
 | Export… | `file.export` | Ctrl+E | Cmd+E | Ctrl+E | F X | :export |
 | Export as PDF… | `file.exportPDF` |  |  |  |  | :export-as-pdf |
 | Export Storyboard Timeline (OTIO)… | `file.exportBoards` |  |  |  |  | :export-storyboard-timeline-otio |
-| Export Clean Fountain… | `file.exportClean` |  |  |  | F F | :export-clean-fountain |
+| Export Clean Fountain… | `file.exportClean` |  |  |  | F U | :export-clean-fountain |
 | Export Outline (OPML) — for Workflowy, OmniOutliner… | `file.exportOutline` |  |  |  |  | :export-outline |
 | Export Treatment (PDF, Word)… | `file.exportTreatment` |  |  |  |  | :export-treatment |
-| Page Setup… | `file.pageSetup` |  |  |  | F U | :page-setup |
-| Print… | `file.print` | Ctrl+P | Cmd+P | Ctrl+P | F T | :print |
+| Page Setup… | `file.pageSetup` |  |  |  | F 5 | :page-setup |
+| Print… | `file.print` | Ctrl+P | Cmd+P | Ctrl+P | F 3 | :print |
 | Receive from Phone… | `file.receivePhone` |  |  | — |  | :receive-from-phone |
 | Send to Phone… | `file.sendPhone` |  |  | — |  | :send-to-phone |
-| Close | `file.close` | Ctrl+W | Cmd+W | — | F C | :close |
+| Close | `file.close` | Ctrl+W | Cmd+W | — | F L | :close |
 | Quit | `app.quit` |  |  | — | F Q | :quit-app |
-| Preferences… | `app.preferences` | Ctrl+, | Cmd+, | Ctrl+, | E 6 | :preferences |
+| Preferences… | `app.preferences` | Ctrl+, | Cmd+, | Ctrl+, | E H | :preferences |
 | Undo | `edit.undo` | Ctrl+Z |  |  | E U | :undo |
 | Redo | `edit.redo` | Ctrl+Shift+Z | Cmd+Shift+Z | Ctrl+Shift+Z | E R | :redo |
 | Find… | `edit.find` | Ctrl+F | Cmd+F | Ctrl+F | E F | :find |
 | Replace… | `edit.replace` | Ctrl+H | Cmd+Option+F | Ctrl+H | E L | :replace |
 | Find and replace | `edit.findReplace` | Ctrl+F |  |  |  | :find-replace |
-| Find Next | `edit.findNext` | Ctrl+G | Cmd+G | Ctrl+G | E N | :find-next |
-| Find Previous | `edit.findPrevious` | Ctrl+Shift+G | Cmd+Shift+G | Ctrl+Shift+G | E E | :find-previous |
-| Spelling… | `edit.spellList` |  |  |  | E 5 | :spell |
-| Underline Unknown Words | `edit.spellToggle` |  |  |  |  | :spell-toggle |
-| Spelling Settings… | `edit.spellSettings` |  |  |  |  | :spell-settings |
+| Find Next | `edit.findNext` | Ctrl+G | Cmd+G | Ctrl+G | E E | :find-next |
+| Find Previous | `edit.findPrevious` | Ctrl+Shift+G | Cmd+Shift+G | Ctrl+Shift+G | E V | :find-previous |
+| Spelling… | `edit.spellList` |  |  |  | E 7 | :spell |
+| Underline Unknown Words | `edit.spellToggle` |  |  |  | E K | :spell-toggle |
+| Spelling Settings… | `edit.spellSettings` |  |  |  | E 9 | :spell-settings |
 | Check with LanguageTool | `edit.languageTool` |  |  |  |  | :languagetool |
-| Fix Lines Like This… | `edit.fixLines` |  |  |  | E I | :fix-lines-like-this |
+| Fix Lines Like This… | `edit.fixLines` |  |  |  | E X | :fix-lines-like-this |
 | Review Import Notes | `edit.importNotes` |  |  |  | R M | :review-import-notes |
 | Cut | `edit.cut` | Ctrl+X |  |  | E C | :cut-selection |
 | Copy | `edit.copy` | Ctrl+C |  |  | E O | :copy-selection |
 | Paste | `edit.paste` | Ctrl+V |  |  | E P | :paste |
-| Paste as Structure | `edit.pasteStructure` |  |  |  |  | :paste-structure |
+| Paste as Structure | `edit.pasteStructure` |  |  |  | E A | :paste-structure |
 | Select All | `edit.selectAll` | Ctrl+A |  |  | E S | :select-all |
-| UPPERCASE | `edit.caseUpper` |  |  |  | E 2 | :uppercase |
-| lowercase | `edit.caseLower` |  |  |  | E 3 | :lowercase |
-| Sentence case | `edit.caseSentence` |  |  |  | E 4 | :sentence-case |
-| Title Case | `edit.caseTitle` |  |  |  |  | :title-case |
-| Cycle Case | `edit.caseCycle` | Shift+F3 | Shift+F3 | Shift+F3 |  | :cycle-case |
+| UPPERCASE | `edit.caseUpper` |  |  |  | E 3 | :uppercase |
+| lowercase | `edit.caseLower` |  |  |  | E 4 | :lowercase |
+| Sentence case | `edit.caseSentence` |  |  |  | E 5 | :sentence-case |
+| Title Case | `edit.caseTitle` |  |  |  | E I | :title-case |
+| Cycle Case | `edit.caseCycle` | Shift+F3 | Shift+F3 | Shift+F3 | E Y | :cycle-case |
 | Scene Heading | `format.element.Scene Heading` | Ctrl+1 | Cmd+1 | Ctrl+1 | W S | :element scene-heading |
 | Action | `format.element.Action` | Ctrl+2 | Cmd+2 | Ctrl+2 | W A | :element action |
 | Character | `format.element.Character` | Ctrl+3 | Cmd+3 | Ctrl+3 | W C | :element character |
@@ -82,20 +82,20 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Transition | `format.element.Transition` | Ctrl+6 | Cmd+6 | Ctrl+6 | W T | :element transition |
 | Centered | `format.element.Centered` | Ctrl+7 | Cmd+7 | Ctrl+7 | W E | :element centered |
 | Lyrics | `format.element.Lyrics` | Ctrl+8 | Cmd+8 | Ctrl+8 | W L | :element lyrics |
-| Right to Left Line | `format.rtl` |  |  |  | W R | :right-to-left-line |
-| Script Language… | `format.language` |  |  |  | E G | :script-language |
-| Document Language… | `format.documentLanguage` |  |  |  |  | :document-language |
-| Scene or Section Color… | `format.color` | Ctrl+Shift+L | Cmd+Shift+L | Ctrl+Shift+L | W O | :scene-or-section-color |
-| Bold | `format.bold` | Ctrl+B | Cmd+B | Ctrl+B | W B | :bold |
-| Italic | `format.italic` | Ctrl+I | Cmd+I | Ctrl+I | W 1 | :italic |
-| Underline | `format.underline` | Ctrl+U | Cmd+U | Ctrl+U | W U | :underline |
+| Right to Left Line | `format.rtl` |  |  |  | W G | :right-to-left-line |
+| Script Language… | `format.language` |  |  |  | E 6 | :script-language |
+| Document Language… | `format.documentLanguage` |  |  |  | E 8 | :document-language |
+| Scene or Section Color… | `format.color` | Ctrl+Shift+L | Cmd+Shift+L | Ctrl+Shift+L | W 5 | :scene-or-section-color |
+| Bold | `format.bold` | Ctrl+B | Cmd+B | Ctrl+B | W 2 | :bold |
+| Italic | `format.italic` | Ctrl+I | Cmd+I | Ctrl+I | W 3 | :italic |
+| Underline | `format.underline` | Ctrl+U | Cmd+U | Ctrl+U | W 4 | :underline |
 | Storyboard Frame… | `write.storyboardFrame` |  |  |  | W F | :storyboard-frame |
 | New Storyboard Frame | `write.newFrame` |  |  |  |  | :new-storyboard-frame |
 | Edit Frame in… | `write.editFrame` |  |  |  |  | :edit-frame-in |
 | Include File… | `write.include` |  |  |  |  | :include |
-| Marker… | `write.marker` | Ctrl+M | Control+M | Ctrl+M |  | :marker |
-| Next Marker | `write.nextMarker` | Ctrl+Alt+M | Control+Option+M | Ctrl+Alt+M |  | :next-marker |
-| Previous Marker | `write.previousMarker` | Ctrl+Shift+Alt+M | Control+Shift+Option+M | Ctrl+Shift+Alt+M |  | :previous-marker |
+| Marker… | `write.marker` | Ctrl+M | Control+M | Ctrl+M | W M | :marker |
+| Next Marker | `write.nextMarker` | Ctrl+Alt+M | Control+Option+M | Ctrl+Alt+M | W X | :next-marker |
+| Previous Marker | `write.previousMarker` | Ctrl+Shift+Alt+M | Control+Shift+Option+M | Ctrl+Shift+Alt+M | W R | :previous-marker |
 | New Scene… | `write.newScene` |  |  |  | W N | :new-scene |
 | Number Scenes in Headings | `format.numberScenes` |  |  |  |  | :number-scenes-in-headings |
 | Inside or Outside… | `write.place` |  |  |  | W I | :inside-outside |
@@ -131,14 +131,14 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Show in the Source | `source.show` | Ctrl+Alt+S | Cmd+Option+S | Ctrl+Alt+S | A T | :show-in-source |
 | Open Alone from the Source | `source.openAlone` | Ctrl+Shift+Alt+O | Cmd+Shift+Option+O | Ctrl+Shift+Alt+O | A P | :open-alone-from-source |
 | Go to the Script from the Source | `source.goScene` | Ctrl+Alt+O | Cmd+Option+O | Ctrl+Alt+O | A O | :go-to-script |
-| Next Difference from the Source | `source.next` | Ctrl+Alt+J | Cmd+Option+J | Ctrl+Alt+J |  | :next-difference |
-| Previous Difference from the Source | `source.previous` | Ctrl+Shift+Alt+J | Cmd+Shift+Option+J | Ctrl+Shift+Alt+J |  | :previous-difference |
-| Link Up the Script… | `source.linkUp` |  |  |  |  | :link-up-script |
-| Link Guess for This Scene… | `source.linkGuess` | Ctrl+Alt+G | Cmd+Option+G | Ctrl+Alt+G |  | :link-guess-for-this-scene |
-| Update Source Links | `source.update` |  |  |  |  | :update-source-links |
-| Source Headings as Sections | `source.sections` |  |  |  |  | :source-headings-as-sections |
+| Next Difference from the Source | `source.next` | Ctrl+Alt+J | Cmd+Option+J | Ctrl+Alt+J | A E | :next-difference |
+| Previous Difference from the Source | `source.previous` | Ctrl+Shift+Alt+J | Cmd+Shift+Option+J | Ctrl+Shift+Alt+J | A R | :previous-difference |
+| Link Up the Script… | `source.linkUp` |  |  |  | A 1 | :link-up-script |
+| Link Guess for This Scene… | `source.linkGuess` | Ctrl+Alt+G | Cmd+Option+G | Ctrl+Alt+G | A G | :link-guess-for-this-scene |
+| Update Source Links | `source.update` |  |  |  | A D | :update-source-links |
+| Source Headings as Sections | `source.sections` |  |  |  | A H | :source-headings-as-sections |
 | Source in the Middle | `source.middle` |  |  |  | A I | :source-in-middle |
-| What Accolade Learned… | `source.learned` |  |  |  | A E | :what-accolade-learned |
+| What Accolade Learned… | `source.learned` |  |  |  | A 2 | :what-accolade-learned |
 | Lock Scene Numbers | `production.lockNumbers` |  |  |  |  | :lock |
 | Unlock Scene Numbers… | `production.unlockNumbers` |  |  |  |  | :unlock |
 | Renumber Scenes… | `production.renumber` |  |  |  |  | :renumber |
@@ -177,20 +177,20 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Preview PDF | `view.preview` | Ctrl+Shift+P | Cmd+Shift+P | Ctrl+Shift+P | G V | :preview |
 | Fold or Unfold Here | `view.foldHere` | Ctrl+Shift+. | Cmd+Shift+. | Ctrl+Shift+. | V F | :fold |
 | Fold All (Sections Only) | `view.foldSections` |  |  |  | V L | :fold-sections |
-| Headings Only | `view.headingsOnly` |  |  |  |  | :headings-only |
-| Unfold All | `view.unfoldAll` |  |  |  | V U | :unfold-all |
-| Open Alone | `view.openAlone` | Ctrl+Alt+Enter, Ctrl+Alt+Enter | Cmd+Option+Enter, Cmd+Option+Enter | Ctrl+Alt+Enter, Ctrl+Alt+Enter | V A | :open-alone |
+| Headings Only | `view.headingsOnly` |  |  |  | V E | :headings-only |
+| Unfold All | `view.unfoldAll` |  |  |  | V 4 | :unfold-all |
+| Open Alone | `view.openAlone` | Ctrl+Alt+Enter, Ctrl+Alt+Enter | Cmd+Option+Enter, Cmd+Option+Enter | Ctrl+Alt+Enter, Ctrl+Alt+Enter | V 5 | :open-alone |
 | Zoom In a Level | `view.zoomIn` |  |  |  |  | :zoom-in-level |
 | Zoom Out a Level | `view.zoomOut` | Ctrl+Shift+Alt+Enter, Ctrl+Shift+Alt+Enter | Cmd+Shift+Option+Enter, Cmd+Shift+Option+Enter | Ctrl+Shift+Alt+Enter, Ctrl+Shift+Alt+Enter |  | :zoom-out-level |
 | Show All | `view.showAll` |  |  |  |  | :show-all |
 | Next Part | `view.nextPart` | Ctrl+Alt+PgDn | Cmd+Option+PgDn | Ctrl+Alt+PgDn |  | :next-part |
 | Previous Part | `view.previousPart` | Ctrl+Alt+PgUp | Cmd+Option+PgUp | Ctrl+Alt+PgUp |  | :previous-part |
-| Dialogue Only | `view.dialogueOnly` |  |  |  | V D | :dialogue-only |
-| Hide Title Page | `view.hideTitlePage` |  |  |  | V I | :hide-title-page |
-| Timeline Strip | `view.timelineStrip` |  |  |  | V R | :timeline-strip |
-| Statistics… | `view.statistics` |  |  |  | V T | :statistics |
-| Fullscreen | `view.fullscreen` | Ctrl+Shift+F, F11, Alt+Enter, Alt+Enter | Cmd+Shift+F, F11, Option+Enter, Option+Enter | Ctrl+Shift+F, F11, Alt+Enter, Alt+Enter | V E | :fullscreen |
-| Document Type | `view.documentType` |  |  |  |  | :document-type |
+| Dialogue Only | `view.dialogueOnly` |  |  |  | V G | :dialogue-only |
+| Hide Title Page | `view.hideTitlePage` |  |  |  | V 6 | :hide-title-page |
+| Timeline Strip | `view.timelineStrip` |  |  |  | V 2 | :timeline-strip |
+| Statistics… | `view.statistics` |  |  |  | V 1 | :statistics |
+| Fullscreen | `view.fullscreen` | Ctrl+Shift+F, F11, Alt+Enter, Alt+Enter | Cmd+Shift+F, F11, Option+Enter, Option+Enter | Ctrl+Shift+F, F11, Alt+Enter, Alt+Enter | V 7 | :fullscreen |
+| Document Type | `view.documentType` |  |  |  | V J | :document-type |
 | Menus… | `view.menu` |  |  |  |  | :menus |
 | Next Pane | `view.nextPane` | F6 | F6 | F6 |  | :next-pane |
 | Previous Pane | `view.previousPane` | Shift+F6 | Shift+F6 | Shift+F6 |  | :previous-pane |
@@ -211,30 +211,31 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Expand Selection | `structure.expand` | Alt+O | Option+O | Alt+O |  | :expand-selection |
 | Shrink Selection | `structure.shrink` | Alt+I | Option+I | Alt+I |  | :shrink-selection |
 | Swap… | `structure.swap` |  |  |  | E W | :swap |
-| Move… | `structure.move` |  |  |  | E V | :move-range |
-| New from Structure | `file.newStructure` |  |  |  |  | :new-from-structure |
-| Insert Beats / Structure | `write.insertStructure` |  |  |  | R A | :structure |
-| Format Blocks | `write.formatBlocks` |  |  |  |  | :format-blocks |
+| Move… | `structure.move` |  |  |  | E 2 | :move-range |
+| New from Structure | `file.newStructure` |  |  |  | F F | :new-from-structure |
+| Insert Beats / Structure | `write.insertStructure` |  |  |  | W B | :structure |
+| Format Blocks | `write.formatBlocks` |  |  |  | W J | :format-blocks |
 | Outline | `view.outline` | Ctrl+Shift+O | Cmd+Shift+O | Ctrl+Shift+O | V O | :outline |
 | Notes | `view.notes` |  |  |  | V N | :notes |
-| Import Notes | `view.importNotes` |  |  |  |  | :import-notes |
-| Characters | `view.characters` |  |  |  |  | :characters |
-| Cards | `view.cards` | Ctrl+Shift+D | Cmd+Shift+D | Ctrl+Shift+D | V C | :cards |
+| Import Notes | `view.importNotes` |  |  |  | V I | :import-notes |
+| Characters | `view.characters` |  |  |  | V C | :characters |
+| Cards | `view.cards` | Ctrl+Shift+D | Cmd+Shift+D | Ctrl+Shift+D | V A | :cards |
+| Storyboard | `view.storyboard` |  |  |  | V S | :storyboard |
 | Source | `view.source` |  |  |  | A S | :source |
 | Production | `view.production` |  |  |  | P P | :production |
 | References | `view.references` |  |  |  |  | :references |
-| Help | `view.help` |  |  |  |  | :help-pane |
+| Help | `view.help` |  |  |  | V H | :help-pane |
 | Chat | `view.chat` |  |  |  | C C | :chat |
 | Changes | `view.changes` | Ctrl+Shift+H | Cmd+Shift+H | Ctrl+Shift+H | C H | :changes |
-| Side Panes | `view.dock` |  |  |  |  | :side-panes |
+| Side Panes | `view.dock` |  |  |  | V D | :side-panes |
 | Move Pane to Top | `view.paneTop` |  |  |  |  | :move-pane-top |
 | Move Pane to Bottom | `view.paneBottom` |  |  |  |  | :move-pane-bottom |
 | Open Pane in the Middle | `view.paneMiddle` |  |  |  |  | :move-pane-middle |
 | Middle Tab Back to the Side | `view.paneSide` |  |  |  |  | :move-pane-side |
 | Next Middle Tab | `view.midNext` | Ctrl+PgDn | Cmd+PgDn | Alt+PgDn |  | :next-middle-tab |
 | Previous Middle Tab | `view.midPrev` | Ctrl+PgUp | Cmd+PgUp | Alt+PgUp |  | :previous-middle-tab |
-| Add Note | `write.note` | Ctrl+Shift+K | Cmd+Shift+K | Ctrl+Shift+K |  | :note |
-| New Unsorted Note | `write.unsortedNote` |  |  |  |  | :unsorted-note |
+| Add Note | `write.note` | Ctrl+Shift+K | Cmd+Shift+K | Ctrl+Shift+K | W O | :note |
+| New Unsorted Note | `write.unsortedNote` |  |  |  | W U | :unsorted-note |
 | Help Contents | `help.page.index` |  |  |  |  | :help index |
 | Fun Things to Try | `help.page.fun` |  |  |  |  | :help fun |
 | Fountain Reference | `help.page.fountain` |  |  |  |  | :help fountain |
@@ -267,9 +268,9 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Lexington Flags | `help.cheat-lexington` |  |  |  |  | :help cheat-lexington |
 | Cheat Sheets | `help.cheats` |  |  |  |  | :cheat-sheet |
 | Online Help | `help.online` |  |  |  |  | :online-help |
-| Report a Problem… | `help.report` |  |  |  |  | :report-problem |
+| Report a Problem… | `help.report` |  |  |  | E J | :report-problem |
 | Theme | `set.theme` |  |  |  | V M | :theme |
-| Larger Text | `set.textLarger` | Ctrl+=, Ctrl++ | Cmd+=, Cmd++ | Ctrl+=, Ctrl++ | V G | :larger-text |
+| Larger Text | `set.textLarger` | Ctrl+=, Ctrl++ | Cmd+=, Cmd++ | Ctrl+=, Ctrl++ | V 8 | :larger-text |
 | Smaller Text | `set.textSmaller` | Ctrl+- | Cmd+- | Ctrl+- | V X | :smaller-text |
 | Line Numbers | `set.lineNumbers` |  |  |  |  | :line-numbers |
 | Status Bar | `set.statusBar` |  |  |  |  | :status-bar |
@@ -279,8 +280,8 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | A New Scene's Number | `set.lettering` |  |  |  | P L | :new-scenes-number |
 | CONTINUED Where a Scene Breaks | `set.continueds` |  |  |  | G C | :continued-where-scene-breaks |
 | Typewriter Scrolling | `set.typewriter` |  |  |  | V Y | :typewriter-scrolling |
-| Editor Keys | `set.editorKeys` |  |  |  | E K | :editor-keys |
-| Font | `set.font` |  |  |  | V 1 | :font |
+| Editor Keys | `set.editorKeys` |  |  |  | E B | :editor-keys |
+| Font | `set.font` |  |  |  | V 9 | :font |
 | Language for New Scripts | `set.newLanguage` |  |  |  | F G | :language-for-new-scripts |
 | Script's Language for New Scripts by Default | `set.defaultLanguage` |  |  |  |  | :scripts-language-for-new-scripts-by-default |
 | Toolbar | `set.toolbar` |  |  |  |  | :toolbar |
@@ -288,7 +289,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | No Scene Numbers in Exports | `set.noSceneNumbers` |  |  |  |  | :no-scene-numbers-in-exports |
 | Compare Versions Side by Side | `set.draftsSide` |  |  |  | S B | :compare-versions-side-by-side |
 | Compare Versions Line by Line | `set.compareLines` |  |  |  |  | :compare-versions-line-by-line |
-| Show a Tip | `view.tip` |  |  |  |  | :tip |
+| Show a Tip | `view.tip` |  |  |  | V 3 | :tip |
 | Tips in the Status Bar | `set.tips` |  |  |  |  | :tips-in-status-bar |
 | Select All Character Cues | `select.cue` |  |  |  |  | :select-cue |
 | Select All Speeches | `select.speech` |  |  |  |  | :select-speech |
@@ -298,7 +299,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Select All Scene Headings | `select.heading` |  |  |  |  | :select-heading |
 | Select All Section Headings | `select.section` |  |  |  |  | :select-section |
 | Select All Transitions | `select.transition` |  |  |  |  | :select-transition |
-| Select All Notes | `select.note` |  |  |  |  | :select-note |
+| Select All Notes | `select.note` |  |  |  | E N | :select-note |
 | Select All Beats | `select.beat` |  |  |  |  | :select-beat |
 | Fit Width | `preview.fit` |  |  |  |  | :fit-width |
 | Actual Size | `preview.actual` |  |  |  |  | :actual-size |
@@ -386,15 +387,15 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Edit Item | `revision.edit` |  |  |  |  | :edit-item |
 | Remove Done To-dos… | `revision.removeDone` |  |  |  |  | :remove-done |
 | Restore Cuts in This Scene… | `revision.restoreScene` |  |  |  |  | :restore-scene-cuts |
-| Find Notes Meant Printed | `revision.notesMeantPrinted` |  |  |  |  | :notes-meant-printed |
-| Keep Dismissed Findings in the Document | `revision.dismissInDoc` |  |  |  |  | :dismissed-in-document |
+| Find Notes Meant Printed | `revision.notesMeantPrinted` |  |  |  | R E | :notes-meant-printed |
+| Keep Dismissed Findings in the Document | `revision.dismissInDoc` |  |  |  | R D | :dismissed-in-document |
 | Show To-dos | `revision.show.todo` |  |  |  | R T | :show-to-dos |
 | Show Cuts | `revision.show.cut` |  |  |  | R C | :show-cuts |
 | Show Notes | `revision.show.note` |  |  |  | R O | :show-notes |
 | Show Beats | `revision.show.beats` |  |  |  | R B | :show-beats |
 | Show Revision Notes | `revision.show.revision` |  |  |  | R R | :show-revision-notes |
 | Show Findings | `revision.show.checks` |  |  |  | R H | :show-findings |
-| Where the Beats Land | `revision.beats` |  |  |  | R E | :where-beats-land |
+| Where the Beats Land | `revision.beats` |  |  |  | R 1 | :where-beats-land |
 | Next Section Off Its Range | `revision.nextOff` |  |  |  | R X | :next-off-range |
 | Previous Section Off Its Range | `revision.previousOff` |  |  |  | R V | :previous-off-range |
 | Every Section Is a Beat | `set.everySectionBeat` |  |  |  |  | :every-section-beat |
@@ -412,9 +413,9 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Close Compare | `compare.close` |  |  |  |  | :close-compare |
 | Stages… | `view.stages` |  |  |  | S T | :stages |
 | Lock Source | `source.lock` |  |  |  |  | :lock-source |
-| Unlock Source | `source.unlock` |  |  |  |  | :unlock-source |
+| Unlock Source | `source.unlock` |  |  |  | A U | :unlock-source |
 | Relink From Here… | `source.relinkFromHere` |  |  |  |  | :relink-from-here |
-| Export Writer's Version… | `file.exportWriter` |  |  |  | F 2 | :export-writer |
+| Export Writer's Version… | `file.exportWriter` |  |  |  | F 4 | :export-writer |
 | Export Shooting Version… | `file.exportShooting` |  |  |  |  | :export-shooting |
 | Table Read | `view.tableRead` |  |  |  | C T | :table-read |
 | Previous Scene Read | `tableread.previous` |  |  |  |  | :table-read-previous |
@@ -423,6 +424,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Narrator Mode | `tableread.narrator` |  |  |  |  | :table-read-narrator |
 | Show Storyboard Frames | `tableread.storyboard` |  |  |  |  | :table-read-storyboard |
 | Storyboard Beside the Lines | `tableread.beside` |  |  |  |  | :table-read-beside |
+| Storyboard Frames Only | `tableread.framesOnly` |  |  |  |  | :table-read-frames-only |
 | Actor Tints | `tableread.tints` |  |  |  |  | :table-read-tints |
 | Table Read Full Screen | `tableread.fullscreen` |  |  |  |  | :table-read-fullscreen |
 | Follow in the Table Read | `tableread.follow` |  |  |  |  | :table-read-follow |
@@ -430,10 +432,10 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Close Table Read | `tableread.close` |  |  |  |  | :table-read-close |
 | Lock Ribbon Order | `view.ribbonLock` |  |  |  |  | :lock-ribbon-order |
 | Quick Row | `set.quickRow` |  |  |  |  | :quick-row |
-| New from a PDF… | `file.newFromPDF` |  |  |  |  | :new-from-pdf |
-| New Character… | `write.newCharacter` |  |  |  |  | :new-character |
-| Add Section | `write.section` |  |  |  |  | :section |
-| Add Synopsis | `write.synopsis` |  |  |  |  | :synopsis |
+| New from a PDF… | `file.newFromPDF` |  |  |  | F P | :new-from-pdf |
+| New Character… | `write.newCharacter` |  |  |  | W W | :new-character |
+| Add Section | `write.section` |  |  |  | W 1 | :section |
+| Add Synopsis | `write.synopsis` |  |  |  | W Y | :synopsis |
 | Script Format | `format.scriptFormat` |  |  |  | G S | :script-format |
 | Paper | `page.paper` |  |  |  | G P | :paper |
 | Print the Title Page | `page.titlePage` |  |  |  | G I | :print-title-page |
@@ -446,7 +448,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | A Translation Under the Same Name | `page.nameOnce` |  |  |  | G A | :translation-under-same-name |
 | Parenthetical in Dual Dialogue | `page.paren` |  |  |  | G H | :parenthetical-in-dual-dialogue |
 | Parenthetical Over Its Column | `page.sideParen` |  |  |  | G T | :parenthetical-over-its-column |
-| After (CONT'D) in a Dual | `page.dualContd` |  |  |  |  | :after-contd-in-dual |
+| After (CONT'D) in a Dual | `page.dualContd` |  |  |  | G D | :after-contd-in-dual |
 | Format for New Scripts | `set.newFormat` |  |  |  | F A | :format-for-new-scripts |
 
 ## The keys each platform keeps

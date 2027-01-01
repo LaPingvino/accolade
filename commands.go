@@ -3,7 +3,6 @@
 package main
 
 import (
-	"slices"
 	"strings"
 	"sync"
 
@@ -458,9 +457,16 @@ type home struct {
 	// space (the Revision tab's readout: "Import" over "125/240", as
 	// narrow with four-digit counts)
 	split bool
+	// flex: how readily this home demotes into its group's More when
+	// the window is narrow (ribbon_flex.go's importance score)
+	flex int
 }
 
-func at(id string) home                              { return home{id: id} }
+func at(id string) home { return home{id: id} }
+
+// flexAt is at with a flex mark: negative keeps it in sight longer
+// than its category would (ribbon_flex.go).
+func flexAt(id string, flex int) home                { return home{id: id, flex: flex} }
 func as(id, label string) home                       { return home{id: id, label: label} }
 func sep() home                                      { return home{sep: true} }
 func made(f func(*MainWindow) []*fyne.MenuItem) home { return home{items: f} }
@@ -1475,9 +1481,6 @@ var ribbonLabels = map[string]string{
 	"page.colors": TL("Colours"), "page.nameOnce": TL("Name Once"), "page.sideParen": TL("( ) To Its Side"),
 }
 
-// panesMore are the View tab's panes kept under the Panes group's More.
-var panesMore = []string{"view.production", "view.help", "view.dock", "view.importNotes", "view.characters"} // Characters keeps its contextual tab and the View menu; Chat took its room (Joop: no way back to chat)
-
 // ribbonLayout is the ribbon: the tabs follow the menus (File, Write for
 // Format, Edit, Adaptation, Production, Collaboration, View); "elements",
 // "formatButtons" and "scriptFormat" are the Write tab's element buttons,
@@ -1617,12 +1620,11 @@ func ribbonLayout() []ribbonTab {
 			{title: "Table Read", homes: []home{big("view.tableRead"), at("tableread.followLink")}},
 		}},
 		{title: "View", groups: []ribbonGroup{
-			// the side dock's panes (dock.go)
-			// the Production pane (the Production tab's too), the Help pane (Help's),
-			// Import Notes (the Fix-Up tab's) and Side Panes under its More: room
-			// for Open Alone
-			{title: "Panes", homes: slices.DeleteFunc(dockRibbonHomes(), func(h home) bool { return slices.Contains(panesMore, h.id) }),
-				more: []home{at("view.characters"), at("view.production"), at("view.help"), at("view.importNotes"), at("view.dock"), at("view.paneMiddle"), at("view.paneSide"), at("view.paneTop"), at("view.paneBottom"), at("view.midNext"), at("view.midPrev")}},
+			// the side dock's panes (dock.go): all of them homes, the
+			// ribbon flexing the least important into More at a narrow
+			// window and out again at a wide one (ribbon_flex.go)
+			{title: "Panes", homes: dockRibbonHomes(),
+				more: []home{at("view.paneMiddle"), at("view.paneSide"), at("view.paneTop"), at("view.paneBottom"), at("view.midNext"), at("view.midPrev")}},
 			// what the window shows; its look (the preferences changed while working: ribbon_settings.go)
 			// (line numbers and the status bar, set once, under its More: room for Open Alone)
 			{title: "Show", homes: []home{big("view.preview"), at("view.statistics"), at("view.timelineStrip")},
@@ -1634,7 +1636,7 @@ func ribbonLayout() []ribbonTab {
 				at("view.dialogueOnly"), at("view.hideTitlePage")},
 				more: []home{at("view.showAll"), at("view.zoomIn")}},
 			// the document's type, chosen once a script, under its More
-			{title: "Window", homes: []home{at("view.fullscreen"), tool("set.typewriter"), at("set.ribbon"), at("set.theme"),
+			{title: "Window", homes: []home{at("view.fullscreen"), tool("set.typewriter"), flexAt("set.ribbon", -2), flexAt("set.theme", -1),
 				tool("set.textSmaller"), tool("set.textLarger"), tool("set.font")},
 				more: []home{at("view.documentType"), at("set.toolbar"), at("set.quickRow"), at("view.topRowAdd"), at("view.topRowReset")}},
 		}},
