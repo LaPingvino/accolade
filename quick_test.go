@@ -56,8 +56,10 @@ func TestQuickScoring(t *testing.T) {
 	t.Cleanup(func() { quickNow = old })
 	s := loadQuickStore(filepath.Join(t.TempDir(), quickFileName))
 	el := elementCommandID
+	// Parenthetical before Preview: the spare room completes the
+	// Element block before opening Print (quickGroupBonus)
 	want := []string{el(elementScene), "edit.undo", el(elementAction), el(elementCharacter), el(elementDialogue),
-		"file.save", "edit.find", "view.preview", el(elementParenthetical), "edit.redo"}
+		"file.save", "edit.find", el(elementParenthetical), "view.preview", "edit.redo"}
 	if got := s.picks(cmdEnv{}); !slices.Equal(got, want) {
 		t.Errorf("a screenplay's picks:\n got %q\nwant %q", got, want)
 	}
@@ -582,7 +584,9 @@ func TestQuickFillsGrouped(t *testing.T) {
 		r.selectTab(quickTab)
 		w.fyneWindow.Canvas().Capture()
 		counts[width] = len(quickIDs(r))
-		if got, room := r.groupBox.MinSize().Width, width-16; got > room {
+		// the room the groups actually have, not width less an assumed
+		// padding: a theme's padding differs (macOS's is not 8 a side)
+		if got, room := r.groupBox.MinSize().Width, r.groups.Size().Width; got > room {
 			t.Errorf("at %v: Quick %v wide, more than %v (scrolls)", width, got, room)
 		}
 	}
@@ -613,6 +617,45 @@ func TestQuickFillsGrouped(t *testing.T) {
 	if len(quickIDs(r)) < 8 || r.groupBox.MinSize().Width > r.groups.Size().Width {
 		t.Errorf("phone Quick: %d buttons, %v wide in %v", len(quickIDs(r)),
 			r.groupBox.MinSize().Width, r.groups.Size().Width)
+	}
+}
+
+// The spare room groups more together per block: at a desktop fill
+// the next commands of blocks already there (Save As with Save, Find
+// Next with Find, Italic with Bold) come in before new singleton
+// blocks open, and the core picks are untouched.
+func TestQuickGroupsMorePerBlock(t *testing.T) {
+	s := loadQuickStore(filepath.Join(t.TempDir(), quickFileName))
+	ids := s.listFor(cmdEnv{}, 24)
+	for _, id := range []string{"file.saveAs", "edit.findNext", "edit.findPrevious", "format.italic", "format.underline", "file.print"} {
+		if !slices.Contains(ids, id) {
+			t.Errorf("%s does not complete its block at 24: %q", id, ids)
+		}
+	}
+	singles := 0
+	for _, g := range s.groups(cmdEnv{}, 24) {
+		if len(g.ids) == 1 {
+			singles++
+		}
+	}
+	if singles > 2 {
+		t.Errorf("%d singleton blocks at 24, want at most 2: %v", singles, s.groups(cmdEnv{}, 24))
+	}
+	// the core is the ranked list: a phone's fill keeps its picks
+	if got := s.picks(cmdEnv{}); !slices.Contains(got, "edit.redo") || !slices.Contains(got, "view.preview") {
+		t.Errorf("the core picks changed: %q", got)
+	}
+	// wider reveals fuller blocks, not just more blocks: the average
+	// block holds more than two commands and singletons stay rare
+	gs := s.groups(cmdEnv{}, 53)
+	singles = 0
+	for _, g := range gs {
+		if len(g.ids) == 1 {
+			singles++
+		}
+	}
+	if singles > 4 || float64(53)/float64(len(gs)) < 2 {
+		t.Errorf("at 53: %d blocks, %d singletons: wider scatters instead of filling", len(gs), singles)
 	}
 }
 

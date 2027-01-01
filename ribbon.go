@@ -212,10 +212,13 @@ type ribbonBar struct {
 	// More / promoted out of it to fit the window (ribbon_flex.go);
 	// flexTried: promotions that did not fit, not tried again
 	flexOff, flexOn, flexTried map[string]bool
-	// quickSelected/quickDrop: Quick's fill for this window, and what
-	// the build trimmed because it did not actually fit (quick.go)
+	// quickSelected: Quick's fill for this window; quickCap: the
+	// capacity the build trimmed it to because the generous fill did
+	// not actually fit (0: the window's own) — re-selected at that
+	// capacity, so the grouping is made for the space there is
+	// (quick.go)
 	quickSelected []string
-	quickDrop     map[string]bool
+	quickCap      int
 	phone         bool
 
 	buttons  []*ribbonButton            // the groups' buttons, in order
@@ -642,22 +645,21 @@ func (r *ribbonBar) build() {
 	t, _ := tabOf(r.selected)
 	r.blocksMax = -1
 	r.flexOff, r.flexOn, r.flexTried = map[string]bool{}, map[string]bool{}, map[string]bool{}
-	r.quickDrop = map[string]bool{}
+	r.quickCap = 0
 	r.buildGroups(t)
 	if t.title == quickTab { // filled to the window, trimmed to what fits
 		if room := r.quickRoom(); room > 0 {
-			for r.groupBox.MinSize().Width > room {
-				dropped := false
-				for i := len(r.quickSelected) - 1; i >= 0; i-- {
-					id := r.quickSelected[i]
-					if !r.quickDrop[id] && !w.quick().pinned(id) {
-						r.quickDrop[id], dropped = true, true
-						break
-					}
+			// trim by re-selecting one smaller, not by dropping the
+			// tail: the grouping (blocks completed in the spare room)
+			// is then made for the capacity that actually fits
+			for r.groupBox.MinSize().Width > room && len(r.quickSelected) > 1 {
+				if r.quickCap == 0 {
+					r.quickCap = len(r.quickSelected)
 				}
-				if !dropped {
-					break
+				if r.quickCap <= 1 {
+					break // pins alone overflow: they stay
 				}
+				r.quickCap--
 				r.buildGroups(t)
 			}
 		}

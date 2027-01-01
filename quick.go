@@ -392,8 +392,24 @@ func (s *quickStore) ranked(env cmdEnv) []quickCandidate {
 	return out
 }
 
+// quickGroupBonus is what joining a block already on Quick is worth
+// when the spare room is filled: a block's caption and column are
+// already paid for, so its next command is worth more there than a
+// new block's first. It fades as the block fills, so singletons are
+// completed before full blocks grow.
+func quickGroupBonus(size int) float64 {
+	if size <= 0 {
+		return 0
+	}
+	return 12 / math.Sqrt(float64(size))
+}
+
 // listFor is Quick's commands in env, filled to capacity: pins always,
-// then the ranked list in its stable order.
+// the moment's commands, then the ranked list in its stable order for
+// the core; the spare room after that groups more together per block,
+// preferring the next command of a block already there over opening a
+// new one (quickGroupBonus), so a wider window fills its blocks
+// instead of scattering singletons.
 func (s *quickStore) listFor(env cmdEnv, capacity int) []string {
 	if capacity <= 0 {
 		capacity = quickSize
@@ -424,13 +440,45 @@ func (s *quickStore) listFor(env cmdEnv, capacity int) []string {
 		out = append(out, cand.id)
 		contextSlots--
 	}
+	// the core: the ranked list in its stable order
+	core := capacity - capacity/3
 	for _, cand := range ranked {
-		if len(out) >= capacity {
+		if len(out) >= core {
 			break
 		}
 		if !slices.Contains(out, cand.id) {
 			out = append(out, cand.id)
 		}
+	}
+	// the spare room: group more together per block. Each pick is the
+	// best score with its block's bonus; ties keep the ranked order,
+	// and the pick order is the trim order (the last in goes first).
+	byID := map[string]quickCandidate{}
+	for _, cand := range ranked {
+		byID[cand.id] = cand
+	}
+	blocks := map[string]int{}
+	for _, id := range out {
+		if cand, ok := byID[id]; ok {
+			blocks[cand.tab+"\x00"+cand.group]++
+		}
+	}
+	for len(out) < capacity {
+		best, bestScore := -1, math.Inf(-1)
+		for i, cand := range ranked {
+			if slices.Contains(out, cand.id) {
+				continue
+			}
+			if score := cand.score + quickGroupBonus(blocks[cand.tab+"\x00"+cand.group]); score > bestScore {
+				best, bestScore = i, score
+			}
+		}
+		if best < 0 {
+			break
+		}
+		cand := ranked[best]
+		out = append(out, cand.id)
+		blocks[cand.tab+"\x00"+cand.group]++
 	}
 	return out
 }
@@ -684,15 +732,19 @@ func (r *ribbonBar) quickButton(id, label string) *ribbonButton {
 }
 
 // quickTabGroups is the Quick tab's groups for this window: filled to
-// its width, grouped as their own menus group them, less what the
-// build trimmed because it did not actually fit (r.quickDrop).
+// its width, grouped as their own menus group them, at the capacity
+// the build trimmed to because the generous fill did not actually
+// fit (r.quickCap).
 func (r *ribbonBar) quickTabGroups() []ribbonGroup {
 	capacity := quickCapacity(r.quickRoom(), r.phone)
+	if r.quickCap > 0 {
+		capacity = min(capacity, r.quickCap)
+	}
 	r.quickSelected = r.w.quick().listFor(r.env, capacity)
 	var out []ribbonGroup
 	var flow []quickGroup
 	for _, g := range r.w.quick().groups(r.env, capacity) {
-		ids := slices.DeleteFunc(slices.Clone(g.ids), func(id string) bool { return r.quickDrop[id] })
+		ids := g.ids
 		if len(ids) == 0 {
 			continue
 		}
@@ -762,13 +814,11 @@ func (r *ribbonBar) buildQuickRow() {
 	if r.quickRowShown() && !r.folded {
 		room := r.quickRoom()
 		capacity := min(max(int(room/64), 8), 32) // one row: wider buttons, fewer
-		selected := r.w.quick().listFor(r.env, capacity)
-		drop := map[string]bool{}
 		for {
 			r.rowButtons = nil
 			r.quickRow.Objects = nil
 			for gi, g := range r.w.quick().groups(r.env, capacity) {
-				ids := slices.DeleteFunc(slices.Clone(g.ids), func(id string) bool { return drop[id] })
+				ids := g.ids
 				if len(ids) == 0 {
 					continue
 				}
@@ -783,19 +833,10 @@ func (r *ribbonBar) buildQuickRow() {
 					r.quickRow.Add(b)
 				}
 			}
-			if room <= 0 || r.quickRow.MinSize().Width <= room {
+			if room <= 0 || r.quickRow.MinSize().Width <= room || capacity <= 1 {
 				break
 			}
-			dropped := false
-			for i := len(selected) - 1; i >= 0; i-- {
-				if !drop[selected[i]] && !r.w.quick().pinned(selected[i]) {
-					drop[selected[i]], dropped = true, true
-					break
-				}
-			}
-			if !dropped {
-				break
-			}
+			capacity-- // re-selected smaller: grouping made for the room
 		}
 	}
 	shown := len(r.rowButtons) > 0 && !r.folded
