@@ -437,8 +437,8 @@ func (r *ribbonBar) setFolded(folded bool) {
 	setVisible(r.groupsWrap, !folded)
 	if folded {
 		setVisible(r.quickRowBox, false)
-	} else if len(r.rowButtons) > 0 {
-		setVisible(r.quickRowBox, true)
+	} else {
+		r.buildQuickRow() // a refresh while folded cleared its buttons
 	}
 	r.height = r.box.MinSize().Height
 	r.box.Refresh()
@@ -816,15 +816,23 @@ func (r *ribbonBar) groupContent(g ribbonGroup) fyne.CanvasObject {
 					break
 				}
 			}
-			if split < len(objs) {
-				if _, isSep := objs[split].(*widget.Separator); isSep {
-					split++ // a separator starts the second row's group, not ends the first
+			row1, row2 := objs[:split], objs[split:]
+			for len(row1) > 0 { // no separator at a row's edge
+				if _, isSep := row1[len(row1)-1].(*widget.Separator); !isSep {
+					break
 				}
+				row1 = row1[:len(row1)-1]
+			}
+			for len(row2) > 0 {
+				if _, isSep := row2[0].(*widget.Separator); !isSep {
+					break
+				}
+				row2 = row2[1:]
 			}
 			row := func(objs []fyne.CanvasObject) fyne.CanvasObject {
 				return container.New(layout.NewCustomPaddedHBoxLayout(2), objs...)
 			}
-			return container.New(layout.NewCustomPaddedVBoxLayout(2), row(objs[:split]), row(objs[split:]))
+			return container.New(layout.NewCustomPaddedVBoxLayout(2), row(row1), row(row2))
 		}
 		var cols []fyne.CanvasObject
 		for len(bs) > 0 {
@@ -1191,6 +1199,9 @@ func (r *ribbonBar) stepTab(step int) {
 
 // down and up go between the tab row and the group row.
 func (r *ribbonBar) down() {
+	if r.folded {
+		r.setFolded(false) // the buttons it would focus are hidden
+	}
 	for _, b := range r.buttons {
 		if !b.Disabled() {
 			r.w.fyneWindow.Canvas().Focus(b)

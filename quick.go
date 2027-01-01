@@ -489,7 +489,7 @@ func (s *quickStore) groups(env cmdEnv, capacity int) []quickGroup {
 	out := make([]quickGroup, 0, len(buckets))
 	for _, b := range buckets {
 		if captions[b.group] > 1 && b.tab != "" && b.tab != b.group {
-			b.g.title = b.tab + " · " + b.group
+			b.g.title = T(b.tab) + " · " + T(b.group) // both halves, not the joined key
 		}
 		out = append(out, b.g)
 	}

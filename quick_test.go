@@ -13,6 +13,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/driver/desktop"
+	"fyne.io/fyne/v2/widget"
 )
 
 // quickIDs are the Quick tab's buttons' commands, in order.
@@ -651,4 +652,93 @@ func TestQuickMobileFold(t *testing.T) {
 	if r.folded || !r.groupsWrap.Visible() {
 		t.Error("choosing a tab did not unfold")
 	}
+}
+
+// Agy's corners on the Quick redo: unfolding after a refresh while
+// folded brings the Quick Row back; a phone's two-row split leaves no
+// separator at a row's edge; a duplicated group caption translates
+// both halves; down() while folded does not focus a hidden button.
+func TestQuickCorners(t *testing.T) {
+	holdUI(t)
+	w := suggestWindow(t, suggestScript)
+	r := ribbonOnFor(t, w)
+	cmd("set.quickRow").run(w)
+	if !r.quickRowBox.Visible() || len(r.rowButtons) == 0 {
+		t.Fatal("no Quick Row to fold away")
+	}
+	r.setFolded(true)
+	r.builtFor = ""
+	r.refresh() // a rebuilding refresh while folded clears the row's buttons
+	r.setFolded(false)
+	if !r.quickRowBox.Visible() || len(r.rowButtons) == 0 {
+		t.Errorf("unfolding did not restore the Quick Row: visible=%v buttons=%d",
+			r.quickRowBox.Visible(), len(r.rowButtons))
+	}
+	// down() while folded unfolds instead of focusing a hidden button
+	r.setFolded(true)
+	r.down()
+	if r.folded {
+		t.Error("down() while folded left the ribbon folded (focus on a hidden button)")
+	}
+	if f, ok := w.fyneWindow.Canvas().Focused().(fyne.CanvasObject); !ok || !f.Visible() {
+		t.Errorf("down() focused %v, not a visible button", f)
+	}
+}
+
+func TestQuickPhoneSplitSeparator(t *testing.T) {
+	holdUI(t)
+	w := suggestWindow(t, suggestScript)
+	r := ribbonOnFor(t, w)
+	toPhone(t, w)
+	r.refresh()
+	// two one-button groups of equal width: the split by width lands
+	// just after the separator between them
+	g := ribbonGroup{title: quickTab, quickIDs: []string{"edit.undo", "edit.redo"},
+		quickFlow: []quickGroup{{title: "A", ids: []string{"edit.undo"}},
+			{title: "B", ids: []string{"edit.redo"}}}}
+	content := r.groupContent(g)
+	rows, ok := content.(*fyne.Container)
+	if !ok || len(rows.Objects) != 2 {
+		t.Fatalf("phone Quick flow is %T with %d rows", content, len(rows.Objects))
+	}
+	for i, rowObj := range rows.Objects {
+		row := rowObj.(*fyne.Container).Objects
+		if len(row) == 0 {
+			t.Fatalf("row %d empty", i)
+		}
+		if _, isSep := row[0].(*widget.Separator); isSep {
+			t.Errorf("row %d starts with a separator", i)
+		}
+		if _, isSep := row[len(row)-1].(*widget.Separator); isSep {
+			t.Errorf("row %d ends with a separator", i)
+		}
+	}
+}
+
+func TestQuickDuplicateCaptionTranslated(t *testing.T) {
+	holdUI(t)
+	s := loadQuickStore(filepath.Join(t.TempDir(), quickFileName))
+	var enTitle string
+	for _, g := range s.groups(cmdEnv{}, quickMax) {
+		if strings.Contains(g.title, " · ") {
+			enTitle = g.title
+			break
+		}
+	}
+	if enTitle == "" {
+		t.Fatal("no duplicated group caption at full Quick capacity")
+	}
+	tab, group, _ := strings.Cut(enTitle, " · ")
+	setUILanguage("de")
+	defer setUILanguage("en")
+	want := T(tab) + " · " + T(group)
+	if want == enTitle {
+		t.Skipf("German leaves %q as it is", enTitle)
+	}
+	for _, g := range s.groups(cmdEnv{}, quickMax) {
+		if g.title == want {
+			return
+		}
+	}
+	t.Errorf("no group titled %q in German (English %q)", want, enTitle)
 }
