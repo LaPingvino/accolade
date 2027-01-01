@@ -16,7 +16,7 @@ import (
 	"github.com/go-text/typesetting/shaping"
 	"golang.org/x/image/math/fixed"
 
-	lexfont "github.com/LaPingvino/inquire/font"
+	lexfont "github.com/LaPingvino/inquire/hostfonts/courierbadi"
 
 	"github.com/LaPingvino/accolade/internal/editor/cluster"
 )

@@ -13,6 +13,7 @@ import (
 
 	"github.com/LaPingvino/inquire/canvas"
 	"github.com/LaPingvino/inquire/cite"
+	"github.com/LaPingvino/inquire/hostfonts"
 	"github.com/LaPingvino/inquire/typeset"
 )
 
@@ -28,9 +29,14 @@ import (
 // Font License 1.1, which lets it be embedded), in its four styles; code
 // is in Courier Badi, Lexington's (OFL too).
 func proseFonts() typeset.PDFFonts {
+	// InQuire core embeds no font: the mono and script faces are the
+	// host's (hostfonts, already carried through Lexington's cli).
+	host := hostfonts.Fonts()
 	return typeset.PDFFonts{
 		Regular: theme.DefaultTextFont().Content(), Bold: theme.DefaultTextBoldFont().Content(),
 		Italic: theme.DefaultTextItalicFont().Content(), BoldItalic: theme.DefaultTextBoldItalicFont().Content(),
+		Mono: host.Mono, MonoBold: host.MonoBold, MonoItalic: host.MonoItalic, MonoBoldItalic: host.MonoBoldItalic,
+		Scripts: host.Scripts,
 	}
 }
 

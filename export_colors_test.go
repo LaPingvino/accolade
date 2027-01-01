@@ -73,7 +73,7 @@ func TestExportSectionColorBar(t *testing.T) {
 			t.Fatal(err)
 		}
 		b, _ := os.ReadFile(out)
-		return regexp.MustCompile(`36\.00 [\d.]+ 2\.88 -[\d.]+ re f`).FindAllString(pdfStreams(b), -1)
+		return regexp.MustCompile(`36(?:\.00)? [\d.]+ 2\.88 -[\d.]+ re f`).FindAllString(pdfStreams(b), -1)
 	}
 	if got := bars(exportJob{colors: true, colorStyle: lex.ColorLine}); len(got) != 1 {
 		t.Errorf("colors on: bars %q, want the one of Act One's scene", got)

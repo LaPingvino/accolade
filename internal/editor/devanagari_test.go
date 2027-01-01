@@ -12,7 +12,7 @@ import (
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/theme"
 
-	lexfont "github.com/LaPingvino/inquire/font"
+	lexfont "github.com/LaPingvino/inquire/hostfonts/courierbadi"
 	"github.com/LaPingvino/inquire/lekhan"
 )
 

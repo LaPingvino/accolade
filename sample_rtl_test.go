@@ -16,7 +16,7 @@ import (
 	"fyne.io/fyne/v2"
 	"golang.org/x/image/font/sfnt"
 
-	lexfont "github.com/LaPingvino/inquire/font"
+	lexfont "github.com/LaPingvino/inquire/hostfonts/courierbadi"
 	isyntax "github.com/LaPingvino/inquire/syntax"
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/lex"

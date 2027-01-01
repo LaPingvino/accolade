@@ -3,7 +3,7 @@
 package main
 
 import (
-	"github.com/LaPingvino/inquire/pdfread"
+	"bytes"
 	"image"
 	"image/png"
 	"os"
@@ -17,6 +17,8 @@ import (
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
 	"github.com/LaPingvino/inquire/canvas"
+	"github.com/LaPingvino/inquire/pdfparse"
+	"github.com/LaPingvino/inquire/pdfread"
 	"github.com/LaPingvino/lexington/fountain"
 	"github.com/LaPingvino/lexington/pdf"
 	lexreport "github.com/LaPingvino/lexington/report"
@@ -428,8 +430,12 @@ func TestMarkdownPDFNative(t *testing.T) {
 		t.Fatal(err)
 	}
 	data, _ := os.ReadFile(out)
-	if !strings.Contains(string(data), "/Producer") || strings.Contains(string(data), "Skia") {
-		t.Error("not Accolade's PDF")
+	rd, err := pdfparse.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if producer := rd.Trailer().Key("Info").Key("Producer").Text(); producer == "" || strings.Contains(producer, "Skia") {
+		t.Errorf("not Accolade's PDF: producer %q", producer)
 	}
 	pages, err := pdfread.Pages(out)
 	if err != nil {

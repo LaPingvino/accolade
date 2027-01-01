@@ -78,10 +78,12 @@ These keep their own licenses and are not offered under MIT by Accolade:
 | CODE_OF_CONDUCT.md | Contributor Covenant 1.4 (CC-BY-4.0) |
 | examples/a-chameleon.*, testdata/upgrade/* (the sample, as each release saved it), testdata/adapt-bench/*, internal/storyread/testdata/* | public-domain literature (Project Gutenberg), adapted where marked |
 
-The citation styles (CSL, CC-BY-SA-3.0) and the Noto Sans fonts (OFL-1.1)
-Accolade's documents print with came along when prose, cite and the
-versions moved into Lexington (its cite/csl/ and prose/fonts/, with their
-credits and licenses there).
+The citation styles (CSL, CC-BY-SA-3.0) came along when prose, cite and
+the versions moved into Lexington (its cite/csl/, with its credits and
+licenses there). The fonts Accolade prints and edits with — Courier Badi
+and Noto Sans with its Devanagari and Hebrew script faces, all OFL-1.1 —
+are InQuire's host packages (hostfonts, hostfonts/courierbadi, with
+their OFL texts there); InQuire core embeds no font.
 
 The Go modules Accolade builds with (go.mod) are under their own permissive
 licenses (BSD, MIT, ISC, Apache-2.0, Unlicense), none copyleft, so a binary
@@ -99,14 +101,6 @@ On the desktop tompouce also reads traineddata model data installed on
 the user's computer; that data is the user's, not distributed with
 Accolade, and no Tesseract program is run.
 
-One indirect module, github.com/danlock/pkg (through gogosseract, Lexington's
-OCR), ships without a license file. It is accepted, for this reason: what
-Accolade's build takes from it, its `errors` package (74 lines at v0.0.18), is
-thin wrappers over Go's standard library (`errors` and `fmt`) with a
-`runtime.Caller` prefix on the message, below the threshold of originality,
-and it comes from the author of gogosseract, which is Apache-2.0. This is noted so that it can be revisited:
-if the module gets a license, or grows past such wrappers, it is checked
-again.
 
 Spelling dictionaries are not bundled. When the writer asks, Accolade
 downloads a hunspell dictionary (`.dic`/`.aff`) from the
