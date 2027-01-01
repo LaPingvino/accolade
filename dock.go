@@ -128,7 +128,7 @@ func dockPanes() []*dockPane {
 			box:    func(w *MainWindow) fyne.CanvasObject { return w.storyboardPane().box },
 			focus:  func(w *MainWindow) fyne.Focusable { return w.storyboardPane().filter },
 			shown:  func(w *MainWindow) { w.storyboardPane().update(w.textEditor.Text()) },
-			edited: func(w *MainWindow, text string) { w.storyboardPane().update(text) }},
+			edited: func(w *MainWindow, _ string) { w.storyboardPane().edited() }},
 		{id: "source", slot: dockBottom, width: sourceWidth, focusOnShow: true,
 			cmd:   &command{label: "Source", tip: "Source: the story the script adapts", icon: func() fyne.Resource { return sourceIcon }, when: screenplayOnly},
 			box:   func(w *MainWindow) fyne.CanvasObject { return w.sourcePane().box },

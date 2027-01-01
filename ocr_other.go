@@ -43,12 +43,19 @@ func ocrEngine(lang string) (ocr pdfread.OCR, engine string, done func()) {
 	}
 	o, err := tompouce.ForLanguage(lang, ocrModelDirs)
 	if err != nil {
-		if lang == "en" || lang == "eng" {
+		if isEnglish(lang) {
 			return builtInOCR()
 		}
 		return nil, "", func() {}
 	}
 	return yieldingOCR{o}, tompouceEngine(o), func() { o.Close(context.Background()) }
+}
+
+// isEnglish: lang names English, in any tag form ("en", "eng",
+// "en-US", "en_GB"): the built-in model's language.
+func isEnglish(lang string) bool {
+	base, _, _ := strings.Cut(strings.ReplaceAll(lang, "_", "-"), "-")
+	return strings.EqualFold(base, "en") || strings.EqualFold(base, "eng")
 }
 
 // ocrLanguages are the languages scanned pages can be read in:

@@ -40,6 +40,9 @@ func TestBoardItems(t *testing.T) {
 	if items[2].scene != "EXT. CLIFF - DAY" || items[2].at != 4.5 || boardTotal(items) != 16.5 {
 		t.Errorf("third %+v, total %v", items[2], boardTotal(items))
 	}
+	if items[0].line != 3 || items[1].line != 4 || items[2].line != 10 {
+		t.Errorf("lines %d %d %d, want 3 4 10 (the advancing cursor)", items[0].line, items[1].line, items[2].line)
+	}
 	if boardClock(16.5) != "0:17" || boardClock(7525) != "2:05:25" {
 		t.Errorf("clock %s %s", boardClock(16.5), boardClock(7525))
 	}
@@ -114,6 +117,33 @@ func TestStoryboardPane(t *testing.T) {
 	p.setMode(boardModeGrid)
 	if p.body.Objects[0] != fyne.CanvasObject(p.grid) {
 		t.Error("grid not shown")
+	}
+	// returning from Detail, the same card taps again (pick unselects:
+	// a still-selected item fires no OnSelected)
+	p.grid.Select(1)
+	if p.mode != boardModeDetail || p.sel != 1 {
+		t.Fatalf("grid tap: mode %v sel %d", p.mode, p.sel)
+	}
+	p.setMode(boardModeGrid)
+	p.grid.Select(1)
+	if p.mode != boardModeDetail {
+		t.Error("same card did not tap again after Detail")
+	}
+	p.setMode(boardModeTimeline)
+	p.list.Select(1)
+	if p.mode != boardModeDetail {
+		t.Fatal("timeline tap did not open detail")
+	}
+	p.setMode(boardModeTimeline)
+	p.list.Select(1)
+	if p.mode != boardModeDetail {
+		t.Error("same row did not tap again after Detail")
+	}
+	// edited recollects (debounced; at once in tests)
+	p.items = nil
+	p.edited()
+	if len(p.items) != 3 {
+		t.Errorf("edited recollected %d frames, want 3", len(p.items))
 	}
 }
 
@@ -202,6 +232,16 @@ func TestFramesOnlyAndViewerNav(t *testing.T) {
 	cmd("tableread.framesOnly").run(w)
 	if v.framesOnly {
 		t.Error("frames only did not turn off")
+	}
+	// Storyboard off while frames only: frames only clears with it,
+	// or the lines stay hidden with no frames either (a blank scene)
+	v.setFramesOnly(true)
+	v.setBoards(false)
+	if v.framesOnly || v.checks.framesOnly.Checked {
+		t.Error("frames only survived Storyboard off")
+	}
+	if got := strings.Join(v.shownTexts(), "|"); !strings.Contains(got, "The boats come in.") {
+		t.Errorf("lines after Storyboard off: %q", got)
 	}
 	// viewer navigation: the dialog for frame 2 says 2/3 and offers
 	// Previous and Next

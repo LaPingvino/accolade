@@ -87,16 +87,22 @@ func collectBoardItems(text string, starts []string, fileSecs func(string) float
 		}
 		sceneAt[i], ctxAt[i] = scene, ctx
 	}
-	// each frame's line, from its rune offset
+	// each frame's line, from its rune offset: frames stand in script
+	// order, so one (pos, line) cursor advances through the runes
+	// once (lineOf from the start per frame was O(frames x runes))
 	runes := []rune(body)
+	pos, lineAt := 0, 0
 	lineOf := func(off int) int {
-		n := 0
-		for _, r := range runes[:min(off, len(runes))] {
-			if r == '\n' {
-				n++
+		off = min(off, len(runes))
+		if off < pos { // out of order: start over
+			pos, lineAt = 0, 0
+		}
+		for ; pos < off; pos++ {
+			if runes[pos] == '\n' {
+				lineAt++
 			}
 		}
-		return n
+		return lineAt
 	}
 	var out []boardItem
 	at := 0.0
@@ -168,6 +174,7 @@ type storyboardPane struct {
 	body   *fyne.Container // grid, list or detail, swapped
 	box    fyne.CanvasObject
 	modes  [3]*widget.Button
+	timer  *uiTimer // the edited debounce (edited)
 }
 
 func (w *MainWindow) storyboardPane() *storyboardPane {
@@ -337,6 +344,17 @@ func (p *storyboardPane) update(text string) {
 	p.refilter()
 }
 
+// edited is the dock's edited: recollect once typing pauses, as the
+// characters pane does (collecting on every keystroke over a whole
+// script is the typing's, not the pane's).
+func (p *storyboardPane) edited() {
+	p.w.debounce(&p.timer, followPause, func() {
+		if p.w.paneInSight("storyboard") {
+			p.update(p.w.textEditor.Text())
+		}
+	})
+}
+
 // refilter applies the filter, keeping the selection on its frame.
 func (p *storyboardPane) refilter() {
 	keep := -1
@@ -417,6 +435,10 @@ func (p *storyboardPane) pick(id int, toDetail bool) {
 		return
 	}
 	p.sel = id
+	// unselect in both lists: returning from Detail, the same card or
+	// row must tap again (a still-selected item fires no OnSelected)
+	p.grid.UnselectAll()
+	p.list.UnselectAll()
 	if toDetail {
 		p.setMode(boardModeDetail)
 	}

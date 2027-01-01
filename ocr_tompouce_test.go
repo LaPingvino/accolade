@@ -110,6 +110,15 @@ func TestOCRInstalledModels(t *testing.T) {
 	} else {
 		done()
 	}
+	// English in tag form reads built-in too (en-US/en-GB missed the
+	// fallback when no system tessdata is installed)
+	for _, lang := range []string{"en-US", "en-GB", "en_GB", "eng"} {
+		if ocr, _, done := ocrEngine(lang); ocr == nil {
+			t.Errorf("%s with nothing installed has no OCR", lang)
+		} else {
+			done()
+		}
+	}
 }
 
 // A typewritten screenplay scan has tight leading: lines closer

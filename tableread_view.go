@@ -565,6 +565,12 @@ func (v *tableReadView) setBoards(on bool) {
 	if v.boards != on {
 		v.boards = on
 		v.checks.boards.SetChecked(on)
+		if !on && v.framesOnly {
+			// frames only with no frames hides the lines too: a
+			// blank scene. Hiding the frames brings the lines back.
+			v.framesOnly = false
+			v.checks.framesOnly.SetChecked(false)
+		}
 		v.show()
 	}
 }
