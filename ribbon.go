@@ -603,6 +603,7 @@ func (r *ribbonBar) build() {
 	r.groups.Offset.X = 0
 	scrollStart(&r.groups.Scroll)
 	r.groups.Refresh()
+	r.flexCues() // the reset fires no OnScrolled: cues would go stale
 	r.showElement(w.currentElement)
 	if h := r.box.MinSize().Height; h != r.height { // the phone's Quick tab is a row taller
 		r.height = h

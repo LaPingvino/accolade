@@ -129,7 +129,8 @@ func (r *ribbonBar) flexGroup(tab string, g ribbonGroup) ribbonGroup {
 	out.homes, out.more = nil, nil
 	for _, h := range g.homes {
 		if r.flexOff[flexKey(tab, g.title, h.id)] {
-			out.more = append(out.more, at(h.id))
+			h.large, h.compact = false, false // a plain small button under More, label kept
+			out.more = append(out.more, h)
 			continue
 		}
 		out.homes = append(out.homes, h)
@@ -164,7 +165,11 @@ func (r *ribbonBar) flexFit(t ribbonTab, room float32) {
 		r.flexOff[key] = true
 		r.buildGroups(t)
 	}
-	if room < flexPromoteRoom {
+	// Promotion is for a tab that fits as authored on a wide window:
+	// one that had to shrink or demote to fit has no room to give
+	// back, and promoting then would pick the just-demoted homes out
+	// of the effective More as no-ops, spinning every step.
+	if room < flexPromoteRoom || len(r.flexOff) > 0 || r.blocksMax >= 0 {
 		return
 	}
 	for steps := 0; steps < flexMaxSteps; steps++ {
@@ -360,14 +365,18 @@ func (r *ribbonBar) flexPromotePick(t ribbonTab) (string, bool) {
 		for _, h := range eg.homes {
 			onTab[h.id] = true
 		}
-		for i, h := range eg.more {
+		// the authored More only: a demoted home in the effective
+		// More is not a promotion candidate (flexGroup would leave
+		// it where it is), and neither is one already promoted
+		for i, h := range g.more {
 			key := flexKey(t.title, g.title, h.id)
 			if h.sep || h.large || h.compact || h.keys || h.phoneOnly || onTab[h.id] ||
-				r.flexTried[key] || strings.HasPrefix(h.id, "set.") ||
+				h.sub != nil || h.items != nil || // a submenu stays on More, whole
+				r.flexOn[key] || r.flexTried[key] || strings.HasPrefix(h.id, "set.") ||
 				commands().byID[h.id] == nil || !cmd(h.id).applies(r.env) {
 				continue
 			}
-			if s := r.flexScore(h, i, len(eg.more)); s > bestScore {
+			if s := r.flexScore(h, i, len(g.more)); s > bestScore {
 				bestKey, bestScore = key, s
 			}
 		}

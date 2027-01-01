@@ -176,3 +176,88 @@ func TestRibbonFlexUsageFile(t *testing.T) {
 		t.Errorf("usage overturned the flex mark: storyboard %v, cards %v", used, cards)
 	}
 }
+
+// A wide window whose tab still overflows demotes, and then must not
+// promote: the demoted home sits in the effective More, and picking
+// it back out was a no-op that spun flexFit through all its steps
+// rebuilding the ribbon (Agy's catch). Demotion and promotion never
+// happen in the same build.
+func TestRibbonFlexNoPromoteAfterDemote(t *testing.T) {
+	holdUI(t)
+	w := suggestWindow(t, suggestScript)
+	r := ribbonOnFor(t, w)
+	w.fyneWindow.Resize(fyne.NewSize(1150, 700))
+	w.fyneWindow.Canvas().Capture()
+	r.selectTab("View")
+	w.fyneWindow.Canvas().Capture()
+	if len(r.flexOff) == 0 {
+		t.Fatal("at 1150: nothing demoted, the overflow case is not exercised")
+	}
+	if len(r.flexOn) != 0 {
+		t.Errorf("at 1150: promoted %v in the same build that demoted %v", r.flexOn, r.flexOff)
+	}
+}
+
+// Switching away from an overflowing, scrolled tab leaves the edge
+// cues stale unless build refreshes them: resetting the scroll
+// offset fires neither OnScrolled nor the cue layout (Agy's catch).
+func TestRibbonFlexCuesAfterBuild(t *testing.T) {
+	holdUI(t)
+	w := suggestWindow(t, suggestScript)
+	r := ribbonOnFor(t, w)
+	w.fyneWindow.Resize(fyne.NewSize(1600, 700))
+	w.fyneWindow.Canvas().Capture()
+	r.selectTab("View")
+	w.fyneWindow.Canvas().Capture()
+	r.groups.Offset.X = 50 // as if scrolled on an overflowing tab
+	r.flexCues()
+	if !r.flexCueL.Visible() {
+		t.Fatal("scrolled: left edge cue not showing, stale case not set up")
+	}
+	r.build() // fitting tab: offset back to 0, cues must follow
+	if r.flexCueL.Visible() || r.flexCueR.Visible() {
+		t.Errorf("after build on a fitting tab: cues stale (L %v, R %v)",
+			r.flexCueL.Visible(), r.flexCueR.Visible())
+	}
+}
+
+// A demoted home keeps its custom label (and short form) under More;
+// only large/compact clear, so it lays out as a plain small button.
+func TestRibbonFlexDemotedKeepsLabel(t *testing.T) {
+	holdUI(t)
+	w := suggestWindow(t, suggestScript)
+	r := ribbonOnFor(t, w)
+	g := ribbonGroup{title: "Panes", homes: []home{
+		{id: "view.source", label: "Source Pane", short: "Source", large: true},
+		at("view.cards"),
+	}}
+	r.flexOff = map[string]bool{flexKey("View", "Panes", "view.source"): true}
+	r.flexOn = map[string]bool{}
+	eg := r.flexGroup("View", g)
+	if len(eg.more) != 1 {
+		t.Fatalf("demoted: more = %v", eg.more)
+	}
+	if eg.more[0].label != "Source Pane" || eg.more[0].short != "Source" {
+		t.Errorf("demoted home lost its label: %+v", eg.more[0])
+	}
+	if eg.more[0].large || eg.more[0].compact {
+		t.Errorf("demoted home still large/compact: %+v", eg.more[0])
+	}
+}
+
+// A submenu home under More is never promoted onto the tab: it is a
+// menu, not a button, and stays whole on the More tab.
+func TestRibbonFlexPromoteSkipsSubmenu(t *testing.T) {
+	holdUI(t)
+	w := suggestWindow(t, suggestScript)
+	r := ribbonOnFor(t, w)
+	r.flexOn, r.flexTried = map[string]bool{}, map[string]bool{}
+	tab := ribbonTab{title: "View", groups: []ribbonGroup{{
+		title: "Show",
+		homes: []home{at("view.cards")},
+		more:  []home{{id: "view.zoomIn", label: "Open Alone", sub: []home{at("view.zoomIn")}}},
+	}}}
+	if key, ok := r.flexPromotePick(tab); ok {
+		t.Errorf("promoted a submenu home: %q", key)
+	}
+}

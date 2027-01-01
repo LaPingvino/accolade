@@ -1157,6 +1157,9 @@ func TestGroupLauncher(t *testing.T) {
 	if b == nil {
 		t.Fatal("File > Output: no launcher")
 	}
+	if buttonOf(r, "file.exportShooting") == nil || buttonOf(r, "file.sendPhone") == nil {
+		t.Error("at 1400: Shooting Script/Send to Phone not promoted onto the File tab")
+	}
 	open := func(b *ribbonButton) {
 		t.Helper()
 		c.Focus(b)
@@ -1177,7 +1180,10 @@ func TestGroupLauncher(t *testing.T) {
 			ids = append(ids, x.c.id)
 		}
 	}
-	if want := []string{"file.exportPDF", "file.exportShooting", "file.exportTreatment", "file.exportOutline", "file.exportBoards", "file.sendPhone"}; !slices.Equal(ids, want) {
+	// at 1400 the bigger ribbon promotes Shooting Script and Send to
+	// Phone out of More onto the File tab itself (ribbon_flex.go):
+	// More Output holds what is not already in sight
+	if want := []string{"file.exportPDF", "file.exportTreatment", "file.exportOutline", "file.exportBoards"}; !slices.Equal(ids, want) {
 		t.Errorf("More Output's commands: %q, want %q", ids, want)
 	}
 	if f, ok := c.Focused().(*ribbonButton); !ok || f.c == nil || f.c.id != "file.exportPDF" {
@@ -1185,7 +1191,7 @@ func TestGroupLauncher(t *testing.T) {
 	}
 	// the arrows and the key tips as on any tab
 	r.move(c.Focused(), 1)
-	if f, _ := c.Focused().(*ribbonButton); f == nil || f.c == nil || f.c.id != "file.exportShooting" {
+	if f, _ := c.Focused().(*ribbonButton); f == nil || f.c == nil || f.c.id != "file.exportTreatment" {
 		t.Errorf("→: the focus on %v", c.Focused())
 	}
 	r.tipsOn = true

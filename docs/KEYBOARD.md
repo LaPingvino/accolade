@@ -18,12 +18,12 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | New from a Writing Prompt… | `file.newFromPrompt` |  |  |  | F W | :new-from-writing-prompt |
 | AI Writing Help… | `app.llmSettings` |  |  |  |  | :ai-writing-help |
 | Open… | `file.open` | Ctrl+O | Cmd+O | Ctrl+O | F O | :open |
-| Open Bundle Folder… | `file.openFolder` |  |  | — |  | :open-bundle-folder |
+| Open Bundle Folder… | `file.openFolder` |  |  | — | F B | :open-bundle-folder |
 | Open Recent | `file.recent` |  |  |  | F R | :recent |
 | Open Sample | `file.openSample` |  |  |  | F S | :open-sample |
-| Import as Markdown… | `file.import` |  |  |  | F T | :import-as-markdown |
-| Import Storyboarder Boards… | `file.importStoryboarder` |  |  |  | F B | :import-storyboarder-boards |
-| Import PDF as Screenplay… | `file.importPDFScreenplay` |  |  |  | F C | :import-pdf-as-screenplay |
+| Import as Markdown… | `file.import` |  |  |  | F P | :import-as-markdown |
+| Import Storyboarder Boards… | `file.importStoryboarder` |  |  |  |  | :import-storyboarder-boards |
+| Import PDF as Screenplay… | `file.importPDFScreenplay` |  |  |  | F F | :import-pdf-as-screenplay |
 | Import PDF as Markdown… | `file.importPDFMarkdown` |  |  |  | F K | :import-pdf-as-markdown |
 | Import with pandoc… | `file.importPandoc` |  |  | — | F D | :import-with-pandoc |
 | Start a Screenplay from This Source | `file.startScreenplay` |  |  |  |  | :start-screenplay-from-this-source |
@@ -31,7 +31,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Save As… | `file.saveAs` | Ctrl+Shift+S | Cmd+Shift+S | Ctrl+Shift+S | F 1 | :save-as |
 | Rename… | `file.rename` |  |  |  | F 2 | :rename-file |
 | Undo Rename | `file.undoRename` |  |  |  |  | :undo-rename |
-| Add to My Settings… | `file.addSettings` |  |  |  |  | :add-to-my-settings |
+| Add to My Settings… | `file.addSettings` |  |  |  | E H | :add-to-my-settings |
 | Save Version… | `file.saveDraft` |  |  |  | S S | :draft |
 | Versions… | `file.drafts` |  |  |  | S V | :versions |
 | Merge Changes… | `file.mergeChanges` |  |  |  | S E | :merge-changes |
@@ -39,18 +39,18 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Join a Shared Script… | `file.join` |  |  |  | C J | :join-shared-script |
 | Title Page… | `file.titlePage` | Ctrl+Shift+T | Cmd+Shift+T | Ctrl+Shift+Alt+T | W 6 | :title-page |
 | Export… | `file.export` | Ctrl+E | Cmd+E | Ctrl+E | F X | :export |
-| Export as PDF… | `file.exportPDF` |  |  |  |  | :export-as-pdf |
+| Export as PDF… | `file.exportPDF` |  |  |  | F 4 | :export-as-pdf |
 | Export Storyboard Timeline (OTIO)… | `file.exportBoards` |  |  |  |  | :export-storyboard-timeline-otio |
-| Export Clean Fountain… | `file.exportClean` |  |  |  | F U | :export-clean-fountain |
+| Export Clean Fountain… | `file.exportClean` |  |  |  | F L | :export-clean-fountain |
 | Export Outline (OPML) — for Workflowy, OmniOutliner… | `file.exportOutline` |  |  |  |  | :export-outline |
 | Export Treatment (PDF, Word)… | `file.exportTreatment` |  |  |  |  | :export-treatment |
-| Page Setup… | `file.pageSetup` |  |  |  | F 5 | :page-setup |
-| Print… | `file.print` | Ctrl+P | Cmd+P | Ctrl+P | F 3 | :print |
+| Page Setup… | `file.pageSetup` |  |  |  | F U | :page-setup |
+| Print… | `file.print` | Ctrl+P | Cmd+P | Ctrl+P | F T | :print |
 | Receive from Phone… | `file.receivePhone` |  |  | — |  | :receive-from-phone |
-| Send to Phone… | `file.sendPhone` |  |  | — |  | :send-to-phone |
-| Close | `file.close` | Ctrl+W | Cmd+W | — | F L | :close |
+| Send to Phone… | `file.sendPhone` |  |  | — | F 5 | :send-to-phone |
+| Close | `file.close` | Ctrl+W | Cmd+W | — | F C | :close |
 | Quit | `app.quit` |  |  | — | F Q | :quit-app |
-| Preferences… | `app.preferences` | Ctrl+, | Cmd+, | Ctrl+, | E H | :preferences |
+| Preferences… | `app.preferences` | Ctrl+, | Cmd+, | Ctrl+, | E B | :preferences |
 | Undo | `edit.undo` | Ctrl+Z |  |  | E U | :undo |
 | Redo | `edit.redo` | Ctrl+Shift+Z | Cmd+Shift+Z | Ctrl+Shift+Z | E R | :redo |
 | Find… | `edit.find` | Ctrl+F | Cmd+F | Ctrl+F | E F | :find |
@@ -73,7 +73,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | lowercase | `edit.caseLower` |  |  |  | E 4 | :lowercase |
 | Sentence case | `edit.caseSentence` |  |  |  | E 5 | :sentence-case |
 | Title Case | `edit.caseTitle` |  |  |  | E I | :title-case |
-| Cycle Case | `edit.caseCycle` | Shift+F3 | Shift+F3 | Shift+F3 | E Y | :cycle-case |
+| Cycle Case | `edit.caseCycle` | Shift+F3 | Shift+F3 | Shift+F3 |  | :cycle-case |
 | Scene Heading | `format.element.Scene Heading` | Ctrl+1 | Cmd+1 | Ctrl+1 | W S | :element scene-heading |
 | Action | `format.element.Action` | Ctrl+2 | Cmd+2 | Ctrl+2 | W A | :element action |
 | Character | `format.element.Character` | Ctrl+3 | Cmd+3 | Ctrl+3 | W C | :element character |
@@ -212,7 +212,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Shrink Selection | `structure.shrink` | Alt+I | Option+I | Alt+I |  | :shrink-selection |
 | Swap… | `structure.swap` |  |  |  | E W | :swap |
 | Move… | `structure.move` |  |  |  | E 2 | :move-range |
-| New from Structure | `file.newStructure` |  |  |  | F F | :new-from-structure |
+| New from Structure | `file.newStructure` |  |  |  |  | :new-from-structure |
 | Insert Beats / Structure | `write.insertStructure` |  |  |  | W B | :structure |
 | Format Blocks | `write.formatBlocks` |  |  |  | W J | :format-blocks |
 | Outline | `view.outline` | Ctrl+Shift+O | Cmd+Shift+O | Ctrl+Shift+O | V O | :outline |
@@ -268,7 +268,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Lexington Flags | `help.cheat-lexington` |  |  |  |  | :help cheat-lexington |
 | Cheat Sheets | `help.cheats` |  |  |  |  | :cheat-sheet |
 | Online Help | `help.online` |  |  |  |  | :online-help |
-| Report a Problem… | `help.report` |  |  |  | E J | :report-problem |
+| Report a Problem… | `help.report` |  |  |  |  | :report-problem |
 | Theme | `set.theme` |  |  |  | V M | :theme |
 | Larger Text | `set.textLarger` | Ctrl+=, Ctrl++ | Cmd+=, Cmd++ | Ctrl+=, Ctrl++ | V 8 | :larger-text |
 | Smaller Text | `set.textSmaller` | Ctrl+- | Cmd+- | Ctrl+- | V X | :smaller-text |
@@ -280,7 +280,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | A New Scene's Number | `set.lettering` |  |  |  | P L | :new-scenes-number |
 | CONTINUED Where a Scene Breaks | `set.continueds` |  |  |  | G C | :continued-where-scene-breaks |
 | Typewriter Scrolling | `set.typewriter` |  |  |  | V Y | :typewriter-scrolling |
-| Editor Keys | `set.editorKeys` |  |  |  | E B | :editor-keys |
+| Editor Keys | `set.editorKeys` |  |  |  | E Y | :editor-keys |
 | Font | `set.font` |  |  |  | V 9 | :font |
 | Language for New Scripts | `set.newLanguage` |  |  |  | F G | :language-for-new-scripts |
 | Script's Language for New Scripts by Default | `set.defaultLanguage` |  |  |  |  | :scripts-language-for-new-scripts-by-default |
@@ -415,8 +415,8 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Lock Source | `source.lock` |  |  |  |  | :lock-source |
 | Unlock Source | `source.unlock` |  |  |  | A U | :unlock-source |
 | Relink From Here… | `source.relinkFromHere` |  |  |  |  | :relink-from-here |
-| Export Writer's Version… | `file.exportWriter` |  |  |  | F 4 | :export-writer |
-| Export Shooting Version… | `file.exportShooting` |  |  |  |  | :export-shooting |
+| Export Writer's Version… | `file.exportWriter` |  |  |  | F 3 | :export-writer |
+| Export Shooting Version… | `file.exportShooting` |  |  |  | F H | :export-shooting |
 | Table Read | `view.tableRead` |  |  |  | C T | :table-read |
 | Previous Scene Read | `tableread.previous` |  |  |  |  | :table-read-previous |
 | Next Scene Read | `tableread.next` |  |  |  |  | :table-read-next |
@@ -432,7 +432,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Close Table Read | `tableread.close` |  |  |  |  | :table-read-close |
 | Lock Ribbon Order | `view.ribbonLock` |  |  |  |  | :lock-ribbon-order |
 | Quick Row | `set.quickRow` |  |  |  |  | :quick-row |
-| New from a PDF… | `file.newFromPDF` |  |  |  | F P | :new-from-pdf |
+| New from a PDF… | `file.newFromPDF` |  |  |  |  | :new-from-pdf |
 | New Character… | `write.newCharacter` |  |  |  | W W | :new-character |
 | Add Section | `write.section` |  |  |  | W 1 | :section |
 | Add Synopsis | `write.synopsis` |  |  |  | W Y | :synopsis |
