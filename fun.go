@@ -80,7 +80,7 @@ var funLines = map[string][]funLine{
 		{run: "app.palette", line: "Forget the menus: a few letters find any command"},
 		{run: "select.cue", also: []string{"select."}, line: "Select every character cue at once, or every note or parenthetical, and type at all of them (with Helix keys: % then s @cue)"},
 		{run: "view.tip", also: []string{"set.tips"}, line: "Ask the status bar for a tip about where the cursor is (View > Show > More)"},
-		{run: "view.keyTips", also: []string{"set.ribbon", "view.ribbonLock", "set.quickRow", "view.topRowAdd", "view.topRowReset", "set.toolbar", "view.menu"},
+		{run: "view.keyTips", also: []string{"set.ribbon", "view.ribbonLock", "view.foldRibbon", "set.quickRow", "view.topRowAdd", "view.topRowReset", "set.toolbar", "view.menu"},
 			line: "Show a key on every ribbon button and never reach for the mouse"},
 		{run: "set.typewriter", line: "Turn on Typewriter Scrolling, beside Fullscreen in View, and the line you write stays in the middle of the screen"},
 		{run: "set.theme", also: []string{"set.textLarger", "set.textSmaller", "set.font", "set.lineNumbers", "set.statusBar"}, line: "Try another theme, or larger text for a long night"},

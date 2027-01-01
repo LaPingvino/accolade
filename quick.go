@@ -15,6 +15,8 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
+	"fyne.io/fyne/v2/theme"
+	"fyne.io/fyne/v2/widget"
 )
 
 // The Quick tab and the ribbon's order (Joop, 2026-11-22: "for mobile …
@@ -25,9 +27,10 @@ import (
 // The ribbon has two orders, switched by the lock on its tab row (beside
 // ☰), per window, one tap, live:
 //
-//   - Smart (a phone's at first): the Quick tab first and chosen, holding
-//     the 8–12 most useful commands from every tab; the other tabs' groups
-//     ordered by how much they are used.
+//   - Smart (a phone's at first): the Quick tab first and chosen, filled
+//     to the window with the most useful commands from every menu and
+//     tab, kept in their groups; the other tabs' groups ordered by how
+//     much they are used.
 //   - Fixed (the desktop's at first): the standard order, no Quick tab.
 //
 // A command's score is a built-in priority for the kind of document and
@@ -57,10 +60,10 @@ const (
 	quickHome     = "quick" // the Quick tab's group's home: its buttons (groupContent)
 	quickFileName = "ribbon-usage.json"
 	quickRowPref  = "ribbon-quick-row" // the desktop's Quick row (off at first)
-	quickSize     = 10                 // what the Quick tab is filled to
-	quickMax      = 12                 // the most it holds (pins and what came in later)
+	quickSize     = 10                 // a phone-width Quick tab's first fill
+	quickMax      = 64                 // the most a very wide Quick tab holds
 	quickHalfLife = 14 * 24 * time.Hour
-	quickUseScale = 20.0 // a use's weight against the priorities (log1p of the count: 20 uses ≈ 60)
+	quickUseScale = 24.0 // a use's weight against the priorities (log1p of the count: 20 uses ≈ 73)
 )
 
 // quickNow is the clock of the usage counts (a test's own).
@@ -162,14 +165,15 @@ func (w *MainWindow) noteUse(c *command) {
 }
 
 // quickCounts reports whether id's use is counted: not the ribbon's own
-// (the palette's button, ☰, the lock), not the Preview tab's (it is there
-// only while a preview is), not the panes' keys.
+// (the palette's button, ☰, the lock) and not the panes' keys. A
+// contextual tab's commands count too: while their context is there,
+// Quick may hold them (it is meant to be the only menu needed).
 func quickCounts(id string) bool {
 	switch id {
-	case "app.palette", "view.menu", "view.ribbonLock", "view.keyTips", "view.nextPane", "view.previousPane", "set.quickRow":
+	case "app.palette", "view.menu", "view.ribbonLock", "view.foldRibbon", "view.keyTips", "view.nextPane", "view.previousPane", "set.quickRow":
 		return false
 	}
-	return !strings.HasPrefix(id, "preview.") && !strings.HasPrefix(id, "fixup.") && !strings.HasPrefix(id, "titlepage.")
+	return true
 }
 
 // quickPriority is the built-in priority of the commands for the Quick
@@ -196,111 +200,314 @@ func quickPriority(env cmdEnv) map[string]float64 {
 	return p
 }
 
-// quickCandidates are the commands the Quick tab may hold: those on the
-// regular tabs (the elements one by one), not the Preview tab's, in the
-// registry's order (the tie's).
-func quickCandidates() []string {
-	var out []string
-	seen := map[string]bool{}
-	add := func(id string) {
-		if !seen[id] && quickCounts(id) {
-			seen[id] = true
-			out = append(out, id)
+// quickCandidate is one command Quick may hold, with the place it was
+// found: the tab or menu and group it belongs to, so Quick can keep
+// commands grouped as their own menus group them.
+type quickCandidate struct {
+	id, tab, group, label string
+	score                 float64
+	order                 int // authored order: the tie's, stable
+}
+
+// quickContextBoost is the moment's say in a command's importance, the
+// same primitive the ribbon's flex uses (ribbon_flex.go).
+func quickContextBoost(env cmdEnv, id string) float64 {
+	boost := 0.0
+	switch {
+	case env.source && (strings.HasPrefix(id, "source.") || id == "view.source"):
+		boost += 25
+	case env.shared && (id == "view.chat" || id == "view.changes" || strings.HasPrefix(id, "collab.")):
+		boost += 25
+	case env.characters && id == "view.characters":
+		boost += 30
+	case env.fixup && id == "view.importNotes":
+		boost += 30
+	case env.cards && id == "view.cards":
+		boost += 25
+	case env.titlePage && id == "file.titlePage":
+		boost += 25
+	case (env.preview || env.livePreview) && id == "view.preview":
+		boost += 25
+	}
+	return boost
+}
+
+// candidates are every command Quick may hold in env, from the whole
+// collection: every ribbon tab (the contextual ones while their moment
+// is there), every group's homes and its More, submenus whole, and the
+// menu bar's own. A command in several places keeps its best place.
+// Only commands that can be given now are candidates (a pin is kept
+// regardless, in listFor): filling Quick with greyed-out commands
+// would make it silly again. Ranked by importance: the built-in Quick
+// priority, the flex importance (category, authored place, flex mark,
+// context), and use as the app started.
+func (s *quickStore) candidates(env cmdEnv) []quickCandidate {
+	prio := quickPriority(env)
+	best := map[string]quickCandidate{}
+	order := 0
+	add := func(tab, group string, h home, place, n int, penalty float64) {
+		order++
+		if h.sep || h.id == "" || !quickCounts(h.id) {
+			return
+		}
+		c := commands().byID[h.id]
+		if c == nil || !c.canRun(env) {
+			return
+		}
+		cat, _, _ := strings.Cut(h.id, ".")
+		score := prio[h.id] + flexCategory[cat]/3
+		if n > 1 {
+			score += 20 * float64(n-1-place) / float64(n-1) / 3
+		} else {
+			score += 20.0 / 3
+		}
+		score -= 10 * float64(h.flex) // authored: grouped away first
+		score += quickContextBoost(env, h.id)
+		score += quickUseScale * math.Log1p(s.frozen[h.id])
+		score -= penalty
+		if !c.bareRuns() {
+			score -= 6 // a submenu is a menu, not a verb
+		}
+		if h.phoneOnly {
+			score += 10 // a picker standing for its whole group (Headings)
+		}
+		label := h.short
+		if label == "" {
+			label = h.label
+		}
+		cand := quickCandidate{id: h.id, tab: tab, group: group, label: label, score: score, order: order}
+		if old, ok := best[h.id]; !ok || cand.score > old.score {
+			best[h.id] = cand
 		}
 	}
-	for _, t := range commands().ribbon {
-		if t.title == quickTab || t.contextual {
-			continue
-		}
-		for _, g := range t.groups {
-			for _, h := range g.homes {
-				switch {
-				case h.sep:
-				case h.id == "elements":
-					for _, el := range toolbarElements {
-						add(elementCommandID(el))
-					}
-				case commands().byID[h.id] != nil:
-					add(h.id)
+	var homes func(tab, group string, hs []home, penalty float64)
+	homes = func(tab, group string, hs []home, penalty float64) {
+		for i, h := range hs {
+			if h.id == "elements" {
+				for j, el := range toolbarElements {
+					add(tab, group, home{id: elementCommandID(el), label: el}, j, len(toolbarElements), penalty)
 				}
+				continue
+			}
+			add(tab, group, h, i, len(hs), penalty)
+			if len(h.sub) > 0 {
+				sub := group
+				if h.label != "" {
+					sub = h.label
+				}
+				homes(tab, sub, h.sub, penalty+4)
 			}
 		}
 	}
+	for _, t := range commands().ribbon {
+		if t.title == quickTab || t.when != nil && !t.when(env) {
+			continue
+		}
+		penalty := 0.0
+		if t.contextual {
+			penalty = -12 // its moment is here: it matters now
+		}
+		for _, g := range t.groups {
+			if g.when != nil && !g.when(env) {
+				continue
+			}
+			group := g.title
+			if env.markdown && g.mdTitle != "" {
+				group = g.mdTitle
+			}
+			p := penalty
+			if g.stage != 0 {
+				p += 6 // one stage of Production, not every day
+			}
+			homes(t.title, group, g.homes, p)
+			homes(t.title, group, g.more, p+10) // behind More: less common, still reachable
+		}
+	}
+	for _, m := range commands().menuBar {
+		if m.when != nil && !m.when(env) {
+			continue
+		}
+		homes(m.title, m.title, m.homes, 8) // the menus' own, below their ribbon homes
+	}
+	out := make([]quickCandidate, 0, len(best))
+	for _, cand := range best {
+		if !slices.Contains(s.data.Hidden, cand.id) {
+			out = append(out, cand)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].score != out[j].score {
+			return out[i].score > out[j].score
+		}
+		return out[i].order < out[j].order
+	})
 	return out
 }
 
-// score is id's score in env: its priority and its use as the app
-// started.
+// score is id's Quick score without a place: priority and use (the
+// top row's ranking, toprow.go).
 func (s *quickStore) score(id string, prio map[string]float64) float64 {
 	return prio[id] + quickUseScale*math.Log1p(s.frozen[id])
 }
 
-// picks are the commands the score chooses in env, pins first: filled to
-// quickSize.
+// picks are the first quickSize commands the score chooses in env, pins
+// first.
 func (s *quickStore) picks(env cmdEnv) []string {
-	var out []string
-	for _, id := range s.data.Pins {
-		if c := commands().byID[id]; c != nil && c.applies(env) {
-			out = append(out, id)
-		}
-	}
-	prio := quickPriority(env)
-	type cand struct {
-		id    string
-		score float64
-	}
-	var cands []cand
-	for _, id := range quickCandidates() {
-		if slices.Contains(out, id) || slices.Contains(s.data.Hidden, id) || !cmd(id).applies(env) {
-			continue
-		}
-		if sc := s.score(id, prio); sc > 0 {
-			cands = append(cands, cand{id, sc})
-		}
-	}
-	sort.SliceStable(cands, func(i, j int) bool { return cands[i].score > cands[j].score })
-	for _, c := range cands {
-		if len(out) >= quickSize {
-			break
-		}
-		out = append(out, c.id)
-	}
-	return out
+	return s.listFor(env, quickSize)
 }
 
-// quickEnvKey is what the picks depend on, besides the frozen counts.
+// quickEnvKey is what the ranking depends on, besides the frozen counts.
 func quickEnvKey(env cmdEnv) string {
-	return strings.Join([]string{boolKey(env.markdown), boolKey(env.source), boolKey(env.away), boolKey(env.midDoc), boolKey(env.browser)}, "")
+	return strings.Join([]string{boolKey(env.markdown), boolKey(env.source), boolKey(env.away), boolKey(env.midDoc),
+		boolKey(env.browser), boolKey(env.shared), boolKey(env.characters), boolKey(env.fixup), boolKey(env.cards),
+		boolKey(env.titlePage), boolKey(env.preview), boolKey(env.livePreview), boolKey(env.locked), boolKey(env.pages)}, "")
 }
 
-// list is the Quick tab's commands in env: the session's order, those
-// that apply, with the picks not in it yet put at its end (to quickMax).
-func (s *quickStore) list(env cmdEnv) []string {
+// ranked is env's candidates in the session's stable order: the first
+// ranking holds, what a new context brings in goes at its end, so
+// nothing moves under the finger and a wider window only reveals more
+// of the same list.
+func (s *quickStore) ranked(env cmdEnv) []quickCandidate {
+	cands := s.candidates(env)
 	order := s.order[env.markdown]
 	if key := quickEnvKey(env); !s.computed[key] {
 		s.computed[key] = true
-		for _, id := range s.picks(env) {
-			if !slices.Contains(order, id) {
-				order = append(order, id)
+		for _, cand := range cands {
+			if !slices.Contains(order, cand.id) {
+				order = append(order, cand.id)
 			}
+		}
+		s.order[env.markdown] = order
+	}
+	byID := map[string]quickCandidate{}
+	for _, cand := range cands {
+		byID[cand.id] = cand
+	}
+	var out []quickCandidate
+	for _, id := range order {
+		if cand, ok := byID[id]; ok {
+			out = append(out, cand)
 		}
 	}
-	var out, kept []string
-	for _, id := range order {
-		c := commands().byID[id]
-		if c == nil || slices.Contains(s.data.Hidden, id) {
-			continue
-		}
-		if c.applies(env) {
-			if len(out) >= quickMax && !slices.Contains(s.data.Pins, id) {
-				continue // past the most: not kept (a pin always is)
-			}
+	return out
+}
+
+// listFor is Quick's commands in env, filled to capacity: pins always,
+// then the ranked list in its stable order.
+func (s *quickStore) listFor(env cmdEnv, capacity int) []string {
+	if capacity <= 0 {
+		capacity = quickSize
+	}
+	capacity = min(capacity, quickMax)
+	var out []string
+	for _, id := range s.data.Pins {
+		if c := commands().byID[id]; c != nil && c.applies(env) && !slices.Contains(out, id) {
 			out = append(out, id)
 		}
-		kept = append(kept, id)
 	}
-	s.order[env.markdown] = kept
+	ranked := s.ranked(env)
+	// The moment's own commands come in even though the session order
+	// holds them at its end (a source chosen, a script shared): a few
+	// context slots, then the stable order fills the rest.
+	contextSlots := max(2, capacity/5)
+	var context []quickCandidate
+	for _, cand := range ranked {
+		if quickContextBoost(env, cand.id) > 0 && !slices.Contains(out, cand.id) {
+			context = append(context, cand)
+		}
+	}
+	sort.SliceStable(context, func(i, j int) bool { return context[i].score > context[j].score })
+	for _, cand := range context {
+		if contextSlots <= 0 || len(out) >= capacity {
+			break
+		}
+		out = append(out, cand.id)
+		contextSlots--
+	}
+	for _, cand := range ranked {
+		if len(out) >= capacity {
+			break
+		}
+		if !slices.Contains(out, cand.id) {
+			out = append(out, cand.id)
+		}
+	}
 	return out
+}
+
+// list is Quick's commands at a phone's fill.
+func (s *quickStore) list(env cmdEnv) []string { return s.listFor(env, quickSize) }
+
+// quickGroup is one group of Quick's buttons, as its own menu groups
+// them (pins their own group, first).
+type quickGroup struct {
+	title  string
+	ids    []string
+	labels map[string]string
+}
+
+// groups is Quick filled to capacity, grouped: pins first, then each
+// command under its own tab-or-menu group, groups in the order their
+// first command ranks, commands in ranked order within a group. A
+// caption shared by two tabs says which tab it is.
+func (s *quickStore) groups(env cmdEnv, capacity int) []quickGroup {
+	ids := s.listFor(env, capacity)
+	byID := map[string]quickCandidate{}
+	for _, cand := range s.ranked(env) {
+		byID[cand.id] = cand
+	}
+	type bucket struct {
+		tab, group string
+		g          quickGroup
+	}
+	var buckets []*bucket
+	seen := map[string]*bucket{}
+	for _, id := range ids {
+		cand, ok := byID[id]
+		tab, group, label := cand.tab, cand.group, cand.label
+		if s.pinned(id) {
+			tab, group = "", TL("Pinned")
+		} else if !ok {
+			continue
+		}
+		key := tab + "\x00" + group
+		b := seen[key]
+		if b == nil {
+			b = &bucket{tab: tab, group: group, g: quickGroup{title: group, labels: map[string]string{}}}
+			seen[key] = b
+			buckets = append(buckets, b)
+		}
+		b.g.ids = append(b.g.ids, id)
+		if label != "" {
+			b.g.labels[id] = label
+		}
+	}
+	captions := map[string]int{}
+	for _, b := range buckets {
+		captions[b.group]++
+	}
+	out := make([]quickGroup, 0, len(buckets))
+	for _, b := range buckets {
+		if captions[b.group] > 1 && b.tab != "" && b.tab != b.group {
+			b.g.title = b.tab + " · " + b.group
+		}
+		out = append(out, b.g)
+	}
+	return out
+}
+
+// quickCapacity is how many commands Quick is filled with for room:
+// a phone's two rows, a desktop's three, generously — the build then
+// trims what does not actually fit (ribbon.go), so the tab fills the
+// window it has without scrolling.
+func quickCapacity(room float32, phone bool) int {
+	if room <= 0 {
+		return quickSize
+	}
+	if phone {
+		return min(max(int(room/34), 8), 28)
+	}
+	return min(max(int(room/30), 12), quickMax)
 }
 
 // pinned reports whether id is pinned to the Quick tab.
@@ -448,31 +655,83 @@ func quickLabel(c *command, env cmdEnv) string {
 	return c.ribbonLabelIn(env)
 }
 
-// quickButtons are the Quick commands' buttons, as on the Quick tab (an
-// element's as the Write tab has it).
-func (r *ribbonBar) quickButtons() []*ribbonButton {
-	var out []*ribbonButton
-	for _, id := range r.w.quick().list(r.env) {
-		c := cmd(id)
-		b := newRibbonButton(r, c, false)
-		if el, ok := strings.CutPrefix(id, "format.element."); ok {
-			b.label, b.mark = el, elementMarks[el]
-			if short, ok := quickPhoneLabels[el]; ok && r.phone {
-				b.label = short // one more in a phone's width
-			}
-			b.keys = c.keysShort()
-		} else {
-			b.label = quickLabel(c, r.env) // its name stays the full label
+// quickRoom is the width Quick may fill: the window's, less padding.
+func (r *ribbonBar) quickRoom() float32 {
+	if r.w.fyneWindow == nil {
+		return 0
+	}
+	return r.w.fyneWindow.Canvas().Size().Width - 2*theme.Padding()
+}
+
+// quickButton is id's button on Quick (an element's as the Write tab
+// has it; label its place's own, where the group says the rest).
+func (r *ribbonBar) quickButton(id, label string) *ribbonButton {
+	c := cmd(id)
+	b := newRibbonButton(r, c, false)
+	if el, ok := strings.CutPrefix(id, "format.element."); ok {
+		b.label, b.mark = T(el), elementMarks[el]
+		if short, ok := quickPhoneLabels[el]; ok && r.phone {
+			b.label = T(short) // one more in a phone's width
 		}
-		b.quick = true
-		out = append(out, b)
+		b.keys = c.keysShort()
+	} else if label != "" {
+		b.label = T(label)
+	} else {
+		b.label = quickLabel(c, r.env) // its name stays the full label
+	}
+	b.quick = true
+	return b
+}
+
+// quickTabGroups is the Quick tab's groups for this window: filled to
+// its width, grouped as their own menus group them, less what the
+// build trimmed because it did not actually fit (r.quickDrop).
+func (r *ribbonBar) quickTabGroups() []ribbonGroup {
+	capacity := quickCapacity(r.quickRoom(), r.phone)
+	r.quickSelected = r.w.quick().listFor(r.env, capacity)
+	var out []ribbonGroup
+	var flow []quickGroup
+	for _, g := range r.w.quick().groups(r.env, capacity) {
+		ids := slices.DeleteFunc(slices.Clone(g.ids), func(id string) bool { return r.quickDrop[id] })
+		if len(ids) == 0 {
+			continue
+		}
+		if r.phone { // one two-row flow, groups separated in it (ribbon.go)
+			g.ids = ids
+			flow = append(flow, g)
+			continue
+		}
+		out = append(out, ribbonGroup{title: g.title, quickIDs: ids, quickLabels: g.labels})
+	}
+	if r.phone && len(flow) > 0 {
+		var ids []string
+		labels := map[string]string{}
+		for _, g := range flow {
+			ids = append(ids, g.ids...)
+			for id, label := range g.labels {
+				labels[id] = label
+			}
+		}
+		out = append(out, ribbonGroup{title: quickTab, quickIDs: ids, quickLabels: labels, quickFlow: flow})
 	}
 	return out
 }
 
-// quickRows lays the phone's Quick buttons out in two rows, in their
-// order, row by row: the first row the larger half (5+5, 6+5, 6+6), so a
-// phone shows them all without a swipe.
+// quickButtons are the Quick commands' buttons in one list, grouped
+// order (the Quick row's).
+func (r *ribbonBar) quickButtons() []*ribbonButton {
+	var out []*ribbonButton
+	for _, g := range r.w.quick().groups(r.env, quickCapacity(r.quickRoom(), r.phone)) {
+		for _, id := range g.ids {
+			out = append(out, r.quickButton(id, g.labels[id]))
+		}
+	}
+	return out
+}
+
+// quickRows lays a phone Quick group's buttons out in two rows, in
+// their order, row by row: the first row the larger half, so a phone
+// shows them all without a swipe.
 func quickRows(bs []*ribbonButton) fyne.CanvasObject {
 	n := (len(bs) + 1) / 2
 	row := func(bs []*ribbonButton) fyne.CanvasObject {
@@ -492,22 +751,54 @@ func (r *ribbonBar) quickRowShown() bool {
 	return w.settings != nil && w.settings.GetBoolean(quickRowPref) && !r.env.smart && !w.narrow
 }
 
-// buildQuickRow makes the desktop's Quick row again (or hides it).
+// buildQuickRow makes the desktop's Quick row again (or hides it):
+// grouped, filling the window's width, trimmed to what fits.
 func (r *ribbonBar) buildQuickRow() {
 	for _, b := range r.rowButtons {
 		b.hover.Out(r.w.tooltips, b.hoverTip())
 	}
 	r.rowButtons = nil
 	r.quickRow.Objects = nil
-	if r.quickRowShown() {
-		for _, b := range r.quickButtons() {
-			b.row = true
-			b.keys = "" // the tooltip has them: the row stays narrow
-			r.rowButtons = append(r.rowButtons, b)
-			r.quickRow.Add(b)
+	if r.quickRowShown() && !r.folded {
+		room := r.quickRoom()
+		capacity := min(max(int(room/64), 8), 32) // one row: wider buttons, fewer
+		selected := r.w.quick().listFor(r.env, capacity)
+		drop := map[string]bool{}
+		for {
+			r.rowButtons = nil
+			r.quickRow.Objects = nil
+			for gi, g := range r.w.quick().groups(r.env, capacity) {
+				ids := slices.DeleteFunc(slices.Clone(g.ids), func(id string) bool { return drop[id] })
+				if len(ids) == 0 {
+					continue
+				}
+				if gi > 0 && len(r.rowButtons) > 0 {
+					r.quickRow.Add(widget.NewSeparator())
+				}
+				for _, id := range ids {
+					b := r.quickButton(id, g.labels[id])
+					b.row = true
+					b.keys = "" // the tooltip has them: the row stays narrow
+					r.rowButtons = append(r.rowButtons, b)
+					r.quickRow.Add(b)
+				}
+			}
+			if room <= 0 || r.quickRow.MinSize().Width <= room {
+				break
+			}
+			dropped := false
+			for i := len(selected) - 1; i >= 0; i-- {
+				if !drop[selected[i]] && !r.w.quick().pinned(selected[i]) {
+					drop[selected[i]], dropped = true, true
+					break
+				}
+			}
+			if !dropped {
+				break
+			}
 		}
 	}
-	shown := len(r.rowButtons) > 0
+	shown := len(r.rowButtons) > 0 && !r.folded
 	setVisible(r.quickRowBox, shown)
 	r.quickRow.Refresh()
 }
@@ -520,7 +811,10 @@ func (r *ribbonBar) quickMenu(b *ribbonButton) *fyne.Menu {
 	}
 	id := b.c.id
 	s := r.w.quick()
-	on := slices.Contains(s.list(r.env), id)
+	on := false
+	for _, b := range append(slices.Clone(r.buttons), r.rowButtons...) {
+		on = on || b.quick && b.c != nil && b.c.id == id
+	}
 	var item *fyne.MenuItem
 	switch {
 	case s.pinned(id):
@@ -533,7 +827,7 @@ func (r *ribbonBar) quickMenu(b *ribbonButton) *fyne.Menu {
 	items := []*fyne.MenuItem{item}
 	if row := cmd("set.quickRow"); row.applies(r.env) { // the desktop's, as Office's right-click has it
 		it := fyne.NewMenuItem(T("Show the Quick Row"), func() { row.run(r.w) })
-		if r.quickRowShown() {
+		if r.quickRowShown() && !r.folded {
 			it.Label = T("Hide the Quick Row")
 		}
 		items = append(items, fyne.NewMenuItemSeparator(), it)
@@ -544,10 +838,6 @@ func (r *ribbonBar) quickMenu(b *ribbonButton) *fyne.Menu {
 // pinQuick pins id to the Quick tab, at its end.
 func (w *MainWindow) pinQuick(id string) {
 	s := w.quick()
-	if len(s.list(w.cmdEnv())) >= quickMax {
-		w.setStatus(T("The Quick tab is full: unpin or remove one first (press and hold it)"))
-		return
-	}
 	s.pin(id)
 	w.setStatus(T("%s pinned to the Quick tab", cmd(id).labelIn(w.cmdEnv())))
 	w.quickChanged()
@@ -616,8 +906,29 @@ func quickCommands() []*command {
 		},
 		checked: func(w *MainWindow) bool { return !w.ribbonSmart() },
 		run:     (*MainWindow).toggleRibbonOrder}
+	fold := &command{id: "view.foldRibbon", label: "Fold Ribbon", ribbonLabel: "Fold", icon: theme.MoveUpIcon,
+		tip:  "Fold the ribbon's buttons away for more screen (the tab row stays); again to unfold",
+		when: func(e cmdEnv) bool { return e.ribbon },
+		iconFor: func(w *MainWindow) fyne.Resource {
+			if w.ribbon != nil && w.ribbon.folded {
+				return theme.MoveDownIcon()
+			}
+			return theme.MoveUpIcon()
+		},
+		nameFor: func(w *MainWindow) string {
+			if w.ribbon != nil && w.ribbon.folded {
+				return T("Unfold the ribbon")
+			}
+			return T("Fold the ribbon away for more screen")
+		},
+		checked: func(w *MainWindow) bool { return w.ribbon != nil && w.ribbon.folded },
+		run: func(w *MainWindow) {
+			if w.ribbon != nil {
+				w.ribbon.toggleFold()
+			}
+		}}
 	row := toggleSetting("set.quickRow", T("Quick Row"), quickRowPref, quickIcon, nil)
 	row.tip = "The Quick commands in a row under the ribbon, while the order is Fixed"
 	row.when = func(e cmdEnv) bool { return e.ribbon && !e.smart && !e.phone } // Smart and a phone have the tab
-	return []*command{lock, row}
+	return []*command{lock, fold, row}
 }

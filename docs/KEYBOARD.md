@@ -431,6 +431,7 @@ Keys per platform: Linux and Windows have the registry's keys, a Mac its macKeys
 | Copy the Follow Link | `tableread.followLink` |  |  |  | C F | :table-read-follow-link |
 | Close Table Read | `tableread.close` |  |  |  |  | :table-read-close |
 | Lock Ribbon Order | `view.ribbonLock` |  |  |  |  | :lock-ribbon-order |
+| Fold Ribbon | `view.foldRibbon` |  |  |  |  | :fold-ribbon |
 | Quick Row | `set.quickRow` |  |  |  |  | :quick-row |
 | New from a PDF… | `file.newFromPDF` |  |  |  |  | :new-from-pdf |
 | New Character… | `write.newCharacter` |  |  |  | W W | :new-character |

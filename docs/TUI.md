@@ -4,7 +4,7 @@ What the terminal front end does today, how it is built, and which
 commands stay the window's and why. The user's page is
 [help/tui.md](help/tui.md); the history of how it got here is in git.
 
-Of the registry's 440 commands, 354 run in the terminal and 86 are the
+Of the registry's 441 commands, 354 run in the terminal and 87 are the
 window's. TestTUIMarks logs the count and fails on a command that is
 not decided; TestTUIDocWindowOnly keeps the list at the end of this
 page equal to `tuiWindowOnly`, and this line's numbers right.
@@ -230,7 +230,7 @@ titles, the ribbon labels, each group's `more` — nothing by hand:
   Headless-safe, for a VPS: nothing needs a window, and a model
   runs on that machine with the text staying there.
 
-## What stays the window's (86)
+## What stays the window's (87)
 
 Grouped by why; each with what the terminal gives instead. The ids are
 checked against `tuiWindowOnly` by TestTUIDocWindowOnly, both ways.
@@ -288,7 +288,7 @@ terminal, which has its own font, size and colours.
 
 - Looks: `set.theme`, `set.font`, `set.textLarger`, `set.textSmaller`
 - Bars and rows: `set.statusBar`, `set.toolbar`,
-  `set.tips`, `set.quickRow`, `view.ribbonLock`,
+  `set.tips`, `set.quickRow`, `view.ribbonLock`, `view.foldRibbon`,
   `view.topRowAdd`, `view.topRowReset`, `view.tip`,
   `write.elementKind`, `write.formatBlocks`
 - The dock and the middle: `view.paneTop`, `view.paneBottom`,

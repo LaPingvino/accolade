@@ -376,6 +376,7 @@ Every command of the menus, the ribbon and the palette, by a name made from its 
 - **:stages** — The script's locked stages: the source, the writer's draft, the issues (View > Stages) (screenplay)
 - **:table-read** — The script read aloud: large type on dark, a scene at a time, each actor's lines in a tint of their own (a window for a TV or projector; in the browser, a page to cast) (View > Table Read) (screenplay)
 - **:lock-ribbon-order** — View > Lock Ribbon Order (not in the browser)
+- **:fold-ribbon** — View > Fold Ribbon (not in the browser)
 - **:quick-row** — View > Quick Row (not in the browser)
 
 ### Help

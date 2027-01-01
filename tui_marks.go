@@ -231,7 +231,7 @@ var tuiWindowOnly = map[string]string{
 	"view.timelineStrip": "", "view.fullscreen": "", "view.storyboard": "",
 	"view.references": "", "view.changes": "", "view.paneTop": "", "view.paneBottom": "",
 	"view.paneMiddle": "", "view.paneSide": "", "view.midNext": "", "view.midPrev": "", "view.stages": "",
-	"view.ribbonLock": "", "view.topRowAdd": "", "view.topRowReset": "", "view.tip": "",
+	"view.ribbonLock": "", "view.foldRibbon": "", "view.topRowAdd": "", "view.topRowReset": "", "view.tip": "",
 	// Help
 
 	// Settings

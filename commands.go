@@ -1139,7 +1139,7 @@ func newRegistry() *registry {
 			{label: "Structure", sub: structureMenu()}, at("view.timelineStrip"), sep()},
 			dockHomes()...), // the side dock's panes together, and its own (dock.go)
 			// the way to the ribbon from the menus (Joop: it was nowhere here)
-			sep(), at("set.ribbon"), at("view.statistics"), at("view.stages"), at("view.fullscreen"), at("set.typewriter"), at("set.toolbar"), at("view.ribbonLock"), at("set.quickRow"),
+			sep(), at("set.ribbon"), at("view.statistics"), at("view.stages"), at("view.fullscreen"), at("set.typewriter"), at("set.toolbar"), at("view.ribbonLock"), at("view.foldRibbon"), at("set.quickRow"),
 			at("view.topRowAdd"), at("view.topRowReset"),
 			sep(), at("view.documentType"),
 		)},
@@ -1205,7 +1205,7 @@ func newRegistry() *registry {
 		}
 	}
 	r.ribbon = ribbonLayout()
-	r.ribbonEnd = []home{at("app.palette"), at("view.ribbonLock"), at("view.menu")}
+	r.ribbonEnd = []home{at("app.palette"), at("view.ribbonLock"), at("view.foldRibbon"), at("view.menu")}
 	r.previewKeys = previewKeysOf(r)
 	applyTUIMarks(r) // how each is given in a terminal (tui_marks.go)
 	return r
@@ -1413,6 +1413,11 @@ type ribbonGroup struct {
 	// ltr: its buttons keep their order in a right-to-left interface
 	// (the Table Read's previous and next: media controls, docs/RTL.md)
 	ltr bool
+	// quickIDs: a Quick tab group made for the window (quick.go): its
+	// commands, with their labels there
+	quickIDs    []string
+	quickLabels map[string]string
+	quickFlow   []quickGroup // a phone's Quick: groups in one two-row flow
 }
 
 // menuOnly are the menu bar's commands that stay off the ribbon, and why

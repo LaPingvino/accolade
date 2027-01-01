@@ -94,29 +94,10 @@ func (r *ribbonBar) flexScore(h home, place, n int) float64 {
 }
 
 // flexContextBoost is the context's say in importance: what the
-// moment is about stays in sight longer (adapting keeps Source,
-// a shared script keeps Chat/Changes, the Characters pane in sight
-// keeps Characters, an import's doubts keep Import Notes).
+// moment is about stays in sight longer (quick.go's primitive, shared
+// with Quick's ranking).
 func (r *ribbonBar) flexContextBoost(id string) float64 {
-	env := r.env
-	boost := 0.0
-	switch {
-	case env.source && (strings.HasPrefix(id, "source.") || id == "view.source"):
-		boost += 25
-	case env.shared && (id == "view.chat" || id == "view.changes" || strings.HasPrefix(id, "collab.")):
-		boost += 25
-	case env.characters && id == "view.characters":
-		boost += 30
-	case env.fixup && id == "view.importNotes":
-		boost += 30
-	case env.cards && id == "view.cards":
-		boost += 25
-	case env.titlePage && id == "file.titlePage":
-		boost += 25
-	case (env.preview || env.livePreview) && id == "view.preview":
-		boost += 25
-	}
-	return boost
+	return quickContextBoost(r.env, id)
 }
 
 // flexGroup is g as it is laid out now: demoted homes under its More,

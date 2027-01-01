@@ -161,12 +161,16 @@ type ribbonBar struct {
 	tabs   []*ribbonTabButton
 	// a phone's one switcher in the tabs' place: the tab chosen, ▾, its
 	// menu every tab that applies (the contextual ones too)
-	switcher *ribbonTabButton
-	title    *scriptTitle
-	palette  *ribbonButton // the command palette's, at the tab row's end
-	order    *ribbonButton // the lock: Smart or Fixed (quick.go)
-	menus    *ribbonButton // ☰: the menus, beside it
-	tabRow   *fyne.Container
+	switcher   *ribbonTabButton
+	title      *scriptTitle
+	palette    *ribbonButton // the command palette's, at the tab row's end
+	order      *ribbonButton // the lock: Smart or Fixed (quick.go)
+	fold       *ribbonButton // fold the groups away for more screen (quick.go)
+	menus      *ribbonButton // ☰: the menus, beside it
+	folded     bool          // the groups folded away, the tab row staying
+	foldSep    fyne.CanvasObject
+	groupsWrap fyne.CanvasObject
+	tabRow     *fyne.Container
 	// the tab row's end (toprow.go): the name, what was added, the
 	// search field (the palette's button on a phone), the lock, ☰;
 	// those without room in its … menu
@@ -208,7 +212,11 @@ type ribbonBar struct {
 	// More / promoted out of it to fit the window (ribbon_flex.go);
 	// flexTried: promotions that did not fit, not tried again
 	flexOff, flexOn, flexTried map[string]bool
-	phone                      bool
+	// quickSelected/quickDrop: Quick's fill for this window, and what
+	// the build trimmed because it did not actually fit (quick.go)
+	quickSelected []string
+	quickDrop     map[string]bool
+	phone         bool
 
 	buttons  []*ribbonButton            // the groups' buttons, in order
 	elements map[string]*ribbonButton   // the element buttons, by element
@@ -241,12 +249,13 @@ func newRibbon(w *MainWindow) *ribbonBar {
 	if w.headerBar != nil {
 		r.title.SetText(w.headerBar.titleLabel.Text)
 	}
-	end := commands().ribbonEnd // the palette's, the lock, then ☰
-	r.palette = newRibbonButton(r, cmd(end[0].id), false)
+	r.palette = newRibbonButton(r, cmd("app.palette"), false)
 	r.palette.iconOnly = true
-	r.order = newRibbonButton(r, cmd(end[1].id), false)
+	r.order = newRibbonButton(r, cmd("view.ribbonLock"), false)
 	r.order.iconOnly = true
-	r.menus = newRibbonButton(r, cmd(end[2].id), false)
+	r.fold = newRibbonButton(r, cmd("view.foldRibbon"), false)
+	r.fold.iconOnly = true
+	r.menus = newRibbonButton(r, cmd("view.menu"), false)
 	r.menus.iconOnly = true
 	r.menus.homeLabel = T("Menus")
 	r.groupBox = hbox()
@@ -260,8 +269,9 @@ func newRibbon(w *MainWindow) *ribbonBar {
 	r.phone = w.narrow
 	r.buildEnd()
 	r.tabRow = container.New(rtlLayout(&tabRowLayout{r: r}), container.NewHScroll(r.tabBox), r.end.Container, r.switcher)
-	r.box = container.NewVBox(r.tabRow, widget.NewSeparator(),
-		container.New(&flexCueLayout{r: r}, r.groups, r.flexCueL, r.flexCueR), r.quickRowBox)
+	r.foldSep = widget.NewSeparator()
+	r.groupsWrap = container.New(&flexCueLayout{r: r}, r.groups, r.flexCueL, r.flexCueR)
+	r.box = container.NewVBox(r.tabRow, r.foldSep, r.groupsWrap, r.quickRowBox)
 	return r
 }
 
@@ -335,6 +345,8 @@ func (r *ribbonBar) buildEnd() {
 			b = r.palette
 		case "view.ribbonLock":
 			b = r.order
+		case "view.foldRibbon":
+			b = r.fold
 		case "view.menu":
 			b = r.menus
 		default:
@@ -404,7 +416,39 @@ func (r *ribbonBar) selectTab(title string) {
 		}
 	}
 	r.selected, r.picked = title, true
+	if r.folded {
+		r.setFolded(false) // choosing a tab asks for its buttons
+	}
 	r.refresh()
+}
+
+// toggleFold folds the ribbon's groups away for more screen (a
+// phone's especially: Quick is two rows tall), the tab row staying so
+// unfolding, the palette, the lock and ☰ are one tap away; again
+// unfolds. Choosing a tab unfolds too.
+func (r *ribbonBar) toggleFold() { r.setFolded(!r.folded) }
+
+func (r *ribbonBar) setFolded(folded bool) {
+	if r.folded == folded {
+		return
+	}
+	r.folded = folded
+	setVisible(r.foldSep, !folded)
+	setVisible(r.groupsWrap, !folded)
+	if folded {
+		setVisible(r.quickRowBox, false)
+	} else if len(r.rowButtons) > 0 {
+		setVisible(r.quickRowBox, true)
+	}
+	r.height = r.box.MinSize().Height
+	r.box.Refresh()
+	r.w.relayoutTop()
+	if r.fold != nil {
+		r.fold.follow(r.env)
+	}
+	if folded {
+		r.w.setStatus(T("Ribbon folded: more screen (the chevron, or a tab, unfolds it)"))
+	}
 }
 
 // tabOf is the registry's tab titled title.
@@ -514,6 +558,11 @@ func (r *ribbonBar) refresh() {
 		tb.setSelected(tb.title == r.selected)
 	}
 	r.phone = phone
+	if phone {
+		r.end.keepFill = 84 // the fold chevron's room: the name keeps 80+
+	} else {
+		r.end.keepFill = topTitleRoom
+	}
 	if title := r.tabName(r.selected) + " ▾"; r.switcher.title != title {
 		r.switcher.title = title
 		r.switcher.Refresh()
@@ -593,7 +642,26 @@ func (r *ribbonBar) build() {
 	t, _ := tabOf(r.selected)
 	r.blocksMax = -1
 	r.flexOff, r.flexOn, r.flexTried = map[string]bool{}, map[string]bool{}, map[string]bool{}
+	r.quickDrop = map[string]bool{}
 	r.buildGroups(t)
+	if t.title == quickTab { // filled to the window, trimmed to what fits
+		if room := r.quickRoom(); room > 0 {
+			for r.groupBox.MinSize().Width > room {
+				dropped := false
+				for i := len(r.quickSelected) - 1; i >= 0; i-- {
+					id := r.quickSelected[i]
+					if !r.quickDrop[id] && !w.quick().pinned(id) {
+						r.quickDrop[id], dropped = true, true
+						break
+					}
+				}
+				if !dropped {
+					break
+				}
+				r.buildGroups(t)
+			}
+		}
+	}
 	// the tab fits the window it has: a narrow one demotes its least
 	// important buttons into More, a wide one promotes More's out
 	// (ribbon_flex.go); a phone's groups scroll instead
@@ -648,7 +716,11 @@ func (r *ribbonBar) buildGroups(t ribbonTab) {
 			r.groupBox.Add(border(nil, groupTitle(mg.caption), nil, nil, mg.content))
 		}
 	}
-	for _, g := range r.groupsOf(t) { // in Smart the most used first (quick.go)
+	groups := r.groupsOf(t) // in Smart the most used first (quick.go)
+	if t.title == quickTab {
+		groups = r.quickTabGroups() // filled and grouped for this window
+	}
+	for _, g := range groups {
 		g = r.flexGroup(t.title, g) // as flexed to the window (ribbon_flex.go)
 		content := r.groupContent(g)
 		if content == nil {
@@ -697,6 +769,74 @@ func (r *ribbonBar) groupContent(g ribbonGroup) fyne.CanvasObject {
 	}
 	if g.stage != 0 && g.stage != r.stage+1 {
 		return nil
+	}
+	if len(g.quickIDs) > 0 { // a Quick group (quick.go)
+		var bs []*ribbonButton
+		for _, id := range g.quickIDs {
+			b := r.quickButton(id, g.quickLabels[id])
+			if el, ok := strings.CutPrefix(id, "format.element."); ok {
+				r.elements[el] = b
+			}
+			r.add(b)
+			bs = append(bs, b)
+		}
+		if r.phone {
+			if len(g.quickFlow) == 0 {
+				return quickRows(bs)
+			}
+			// one flow in two rows, a separator where a group ends:
+			// grouped without each group paying for its own caption
+			// and columns on a phone's width. Rows split by width.
+			byID := map[string]*ribbonButton{}
+			for _, b := range bs {
+				byID[b.c.id] = b
+			}
+			var objs []fyne.CanvasObject
+			var widths []float32
+			total := float32(0)
+			for gi, qg := range g.quickFlow {
+				if gi > 0 {
+					sep := widget.NewSeparator()
+					objs = append(objs, sep)
+					widths = append(widths, sep.MinSize().Width+2)
+					total += widths[len(widths)-1]
+				}
+				for _, id := range qg.ids {
+					b := byID[id]
+					objs = append(objs, b)
+					widths = append(widths, b.MinSize().Width+2)
+					total += widths[len(widths)-1]
+				}
+			}
+			split, acc := len(objs), float32(0)
+			for i, w := range widths {
+				acc += w
+				if acc >= total/2 {
+					split = i + 1
+					break
+				}
+			}
+			if split < len(objs) {
+				if _, isSep := objs[split].(*widget.Separator); isSep {
+					split++ // a separator starts the second row's group, not ends the first
+				}
+			}
+			row := func(objs []fyne.CanvasObject) fyne.CanvasObject {
+				return container.New(layout.NewCustomPaddedHBoxLayout(2), objs...)
+			}
+			return container.New(layout.NewCustomPaddedVBoxLayout(2), row(objs[:split]), row(objs[split:]))
+		}
+		var cols []fyne.CanvasObject
+		for len(bs) > 0 {
+			n := min(3, len(bs))
+			var smalls []fyne.CanvasObject
+			for _, b := range bs[:n] {
+				smalls = append(smalls, b)
+			}
+			cols = append(cols, container.New(ribbonRows{}, smalls...))
+			bs = bs[n:]
+		}
+		return hbox(cols...)
 	}
 	var cols []fyne.CanvasObject
 	var smalls []fyne.CanvasObject
@@ -934,8 +1074,8 @@ func (r *ribbonBar) showElement(el string) {
 // widthKey is the window's width as far as the groups are made for
 // it: the tab flexes to it (ribbon_flex.go).
 func (r *ribbonBar) widthKey(env cmdEnv) string {
-	if r.phone {
-		return ""
+	if r.phone && r.selected != quickTab {
+		return "" // a phone's groups scroll; Quick fills, so its width matters
 	}
 	return strconv.Itoa(r.widthStep)
 }
@@ -958,7 +1098,7 @@ func (r *ribbonBar) tabHasBlocks() bool {
 func (r *ribbonBar) widthChanged(width float32) {
 	if step := int(width / 40); step != r.widthStep {
 		r.widthStep = step
-		if !r.phone && r.w.ribbonOn() {
+		if (!r.phone || r.selected == quickTab) && r.w.ribbonOn() {
 			r.refresh()
 		}
 	}
@@ -2012,7 +2152,7 @@ func (b *ribbonButton) CreateRenderer() fyne.WidgetRenderer {
 	objects = append(objects, badge.bg, badge.text)
 	r := &ribbonRenderer{objects: objects}
 	texts := func() []string {
-		if b.iconOnly && b.r.phone || b == b.r.menus || b == b.r.order || b.compact {
+		if b.iconOnly && b.r.phone || b == b.r.menus || b == b.r.order || b == b.r.fold || b.compact {
 			return nil // the palette's on a phone's tab row; ☰ and the lock always
 		}
 		if b.large || b.r.phone {

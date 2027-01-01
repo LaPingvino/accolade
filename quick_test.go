@@ -127,7 +127,8 @@ func TestQuickStableInSession(t *testing.T) {
 	if got := quickIDs(r); !slices.Equal(got, first) {
 		t.Errorf("moved after another tab: %q", got)
 	}
-	// a source: Link and New Scene from Source at the end
+	// a source: Link and New Scene from Source come in (context slots),
+	// the core stays
 	p := filepath.Join(t.TempDir(), "story.md")
 	if err := os.WriteFile(p, []byte(suggestStory), 0o644); err != nil {
 		t.Fatal(err)
@@ -137,8 +138,9 @@ func TestQuickStableInSession(t *testing.T) {
 	}
 	w.ribbonRefresh()
 	got := quickIDs(r)
-	if !slices.Equal(got[:len(first)], first) || !slices.Contains(got[len(first):], "source.link") {
-		t.Errorf("a source's commands not at the end:\n %q\n %q", first, got)
+	if !slices.Contains(got, "source.link") || !slices.Contains(got, "source.newScene") ||
+		!slices.Contains(got, elementCommandID(elementScene)) || !slices.Contains(got, "file.save") {
+		t.Errorf("a source's commands not in, or the core gone:\n %q\n %q", first, got)
 	}
 	if b := buttonOf(r, "source.newScene"); b == nil || b.label != "New Scene from Source" {
 		t.Errorf("New Scene from Selection on Quick: %+v", b)
@@ -151,7 +153,7 @@ func TestQuickStableInSession(t *testing.T) {
 }
 
 // Pinning: a long press or right-click on any button, Pin to Quick puts
-// it at the end, kept over a restart (pins first then); Unpin takes it
+// it in the Pinned group first, kept over a restart; Unpin takes it
 // off; Remove takes a pick off for good.
 func TestQuickPin(t *testing.T) {
 	holdUI(t)
@@ -188,8 +190,8 @@ func TestQuickPin(t *testing.T) {
 	r.quickMenu(b).Items[0].Action()
 	r.selectTab(quickTab)
 	got := quickIDs(r)
-	if !slices.Equal(got[:len(before)], before) || got[len(got)-1] != "edit.selectAll" {
-		t.Errorf("pinned not at the end:\n %q\n %q", before, got)
+	if len(got) == 0 || got[0] != "edit.selectAll" {
+		t.Errorf("pinned not first in its Pinned group:\n %q\n %q", before, got)
 	}
 	restartQuick(w)
 	if got := quickIDs(r); got[0] != "edit.selectAll" {
@@ -454,6 +456,10 @@ func TestQuickScreenshots(t *testing.T) {
 	snap("quick-phone-fixed")
 	w.toggleRibbonOrder()
 	r.selectTab(quickTab)
+	snap("quick-phone-grouped")
+	r.fold.Tapped(&fyne.PointEvent{})
+	snap("quick-phone-folded")
+	r.fold.Tapped(&fyne.PointEvent{})
 	r.showQuickMenu(r.buttons[3], fyne.Position{})
 	snap("quick-phone-pin-menu")
 	for c := w.fyneWindow.Canvas(); c.Overlays().Top() != nil; {
@@ -556,5 +562,93 @@ func TestQuickPhoneTwoRows(t *testing.T) {
 	r.selectTab(quickTab)
 	if dq := at(); dq != dw {
 		t.Errorf("the desktop's Quick changes the height: %+v vs %+v", dq, dw)
+	}
+}
+
+// Quick fills the window it has, grouped, from the whole collection:
+// a wider desktop holds more than a narrower one and neither scrolls;
+// groups keep their own captions; a command behind a group's More and
+// a menu-bar command are candidates too, so Quick can be the only menu.
+func TestQuickFillsGrouped(t *testing.T) {
+	holdUI(t)
+	w := suggestWindow(t, suggestScript)
+	r := ribbonOnFor(t, w)
+	w.ribbonOrder = "smart"
+	counts := map[float32]int{}
+	for _, width := range []float32{760, 1000, 1600} {
+		w.fyneWindow.Resize(fyne.NewSize(width, 700))
+		w.fyneWindow.Canvas().Capture()
+		r.selectTab(quickTab)
+		w.fyneWindow.Canvas().Capture()
+		counts[width] = len(quickIDs(r))
+		if got, room := r.groupBox.MinSize().Width, width-16; got > room {
+			t.Errorf("at %v: Quick %v wide, more than %v (scrolls)", width, got, room)
+		}
+	}
+	if counts[1000] <= 12 || counts[1600] <= counts[1000] || counts[760] >= counts[1000] {
+		t.Errorf("Quick does not fill by width: %v", counts)
+	}
+	dump := dumpRibbon(r)
+	for _, group := range []string{"## Element", "## Save", "## Find"} {
+		if !strings.Contains(dump, group) {
+			t.Errorf("no %s group on Quick:\n%s", group, dump)
+		}
+	}
+	// the whole collection: behind More and on the menu bar
+	s := loadQuickStore(filepath.Join(t.TempDir(), quickFileName))
+	ids := map[string]bool{}
+	for _, cand := range s.candidates(cmdEnv{}) {
+		ids[cand.id] = true
+	}
+	for _, id := range []string{"write.marker", "edit.caseTitle", "help.about"} {
+		if !ids[id] {
+			t.Errorf("%s (behind More / menu bar) is not a Quick candidate", id)
+		}
+	}
+	// a phone fills too, in its two rows, without scrolling
+	toPhone(t, w)
+	r.selectTab(quickTab)
+	w.fyneWindow.Canvas().Capture()
+	if len(quickIDs(r)) < 8 || r.groupBox.MinSize().Width > r.groups.Size().Width {
+		t.Errorf("phone Quick: %d buttons, %v wide in %v", len(quickIDs(r)),
+			r.groupBox.MinSize().Width, r.groups.Size().Width)
+	}
+}
+
+// A phone folds the ribbon up for more screen: the groups go, the tab
+// row (and its chevron) stays, the script gains the height; unfolding
+// and choosing a tab bring the buttons back.
+func TestQuickMobileFold(t *testing.T) {
+	holdUI(t)
+	w := suggestWindow(t, suggestScript)
+	r := ribbonOnFor(t, w)
+	toPhone(t, w)
+	r.selectTab(quickTab)
+	w.fyneWindow.Canvas().Capture()
+	d := fyne.CurrentApp().Driver()
+	top := func() float32 {
+		w.fyneWindow.Canvas().Capture()
+		return d.AbsolutePositionForObject(w.textEditor).Y
+	}
+	before := top()
+	if r.fold == nil || !r.groupsWrap.Visible() {
+		t.Fatal("no fold chevron, or the groups already folded")
+	}
+	r.fold.Tapped(&fyne.PointEvent{})
+	if !r.folded || r.groupsWrap.Visible() || !r.tabRow.Visible() {
+		t.Errorf("folded=%v, groups visible=%v, tab row visible=%v", r.folded, r.groupsWrap.Visible(), r.tabRow.Visible())
+	}
+	if after := top(); after >= before {
+		t.Errorf("folding gave no screen: script top %v, was %v", after, before)
+	}
+	r.fold.Tapped(&fyne.PointEvent{})
+	if r.folded || !r.groupsWrap.Visible() || top() != before {
+		t.Errorf("unfolded=%v, groups visible=%v, script top %v, was %v", !r.folded, r.groupsWrap.Visible(), top(), before)
+	}
+	// choosing a tab unfolds too
+	cmd("view.foldRibbon").run(w)
+	r.selectTab("Write")
+	if r.folded || !r.groupsWrap.Visible() {
+		t.Error("choosing a tab did not unfold")
 	}
 }
