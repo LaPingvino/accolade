@@ -418,12 +418,37 @@ func isOpeningTransition(up string) bool {
 			}
 		}
 		for _, end := range l.TransitionEnds {
-			if end != "" && strings.HasSuffix(folded, foldLine(end)) {
+			if end != "" && hasTransitionEnd(up, folded, end) {
 				return true
 			}
 		}
 	}
 	return false
+}
+
+// hasTransitionEnd reports whether a line ends in a TransitionEnd
+// (" TO:", " ל:", " टू"). foldLine strips the trailing colon, and
+// the colon is vital here: prose ending in the word "to" is not a
+// transition, and PHOTO: is not " TO:" either. So an end that
+// carries a colon demands one on the line (fullwidth counts), a
+// leading space in the end demands the word boundary, and a
+// colonless end (Hindi " टू") matches with or without one.
+func hasTransitionEnd(up, folded, end string) bool {
+	trimmedEnd := strings.TrimSpace(end)
+	if strings.HasSuffix(trimmedEnd, ":") || strings.HasSuffix(trimmedEnd, "：") {
+		line := strings.Trim(up, " \t#*-—–")
+		if !strings.HasSuffix(line, ":") && !strings.HasSuffix(line, "：") {
+			return false
+		}
+	}
+	core := foldLine(end)
+	if core == "" {
+		return false
+	}
+	if strings.HasPrefix(end, " ") {
+		return folded == core || strings.HasSuffix(folded, " "+core)
+	}
+	return strings.HasSuffix(folded, core)
 }
 
 // isActHeading: the headings a script can open under instead of a

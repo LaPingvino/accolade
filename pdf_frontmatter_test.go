@@ -122,3 +122,57 @@ func TestTrimBookFrontMatter(t *testing.T) {
 		t.Fatalf("inner boneyard mark not escaped: %q", got[max(0, len(got)-120):])
 	}
 }
+
+func TestOpeningTransitionColonIsVital(t *testing.T) {
+	for _, tc := range []struct {
+		line string
+		want bool
+	}{
+		{"CUT TO:", true},
+		{"CUT TO：", true}, // fullwidth colon counts
+		{"DISSOLVE TO:", true},
+		// The colon is what makes it a transition: prose that
+		// merely ends in the word "to" is not one, however
+		// foldLine folds it.
+		{"AND THEN HE RETURNS TO", false},
+		{"HE RETURNS TO", false},
+		// Word boundary too: PHOTO: ends in TO: but not " TO:".
+		{"PHOTO:", false},
+		{"PHOTO", false},
+		// Hebrew end " ל:" keeps its colon.
+		{"חתוך ל:", true},
+		{"חתוך ל", false},
+		// Hindi ends are colonless by design (" टू") and the
+		// colon form (" टू:") both count.
+		{"कट टू", true},
+		{"कट टू:", true},
+	} {
+		if got := isOpeningTransition(tc.line); got != tc.want {
+			t.Errorf("isOpeningTransition(%q) = %v, want %v", tc.line, got, tc.want)
+		}
+	}
+
+	// Integration: a preface prose line ending in "to" must not
+	// open the script; the boneyard ends at the real FADE IN:.
+	prose := strings.Repeat("The preface talks about the film at length here.\n", 30)
+	book := "CONTENTS\n\nPREFACE\n\n" + prose +
+		"And so the story returns to\n\nFADE IN:\n\nINT. HOUSE - DAY\n\nBOB\nHello.\n"
+	got := trimBookFrontMatter(book)
+	if !strings.HasSuffix(got, "*/\n\nFADE IN:\n\nINT. HOUSE - DAY\n\nBOB\nHello.\n") ||
+		!strings.Contains(got, "returns to") ||
+		strings.Index(got, "returns to") > strings.Index(got, "*/") {
+		t.Fatalf("prose ending in 'to' opened the script: %q", got[max(0, len(got)-160):])
+	}
+
+	// foldLine's other routes keep stripping the colon:
+	// markers and field keys with a trailing colon still match.
+	if bookMarker("PREFACE:") == "" || bookMarker("PREFACE：") == "" {
+		t.Fatal("bookMarker no longer matches PREFACE: / PREFACE：")
+	}
+	fields := parseFrontMatterFields([]string{"Title: Three Comrades", "Author: F. Scott Fitzgerald"})
+	joined := strings.Join(fields, "\n")
+	if !strings.Contains(joined, "Title: Three Comrades") ||
+		!strings.Contains(joined, "Author: F. Scott Fitzgerald") {
+		t.Fatalf("field keys with colon no longer parse: %q", joined)
+	}
+}
