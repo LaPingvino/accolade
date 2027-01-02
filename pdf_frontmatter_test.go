@@ -12,19 +12,19 @@ func TestTrimBookFrontMatter(t *testing.T) {
 	book := "Title: i a a\nContact: SERALD\n\nCONTENTS\n\nPREFACE\n\n" + prose +
 		"CAST\n\nFADE IN:\n\nINT. HOUSE - DAY\n\nBOB\nHello.\n"
 	got := trimBookFrontMatter(book)
-	if !strings.HasPrefix(got, "FADE IN:") {
-		t.Fatalf("book front matter not trimmed, starts %q", got[:min(len(got), 60)])
-	}
-	if strings.Contains(got, "PREFACE") || strings.Contains(got, "SERALD") {
-		t.Fatal("front matter survived the trim")
+	// Preserved in the boneyard, not dropped; the script follows it.
+	if !strings.HasPrefix(got, "/*") || !strings.Contains(got, "PREFACE") ||
+		!strings.HasSuffix(got, "*/\n\nFADE IN:\n\nINT. HOUSE - DAY\n\nBOB\nHello.\n") {
+		t.Fatalf("front matter not boneyarded before the script: %q", got[:min(len(got), 80)])
 	}
 
 	// A sane title page is kept over the trimmed book.
 	titled := "Title: Three Comrades\nAuthor: F. Scott Fitzgerald\n\nCONTENTS\n\nPREFACE\n\n" + prose +
 		"FADE IN:\n\nINT. HOUSE - DAY\n"
 	got = trimBookFrontMatter(titled)
-	if !strings.HasPrefix(got, "Title: Three Comrades\nAuthor: F. Scott Fitzgerald\n\nFADE IN:") {
-		t.Fatalf("sane title page not kept: %q", got[:min(len(got), 80)])
+	if !strings.HasPrefix(got, "Title: Three Comrades\nAuthor: F. Scott Fitzgerald\n\n/*") ||
+		!strings.HasSuffix(got, "*/\n\nFADE IN:\n\nINT. HOUSE - DAY\n") {
+		t.Fatalf("sane title page not kept over boneyard: %q", got[:min(len(got), 80)])
 	}
 
 	// A script's own title page and cast list are not book front
@@ -42,7 +42,83 @@ func TestTrimBookFrontMatter(t *testing.T) {
 
 	// No FADE IN: the first slugline starts the script.
 	noFade := "CONTENTS\n\nCOPYRIGHT\n\n" + prose + "EXT. ROAD - DAY\n\nA car.\n"
-	if got := trimBookFrontMatter(noFade); !strings.HasPrefix(got, "EXT. ROAD") {
+	if got := trimBookFrontMatter(noFade); !strings.HasSuffix(got, "*/\n\nEXT. ROAD - DAY\n\nA car.\n") {
 		t.Fatalf("slugline start not used: %q", got[:min(len(got), 60)])
+	}
+
+	front := "CONTENTS\n\nPREFACE\n\n" + prose
+	for name, script := range map[string]string{
+		// A transition other than FADE IN opens it.
+		"transition": "CUT TO:\n\nINT. HOUSE - DAY\n\nBOB\nHello there.\n",
+		// A numbered shooting-script slugline opens it.
+		"numbered slugline": "1. INT. HOUSE - DAY\n\nBOB\nHello there.\n\nANN\nHello yourself.\n",
+		// No slugline at all: a dialogue cluster opens it.
+		"dialogue": "BOB\nHello there, Ann.\n\nANN\nHello yourself, Bob.\n\nBOB\nShall we go?\n",
+		// An act heading over a slugline opens it.
+		"act": "ACT ONE\n\nEXT. ROAD - DAY\n\nBOB\nHello there.\n",
+		// A non-English slugline opens it (Dutch BIN./BUI.).
+		"dutch slugline": "BIN. HUIS - DAG\n\nBOB\nHallo daar.\n\nANN\nHallo zelf.\n",
+	} {
+		if got := trimBookFrontMatter(front + script); !strings.HasSuffix(got, "*/\n\n"+script) {
+			t.Errorf("%s: script start not found after boneyard, starts %q", name, got[:min(len(got), 60)])
+		}
+	}
+
+	// A quoted excerpt in the preface is not the script: book
+	// markers resume after it, so the real start wins.
+	excerpt := front + "INT. HOUSE - DAY\n\nBOB\nHello there.\n\nANN\nHello yourself.\n\n" +
+		"EDITORIAL NOTE\n\n" + prose + "EXT. ROAD - DAY\n\nA car.\n"
+	if got := trimBookFrontMatter(excerpt); !strings.HasSuffix(got, "*/\n\nEXT. ROAD - DAY\n\nA car.\n") {
+		t.Fatalf("preface excerpt taken as script start: %q", got[:min(len(got), 60)])
+	}
+
+	// A cast list after the preface is not dialogue: names over
+	// names, then the slugline starts the script.
+	cast := front + "CAST\n\nBOB\nANN\n\nINT. HOUSE - DAY\n\nBOB\nHello there.\n"
+	if got := trimBookFrontMatter(cast); !strings.HasSuffix(got, "*/\n\nINT. HOUSE - DAY\n\nBOB\nHello there.\n") {
+		t.Fatalf("cast list taken as dialogue start: %q", got[:min(len(got), 60)])
+	}
+
+	// Fields are parsed from the front matter first: a contents
+	// byline and a copyright line give title, author and copyright
+	// even when the cover's own fields are OCR garbage.
+	fields := "Title: i a a\n\nCONTENTS\n\nThree Comrades, A Screenplay by F Scott Fitzgerald\n\n" +
+		"COPYRIGHT\n\nCopyright (c) 1937 by F. Scott Fitzgerald\n\nPREFACE\n\n" + prose +
+		"FADE IN:\n\nINT. HOUSE - DAY\n"
+	got = trimBookFrontMatter(fields)
+	for _, want := range []string{
+		"Title: Three Comrades\n", "Author: F Scott Fitzgerald\n",
+		"Copyright: (c) 1937 by F. Scott Fitzgerald\n",
+	} {
+		if !strings.Contains(got[:strings.Index(got, "/*")], want) {
+			t.Errorf("field %q not parsed before boneyard: %q", want, got[:min(len(got), 160)])
+		}
+	}
+
+	// Unicode: Arabic markers and a dialogue opening in a script
+	// without capitals; title/author keys in Arabic too.
+	arabic := "العنوان: ثلاثة رفاق\nتأليف: سكوت فيتزجيرالد\n\nالمحتويات\n\nالمقدمة\n\n" +
+		strings.Repeat("يتحدث التمهيد عن الفيلم مطولا هنا.\n", 30) +
+		"بوب\nمرحبا بك يا آن.\n\nآن\nمرحبا بك يا بوب.\n\nبوب\nهل نذهب الآن؟\n"
+	got = trimBookFrontMatter(arabic)
+	if !strings.HasPrefix(got, "Title: ثلاثة رفاق\nAuthor: سكوت فيتزجيرالد\n\n/*") ||
+		!strings.Contains(got, "*/\n\nبوب\nمرحبا بك يا آن.\n") {
+		t.Fatalf("arabic front matter not handled: %q", got[:min(len(got), 200)])
+	}
+
+	// Accent-folded markers and a CJK title value.
+	cjk := "Title: パリ症候群\n\nPREFACIO\n\nINDICE\n\n" + prose +
+		"INT. HOUSE - DAY\n\nBOB\nHello there.\n\nANN\nHello yourself.\n"
+	got = trimBookFrontMatter(cjk)
+	if !strings.HasPrefix(got, "Title: パリ症候群\n\n/*") {
+		t.Fatalf("cjk title / folded markers not handled: %q", got[:min(len(got), 120)])
+	}
+
+	// A boneyard mark inside the front matter cannot end the
+	// boneyard early.
+	marked := front + "A note */ here.\n\nFADE IN:\n\nINT. HOUSE - DAY\n"
+	got = trimBookFrontMatter(marked)
+	if strings.Count(got, "*/") != 1 || !strings.HasSuffix(got, "*/\n\nFADE IN:\n\nINT. HOUSE - DAY\n") {
+		t.Fatalf("inner boneyard mark not escaped: %q", got[max(0, len(got)-120):])
 	}
 }

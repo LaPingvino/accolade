@@ -349,9 +349,7 @@ otio.go *
 pageview_window.go "Nko"
 pdf_check.go "Export HTML and print it from a browser (Save as PDF) instead."
 pdf_check.go "Print it instead (File > Print…), and choose Save as PDF in the print dialog."
-pdf_frontmatter.go "ALL RIGHTS RESERVED"
-pdf_frontmatter.go "EDITORIAL NOTE"
-pdf_frontmatter.go "FADE IN"
+pdf_frontmatter.go *
 phone_transfer.go "Documents"
 phone_transfer.go "Send to Phone: %v"
 pictures.go *
