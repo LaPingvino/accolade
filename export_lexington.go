@@ -411,7 +411,7 @@ func importPDF(ctx context.Context, path string, scenes []string, ocrLang string
 	}
 	text, err = writeFountain(screenplay, langFor(scenes))
 	if err == nil {
-		text = normaliseRevisedHeaders(text)
+		text = trimBookFrontMatter(normaliseRevisedHeaders(text))
 	}
 	return text, skipped, err
 }

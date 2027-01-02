@@ -20,8 +20,8 @@ github.com/LaPingvino/lexington v1.87.1-0.20270101193812-d497851cb305 h1:KaPqwEJ
 github.com/LaPingvino/lexington v1.87.1-0.20270101193812-d497851cb305/go.mod h1:/iMrq2I7sna3dzoUF4K8+HsIdOCUk659UeDcP3MVhkY=
 github.com/LaPingvino/quickshare v0.0.0-20261221013531-91d43955b356 h1:e4sTkSN/XUEzRFAQPBJkfj1vDlDi/pzmTzqXZIM5lP0=
 github.com/LaPingvino/quickshare v0.0.0-20261221013531-91d43955b356/go.mod h1:lbeASZ1HiJz1/XM4BdQ+kmk2JdWupsg4ko0Mzzm6uv4=
-github.com/LaPingvino/tompouce v0.23.0 h1:Ko3lyz5nIp7FK7+n0mW0nc91TG8kGFo51K/J4KOfrgs=
-github.com/LaPingvino/tompouce v0.23.0/go.mod h1:9a9UbUeiztFbWMc7TrI3S3Nc+dUwyUYepR2YYamywQc=
+github.com/LaPingvino/tompouce v0.24.0 h1:MC0qD9smYrdrtbLEHNCIdOD3Ns83i2ijfkLN+nbVjN4=
+github.com/LaPingvino/tompouce v0.24.0/go.mod h1:9a9UbUeiztFbWMc7TrI3S3Nc+dUwyUYepR2YYamywQc=
 github.com/anthonynsimon/bild v0.14.0 h1:IFRkmKdNdqmexXHfEU7rPlAmdUZ8BDZEGtGHDnGWync=
 github.com/anthonynsimon/bild v0.14.0/go.mod h1:hcvEAyBjTW69qkKJTfpcDQ83sSZHxwOunsseDfeQhUs=
 github.com/boombuler/barcode v1.0.0/go.mod h1:paBWMcWSl3LHKBqUq+rly7CNSldXjb2rDl3JlRe0mD8=
